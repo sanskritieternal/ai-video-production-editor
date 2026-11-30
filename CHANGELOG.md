@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.134] - 2026-11-30
+
+Filming: changing the camera movement no longer leaves the old movement in the motion prompt (APP-183), and the writer of the motion text is told the movement (APP-184).
+
+### Fixed
+
+- **Choosing another camera movement replaces the old one.** The Filming page added a line "Camera movement: ..." to the shot's motion prompt each time a preset was chosen and never removed the earlier one, so Pan Left and then Dolly In left both in the prompt, and No Movement left the old line in place. Now the line a preset added is replaced by the new one, and No Movement removes it. Only a line exactly as a preset would have written it is replaced; words you typed yourself are kept. Older projects that already hold two lines are cleaned the next time a clip is made.
+- **The motion-prompt writer knows the chosen movement.** When you press "Generate motion prompt" (or make a clip with no motion prompt yet), the AI that writes the text is now told the movement preset of the shot and to agree with it, instead of getting the preset line only afterwards.
+
+### Checked and not checked
+
+- Checked: the type check and 8 new tests for the movement line; the live check in the packaged 3.2.134 is in the git tag message.
+- Not checked: how a video model reacts to the cleaner prompt; the Director's movement words still go in as free text ("Camera: dolly in") and do not set the movement preset (tracker APP-184); "No Movement" still adds no locked-camera sentence (APP-184, to test live first).
+
 ## [3.2.132] - 2026-11-29
 
 Script Generator step 7: the approved package goes straight into the open project (APP-147).
