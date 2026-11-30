@@ -43,6 +43,8 @@ Ideas from the full QA of `03_Ayurveda_Beyond_Herbs` (2026-11-20). Nothing here 
 | 37 | [Explainer videos: whiteboard and stickman (large, later)](37-explainer-videos.md) | Useful |
 | 38 | [Analysis tools: image to prompt, master prompt, breakdown (small)](38-analysis-tools.md) | Useful |
 | 39 | [Design system decision (decided: keep ours)](39-design-system-decision.md) | Decided |
+| 40 | [Camera shots and movements: where to add, from the camera library (12 additions, 6 faults found in our app)](40-camera-library-where-to-add.md) | Useful |
+| 41 | [Genre chips and genre camera starters, from the Genre-Specific Cinematography Expansion](41-genre-cinematography-expansion.md) | Useful |
 
 Suggested order: 01, then 02, then 04.
 
