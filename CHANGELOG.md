@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.135] - 2026-11-30
+
+More shot types, camera angles, lenses and genre chips (APP-185, APP-191, APP-192).
+
+### Added
+
+- **13 new shot types:** Medium Close-Up, Big Close-Up, Medium Long Shot, Two-Shot, Group Shot, Profile, Insert, Reaction, Environmental Portrait, Frame Within Frame, Dirty Single, Knee Level and Waist Level. They have no picture tile yet and show the "No Image" tile; Worm's Eye, which already existed, is now also accepted by the script generator and the agent tools. Four of them (Medium Close-Up, Two-Shot, Insert, Reaction) are also offered to the Director.
+- **3 new angle chips** in the shot angle box: Above Eye (10 degrees), Below Eye (-10 degrees) and Top-Down (90 degrees, straight down). The old "Top" stays at 45 degrees.
+- **7 new lenses:** 20, 28, 40, 65, 70 and 200 mm, and a 100 mm Macro. They use the generic lens picture. The 200 mm lens prompt has not been tried with a video model.
+- **15 new genre chips** on the World page: Wildlife documentary, Bird and insect behaviour, Underwater documentary, Landscape film, Scenic drone film, Botanical macro (new group "Nature and scenic"); Medical explainer, Wellness and yoga, Ayurveda and traditional medicine, Meditation and relaxation, Devotional film (new group "Wellness and spirit"); Podcast and talk show, Urban street film, Architecture film, Property showcase (documentary group). You can still add your own under "My genres".
+
+### Checked and not checked
+
+- Checked: the type check and the full test suite (new tests for the ids, labels, prompts and the chips); the live check in the packaged 3.2.135 is in the git tag message.
+- Not checked: how a video model reacts to the new lens and shot-type prompts; the angle slider still stops at 45 degrees (the 90-degree view comes from the chip only); production formats for product, fashion, food, sports and automotive are not added (decision pending).
+
 ## [3.2.134] - 2026-11-30
 
 Filming: changing the camera movement no longer leaves the old movement in the motion prompt (APP-183), and the writer of the motion text is told the movement (APP-184).

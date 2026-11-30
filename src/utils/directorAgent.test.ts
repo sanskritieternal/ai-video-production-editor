@@ -55,6 +55,8 @@ test('shot sizes are read from presets, angles and prompt wording', () => {
   assert.equal(shotSize({ prompt: 'Extreme close-up: champagne pours over her face' }), 'insert');
   assert.equal(shotSize({ cameraAngle: 'over_the_shoulder', prompt: 'Nora takes the ring' }), 'ots');
   assert.equal(shotSize({ prompt: 'Close-up: Victor at the top of the stairs' }), 'close');
+  assert.deepEqual(['medium_closeup', 'big_closeup', 'reaction', 'insert', 'medium_long', 'two_shot', 'group'].map((id) => shotSize({ shotTypePresetId: id, prompt: '' })),
+    ['close', 'close', 'close', 'insert', 'medium', 'medium', 'medium']);
 });
 
 test('buildSceneShots numbers by scene, snaps names and warns about unknown ones', () => {

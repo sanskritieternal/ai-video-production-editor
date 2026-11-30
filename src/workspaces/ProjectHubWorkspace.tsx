@@ -843,6 +843,20 @@ const SHOT_TYPE_ALIASES: Record<string, string> = {
     over_the_shoulder: 'ots',
     over_the_shoulder_shot: 'ots',
     broll: 'b_roll',
+    medium_close_up: 'medium_closeup',
+    medium_close_up_shot: 'medium_closeup',
+    mcu: 'medium_closeup',
+    big_close_up: 'big_closeup',
+    big_close_up_shot: 'big_closeup',
+    bcu: 'big_closeup',
+    medium_long_shot: 'medium_long',
+    twoshot: 'two_shot',
+    group_shot: 'group',
+    profile_shot: 'profile',
+    insert_shot: 'insert',
+    reaction_shot: 'reaction',
+    dirty_single_shot: 'dirty_single',
+    frame_in_frame: 'frame_within_frame',
 };
 const LIGHTING_ALIASES: Record<string, string> = {
     golden_hour: 'golden',
@@ -1340,11 +1354,19 @@ const CAMERA_PRESETS: CameraPreset[] = [
 const LENS_PRESETS: LensPreset[] = [
     { id: 'auto', label: 'Auto (No Lens Hint)', prompt: '' },
     { id: '14mm', label: '14mm Ultra Wide', prompt: '14mm ultra-wide lens, dramatic perspective', image: lens14mm },
+    // Lenses without a picture of their own have no image: the chip shows only its name.
+    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth' },
     { id: '24mm', label: '24mm Wide', prompt: '24mm wide lens, expansive field of view', image: lens24mm },
+    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel' },
     { id: '35mm', label: '35mm', prompt: '35mm lens, natural perspective', image: lens35mm },
+    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis' },
     { id: '50mm', label: '50mm', prompt: '50mm standard lens, balanced framing', image: lens50mm },
+    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing' },
+    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation' },
     { id: '85mm', label: '85mm Portrait', prompt: '85mm portrait lens, soft background separation', image: lens85mm },
+    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail' },
     { id: '135mm', label: '135mm Telephoto', prompt: '135mm telephoto lens, compressed perspective', image: lens135mm },
+    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background' },
     {
         id: 'anamorphic-40',
         label: '40mm Anamorphic 2x',
@@ -1365,6 +1387,10 @@ const STORYBOARD_ANGLE_PRESETS: AnglePreset[] = [
     { id: 'side', label: 'Side', yaw: 90, pitch: 0 },
     { id: 'back', label: 'Back', yaw: 180, pitch: 0 },
     { id: 'top', label: 'Top', yaw: 0, pitch: 45 },
+    // Camera height in small steps (a tilt, not a real height) and a straight-down view.
+    { id: 'above-eye', label: 'Above Eye', yaw: 0, pitch: 10 },
+    { id: 'below-eye', label: 'Below Eye', yaw: 0, pitch: -10 },
+    { id: 'top-down', label: 'Top-Down 90\u00b0', yaw: 0, pitch: 90 },
 ];
 
 const CHARACTER_ANGLE_PRESETS: AnglePreset[] = [

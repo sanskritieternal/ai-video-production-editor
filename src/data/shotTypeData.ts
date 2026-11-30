@@ -160,5 +160,83 @@ export const SHOT_TYPE_PRESETS: ShotTypePreset[] = [
         label: 'Establishing Shot',
         prompt: 'establishing shot, ultra wide, setting the scene, context, narrative introduction',
         image: shotEstablishing,
+    },
+    {
+        id: 'medium_closeup',
+        label: 'Medium Close-Up',
+        prompt: 'medium close-up shot, chest-up framing, face and expression readable, soft background separation',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'big_closeup',
+        label: 'Big Close-Up',
+        prompt: 'big close-up shot, face fills the frame from forehead to chin, intense emotion, very shallow depth of field',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'medium_long',
+        label: 'Medium Long Shot',
+        prompt: 'medium long shot, knee-up framing, body language and surroundings both visible',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'two_shot',
+        label: 'Two-Shot',
+        prompt: 'two-shot, two characters together in one frame, interaction and relationship, both faces readable',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'group',
+        label: 'Group Shot',
+        prompt: 'group shot, several characters arranged together in one frame, ensemble composition, everyone visible',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'profile',
+        label: 'Profile Shot',
+        prompt: 'profile shot, camera at the side of the subject, side view of the face, clear outline of forehead, nose and chin',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'insert',
+        label: 'Insert Shot',
+        prompt: 'insert shot, tight cut-in on a key object or action, hands and detail in sharp focus, narrative emphasis',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'reaction',
+        label: 'Reaction Shot',
+        prompt: 'reaction shot, character reacting to something off-screen, expressive face, eyeline directed away from the camera',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'environmental_portrait',
+        label: 'Environmental Portrait',
+        prompt: 'environmental portrait, person shown in their own surroundings, the setting tells their story, balanced figure and context',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'frame_within_frame',
+        label: 'Frame Within Frame',
+        prompt: 'frame within frame composition, subject seen through a doorway, window or arch, natural foreground frame',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'dirty_single',
+        label: 'Dirty Single',
+        prompt: 'dirty single shot, one subject framed with a foreground obstruction at the edge of frame, out-of-focus shoulder or object in the near foreground',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'knee_level',
+        label: 'Knee-Level Camera',
+        prompt: 'knee-height camera, low viewpoint looking straight ahead, legs and floor prominent, subject slightly towering',
+        image: '', // no picture yet: the pickers show a "No Image" tile
+    },
+    {
+        id: 'waist_level',
+        label: 'Waist-Level Camera',
+        prompt: 'waist-height camera, low-to-mid viewpoint looking straight ahead, torso and hands prominent, slight upward view of the face',
+        image: '', // no picture yet: the pickers show a "No Image" tile
     }
 ];
