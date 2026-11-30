@@ -31,6 +31,8 @@ const MOTION_TRANSITIONS = new Map([
     ['whip pan right', { id: 'whip-pan-right', dx: -1, dy: 0, ease: 'whip', blur: 'horizontal' }],
     ['push up', { id: 'push-up', dx: 0, dy: -1, ease: 'smooth', blur: null }],
     ['push down', { id: 'push-down', dx: 0, dy: 1, ease: 'smooth', blur: null }],
+    ['swipe left', { id: 'swipe-left', dx: -1, dy: 0, ease: 'smooth', blur: null }],
+    ['whip pan', { id: 'whip-pan', dx: -1, dy: 0, ease: 'whip', blur: 'horizontal' }],
 ]);
 
 const motionTransitionOf = (type) => MOTION_TRANSITIONS.get(String(type || '').trim().toLowerCase()) || null;
@@ -43,7 +45,7 @@ const transitionIsDrawn = (type) => SUPPORTED_TRANSITIONS.has(String(type || '')
 /**
  * How a transition is exported. Cross Fade and Fade to Black are drawn as named. Any other kind (Dip to White,
  * Whip Pan, ...) is exported as a Cross Fade of the same length, so one transition the export cannot draw never
- * stops the whole film. null means no transition. The four directional kinds (Whip Pan Left/Right, Push Up/Down) come back as their own ids.
+ * stops the whole film. null means no transition. The six directional kinds (Whip Pan, Whip Pan Left/Right, Swipe Left, Push Up/Down) come back as their own ids.
  */
 const transitionKind = (type) => {
     const key = String(type || '').trim().toLowerCase();

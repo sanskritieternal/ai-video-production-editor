@@ -75,7 +75,7 @@ test('the lens lists agree: shared list, image-generation picker and Project Hub
   for (const id of OLD_LENSES) assert.ok(shared.includes(id), id);
   for (const { id, label } of NEW_LENSES) assert.deepEqual(LENS_PRESET_OPTIONS.find((option) => option.id === id), { id, label });
   const camera = lensEntries(read('./cameraData.ts'), 'export const LENS_PRESETS: LensPreset[] = [');
-  const hub = lensEntries(read('../workspaces/ProjectHubWorkspace.tsx'), 'const LENS_PRESETS: LensPreset[] = [');
+  const hub = lensEntries(read('../workspaces/ProjectHubWorkspace.tsx'), 'const LENS_PRESETS_BUILT_IN: LensPreset[] = [');
   assert.deepEqual(camera.map((entry) => entry.id), shared, 'cameraData.ts has the same ids in the same order');
   assert.deepEqual(hub.map((entry) => entry.id), shared, 'the hub has the same ids in the same order');
   for (const list of [camera, hub]) {

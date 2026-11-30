@@ -22,7 +22,7 @@ const block = (source: string, start: string) => {
 test('the id lists match the presets the editor renders', () => {
   const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.deepEqual(CAMERA_PRESET_OPTIONS, pairs(block(hub, 'const CAMERA_PRESETS: CameraPreset[] = [')));
-  assert.deepEqual(LENS_PRESET_OPTIONS, pairs(block(hub, 'const LENS_PRESETS: LensPreset[] = [')));
+  assert.deepEqual(LENS_PRESET_OPTIONS, pairs(block(hub, 'const LENS_PRESETS_BUILT_IN: LensPreset[] = [')));
   assert.match(hub, /import \{ CAMERA_MOVEMENT_PRESETS \} from '\.\.\/data\/shotPresetIds'/, 'the editor reads the movement list from the shared file');
   assert.deepEqual(SHOT_TYPE_PRESET_OPTIONS, pairs(readFileSync(new URL('./shotTypeData.ts', import.meta.url), 'utf8')));
   assert.deepEqual(LIGHTING_PRESET_OPTIONS, pairs(readFileSync(new URL('./lightingData.ts', import.meta.url), 'utf8')));

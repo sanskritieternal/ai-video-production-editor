@@ -685,18 +685,10 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                             outgoingScaleOffset = transitionProgress * 0.12;
                             outgoingAlpha = 1;
                             break;
-                        case TransitionType.SWIPE_LEFT:
-                            outgoingXOffset = -transitionProgress * canvas.width;
-                            outgoingAlpha = 1;
-                            break;
                         case TransitionType.GLITCH_CUT:
                             outgoingAlpha = 1 - transitionProgress;
                             outgoingXOffset = Math.sin(playhead * 120) * 34 * (1 - transitionProgress);
                             whiteOverlayAlpha = Math.max(whiteOverlayAlpha, Math.max(0, 0.28 - Math.abs(transitionProgress - 0.5) * 0.7));
-                            break;
-                        case TransitionType.WHIP_PAN:
-                            outgoingAlpha = 1;
-                            outgoingXOffset = -transitionProgress * canvas.width * 1.25;
                             break;
                         case TransitionType.LIGHTNING_FLASH:
                             outgoingAlpha = transitionProgress < 0.58 ? 1 - transitionProgress * 1.3 : 0;
@@ -1055,17 +1047,9 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                             incomingAlpha = transitionProgress;
                             incomingScale = 1.08 - transitionProgress * 0.08;
                             break;
-                        case TransitionType.SWIPE_LEFT:
-                            incomingAlpha = 1;
-                            incomingXOffset = (1 - transitionProgress) * canvas.width;
-                            break;
                         case TransitionType.GLITCH_CUT:
                             incomingAlpha = transitionProgress;
                             incomingXOffset = Math.sin(playhead * 130 + 1.7) * 26 * transitionProgress;
-                            break;
-                        case TransitionType.WHIP_PAN:
-                            incomingAlpha = 1;
-                            incomingXOffset = (1 - transitionProgress) * canvas.width * 1.25;
                             break;
                         case TransitionType.LIGHTNING_FLASH:
                             incomingAlpha = transitionProgress > 0.34 ? (transitionProgress - 0.34) / 0.66 : 0;

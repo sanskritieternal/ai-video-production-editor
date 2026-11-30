@@ -6,7 +6,9 @@ import { TRANSITION_NAMES } from '../services/cuePlan.ts';
 test('the slide names are the values of the editor transition names', () => {
   const names = Object.values(TRANSITION_NAMES) as string[];
   for (const name of Object.keys(SLIDE_TRANSITIONS)) assert.ok(names.includes(name), name);
-  assert.equal(isSlideTransition('Swipe Left'), false);
+  assert.equal(isSlideTransition('Swipe Left'), true);
+  assert.equal(isSlideTransition('Whip Pan'), true);
+  assert.equal(isSlideTransition('Glitch Cut'), false);
   assert.equal(isSlideTransition('Push Up'), true);
 });
 

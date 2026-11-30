@@ -12,7 +12,7 @@ test('only the transitions the export can draw are accepted', () => {
     assert.equal(transitionKind('Fade to Black'), 'fadeblack');
     // Kinds the export cannot draw are exported as a cross fade of the same length; no transition stays none.
     assert.equal(transitionKind('Dip to White'), 'crossfade');
-    assert.equal(transitionKind('Whip Pan'), 'crossfade');
+    assert.equal(transitionKind('Glitch Cut'), 'crossfade');
     assert.equal(transitionKind('None'), null);
     assert.equal(transitionKind(undefined), null);
 });
@@ -74,7 +74,10 @@ test('directional transitions are drawn by the export, as slides rather than fad
     for (const name of ['Whip Pan Left', 'Whip Pan Right', 'Push Up', 'Push Down']) assert.equal(transitionIsDrawn(name), true, name);
     assert.equal(transitionKind('whip pan left'), 'whip-pan-left');
     assert.equal(transitionKind('PUSH DOWN'), 'push-down');
-    assert.equal(transitionIsDrawn('Whip Pan'), false);
+    assert.equal(transitionIsDrawn('Whip Pan'), true);
+    assert.equal(transitionIsDrawn('Swipe Left'), true);
+    assert.equal(transitionKind('Swipe Left'), 'swipe-left');
+    for (const name of ['Fade to White', 'Dip to White', 'Zoom In', 'Glitch Cut', 'Lightning Flash', 'Film Burn']) assert.equal(transitionIsDrawn(name), false, name);
     const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Push Up', duration: 1 }), entry('b', 8, 16)]);
     // Same hold as a cross fade (half the length on each side of the cut), but no fade: both pictures stay opaque.
     assert.deepEqual([a.holdAfter, b.holdBefore, b.fadeIn, a.fadeOut], [0.5, 0.5, 0, 0]);

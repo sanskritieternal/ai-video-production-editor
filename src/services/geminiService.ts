@@ -8,6 +8,7 @@ import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitS
 import type { DirectorSceneChunk } from '../utils/directorScenes';
 import { buildMotionPromptRequest } from '../utils/motionPromptRequest';
 import { DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
+import { directorRulesFor } from '../data/commercialSubjects.ts';
 import { trackTask } from './taskCenter';
 import { keyTermsInstruction } from './voiceKeyTerms';
 import { registerBlobUrl } from '../utils/blobRegistry';
@@ -4357,6 +4358,8 @@ export type DirectorContext = {
     aspectRatio?: string;
     /** Production format id (microdrama, commercial …): adds that format's Director rules. */
     productionFormat?: string;
+    /** Subject of a Commercial film; adds its camera guide line (APP-191). */
+    commercialSubject?: string;
 };
 
 const directorNamedList = (title: string, items?: DirectorNamedItem[]) => {
@@ -4417,7 +4420,7 @@ Rules:
 5. ${DIRECTOR_PROMPT_RULE}
 6. ${DIRECTOR_TEXT_RULE}
 7. ${DIRECTOR_MOVE_RULE}
-${(DIRECTOR_FORMAT_RULES[context?.productionFormat || ''] || []).map((rule, index) => `${8 + index}. ${rule}`).join('\n')}
+${directorRulesFor(DIRECTOR_FORMAT_RULES, context?.productionFormat, context?.commercialSubject).map((rule, index) => `${8 + index}. ${rule}`).join('\n')}
 
 ${DIRECTOR_CAMERA_RULES}
 

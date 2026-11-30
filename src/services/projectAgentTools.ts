@@ -16,6 +16,7 @@ import {
   buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
   DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
 } from '../utils/directorAgent.ts';
+import { directorRulesFor } from '../data/commercialSubjects.ts';
 // Used only inside functions: projectPackage.ts imports helpers back from this file.
 import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, describeUnknownPresets, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS,
@@ -1849,7 +1850,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           'Render frames with project_generate_shot_images when the user wants them.',
         ],
         rules: [DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_TEXT_RULE, DIRECTOR_MOVE_RULE, DIRECTOR_CAMERA_RULES],
-        formatRules: DIRECTOR_FORMAT_RULES[format] || [],
+        formatRules: directorRulesFor(DIRECTOR_FORMAT_RULES, format, s.storyBible.commercialSubject),
         productionGuidelines: s.storyBible.productionGuidelines || undefined,
         presets: { shotType: DIRECTOR_SHOT_TYPES, lighting: DIRECTOR_LIGHTING, cameraMovement: DIRECTOR_CAMERA_MOVES },
         cast: names(['character']),
