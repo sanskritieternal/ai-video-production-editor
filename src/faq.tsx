@@ -42,7 +42,7 @@ const FaqPage: React.FC = () => {
           <h2>Top Questions</h2>
           <p>Clear answers for a smooth production flow.</p>
         </div>
-        <FaqGrid />
+        <FaqGrid lang="en" />
       </section>
 
       <LandingFooter lang="en" />

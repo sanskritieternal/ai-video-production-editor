@@ -42,7 +42,7 @@ const PricingPage: React.FC = () => {
           <h2>Plans</h2>
           <p>Transparent pricing, no surprises.</p>
         </div>
-        <PricingGrid />
+        <PricingGrid lang="en" />
         <div className="pricing-cta">
           <a className="btn btn-primary" href="./studio.html">Open Billing</a>
         </div>
