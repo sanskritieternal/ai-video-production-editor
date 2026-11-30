@@ -52,7 +52,7 @@ const Landing: React.FC = () => {
               <blockquote className="hero-quote">
                 {t('hero_quote')}
               </blockquote>
-              <div className="hero-keywords" aria-label="Product highlights">
+              <div className="hero-keywords" aria-label={t('hero_keywords_label')}>
                 <span>{t('hero_keyword_1')}</span>
                 <span>{t('hero_keyword_2')}</span>
                 <span>{t('hero_keyword_3')}</span>
@@ -66,17 +66,17 @@ const Landing: React.FC = () => {
                 <button
                   className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
                   onClick={() => setLang('en')}
-                  aria-label="Switch to English"
+                  aria-label={t('lang_switch_en')}
                 >EN</button>
                 <button
                   className={`lang-btn ${lang === 'de' ? 'active' : ''}`}
                   onClick={() => setLang('de')}
-                  aria-label="Switch to German"
+                  aria-label={t('lang_switch_de')}
                 >DE</button>
                 <button
                   className={`lang-btn ${lang === 'fr' ? 'active' : ''}`}
                   onClick={() => setLang('fr')}
-                  aria-label="Switch to French"
+                  aria-label={t('lang_switch_fr')}
                 >FR</button>
               </div>
             </div>
@@ -84,7 +84,7 @@ const Landing: React.FC = () => {
               <div className="hero-visual-frame">
                 <iframe
                   src={heroVideoEmbed}
-                  title="AI Video Production Editor desktop workflow preview"
+                  title={t('hero_video_title')}
                   loading="lazy"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen

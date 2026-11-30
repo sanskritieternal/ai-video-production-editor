@@ -9,7 +9,7 @@ import { ADOBE_PORTFOLIO_URL, HAS_CUSTOM_ADOBE_PORTFOLIO_URL } from './config/si
 
 const PortfolioPage: React.FC = () => {
   return (
-    <LandingLayout>
+    <LandingLayout lang="en">
       <header className="landing-hero page-hero reveal">
         <LandingNav lang="en" active="portfolio" />
         <div className="hero-grid">
@@ -45,7 +45,7 @@ const PortfolioPage: React.FC = () => {
           <h2>Showreel</h2>
           <p>Watch the most recent AI Video Production Editor demos.</p>
         </div>
-        <PortfolioGrid />
+        <PortfolioGrid lang="en" />
       </section>
 
       <section className="section reveal">

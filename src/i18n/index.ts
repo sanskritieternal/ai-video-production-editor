@@ -45,7 +45,7 @@ export const useTranslation = () => {
     };
   }, []);
 
-  const t = (key: TranslationKey): string => translate(currentLang, key);
+  const t = (key: TranslationKey, params?: Record<string, string>): string => translate(currentLang, key, params);
 
   return { t, lang: currentLang, setLang: setLanguage };
 };

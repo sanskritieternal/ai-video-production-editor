@@ -7,7 +7,7 @@ import LandingFooter from './landing/LandingFooter';
 
 const AgbPage: React.FC = () => {
   return (
-    <LandingLayout>
+    <LandingLayout lang="de">
       <header className="landing-hero page-hero reveal">
         <LandingNav lang="de" />
         <div className="hero-grid">

@@ -8,7 +8,7 @@ import { FaqGrid } from './landing/landingSections';
 
 const FaqPage: React.FC = () => {
   return (
-    <LandingLayout>
+    <LandingLayout lang="en">
       <header className="landing-hero page-hero reveal">
         <LandingNav lang="en" active="faq" />
         <div className="hero-grid">
