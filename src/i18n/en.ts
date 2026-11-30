@@ -71,6 +71,12 @@ export const en = {
 
   footer_studio: "AI Video Production Editor",
   footer_copyright: "© 2026 Ludwig Maximillian Kienle",
+  contact_phone: "Phone",
+  footer_platform_title: "Platform",
+  footer_platform_link: "Download newest version",
+  footer_portal_link: "Client Portal",
+  footer_badge_remote: "Remote-first Delivery",
+  footer_legal_withdrawal: "Right of withdrawal",
   footer_legal_title: "Legal",
   footer_legal_imprint: "Imprint",
   footer_legal_privacy: "Privacy Policy",

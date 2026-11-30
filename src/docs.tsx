@@ -181,6 +181,7 @@ const DocsPage: React.FC = () => {
       </section>
 
       <LandingFooter
+        lang="en"
         brandLabel="AI Video Production Editor"
         platformHref="./studio.html"
         platformLabel="Open Studio"

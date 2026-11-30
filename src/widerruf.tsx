@@ -38,7 +38,7 @@ const WiderrufPage: React.FC = () => {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="de" />
     </LandingLayout>
   );
 };

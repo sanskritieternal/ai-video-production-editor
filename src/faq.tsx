@@ -45,7 +45,7 @@ const FaqPage: React.FC = () => {
         <FaqGrid />
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="en" />
     </LandingLayout>
   );
 };
