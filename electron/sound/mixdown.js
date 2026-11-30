@@ -118,11 +118,15 @@ const mixdownAudio = async (options = {}) => {
     const end = Number(range.end);
     if (!Number.isFinite(end) || end <= start) throw new Error('mixdownAudio: range.end must be after range.start.');
 
-    const clips = Array.isArray(project.timelineClips) ? project.timelineClips : [];
+    const allClips = Array.isArray(project.timelineClips) ? project.timelineClips : [];
     const tracks = Array.isArray(project.timelineTracks) ? project.timelineTracks : [];
     const media = Array.isArray(project.mediaItems) ? project.mediaItems : [];
     const ffmpegPath = options.ffmpegPath || resolveFfmpegPath();
     const warnings = [];
+    // A clip with a speed ramp has no sound in the editor's export (a ramp cannot be applied to the sound), so it has none here either.
+    const isRamped = (clip) => Boolean(clip && typeof clip === 'object' && clip.speedRamp && typeof clip.speedRamp === 'object');
+    const clips = allClips.filter((clip) => !isRamped(clip));
+    if (clips.length !== allClips.length) warnings.push(`${allClips.length - clips.length} clip(s) with a speed ramp are left silent: the sound cannot follow a ramp.`);
 
     // decode only what the range needs, ±0.5 s for interpolation and fades
     const sources = new Map();
