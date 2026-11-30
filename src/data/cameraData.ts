@@ -10,6 +10,14 @@ import iphone15 from '../assets/cameras/iphone-15.png';
 
 import defaultLens from '../assets/lenses/default-lens.png';
 import lens14mm from '../assets/lenses/14mm.png';
+import lens20mm from '../assets/lenses/20mm.jpg';
+import lens28mm from '../assets/lenses/28mm.jpg';
+import lens40mm from '../assets/lenses/40mm.jpg';
+import lens65mm from '../assets/lenses/65mm.jpg';
+import lens70mm from '../assets/lenses/70mm.jpg';
+import lensMacro100 from '../assets/lenses/macro-100.jpg';
+import lens200mm from '../assets/lenses/200mm.jpg';
+import lensFisheye8 from '../assets/lenses/fisheye-8.jpg';
 import lens24mm from '../assets/lenses/24mm.png';
 import lens35mm from '../assets/lenses/35mm.png';
 import lens50mm from '../assets/lenses/50mm.png';
@@ -56,18 +64,18 @@ export const LENS_PRESETS: LensPreset[] = [
     { id: 'auto', label: 'Auto Lens', prompt: '', image: defaultLens, focalLength: '-', type: 'Spherical' },
     { id: '14mm', label: '14mm Ultra Wide', prompt: '14mm ultra-wide lens, dramatic perspective', image: lens14mm, focalLength: '14mm', type: 'Spherical' },
     // Lenses without a picture of their own use the generic lens picture.
-    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth', image: defaultLens, focalLength: '20mm', type: 'Spherical' },
+    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth', image: lens20mm, focalLength: '20mm', type: 'Spherical' },
     { id: '24mm', label: '24mm Wide', prompt: '24mm wide lens, expansive field of view', image: lens24mm, focalLength: '24mm', type: 'Spherical' },
-    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel', image: defaultLens, focalLength: '28mm', type: 'Spherical' },
+    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel', image: lens28mm, focalLength: '28mm', type: 'Spherical' },
     { id: '35mm', label: '35mm', prompt: '35mm lens, natural perspective', image: lens35mm, focalLength: '35mm', type: 'Spherical' },
-    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis', image: defaultLens, focalLength: '40mm', type: 'Spherical' },
+    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis', image: lens40mm, focalLength: '40mm', type: 'Spherical' },
     { id: '50mm', label: '50mm', prompt: '50mm standard lens, balanced framing', image: lens50mm, focalLength: '50mm', type: 'Spherical' },
-    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing', image: defaultLens, focalLength: '65mm', type: 'Spherical' },
-    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation', image: defaultLens, focalLength: '70mm', type: 'Spherical' },
+    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing', image: lens65mm, focalLength: '65mm', type: 'Spherical' },
+    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation', image: lens70mm, focalLength: '70mm', type: 'Spherical' },
     { id: '85mm', label: '85mm Portrait', prompt: '85mm portrait lens, soft background separation', image: lens85mm, focalLength: '85mm', type: 'Spherical' },
-    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail', image: defaultLens, focalLength: '100mm', type: 'Specialty' },
+    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail', image: lensMacro100, focalLength: '100mm', type: 'Specialty' },
     { id: '135mm', label: '135mm Telephoto', prompt: '135mm telephoto lens, compressed perspective', image: lens135mm, focalLength: '135mm', type: 'Spherical' },
-    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background', image: defaultLens, focalLength: '200mm', type: 'Spherical' },
+    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background', image: lens200mm, focalLength: '200mm', type: 'Spherical' },
     {
         id: 'anamorphic-40',
         label: '40mm Anamorphic',
@@ -81,5 +89,5 @@ export const LENS_PRESETS: LensPreset[] = [
     { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: '45mm tilt-shift lens, selective focus', image: lensTiltShift45, focalLength: '45mm', type: 'Specialty' },
     { id: 'probe-24', label: '24mm Probe Macro', prompt: '24mm probe lens, macro close-up, deep focus', image: lensProbe24, focalLength: '24mm', type: 'Specialty' },
     { id: 'vintage-58', label: '58mm Vintage', prompt: '58mm vintage lens, swirly bokeh, dreamy highlights', image: lensVintage58, focalLength: '58mm', type: 'Specialty' },
-    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view', image: defaultLens, focalLength: '8mm', type: 'Specialty' },
+    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view', image: lensFisheye8, focalLength: '8mm', type: 'Specialty' },
 ];

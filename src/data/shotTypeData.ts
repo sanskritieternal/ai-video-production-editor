@@ -26,6 +26,20 @@ import shotTracking from '../assets/visuals/shot-tracking.png';
 import shotHighAngle from '../assets/visuals/shot-high-angle.jpg';
 import shotPov from '../assets/visuals/shot-pov.png';
 import shotTilt from '../assets/visuals/shot-tilt.jpg';
+// Pictures of the shot types added later (APP-199)
+import shotMediumCloseup from '../assets/visuals/shot-medium-closeup.jpg';
+import shotBigCloseup from '../assets/visuals/shot-big-closeup.jpg';
+import shotMediumLong from '../assets/visuals/shot-medium-long.jpg';
+import shotTwoShot from '../assets/visuals/shot-two-shot.jpg';
+import shotGroup from '../assets/visuals/shot-group.jpg';
+import shotProfile from '../assets/visuals/shot-profile.jpg';
+import shotInsert from '../assets/visuals/shot-insert.jpg';
+import shotReaction from '../assets/visuals/shot-reaction.jpg';
+import shotEnvironmentalPortrait from '../assets/visuals/shot-environmental-portrait.jpg';
+import shotFrameWithinFrame from '../assets/visuals/shot-frame-within-frame.jpg';
+import shotDirtySingle from '../assets/visuals/shot-dirty-single.jpg';
+import shotKneeLevel from '../assets/visuals/shot-knee-level.jpg';
+import shotWaistLevel from '../assets/visuals/shot-waist-level.jpg';
 
 export interface ShotTypePreset {
     id: string;
@@ -165,78 +179,78 @@ export const SHOT_TYPE_PRESETS: ShotTypePreset[] = [
         id: 'medium_closeup',
         label: 'Medium Close-Up',
         prompt: 'medium close-up shot, chest-up framing, face and expression readable, soft background separation',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotMediumCloseup,
     },
     {
         id: 'big_closeup',
         label: 'Big Close-Up',
         prompt: 'big close-up shot, face fills the frame from forehead to chin, intense emotion, very shallow depth of field',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotBigCloseup,
     },
     {
         id: 'medium_long',
         label: 'Medium Long Shot',
         prompt: 'medium long shot, knee-up framing, body language and surroundings both visible',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotMediumLong,
     },
     {
         id: 'two_shot',
         label: 'Two-Shot',
         prompt: 'two-shot, two characters together in one frame, interaction and relationship, both faces readable',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotTwoShot,
     },
     {
         id: 'group',
         label: 'Group Shot',
         prompt: 'group shot, several characters arranged together in one frame, ensemble composition, everyone visible',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotGroup,
     },
     {
         id: 'profile',
         label: 'Profile Shot',
         prompt: 'profile shot, camera at the side of the subject, side view of the face, clear outline of forehead, nose and chin',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotProfile,
     },
     {
         id: 'insert',
         label: 'Insert Shot',
         prompt: 'insert shot, tight cut-in on a key object or action, hands and detail in sharp focus, narrative emphasis',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotInsert,
     },
     {
         id: 'reaction',
         label: 'Reaction Shot',
         prompt: 'reaction shot, character reacting to something off-screen, expressive face, eyeline directed away from the camera',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotReaction,
     },
     {
         id: 'environmental_portrait',
         label: 'Environmental Portrait',
         prompt: 'environmental portrait, person shown in their own surroundings, the setting tells their story, balanced figure and context',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotEnvironmentalPortrait,
     },
     {
         id: 'frame_within_frame',
         label: 'Frame Within Frame',
         prompt: 'frame within frame composition, subject seen through a doorway, window or arch, natural foreground frame',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotFrameWithinFrame,
     },
     {
         id: 'dirty_single',
         label: 'Dirty Single',
         prompt: 'dirty single shot, one subject framed with a foreground obstruction at the edge of frame, out-of-focus shoulder or object in the near foreground',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotDirtySingle,
     },
     {
         id: 'knee_level',
         label: 'Knee-Level Camera',
         prompt: 'knee-height camera, low viewpoint looking straight ahead, legs and floor prominent, subject slightly towering',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotKneeLevel,
     },
     {
         id: 'waist_level',
         label: 'Waist-Level Camera',
         prompt: 'waist-height camera, low-to-mid viewpoint looking straight ahead, torso and hands prominent, slight upward view of the face',
-        image: '', // no picture yet: the pickers show a "No Image" tile
+        image: shotWaistLevel,
     }
 ];

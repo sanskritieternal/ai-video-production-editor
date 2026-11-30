@@ -140,6 +140,14 @@ import camImax70mm from '../assets/cameras/imax-70mm.png';
 import camIphone15 from '../assets/cameras/iphone-15.png';
 // Lens images
 import lens14mm from '../assets/lenses/14mm.png';
+import lens20mm from '../assets/lenses/20mm.jpg';
+import lens28mm from '../assets/lenses/28mm.jpg';
+import lens40mm from '../assets/lenses/40mm.jpg';
+import lens65mm from '../assets/lenses/65mm.jpg';
+import lens70mm from '../assets/lenses/70mm.jpg';
+import lensMacro100 from '../assets/lenses/macro-100.jpg';
+import lens200mm from '../assets/lenses/200mm.jpg';
+import lensFisheye8 from '../assets/lenses/fisheye-8.jpg';
 import lens24mm from '../assets/lenses/24mm.png';
 import lens35mm from '../assets/lenses/35mm.png';
 import lens50mm from '../assets/lenses/50mm.png';
@@ -1365,19 +1373,18 @@ const CAMERA_PRESETS: CameraPreset[] = [
 const LENS_PRESETS_BUILT_IN: LensPreset[] = [
     { id: 'auto', label: 'Auto (No Lens Hint)', prompt: '' },
     { id: '14mm', label: '14mm Ultra Wide', prompt: '14mm ultra-wide lens, dramatic perspective', image: lens14mm },
-    // Lenses without a picture of their own have no image: the chip shows only its name.
-    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth' },
+    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth', image: lens20mm },
     { id: '24mm', label: '24mm Wide', prompt: '24mm wide lens, expansive field of view', image: lens24mm },
-    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel' },
+    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel', image: lens28mm },
     { id: '35mm', label: '35mm', prompt: '35mm lens, natural perspective', image: lens35mm },
-    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis' },
+    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis', image: lens40mm },
     { id: '50mm', label: '50mm', prompt: '50mm standard lens, balanced framing', image: lens50mm },
-    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing' },
-    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation' },
+    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing', image: lens65mm },
+    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation', image: lens70mm },
     { id: '85mm', label: '85mm Portrait', prompt: '85mm portrait lens, soft background separation', image: lens85mm },
-    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail' },
+    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail', image: lensMacro100 },
     { id: '135mm', label: '135mm Telephoto', prompt: '135mm telephoto lens, compressed perspective', image: lens135mm },
-    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background' },
+    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background', image: lens200mm },
     {
         id: 'anamorphic-40',
         label: '40mm Anamorphic 2x',
@@ -1389,7 +1396,7 @@ const LENS_PRESETS_BUILT_IN: LensPreset[] = [
     { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: '45mm tilt-shift lens, selective focus', image: lensTiltShift45 },
     { id: 'probe-24', label: '24mm Probe Macro', prompt: '24mm probe lens, macro close-up, deep focus', image: lensProbe24 },
     { id: 'vintage-58', label: '58mm Vintage', prompt: '58mm vintage lens, swirly bokeh, dreamy highlights', image: lensVintage58 },
-    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view' },
+    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view', image: lensFisheye8 },
 ];
 
 type AnglePreset = AnglePresetSelection;
