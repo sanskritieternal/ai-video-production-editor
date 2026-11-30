@@ -42,7 +42,7 @@ const ContactPage: React.FC = () => {
           <h2>Reach the Studio</h2>
           <p>We collaborate with brands, agencies, and creators worldwide.</p>
         </div>
-        <ContactCard />
+        <ContactCard lang="en" />
       </section>
 
       <LandingFooter lang="en" />
