@@ -81,9 +81,12 @@ export const presenterAudioPlan = (track: Pick<ReelVoiceTrack, 'clips'>): { segm
   totalSeconds: presenterAudioSeconds(track),
 });
 
-export type PresenterCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
-export type PresenterSize = 'small' | 'medium' | 'large';
-export type PresenterShape = 'circle' | 'rounded';
+export const PRESENTER_CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
+export const PRESENTER_SIZES = ['small', 'medium', 'large'] as const;
+export const PRESENTER_SHAPES = ['circle', 'rounded'] as const;
+export type PresenterCorner = (typeof PRESENTER_CORNERS)[number];
+export type PresenterSize = (typeof PRESENTER_SIZES)[number];
+export type PresenterShape = (typeof PRESENTER_SHAPES)[number];
 
 export type PresenterBox = { x: number; y: number; width: number; height: number; shape: PresenterShape; cornerRadius: number };
 
@@ -91,16 +94,19 @@ const SIZE_FRACTION: Record<PresenterSize, number> = { small: 0.22, medium: 0.3,
 
 /**
  * Where the presenter picture sits on a frame. It is square. The margin is 4 % of the frame's short side, and a tall frame keeps the
- * picture out of the bands that Reels, Shorts and TikTok cover with their own buttons and text (top 12 %, bottom 20 %).
+ * picture out of the bands that Reels, Shorts and TikTok cover with their own buttons and text (top 12 %, bottom 20 %), and above the burned-in captions (bottom 28 %).
  */
-export const presenterBox = (format: ReelFormatId, size: PresenterSize, corner: PresenterCorner, shape: PresenterShape = 'circle'): PresenterBox => {
-  const { width, height } = REEL_FORMATS[format];
+export const presenterBox = (format: ReelFormatId, size: PresenterSize, corner: PresenterCorner, shape: PresenterShape = 'circle'): PresenterBox =>
+  presenterBoxFor(REEL_FORMATS[format].width, REEL_FORMATS[format].height, size, corner, shape);
+
+/** The same for any frame size (the export may render a smaller frame than the format's own). */
+export const presenterBoxFor = (width: number, height: number, size: PresenterSize, corner: PresenterCorner, shape: PresenterShape = 'circle'): PresenterBox => {
   const short = Math.min(width, height);
   const side = Math.round(short * SIZE_FRACTION[size] / 2) * 2;
   const margin = Math.round(short * 0.04);
   const tall = height > width;
   const topInset = margin + (tall ? Math.round(height * 0.12) : 0);
-  const bottomInset = margin + (tall ? Math.round(height * 0.2) : 0);
+  const bottomInset = margin + (tall ? Math.round(height * 0.28) : 0);
   const left = corner.endsWith('left');
   const top = corner.startsWith('top');
   return {

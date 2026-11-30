@@ -10,6 +10,23 @@ const LINES = ownScriptToLines('Stop scrolling right now. Productivity is simple
 const spoken = LINES.map((line, i) => ({ url: `C:/t/line${i}.mp3`, duration: 2, wordTimings: line.text.split(' ').map((text, k, all) => ({ text, start: (k * 2) / all.length, end: ((k + 1) * 2) / all.length - 0.02 })) }));
 const track = layoutVoiceTrack(LINES, spoken);
 
+test('a presenter is a fourth kind of input: cut to a rounded square, laid over the picture, under the captions, and ended with the picture still showing', () => {
+  const mix = planReelMix(track, null);
+  const box = { x: 40, y: 300, width: 200, height: 200, shape: 'circle' as const, cornerRadius: 100 };
+  const args = buildExportArgs({ outPath: 'C:/out/reel.mp4', width: 540, height: 960, fps: 30, totalSeconds: track.totalSeconds, captionsFile: 'captions.ass', mix, presenter: { file: 'C:/t/presenter.mp4', box } });
+  const sound = buildMixCommand(mix, { inputOffset: 1 })!;
+  const inputs = args.reduce<string[]>((all, arg, i) => (arg === '-i' ? [...all, args[i + 1]] : all), []);
+  assert.equal(inputs[inputs.length - 1], 'C:/t/presenter.mp4', 'the presenter comes after the voice clips');
+  const graph = args[args.indexOf('-filter_complex') + 1];
+  assert.ok(graph.includes(`[${1 + sound.inputs.length}:v]scale=200:200`), 'reads the presenter input');
+  assert.ok(graph.includes('[0:v][pres]overlay=40:300:eof_action=pass'));
+  assert.ok(graph.indexOf('overlay=') < graph.indexOf('ass=captions.ass'), 'captions are drawn over the presenter');
+  assert.ok(graph.includes('geq=') && graph.includes('hypot('));
+  assert.ok(args.includes('[vout]') && args.includes('[aout]'), 'the presenter adds no sound of its own');
+  const without = buildExportArgs({ outPath: 'C:/out/reel.mp4', width: 540, height: 960, fps: 30, totalSeconds: track.totalSeconds, mix });
+  assert.ok(!without.join(' ').includes('[pres]'));
+});
+
 test('the format is 1080x1920 at 30 frames a second, and each look has a caption look that exists', () => {
   assert.deepEqual({ ...REEL_FORMAT }, { width: 1080, height: 1920, fps: 30 });
   for (const id of Object.values(DEFAULT_CAPTION_STYLE)) assert.equal(getCaptionStyle(id).id, id);

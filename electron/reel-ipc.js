@@ -11,6 +11,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { renderReel } = require('./reel-render');
+const { buildPresenterAudio } = require('./reel-presenter');
+const { PRESENTER_CORNERS, PRESENTER_SIZES, PRESENTER_SHAPES } = require('../src/reel/presenter.ts');
 const { DATA_LOOKS } = require('../src/reel/looks/dataLooks.ts');
 const { REEL_FORMATS } = require('../src/reel/reelTypes.ts');
 
@@ -37,6 +39,7 @@ const batchTarget = ({ dir, allowed, name }) => {
 };
 
 const MAX_JOB_BYTES = 400 * 1024 * 1024;
+const MAX_PRESENTER_BYTES = 150 * 1024 * 1024;
 const AUDIO_EXTENSIONS = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/ogg': '.ogg', 'audio/mp4': '.m4a', 'audio/aac': '.aac' };
 
 const toBuffer = (bytes) => {
@@ -76,8 +79,24 @@ const prepareReelJob = (payload, dir) => {
     fs.writeFileSync(file, buffer);
     music = { url: file, level: payload.music.level };
   }
+  let presenter;
+  if (payload.presenter && payload.presenter.bytes) {
+    const buffer = toBuffer(payload.presenter.bytes);
+    if (!buffer || !buffer.length) throw new Error('The presenter video is empty.');
+    if (buffer.length > MAX_PRESENTER_BYTES) throw new Error('The presenter video is too big.');
+    const file = path.join(dir, 'presenter.mp4');
+    fs.writeFileSync(file, buffer);
+    const given = payload.presenter;
+    // Only the known choices are used; anything else falls back to the default.
+    presenter = {
+      file,
+      size: PRESENTER_SIZES.includes(given.size) ? given.size : 'medium',
+      corner: PRESENTER_CORNERS.includes(given.corner) ? given.corner : 'bottom-right',
+      shape: PRESENTER_SHAPES.includes(given.shape) ? given.shape : 'circle',
+    };
+  }
   if (total > MAX_JOB_BYTES) throw new Error('The sound files are too big for one reel.');
-  return { track: { ...track, clips }, music };
+  return { track: { ...track, clips }, music, presenter };
 };
 
 
@@ -121,6 +140,20 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
     return { ok: !!controller };
   });
 
+  // The voice alone as one audio file, for the presenter provider. Same clips and offsets as the reel's own sound.
+  ipcMain.handle('reel:presenterAudio', async (_event, payload) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reel-presenter-'));
+    try {
+      const prepared = prepareReelJob({ ...payload, music: undefined, presenter: undefined }, dir);
+      const made = await buildPresenterAudio({ track: prepared.track, outPath: path.join(dir, 'presenter-audio.wav') });
+      return { ok: true, bytes: fs.readFileSync(made.path), mimeType: 'audio/wav', seconds: made.seconds };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    } finally {
+      try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* left for the system */ }
+    }
+  });
+
   ipcMain.handle('reel:render', async (event, payload) => {
     const jobId = String((payload && payload.jobId) || Date.now());
     if (running.has(jobId)) return { ok: false, error: 'This reel is already rendering.' };
@@ -140,6 +173,7 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
         ...pictureOptions(payload),
         rtl: !!payload.rtl,
         music: prepared.music,
+        presenter: prepared.presenter,
         captionStyleId: typeof payload.captionStyleId === 'string' ? payload.captionStyleId : null,
         outPath: partial,
         signal: controller.signal,

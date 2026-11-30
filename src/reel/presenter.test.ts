@@ -57,13 +57,13 @@ test('the picture is square, inside the frame, clear of the platform bands on a 
         assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height, `${format} ${corner} ${size} inside the frame`);
         if (height > width) {
           assert.ok(box.y >= height * 0.12, 'below the top band');
-          assert.ok(box.y + box.height <= height * 0.8, 'above the bottom band');
+          assert.ok(box.y + box.height <= height * 0.75, 'above the bottom band and the captions');
         }
       }
     }
   }
   const vertical = presenterBox('9:16', 'medium', 'bottom-right');
-  assert.deepEqual({ x: vertical.x, y: vertical.y, w: vertical.width }, { x: 1080 - 43 - 324, y: 1920 - 43 - 384 - 324, w: 324 });
+  assert.deepEqual({ x: vertical.x, y: vertical.y, w: vertical.width }, { x: 1080 - 43 - 324, y: 1920 - 43 - 538 - 324, w: 324 });
   assert.equal(presenterBox('9:16', 'small', 'top-left', 'circle').cornerRadius, presenterBox('9:16', 'small', 'top-left').width / 2);
   assert.ok(presenterBox('1:1', 'large', 'top-left', 'rounded').cornerRadius < presenterBox('1:1', 'large', 'top-left').width / 4);
   const left = presenterBox('16:9', 'medium', 'top-left');
