@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem, ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { confirmAction, notify } from '../services/appDialogs';
+import VoiceHistoryPanel from '../components/VoiceHistoryPanel';
+import { clipsToSave, saveFinishedClip } from '../services/voiceHistoryClient';
 import { placeDialogue, placeSounds, shotSpans } from '../services/cueTimeline';
 import { estimateNarrationSeconds, wordCount } from '../services/scriptFlow';
 import {
@@ -139,6 +141,26 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   const [text, setText] = useState('');
   const [split, setSplit] = useState<ClipSplit>('paragraphs');
   const [clips, setClips] = useState<Clip[]>([]);
+  // Every finished clip is also kept in the voice history (desktop app): once per media item, so a take that is chosen again is not saved twice.
+  const [historyKey, setHistoryKey] = useState(0);
+  const historySaved = useRef(new Set<string>());
+  useEffect(() => {
+    const bridge = window.electron?.voiceHistory;
+    if (!bridge) return;
+    const todo = clipsToSave(clips, historySaved.current);
+    if (!todo.length) return;
+    for (const { item } of todo) historySaved.current.add(item.id);
+    void (async () => {
+      for (const { clip, item } of todo) {
+        const result = await saveFinishedClip(bridge, clip, item, {
+          readAudio: async (url) => { const blob = await (await fetch(url)).blob(); return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type }; },
+          now: () => Date.now(),
+        });
+        if (!result.ok) historySaved.current.delete(item.id);
+      }
+      setHistoryKey((key) => key + 1);
+    })();
+  }, [clips]);
   const [busy, setBusy] = useState<string | null>(null);
   const [edgeVoices, setEdgeVoices] = useState<EdgeVoice[]>([]);
   const [edgeError, setEdgeError] = useState<string | null>(null);
@@ -1848,6 +1870,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               </li>
             ))}
           </ul>
+          <VoiceHistoryPanel
+            refreshKey={historyKey}
+            isInMedia={(id) => Boolean(studioContext?.getState().mediaItems.some((item) => item.id === id))}
+            onAddToMedia={onAddGeneratedMedia}
+            onAddToTimeline={onAddToTimeline}
+            onSpeakAgain={(line) => { setText(line); notify('The line is back in the editor.', { tone: 'info' }); }}
+          />
           <div className="flex flex-col gap-1 border-t border-fg/10 pt-2">
             <span className={labelClass}>Storyboard narration</span>
             <p className="text-[11px] text-fg-subtle">{narratedShots.length ? `${narratedShots.length} shots have narration text, ${narratedShots.filter((shot) => shot.voiceoverUrl).length} recorded.` : 'No storyboard shot has narration yet.'}</p>
