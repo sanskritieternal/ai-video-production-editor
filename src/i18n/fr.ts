@@ -1,9 +1,14 @@
 // French Translations
 export const fr = {
+  hero_chip: "Éditeur vidéo IA open source pour macOS",
   hero_title: "Contenu cinématographique pour les marques, livré en semaines et non en mois.",
   hero_subtitle: "Nous combinons stratégie, production IA et post-production dans un pipeline clair.",
   hero_subtitle_2: "Résultat : des assets prêts pour la campagne avec une grande cohérence, une itération rapide et une livraison prévisible.",
   hero_quote: "\"Mieux que n'importe quel logiciel est une vue claire de l'histoire.\" - Wolfgang Scheffler",
+  hero_keyword_1: "Open source",
+  hero_keyword_2: "Projets locaux",
+  hero_keyword_3: "Fournisseurs BYOK",
+  hero_keyword_4: "DMG Mac notarisé",
   hero_cta_primary: "Lancer le studio",
   hero_cta_secondary: "Voir la bande démo",
   hero_visual_label: "Snow Leopard Reel",
@@ -155,7 +160,7 @@ export const fr = {
   table_row_2_feat: "Coûts fixes",
   table_row_2_trial: "0 €",
   table_row_2_byok: "Unique",
-  table_row_2_hosted: "Abo + Usage",
+  table_row_2_hosted: "Abonnement + usage",
 
   table_row_3_feat: "Mise à l'échelle",
   table_row_3_trial: "Limitée",
