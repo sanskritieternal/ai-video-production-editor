@@ -23,8 +23,8 @@ const norm = (value: string) => value.trim().toLowerCase();
 
 test('chip lists have the planned sizes', () => {
   const count = (id: WorldChipRowId) => WORLD_CHIP_ROWS[id].groups.reduce((sum, entry) => sum + entry.items.length, 0);
-  assert.equal(count('genre'), 120);
-  assert.equal(WORLD_CHIP_ROWS.genre.groups.length, 12);
+  assert.equal(count('genre'), 135);
+  assert.equal(WORLD_CHIP_ROWS.genre.groups.length, 14);
   assert.equal(count('blend'), 20);
   assert.equal(count('tone'), 61);
   assert.equal(WORLD_CHIP_ROWS.tone.groups.length, 5);
@@ -108,5 +108,31 @@ test('a saved store with junk is cleaned and old or empty data gives empty lists
   const store = cleanCustomChipStore({ genre: ['A', 'a', ' ', 5, 'B,C'], tone: 'nope', unknown: ['x'] });
   assert.deepEqual(store.genre, ['A', 'B C']);
   assert.deepEqual(store.tone, []);
-  assert.equal(allBuiltInChips(WORLD_CHIP_ROWS.genre).length, 120);
+  assert.equal(allBuiltInChips(WORLD_CHIP_ROWS.genre).length, 135);
+});
+
+test('the 15 genre chips from the genre library review are present, once each, in sensible groups', () => {
+  const wanted: Record<string, string[]> = {
+    'Nature and scenic': ['Wildlife documentary', 'Bird and insect behaviour', 'Underwater documentary', 'Landscape film', 'Scenic drone film', 'Botanical macro'],
+    'Wellness and spirit': ['Medical explainer', 'Wellness and yoga', 'Ayurveda and traditional medicine', 'Meditation and relaxation', 'Devotional film'],
+    'Real-world and documentary': ['Podcast and talk show', 'Urban street film', 'Architecture film', 'Property showcase'],
+  };
+  const groups = WORLD_CHIP_ROWS.genre.groups;
+  const all = groups.flatMap((entry) => entry.items.map(norm));
+  for (const [label, chips] of Object.entries(wanted)) {
+    const entry = groups.find((candidate) => candidate.label === label);
+    assert.ok(entry, `group ${label} is missing`);
+    for (const chip of chips) {
+      assert.ok(entry.items.includes(chip), `${chip} is not in ${label}`);
+      assert.equal(all.filter((name) => name === norm(chip)).length, 1, `${chip} appears more than once`);
+    }
+  }
+  assert.equal(Object.values(wanted).flat().length, 15);
+});
+
+test('genre chips do not repeat across groups, ignoring capital letters, and the group ids are unique', () => {
+  const names = WORLD_CHIP_ROWS.genre.groups.flatMap((entry) => entry.items).map(norm);
+  assert.equal(new Set(names).size, names.length);
+  const ids = WORLD_CHIP_ROWS.genre.groups.map((entry) => entry.id);
+  assert.equal(new Set(ids).size, ids.length);
 });
