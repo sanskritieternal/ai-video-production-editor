@@ -297,7 +297,7 @@ export type ShotDraft = {
   yaw: number;
   pitch: number;
   motionPrompt: string;
-  /** One of the sixteen movement ids; `none` for none. */
+  /** One of the movement preset ids; `none` for none. */
   movement: string;
   /** The music cue; it is written on the first shot of the scene. */
   music: string;

@@ -71,6 +71,7 @@ import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDe
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
+import { applyCameraMovementToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
 import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, shouldAskWhoSpeaks, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { CuePlanPanel } from '../components/CuePlanPanel';
@@ -6949,16 +6950,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         pushUiStatus(`Scene scope set to missing shots (${missingStoryboardSceneNumbers.length} scenes).`);
     };
     const getCameraMovementPreset = (presetId?: string) => CAMERA_MOVEMENT_PRESETS.find(preset => preset.id === presetId);
-    const applyCameraMovementToPrompt = (prompt: string, movementPrompt: string) => {
-        const cleanMovement = movementPrompt.trim();
-        if (!cleanMovement) return prompt.trim();
-        const base = prompt.trim();
-        const lowerBase = base.toLowerCase();
-        const lowerMovement = cleanMovement.toLowerCase();
-        if (lowerBase.includes(lowerMovement)) return base;
-        if (!base) return `Camera movement: ${cleanMovement}.`;
-        return `${base}\nCamera movement: ${cleanMovement}.`;
-    };
     const WARDROBE_KEYWORDS = [
         'wedding', 'funeral', 'gala', 'party', 'formal', 'casual', 'uniform', 'suit', 'dress',
         'armor', 'battle', 'school', 'office', 'court', 'hospital', 'lab', 'police', 'military',
@@ -12914,14 +12905,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (!shot) return false;
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPromptIsGenerating: true } : s));
         try {
+            const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
+            // The writer is told the movement already chosen, so its text agrees with the preset line added below (APP-184).
             const motionPrompt = await generateMotionPromptForShot(
                 storyBible.script,
                 shot.shot,
-                `${buildShotMotionPromptContext(shot)}\n\n${promptStyleGuide(videoModel, 'video')}`,
+                [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
                 buildShotStylePrompt(shot),
                 buildFilmingAspectRatioGuidance(shot)
             );
-            const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
             let finalPrompt = applyCameraMovementToPrompt(motionPrompt.trim(), movementPreset?.prompt || '');
             finalPrompt = applyFilmingAspectRatioToPrompt(finalPrompt, shot);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
@@ -13352,11 +13344,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const previousShot = previousShotMap.get(shotNumber) || null;
 
             let motionPrompt = stripContinuityAnchors(burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim());
+            const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
             if (!motionPrompt) {
                 motionPrompt = await generateMotionPromptForShot(
                     storyBible.script,
                     shot.shot,
-                    `${buildShotMotionPromptContext(shot)}\n\n${promptStyleGuide(videoModel, 'video')}`,
+                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
                     buildShotStylePrompt(shot),
                     buildFilmingAspectRatioGuidance(shot)
                 );
@@ -13364,9 +13357,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const autoMotionPrompt = motionPrompt;
                 setShotPrompts((prev) => prev.map((s) => s.shot === shotNumber ? { ...s, motionPrompt: autoMotionPrompt } : s));
             }
-            const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
-            if (movementPreset?.prompt) {
-                motionPrompt = applyCameraMovementToPrompt(motionPrompt, movementPreset.prompt);
+            // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
+            if (movementPreset) {
+                motionPrompt = applyCameraMovementToPrompt(motionPrompt, movementPreset.prompt || '');
             }
             if (shot.endFrameUrl) {
                 motionPrompt = `${motionPrompt}. End frame reference provided; match the final frame composition.`;
@@ -21411,9 +21404,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     const preset = getCameraMovementPreset(presetId);
                                                                                     setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
-                                                                                        const nextPrompt = preset?.prompt
-                                                                                            ? applyCameraMovementToPrompt(s.motionPrompt || '', preset.prompt)
-                                                                                            : s.motionPrompt || '';
+                                                                                        // Replaces the line the earlier choice added; No Movement removes it (APP-183).
+                                                                                        const nextPrompt = applyCameraMovementToPrompt(s.motionPrompt || '', preset?.prompt || '');
                                                                                         return {
                                                                                             ...s,
                                                                                             cameraMovementPreset: presetId,
