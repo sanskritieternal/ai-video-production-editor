@@ -11,6 +11,7 @@ import {
 } from './shots.ts';
 import { DEFAULT_FRAME_RULES, type Beat, type Niche, type Run, type Structure } from './types.ts';
 import { parseShots } from './checker/text.ts';
+import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 
 const stamp = { origin: 'import' as const, edited: false, createdAt: '', updatedAt: '' };
 const beat = (name: string, min: number, max: number, card: Beat['card'], chapters: Beat['chapters'] = '1'): Beat => ({ name, shareMin: min, shareMax: max, chapters, card, mustDo: `${name} must do` });
@@ -434,4 +435,10 @@ test('step 7: the import refuses a run whose package is not approved', async () 
   const { applyImport } = await import('./importStep.ts');
   const run = await youtubeRun();
   assert.throws(() => applyImport({ ...run, approved: [1, 2, 3, 4] }, { storyBible: { logline: '', characters: [], plotBeats: '', script: '' } as never, references: [], shotPrompts: [], sceneWall: null }), /Approve steps 1 to 5/);
+});
+
+test('the shot-writing prompt carries the camera rules block once, and it is short', () => {
+  const prompt = buildShotsPrompt(scriptedRun(), 0, aiContext);
+  assert.equal(prompt.split(CAMERA_RULES_BLOCK).length - 1, 1);
+  assert.ok(CAMERA_RULES_BLOCK.length < 900);
 });

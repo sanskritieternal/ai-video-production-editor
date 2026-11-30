@@ -13,7 +13,7 @@ import { CUSTOM_LOOK_PREFIX, normalizeLoreCategory } from '../data/loreGuide.ts'
 import { unknownLookIds } from './styleLock.ts';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes } from '../utils/directorScenes.ts';
 import {
-  buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
+  buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
   DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
 } from '../utils/directorAgent.ts';
 // Used only inside functions: projectPackage.ts imports helpers back from this file.
@@ -1840,7 +1840,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           'Repeat scene by scene, then project_director_review for the whole storyboard.',
           'Render frames with project_generate_shot_images when the user wants them.',
         ],
-        rules: [DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_TEXT_RULE, DIRECTOR_MOVE_RULE],
+        rules: [DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_TEXT_RULE, DIRECTOR_MOVE_RULE, DIRECTOR_CAMERA_RULES],
         formatRules: DIRECTOR_FORMAT_RULES[format] || [],
         productionGuidelines: s.storyBible.productionGuidelines || undefined,
         presets: { shotType: DIRECTOR_SHOT_TYPES, lighting: DIRECTOR_LIGHTING, cameraMovement: DIRECTOR_CAMERA_MOVES },

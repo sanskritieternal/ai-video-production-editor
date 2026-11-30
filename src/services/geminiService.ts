@@ -6,7 +6,8 @@ import { getVideoDuration, fileToBase64, decode } from "../utils/helpers";
 import { recordUsage } from '../utils/usageTracker';
 import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitScriptIntoScenes, targetShotCount } from '../utils/directorScenes';
 import type { DirectorSceneChunk } from '../utils/directorScenes';
-import { DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
+import { buildMotionPromptRequest } from '../utils/motionPromptRequest';
+import { DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
 import { trackTask } from './taskCenter';
 import { keyTermsInstruction } from './voiceKeyTerms';
 import { registerBlobUrl } from '../utils/blobRegistry';
@@ -3640,26 +3641,7 @@ export const generateMotionPromptForShot = async (
     stylePrompt?: string,
     aspectRatioGuidance?: string,
 ): Promise<string> => {
-    const resolvedStyle = stylePrompt?.trim();
-    const styleLine = resolvedStyle ? `**Visual Style:** ${resolvedStyle}` : '**Visual Style:** Cinematic, photorealistic';
-    const aspectRatioBlock = aspectRatioGuidance?.trim()
-        ? `**Aspect Ratio / Framing Strategy:** ${aspectRatioGuidance}`
-        : '';
-    const content = `I have an image for a shot in a trailer. I need a detailed image-to-video prompt for a model like Veo. The prompt should describe the motion and action while preserving the visual style.
-
-        ${styleLine}
-        ${aspectRatioBlock}
-
-        **Shot Description from Script:** "${shotDescription}" (This is Shot ${shotNumber})
-
-        **Full Script Context:**
-        ---
-        ${script}
-        ---
-
-        Respect any aspect-ratio-specific framing and movement constraints above.
-
-        Generate only the motion prompt.`;
+    const content = buildMotionPromptRequest(script, shotNumber, shotDescription, stylePrompt, aspectRatioGuidance);
 
     if (shouldUseReplicateForGoogleModels()) {
         return generateTextWithGemini3ProReplicate(content);
@@ -4444,6 +4426,8 @@ Rules:
 6. ${DIRECTOR_TEXT_RULE}
 7. ${DIRECTOR_MOVE_RULE}
 ${(DIRECTOR_FORMAT_RULES[context?.productionFormat || ''] || []).map((rule, index) => `${8 + index}. ${rule}`).join('\n')}
+
+${DIRECTOR_CAMERA_RULES}
 
 Authorized presets:
 - ShotType: ${DIRECTOR_SHOT_TYPES.join(', ')}
