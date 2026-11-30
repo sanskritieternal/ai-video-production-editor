@@ -37,10 +37,39 @@ const MOTION_TRANSITIONS = new Map([
 
 const motionTransitionOf = (type) => MOTION_TRANSITIONS.get(String(type || '').trim().toLowerCase()) || null;
 
+/**
+ * Transitions the export draws with fades, a zoom, a shake and a flash or burn laid over the picture (APP-197). They are built
+ * from the same pieces the preview uses. `p` is the progress of the transition (0 to 1) over its length d, centred on the cut:
+ * the outgoing picture fades from 1 to 0 over `out.fade` (progress values, may run past 1 when the preview never reaches 0) and
+ * is on screen until `out.until`; the incoming picture is on screen from `in.from` and fades in over `in.fade`. `zoom` is the
+ * scale of the picture at progress 0 and 1. `shake` moves the picture sideways by `amp` pixels of a 1920 wide picture.
+ * `overlay` is a white or burn layer whose opacity is `expr` of the progress P.
+ */
+const EFFECT_TRANSITIONS = new Map([
+    ['fade to white', { id: 'fade-to-white', out: { fade: [0, 1], until: 1 }, in: { fade: [0, 1], from: 0 }, overlay: { kind: 'white', expr: '0.7*P' } }],
+    ['dip to white', { id: 'dip-to-white', out: { fade: [0, 0.5], until: 0.5 }, in: { fade: [0.5, 1], from: 0.5 }, overlay: { kind: 'white', expr: '0.8*max(0,1-abs(2*P-1))' } }],
+    ['zoom in', { id: 'zoom-in', out: { fade: null, until: 1, zoom: [1, 1.12] }, in: { fade: [0, 1], from: 0, zoom: [1.08, 1] } }],
+    ['glitch cut', {
+        id: 'glitch-cut',
+        out: { fade: [0, 1], until: 1, shake: { amp: 34, freq: 120, phase: 0, mode: 'out' } },
+        in: { fade: [0, 1], from: 0, shake: { amp: 26, freq: 130, phase: 1.7, mode: 'in' } },
+        overlay: { kind: 'white', expr: 'max(0,0.28-abs(P-0.5)*0.7)' },
+    }],
+    ['lightning flash', {
+        id: 'lightning-flash',
+        out: { fade: [0, 1 / 1.3], until: 0.58 },
+        in: { fade: [0.34, 1], from: 0.34, shake: { amp: 8, freq: 80, phase: 0, mode: 'out' } },
+        overlay: { kind: 'white', expr: '0.95*sin(PI*P)' },
+    }],
+    ['film burn', { id: 'film-burn', out: { fade: [0, 1 / 0.92], until: 1 }, in: { fade: [0.18, 1], from: 0.18 }, overlay: { kind: 'burn', expr: '0.85*sin(PI*P)' } }],
+]);
+
+const effectTransitionOf = (type) => EFFECT_TRANSITIONS.get(String(type || '').trim().toLowerCase()) || null;
+
 const NO_TRANSITION = /^(none|cut|hard cut)$/i;
 
 /** True when the export draws this kind itself; false when it is exported as a Cross Fade of the same length. */
-const transitionIsDrawn = (type) => SUPPORTED_TRANSITIONS.has(String(type || '').trim().toLowerCase()) || Boolean(motionTransitionOf(type));
+const transitionIsDrawn = (type) => SUPPORTED_TRANSITIONS.has(String(type || '').trim().toLowerCase()) || Boolean(motionTransitionOf(type)) || Boolean(effectTransitionOf(type));
 
 /**
  * How a transition is exported. Cross Fade and Fade to Black are drawn as named. Any other kind (Dip to White,
@@ -51,6 +80,7 @@ const transitionKind = (type) => {
     const key = String(type || '').trim().toLowerCase();
     if (!key || NO_TRANSITION.test(key)) return null;
     if (MOTION_TRANSITIONS.has(key)) return MOTION_TRANSITIONS.get(key).id;
+    if (EFFECT_TRANSITIONS.has(key)) return EFFECT_TRANSITIONS.get(key).id;
     return SUPPORTED_TRANSITIONS.get(key) || 'crossfade';
 };
 
@@ -62,7 +92,7 @@ const ADJACENT_SECONDS = 0.05;
  * supported transition. Entries are not reordered; the originals are not changed.
  */
 const planTransitions = (entries) => {
-    const result = entries.map((entry) => ({ ...entry, holdBefore: 0, holdAfter: 0, fadeIn: 0, fadeOut: 0, motionIn: null, motionOut: null }));
+    const result = entries.map((entry) => ({ ...entry, holdBefore: 0, holdAfter: 0, fadeIn: 0, fadeOut: 0, fadeInAt: 0, fadeOutLead: 0, motionIn: null, motionOut: null, effectIn: null, effectOut: null, overlayOut: null }));
     const byTrack = new Map();
     result.forEach((entry) => {
         const key = entry.clip?.trackId ?? '';
@@ -84,6 +114,27 @@ const planTransitions = (entries) => {
             // A fade can be no longer than either clip allows it to be.
             const d = Math.min(wanted, MAX_TRANSITION_SECONDS, entry.end - entry.start, next.end - next.start);
             if (d <= 0.04) return;
+            const effect = effectTransitionOf(entry.clip?.transitionOut?.type);
+            if (effect) {
+                // Fades, zoom, shake and a flash or burn: the picture of each clip is held for the stretch of the transition it is on screen.
+                const t0 = entry.end - d / 2;
+                const holdOut = Math.max(0, (effect.out.until - 0.5) * d);
+                const holdIn = Math.max(0, (0.5 - effect.in.from) * d);
+                entry.holdAfter = Math.max(entry.holdAfter, holdOut);
+                next.holdBefore = Math.max(next.holdBefore, holdIn);
+                entry.effectOut = { ...effect.out, t0, d, hold: holdOut };
+                next.effectIn = { ...effect.in, t0, d };
+                if (effect.out.fade) {
+                    entry.fadeOut = (effect.out.fade[1] - effect.out.fade[0]) * d;
+                    entry.fadeOutLead = 0.5 * d + holdOut - effect.out.fade[0] * d;
+                }
+                if (effect.in.fade) {
+                    next.fadeIn = (effect.in.fade[1] - effect.in.fade[0]) * d;
+                    next.fadeInAt = Math.max(0, (effect.in.fade[0] - effect.in.from) * d);
+                }
+                if (effect.overlay) entry.overlayOut = { ...effect.overlay, t0, d };
+                return;
+            }
             entry.holdAfter = Math.max(entry.holdAfter, d / 2);
             next.holdBefore = Math.max(next.holdBefore, d / 2);
             const motion = motionTransitionOf(entry.clip?.transitionOut?.type);
@@ -129,7 +180,62 @@ const buildMotionOffsets = (entry, picture) => {
         if (m.dx) terms.x.push(`${motionNum(m.dx)}*${e}`);
         if (m.dy) terms.y.push(`${motionNum(m.dy)}*${e}`);
     }
+    terms.x.push(...buildShakeTerms(entry));
     return { x: terms.x.join('+'), y: terms.y.join('+') };
+};
+
+/** The shake of a glitch or flash as an addition to the overlay x offset (fractions of the canvas width), only while the transition runs. */
+const buildShakeTerms = (entry) => {
+    const terms = [];
+    [entry.effectIn, entry.effectOut].forEach((effect) => {
+        if (!effect?.shake) return;
+        const s = effect.shake;
+        const p = `clip((t-${motionNum(effect.t0)})/${motionNum(effect.d)},0,1)`;
+        const weight = s.mode === 'in' ? p : `(1-${p})`;
+        terms.push(`between(t,${motionNum(effect.t0)},${motionNum(effect.t0 + effect.d)})*${motionNum(s.amp / 1920)}*${weight}*sin(t*${motionNum(s.freq)}+${motionNum(s.phase || 0)})`);
+    });
+    return terms;
+};
+
+/**
+ * Extra scale factor (an ffmpeg expression of the clip's own time `t`, empty when the clip does not zoom) for a clip that zooms
+ * out of or into a transition. The picture's own time starts at 0 where its held start begins.
+ */
+const buildZoomFactor = (entry, { visibleDuration }) => {
+    const parts = [];
+    const ramp = (zoom, start, duration) => `(${motionNum(zoom[0])}+(${motionNum(zoom[1])}-${motionNum(zoom[0])})*clip((t-${motionNum(start)})/${motionNum(duration)},0,1))`;
+    if (entry.effectIn?.zoom) parts.push(ramp(entry.effectIn.zoom, -entry.effectIn.from * entry.effectIn.d, entry.effectIn.d));
+    if (entry.effectOut?.zoom) parts.push(ramp(entry.effectOut.zoom, visibleDuration - (0.5 * entry.effectOut.d + (entry.effectOut.hold || 0)), entry.effectOut.d));
+    return parts.join('*');
+};
+
+/** The flashes and burns to lay over the finished picture: { kind, expr, t0, d } for each transition that has one. */
+const buildTransitionOverlays = (entries) => entries.filter((entry) => entry.overlayOut).map((entry) => entry.overlayOut);
+
+/**
+ * One source filter chain that makes the flash or burn layer for a transition: a layer of the canvas size that lasts d seconds,
+ * with its opacity set by the overlay's expression of the progress P, placed on the timeline at t0. The burn is the preview's
+ * diagonal pale yellow to orange to deep red wash.
+ */
+const buildOverlayFilter = (overlay, { width, height, fps }) => {
+    const size = `${Math.round(Number(width) || 1920)}x${Math.round(Number(height) || 1080)}`;
+    const alpha = overlay.expr.replace(/\bP\b/g, `(T/${motionNum(overlay.d)})`);
+    const place = `setpts=PTS-STARTPTS+${motionNum(overlay.t0)}/TB`;
+    if (overlay.kind === 'burn') {
+        // The preview's wash: a diagonal gradient from pale yellow (top left) through orange and red to deep red (bottom right).
+        const w = Math.round(Number(width) || 1920);
+        const h = Math.round(Number(height) || 1080);
+        const along = `(X*${w}+Y*${h})/${w * w + h * h}`;
+        const stops = [[0, [255, 245, 190, 229.5]], [0.38, [255, 180, 66, 158.1]], [0.72, [255, 86, 28, 114.75]], [1, [20, 5, 0, 38.25]]];
+        const channel = (index) => {
+            const v = stops.map((stop) => stop[1][index]);
+            return `if(lt(ld(0),0.38),${v[0]}+(${v[1]}-${v[0]})*ld(0)/0.38,if(lt(ld(0),0.72),${v[1]}+(${v[2]}-${v[1]})*(ld(0)-0.38)/0.34,${v[2]}+(${v[3]}-${v[2]})*(ld(0)-0.72)/0.28))`;
+        };
+        const set = `st(0,${along});`;
+        return `color=c=black:s=${size}:r=${Number(fps) || 30}:d=${motionNum(overlay.d)},`
+            + `format=gbrap,geq=r='${set}${channel(0)}':g='${set}${channel(1)}':b='${set}${channel(2)}':a='${set}(${channel(3)})*clip(${alpha},0,1)',format=rgba,${place}`;
+    }
+    return `color=c=white:s=${size}:r=${Number(fps) || 30}:d=${motionNum(overlay.d)},format=gbrap,geq=r=255:g=255:b=255:a='255*clip(${alpha},0,1)',format=rgba,${place}`;
 };
 
 /**
@@ -237,4 +343,4 @@ const writeTextFiles = (entries) => {
     return { dir, files, cleanup: () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* temp folder: the OS clears it */ } } };
 };
 
-module.exports = { planTransitions, transitionKind, transitionIsDrawn, motionTransitionOf, buildMotionOffsets, buildMotionBlurFilters, MOTION_TRANSITIONS, resolveTextFontFile, buildTextFilter, writeTextFiles, MAX_TRANSITION_SECONDS };
+module.exports = { planTransitions, transitionKind, transitionIsDrawn, motionTransitionOf, effectTransitionOf, EFFECT_TRANSITIONS, buildZoomFactor, buildTransitionOverlays, buildOverlayFilter, buildMotionOffsets, buildMotionBlurFilters, MOTION_TRANSITIONS, resolveTextFontFile, buildTextFilter, writeTextFiles, MAX_TRANSITION_SECONDS };

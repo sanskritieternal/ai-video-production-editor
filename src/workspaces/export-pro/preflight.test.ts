@@ -16,11 +16,14 @@ test('text clips are no longer reported, and neither are cross fades or fades to
   assert.deepEqual(issues, []);
 });
 
-test('a transition kind the export cannot draw does not block, and is noted as a cross fade', () => {
-  const clips = [clip({ transitionOut: { type: 'Dip to White', duration: 1 } })];
+test('a transition kind the export does not know does not block, and is noted as a cross fade; every kind the editor offers is drawn and not noted', () => {
+  const clips = [clip({ transitionOut: { type: 'Mystery Wipe', duration: 1 } })];
   assert.deepEqual(ffmpegPreflight(clips, media, tracks), []);
   const notes = ffmpegNotes(clips, media, tracks);
   assert.equal(notes.length, 1);
-  assert.match(notes[0], /"Dip to White" transition is exported as a Cross Fade/);
+  assert.match(notes[0], /"Mystery Wipe" transition is exported as a Cross Fade/);
+  for (const type of ['Dip to White', 'Fade to White', 'Zoom In', 'Swipe Left', 'Glitch Cut', 'Whip Pan', 'Whip Pan Left', 'Whip Pan Right', 'Push Up', 'Push Down', 'Lightning Flash', 'Film Burn']) {
+    assert.deepEqual(ffmpegNotes([clip({ transitionOut: { type, duration: 1 } })], media, tracks), [], type);
+  }
   assert.deepEqual(ffmpegNotes([clip({ transitionOut: { type: 'Cross Fade', duration: 1 } }), clip({ transitionOut: { type: 'None', duration: 1 } })], media, tracks), []);
 });

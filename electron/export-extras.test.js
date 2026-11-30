@@ -11,8 +11,9 @@ test('only the transitions the export can draw are accepted', () => {
     assert.equal(transitionKind('CROSS FADE'), 'crossfade');
     assert.equal(transitionKind('Fade to Black'), 'fadeblack');
     // Kinds the export cannot draw are exported as a cross fade of the same length; no transition stays none.
-    assert.equal(transitionKind('Dip to White'), 'crossfade');
-    assert.equal(transitionKind('Glitch Cut'), 'crossfade');
+    assert.equal(transitionKind('Mystery Wipe'), 'crossfade');
+    assert.equal(transitionKind('Dip to White'), 'dip-to-white');
+    assert.equal(transitionKind('Glitch Cut'), 'glitch-cut');
     assert.equal(transitionKind('None'), null);
     assert.equal(transitionKind(undefined), null);
 });
@@ -66,7 +67,7 @@ test('the words go into a text file untouched, apostrophes and accents included'
 });
 
 test('a transition kind the export cannot draw is planned as a cross fade of the same length', () => {
-    const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Dip to White', duration: 1 }), entry('b', 8, 16)]);
+    const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Mystery Wipe', duration: 1 }), entry('b', 8, 16)]);
     assert.deepEqual([a.holdAfter, b.holdBefore, b.fadeIn], [0.5, 0.5, 1]);
 });
 
@@ -77,7 +78,9 @@ test('directional transitions are drawn by the export, as slides rather than fad
     assert.equal(transitionIsDrawn('Whip Pan'), true);
     assert.equal(transitionIsDrawn('Swipe Left'), true);
     assert.equal(transitionKind('Swipe Left'), 'swipe-left');
-    for (const name of ['Fade to White', 'Dip to White', 'Zoom In', 'Glitch Cut', 'Lightning Flash', 'Film Burn']) assert.equal(transitionIsDrawn(name), false, name);
+    // The white fades, zoom, glitch, flash and burn are drawn too since 3.2.142 (APP-197); see export-effect-transitions.test.js.
+    for (const name of ['Fade to White', 'Dip to White', 'Zoom In', 'Glitch Cut', 'Lightning Flash', 'Film Burn']) assert.equal(transitionIsDrawn(name), true, name);
+    assert.equal(transitionIsDrawn('Mystery Wipe'), false);
     const [a, b] = planTransitions([entry('a', 0, 8, { type: 'Push Up', duration: 1 }), entry('b', 8, 16)]);
     // Same hold as a cross fade (half the length on each side of the cut), but no fade: both pictures stay opaque.
     assert.deepEqual([a.holdAfter, b.holdBefore, b.fadeIn, a.fadeOut], [0.5, 0.5, 0, 0]);
