@@ -8,7 +8,7 @@ import { PricingGrid } from './landing/landingSections';
 
 const PricingPage: React.FC = () => {
   return (
-    <LandingLayout>
+    <LandingLayout lang="en">
       <header className="landing-hero page-hero reveal">
         <LandingNav lang="en" active="pricing" />
         <div className="hero-grid">

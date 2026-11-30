@@ -1,7 +1,6 @@
 import React from 'react';
-import { useTranslation } from '../i18n';
-import { translate } from '../i18n/translate';
 import type { Language } from '../i18n/translate';
+import { usePageTranslation } from './usePageTranslation';
 
 interface LandingFooterProps {
   brandLabel?: string;
@@ -19,8 +18,7 @@ const LandingFooter: React.FC<LandingFooterProps> = ({
   portalHref = null,
   lang,
 }) => {
-  const saved = useTranslation();
-  const t = lang ? (key: string) => translate(lang, key) : saved.t;
+  const t = usePageTranslation(lang);
 
   return (
     <footer className="footer-section section">

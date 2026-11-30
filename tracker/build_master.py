@@ -14,6 +14,7 @@ AREAS = [('APP.md', 'App'), ('SCRIPT_GENERATOR.md', 'Script generator')]
 OPEN = ['Pending', 'Blocked (key)', 'Needs you', 'On hold']
 ORDER = OPEN + ['Completed', 'Closed']
 ROW = re.compile(r'^\|\s*([A-Z]+-\d+)\s*\|(.*)\|\s*$')
+ROW_START = re.compile(r'^\|\s*([A-Z]+-\d+)\s*\|')
 
 
 def read_rows():
@@ -24,6 +25,10 @@ def read_rows():
             for line in f:
                 m = ROW.match(line.rstrip('\n'))
                 if not m:
+                    # A row without the closing "|" is not a row for the regular expression and would silently drop out of MASTER.md.
+                    start = ROW_START.match(line)
+                    if start:
+                        raise SystemExit('%s: row %s does not end with " |"' % (fname, start.group(1)))
                     continue
                 cells = [c.strip() for c in m.group(2).split('|')]
                 if len(cells) < 6:

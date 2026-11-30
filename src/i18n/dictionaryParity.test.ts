@@ -34,6 +34,7 @@ const SAME_IN_FRENCH: Record<string, string> = {
   nav_workflow: 'Workflow is used as it is',
   nav_open_source: 'Open Source is used as it is',
   hero_keyword_1: 'Open source is used as it is',
+  portfolio_badge: 'Production is French too',
 };
 
 const sameAsEnglish = (table: Record<string, string>) => Object.keys(en).filter((key) => table[key] === en[key] && /[A-Za-z]{4,}/.test(en[key]));

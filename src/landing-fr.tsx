@@ -73,7 +73,7 @@ const faqs = [
 
 const LandingFr: React.FC = () => {
   return (
-    <LandingLayout>
+    <LandingLayout lang="fr">
       <header className="landing-hero reveal">
         <LandingNav lang="fr" active="home" />
         <div className="hero-copy">
@@ -102,7 +102,7 @@ const LandingFr: React.FC = () => {
           <h2>Stack de production fiable</h2>
           <p>Infrastructure et outillage concus pour une livraison stable.</p>
         </div>
-        <TrustStrip label={'Technologies utilis\u00e9es'} />
+        <TrustStrip lang="fr" />
       </section>
 
       <section className="section reveal">
@@ -143,7 +143,7 @@ const LandingFr: React.FC = () => {
           <h2>Showreel</h2>
           <p>Selection de productions cinematographiques et AI-assistees.</p>
         </div>
-        <PortfolioGrid />
+        <PortfolioGrid lang="fr" />
       </section>
 
       <section className="section pricing-section reveal">

@@ -1,10 +1,15 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import type { Language } from '../i18n/translate';
+import { usePageTranslation } from './usePageTranslation';
 
 interface LandingLayoutProps {
   children: React.ReactNode;
+  /** The language of a page that is written in one language. The page with the language switch passes none. */
+  lang?: Language;
 }
 
-const LandingLayout: React.FC<LandingLayoutProps> = ({ children }) => {
+const LandingLayout: React.FC<LandingLayoutProps> = ({ children, lang }) => {
+  const t = usePageTranslation(lang);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
@@ -75,7 +80,7 @@ const LandingLayout: React.FC<LandingLayoutProps> = ({ children }) => {
       <button
         className={`scroll-to-top ${showScrollTop ? 'is-visible' : ''}`}
         onClick={scrollToTop}
-        aria-label="Scroll to top"
+        aria-label={t('scroll_top')}
       >
         ↑
       </button>

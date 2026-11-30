@@ -50,7 +50,7 @@ test('each page written in one language gives its navigation that language; land
 
 test('the navigation bar no longer holds fixed English words', () => {
   const nav = read('../landing/LandingNav.tsx');
-  assert.ok(nav.includes('translate(lang, key)'), 'a page language wins over the saved language');
+  assert.ok(nav.includes('usePageTranslation(lang)'), 'a page language wins over the saved language');
   for (const fixed of ["label: 'Start'", "label: 'Features'", "label: 'Docs'", "label: 'Open Source'", "'Launch Studio'", "'Client Portal'", '"Toggle navigation"']) {
     assert.ok(!nav.includes(fixed), `no fixed ${fixed}`);
   }

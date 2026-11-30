@@ -60,6 +60,6 @@ test('each page written in one language gives its footer that language; landing.
 
 test('the footer no longer holds fixed English or German words', () => {
   const footer = read('../landing/LandingFooter.tsx');
-  assert.ok(footer.includes('translate(lang, key)'), 'a page language wins over the saved language');
+  assert.ok(footer.includes('usePageTranslation(lang)'), 'a page language wins over the saved language');
   for (const fixed of ['>Platform<', '>Client Portal<', '>Remote-first Delivery<', '>Widerruf<']) assert.ok(!footer.includes(fixed), `no fixed ${fixed}`);
 });

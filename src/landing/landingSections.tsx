@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { buildAdobePortfolioCaseUrl } from '../config/siteLinks';
 import { useTranslation } from '../i18n';
+import type { Language } from '../i18n/translate';
+import { usePageTranslation } from './usePageTranslation';
+import type { PageTranslate } from './usePageTranslation';
 
 /* --- Helper Components & Hooks --- */
 
@@ -73,11 +76,12 @@ const trustItems: TrustItem[] = [
 type PortfolioItem = {
   id: string;
   title: string;
-  role: string;
+  /** i18n keys of the texts under the title */
+  roleKey: string;
   youtube?: string;
   video?: string;
   image?: string;
-  description?: string;
+  descriptionKey?: string;
   adobePath?: string;
 };
 
@@ -85,15 +89,15 @@ const portfolioItems: PortfolioItem[] = [
   {
     id: 'local-electron-studio',
     title: 'Local Electron Studio',
-    role: 'Open Core Preview',
+    roleKey: 'portfolio_1_role',
     youtube: 'https://youtu.be/Q7DLEjZdPXc',
-    description: 'Desktop-first workflow overview for local projects, BYOK providers, editing, review, and export.',
+    descriptionKey: 'portfolio_1_desc',
   },
 ];
 
 /* --- Component Exports --- */
 
-const TrustLogoItem: React.FC<{ item: TrustItem }> = ({ item }) => {
+const TrustLogoItem: React.FC<{ item: TrustItem; t: PageTranslate }> = ({ item, t }) => {
   const [hasError, setHasError] = useState(false);
 
   return (
@@ -102,14 +106,14 @@ const TrustLogoItem: React.FC<{ item: TrustItem }> = ({ item }) => {
       href={item.href}
       target="_blank"
       rel="noreferrer"
-      aria-label={`${item.name} website`}
+      aria-label={t('trust_website_label', { name: item.name })}
     >
       <span className="trust-tooltip">{item.name}</span>
       {!hasError ? (
         <img
           className={`trust-logo ${item.invertOnDark ? 'trust-logo--invert' : ''}`}
           src={item.logo}
-          alt={`${item.name} logo`}
+          alt={t('trust_logo_alt', { name: item.name })}
           loading="lazy"
           onError={() => setHasError(true)}
         />
@@ -120,20 +124,20 @@ const TrustLogoItem: React.FC<{ item: TrustItem }> = ({ item }) => {
   );
 };
 
-/** `label` is for the pages that are written in one language (landing-en, landing-fr); the others follow the language switch. */
-export const TrustStrip: React.FC<{ label?: string }> = ({ label }) => {
-  const { t } = useTranslation();
+/** `lang` is for the pages that are written in one language (landing-en, landing-fr); the others follow the language switch. */
+export const TrustStrip: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
   return (
-    <div className="trust-strip" aria-label={label ?? t('trust_strip_label')}>
+    <div className="trust-strip" aria-label={t('trust_strip_label')}>
       {trustItems.map((item) => (
-        <TrustLogoItem key={item.name} item={item} />
+        <TrustLogoItem key={item.name} item={item} t={t} />
       ))}
     </div>
   );
 };
 
-export const ServicesGrid: React.FC = () => {
-  const { t } = useTranslation();
+export const ServicesGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
 
   const services = [
     { title: t('service_1_title'), desc: t('service_1_desc'), outcome: t('service_1_outcome'), icon: '🎯' },
@@ -148,7 +152,7 @@ export const ServicesGrid: React.FC = () => {
           <div className="service-icon">{service.icon}</div>
           <h3>{service.title}</h3>
           <p>{service.desc}</p>
-          <p className="service-outcome"><strong>Outcome:</strong> {service.outcome}</p>
+          <p className="service-outcome"><strong>{t('service_outcome_label')}</strong> {service.outcome}</p>
         </article>
       ))}
     </div>
@@ -200,12 +204,12 @@ export const CaseStudiesGrid: React.FC = () => {
             <span className="case-date">{item.date}</span>
           </div>
           <div className="case-meta">
-            <div><span className="case-label">Project</span><span className="case-value">{item.project}</span></div>
-            <div><span className="case-label">Result</span><span className="case-value">{item.result}</span></div>
+            <div><span className="case-label">{t('case_label_project')}</span><span className="case-value">{item.project}</span></div>
+            <div><span className="case-label">{t('case_label_result')}</span><span className="case-value">{item.result}</span></div>
           </div>
           <p className="case-summary">{item.summary}</p>
           <div className="case-thumb">
-            <img src={item.thumb} alt={`${item.title} preview`} loading="lazy" />
+            <img src={item.thumb} alt={t('case_preview_alt', { title: item.title })} loading="lazy" />
             <span className="case-play" aria-hidden>▶</span>
           </div>
         </article>
@@ -245,7 +249,8 @@ export const StatsGrid: React.FC = () => {
   );
 };
 
-export const PortfolioGrid: React.FC = () => {
+export const PortfolioGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
 
   const getYouTubeId = (url?: string) => {
@@ -309,7 +314,7 @@ export const PortfolioGrid: React.FC = () => {
                       setActiveVideo(item.video || item.youtube || '');
                     }
                   }}
-                  aria-label={`Play ${item.title}`}
+                  aria-label={t('portfolio_play_label', { title: item.title })}
                 >
                   {(item.video || item.youtube) && (
                     <span className="play-icon" />
@@ -319,12 +324,12 @@ export const PortfolioGrid: React.FC = () => {
             </div>
             <div className="portfolio-info">
               <div className="portfolio-title-wrap">
-                <div className="portfolio-badge">Production</div>
+                <div className="portfolio-badge">{t('portfolio_badge')}</div>
                 <div className="portfolio-title">{item.title}</div>
               </div>
-              <div className="portfolio-role">{item.role}</div>
-              {item.description && (
-                <p className="portfolio-description">{item.description}</p>
+              <div className="portfolio-role">{t(item.roleKey)}</div>
+              {item.descriptionKey && (
+                <p className="portfolio-description">{t(item.descriptionKey)}</p>
               )}
             </div>
           </div>

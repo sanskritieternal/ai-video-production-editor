@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useTranslation } from '../i18n';
-import { translate } from '../i18n/translate';
 import type { Language } from '../i18n/translate';
+import { usePageTranslation } from './usePageTranslation';
 
 export interface LandingNavItem {
   id: string;
@@ -32,8 +31,7 @@ const LandingNav: React.FC<LandingNavProps> = ({
   lang,
 }) => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const saved = useTranslation();
-  const t = lang ? (key: string) => translate(lang, key) : saved.t;
+  const t = usePageTranslation(lang);
 
   const navItems: LandingNavItem[] = [
     { id: 'home', label: t('nav_home'), href: './landing.html' },
@@ -73,7 +71,7 @@ const LandingNav: React.FC<LandingNavProps> = ({
     <>
       <nav className="landing-nav">
         <a className="landing-logo" href="./landing.html">
-          <img src="/assets/brand/logo_minimal.png" alt={logoAlt || `${brandLabel} logo`} className="logo-icon" />
+          <img src="/assets/brand/logo_minimal.png" alt={logoAlt || t('nav_logo_alt', { name: brandLabel })} className="logo-icon" />
           <span>{brandLabel}</span>
         </a>
         <div className="landing-nav-links">
