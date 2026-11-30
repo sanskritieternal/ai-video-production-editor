@@ -2,7 +2,7 @@
 // The pickers read their lists from files that import pictures, so the lists are read here as text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { checkProject, type CheckContext, type ProjectFiles } from '../scriptgen/checker/core.ts';
 import { createProjectAgentExecutor, upsertShots, type ProjectAgentState } from '../services/projectAgentTools.ts';
 import { CAMERA_MOVEMENT_PRESETS, LENS_PRESET_OPTIONS, normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS } from './shotPresetIds.ts';
@@ -59,10 +59,14 @@ test('the shot-type picker has every old id, every new id once, a label and a pr
   })) assert.match(entries.find((entry) => entry.id === id)?.prompt ?? '', words, id);
 });
 
-test('the new shot types have no picture yet and both pickers cope with that', () => {
+test('the new shot types each have a picture file (APP-199) and both pickers still cope with a preset that has none', () => {
   const source = read('./shotTypeData.ts');
   for (const id of NEW_SHOT_TYPES) {
-    assert.match(source, new RegExp(`id: '${id}',[^{}]*?image: '',`, 's'), `${id} has an empty image`);
+    const file = `shot-${id.replace(/_/g, '-')}.jpg`;
+    assert.match(source, new RegExp(`id: '${id}',[^{}]*?image: shot[A-Za-z]+,`, 's'), `${id} has a picture`);
+    assert.ok(source.includes(`'../assets/visuals/${file}'`), `${id} imports ${file}`);
+    assert.ok(existsSync(new URL(`../assets/visuals/${file}`, import.meta.url)), `${file} exists`);
+    assert.ok(statSync(new URL(`../assets/visuals/${file}`, import.meta.url)).size < 400 * 1024, `${file} is small`);
   }
   // The picker grid shows a "No Image" tile for a preset without a picture, and the selected-type card does not render an empty img.
   assert.match(read('../components/SelectionModal.tsx'), /preset\.image \?/);
@@ -90,9 +94,15 @@ test('the lens lists agree: shared list, image-generation picker and Project Hub
   assert.deepEqual(LENS_PRESET_OPTIONS.map((option) => option.label).filter((label, index, all) => all.indexOf(label) !== index), [], 'labels are unique');
 });
 
-test('every new lens has a picture in the image-generation picker (the generic one) and the hub chip tolerates none', () => {
+test('every new lens has its own picture in the image-generation picker and the hub chips (APP-199), and the hub chip still tolerates none', () => {
   const camera = read('./cameraData.ts');
-  for (const { id } of NEW_LENSES) assert.match(camera, new RegExp(`id: '${id}',[^\\n]*image: defaultLens,`), id);
+  const hubSource = read('../workspaces/ProjectHubWorkspace.tsx');
+  for (const { id } of NEW_LENSES) {
+    assert.match(camera, new RegExp(`id: '${id}',[^\\n]*image: lens[A-Za-z0-9]+,`), id);
+    assert.doesNotMatch(camera, new RegExp(`id: '${id}',[^\\n]*image: defaultLens,`), `${id} no longer uses the generic picture`);
+    assert.match(hubSource, new RegExp(`\\{ id: '${id}', label: '[^']*', prompt: '[^']*', image: lens[A-Za-z0-9]+ \\},`), `${id} chip has a picture`);
+    assert.ok(existsSync(new URL(`../assets/lenses/${id}.jpg`, import.meta.url)), `${id}.jpg exists`);
+  }
   const hub = read('../workspaces/ProjectHubWorkspace.tsx');
   assert.match(hub, /type LensPreset = \{[^}]*image\?: string/);
   assert.match(hub, /\{preset\.image && \(/);
