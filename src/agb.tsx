@@ -34,7 +34,7 @@ const AgbPage: React.FC = () => {
         </div>
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="de" />
     </LandingLayout>
   );
 };

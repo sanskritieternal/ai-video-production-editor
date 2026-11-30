@@ -95,7 +95,7 @@ const PortfolioPage: React.FC = () => {
         <StatsGrid />
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="en" />
     </LandingLayout>
   );
 };

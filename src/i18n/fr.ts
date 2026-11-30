@@ -65,6 +65,12 @@ export const fr = {
 
   footer_studio: "Studio de production vidéo IA",
   footer_copyright: "© 2026 Ludwig Maximillian Kienle",
+  contact_phone: "Téléphone",
+  footer_platform_title: "Plateforme",
+  footer_platform_link: "Lancer le studio",
+  footer_portal_link: "Portail client",
+  footer_badge_remote: "Livraison remote-first",
+  footer_legal_withdrawal: "Droit de rétractation",
   footer_legal_title: "Mentions légales",
   footer_legal_imprint: "Mentions légales",
   footer_legal_privacy: "Politique de confidentialité",

@@ -45,7 +45,7 @@ const ServicesPage: React.FC = () => {
         <ServicesGrid />
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="en" />
     </LandingLayout>
   );
 };

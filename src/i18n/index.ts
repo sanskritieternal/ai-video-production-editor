@@ -1,19 +1,15 @@
 import { de } from './de';
-import { en } from './en';
-import { fr } from './fr';
+import { translate, translations } from './translate';
+import type { Language } from './translate';
 import { useState, useEffect } from 'react';
 import { applyDocumentLanguage } from './documentLanguage';
 
-export type Language = 'de' | 'en' | 'fr';
+export type { Language };
 
 // Loose type definition to prevent build errors when keys are added/removed
 export type TranslationKey = keyof typeof de | string;
 
-export const translations = {
-  de,
-  en,
-  fr,
-};
+export { translations };
 
 // Simple event bus for language changes
 const listeners: ((lang: Language) => void)[] = [];
@@ -49,10 +45,7 @@ export const useTranslation = () => {
     };
   }, []);
 
-  const t = (key: TranslationKey): string => {
-    // @ts-ignore
-    return translations[currentLang][key] || translations['en'][key] || key;
-  };
+  const t = (key: TranslationKey): string => translate(currentLang, key);
 
   return { t, lang: currentLang, setLang: setLanguage };
 };

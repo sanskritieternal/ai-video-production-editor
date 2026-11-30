@@ -45,7 +45,7 @@ const SoftwarePage: React.FC = () => {
         <StudioShowcase />
       </section>
 
-      <LandingFooter />
+      <LandingFooter lang="en" />
     </LandingLayout>
   );
 };
