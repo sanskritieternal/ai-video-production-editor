@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.142] - 2026-12-01
+
+### Fixed
+
+- The exported video now draws Fade to White, Dip to White, Zoom In, Glitch Cut, Lightning Flash and Film Burn the way the preview does, instead of a plain cross fade (APP-197). Fade to White and Dip to White lay a white veil over the picture; Zoom In pushes into the old picture while the new one fades in; Glitch Cut shakes both pictures sideways and flashes lightly; Lightning Flash cuts through a bright white flash; Film Burn washes the frame in a warm orange burn.
+- The export check no longer says that Swipe Left, Whip Pan, Push Up and the other sliding transitions are exported as a cross fade; they have been drawn since 3.2.138. It now notes only a transition kind the export does not know.
+
+### Changed
+
+- The transition tiles no longer carry the line "the exported video draws it as a cross fade".
+
+### Checked and not checked
+
+- Checked: a real ffmpeg export of a blue clip into a red clip for each of the six, with the colour of the frame before, in the middle of and after the transition; frames of Film Burn, Lightning Flash and Zoom In were looked at; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Not checked: an export from the Export page of the packaged build (the tests use the classic export path; the Export page uses the same graph code); the look of Glitch Cut, Fade to White and Dip to White on real footage; a transition on a clip that is also zoomed or moved by keyframes.
+
 ## [3.2.141] - 2026-12-01
 
 ### Added
