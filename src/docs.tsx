@@ -9,7 +9,7 @@ import { SUPPORT_CHANNELS, SUPPORT_VIDEO_LIBRARY, YOUTUBE_CHANNEL_URL } from './
 
 const DocsPage: React.FC = () => {
   return (
-    <LandingLayout>
+    <LandingLayout lang="en">
       <header className="landing-hero page-hero reveal">
         <LandingNav
           lang="en"

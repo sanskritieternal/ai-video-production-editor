@@ -8,7 +8,7 @@ import { StudioShowcase } from './landing/landingSections';
 
 const SoftwarePage: React.FC = () => {
   return (
-    <LandingLayout>
+    <LandingLayout lang="en">
       <header className="landing-hero page-hero reveal">
         <LandingNav lang="en" active="software" />
         <div className="hero-grid">

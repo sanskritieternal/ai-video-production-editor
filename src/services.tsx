@@ -8,7 +8,7 @@ import { ServicesGrid } from './landing/landingSections';
 
 const ServicesPage: React.FC = () => {
   return (
-    <LandingLayout>
+    <LandingLayout lang="en">
       <header className="landing-hero page-hero reveal">
         <LandingNav lang="en" active="services" />
         <div className="hero-grid">
@@ -42,7 +42,7 @@ const ServicesPage: React.FC = () => {
           <h2>Service Pillars</h2>
           <p>Everything you need to deliver premium AI video content.</p>
         </div>
-        <ServicesGrid />
+        <ServicesGrid lang="en" />
       </section>
 
       <LandingFooter lang="en" />
