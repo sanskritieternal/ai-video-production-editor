@@ -51,6 +51,7 @@ export const CaptionLookSample: React.FC<{ style: CaptionStyle; text: string; sc
         textShadow: style.box ? 'none' : [outlineShadow(style, px) === 'none' ? '' : outlineShadow(style, px), glowTextShadow(style, px)].filter(Boolean).join(',') || 'none',
         background: style.box ? style.box.colour : 'transparent',
         padding: style.box ? `${Math.round(px * 0.18)}px ${Math.round(px * 0.3)}px` : 0,
+        borderRadius: style.roundedBox ? `${Math.round(px * 1.1 * (style.roundedBox.radius / 50))}px` : undefined,
         lineHeight: 1.15,
         whiteSpace: 'nowrap',
       }}

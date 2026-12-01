@@ -77,7 +77,7 @@ test('the looks that keep their own font are drawn exactly the same with the opt
   const dir = workDir();
   try {
     const keep = CAPTION_STYLES.filter((style) => !drawsInBundledArabicFont(style));
-    assert.equal(keep.length, 24);
+    assert.equal(keep.length, 26);
     for (const style of keep.filter((s) => ['clean-white', 'dark-box', 'pen-note', 'terminal', 'tube-light'].includes(s.id))) {
       const base = { width: W, height: H, style, title: 't' };
       const without = frame(dir, formatCaptions(words(TEXT.urdu), 'ass', base));

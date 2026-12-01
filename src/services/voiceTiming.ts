@@ -9,7 +9,7 @@
 //  - With neither, times are estimated from the text and the clip length, and the export says so.
 import type { SubtitleWordTiming } from '../types.ts';
 import { tidyRuns, type SpeechRun } from './voiceSpeechMap.ts';
-import { renderStyledAss, rtlMark } from '../captionStyles/captionStylesAss.ts';
+import { renderStyledAss, rtlMark, type StyledAssOptions } from '../captionStyles/captionStylesAss.ts';
 import type { CaptionStyle } from '../captionStyles/captionStyleTypes.ts';
 
 export type TimedWord = SubtitleWordTiming;
@@ -395,6 +395,8 @@ export type AssLook = {
   style?: CaptionStyle;
   /** The bundled Arabic fonts are next to the subtitle file (Export page, Reel Maker): see StyledAssOptions.arabicFonts. Only used with a style. */
   arabicFonts?: boolean;
+  /** Measures a line in the look's font, for rounded boxes: see StyledAssOptions.measureLine. Only used with a style. */
+  measureLine?: StyledAssOptions['measureLine'];
 };
 
 // ASS colours are &HAABBGGRR. In karaoke the secondary colour is the word not yet said and the primary colour the word said.

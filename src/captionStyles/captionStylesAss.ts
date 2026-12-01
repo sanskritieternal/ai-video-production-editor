@@ -21,6 +21,32 @@ export type StyledAssOptions = {
    * look the same on every computer. Absent or false: the look's font is used and the renderer picks a substitute face (the old behaviour).
    */
   arabicFonts?: boolean;
+  /**
+   * Measures a line of text in a look's font, for the rounded boxes: the width, and where the baseline and the tallest and lowest letters lie,
+   * all in pixels at `font.size` (the ASS size). Null when the font cannot be measured. Without it (or when it answers null) a look with
+   * rounded corners keeps its square box. Only the main process has it, from the font files (electron/caption-measure.js).
+   */
+  measureLine?: (text: string, font: { family: string; bold: boolean; italic: boolean; size: number }) => LineMetrics | null;
+};
+
+/** What `measureLine` returns, in pixels at the ASS font size. `baseline` is measured down from the top of the line box (libass puts the line's top at the margin for a top line). */
+export type LineMetrics = { width: number; baseline: number; ascent: number; descent: number };
+
+/** A rounded rectangle as an ASS drawing (origin at its top-left corner). `radius` is clamped to half of the shorter side. */
+export const roundedRectPath = (width: number, height: number, radius: number): string => {
+  const w = Math.max(2, Math.round(width));
+  const h = Math.max(2, Math.round(height));
+  const r = Math.max(0, Math.min(Math.round(radius), Math.floor(Math.min(w, h) / 2)));
+  const k = Math.round(r * 0.5523);
+  const p = (x: number, y: number) => `${x} ${y}`;
+  if (r === 0) return `m 0 0 l ${p(w, 0)} ${p(w, h)} ${p(0, h)}`;
+  return [
+    `m ${p(r, 0)}`, `l ${p(w - r, 0)}`,
+    `b ${p(w - r + k, 0)} ${p(w, r - k)} ${p(w, r)}`, `l ${p(w, h - r)}`,
+    `b ${p(w, h - r + k)} ${p(w - r + k, h)} ${p(w - r, h)}`, `l ${p(r, h)}`,
+    `b ${p(r - k, h)} ${p(0, h - r + k)} ${p(0, h - r)}`, `l ${p(0, r)}`,
+    `b ${p(0, r - k)} ${p(r - k, 0)} ${p(r, 0)}`,
+  ].join(' ');
 };
 
 const pad = (value: number, width: number) => String(value).padStart(width, '0');
@@ -151,6 +177,34 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const anchorX = Math.round(width / 2);
   const anchorY = style.position === 'top' ? marginV : style.position === 'middle' ? Math.round(height / 2) : height - marginV;
   const rise = Math.round(fontSize * 0.6);
+
+  // Rounded corners (plan 46, slice 2): the box is one vector shape on layer 0, sized from the measured line, with the text on layer 1 in a style
+  // that has no box of its own. Only for a look that sweeps or stays plain and only fades in (a pop, a slide or a typewriter line would move
+  // or resize the text but not the shape), and only for a line the renderer can measure; every other line keeps the square box of the Default style.
+  const rounded = style.box && style.roundedBox && options.measureLine && !typewriter && !perWord && style.animation !== 'pop' && style.animation !== 'slide-up' ? style.roundedBox : null;
+  const roundedStyleLine = rounded
+    ? `Style: Rounded,${font},${fontSize},${primary},${secondary},${assColour('#000000')},${assColour('#000000', 255)},${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,0,0,1,0,0,${alignment},${marginSide},${marginSide},${marginV},-1`
+    : '';
+  const padX = Math.round(boxPx * 2);
+  const padY = Math.round(boxPx * 1.15);
+  /** The box event for one line of text, or null when the line keeps the square box. */
+  const roundedBoxEvent = (start: number, end: number, plain: string, lead: string): string | null => {
+    if (!rounded || !style.box || !plain || isMostlyRtl(plain)) return null;
+    const metrics = options.measureLine!(plain, { family: style.font, bold: style.bold, italic: Boolean(style.italic), size: fontSize });
+    if (!metrics || !(metrics.width > 0) || !Number.isFinite(metrics.baseline)) return null;
+    // A line wider than the picture's text area wraps in libass; the box was measured for one line, so it keeps the square box.
+    if (metrics.width > (width - 2 * marginSide) * 0.98) return null;
+    const lineTop = style.position === 'top' ? anchorY : style.position === 'middle' ? anchorY - fontSize / 2 : anchorY - fontSize;
+    const baseline = lineTop + metrics.baseline;
+    const top = baseline - metrics.ascent - padY;
+    const bottom = baseline + metrics.descent + padY;
+    const boxW = metrics.width + 2 * padX;
+    const boxH = bottom - top;
+    const x0 = Math.round(anchorX - boxW / 2);
+    const fade = /\\fad\([^)]*\)/.exec(lead)?.[0] ?? '';
+    const shape = roundedRectPath(boxW, boxH, boxH * (Math.min(50, Math.max(0, rounded.radius)) / 100));
+    return `Dialogue: 0,${assClock(start)},${assClock(end)},Rounded,,0,0,0,,{\\an7\\pos(${x0},${Math.round(top)})\\1c${inlineColourTag(style.box.colour)}\\bord0\\shad0${fade}\\p1}${shape}{\\p0}`;
+  };
   const entrance = (first: boolean, last: boolean): string => {
     let tags = '';
     if (first) {
@@ -180,7 +234,9 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   // layer 1; the glow copy does not sweep or pop, only fades and moves with the line. Without a glow the line is the one written before.
   const emit = (start: number, end: number, cue: Cue, lead: string, text: string, plain: string) => {
     if (glow) dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Glow,${name(cue)},0,0,0,,${glowTags}${lead}${plain}`);
-    dialogue.push(`Dialogue: ${glow ? 1 : 0},${assClock(start)},${assClock(end)},Default,${name(cue)},0,0,0,,${lead}${text}`);
+    const box = roundedBoxEvent(start, end, plain, lead);
+    if (box) dialogue.push(box);
+    dialogue.push(`Dialogue: ${glow || box ? 1 : 0},${assClock(start)},${assClock(end)},${box ? 'Rounded' : 'Default'},${name(cue)},0,0,0,,${lead}${text}`);
   };
 
   for (const { cue, words } of lines) {
@@ -240,6 +296,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     styleLine,
     ...(glowStyleLine ? [glowStyleLine] : []),
+    ...(roundedStyleLine ? [roundedStyleLine] : []),
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',

@@ -20,7 +20,7 @@ const lines = (ass: string, prefix: 'Style:' | 'Dialogue:') => ass.split('\n').f
 const ass = (id: string, width: number, height: number, words = WORDS) => formatCaptions(words, 'ass', { width, height, style: getCaptionStyle(id) });
 
 test('the library has thirty-three looks, each valid, with unique ids and names', () => {
-  assert.equal(CAPTION_STYLES.length, 33);
+  assert.equal(CAPTION_STYLES.length, 35);
   for (const style of CAPTION_STYLES) assert.deepEqual(checkCaptionStyle(style), [], style.id);
   assert.equal(new Set(CAPTION_STYLES.map((style) => style.id)).size, CAPTION_STYLES.length);
   assert.equal(new Set(CAPTION_STYLES.map((style) => style.name)).size, CAPTION_STYLES.length);
@@ -167,7 +167,7 @@ test('a look marked canvas is not drawn by the ASS writer (it falls back to the 
 
 test('every look says what it does with Urdu and Arabic, and the flags match what burning real lines showed', () => {
   const by = (flag: string) => CAPTION_STYLES.filter((style) => style.rtl === flag).map((style) => style.id).sort();
-  assert.deepEqual(by('good'), ['big-stack', 'blue-block', 'centre-stage', 'clean-white', 'cyan-edge', 'dark-box', 'hot-pink', 'karaoke-rose', 'lantern', 'light-box', 'marker-block', 'newsroom', 'ocean-calm', 'plain-yellow', 'quiet-mono', 'rise', 'soft-halo', 'studio-plain', 'top-banner', 'tube-light', 'violet-glow']);
+  assert.deepEqual(by('good'), ['big-stack', 'blue-block', 'centre-stage', 'clean-white', 'cyan-edge', 'dark-box', 'hot-pink', 'karaoke-rose', 'lantern', 'light-box', 'marker-block', 'newsroom', 'ocean-calm', 'plain-yellow', 'quiet-mono', 'rise', 'soft-halo', 'studio-plain', 'top-banner', 'tube-light', 'violet-glow', 'milk-card', 'pebble'].sort());
   assert.deepEqual(by('fallback'), ['cinema-low', 'comic-shout', 'ember', 'gold-serif', 'green-slate', 'one-word', 'pen-note', 'soft-serif', 'sunrise', 'terminal', 'yellow-pop']);
   assert.deepEqual(by('avoid'), ['typed']);
   assert.equal(by('good').length + by('fallback').length + by('avoid').length, CAPTION_STYLES.length);
