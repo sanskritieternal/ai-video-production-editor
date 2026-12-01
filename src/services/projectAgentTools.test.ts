@@ -808,3 +808,65 @@ test('upsertShots: a new motion prompt or movement replaces the prompt an earlie
   assert.equal(other.filmingContinuityRefinedPrompt, 'Refined text of the last render.');
   assert.equal(other.filmingContinuityRefinementPasses, 3);
 });
+
+test('project_generate_shot_videos: autoRefine changes the filming refinement for this call only and puts the editor setting back (APP-216)', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
+    references: [],
+    shotPrompts: [{ shot: 1, prompt: '', description: '', characters: [], environment: null, imageUrl: 'data:image/png;base64,AAAA' } as any],
+    sceneWall: null,
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const seen: boolean[] = [];
+  const options = { autoRefine: true };
+  let failNext = false;
+  const make = () => createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined,
+    setReferences: () => undefined,
+    setShotPrompts: () => undefined,
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({
+      getFilmingOptions: () => ({ ...options }),
+      setFilmingOptions: ({ autoRefine }: { autoRefine?: boolean }) => { if (typeof autoRefine === 'boolean') options.autoRefine = autoRefine; },
+      generateShotVideo: async () => {
+        seen.push(options.autoRefine);
+        if (failNext) throw new Error('provider failed');
+        state.shotPrompts = [{ ...(state.shotPrompts[0] as any), videoUrl: `data:video/mp4;base64,${seen.length}` }];
+        return { detail: 'filmed' };
+      },
+    } as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  const executor = make();
+  // Off for this call: the clip is rendered with the refinement off, and the editor's setting (on) is back afterwards.
+  const off = (await executor.project_generate_shot_videos({ shots: [1], autoRefine: false })) as { results: Array<{ ok: boolean }>; autoRefine?: boolean };
+  assert.equal(off.results[0].ok, true);
+  assert.equal(off.autoRefine, false);
+  assert.deepEqual(seen, [false]);
+  assert.equal(options.autoRefine, true);
+  // Left out: the editor's setting is used and nothing is changed.
+  const plain = (await executor.project_generate_shot_videos({ shots: [1] })) as { autoRefine?: boolean };
+  assert.deepEqual(seen, [false, true]);
+  assert.equal(plain.autoRefine, undefined);
+  assert.equal(options.autoRefine, true);
+  // The setting is put back even when the render fails.
+  failNext = true;
+  const failed = (await executor.project_generate_shot_videos({ shots: [1], autoRefine: false })) as { results: Array<{ ok: boolean; error?: string }> };
+  assert.equal(failed.results[0].ok, false);
+  assert.equal(options.autoRefine, true);
+  // Asking for what is already set changes nothing.
+  failNext = false;
+  options.autoRefine = false;
+  await executor.project_generate_shot_videos({ shots: [1], autoRefine: false });
+  assert.equal(options.autoRefine, false);
+});

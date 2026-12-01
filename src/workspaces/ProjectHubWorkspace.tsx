@@ -249,6 +249,8 @@ export type ProjectHubStudioAutomationBindings = {
     /** Storyboard continuity auto-refine (Gemini reviews each frame and re-renders up to 3 times). */
     getStoryboardOptions: () => { autoRefine: boolean };
     setStoryboardOptions: (payload: { autoRefine?: boolean }) => void;
+    getFilmingOptions: () => { autoRefine: boolean };
+    setFilmingOptions: (payload: { autoRefine?: boolean }) => void;
     /** Visual continuity review of rendered frames (screen-order neighbours + references); stores the review on each shot. */
     reviewContinuity: (payload: { shots: number[] }) => Promise<Array<{ shot: number; review?: ShotContinuityReview; error?: string }>>;
     /** One new view of a reference from a camera yaw (180 = reverse side), stored with its angles. */
@@ -14757,6 +14759,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [shotPrompts]);
     const storyboardOptionsRef = useRef({ autoRefine: useStoryboardContinuityAutoRefine });
     storyboardOptionsRef.current = { autoRefine: useStoryboardContinuityAutoRefine };
+    const filmingOptionsRef = useRef({ autoRefine: useFilmingContinuityAutoRefine });
+    filmingOptionsRef.current = { autoRefine: useFilmingContinuityAutoRefine };
     const continuityAgentRef = useRef({ reviewShotFrameVisually, generateReferenceAngleForYaw, references });
     continuityAgentRef.current = { reviewShotFrameVisually, generateReferenceAngleForYaw, references };
     const agentHandlersRef = useRef({ handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, referenceImageModel, videoModel, referenceAspectRatio, outfitImageModel, resolveOutfitModel, references, generateOutfitImage, buildOutfitRenderPrompt, updateCharacterOutfit, handleGenerateCharacterOutfits, logline: storyBible.logline });
@@ -14840,6 +14844,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             getStoryboardOptions: () => ({ ...storyboardOptionsRef.current }),
             setStoryboardOptions: ({ autoRefine }) => {
                 if (typeof autoRefine === 'boolean') setUseStoryboardContinuityAutoRefine(autoRefine);
+            },
+            getFilmingOptions: () => ({ ...filmingOptionsRef.current }),
+            setFilmingOptions: ({ autoRefine }) => {
+                if (typeof autoRefine === 'boolean') setUseFilmingContinuityAutoRefine(autoRefine);
             },
             getOutfitModels: () => ({
                 current: agentHandlersRef.current.outfitImageModel,
