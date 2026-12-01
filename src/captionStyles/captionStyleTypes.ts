@@ -17,6 +17,19 @@ export type CaptionHighlightMode = 'none' | 'word-colour' | 'word-pop' | 'word-b
 /** `ass` looks burn in through the ffmpeg ass filter. `canvas` looks (glow, rounded boxes, hand-drawn lines) need the canvas renderer. */
 export type CaptionRenderer = 'ass' | 'canvas';
 
+/**
+ * A soft glow behind the text (plan 46). It is drawn as a blurred copy of the same line under the sharp text, so it needs no measuring
+ * and the line keeps the shaping and the right-to-left order it has without a glow. A look has a glow or a box, not both.
+ */
+export type CaptionGlow = {
+  /** Glow colour, #RRGGBB. */
+  colour: string;
+  /** How far it spreads, as a percent of the text size (5 to 60). */
+  radius: number;
+  /** How strong it is, 10 (faint) to 100 (solid). */
+  strength: number;
+};
+
 export type CaptionStyle = {
   id: string;
   name: string;
@@ -41,6 +54,8 @@ export type CaptionStyle = {
   shadow: number;
   /** A solid block behind the line. Always opaque: libass draws one box per letter, so a see-through box shows dark stripes where they overlap. */
   box?: { colour: string; padding: number };
+  /** A soft glow behind the text (not together with a box). */
+  glow?: CaptionGlow;
   position: CaptionPosition;
   /** Extra distance from the edge, percent of the picture height (positive moves the text inwards). */
   offset?: number;

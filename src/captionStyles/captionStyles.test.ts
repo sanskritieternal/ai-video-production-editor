@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatCaptions, toAss, buildCueGroups, type TimedWord } from '../services/voiceTiming.ts';
 import {
-  ARABIC_CAPABLE_FONTS, CAPTION_STYLES, DEFAULT_CAPTION_STYLE_ID, RTL_SAMPLE, applyCaptionOverrides, checkCaptionStyle, getCaptionStyle, rtlNote,
+  ARABIC_CAPABLE_FONTS, CAPTION_STYLES, DEFAULT_CAPTION_STYLE_ID, RTL_SAMPLE, applyCaptionOverrides, checkCaptionStyle, getCaptionStyle, glowTextShadow, rtlNote,
 } from './captionStyles.ts';
 import { assColour, chunkGroupsByWords, isMostlyRtl, renderStyledAss } from './captionStylesAss.ts';
 
@@ -17,8 +17,8 @@ const URDU: TimedWord[] = [
 const lines = (ass: string, prefix: 'Style:' | 'Dialogue:') => ass.split('\n').filter((line) => line.startsWith(prefix));
 const ass = (id: string, width: number, height: number, words = WORDS) => formatCaptions(words, 'ass', { width, height, style: getCaptionStyle(id) });
 
-test('the library has thirty looks, each valid, with unique ids and names', () => {
-  assert.equal(CAPTION_STYLES.length, 30);
+test('the library has thirty-three looks, each valid, with unique ids and names', () => {
+  assert.equal(CAPTION_STYLES.length, 33);
   for (const style of CAPTION_STYLES) assert.deepEqual(checkCaptionStyle(style), [], style.id);
   assert.equal(new Set(CAPTION_STYLES.map((style) => style.id)).size, CAPTION_STYLES.length);
   assert.equal(new Set(CAPTION_STYLES.map((style) => style.name)).size, CAPTION_STYLES.length);
@@ -165,7 +165,7 @@ test('a look marked canvas is not drawn by the ASS writer (it falls back to the 
 
 test('every look says what it does with Urdu and Arabic, and the flags match what burning real lines showed', () => {
   const by = (flag: string) => CAPTION_STYLES.filter((style) => style.rtl === flag).map((style) => style.id).sort();
-  assert.deepEqual(by('good'), ['big-stack', 'blue-block', 'centre-stage', 'clean-white', 'cyan-edge', 'dark-box', 'hot-pink', 'karaoke-rose', 'light-box', 'marker-block', 'newsroom', 'ocean-calm', 'plain-yellow', 'quiet-mono', 'rise', 'studio-plain', 'top-banner', 'violet-glow']);
+  assert.deepEqual(by('good'), ['big-stack', 'blue-block', 'centre-stage', 'clean-white', 'cyan-edge', 'dark-box', 'hot-pink', 'karaoke-rose', 'lantern', 'light-box', 'marker-block', 'newsroom', 'ocean-calm', 'plain-yellow', 'quiet-mono', 'rise', 'soft-halo', 'studio-plain', 'top-banner', 'tube-light', 'violet-glow']);
   assert.deepEqual(by('fallback'), ['cinema-low', 'comic-shout', 'ember', 'gold-serif', 'green-slate', 'one-word', 'pen-note', 'soft-serif', 'sunrise', 'terminal', 'yellow-pop']);
   assert.deepEqual(by('avoid'), ['typed']);
   assert.equal(by('good').length + by('fallback').length + by('avoid').length, CAPTION_STYLES.length);
@@ -186,4 +186,72 @@ test('the picker note says it in plain words', () => {
   assert.equal(rtlNote({ rtl: 'fallback' }), 'Urdu and Arabic: shown in a substitute font');
   assert.match(rtlNote({ rtl: 'avoid' }), /not advised/);
   assert.equal(isMostlyRtl(RTL_SAMPLE), true);
+});
+
+// ---- Glow looks (plan 46, APP-155) ----------------------------------------------------------------------------------------------
+
+const GLOW_IDS = ['lantern', 'soft-halo', 'tube-light'];
+
+test('three looks have a glow, and only those: the others are written exactly as before, with no glow style and no second layer', () => {
+  assert.deepEqual(CAPTION_STYLES.filter((style) => style.glow).map((style) => style.id).sort(), GLOW_IDS);
+  for (const style of CAPTION_STYLES.filter((s) => !s.glow)) {
+    const out = formatCaptions(WORDS, 'ass', { width: 1080, height: 1920, style });
+    assert.doesNotMatch(out, /^Style: Glow,/m, style.id);
+    assert.ok(lines(out, 'Dialogue:').every((line) => line.startsWith('Dialogue: 0,') && line.includes(',Default,')), `${style.id} has only layer 0 lines`);
+  }
+});
+
+test('golden: Tube Light writes a glow copy of the line under the sharp, sweeping line', () => {
+  const out = ass('tube-light', 1080, 1920);
+  assert.deepEqual(lines(out, 'Style:'), [
+    'Style: Default,Segoe UI,75,&H00FFF97D,&H00FFFFFF,&H00B67700,&H80000000,-1,0,0,0,100,100,0,0,1,2,0,2,43,43,384,-1',
+    'Style: Glow,Segoe UI,75,&H00FFB700,&H00FFB700,&H00FFB700,&H00FFB700,-1,0,0,0,100,100,0,0,1,26,0,2,43,43,384,-1',
+  ]);
+  assert.deepEqual(lines(out, 'Dialogue:'), [
+    'Dialogue: 0,0:00:00.10,0:00:01.40,Glow,,0,0,0,,{\\blur21\\1a&H33&\\3a&H33&}Hello there this is',
+    'Dialogue: 1,0:00:00.10,0:00:01.40,Default,,0,0,0,,{\\kf40}Hello {\\kf40}there {\\kf35}this {\\kf15}is',
+  ]);
+});
+
+test('the glow copy does not sweep, but fades with the line; a look that fades keeps both lines in step', () => {
+  for (const id of ['soft-halo', 'lantern']) {
+    const [glowLine, mainLine] = lines(ass(id, 1080, 1920), 'Dialogue:');
+    assert.match(glowLine, /^Dialogue: 0,.*,Glow,/, id);
+    assert.match(mainLine, /^Dialogue: 1,.*,Default,/, id);
+    assert.ok(glowLine.includes('{\\fad(140,140)}') && mainLine.includes('{\\fad(140,140)}'), `${id}: both lines fade in and out together`);
+    assert.doesNotMatch(glowLine, /\\kf/, `${id}: the glow copy is static`);
+    assert.equal(glowLine.split(',,').slice(1).join(',,').split('}').pop(), 'Hello there this is', id);
+  }
+});
+
+test('a glow look keeps every word, in the same time, in both lines, and the glow copy carries the right-to-left mark of an Urdu line', () => {
+  for (const id of GLOW_IDS) {
+    const events = lines(ass(id, 1080, 1920, URDU), 'Dialogue:');
+    assert.equal(events.length % 2, 0, id);
+    for (let i = 0; i < events.length; i += 2) {
+      const [glowLine, mainLine] = [events[i], events[i + 1]];
+      assert.equal(glowLine.split(',').slice(1, 3).join(','), mainLine.split(',').slice(1, 3).join(','), `${id}: same start and end`);
+      assert.ok(glowLine.includes('‏') && mainLine.includes('‏'), `${id}: both lines start right to left`);
+    }
+    const shown = events.map((event) => event.split(',,').slice(1).join(',,').replace(/\{[^}]*\}/g, '')).join(' ');
+    for (const word of URDU) assert.ok(shown.includes(word.text), `${id} lost ${word.text}`);
+  }
+});
+
+test('a glow is ignored when a look also has a box, and the check refuses a bad glow', () => {
+  const tube = getCaptionStyle('tube-light');
+  const withBox = { ...tube, box: { colour: '#141414', padding: 22 } };
+  assert.doesNotMatch(renderStyledAss(buildCueGroups(WORDS), { width: 1080, height: 1920 }, withBox), /Glow/);
+  assert.match(checkCaptionStyle(withBox).join(' '), /glow or a box, not both/);
+  assert.match(checkCaptionStyle({ ...tube, glow: { colour: 'blue', radius: 30, strength: 50 } }).join(' '), /glow colour/);
+  assert.match(checkCaptionStyle({ ...tube, glow: { colour: '#00B7FF', radius: 90, strength: 50 } }).join(' '), /glow radius/);
+  assert.match(checkCaptionStyle({ ...tube, glow: { colour: '#00B7FF', radius: 30, strength: 0 } }).join(' '), /glow strength/);
+  for (const style of CAPTION_STYLES.filter((s) => s.glow)) assert.deepEqual(checkCaptionStyle(style), [], style.id);
+});
+
+test('the picker tile shows the glow as text shadows, and a look without one gets none', () => {
+  assert.equal(glowTextShadow(getCaptionStyle('clean-white'), 20), '');
+  const shadow = glowTextShadow(getCaptionStyle('tube-light'), 20);
+  assert.match(shadow, /^0 0 7px rgba\(0,183,255,0\.8\), 0 0 14px rgba\(0,183,255,0\.48\)$/);
+  assert.match(glowTextShadow({ glow: { colour: '#FFFFFF', radius: 5, strength: 50 } }, 4), /^0 0 2px /, 'never thinner than 2 px');
 });
