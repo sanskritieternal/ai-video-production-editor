@@ -32,6 +32,28 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Checked live in the packaged build (isolated editor, test project with an Amber and Bloom film look): the switch is off by default on both pages; on Make Image the final prompt has no film look while it is off and gains the film look text when it is on; the choice is remembered and shared between the two pages.
 - Not checked: the film look text in a real Make Video generation (the final video prompt is built when you press generate, and a real clip spends credits); whether the film look survives the continuity refinement calls in Project work (still open, plan 45); a picture or clip made with the switch on.
 
+## [3.2.152] - 2026-12-01
+
+The caption picker has ten more looks, 30 in all, and the imprint shows a five-digit postcode (APP-155, APP-174). Everything else is as in 3.2.151.
+
+### Added
+
+- Ten more caption looks, 30 in all, with our own names: Sunrise, Ocean Calm, Violet Glow, Newsroom, Plain Yellow, Pen Note, Green Slate, Gold Serif, Hot Pink and Centre Stage. Each was burned with a Latin, an Urdu and an Arabic line through the real ffmpeg and all 30 pictures were looked at: the word order is right in all of them. The Urdu and Arabic flags are "good" for six (Ocean Calm, Violet Glow, Newsroom, Plain Yellow, Hot Pink and Centre Stage, whose fonts have Arabic letters) and "fallback" for four (Sunrise, Pen Note, Green Slate and Gold Serif, where a substitute face is drawn); none is "avoid". The names were checked so that none copies a reference style's name (one was changed, and so were three older ones) (APP-155).
+
+### Fixed
+
+- The postcode in the imprint block of the footer (shown on every landing and legal page, in German, English and French) and in the privacy statement read "898081 Ulm", six digits. It is "89081 Ulm" now. The contact texts keep "Berlin · Remote" (APP-174).
+
+### Checked
+
+- Unit tests: 2971 of 2974 pass, 1 skipped; the 2 that fail (APP-153) read the real script generator folder and fail the same way on main. Type check clean.
+- By the author of the caption looks: the real-ffmpeg word-order test (`electron/caption-rtl.test.js`) now covers every look that sweeps a highlight (16 of the 30); the picker with 30 tiles and a note on each new one was checked in the browser pane. For the postcode: a test that both pages name the same five-digit postcode, and five pages (landing in German, English and French, contact, privacy) seen in the browser pane from the dev server.
+- The packaged build (`release-3.2.152`, unpacked, `app.asar` sha256 `834c2349168ce559f17f8073a8e29c11999835219c3cda9f7bbc3b6082ac97e6`) run in isolation with its own profile folder: it reports 3.2.152, opens on the Dashboard with a local session and no cloud sign-in, its tool API answers with 670 tools, the voice history store saves, lists, reads back and clears a clip, `landing-en.html` renders from inside the package, and the footer of `landing-en.html` shows "89081 Ulm · Deutschland" and `datenschutz.html` "Gaertnerweg 15, 89081 Ulm, Deutschland", with no "898081" on either; no process of the build is left running. In the first run the check of `landing-en.html` found the page not yet loaded after a fixed 3-second wait (6 of 8 checks); the same checks passed 8 of 8 on a second run (the heading appeared after 0.7 seconds) and the shorter set passed 6 of 6 twice more. I did not find out why the first run was slow.
+
+### Not checked
+
+- The ten new looks in a packaged build or on a real clip (the pop, box and plain looks were checked by eye, not by the sweep measurement; the package was only started and its pages read, so the picker was not opened in it). Not in this build: the bundled caption fonts (PR #160, on main after this package was built, for the next package), canvas-only looks (glow, rounded boxes) and "Burn captions" in Export (APP-155).
+
 ## [3.2.151] - 2026-12-01
 
 ### Changed
