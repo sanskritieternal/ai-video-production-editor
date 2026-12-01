@@ -702,7 +702,8 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                             break;
                     }
                     if (transitionType === TransitionType.FADE_TO_WHITE) {
-                        whiteOverlayAlpha = transitionProgress * 0.7;
+                        // Rises to 0.7 in the middle and falls back to 0 at the end, so the next shot does not appear from under a veil (APP-200).
+                        whiteOverlayAlpha = Math.sin(transitionProgress * Math.PI) * 0.7;
                     }
                 }
             }
