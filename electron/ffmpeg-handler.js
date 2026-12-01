@@ -1059,6 +1059,11 @@ const CLASSIC_FIT_FILTER = (width, height) => `scale=${width}:${height}:force_or
  * decoded, and finishDeliveryCommand() adds range trim, burn-ins, LUT, audio and output options.
  */
 /** The work folder for burned-in captions: captions.ass and (when they are installed) the bundled fonts as `fonts`. */
+const prepareWorkDir = () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'export-work-'));
+    return { dir, hasFonts: false, cleanup: () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* left for the system */ } } };
+};
+
 const prepareCaptionsDir = (captions) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'export-captions-'));
     fs.writeFileSync(path.join(dir, 'captions.ass'), captions.assText, 'utf8');
@@ -1086,9 +1091,13 @@ const applyExportCaptions = ({ deliveryJob, options, project, width, height }) =
 const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, encoderConfig, outputSettings, bitrateKbps, deliveryJob = null }) => {
     // Captions in a look: the subtitle file and a copy of the caption fonts sit in a work folder that ffmpeg runs in, so the filter uses the short
     // names captions.ass and fonts and no absolute path (an apostrophe in a user name cannot break it).
+    const textEntries = deliveryJob ? deliveryJob.textEntries : renderPlan.textEntries;
+    const hasText = Boolean(textEntries && textEntries.length > 0);
+    // The text files of title clips live in the same kind of work folder and are named by their short names, for the same reason.
     const captionsDir = deliveryJob && deliveryJob.captions ? prepareCaptionsDir(deliveryJob.captions) : null;
-    const cmd = captionsDir ? ffmpeg({ cwd: captionsDir.dir }) : ffmpeg();
-    if (captionsDir) { cmd.on('end', captionsDir.cleanup); cmd.on('error', captionsDir.cleanup); }
+    const workDir = captionsDir || (hasText ? prepareWorkDir() : null);
+    const cmd = workDir ? ffmpeg({ cwd: workDir.dir }) : ffmpeg();
+    if (workDir) { cmd.on('end', workDir.cleanup); cmd.on('error', workDir.cleanup); }
     const canvasDuration = deliveryJob ? deliveryJob.canvasDuration : renderPlan.totalDuration;
     const fitFilter = deliveryJob ? delivery.buildClipFitFilter(deliveryJob.options.scaleMode, width, height) : CLASSIC_FIT_FILTER(width, height);
     const complexFilter = [
@@ -1300,14 +1309,11 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     });
 
     // Titles and chapter cards: drawn over the finished picture for the time each text clip is on the timeline.
-    const textEntries = deliveryJob ? deliveryJob.textEntries : renderPlan.textEntries;
-    if (textEntries && textEntries.length > 0) {
-        const files = extras.writeTextFiles(textEntries);
-        cmd.on('end', files.cleanup);
-        cmd.on('error', files.cleanup);
+    if (hasText) {
+        const files = extras.writeTextFiles(textEntries, workDir.dir);
         textEntries.forEach((entry, index) => {
             const next = `canvas_t${index}`;
-            complexFilter.push(`[${canvasLabel}]${extras.buildTextFilter(entry, { height, textFile: files.files[index], fontFile: extras.resolveTextFontFile(entry.font) })}[${next}]`);
+            complexFilter.push(`[${canvasLabel}]${extras.buildTextFilter(entry, { height, textFile: files.names[index], fontFile: extras.resolveTextFontFile(entry.font) })}[${next}]`);
             canvasLabel = next;
         });
     }

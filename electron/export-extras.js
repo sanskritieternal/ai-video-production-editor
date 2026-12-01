@@ -332,15 +332,20 @@ const buildTextFilter = (entry, { height, textFile, fontFile }) => {
     return `drawtext=${parts.filter(Boolean).join(':')}`;
 };
 
-/** Writes each text clip's words to its own file in a new temp folder. Returns the folder and a clean-up function. */
-const writeTextFiles = (entries) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-text-'));
-    const files = entries.map((entry, index) => {
-        const file = path.join(dir, `t${index}.txt`);
-        fs.writeFileSync(file, String(entry.content ?? ''), 'utf8');
-        return file;
+/**
+ * Writes each text clip's words to its own file. By default in a new temp folder; with `into` (an existing work folder the command runs in)
+ * the files go there. `names` are the short file names (t0.txt, ...) to use in the filter when ffmpeg runs from that folder, so no
+ * absolute path (and no apostrophe in a user name) is ever part of the filter.
+ */
+const writeTextFiles = (entries, into = null) => {
+    const dir = into || fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-text-'));
+    const names = entries.map((entry, index) => {
+        const name = `t${index}.txt`;
+        fs.writeFileSync(path.join(dir, name), String(entry.content ?? ''), 'utf8');
+        return name;
     });
-    return { dir, files, cleanup: () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* temp folder: the OS clears it */ } } };
+    const files = names.map((name) => path.join(dir, name));
+    return { dir, files, names, cleanup: () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* temp folder: the OS clears it */ } } };
 };
 
 module.exports = { planTransitions, transitionKind, transitionIsDrawn, motionTransitionOf, effectTransitionOf, EFFECT_TRANSITIONS, buildZoomFactor, buildTransitionOverlays, buildOverlayFilter, buildMotionOffsets, buildMotionBlurFilters, MOTION_TRANSITIONS, resolveTextFontFile, buildTextFilter, writeTextFiles, MAX_TRANSITION_SECONDS };
