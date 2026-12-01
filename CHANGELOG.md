@@ -35,7 +35,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Checked and not checked
 
 - Checked: the real-ffmpeg end-to-end tests of Export captions (a look is burned in and the plain line is not drawn as well; Urdu in reading order; a part-range export keeps captions on their words; an apostrophe in the temp folder, with and without a look; no subtitle clips gives the plain export); and the same Export checks in the 3.2.154 packaged app.
-- The results of this packaged build are added after packaging.
+- Checked in this packaged build (an isolated copy, real export call, frames measured): a caption look burns in and the plain line is not drawn as well; Urdu with a look reads right to left and Latin left to right; the glow look Tube Light draws and keeps the same order for Latin and Urdu; the plain text line and the looks export with the app's temp folder named O'Brien's temp, and no work folders are left behind; the bundled fonts folder (7 fonts, licences, manifest) is in the package.
+- Not checked: subtitle clips made by the app's own Subtitles tool (the test clips are shaped like them); the timing of a part-range export in the packaged app; a bundled font drawn by a look (none uses one in this build).
 
 ## [3.2.154] - 2026-12-01
 
