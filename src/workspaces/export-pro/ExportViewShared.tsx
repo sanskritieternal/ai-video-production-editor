@@ -16,6 +16,8 @@ export type ExportViewModel = {
     state: ExportPageState;
     dispatch: ExportDispatch;
     hasElectron: boolean;
+    /** Subtitle clips on the timeline (for the captions note). */
+    subtitleClipCount?: number;
     pickFolder?: () => void;
     pickFile?: (target: 'overlay' | 'lut') => void;
     viewer: React.ReactNode;

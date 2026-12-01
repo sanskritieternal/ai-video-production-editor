@@ -3,6 +3,7 @@
 // in export-render.test.js, run through a real ffmpeg binary.
 
 const path = require('path');
+const { CAPTION_STYLES, normalizeCaptionOverrides } = require('../src/captionStyles/captionStyles.ts');
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const fmt = (value, precision = 5) => Number(value || 0).toFixed(precision).replace(/\.?0+$/, '') || '0';
@@ -133,6 +134,11 @@ const normalizeDeliveryOptions = (raw = {}) => {
             brandLogos: normalizeBrandLogos(overlaysIn.brandLogos),
         },
         bumpers: normalizeBumpers(input.bumpers, outputKind),
+        // A caption look from the library, burned into the video from the project's subtitle clips (video output only); none keeps the plain text line.
+        captions: {
+            styleId: outputKind === 'video' && typeof input.captions?.styleId === 'string' && CAPTION_STYLES.some((style) => style.id === input.captions.styleId) ? input.captions.styleId : null,
+            overrides: normalizeCaptionOverrides(input.captions?.overrides),
+        },
         outputLut: {
             enabled: Boolean(lut.enabled) && typeof lut.path === 'string' && /\.(cube|3dl|dat|m3d|csp)$/i.test(lut.path.trim()),
             path: typeof lut.path === 'string' ? lut.path.trim() : '',

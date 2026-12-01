@@ -216,3 +216,16 @@ test('a file name that is still the folder name takes the project title, and one
     assert.equal(titleForFolderName(withName('qa-juno-bell'), 'qa-juno-bell', '').settings.filename, 'qa-juno-bell');
     assert.equal(titleForFolderName(withName('qa-juno-bell'), 'qa-juno-bell', null).settings.filename, 'qa-juno-bell');
 });
+
+test('a caption look chosen on the Export page reaches only a video file; no look, a still, a sequence or a sound file send none', () => {
+  const s = clone();
+  assert.deepEqual(DEFAULT_DELIVERY_SETTINGS.effects.captions, { styleId: null, overrides: {} });
+  assert.deepEqual(buildRenderPayload('media', s, { start: 0, end: 10, duration: 10 }, 'j1').delivery.captions, { styleId: null, overrides: {} });
+  s.effects.captions = { styleId: 'plain-yellow', overrides: { highlight: '#FF0000', size: 6 } };
+  assert.deepEqual(buildRenderPayload('media', s, { start: 0, end: 10, duration: 10 }, 'j2').delivery.captions, { styleId: 'plain-yellow', overrides: { highlight: '#FF0000', size: 6 } });
+  for (const kind of ['still', 'sequence', 'audio'] as const) assert.deepEqual(buildRenderPayload(kind, s, { start: 0, end: 10, duration: 10 }, `j-${kind}`).delivery.captions, { styleId: null, overrides: {} }, kind);
+  // Settings saved before this existed have no captions entry: that counts as no look.
+  const old = clone();
+  delete old.effects.captions;
+  assert.deepEqual(buildRenderPayload('media', old, { start: 0, end: 10, duration: 10 }, 'j3').delivery.captions, { styleId: null, overrides: {} });
+});

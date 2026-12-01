@@ -32,6 +32,9 @@ const loadCanvas = () => {
   }
 };
 
+/** The folder name the caption fonts get inside a render's working folder; the ass filter refers to it by this name. */
+const CAPTION_FONTS_NAME = 'fonts';
+
 const abortError = () => { const error = new Error('The render was cancelled.'); error.name = 'AbortError'; return error; };
 
 const renderStudioVideo = async ({ width, height, fps, totalSeconds, drawFrame, ffmpegArgs, captions, onProgress, signal, ffmpegPath }) => {
@@ -43,6 +46,9 @@ const renderStudioVideo = async ({ width, height, fps, totalSeconds, drawFrame, 
   const outPath = ffmpegArgs[outIndex];
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-render-'));
   if (captions) fs.writeFileSync(path.join(workDir, captions.name), captions.text, 'utf8');
+  // The caption fonts are copied beside the subtitle file and used by the short name `fonts`: no absolute path ever appears in the ffmpeg
+  // filter, so a profile folder with an apostrophe (O'Brien), a drive colon or a comma cannot break it. About 1.8 MB, a moment per render.
+  if (captions && captions.fontsFrom) fs.cpSync(captions.fontsFrom, path.join(workDir, CAPTION_FONTS_NAME), { recursive: true });
 
   const frames = Math.max(1, Math.round(totalSeconds * fps));
   const canvas = createCanvas(width, height);
@@ -88,4 +94,4 @@ const renderStudioVideo = async ({ width, height, fps, totalSeconds, drawFrame, 
   return { path: outPath, frames };
 };
 
-module.exports = { renderStudioVideo, resolveFfmpegPath };
+module.exports = { renderStudioVideo, resolveFfmpegPath, CAPTION_FONTS_NAME };

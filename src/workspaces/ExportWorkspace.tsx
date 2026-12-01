@@ -577,6 +577,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         state,
         dispatch,
         hasElectron,
+        subtitleClipCount: timelineClips.filter((clip) => clip.subtitleSegment && String(clip.textConfig?.content ?? '').trim()).length,
         pickFolder: hasElectron ? () => { void pickFolder(); } : undefined,
         pickFile: hasElectron ? (target) => { void pickFile(target); } : undefined,
         viewer,

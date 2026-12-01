@@ -1,6 +1,11 @@
 const ffmpeg = require('fluent-ffmpeg');
+const { buildExportAss, isSubtitleClip } = require('../src/captionStyles/exportCaptions.ts');
+const { getCaptionStyle, applyCaptionOverrides } = require('../src/captionStyles/captionStyles.ts');
+const { assFilter } = require('../src/captionStyles/assFilter.ts');
+const { captionFontsDir } = require('./caption-fonts');
 const ffmpegStatic = require('ffmpeg-static');
 const path = require('path');
+const os = require('os');
 const fs = require('fs');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
@@ -1053,8 +1058,37 @@ const CLASSIC_FIT_FILTER = (width, height) => `scale=${width}:${height}:force_or
  * With it (Export page), clips use the chosen scale mode, only clips touching the range are
  * decoded, and finishDeliveryCommand() adds range trim, burn-ins, LUT, audio and output options.
  */
+/** The work folder for burned-in captions: captions.ass and (when they are installed) the bundled fonts as `fonts`. */
+const prepareCaptionsDir = (captions) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'export-captions-'));
+    fs.writeFileSync(path.join(dir, 'captions.ass'), captions.assText, 'utf8');
+    const fontsFrom = captionFontsDir();
+    if (fontsFrom) fs.cpSync(fontsFrom, path.join(dir, 'fonts'), { recursive: true });
+    return { dir, hasFonts: Boolean(fontsFrom), cleanup: () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* left for the system */ } } };
+};
+
+/**
+ * The captions of a delivery job: the project's subtitle clips in the chosen look, cut to the exported range. When there is a look and at
+ * least one subtitle clip, the subtitle clips are taken out of the plain text entries (they are burned in by the look instead).
+ */
+const applyExportCaptions = ({ deliveryJob, options, project, width, height }) => {
+    if (options.outputKind !== 'video' || !options.captions || !options.captions.styleId) return;
+    const clips = (project.timelineClips || []).filter(isSubtitleClip);
+    if (!clips.length) return;
+    const style = applyCaptionOverrides(getCaptionStyle(options.captions.styleId), options.captions.overrides);
+    // Times stay on the whole timeline, like the text overlays: the exported range is cut afterwards by the final trim.
+    const assText = buildExportAss(clips, style, { width, height, title: 'Export captions' });
+    if (!assText) return;
+    deliveryJob.captions = { assText };
+    deliveryJob.textEntries = deliveryJob.textEntries.filter((entry) => !(entry.clip && isSubtitleClip(entry.clip)));
+};
+
 const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, encoderConfig, outputSettings, bitrateKbps, deliveryJob = null }) => {
-    const cmd = ffmpeg();
+    // Captions in a look: the subtitle file and a copy of the caption fonts sit in a work folder that ffmpeg runs in, so the filter uses the short
+    // names captions.ass and fonts and no absolute path (an apostrophe in a user name cannot break it).
+    const captionsDir = deliveryJob && deliveryJob.captions ? prepareCaptionsDir(deliveryJob.captions) : null;
+    const cmd = captionsDir ? ffmpeg({ cwd: captionsDir.dir }) : ffmpeg();
+    if (captionsDir) { cmd.on('end', captionsDir.cleanup); cmd.on('error', captionsDir.cleanup); }
     const canvasDuration = deliveryJob ? deliveryJob.canvasDuration : renderPlan.totalDuration;
     const fitFilter = deliveryJob ? delivery.buildClipFitFilter(deliveryJob.options.scaleMode, width, height) : CLASSIC_FIT_FILTER(width, height);
     const complexFilter = [
@@ -1276,6 +1310,13 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             complexFilter.push(`[${canvasLabel}]${extras.buildTextFilter(entry, { height, textFile: files.files[index], fontFile: extras.resolveTextFontFile(entry.font) })}[${next}]`);
             canvasLabel = next;
         });
+    }
+
+    // The chosen caption look, burned in over the finished picture (after any titles, before the bumpers).
+    if (captionsDir) {
+        const next = 'canvas_caps';
+        complexFilter.push(`[${canvasLabel}]${assFilter('captions.ass', captionsDir.hasFonts ? 'fonts' : null)}[${next}]`);
+        canvasLabel = next;
     }
 
     if (deliveryJob) {
@@ -1632,6 +1673,8 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     const sentinelPath = options.jobId && folderPath
         ? path.join(folderPath, 'exports', delivery.cancelSentinelName(options.jobId))
         : null;
+
+    applyExportCaptions({ deliveryJob, options, project, width, height });
 
     const soundMixEntry = await resolveSoundMixEntry({ folderPath, project, range, options, onProgress, sentinelPath });
     if (soundMixEntry) {

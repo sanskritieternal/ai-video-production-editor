@@ -5,6 +5,8 @@
 import React from 'react';
 import { ChevronRight, FolderOpen, RotateCcw } from 'lucide-react';
 import { OPEN_COLOR_IO_CONFIG_OPTIONS } from '../../utils/openColorIO';
+import CaptionStylePicker from '../../captionStyles/CaptionStylePicker';
+import { CAPTION_STYLES } from '../../captionStyles/captionStyles';
 import {
     EFFECT_CAPABILITIES,
     INTERCHANGE_FORMATS,
@@ -25,6 +27,8 @@ export type FieldEnv = {
     hasElectron: boolean;
     pickFolder?: () => void;
     pickFile?: (target: 'overlay' | 'lut') => void;
+    /** How many subtitle clips the timeline has, for the captions note. */
+    subtitleClipCount?: number;
 };
 
 const patch = (dispatch: ExportDispatch, section: SettingsSection, value: Record<string, unknown>) => dispatch('export.settings.patch', { section, patch: value });
@@ -444,7 +448,7 @@ export const InterchangeFields: React.FC<FieldEnv> = ({ settings, dispatch }) =>
     );
 };
 
-export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElectron, pickFile }) => {
+export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElectron, pickFile, subtitleClipCount }) => {
     const fx = settings.effects;
     const browser = settings.engine === 'browser';
     const reason = browser ? 'Available only with the FFmpeg engine.' : undefined;
@@ -494,6 +498,37 @@ export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElect
                     <TextInput aid="export.settings.effects.lut.path" value={fx.outputLut.path} placeholder="Absolute path to the .cube file" onChange={(path) => e('outputLut', { path })} />
                     <button type="button" className="xp-btn xp-btn--sm" data-automation-id="export.settings.effects.lut.pick" disabled={!hasElectron || !pickFile} onClick={() => pickFile?.('lut')}>File…</button>
                 </Field>
+            ) : null}
+            <Field
+                label="Captions"
+                stack
+                hint={fx.captions?.styleId
+                    ? (subtitleClipCount ? `${subtitleClipCount} subtitle clip${subtitleClipCount === 1 ? '' : 's'} on the timeline will be burned in, in this look.` : 'The timeline has no subtitle clips yet (Edit → Subtitles), so nothing will be burned in.')
+                    : 'Burns the subtitle clips on the timeline into the video in a caption look. None keeps the plain text lines.'}
+            >
+                <Select
+                    aid="export.settings.effects.captions.look"
+                    value={fx.captions?.styleId ?? ''}
+                    disabled={browser}
+                    options={[{ value: '', label: 'None (plain text lines)' }, ...CAPTION_STYLES.map((style) => ({ value: style.id, label: style.name }))]}
+                    onChange={(value) => patch(dispatch, 'effects', { captions: { styleId: value || null, overrides: fx.captions?.overrides ?? {} } })}
+                />
+            </Field>
+            {!browser ? (
+                <details className="xp-field__hint" style={{ gridColumn: '1 / -1' }} data-automation-id="export.settings.effects.captions.picker">
+                    <summary>Choose or change the caption look</summary>
+                    <div style={{ marginTop: 8 }}>
+                        <CaptionStylePicker
+                            value={fx.captions?.styleId ?? null}
+                            onChange={(styleId) => patch(dispatch, 'effects', { captions: { styleId, overrides: fx.captions?.overrides ?? {} } })}
+                            overrides={fx.captions?.overrides ?? {}}
+                            onOverridesChange={(overrides) => patch(dispatch, 'effects', { captions: { styleId: fx.captions?.styleId ?? null, overrides } })}
+                            noneTitle="None"
+                            noneNote="The plain text lines"
+                            noneHint="No caption look: subtitle clips are drawn as plain text lines, as before"
+                        />
+                    </div>
+                </details>
             ) : null}
             <Field label="Style transfer">
                 <Select
