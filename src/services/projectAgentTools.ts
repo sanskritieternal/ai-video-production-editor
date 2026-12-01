@@ -210,6 +210,7 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
     characterPerspective: (['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back'] as const).find((value) => value === input.perspective),
     characterBackground: (['auto', 'white', 'black', 'green', 'natural'] as const).find((value) => value === input.background),
     voiceOnly: typeof input.voiceOnly === 'boolean' ? input.voiceOnly : undefined,
+    useNotesInPrompts: typeof input.useNotesInPrompts === 'boolean' ? input.useNotesInPrompts : undefined,
     // "male" and "female" are accepted as "man" and "woman".
     voiceType: (['man', 'woman', 'boy', 'girl'] as const).find((value) => value === ({ male: 'man', female: 'woman' } as Record<string, string>)[String(input.voiceType || '').toLowerCase()] || value === String(input.voiceType || '').toLowerCase()),
     environmentTimeOfDay: (ENVIRONMENT_TIMES_OF_DAY as readonly string[]).includes(input.environmentTimeOfDay as string) ? input.environmentTimeOfDay as ReferenceItem['environmentTimeOfDay'] : undefined,
@@ -485,6 +486,7 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
   imageUrl: describeMediaUrl(ref.imageUrl),
   imageVersions: full && ref.imageVersions?.length ? ref.imageVersions.length : undefined,
   voiceOnly: ref.voiceOnly || undefined,
+  useNotesInPrompts: ref.useNotesInPrompts || undefined,
   // The locked voice in words ("Edge · Swara"); never a voice id. Agents cannot change it: only the user locks or clones a voice.
   lockedVoice: ref.voiceProfile ? describeProfile(ref.voiceProfile) : undefined,
   angleCount: ref.multiAngleUrls?.length || undefined,
@@ -889,6 +891,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         baseReferenceMode: str('Characters only: "outfit" renders the signature look as described (best for series leads), "neutral" a neutral base layer in T-pose for wardrobe work, "auto" lets the editor decide.'),
         perspective: str('Characters only: framing of the reference image — auto, close_up, full_body, side, profile_full or back.'),
         background: str('Characters only: backdrop of the reference image — auto (as the prompt says), white, black, green (screen) or natural (their environment, for cinematic portraits).'),
+        useNotesInPrompts: { type: 'boolean', description: 'Characters only: when true, the do and don\'t rules, gestures, personality and design notes are put into the picture and video prompts. Off by default.' },
         voiceOnly: { type: 'boolean', description: 'Characters only: heard but never shown (a narrator). No reference image is generated for them and they are never attached to a shot as visual context; setting it also takes them out of the context already saved on shots.' },
         consistencyLocks: strList('Short traits that must never change (e.g. "red scarf", "scar over left eyebrow").'),
         lockStates: str('Characters only: how strict each lock is, as "lock = state" separated by semicolons, state one of locked (the default), flexible, scene-dependent, not applicable, e.g. "red scarf = scene-dependent; face = flexible". Locks must be in consistencyLocks. Replaces all states; an empty string makes every lock Locked. Flexible and not applicable locks are left out of picture prompts.'),
