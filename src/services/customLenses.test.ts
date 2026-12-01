@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addCustomLens, loadCustomLenses, mergedLensPresets, removeCustomLens, validateCustomLens, CUSTOM_LENSES_STORAGE_KEY } from './customLenses.ts';
+import { addCustomLens, lensCardInfo, restoredLensId, loadCustomLenses, mergedLensPresets, removeCustomLens, validateCustomLens, CUSTOM_LENSES_STORAGE_KEY } from './customLenses.ts';
 import { importProjectCustomCamera, sameCustomCamera, usedCustomCamera } from './projectCustomCamera.ts';
 import { addCustomMovement, loadCustomMovements, type StorageLike } from './customMovements.ts';
 
@@ -77,4 +77,16 @@ test('two copies are the same when they hold the same entries, and a missing cop
   assert.ok(sameCustomCamera(undefined, { movements: [], lenses: [] }));
   assert.ok(sameCustomCamera({ movements: [{ id: 'custom-movement-a-1', label: 'A', prompt: 'p' }], lenses: [] }, { movements: [{ id: 'custom-movement-a-1', label: 'A', prompt: 'p' }] }));
   assert.equal(sameCustomCamera({ movements: [{ id: 'custom-movement-a-1', label: 'A', prompt: 'p' }], lenses: [] }, undefined), false);
+});
+
+test('a saved lens shows the generic picture, "My lens" and a dash; a built-in lens shows its own', () => {
+  assert.deepEqual(lensCardInfo({}, 'generic.png'), { image: 'generic.png', type: 'My lens', focal: '-' });
+  assert.deepEqual(lensCardInfo({ image: 'a.png', type: 'Anamorphic', focalLength: '40mm' }, 'generic.png'), { image: 'a.png', type: 'Anamorphic', focal: '40' });
+});
+
+test('a history entry whose saved lens was removed falls back to Auto', () => {
+  const list = [{ id: 'auto' }, { id: 'custom-lens-a-1' }];
+  assert.equal(restoredLensId('custom-lens-a-1', list), 'custom-lens-a-1');
+  assert.equal(restoredLensId('custom-lens-gone-1', list), 'auto');
+  assert.equal(restoredLensId(undefined, list), 'auto');
 });

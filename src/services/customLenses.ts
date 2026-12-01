@@ -107,3 +107,13 @@ export const mergedLensPresets = <T extends { id: string; label: string; prompt:
   ...builtIn,
   ...custom.map((item) => ({ id: item.id, label: item.label, prompt: item.prompt, isCustom: true as const })),
 ];
+
+/** What the Lens card shows for a lens: a saved lens has no picture, type or focal length, so it gets the generic picture, "My lens" and a dash (APP-201). */
+export const lensCardInfo = (lens: { image?: string; type?: string; focalLength?: string }, fallbackImage: string) => ({
+  image: lens.image || fallbackImage,
+  type: lens.type || 'My lens',
+  focal: (lens.focalLength || '').replace(/\D/g, '') || '-',
+});
+
+/** The lens id to use when a history entry is restored: its own id if that lens still exists, otherwise Auto. */
+export const restoredLensId = (id: unknown, list: ReadonlyArray<{ id: string }>): string => (typeof id === 'string' && list.some((item) => item.id === id) ? id : 'auto');

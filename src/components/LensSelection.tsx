@@ -1,12 +1,18 @@
 import React, { useState, useMemo } from 'react';
 import { CAMERA_PRESETS, LENS_PRESETS, CameraPreset, LensPreset } from '../data/cameraData';
+import { lensCardInfo } from '../services/customLenses';
 import { XIcon, CameraIcon, FilmIcon } from './icons'; // Assuming these icons exist or I'll standardise imports
+
+// A lens the user saved ("My lenses") has only a name and prompt text: no picture, focal length or type (APP-201).
+export type LensItem = { id: string; label: string; prompt: string; image?: string; focalLength?: string; type?: string };
 
 type LensSelectionProps = {
     cameraPresetId: string;
     setCameraPresetId: (id: string) => void;
     lensPresetId: string;
     setLensPresetId: (id: string) => void;
+    /** The lens list to show; the built-in list when left out. */
+    lenses?: LensItem[];
 };
 
 export const LensSelection: React.FC<LensSelectionProps> = ({
@@ -14,7 +20,9 @@ export const LensSelection: React.FC<LensSelectionProps> = ({
     setCameraPresetId,
     lensPresetId,
     setLensPresetId,
+    lenses,
 }) => {
+    const lensList: LensItem[] = lenses && lenses.length ? lenses : LENS_PRESETS;
     const [activeModal, setActiveModal] = useState<'none' | 'camera' | 'lens'>('none');
 
     const selectedCamera = useMemo(
@@ -23,9 +31,11 @@ export const LensSelection: React.FC<LensSelectionProps> = ({
     );
 
     const selectedLens = useMemo(
-        () => LENS_PRESETS.find((l) => l.id === lensPresetId) || LENS_PRESETS[0],
-        [lensPresetId]
+        () => lensList.find((l) => l.id === lensPresetId) || lensList[0],
+        [lensPresetId, lensList]
     );
+
+    const lensInfo = lensCardInfo(selectedLens, LENS_PRESETS[0].image);
 
     const closeModal = () => setActiveModal('none');
 
@@ -61,13 +71,13 @@ export const LensSelection: React.FC<LensSelectionProps> = ({
                         <span className="text-[10px] uppercase tracking-widest text-fg-subtle font-medium">Lens</span>
                     </div>
                     <img
-                        src={selectedLens.image}
+                        src={lensInfo.image}
                         alt={selectedLens.label}
                         className="w-16 h-16 object-contain opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300"
                     />
                     <div className="absolute bottom-3 left-0 right-0 text-center px-2">
                         <span className="text-xs font-semibold text-fg block truncate">{selectedLens.label}</span>
-                        <span className="text-[10px] text-fg-subtle block truncate">{selectedLens.type}</span>
+                        <span className="text-[10px] text-fg-subtle block truncate">{lensInfo.type}</span>
                     </div>
                 </div>
 
@@ -78,7 +88,7 @@ export const LensSelection: React.FC<LensSelectionProps> = ({
                     </div>
                     <div className="flex flex-col items-center justify-center flex-1">
                         <span className="text-4xl font-light text-fg tracking-tight">
-                            {selectedLens.focalLength.replace(/\D/g, '') || '-'}
+                            {lensInfo.focal}
                         </span>
                         <span className="text-sm text-fg-subtle mt-1">mm</span>
                     </div>
@@ -107,7 +117,7 @@ export const LensSelection: React.FC<LensSelectionProps> = ({
                         {/* Grid */}
                         <div className="p-6 overflow-y-auto custom-scrollbar">
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                                {(activeModal === 'camera' ? CAMERA_PRESETS : LENS_PRESETS).map((item) => (
+                                {(activeModal === 'camera' ? CAMERA_PRESETS : lensList).map((item: { id: string; label: string; prompt: string }) => (
                                     <button
                                         key={item.id}
                                         onClick={() => {
@@ -123,7 +133,7 @@ export const LensSelection: React.FC<LensSelectionProps> = ({
                     `}
                                     >
                                         <div className="w-full aspect-video flex items-center justify-center bg-panel/50 rounded-lg mb-3 p-4">
-                                            <img src={(item as any).image} alt={item.label} className="w-full h-full object-contain" />
+                                            <img src={(item as any).image || LENS_PRESETS[0].image} alt={item.label} className="w-full h-full object-contain" />
                                         </div>
 
                                         <div className="text-center w-full">
