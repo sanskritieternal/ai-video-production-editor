@@ -161,6 +161,9 @@
       "dist-electron/**/*",
       "electron/entitlements.mac.plist"
     ],
+    "extraResources": [
+      { "from": "resources/fonts", "to": "fonts" }
+    ],
     "asarUnpack": [
       "node_modules/sherpa-onnx-*/**",
       "node_modules/@whisper/**",
