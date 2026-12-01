@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.154] - 2026-12-01
+
+### Added
+
+- A character's notes now reach the prompts. Each character has a switch, "Use these notes when drawing and filming", in the Character panel and in the Concept step list. It is off until you turn it on, so existing projects and characters render exactly as before. When it is on: the **do and don't rules** go into the character's own picture prompt and into the picture prompt of every shot the character is in ("Rules for Mira: never smiles"); the **design notes** go into the character's picture prompt; the **gestures** and the **personality** go to the writer of the shot's motion prompt ("Mira plays it: guarded; her gestures: touches her ring when she lies"). The full text of each note is used. Backstory, goals and arc stay on the sheet, and a voice-only character is never drawn or filmed from these notes. The agent tools can read and set the switch (APP-205).
+
+### Checked and not checked
+
+- Checked: tests for the helper (switch off adds nothing, the reference picture lines, the shot rules in the shot order with project names and once per character, voice-only characters, the motion lines, long notes not trimmed); the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build (isolated editor, test project, no credits spent: a fake key and an interceptor answered the image and text requests before they left the computer, so the real prompt text could be read): with the switch on, the character picture prompt contained the design notes and the rules, the shot frame prompt contained the rules line, and the motion writer prompt contained the personality and gestures; with the switch off, none of the three contained any of these notes. The switch shows in the Concept step list, starts off, and turning it on is saved in the project.
+- Not checked: how the image and video models respond to these lines (no real picture or clip was made); the switch in the Character panel's Bio tab on screen (the code is the same as the list's; the Concept step list was checked); an existing project package from the script generator (the package does not carry the switch).
+
 ## [3.2.153] - 2026-12-01
 
 ### Added
