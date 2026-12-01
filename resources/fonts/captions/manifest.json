@@ -1,0 +1,96 @@
+{
+  "about": "Open-licence fonts bundled for the caption looks (plan 35). Downloaded 2026-12-01 from github.com/google/fonts (main) with the user's approval; sizes matched the repository listing; every file has the TrueType header; licence texts are SIL OFL 1.1. The three variable fonts were renamed without square brackets (glob-safe); their contents are unchanged.",
+  "fonts": [
+    {
+      "file": "BebasNeue-Regular.ttf",
+      "family": "Bebas Neue",
+      "size": 61400,
+      "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/bebasneue-OFL.txt",
+      "copyright": "Copyright © 2010 by Dharma Type.",
+      "source": "https://github.com/google/fonts/tree/main/ofl/bebasneue/BebasNeue-Regular.ttf",
+      "upstreamFile": "BebasNeue-Regular.ttf",
+      "covers": "Latin",
+      "standsInFor": "Impact"
+    },
+    {
+      "file": "Lora-Variable.ttf",
+      "family": "Lora",
+      "size": 212196,
+      "sha256": "822a6621ccbe8d97d20ac88c1c41f5615c9c2c202eaa75f272cd452aac6475a7",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/lora-OFL.txt",
+      "copyright": "Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name \"Lora\".",
+      "source": "https://github.com/google/fonts/tree/main/ofl/lora/Lora[wght].ttf",
+      "upstreamFile": "Lora[wght].ttf",
+      "covers": "Latin, Cyrillic, Vietnamese",
+      "standsInFor": "Georgia"
+    },
+    {
+      "file": "ComicNeue-Bold.ttf",
+      "family": "Comic Neue",
+      "size": 55716,
+      "sha256": "3e7e5fccfd7e0788f317b43312151c1bd5cf058c9697a8d83eac3939050bd61e",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/comicneue-OFL.txt",
+      "copyright": "Copyright 2014 The Comic Neue Project Authors (https://github.com/crozynski/comicneue)",
+      "source": "https://github.com/google/fonts/tree/main/ofl/comicneue/ComicNeue-Bold.ttf",
+      "upstreamFile": "ComicNeue-Bold.ttf",
+      "covers": "Latin",
+      "standsInFor": "Comic Sans MS"
+    },
+    {
+      "file": "Kalam-Regular.ttf",
+      "family": "Kalam",
+      "size": 427360,
+      "sha256": "57cecb63d4608019371954274ae1d8c397764debd5b19d4a33c1efa4dc923c0b",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/kalam-OFL.txt",
+      "copyright": "Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).",
+      "source": "https://github.com/google/fonts/tree/main/ofl/kalam/Kalam-Regular.ttf",
+      "upstreamFile": "Kalam-Regular.ttf",
+      "covers": "Latin, Devanagari (handwriting)",
+      "standsInFor": "Segoe Print"
+    },
+    {
+      "file": "CourierPrime-Regular.ttf",
+      "family": "Courier Prime",
+      "size": 71188,
+      "sha256": "72f793376f8e2841656bf21d77a5de010f2929bd6956a22ee848ad0c7eb978af",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/courierprime-OFL.txt",
+      "copyright": "Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).",
+      "source": "https://github.com/google/fonts/tree/main/ofl/courierprime/CourierPrime-Regular.ttf",
+      "upstreamFile": "CourierPrime-Regular.ttf",
+      "covers": "Latin",
+      "standsInFor": "Courier New"
+    },
+    {
+      "file": "NotoNaskhArabic-Variable.ttf",
+      "family": "Noto Naskh Arabic",
+      "size": 307592,
+      "sha256": "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/notonaskharabic-OFL.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)",
+      "source": "https://github.com/google/fonts/tree/main/ofl/notonaskharabic/NotoNaskhArabic[wght].ttf",
+      "upstreamFile": "NotoNaskhArabic[wght].ttf",
+      "covers": "Arabic, Persian, Urdu (Naskh)",
+      "standsInFor": "(none: Arabic letters for looks whose font has none)"
+    },
+    {
+      "file": "NotoNastaliqUrdu-Variable.ttf",
+      "family": "Noto Nastaliq Urdu",
+      "size": 690304,
+      "sha256": "98a4787f34eb6fde57fb9a1121a8f216301196ab0da98ea110cad581be8abbcd",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/notonastaliqurdu-OFL.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/nastaliq)",
+      "source": "https://github.com/google/fonts/tree/main/ofl/notonastaliqurdu/NotoNastaliqUrdu[wght].ttf",
+      "upstreamFile": "NotoNastaliqUrdu[wght].ttf",
+      "covers": "Urdu (Nastaliq)",
+      "standsInFor": "(none: the traditional Urdu hand)"
+    }
+  ]
+}
