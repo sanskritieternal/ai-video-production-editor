@@ -53,7 +53,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
       setMessage({ tone: 'info', text: `Drafted the YouTube metadata. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setBusy(false); }
   };
-  const approve = () => { try { commit(approveExtras(run, ctx), true); setMessage({ tone: 'info', text: 'The extras are approved. The direct import into a project comes in the next release.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } };
+  const approve = () => { try { commit(approveExtras(run, ctx), true); setMessage({ tone: 'info', text: 'The extras are approved. Step 7 imports the package into the open project.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } };
   const copy = async () => { try { await navigator.clipboard.writeText(text); notify('Copied.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); } };
   const aiDisabled = locked || busy || !availability.available;
 

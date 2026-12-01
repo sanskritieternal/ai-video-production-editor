@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import type { ImportBundle } from './importers.ts';
+import { seedLibraryIfEmpty, SEED_LABEL } from './seed.ts';
+import { createMemoryBackend, createScriptGenStore } from './store.ts';
+
+const seed = JSON.parse(readFileSync(new URL('./seed/librarySeed.json', import.meta.url), 'utf8')) as ImportBundle;
+
+test('the built-in Library holds niches, structures, styles and extras that point at each other', () => {
+  assert.ok(seed.niches.length >= 20, `niches: ${seed.niches.length}`);
+  assert.ok(seed.structures.length >= 15);
+  assert.ok(seed.styles.length >= 100);
+  assert.ok(seed.extras.length >= 1);
+  const structureIds = new Set(seed.structures.map((structure) => structure.id));
+  const missing = seed.niches.filter((niche) => niche.defaultStructureId && !structureIds.has(niche.defaultStructureId)).map((niche) => niche.name);
+  assert.deepEqual(missing, []);
+});
+
+test('an empty Library is filled once, and a second open adds nothing', async () => {
+  const store = createScriptGenStore(createMemoryBackend());
+  assert.equal(await seedLibraryIfEmpty(store, async () => seed), true);
+  assert.equal((await store.niches.list()).length, seed.niches.length);
+  assert.equal((await store.structures.list()).length, seed.structures.length);
+  const settings = await store.getSettings();
+  assert.equal(settings.imports.length, 1);
+  assert.equal(settings.imports[0].folder, SEED_LABEL);
+  assert.equal(await seedLibraryIfEmpty(store, async () => seed), false);
+  assert.equal((await store.getSettings()).imports.length, 1);
+});
+
+test('two pages opening together fill the Library once', async () => {
+  const store = createScriptGenStore(createMemoryBackend());
+  const results = await Promise.all([seedLibraryIfEmpty(store, async () => seed), seedLibraryIfEmpty(store, async () => seed)]);
+  assert.deepEqual(results.sort(), [true, true]);
+  assert.equal((await store.getSettings()).imports.length, 1);
+});
+
+test('a Library that was emptied by hand is not refilled, and one that already has items is left alone', async () => {
+  const store = createScriptGenStore(createMemoryBackend());
+  await seedLibraryIfEmpty(store, async () => seed);
+  for (const niche of await store.niches.list()) await store.niches.remove(niche.id);
+  assert.equal(await seedLibraryIfEmpty(store, async () => seed), false);
+  assert.equal((await store.niches.list()).length, 0);
+
+  const other = createScriptGenStore(createMemoryBackend());
+  await other.niches.put(seed.niches[0]);
+  assert.equal(await seedLibraryIfEmpty(other, async () => seed), false);
+  assert.equal((await other.niches.list()).length, 1);
+});
