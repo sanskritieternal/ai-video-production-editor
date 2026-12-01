@@ -39,6 +39,7 @@ test('the shared landing parts and the price card badge no longer hold German te
 });
 
 test('the English and the French page name the logo strip in their own language', () => {
-  assert.ok(read('../landing-en.tsx').includes('<TrustStrip lang="en" />'));
-  assert.ok(read('../landing-fr.tsx').includes('<TrustStrip lang="fr" />'));
+  assert.ok(read('../landing-en.tsx').includes('<LandingPage lang="en" />'));
+  assert.ok(read('../landing-fr.tsx').includes('<LandingPage lang="fr" />'));
+  assert.ok(read('../landing/LandingPage.tsx').includes('<TrustStrip lang={lang} />'), 'the shared page gives the strip its language');
 });

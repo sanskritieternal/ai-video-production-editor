@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { buildAdobePortfolioCaseUrl } from '../config/siteLinks';
-import { useTranslation } from '../i18n';
 import type { Language } from '../i18n/translate';
 import { usePageTranslation } from './usePageTranslation';
 import type { PageTranslate } from './usePageTranslation';
@@ -162,8 +161,8 @@ export const ServicesGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
   );
 };
 
-export const ProcessGrid: React.FC = () => {
-  const { t } = useTranslation();
+export const ProcessGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
 
   const processSteps = [
     { title: t('process_1_title'), desc: t('process_1_desc') },
@@ -189,8 +188,8 @@ export const ProcessGrid: React.FC = () => {
   );
 };
 
-export const CaseStudiesGrid: React.FC = () => {
-  const { t } = useTranslation();
+export const CaseStudiesGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
+  const t = usePageTranslation(lang);
 
   const caseStudies = [
     { title: t('case_1_title'), project: t('case_1_project'), date: '2026-01-15', summary: t('case_1_summary'), result: t('case_1_result'), thumb: '/assets/features/case_fashion.png' },

@@ -37,10 +37,12 @@ test('French tells what English and German tell: open source, own provider keys,
 test('the other pages state the same offer: one price table, no lifetime licence or trial', () => {
   const sections = read('../landing/landingSections.tsx');
   assert.ok(/export const PricingComparisonTable: React\.FC<\{ lang\?: Language \}> = \(\{ lang \}\) => \{\s+const t = usePageTranslation\(lang\);/.test(sections), 'the price table takes lang');
-  for (const [page, lang] of [['landing-en', 'en'], ['landing-fr', 'fr']]) {
-    const source = read(`../${page}.tsx`);
-    assert.ok(new RegExp(`<PricingComparisonTable\\s+lang="${lang}"\\s*/>`).test(source), `${page}.tsx shows the shared price table in its own language`);
-    assert.ok(!/Lifetime BYOK|Hosted Credits|pricingRows/.test(source), `${page}.tsx holds no price table of its own`);
+  assert.ok(/<PricingComparisonTable\s+lang=\{lang\}\s*\/>/.test(read('../landing/LandingPage.tsx')), 'the one landing page shows the shared price table');
+  // landing.html, landing-en.html and landing-fr.html are entries of that one page: they have no text or table of their own.
+  for (const [file, lang] of [['landing', ''], ['landing-en', ' lang="en"'], ['landing-fr', ' lang="fr"']]) {
+    const source = read(`../${file}.tsx`);
+    assert.ok(source.includes(`<LandingPage${lang} />`), `${file}.tsx is an entry of the shared landing page`);
+    assert.ok(!/Lifetime BYOK|Hosted Credits|pricingRows/.test(source) && source.split('\n').length < 15, `${file}.tsx holds no page content of its own`);
   }
   assert.ok(!/trial|lifetime/i.test(read('../pricing.tsx')), 'pricing.tsx does not mention a trial or a lifetime licence');
 });
