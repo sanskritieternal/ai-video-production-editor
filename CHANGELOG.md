@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.152] - 2026-12-01
+
+The caption picker has ten more looks, 30 in all, and the imprint shows a five-digit postcode (APP-155, APP-174). Everything else is as in 3.2.151.
+
+### Added
+
+- Ten more caption looks, 30 in all, with our own names: Sunrise, Ocean Calm, Violet Glow, Newsroom, Plain Yellow, Pen Note, Green Slate, Gold Serif, Hot Pink and Centre Stage. Each was burned with a Latin, an Urdu and an Arabic line through the real ffmpeg and all 30 pictures were looked at: the word order is right in all of them. The Urdu and Arabic flags are "good" for six (Ocean Calm, Violet Glow, Newsroom, Plain Yellow, Hot Pink and Centre Stage, whose fonts have Arabic letters) and "fallback" for four (Sunrise, Pen Note, Green Slate and Gold Serif, where a substitute face is drawn); none is "avoid". The names were checked so that none copies a reference style's name (one was changed, and so were three older ones) (APP-155).
+
+### Fixed
+
+- The postcode in the imprint block of the footer (shown on every landing and legal page, in German, English and French) and in the privacy statement read "898081 Ulm", six digits. It is "89081 Ulm" now. The contact texts keep "Berlin · Remote" (APP-174).
+
+### Checked
+
+- Unit tests: 2971 of 2974 pass, 1 skipped; the 2 that fail (APP-153) read the real script generator folder and fail the same way on main. Type check clean.
+- By the author of the caption looks: the real-ffmpeg word-order test (`electron/caption-rtl.test.js`) now covers every look that sweeps a highlight (16 of the 30); the picker with 30 tiles and a note on each new one was checked in the browser pane. For the postcode: a test that both pages name the same five-digit postcode, and five pages (landing in German, English and French, contact, privacy) seen in the browser pane from the dev server.
+
+### Not checked
+
+- The ten new looks in a packaged build or on a real clip (the pop, box and plain looks were checked by eye, not by the sweep measurement). Still open on APP-155: bundled fonts (they would also fix the four substitute-font looks), canvas-only looks (glow, rounded boxes) and "Burn captions" in Export.
+
 ## [3.2.151] - 2026-12-01
 
 ### Changed
