@@ -89,6 +89,18 @@ export const rtlNote = (style: Pick<CaptionStyle, 'rtl'>): string => (
 /** Words for the tiles when the picker is set to a right-to-left language ("good morning, friends" in Urdu). */
 export const RTL_SAMPLE = 'صبح بخیر دوستو';
 
+/** The user's changes to a look, reduced to the known, valid ones (anything else is dropped). Used when settings come from outside, like the Export page. */
+export const normalizeCaptionOverrides = (raw: unknown): CaptionStyleOverrides => {
+  const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const out: CaptionStyleOverrides = {};
+  for (const key of ['primary', 'highlight', 'outline'] as const) if (typeof input[key] === 'string' && HEX.test(input[key] as string)) out[key] = (input[key] as string).toUpperCase();
+  if (typeof input.size === 'number' && Number.isFinite(input.size)) out.size = Math.min(14, Math.max(3, input.size));
+  if (input.position === 'top' || input.position === 'middle' || input.position === 'bottom') out.position = input.position;
+  if (typeof input.wordsPerLine === 'number' && Number.isFinite(input.wordsPerLine)) out.wordsPerLine = Math.min(12, Math.max(1, Math.round(input.wordsPerLine)));
+  if (typeof input.uppercase === 'boolean') out.uppercase = input.uppercase;
+  return out;
+};
+
 /** Problems with a look (empty when fine); used by the tests and by anyone adding one. */
 export const checkCaptionStyle = (style: CaptionStyle): string[] => {
   const problems: string[] = [];
