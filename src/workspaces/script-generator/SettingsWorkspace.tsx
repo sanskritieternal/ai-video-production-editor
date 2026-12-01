@@ -119,8 +119,8 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
         )}
 
         <section className="sg-card">
-          <h2>Coming with the next steps</h2>
-          <p className="sg-hint">The AI route (the app's model or an outside agent through MCP), the runs list and the wizard are not part of this version.</p>
+          <h2>Not built yet</h2>
+          <p className="sg-hint">The steps use the text model chosen in the app. The second route, an outside agent (Claude Code) calling tools the app offers through MCP, is not built yet.</p>
         </section>
       </div>
     </div>

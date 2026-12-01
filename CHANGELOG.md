@@ -20,7 +20,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.160] - 2026-12-02
+## [3.2.162] - 2026-12-02
 
 ### Fixed
 
@@ -31,6 +31,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Checked: a new test for the new wording; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
 - Checked live with real VEO Studio pictures (Nano Banana Pro, one night street scene, the effect alone at the strongest setting, measured and looked at): with the old wording Bloom and Halation looked like the plain picture (the ring around the brightest lights 76 to 91, as plain pictures 86 to 88); with the new wording the ring is 127 to 129 for Bloom and 116 to 121 for Halation, and the pictures show glowing halos round the lamps and neon signs. Stacked together (Bloom, Halation and Vignette) all three show: glowing lamps, much darker corners (0.11 of the centre against 0.45 to 0.52 plain) and a warm cast.
 - Not checked: other picture models (only VEO Studio Nano Banana Pro); other scenes (a bright daytime scene may show these effects less); the optical looks Lens Flare, Anamorphic Flare, Light Leak, Soft Glow and Bokeh, which were not tested and keep their wording; the orange-red fringe of Halation is less distinct than its glow.
+
+## [3.2.161] - 2026-12-02
+
+The Script Generator Library is filled from the start (APP-218). Unit-tested and seen live on the dev server; not checked in the packaged app.
+
+### Fixed
+
+- Script Generator: the Library was blank on a fresh install until the old generator folder was imported by hand. The app now carries a snapshot of that folder (26 niches, 22 structures, 100 styles, 20 variations, 1 extra) and loads it once, the first time the Library is opened empty. What you edit stays yours, a later import from the folder never overwrites it, and a Library you empty by hand is not refilled. Four lines of text that still said steps were coming later now describe the current version.
+
+### Added
+
+- `node scripts/build-script-generator-seed.mjs` rebuilds the snapshot (`src/scriptgen/seed/librarySeed.json`) from the generator folder.
 
 ## [3.2.159] - 2026-12-01
 

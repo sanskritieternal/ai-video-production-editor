@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createIdbBackend } from '../../scriptgen/idbBackend.ts';
+import { seedLibraryIfEmpty } from '../../scriptgen/seed.ts';
 import { createMemoryBackend, createScriptGenStore, type ScriptGenStore } from '../../scriptgen/store.ts';
 import { EMPTY_SETTINGS, type ExtraDefinition, type Niche, type Run, type ScriptGenSettings, type Structure, type VisualStyle } from '../../scriptgen/types.ts';
 
@@ -36,6 +37,7 @@ export const useLibrary = (): Library => {
   const load = useCallback(async () => {
     try {
       const current = getScriptGenStore();
+      try { await seedLibraryIfEmpty(current); } catch { /* an empty Library is still usable; the old folder can be imported by hand */ }
       const [niches, structures, styles, extras, runs, settings] = await Promise.all([current.niches.list(), current.structures.list(), current.styles.list(), current.extras.list(), current.runs.list(), current.getSettings()]);
       setState({ loaded: true, error: '', niches, structures, styles, extras, runs, settings });
     } catch (error) {
