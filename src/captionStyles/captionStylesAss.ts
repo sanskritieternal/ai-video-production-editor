@@ -15,6 +15,12 @@ export type StyledAssOptions = {
   height?: number;
   title?: string;
   speakerLabels?: boolean;
+  /**
+   * The bundled Arabic fonts (resources/fonts/captions) are next to the subtitle file, as the Export page and Reel Maker renders put them.
+   * Lines in Urdu, Arabic or Persian are then drawn in them when the look's own font has no Arabic letters (`rtl` is not `good`), so they
+   * look the same on every computer. Absent or false: the look's font is used and the renderer picks a substitute face (the old behaviour).
+   */
+  arabicFonts?: boolean;
 };
 
 const pad = (value: number, width: number) => String(value).padStart(width, '0');
@@ -35,6 +41,38 @@ export const isMostlyRtl = (text: string): boolean => {
   return rtl > 0 && rtl > ltr;
 };
 export const rtlMark = (text: string): string => (isMostlyRtl(text) ? '\u200F' : '');
+
+/** The two bundled fonts for Arabic-script text (family names as in resources/fonts/captions/manifest.json). */
+export const ARABIC_FONT = 'Noto Naskh Arabic';
+export const URDU_FONT = 'Noto Nastaliq Urdu';
+/**
+ * libass sets a font's size from its whole line height, and both Noto fonts have tall line metrics, so at the same ASS size they draw about 1.7
+ * times smaller than Segoe UI (measured with the real ffmpeg on Urdu and Arabic lines: Naskh 158x13 px of ink against Segoe's 275x21). The line
+ * is drawn at this many times the look's size so it reads as big as it does in a look whose own font has Arabic letters.
+ */
+export const ARABIC_FONT_SCALE: Record<string, number> = { [ARABIC_FONT]: 1.7, [URDU_FONT]: 2.2 };
+
+/**
+ * Whether a look draws Urdu and Arabic in the bundled fonts (when the renderer has them): the looks whose own font has no Arabic letters,
+ * except the ones with a box. libass draws a box around each run of letters from the glyphs' own sizes, so with Arabic letters from a font
+ * other than the look's it leaves stray blocks along the bottom edge (seen in Pen Note even without the bundled fonts, and larger with them).
+ */
+export const drawsInBundledArabicFont = (style: Pick<CaptionStyle, 'rtl' | 'box'>): boolean => style.rtl !== 'good' && !style.box;
+/** Letters Urdu has and Arabic and Persian do not: \u0679 \u0688 \u0691 \u06BA \u06BE \u06C1 \u06C2 \u06D2 \u06D3. A line with one of them is Urdu. */
+const URDU_ONLY_LETTERS = /[\u0679\u0688\u0691\u06BA\u06BE\u06C1\u06C2\u06D2\u06D3]/;
+
+/** True when the line is mostly Arabic-script letters (Urdu, Arabic, Persian), not Hebrew: the bundled fonts have no Hebrew. */
+export const isMostlyArabicScript = (text: string): boolean => {
+  const arabic = (String(text).match(/\p{Script=Arabic}/gu) ?? []).length;
+  const other = (String(text).match(/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Hebrew}]/gu) ?? []).length;
+  return arabic > 0 && arabic > other;
+};
+
+/** The bundled font for a line: the Urdu hand for Urdu, Naskh for Arabic and Persian, null for any other line. */
+export const arabicScriptFont = (text: string): string | null => {
+  if (!isMostlyArabicScript(text)) return null;
+  return URDU_ONLY_LETTERS.test(String(text)) ? URDU_FONT : ARABIC_FONT;
+};
 
 const assText = (text: string) => String(text).replace(/\{/g, '(').replace(/\}/g, ')').replace(/\\/g, '/').replace(/\s+/g, ' ').trim();
 const assField = (text: string) => String(text).replace(/[,\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -128,6 +166,15 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const lines = chunkGroupsByWords(groups, style.wordsPerLine);
   const dialogue: string[] = [];
   const name = (cue: Cue) => (options.speakerLabels === false || !cue.speaker ? '' : assField(cue.speaker));
+  // A look whose own font has no Arabic letters draws an Urdu, Arabic or Persian line in a bundled font when the renderer has them. The font
+  // tag goes first in the line (and again after every `\r`, which resets the line to the style's font). Empty for every other line, so the
+  // line is the one written before.
+  const useArabicFonts = Boolean(options.arabicFonts) && drawsInBundledArabicFont(style);
+  const fontTag = (text: string) => {
+    const family = useArabicFonts ? arabicScriptFont(text) : null;
+    return family ? `\\fn${family}\\fs${Math.round(fontSize * (ARABIC_FONT_SCALE[family] ?? 1))}` : '';
+  };
+  const leadMark = (text: string) => { const tag = fontTag(text); return `${tag ? `{${tag}}` : ''}${rtlMark(text)}`; };
   // One line on screen from start to end. `lead` is what goes before the words (entrance tags, right-to-left mark), `text` the words with
   // their highlight, `plain` the same words without it. With a glow the line is written twice: the glow copy on layer 0, the sharp text on
   // layer 1; the glow copy does not sweep or pop, only fades and moves with the line. Without a glow the line is the one written before.
@@ -139,7 +186,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   for (const { cue, words } of lines) {
     if (hasNoWords({ cue, words })) {
       const only = assText(cased(cue.text));
-      emit(cue.start, cue.end, cue, `${entrance(true, true)}${rtlMark(cue.text)}`, only, only);
+      emit(cue.start, cue.end, cue, `${entrance(true, true)}${leadMark(cue.text)}`, only, only);
       continue;
     }
     const texts = words.map((word) => assText(cased(word.text)));
@@ -149,7 +196,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
         const start = i === 0 ? cue.start : Math.max(cue.start, word.start);
         const end = i + 1 < words.length ? Math.max(start + 0.05, words[i + 1].start) : Math.max(start + 0.05, cue.end);
         const soFar = texts.slice(0, i + 1).join(' ');
-        emit(start, end, cue, rtlMark(cue.text), soFar, soFar);
+        emit(start, end, cue, leadMark(cue.text), soFar, soFar);
       });
       continue;
     }
@@ -160,11 +207,12 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
       words.forEach((word, i) => {
         const start = i === 0 ? cue.start : Math.max(cue.start, word.start);
         const end = i + 1 < words.length ? Math.max(start + 0.05, words[i + 1].start) : Math.max(start + 0.05, cue.end);
+        const reset = `{\\r${fontTag(cue.text)}}`;
         const active = style.highlightMode === 'word-box'
-          ? `{\\1c${blockText}\\3c${hl}\\bord${blockPx}}${texts[i]}{\\r}`
-          : `{\\1c${hl}\\fscx115\\fscy115}${texts[i]}{\\r}`;
+          ? `{\\1c${blockText}\\3c${hl}\\bord${blockPx}}${texts[i]}${reset}`
+          : `{\\1c${hl}\\fscx115\\fscy115}${texts[i]}${reset}`;
         const text = texts.map((part, j) => (j === i ? active : part)).join(' ');
-        emit(start, end, cue, `${entrance(i === 0, i === words.length - 1)}${rtlMark(cue.text)}`, text, texts.join(' '));
+        emit(start, end, cue, `${entrance(i === 0, i === words.length - 1)}${leadMark(cue.text)}`, text, texts.join(' '));
       });
       continue;
     }
@@ -176,7 +224,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
       for (let i = 1; i < starts.length; i += 1) starts[i] = Math.max(starts[i], starts[i - 1]);
       text = texts.map((part, i) => `{\\kf${(i + 1 < starts.length ? starts[i + 1] : total) - starts[i]}}${part}${i + 1 < texts.length ? ' ' : ''}`).join('');
     }
-    emit(cue.start, cue.end, cue, `${entrance(true, true)}${rtlMark(cue.text)}`, text, texts.join(' '));
+    emit(cue.start, cue.end, cue, `${entrance(true, true)}${leadMark(cue.text)}`, text, texts.join(' '));
   }
 
   return [

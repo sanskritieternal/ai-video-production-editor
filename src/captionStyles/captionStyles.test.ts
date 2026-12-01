@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatCaptions, toAss, buildCueGroups, type TimedWord } from '../services/voiceTiming.ts';
 import {
-  ARABIC_CAPABLE_FONTS, CAPTION_STYLES, DEFAULT_CAPTION_STYLE_ID, RTL_SAMPLE, applyCaptionOverrides, checkCaptionStyle, getCaptionStyle, glowTextShadow, rtlNote,
+  ARABIC_CAPABLE_FONTS, CAPTION_STYLES, DEFAULT_CAPTION_STYLE_ID, RTL_SAMPLE, applyCaptionOverrides, checkCaptionStyle, getCaptionStyle, glowTextShadow, rtlAdvisedAgainst, rtlNote,
 } from './captionStyles.ts';
-import { assColour, chunkGroupsByWords, isMostlyRtl, renderStyledAss } from './captionStylesAss.ts';
+import {
+  ARABIC_FONT, ARABIC_FONT_SCALE, URDU_FONT, arabicScriptFont, assColour, chunkGroupsByWords, drawsInBundledArabicFont, isMostlyArabicScript, isMostlyRtl, renderStyledAss,
+} from './captionStylesAss.ts';
 
 const WORDS: TimedWord[] = [
   { text: 'Hello', start: 0.1, end: 0.488 }, { text: 'there', start: 0.5, end: 0.875 },
@@ -186,6 +188,68 @@ test('the picker note says it in plain words', () => {
   assert.equal(rtlNote({ rtl: 'fallback' }), 'Urdu and Arabic: shown in a substitute font');
   assert.match(rtlNote({ rtl: 'avoid' }), /not advised/);
   assert.equal(isMostlyRtl(RTL_SAMPLE), true);
+});
+
+// ---- Bundled Arabic fonts for the looks whose own font has no Arabic letters (APP-155) ---------------------------------------------
+
+const ARABIC_LINE: TimedWord[] = 'عادات الصباح تجعل يومك'.split(' ').map((text, i) => ({ text, start: i * 0.3, end: i * 0.3 + 0.28 }));
+const PERSIAN_LINE: TimedWord[] = 'چای گرم پیش از صبح'.split(' ').map((text, i) => ({ text, start: i * 0.3, end: i * 0.3 + 0.28 }));
+const HEBREW_LINE: TimedWord[] = 'שלום עולם יפה'.split(' ').map((text, i) => ({ text, start: i * 0.3, end: i * 0.3 + 0.28 }));
+const withFonts = (id: string, words: TimedWord[], arabicFonts: boolean | undefined) => formatCaptions(words, 'ass', { width: 1080, height: 1920, style: getCaptionStyle(id), arabicFonts });
+
+test('the bundled font for a line: the Urdu hand for Urdu, Naskh for Arabic and Persian, none for Hebrew, Latin and mixed text that is mostly Latin', () => {
+  assert.equal(arabicScriptFont(URDU.map((w) => w.text).join(' ')), URDU_FONT);
+  assert.equal(arabicScriptFont(ARABIC_LINE.map((w) => w.text).join(' ')), ARABIC_FONT);
+  assert.equal(arabicScriptFont(PERSIAN_LINE.map((w) => w.text).join(' ')), ARABIC_FONT);
+  assert.equal(arabicScriptFont('Nike کے جوتے بہت اچھے ہیں آج'), URDU_FONT, 'a Latin brand name in an Urdu line does not change the font');
+  assert.equal(arabicScriptFont(HEBREW_LINE.map((w) => w.text).join(' ')), null, 'the bundled fonts have no Hebrew');
+  assert.equal(arabicScriptFont('Hello there this is'), null);
+  assert.equal(arabicScriptFont('Hello یہ'), null, 'mostly Latin');
+  assert.equal(isMostlyArabicScript('123 !?'), false);
+});
+
+test('without the option, or with Latin text, every look is written exactly as before', () => {
+  for (const style of CAPTION_STYLES) {
+    const plain = formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style });
+    assert.equal(formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style, arabicFonts: false }), plain, `${style.id}: false is the same as absent`);
+    assert.equal(formatCaptions(WORDS, 'ass', { width: 1080, height: 1920, style, arabicFonts: true }), formatCaptions(WORDS, 'ass', { width: 1080, height: 1920, style }), `${style.id}: Latin text is not touched`);
+    assert.equal(formatCaptions(HEBREW_LINE, 'ass', { width: 1080, height: 1920, style, arabicFonts: true }), formatCaptions(HEBREW_LINE, 'ass', { width: 1080, height: 1920, style }), `${style.id}: Hebrew is not touched`);
+    if (!drawsInBundledArabicFont(style)) assert.equal(formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style, arabicFonts: true }), plain, `${style.id}: ${style.rtl}${style.box ? ' with a box' : ''} keeps its own font`);
+  }
+});
+
+test('the looks whose font has no Arabic letters, except the box looks, draw Urdu and Arabic in a bundled font at a size that reads as big as Segoe UI', () => {
+  const drawn = CAPTION_STYLES.filter((style) => drawsInBundledArabicFont(style)).map((style) => style.id).sort();
+  assert.deepEqual(drawn, ['cinema-low', 'comic-shout', 'ember', 'gold-serif', 'one-word', 'soft-serif', 'sunrise', 'typed', 'yellow-pop']);
+  for (const style of CAPTION_STYLES.filter((s) => s.rtl !== 'good' && s.box)) assert.ok(!drawsInBundledArabicFont(style), `${style.id} has a box`);
+  const size = Number(/Style: Default,[^,]+,(\d+),/.exec(lines(withFonts('yellow-pop', WORDS, true), 'Style:')[0])![1]);
+  assert.equal(size, 91);
+  const urdu = lines(withFonts('sunrise', URDU, true), 'Dialogue:')[0];
+  assert.ok(urdu.includes(`{\\fn${URDU_FONT}\\fs${Math.round(Number(/Style: Default,[^,]+,(\d+),/.exec(lines(withFonts('sunrise', URDU, true), 'Style:')[0])![1]) * ARABIC_FONT_SCALE[URDU_FONT])}}`), urdu);
+  const arabic = lines(withFonts('sunrise', ARABIC_LINE, true), 'Dialogue:')[0];
+  assert.ok(arabic.includes(`{\\fn${ARABIC_FONT}\\fs`), arabic);
+  assert.ok(arabic.indexOf('\\fn') < arabic.indexOf('‏'), 'the font tag comes before the right-to-left mark');
+});
+
+test('a word that pops resets to the style, so the reset puts the bundled font back; the words and their times are unchanged', () => {
+  const events = lines(withFonts('yellow-pop', URDU, true), 'Dialogue:');
+  const plain = lines(withFonts('yellow-pop', URDU, undefined), 'Dialogue:');
+  assert.equal(events.length, plain.length);
+  for (const event of events) assert.match(event, new RegExp(`\\{\\\\r\\\\fn(${URDU_FONT})\\\\fs\\d+\\}`), event);
+  assert.deepEqual(events.map((event) => event.split(',').slice(1, 3).join(',')), plain.map((event) => event.split(',').slice(1, 3).join(',')));
+  const shown = (list: string[]) => list.map((event) => event.split(',,').slice(1).join(',,').replace(/\{[^}]*\}/g, '')).join(' ');
+  assert.equal(shown(events), shown(plain));
+});
+
+test('the picker says a look is drawn in a bundled font only where the render has the fonts and the look is not a box look', () => {
+  assert.equal(rtlNote({ rtl: 'fallback' }, true), 'Urdu and Arabic: drawn in a bundled Arabic font');
+  assert.equal(rtlNote({ rtl: 'avoid' }, true), 'Urdu and Arabic: drawn in a bundled Arabic font');
+  assert.equal(rtlNote({ rtl: 'fallback', box: { colour: '#000000', padding: 20 } }, true), 'Urdu and Arabic: shown in a substitute font');
+  assert.equal(rtlNote({ rtl: 'fallback' }, false), 'Urdu and Arabic: shown in a substitute font');
+  assert.equal(rtlNote({ rtl: 'good' }, true), 'Urdu and Arabic: drawn in this look');
+  assert.equal(rtlAdvisedAgainst({ rtl: 'avoid' }), true);
+  assert.equal(rtlAdvisedAgainst({ rtl: 'avoid' }, true), false, 'Typed is fine once a bundled font replaces Courier New');
+  assert.equal(rtlAdvisedAgainst({ rtl: 'fallback' }, true), false);
 });
 
 // ---- Glow looks (plan 46, APP-155) ----------------------------------------------------------------------------------------------
