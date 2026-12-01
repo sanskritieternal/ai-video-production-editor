@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.159] - 2026-12-01
+
+Two caption looks with rounded corners (APP-155). This package is built from main after the merge of PR #177, so it also contains the changes listed under 3.2.158, 3.2.157 and 3.2.156. Another session's build took the number 3.2.158 at the same time, so this one is 3.2.159.
+
+### Added
+
+- Two caption looks with a rounded box, 35 looks in all: **Pebble** (a dark slate box, white text, an amber word sweep) and **Milk Card** (a cream box, dark text, a pink word sweep). On the Export page and in Reel Maker the box is drawn as one rounded shape round the line, sized from the line's measured width, so the corners are round and the padding is even. A line the app cannot measure keeps the square box of the other box looks: Urdu, Arabic and other right-to-left lines, a line too wide for the picture, and the subtitle file the Voice page writes for other editors. The picker tiles show the round corners. These two looks only fade in (no pop, slide or typewriter), because the box is a shape behind the line (APP-155).
+
+### Checked and not checked
+
+- Checked: 14 tests with the real ffmpeg (both looks at 1080x1920 bottom, middle and top and at 1920x1080 bottom: the box lies round the letters with even padding at the sides, above and below, and its corners are round; an Urdu line keeps the square box; the look through the real Export render); a Pebble Urdu frame was looked at. Unit tests 3031 of 3034 (1 skipped, the 2 known script-generator failures); type check clean.
+- The first build of this version did not start: the rounded-box measuring needs opentype.js, which was listed under devDependencies, so it was left out of the packaged app and the main process stopped on an Error dialog before a window opened (the tests, run in the source tree, passed). The packaged check caught it. It is fixed in this version (opentype.js is a dependency, the measuring loads it only when a line is first measured, and a test now fails when the main process requires a package that is not packaged). Main as merged in PR #176 has the same fault; this version is the fix (APP-217).
+- Checked in the packaged 3.2.159 app (an isolated copy, `app.asar` sha256 `932dd9729caf7be6`, 477 files, ProductVersion 3.2.159.0; the real export call, frames measured): it starts; a caption look is burned in and the plain line is not drawn as well; Urdu with a look reads right to left, Latin left to right, also with the glow look Tube Light; Pebble on a Latin line has round corners (none of the four corner pixels of its bounding box is the box colour) and on an Urdu line keeps the square box; the plain text line and every look export with the app's temp folder named O'Brien's temp, and no work folders are left behind.
+- Not checked: Milk Card in the packaged app; the picker tiles on screen; Reel Maker with a rounded look; subtitle clips made by the app's own Subtitles tool; a bundled Arabic font drawn in the packaged app by the looks of 3.2.156.
+
 ## [3.2.158] - 2026-12-01
 
 ### Added
