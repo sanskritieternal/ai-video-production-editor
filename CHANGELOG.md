@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.147] - 2026-12-01
+
+### Fixed
+
+- Reel Maker, "From a website" now reads ordinary websites in the desktop app. Before, the desktop request bridge answered "Remote host is not allowed" for any site that is not one of the provider hosts, so the tab could not read python.org or obsidian.md. The page is now read by a small reader in the main process: https only, no user name or port, a website name and not an address, only public addresses (checked on the real connection, so a private network or a local address cannot be reached), at most 5 redirects that are each checked, 15 seconds, 1.5 MB, and only HTML or plain text. The request bridge and its list of provider hosts are unchanged (APP-202).
+
+### Changed
+
+- This build also carries the website changes merged before it (APP-180, APP-181, APP-182): the numbers block shows true facts, the English and French landing pages share one page, and the web login says the desktop app is free. Another session's package 3.2.146 has the same website changes in its own changelog text; this build does not contain that package's version bump.
+
+### Checked and not checked
+
+- Checked: 7 new tests for the page reader (private, loopback and link-local hosts, redirects to http or to a private host, redirect loops, error pages, non-HTML types, the size limit, the timeout); the typecheck passes; in node against the real network the reader read python.org, obsidian.md and sublimetext.com and refused http, 127.0.0.1, localhost and an image.
+- Checked live in the packaged build (isolated profile, tag v3.2.147, commit ca65e93; app.asar sha256 768ff526...0c88, 12,912 entries, 462 files, isexe present, ProductVersion 3.2.147.0): the Reel Maker website tab read python.org and obsidian.md for real (title, description, headings, keywords; no stand-in for the page request) and refused http://, 127.0.0.1 and localhost with a clear message.
+- Not checked: the private-address and redirect refusals through the packaged app (they are unit-tested and were run in node against the real network, but the screen refuses those addresses before the main process is asked), a site that blocks the reader (HTTP 403), real model replies for the ad script, and the QA copy (it still holds the build someone last copied there; this package was not copied).
+
 ## [3.2.146] - 2026-12-01
 
 The website pages inside the app package: the numbers block shows true facts, `landing-en.html` and `landing-fr.html` are the landing page in one language, and the web studio login says the desktop app is free. Everything else is as in 3.2.145. Unit-tested, and checked live in Chrome from the dev server; see Checked and Not checked. Packaged and tagged (`v3.2.146`) on 2026-12-01; its notes are entered after 3.2.147 had been packaged, and everything in it is also in 3.2.147.
