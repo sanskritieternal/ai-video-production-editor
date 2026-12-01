@@ -1140,6 +1140,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
       properties: {
         shots: { type: 'array', items: { type: 'number' }, description: 'Shot numbers.' },
         model: str('Optional video model id to switch to first.'),
+        autoRefine: { type: 'boolean', description: 'Filming continuity auto-refine for this call only: true lets the editor review each clip and re-render it up to 3 times (better continuity, up to 3x time and cost), false renders each shot once. The editor\'s own setting is put back afterwards. Leave out to use the editor\'s setting.' },
       },
       required: ['shots'],
     },
@@ -1213,6 +1214,9 @@ export type ProjectAgentAutomation = {
   planOutfits: (payload: { characterId: string; count?: number }) => Promise<{ detail: string }>;
   getStoryboardOptions: () => { autoRefine: boolean };
   setStoryboardOptions: (payload: { autoRefine?: boolean }) => void;
+  /** The filming continuity refinement switch of the Filming page (APP-216). */
+  getFilmingOptions?: () => { autoRefine: boolean };
+  setFilmingOptions?: (payload: { autoRefine?: boolean }) => void;
   reviewContinuity: (payload: { shots: number[] }) => Promise<Array<{ shot: number; error?: string; review?: { score: number; status: string; summary: string; issues: Array<{ category?: string; severity: string; message: string }>; promptFix?: string; reverseAngle?: { yaw: number; reason?: string }; comparedShot?: number } }>>;
   generateReferenceAngle: (payload: { referenceId: string; yaw: number; note?: string }) => Promise<{ url: string }>;
 };
@@ -2016,7 +2020,24 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     project_generate_shot_videos: async (args: Record<string, unknown>) => {
       const shots = shotNumbers(args.shots);
       if (asString(args.model)) await switchModels({ videoModel: asString(args.model) });
+      // A one-call override of the filming refinement (APP-216): set it, and put the editor's own setting back at the end, whatever happens.
+      let restoreAutoRefine: (() => Promise<void>) | undefined;
+      let appliedAutoRefine: boolean | undefined;
+      if (typeof args.autoRefine === 'boolean') {
+        const wanted = args.autoRefine;
+        const first = await ctx.automation('filming');
+        if (first.getFilmingOptions && first.setFilmingOptions) {
+          const previous = first.getFilmingOptions().autoRefine;
+          const apply = async (value: boolean) => {
+            (await ctx.automation('filming')).setFilmingOptions?.({ autoRefine: value });
+            for (let attempt = 0; attempt < 30 && (await ctx.automation('filming')).getFilmingOptions?.().autoRefine !== value; attempt += 1) await ctx.settle();
+          };
+          if (previous !== wanted) { await apply(wanted); restoreAutoRefine = () => apply(previous); }
+          appliedAutoRefine = wanted;
+        }
+      }
       const results = [];
+      try {
       for (const shot of shots) {
         if (typeof args.__isCancelled === 'function' && args.__isCancelled()) break;
         const before = state().shotPrompts.find((entry) => entry.shot === shot);
@@ -2038,7 +2059,10 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           results.push({ shot, ok: false, error: shortError(error) });
         }
       }
-      return { results };
+      } finally {
+        if (restoreAutoRefine) await restoreAutoRefine().catch(() => undefined);
+      }
+      return appliedAutoRefine === undefined ? { results } : { results, autoRefine: appliedAutoRefine };
     },
 
     project_generate_reference_image: async (args: Record<string, unknown>) => {
