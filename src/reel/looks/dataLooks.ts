@@ -1,4 +1,4 @@
-import { DEFAULT_FONTS, clamp01, currentLine, easeBack, easeOut, isKey, layoutWords, spanOf, unitOf, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
+import { DEFAULT_FONTS, clamp01, currentLine, easeBack, easeOut, isKey, layoutWords, revealShift, spanOf, unitOf, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
 import type { AdLookId } from '../reelTypes.ts';
 
 /**
@@ -93,6 +93,8 @@ export const drawDataLook = (ctx: Ctx, input: ReelFrameInput, spec: DataLook): v
     const top = height * spec.at - probe.height / 2;
     const { placed } = layoutWords(ctx, words, maxWidth, width / 2, top, lineHeight, rtl, spacing);
     const starts = wordStarts(line);
+    // Without a plate behind the words, what is on screen stays centred while the line fills; with a plate the words fill a plate that is already there.
+    const shift = spec.plate === 'none' ? revealShift(placed, starts, t, width / 2, lineHeight, Math.round(probe.height / lineHeight)) : { dx: () => 0, dy: 0 };
     ctx.globalAlpha = 1 - leave;
     if (spec.plate !== 'none' && placed.length) {
       const pad = fontPx * 0.5;
@@ -117,7 +119,7 @@ export const drawDataLook = (ctx: Ctx, input: ReelFrameInput, spec: DataLook): v
       else if (spec.anim === 'fade') alpha = clamp01(age);
       ctx.save();
       ctx.globalAlpha = (1 - leave) * alpha;
-      ctx.translate(p.x + p.width / 2, p.y + fontPx * 0.85 + lift);
+      ctx.translate(p.x + shift.dx(p.row) + p.width / 2, p.y + shift.dy + fontPx * 0.85 + lift);
       ctx.scale(scale, scale);
       ctx.textAlign = 'center';
       if (spec.plate === 'box') ctx.fillStyle = spec.plateText ?? spec.text;
