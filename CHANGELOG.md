@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.162] - 2026-12-02
+
+### Fixed
+
+- The film look effects Bloom and Halation now show in the picture. Their wording was so gentle ("gentle glow, controlled", "warm halation glow bleeding around bright edges") that a picture model drew nothing different from the plain picture. The texts now say what must be visible: Bloom, "bright lights, neon signs and street lamps glow with a luminous halo that spreads into the surrounding darkness"; Halation, "a glowing orange-red fringe around every bright light and bright edge", and its avoid list now also says "an orange cast over the whole picture". The Vignette text was already working and is unchanged. A film look you have locked keeps the text it had when you locked it (APP-215).
+
+### Checked and not checked
+
+- Checked: a new test for the new wording; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live with real VEO Studio pictures (Nano Banana Pro, one night street scene, the effect alone at the strongest setting, measured and looked at): with the old wording Bloom and Halation looked like the plain picture (the ring around the brightest lights 76 to 91, as plain pictures 86 to 88); with the new wording the ring is 127 to 129 for Bloom and 116 to 121 for Halation, and the pictures show glowing halos round the lamps and neon signs. Stacked together (Bloom, Halation and Vignette) all three show: glowing lamps, much darker corners (0.11 of the centre against 0.45 to 0.52 plain) and a warm cast.
+- Not checked: other picture models (only VEO Studio Nano Banana Pro); other scenes (a bright daytime scene may show these effects less); the optical looks Lens Flare, Anamorphic Flare, Light Leak, Soft Glow and Bokeh, which were not tested and keep their wording; the orange-red fringe of Halation is less distinct than its glow.
+
 ## [3.2.161] - 2026-12-02
 
 The Script Generator Library is filled from the start (APP-218). Unit-tested and seen live on the dev server; not checked in the packaged app.
