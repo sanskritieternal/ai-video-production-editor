@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.157] - 2026-12-01
+
+### Fixed
+
+- A finished render no longer reports "failed". The editor shows lines such as "Shot 1 auto-refined to 85% filmed continuity after 3 passes" in the same banner as errors, and the editor tools read that banner as an error, so every refined filming (and every refined storyboard frame) came back as `ok:false` although the clip or frame was saved. These status lines now show in the banner without counting as errors, and a status line clears only itself, never a real error (APP-213).
+- A motion prompt or camera movement set through the editor tools now replaces the prompt that an earlier filming refinement kept on the shot. The Filming page already cleared that kept text when you edited the prompt or chose another movement; the tool path did not, so the refined text of the last render silently won over the new prompt (APP-213).
+
+### Checked and not checked
+
+- Checked: a new test (a new motion prompt or movement clears the kept refinement; the same prompt or an edit of something else keeps it); the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build on your profile with real VEO Studio clips: a shot carrying a stale refined prompt was filmed and kept using it; after a new prompt was set through the tool, the next clip followed the new prompt (the woman raised a hand and waved, as written) and the stored prompt held the new text and none of the stale text.
+- Not checked: the status-line fix with a real refinement (the refinement did not run during the live clips of this session, so no "auto-refined" line appeared; the fix was read in the code and every clip came back ok:true); the tool still has no option to switch the filming refinement off for one call (APP-216).
+
 ## [3.2.156] - 2026-12-01
 
 Urdu and Arabic caption lines are drawn in the bundled Arabic fonts by the looks that lack Arabic letters (APP-155). Everything else is as in 3.2.155 (Export captions, the three glow looks, the apostrophe fix).

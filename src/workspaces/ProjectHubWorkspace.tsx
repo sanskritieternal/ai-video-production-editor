@@ -6903,9 +6903,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // Helpers
     const updateBible = (updates: Partial<StoryBible>) =>
         setStoryBible(prev => ({ ...prev, ...updates }));
+    // A status line ("auto-refined to 85%", "Saved storyboard") shows in the same banner as an error but is not one: the agent tools read
+    // lastErrorRef, and a status must not turn a finished render into ok:false (APP-213). It also clears only itself, never a real error.
     const pushUiStatus = (message: string) => {
-        setError(message);
-        window.setTimeout(() => setError(''), 2600);
+        setErrorState(message);
+        requestAnimationFrame(() => phaseScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }));
+        window.setTimeout(() => setErrorState((current) => (current === message ? '' : current)), 2600);
     };
     const buildDirectorSceneSelectionScope = (): DirectorSceneSelectionScope => {
         const rangeStart = Number.parseInt(directorSceneRangeStart, 10);
