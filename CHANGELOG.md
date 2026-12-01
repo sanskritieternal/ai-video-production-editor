@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.159] - 2026-12-01
+
+Two caption looks with rounded corners (APP-155). This package is built from main after the merge of PR #177, so it also contains the changes listed under 3.2.158, 3.2.157 and 3.2.156. Another session's build took the number 3.2.158 at the same time, so this one is 3.2.159.
+
+### Added
+
+- Two caption looks with a rounded box, 35 looks in all: **Pebble** (a dark slate box, white text, an amber word sweep) and **Milk Card** (a cream box, dark text, a pink word sweep). On the Export page and in Reel Maker the box is drawn as one rounded shape round the line, sized from the line's measured width, so the corners are round and the padding is even. A line the app cannot measure keeps the square box of the other box looks: Urdu, Arabic and other right-to-left lines, a line too wide for the picture, and the subtitle file the Voice page writes for other editors. The picker tiles show the round corners. These two looks only fade in (no pop, slide or typewriter), because the box is a shape behind the line (APP-155).
+
+### Checked and not checked
+
+- Checked: 14 tests with the real ffmpeg (both looks at 1080x1920 bottom, middle and top and at 1920x1080 bottom: the box lies round the letters with even padding at the sides, above and below, and its corners are round; an Urdu line keeps the square box; the look through the real Export render); a Pebble Urdu frame was looked at. Unit tests 3031 of 3034 (1 skipped, the 2 known script-generator failures); type check clean.
+- The results of this packaged build are added after packaging.
+
 ## [3.2.158] - 2026-12-01
 
 ### Added
