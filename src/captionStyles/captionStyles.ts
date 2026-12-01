@@ -1,4 +1,5 @@
 import type { CaptionStyle, CaptionStyleOverrides } from './captionStyleTypes.ts';
+import { drawsInBundledArabicFont } from './captionStylesAss.ts';
 
 /**
  * The first twenty looks, all drawable with ASS (ffmpeg's ass filter), so they burn into any clip with word times.
@@ -97,12 +98,20 @@ export const glowTextShadow = (style: Pick<CaptionStyle, 'glow'>, px: number): s
   return `0 0 ${blur}px ${rgba(style.glow.colour, strength)}, 0 0 ${blur * 2}px ${rgba(style.glow.colour, strength * 0.6)}`;
 };
 
-/** A short sentence for the picker: what this look does with Urdu, Arabic and Persian text. */
-export const rtlNote = (style: Pick<CaptionStyle, 'rtl'>): string => (
+/**
+ * A short sentence for the picker: what this look does with Urdu, Arabic and Persian text. `bundledFonts` says the render will have the
+ * bundled Arabic fonts (the Export page and Reel Maker copy them next to the subtitle file; the Voice page's ASS file does not), which are
+ * used by the looks whose own font has no Arabic letters, except the box looks.
+ */
+export const rtlNote = (style: Pick<CaptionStyle, 'rtl' | 'box'>, bundledFonts = false): string => (
   style.rtl === 'good' ? 'Urdu and Arabic: drawn in this look'
-    : style.rtl === 'fallback' ? 'Urdu and Arabic: shown in a substitute font'
-      : 'Urdu and Arabic: not advised, the letters pull apart'
+    : bundledFonts && drawsInBundledArabicFont(style) ? 'Urdu and Arabic: drawn in a bundled Arabic font'
+      : style.rtl === 'fallback' ? 'Urdu and Arabic: shown in a substitute font'
+        : 'Urdu and Arabic: not advised, the letters pull apart'
 );
+
+/** True when the picker should dim a look in right-to-left mode: it pulls the letters apart and no bundled font replaces its own. */
+export const rtlAdvisedAgainst = (style: Pick<CaptionStyle, 'rtl' | 'box'>, bundledFonts = false): boolean => style.rtl === 'avoid' && !(bundledFonts && drawsInBundledArabicFont(style));
 
 /** Words for the tiles when the picker is set to a right-to-left language ("good morning, friends" in Urdu). */
 export const RTL_SAMPLE = 'صبح بخیر دوستو';
