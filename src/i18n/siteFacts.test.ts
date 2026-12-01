@@ -26,6 +26,7 @@ test('the licence in the block is the licence of the app, and the desktop app as
   assert.ok(en.faq_3_a.includes(String(pkg.license)), 'the FAQ names the same licence');
   // "0 mandatory cloud accounts": the desktop app is signed in from the start; only the web build asks for a login.
   assert.ok(read('../App.tsx').includes("setAuthStatus(isElectron ? 'signed_in' : 'signed_out')"), 'the desktop app needs no login');
+  assert.ok(read('../components/AuthScreen.tsx').includes("email: 'local-session'"), 'the desktop app starts a local session, not a cloud account');
 });
 
 test('only a plain number counts up; a word or a version is shown as it is', () => {
