@@ -22,7 +22,7 @@ const StudioLogin: React.FC<StudioLoginProps> = ({ onLogin, onRefresh, onProvide
           </div>
           <h1 className="text-5xl font-black mb-4 tracking-tight">AI Video Production Editor</h1>
           <p className="text-base text-fg-muted leading-relaxed">
-            Login required for the web app. 7‑day trial + Bring‑Your‑Own‑Keys lifetime
+            The desktop app is free and open source and needs no login. This web app needs a login: 7‑day trial + Bring‑Your‑Own‑Keys lifetime
             access for 29€ or hosted credits via subscription.
           </p>
           <div className="mt-8 space-y-2 text-sm text-fg-muted">
@@ -35,6 +35,14 @@ const StudioLogin: React.FC<StudioLoginProps> = ({ onLogin, onRefresh, onProvide
             className="inline-flex mt-8 px-4 py-2 rounded-full border border-fg/20 text-sm hover:bg-fg/10"
           >
             Manage Billing
+          </a>
+          <a
+            href="https://github.com/LudwigKienle/ai-video-production-editor/releases/latest"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex mt-8 ml-3 px-4 py-2 rounded-full border border-fg/20 text-sm hover:bg-fg/10"
+          >
+            Download the free desktop app
           </a>
         </div>
       </div>

@@ -26,8 +26,8 @@ test('an empty language and a missing document change nothing and do not throw',
 });
 
 test('only the page with the language switch sets the page language; useTranslation does not', () => {
-  const landing = read('../landing.tsx');
-  assert.ok(/useEffect\(\(\) => \{ applyDocumentLanguage\(lang\); \}, \[lang\]\);/.test(landing), 'landing.tsx sets it on load and on every switch');
+  const landing = read('../landing/LandingPage.tsx');
+  assert.ok(/useEffect\(\(\) => \{ if \(!lang\) applyDocumentLanguage\(saved\.lang\); \}, \[lang, saved\.lang\]\);/.test(landing), 'the landing page sets it on load and on every switch, and only when it follows the switch');
   // The footer of the pages written in one language (landing-en, landing-fr, agb, ...) calls useTranslation.
   // If the hook set the language of the page, agb.html (lang="de") would turn into lang="en".
   const index = read('./index.ts');

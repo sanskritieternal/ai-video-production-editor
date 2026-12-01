@@ -48,14 +48,14 @@ test('the words of the footer differ by language where the words differ', () => 
 test('each page written in one language gives its footer that language; landing.html follows the switch', () => {
   const pages: Array<[string, string]> = [
     ['agb', 'de'], ['datenschutz', 'de'], ['widerruf', 'de'],
-    ['contact', 'en'], ['docs', 'en'], ['faq', 'en'], ['portfolio', 'en'], ['pricing', 'en'], ['services', 'en'], ['software', 'en'], ['landing-en', 'en'],
-    ['landing-fr', 'fr'],
+    ['contact', 'en'], ['docs', 'en'], ['faq', 'en'], ['portfolio', 'en'], ['pricing', 'en'], ['services', 'en'], ['software', 'en'],
   ];
   for (const [page, lang] of pages) {
     const source = read(`../${page}.tsx`);
     assert.ok(new RegExp(`<LandingFooter[^>]*\\blang="${lang}"`).test(source), `${page}.tsx passes lang="${lang}"`);
   }
-  assert.ok(!/<LandingFooter[^>]*\blang=/.test(read('../landing.tsx')), 'landing.tsx passes no language: its footer follows the switch');
+  assert.ok(read('../landing/LandingPage.tsx').includes('<LandingFooter lang={lang}'), 'the shared landing page gives the footer its language');
+  assert.ok(/<LandingPage\s*\/>/.test(read('../landing.tsx')), 'landing.tsx gives the page no language: its footer follows the switch');
 });
 
 test('the footer no longer holds fixed English or German words', () => {
