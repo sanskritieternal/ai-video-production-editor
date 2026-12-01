@@ -3,6 +3,8 @@
  * Pure and serialisable: no React / DOM imports, so it runs under node:test.
  */
 
+import type { CaptionStyleOverrides } from '../../captionStyles/captionStyleTypes';
+
 export type DestinationKind = 'media' | 'interchange' | 'still' | 'sequence' | 'audio';
 export type RenderKind = Exclude<DestinationKind, 'interchange'>;
 export type InterchangeFormat = 'fcpxml' | 'otio' | 'nuke' | 'natron' | 'vfx-manifest' | 'ocio-manifest';
@@ -59,6 +61,9 @@ export type AudioSettings = {
     limiter?: boolean;
 };
 
+/** A caption look from the library, burned in from the project's subtitle clips. `styleId` null keeps the plain text lines. */
+export type CaptionsSettings = { styleId: string | null; overrides: CaptionStyleOverrides };
+
 export type TextBurnIn = { enabled: boolean; position: OverlayPosition; sizePercent: number; opacity: number };
 
 export type EffectsSettings = {
@@ -68,6 +73,8 @@ export type EffectsSettings = {
     timecode: TextBurnIn;
     name: TextBurnIn & { text: string };
     outputLut: { enabled: boolean; path: string };
+    /** Missing in older saved settings, which counts as no look. */
+    captions?: CaptionsSettings;
     styleTransferPreset: string;
     styleTransferStrength: number;
 };
@@ -119,6 +126,7 @@ export const DEFAULT_DELIVERY_SETTINGS: DeliverySettings = {
         timecode: { enabled: false, position: 'bottom-center', sizePercent: 4, opacity: 0.6 },
         name: { enabled: false, text: '', position: 'top-left', sizePercent: 3.5, opacity: 0.6 },
         outputLut: { enabled: false, path: '' },
+        captions: { styleId: null, overrides: {} },
         styleTransferPreset: 'none',
         styleTransferStrength: 70,
     },
@@ -439,6 +447,8 @@ export const buildRenderPayload = (kind: RenderKind, settings: DeliverySettings,
             },
             // The opening and closing clips belong to a finished film, not to a still, a sequence or a sound file.
             bumpers: kind === 'media' && effects.brandKit?.enabled !== false ? { intro: brand.introPath, outro: brand.outroPath } : { intro: null, outro: null },
+            // Only a video file carries burned-in captions; a still, a sequence or a sound file has none.
+            captions: kind === 'media' && effects.captions?.styleId ? { styleId: effects.captions.styleId, overrides: effects.captions.overrides ?? {} } : { styleId: null, overrides: {} },
             outputLut: effects.outputLut,
             metadata: settings.metadata,
             outputDirectory: settings.outputDirectory,

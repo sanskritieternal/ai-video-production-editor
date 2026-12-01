@@ -15,6 +15,10 @@ type Props = {
   onOverridesChange?: (next: CaptionStyleOverrides) => void;
   /** Words shown in the tiles. */
   sample?: string;
+  /** What the first tile (value null) is called, where it is not the original look: the Export page uses it for "no look". */
+  noneTitle?: string;
+  noneNote?: string;
+  noneHint?: string;
 };
 
 /** CSS that looks like the burned-in outline: a ring of text shadows. */
@@ -80,7 +84,7 @@ const POSITIONS: Array<{ id: CaptionStyle['position']; label: string }> = [
   { id: 'bottom', label: 'Bottom' },
 ];
 
-export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides, onOverridesChange, sample = 'Hello there' }) => {
+export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides, onOverridesChange, sample = 'Hello there', noneTitle = 'Original', noneNote = 'The look before the library', noneHint = 'The single look used before the library: Arial, white, yellow word highlight' }) => {
   // Urdu, Arabic and Persian: the tiles show an Urdu sample and say what each look does with those letters.
   const [rtlMode, setRtlMode] = React.useState(() => isMostlyRtl(sample));
   const shownSample = rtlMode && !isMostlyRtl(sample) ? RTL_SAMPLE : sample;
@@ -98,11 +102,11 @@ export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides
           aria-checked={value === null}
           onClick={() => onChange(null)}
           className={`flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-lg border p-2 text-center text-[11px] ${value === null ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'}`}
-          title="The single look used before the library: Arial, white, yellow word highlight"
+          title={noneHint}
           data-testid="caption-style-original"
         >
-          <span className="font-semibold text-fg">Original</span>
-          <span className="text-fg-muted">The look before the library</span>
+          <span className="font-semibold text-fg">{noneTitle}</span>
+          <span className="text-fg-muted">{noneNote}</span>
         </button>
         {CAPTION_STYLES.map((style) => (
           <button
