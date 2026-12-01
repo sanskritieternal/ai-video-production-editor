@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.156] - 2026-12-01
+
+Urdu and Arabic caption lines are drawn in the bundled Arabic fonts by the looks that lack Arabic letters (APP-155). Everything else is as in 3.2.155 (Export captions, the three glow looks, the apostrophe fix).
+
+### Added
+
+- Nine caption looks whose own font has no Arabic letters (Yellow Pop, Ember, Typed, Soft Serif, Cinema Low, Comic Shout, One Word, Sunrise and Gold Serif) now draw Urdu and Arabic lines in the bundled open-licence fonts when you burn captions in on the Export page or in Reel Maker: a line with an Urdu-only letter in Noto Nastaliq Urdu, any other Arabic or Persian line in Noto Naskh Arabic. Before, the renderer picked a substitute face, and Typed pulled the letters apart. The Noto fonts draw about 1.7 times smaller than Segoe UI at the same size (libass sets the size from the font's whole line height), so the line is drawn at 1.7 times (Naskh) and 2.2 times (Nastaliq, chosen by eye) the look's size. Latin and Hebrew lines, the looks whose own font has Arabic letters, the three box looks (Terminal, Pen Note and Green Slate, which show stray blocks under the box with Arabic letters from another font, APP-211) and the Voice page's ASS file are written exactly as before. On the Export page the picker says "Urdu and Arabic: drawn in a bundled Arabic font" for these looks, and Typed is no longer dimmed there.
+
+### Checked
+
+- Unit tests: 3016 of 3019 pass, 1 skipped; the 2 that fail (APP-153) read the real script generator folder and fail the same way on main. Type check clean.
+- By the author of the change: all 12 affected looks burned with the real ffmpeg at 1080x1920 with an Urdu and an Arabic line, before and after, and looked at: Arabic reads clean in Naskh, Typed no longer pulls the letters apart, Urdu in Nastaliq is the authentic hand and the highlight sweeps through it, but it is narrower and smaller than Segoe UI. A real-ffmpeg test (`electron/caption-arabic-fonts.test.js`) checks that the bundled font changes the picture for the nine looks, that the other cases are pixel for pixel unchanged, and that the first word stays at the right in Urdu and Arabic and at the left in Latin.
+
+### Not checked
+
+- A caption export with Urdu from the app (the packaged-build checks are added after the build); the real picker with its layout; the Nastaliq size on real clips or with the Customise size slider; Persian by eye. Not done, your choice: Latin stand-ins for Impact, Georgia, Comic Sans, Segoe Print and Courier New. Still open on APP-155: rounded boxes.
+
 ## [3.2.155] - 2026-12-01
 
 ### Added
