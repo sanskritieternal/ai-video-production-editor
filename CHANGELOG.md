@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.147] - 2026-12-01
+
+### Fixed
+
+- Reel Maker, "From a website" now reads ordinary websites in the desktop app. Before, the desktop request bridge answered "Remote host is not allowed" for any site that is not one of the provider hosts, so the tab could not read python.org or obsidian.md. The page is now read by a small reader in the main process: https only, no user name or port, a website name and not an address, only public addresses (checked on the real connection, so a private network or a local address cannot be reached), at most 5 redirects that are each checked, 15 seconds, 1.5 MB, and only HTML or plain text. The request bridge and its list of provider hosts are unchanged (APP-202).
+
+### Changed
+
+- This build also carries the website changes merged before it (APP-180, APP-181, APP-182): the numbers block shows true facts, the English and French landing pages share one page, and the web login says the desktop app is free. Another session's package 3.2.146 has the same website changes in its own changelog text; this build does not contain that package's version bump.
+
+### Checked and not checked
+
+- Checked: 7 new tests for the page reader (private, loopback and link-local hosts, redirects to http or to a private host, redirect loops, error pages, non-HTML types, the size limit, the timeout); the typecheck passes; in node against the real network the reader read python.org, obsidian.md and sublimetext.com and refused http, 127.0.0.1, localhost and an image.
+- The results of the packaged build (version, files, a real website read from the packaged app) are added after packaging.
+
 ## [3.2.145] - 2026-12-01
 
 ### Fixed
