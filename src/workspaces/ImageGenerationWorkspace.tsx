@@ -66,6 +66,9 @@ import { useLivePage } from '../mcp/livePage';
 import { LensSelection } from '../components/LensSelection';
 import { CAMERA_PRESETS, LENS_PRESETS as LENS_PRESETS_BUILT_IN } from '../data/cameraData';
 import MyLensesControl from '../components/MyLensesControl';
+import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
+import type { FilmLookSettings } from '../services/filmLook';
+import { loadUseProjectFilmLook, saveUseProjectFilmLook, standaloneFilmLookText } from '../services/standaloneFilmLook';
 import { CUSTOM_LENSES_STORAGE_KEY, loadCustomLenses, mergedLensPresets, restoredLensId } from '../services/customLenses';
 import { estimateGenerationCost, formatUnitSummary, formatUsd } from '../utils/generationPricing';
 import { formatSmartModelEta, routeSmartModel, type SmartModelCandidate, type SmartModelRoute } from '../utils/smartModelRouter';
@@ -127,6 +130,8 @@ interface ImageGenerationWorkspaceProps {
   }) => Promise<{ ok: boolean; message?: string }>;
   onAnimateImage?: (item: MediaItem) => void;
   productionFormatId?: ProductionFormatId | null;
+  /** The open project's film look; used only when the switch on this page is on (APP-206). */
+  projectFilmLook?: FilmLookSettings;
 }
 
 type ImageModelId =
@@ -879,6 +884,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   onValidateHostedGeneration,
   onAnimateImage,
   productionFormatId,
+  projectFilmLook,
 }) => {
   const isBeginnerMode = uiMode === 'beginner';
   const isProMode = uiMode === 'pro';
@@ -917,6 +923,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [appliedSmartRoute, setAppliedSmartRoute] = useState<SmartModelRoute<ImageModelId> | null>(null);
   const [cameraPresetId, setCameraPresetId] = useState('auto');
   const [lensPresetId, setLensPresetId] = useState('auto');
+  const [useProjectFilmLook, setUseProjectFilmLook] = useState(() => loadUseProjectFilmLook());
   // The lenses saved as "My lenses" (APP-201), shared with the storyboard through the same saved list.
   const [customLensList, setCustomLensList] = useState(() => loadCustomLenses());
   const LENS_PRESETS = useMemo(() => mergedLensPresets(LENS_PRESETS_BUILT_IN, customLensList) as Array<Omit<(typeof LENS_PRESETS_BUILT_IN)[number], 'image' | 'focalLength' | 'type'> & Partial<(typeof LENS_PRESETS_BUILT_IN)[number]>>, [customLensList]);
@@ -1052,8 +1059,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const stylePrompt = useMemo(() => {
     const preset = STYLE_PRESETS.find((p) => p.id === selectedStyleId);
     const custom = customStyle.trim();
-    return [preset?.prompt, custom].filter(Boolean).join(', ');
-  }, [customStyle, selectedStyleId]);
+    return [preset?.prompt, custom, standaloneFilmLookText(useProjectFilmLook, projectFilmLook)].filter(Boolean).join(', ');
+  }, [customStyle, selectedStyleId, useProjectFilmLook, projectFilmLook]);
 
   const shotTypePrompt = useMemo(() => {
     return SHOT_TYPE_PRESETS.find((s) => s.id === selectedShotTypeId)?.prompt || '';
@@ -4671,6 +4678,15 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <StyleSelection
                             selectedStyleId={selectedStyleId}
                             setSelectedStyleId={setSelectedStyleId}
+                          />
+                        </div>
+
+                        <div>
+                          <ProjectFilmLookSwitch
+                            enabled={useProjectFilmLook}
+                            onChange={(value) => { setUseProjectFilmLook(value); saveUseProjectFilmLook(value); }}
+                            filmLook={projectFilmLook}
+                            hasProject={Boolean(currentProjectPath || currentProjectName)}
                           />
                         </div>
 

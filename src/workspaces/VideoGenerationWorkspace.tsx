@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
+import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
+import type { FilmLookSettings } from '../services/filmLook';
+import { loadUseProjectFilmLook, saveUseProjectFilmLook, standaloneFilmLookText } from '../services/standaloneFilmLook';
 import { UploadIcon, SparklesIcon, DownloadIcon, VideoIcon } from '../components/icons';
 import { generateVideoWithVeo } from '../services/geminiService';
 import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
@@ -88,6 +91,8 @@ interface VideoGenerationWorkspaceProps {
   seedImage?: MediaItem | null;
   onConsumeSeed?: () => void;
   productionFormatId?: ProductionFormatId | null;
+  /** The open project's film look; used only when the switch on this page is on (APP-206). */
+  projectFilmLook?: FilmLookSettings;
 }
 
 type VideoModelId =
@@ -605,6 +610,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   seedImage,
   onConsumeSeed,
   productionFormatId,
+  projectFilmLook,
 }) => {
   const uiPrefsScope = useMemo(
     () => buildWorkspaceUiPrefsScope(currentProjectPath, currentProjectName),
@@ -618,6 +624,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   // Burst Frame (Phil Langer): prompt is sent verbatim, 5 s, audio off.
   const [burstMode, setBurstMode] = useState(false);
   const [smartPromptStructure, setSmartPromptStructure] = useState(true);
+  const [useProjectFilmLook, setUseProjectFilmLook] = useState(() => loadUseProjectFilmLook());
   const [aspectRatio, setAspectRatio] = useState<AspectRatioOption>('16:9');
   useEffect(() => {
     if (!productionFormatId) return;
@@ -1237,9 +1244,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         ? structurePromptForModel(`${modelId} ${modelOption?.label || ''}`, prompt.trim(), 'video', { formatSuffix: activeFormat?.lookSuffix, appendDefaultStyle: !activeFormat })
         : null;
       // Burst Frame prompts carry their own numbered shot list: never append or reshape.
+      const filmLookText = burstMode ? '' : standaloneFilmLookText(useProjectFilmLook, projectFilmLook);
       const finalPrompt = burstMode
         ? prompt.trim()
-        : [structured ? structured.prompt : [prompt.trim(), activeFormat?.lookSuffix].filter(Boolean).join('. '), elementHint, elementReferenceHint, endFrameHint].filter(Boolean).join(' ');
+        : [structured ? structured.prompt : [prompt.trim(), activeFormat?.lookSuffix].filter(Boolean).join('. '), filmLookText, elementHint, elementReferenceHint, endFrameHint].filter(Boolean).join(' ');
       if (structured && structured.notes.length > 0) setStatus(structured.notes.join(' '));
       const veoStartReference = reference || veoElementReferences[0];
 
@@ -1869,6 +1877,14 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     placeholder="Describe the action, subject, mood, and camera feel..."
                     className="app-textarea mt-2 h-32"
                   />
+                  <div className="mt-2">
+                    <ProjectFilmLookSwitch
+                      enabled={useProjectFilmLook}
+                      onChange={(value) => { setUseProjectFilmLook(value); saveUseProjectFilmLook(value); }}
+                      filmLook={projectFilmLook}
+                      hasProject={Boolean(currentProjectPath || currentProjectName)}
+                    />
+                  </div>
                   {!burstMode && <PromptPreview modelId={modelId} modelLabel={modelOption?.label} prompt={prompt} kind="video" aspectRatio={aspectRatio} hasReferences={Boolean(referenceFile)} durationSeconds={normalizedDurationSeconds} />}
                 </div>
               </div>

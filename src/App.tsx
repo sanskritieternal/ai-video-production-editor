@@ -9715,6 +9715,7 @@ Or add the new clips after the last one?`,
             case 'IMAGE_GEN': return (
                 <ImageGenerationWorkspace
                     productionFormatId={storyBible.productionFormat}
+                    projectFilmLook={storyBible.filmLook}
                     uiMode={uiMode}
                     apiKeyReady={apiKeyReady}
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
@@ -9733,6 +9734,7 @@ Or add the new clips after the last one?`,
             case 'VIDEO_GEN': return (
                 <VideoGenerationWorkspace
                     productionFormatId={storyBible.productionFormat}
+                    projectFilmLook={storyBible.filmLook}
                     apiKeyReady={apiKeyReady}
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
                     mediaItems={mediaItems}
