@@ -49,7 +49,16 @@ export type CaptionStyle = {
   animation: CaptionAnimation;
   highlightMode: CaptionHighlightMode;
   renderer: CaptionRenderer;
+  /** How the look treats Arabic-script text (Urdu, Arabic, Persian). Decided by burning real Urdu and Arabic lines and looking (see captionStyleRtl.test). */
+  rtl: CaptionRtlSupport;
 };
+
+/**
+ * `good`: the look's own font has Arabic letters, so Urdu and Arabic are drawn in the look. `fallback`: the font has no Arabic letters, so
+ * the renderer draws them in a substitute face (joined and in the right order, but not the look's own letters). `avoid`: the look pulls
+ * Arabic letters apart (a monospace face), so it is not advised.
+ */
+export type CaptionRtlSupport = 'good' | 'fallback' | 'avoid';
 
 /** The few things a person changes on top of a look, saved as a per-project preset. */
 export type CaptionStyleOverrides = Partial<Pick<CaptionStyle, 'primary' | 'highlight' | 'outline' | 'size' | 'position' | 'wordsPerLine' | 'uppercase'>>;

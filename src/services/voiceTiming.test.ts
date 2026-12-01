@@ -228,7 +228,7 @@ const dialogueLines = (ass: string) => ass.split('\n').filter((line) => line.sta
 test('ASS karaoke: a header, a style, and a Dialogue line per cue with a \\kf for every word', () => {
   const ass = formatCaptions(assWords, 'ass');
   assert.match(ass, /^\[Script Info\]\nTitle: Voice captions\nScriptType: v4\.00\+\nWrapStyle: 0\nScaledBorderAndShadow: yes\nPlayResX: 1920\nPlayResY: 1080\n\n\[V4\+ Styles\]\nFormat: Name, /);
-  assert.match(ass, /\nStyle: Default,Arial,58,&H0000E5FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,77,77,70,1\n/);
+  assert.match(ass, /\nStyle: Default,Arial,58,&H0000E5FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,77,77,70,-1\n/);
   assert.match(ass, /\n\[Events\]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: /);
   assert.deepEqual(dialogueLines(ass), [
     'Dialogue: 0,0:00:00.10,0:00:00.88,Default,,0,0,0,,{\\kf40}Hello {\\kf38}there.',
@@ -278,7 +278,7 @@ test('ASS picture shape: the size is written, a vertical picture gets shorter cu
   assert.equal(dialogueLines(wide).length, 1);
   assert.ok(dialogueLines(tall).length >= 2, 'about 26 characters at most in a vertical picture');
   assert.match(tall, /PlayResX: 1080\nPlayResY: 1920/);
-  assert.match(tall, /,58,&H0000E5FF,.*,2,43,43,384,1\n/);
+  assert.match(tall, /,58,&H0000E5FF,.*,2,43,43,384,-1\n/);
   assert.match(formatCaptions(sentence, 'ass', { width: 1080, height: 1080 }), /PlayResX: 1080\nPlayResY: 1080/);
   assert.match(formatCaptions(sentence, 'ass', { font: 'Nirmala UI', title: 'Day 1, scene 2' }), /Title: Day 1 scene 2\n[\s\S]*Style: Default,Nirmala UI,/);
 });

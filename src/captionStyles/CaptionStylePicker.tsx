@@ -1,5 +1,6 @@
 import React from 'react';
-import { CAPTION_STYLES, applyCaptionOverrides } from './captionStyles.ts';
+import { CAPTION_STYLES, applyCaptionOverrides, rtlNote, RTL_SAMPLE } from './captionStyles';
+import { isMostlyRtl } from './captionStylesAss';
 import type { CaptionStyle, CaptionStyleOverrides } from './captionStyleTypes.ts';
 
 /**
@@ -26,11 +27,13 @@ const outlineShadow = (style: CaptionStyle, px: number): string => {
 };
 
 export const CaptionLookSample: React.FC<{ style: CaptionStyle; text: string; scale?: number }> = ({ style, text, scale = 1 }) => {
+  const rtl = isMostlyRtl(text);
   const px = Math.round(style.size * 3.2 * scale);
   const words = text.split(/\s+/).filter(Boolean).slice(0, Math.max(1, style.wordsPerLine));
   const active = style.highlightMode === 'none' ? -1 : Math.min(1, words.length - 1);
   return (
     <span
+      dir={rtl ? 'rtl' : undefined}
       style={{
         fontFamily: `'${style.font}', sans-serif`,
         fontSize: px,
@@ -78,12 +81,16 @@ const POSITIONS: Array<{ id: CaptionStyle['position']; label: string }> = [
 ];
 
 export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides, onOverridesChange, sample = 'Hello there' }) => {
+  // Urdu, Arabic and Persian: the tiles show an Urdu sample and say what each look does with those letters.
+  const [rtlMode, setRtlMode] = React.useState(() => isMostlyRtl(sample));
+  const shownSample = rtlMode && !isMostlyRtl(sample) ? RTL_SAMPLE : sample;
   const selected = CAPTION_STYLES.find((style) => style.id === value) ?? null;
   const current = selected ? applyCaptionOverrides(selected, overrides) : null;
   const set = (patch: CaptionStyleOverrides) => onOverridesChange?.({ ...(overrides ?? {}), ...patch });
 
   return (
     <div className="flex flex-col gap-2" data-testid="caption-style-picker">
+      <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={rtlMode} onChange={(e) => setRtlMode(e.target.checked)} data-testid="caption-style-rtl-toggle" /> Urdu, Arabic or Persian captions: show which looks suit them</label>
       <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(128px, 1fr))' }} role="radiogroup" aria-label="Caption look">
         <button
           type="button"
@@ -104,15 +111,16 @@ export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides
             role="radio"
             aria-checked={value === style.id}
             onClick={() => onChange(style.id)}
-            className={`flex min-h-[72px] flex-col items-center justify-between gap-1 overflow-hidden rounded-lg border p-2 text-center ${value === style.id ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'}`}
+            className={`flex min-h-[72px] flex-col items-center justify-between gap-1 overflow-hidden rounded-lg border p-2 text-center ${value === style.id ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'} ${rtlMode && style.rtl === 'avoid' ? 'opacity-60' : ''}`}
             title={`${style.name}: ${style.bestFor}`}
             data-testid={`caption-style-${style.id}`}
           >
             <span className="flex w-full flex-1 items-center justify-center overflow-hidden rounded bg-[#1d3557] px-1 py-2">
-              <CaptionLookSample style={style} text={sample} scale={0.5} />
+              <CaptionLookSample style={style} text={shownSample} scale={0.5} />
             </span>
             <span className="text-[11px] font-semibold text-fg">{style.name}</span>
             <span className="text-[10.5px] leading-tight text-fg-muted">{style.bestFor}</span>
+            {rtlMode && <span className={`text-[10px] leading-tight ${style.rtl === 'good' ? 'text-success' : style.rtl === 'fallback' ? 'text-warn' : 'text-danger'}`} data-testid={`caption-style-rtl-${style.id}`}>{rtlNote(style)}</span>}
           </button>
         ))}
       </div>
