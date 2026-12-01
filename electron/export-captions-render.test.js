@@ -126,6 +126,23 @@ test('a profile folder with an apostrophe in its name does not break the export'
   }
 });
 
+test('plain text overlays export with an apostrophe in the temp folder (APP-210)', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-apos2-'));
+  const apos = path.join(base, "O'Brien's temp");
+  fs.mkdirSync(apos);
+  const { dir, project } = makeProject([LATIN]);
+  const previous = { TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR };
+  process.env.TEMP = apos; process.env.TMP = apos; process.env.TMPDIR = apos;
+  try {
+    const out = await renderTimeline(dir, project, settings({}, 'apos-plain.mp4'));
+    assert.ok(count(frame(out, 1.6), white) > 40, 'the plain white text line is drawn');
+    assert.deepEqual(fs.readdirSync(apos).filter((name) => name.startsWith('export-')), [], 'the work folder is removed afterwards');
+  } finally {
+    for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test('with no subtitle clips, or no look, the export is the plain one', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
   const { dir, project } = makeProject([]);
   const out = await renderTimeline(dir, project, settings({ captions: { styleId: 'plain-yellow' } }, 'none.mp4'));
