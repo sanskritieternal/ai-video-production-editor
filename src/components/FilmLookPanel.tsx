@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { FILM_LOOK_BY_ID, FILM_LOOK_TYPES, FILM_LOOKS, type FilmLookType } from '../data/filmLookData';
 import {
   buildFilmLookPrompt, chooseFilmLook, chooseSecondaryFilmLook, clearFilmLook, describeFilmLook, filmLookBand, filmLookIntensity,
-  filmLookWarnings, normalizeFilmLook, setFilmLookIntensity, setFilmLookLocked, type FilmLookSettings,
+  filmLookLockStatus, filmLookWarnings, normalizeFilmLook, refreshLockedFilmLook, setFilmLookIntensity, setFilmLookLocked, type FilmLookSettings,
 } from '../services/filmLook';
 
 type Props = {
@@ -25,7 +25,7 @@ export const FilmLookPanel: React.FC<Props> = ({ settings, onChange, artStyleIsN
     const lower = query.trim().toLowerCase();
     return FILM_LOOKS.filter((look) => (typeFilter === 'all' || look.type === typeFilter) && (!lower || look.label.toLowerCase().includes(lower) || look.prompt.toLowerCase().includes(lower)));
   }, [typeFilter, query]);
-  const typeNote = typeFilter === 'all' ? 'Pick a complete look as the primary. The other types layer on top, one per type.' : FILM_LOOK_TYPES.find((type) => type.id === typeFilter)?.note;
+  const typeNote = typeFilter === 'all' ? 'Pick a complete look as the primary. The other types layer on top, one per type (up to three optical effects).' : FILM_LOOK_TYPES.find((type) => type.id === typeFilter)?.note;
   const selectedIds = new Set([clean.primaryId, clean.secondaryId, ...(clean.layerIds || [])].filter(Boolean) as string[]);
 
   const chips = [
@@ -46,7 +46,13 @@ export const FilmLookPanel: React.FC<Props> = ({ settings, onChange, artStyleIsN
           Lock film look
         </label>
       </div>
-      {locked && <p className="text-xs text-fg-muted">Locked: the film look stays the same for every shot. Unlock it to change it. The art style is not affected by this lock.</p>}
+      {locked && <p className="text-xs text-fg-muted">Locked: the film look stays the same for every shot, even if a later version of the editor changes the wording of a look. Unlock it to change it. The art style is not affected by this lock.</p>}
+      {locked && filmLookLockStatus(clean) === 'changed' && (
+        <p className="text-xs text-fg-muted flex flex-wrap items-center gap-2" role="status">
+          The look library has changed since you locked this film look. Your project still uses the text it had when you locked it.
+          <button type="button" onClick={() => onChange(refreshLockedFilmLook(clean))} className="text-xs text-accent hover:underline">Refresh from library</button>
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">

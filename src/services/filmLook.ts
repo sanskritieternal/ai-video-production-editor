@@ -11,16 +11,22 @@ export type FilmLookSettings = {
   primaryId?: string;
   /** An optional second complete look, blended in lightly. */
   secondaryId?: string;
-  /** Layers of the other types, at most one per type. */
+  /** Layers of the other types: one per type, except optical effects (up to three, APP-206). */
   layerIds?: string[];
   /** 0 (off) to 100. Defaults to 50 (balanced). */
   intensity?: number;
   /** When on, the film look cannot be edited until it is unlocked. Applies to the film look only, not the art style. */
   locked?: boolean;
+  /** The finished film look text, stored when the look is locked so that a later change of the library cannot alter a locked project (APP-206). */
+  lockedPrompt?: string;
 };
 
 export const DEFAULT_FILM_LOOK_INTENSITY = 50;
 export const MAX_FILM_LOOK_LAYERS = 5;
+/** How many layers of one type may be active at once. Optical effects stack (halation with light leak and vignette); the other types keep one. */
+export const MAX_LAYERS_PER_TYPE: Partial<Record<FilmLookType, number>> = { optical: 3 };
+const capOfType = (type: FilmLookType): number => MAX_LAYERS_PER_TYPE[type] ?? 1;
+const MAX_LOCKED_PROMPT_LENGTH = 4000;
 
 export const FILM_LOOK_BANDS: ReadonlyArray<{ max: number; label: string; phrase: string }> = [
   { max: 0, label: 'Off', phrase: '' },
@@ -47,25 +53,31 @@ const entryOf = (id: string | undefined, type?: FilmLookType): FilmLookEntry | u
   return found && (!type || found.type === type) ? found : undefined;
 };
 
-/** What the settings really hold: unknown ids dropped, one layer per type, a secondary that is not the primary. */
+/** What the settings really hold: unknown ids dropped, layers capped per type, a secondary that is not the primary. A locked look also holds its frozen text. */
 export const normalizeFilmLook = (settings: FilmLookSettings | null | undefined): FilmLookSettings => {
   const primary = entryOf(settings?.primaryId, 'complete');
   const secondary = entryOf(settings?.secondaryId, 'complete');
-  const seenTypes = new Set<FilmLookType>();
+  const countByType = new Map<FilmLookType, number>();
   const layers: string[] = [];
   for (const id of settings?.layerIds || []) {
     const layer = entryOf(id);
-    if (!layer || layer.type === 'complete' || seenTypes.has(layer.type)) continue;
-    seenTypes.add(layer.type);
+    if (!layer || layer.type === 'complete' || layers.includes(layer.id)) continue;
+    const used = countByType.get(layer.type) || 0;
+    if (used >= capOfType(layer.type)) continue;
+    countByType.set(layer.type, used + 1);
     layers.push(layer.id);
   }
-  return {
+  const base: FilmLookSettings = {
     ...(primary ? { primaryId: primary.id } : {}),
     ...(secondary && secondary.id !== primary?.id && primary ? { secondaryId: secondary.id } : {}),
     ...(layers.length ? { layerIds: layers.slice(0, MAX_FILM_LOOK_LAYERS) } : {}),
     intensity: filmLookIntensity(settings),
-    ...(settings?.locked ? { locked: true } : {}),
   };
+  if (!settings?.locked) return base;
+  // A look locked before the text was stored gets it now, from the library as it is at this moment.
+  const stored = typeof settings.lockedPrompt === 'string' ? settings.lockedPrompt.trim().slice(0, MAX_LOCKED_PROMPT_LENGTH) : '';
+  const frozen = stored || liveFilmLookPrompt(base);
+  return { ...base, locked: true, ...(frozen ? { lockedPrompt: frozen } : {}) };
 };
 
 /** True when there is nothing to add to a prompt. */
@@ -74,13 +86,9 @@ export const isFilmLookEmpty = (settings: FilmLookSettings | null | undefined): 
   return filmLookIntensity(clean) === 0 || (!clean.primaryId && !(clean.layerIds && clean.layerIds.length));
 };
 
-/**
- * The film look as one block of prompt text: the primary look at the chosen strength, a lighter secondary, the
- * layers, the rule that scene facts win, and what to avoid. An empty string when there is no film look or it is off.
- */
-export const buildFilmLookPrompt = (settings: FilmLookSettings | null | undefined): string => {
-  const clean = normalizeFilmLook(settings);
-  if (isFilmLookEmpty(clean)) return '';
+/** The film look text built from the library as it is now (never the frozen text of a lock). Takes settings that are already normalised. */
+const liveFilmLookPrompt = (clean: FilmLookSettings): string => {
+  if (filmLookIntensity(clean) === 0 || (!clean.primaryId && !(clean.layerIds && clean.layerIds.length))) return '';
   const band = filmLookBand(filmLookIntensity(clean));
   const primary = entryOf(clean.primaryId);
   const secondary = entryOf(clean.secondaryId);
@@ -96,6 +104,34 @@ export const buildFilmLookPrompt = (settings: FilmLookSettings | null | undefine
   return parts.join(', ');
 };
 
+/**
+ * The film look as one block of prompt text: the primary look at the chosen strength, a lighter secondary, the
+ * layers, the rule that scene facts win, and what to avoid. An empty string when there is no film look or it is off.
+ * A locked look uses the text stored when it was locked, so a later change of the library does not alter it.
+ */
+export const buildFilmLookPrompt = (settings: FilmLookSettings | null | undefined): string => {
+  const clean = normalizeFilmLook(settings);
+  if (isFilmLookEmpty(clean)) return '';
+  if (clean.locked && clean.lockedPrompt) return clean.lockedPrompt;
+  return liveFilmLookPrompt(clean);
+};
+
+/** Whether a locked look still matches the library: 'current', 'changed' (the library text differs from the frozen text), or 'none' (not locked). */
+export const filmLookLockStatus = (settings: FilmLookSettings | null | undefined): 'none' | 'current' | 'changed' => {
+  const clean = normalizeFilmLook(settings);
+  if (!clean.locked || !clean.lockedPrompt) return 'none';
+  const { locked, lockedPrompt, ...open } = clean;
+  return liveFilmLookPrompt(open) === lockedPrompt ? 'current' : 'changed';
+};
+
+/** Re-freezes a locked look from the library as it is now (the Refresh from library button). */
+export const refreshLockedFilmLook = (settings: FilmLookSettings | null | undefined): FilmLookSettings => {
+  const clean = normalizeFilmLook(settings);
+  if (!clean.locked) return clean;
+  const { lockedPrompt, ...rest } = clean;
+  return normalizeFilmLook(rest);
+};
+
 export type FilmLookChoice = { settings: FilmLookSettings; changed: boolean };
 
 /** Click on a tile: a complete look becomes the primary, any other type becomes (or leaves) its layer. */
@@ -109,9 +145,14 @@ export const chooseFilmLook = (settings: FilmLookSettings | null | undefined, id
     const secondaryId = current.secondaryId === picked.id ? undefined : current.secondaryId;
     return { settings: normalizeFilmLook({ ...current, primaryId: picked.id, secondaryId }), changed: true };
   }
-  const layers = (current.layerIds || []).filter((layerId) => entryOf(layerId)?.type !== picked.type);
-  if ((current.layerIds || []).includes(picked.id)) return { settings: normalizeFilmLook({ ...current, layerIds: layers }), changed: true };
-  return { settings: normalizeFilmLook({ ...current, layerIds: [...layers, picked.id] }), changed: true };
+  const all = current.layerIds || [];
+  // A second click on a chosen tile removes it.
+  if (all.includes(picked.id)) return { settings: normalizeFilmLook({ ...current, layerIds: all.filter((layerId) => layerId !== picked.id) }), changed: true };
+  // When the type is full, the oldest layer of that type makes room for the new one.
+  const sameType = all.filter((layerId) => entryOf(layerId)?.type === picked.type);
+  const dropped = sameType.length >= capOfType(picked.type) ? sameType.slice(0, sameType.length - capOfType(picked.type) + 1) : [];
+  const kept = all.filter((layerId) => !dropped.includes(layerId));
+  return { settings: normalizeFilmLook({ ...current, layerIds: [...kept, picked.id] }), changed: true };
 };
 
 /** Make a complete look the lighter secondary (or clear it). A primary is needed first. */
@@ -129,8 +170,11 @@ export const setFilmLookIntensity = (settings: FilmLookSettings | null | undefin
   return current.locked ? current : normalizeFilmLook({ ...current, intensity: clampIntensity(intensity) });
 };
 
-export const setFilmLookLocked = (settings: FilmLookSettings | null | undefined, locked: boolean): FilmLookSettings =>
-  normalizeFilmLook({ ...normalizeFilmLook(settings), locked });
+export const setFilmLookLocked = (settings: FilmLookSettings | null | undefined, locked: boolean): FilmLookSettings => {
+  const { lockedPrompt, ...rest } = normalizeFilmLook(settings);
+  // Locking stores the text as the library has it now; unlocking drops the stored text.
+  return normalizeFilmLook({ ...rest, locked });
+};
 
 export const clearFilmLook = (settings: FilmLookSettings | null | undefined): FilmLookSettings => {
   const current = normalizeFilmLook(settings);

@@ -27,7 +27,7 @@ export const FILM_LOOK_TYPES: ReadonlyArray<{ id: FilmLookType; label: string; n
   { id: 'atmosphere', label: 'Atmosphere', note: 'Air and weather, layered on top. One at a time.' },
   { id: 'film', label: 'Film and medium', note: 'Film stock and print character, layered on top. One at a time.' },
   { id: 'tonal', label: 'Tonal', note: 'Contrast and black level, layered on top. One at a time.' },
-  { id: 'optical', label: 'Optical', note: 'Lens and post effects, layered on top. One at a time.' },
+  { id: 'optical', label: 'Optical', note: 'Lens and post effects, layered on top. Up to three at once.' },
 ];
 
 const entry = (type: FilmLookType, id: string, label: string, tintA: string, tintB: string, prompt: string, avoid: string): FilmLookEntry =>
