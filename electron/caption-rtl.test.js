@@ -60,6 +60,23 @@ test('the right-to-left test is built on: a mark for lines that are mostly right
   assert.equal(rtlMark(TEXT.latin), '');
 });
 
+test('every look that sweeps a highlight (all but the one-word-at-a-time, box and plain looks) has the right word order in Latin, Urdu and Arabic', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'caption-rtl-all-'));
+  let checked = 0;
+  for (const base of CAPTION_STYLES.filter((s) => s.highlightMode === 'word-colour')) {
+    const style = { ...base, highlight: '#00FF00', primary: '#FF0000', outline: '#000000', outlineWidth: 0, box: undefined, shadow: 0, wordsPerLine: 8, animation: 'none' };
+    for (const lang of ['latin', 'urdu', 'arabic']) {
+      const ass = formatCaptions(words(TEXT[lang]), 'ass', { width: W, height: H, style, title: 't' });
+      const { first, rest } = sides(dir, ass, green, red);
+      if (lang === 'latin') assert.ok(first < rest, `${base.id} latin (${first} vs ${rest})`);
+      else assert.ok(first > rest, `${base.id} ${lang}: first word at the right (${first} vs ${rest})`);
+    }
+    checked += 1;
+  }
+  assert.ok(checked >= 16, `${checked} looks checked`);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('styled captions: the first word is at the left in Latin and at the right in Urdu, Arabic and a mixed line', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'caption-rtl-'));
   for (const id of ['clean-white', 'karaoke-rose', 'dark-box']) {
