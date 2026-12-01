@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.150] - 2026-12-01
+
+### Added
+
+- A "Broad genres" group of 10 chips on the World page genre picker: Thriller, Action, Adventure, Comedy, Drama, Romance, Horror, Sci-fi, Fantasy and Crime. They head your own starter list, and each still picks the camera starters of its family (Comedy and Musical have no starters). Also new: Noir (with Crime and noir), Epic and Historical drama (with Historical and period), Folklore (with Fantasy) and Musical (with Music and performance). The genre picker now has 150 chips in 15 groups. The Popular tab is unchanged (APP-204).
+
+### Changed
+
+- Plan 30 and the APP-119 tracker row no longer say "planned" and "not started".
+
+### Checked and not checked
+
+- Checked: tests for the new counts and for the camera starters each new chip reaches; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build (isolated editor, test project): the World page genre picker shows the "Broad genres" tab with Thriller, Action and the rest; picking Thriller selects it; Folklore is in Fantasy, Musical in Music and performance, Noir in Crime and noir, Historical drama in Historical and period.
+- Not checked: the camera starters offered on the Filming page after picking a broad chip on screen (only the unit test); the compact era ranges and genre pictures were not built.
+
 ## [3.2.148] - 2026-12-01
 
 ### Fixed
