@@ -33,3 +33,16 @@ Each gap found in step 1 is built or closed with a reason; checked live with rea
 
 ## Risks
 Downloading videos from YouTube (terms of service); analysing other people's videos to "recreate" them (copyright and likeness: keep the output a style description, never names of people or exact scene copies); provider cost on long videos.
+
+## Comparison, step 1 (checked 2026-11-30, from the source on main; the running app was not opened)
+
+| Their tool | What we have | Verdict |
+|---|---|---|
+| Image to Prompt (one image) | `analyzeImage` / `analyzeImages` in `geminiService.ts`, reached only through the assistant chat (attach an image), the look agent (`analyzeImageAsset`, agent tool `studioAgentAnalyzeImage`) and the Burst Frame panel (start frame to a structured video prompt) | Partly: no screen whose job is "picture in, prompt out", nothing to copy or export |
+| Image to Prompt (bulk) | none | Gap |
+| Video Master Prompt | Analysis workspace samples 4 to 12 frames, but for a viewer-reaction analysis (Quick Scan, Deep Analysis, audio, target audience), not a recreation prompt. Frame helpers exist: `extractFrameFromVideo` (`utils/helpers.ts`), `buildEvenlySpacedTimes`, `getSceneChangeTimes`, `sampleQuickScanFrames` (`utils/videoFrameSampling.ts`) | Gap, with the building blocks in place |
+| Video Breakdown | Cut points can be found (`getSceneChangeTimes`); nothing turns them into a shot table | Gap, with the building blocks in place |
+| Multi Character Voice | Voice page: script lines with speaker names, a voice per speaker (`speakerVoices`, `layoutDialogue`, `placeAsDialogue`) and the character voices dialog | Covered; skip (design item 4) |
+| Voice history | Was only a page list that emptied on every open (the "voice clip history" above was wrong) | Built since: APP-179 (PR 125) |
+
+Decision to take before building: the three gaps need a screen. The Analysis workspace is a different job (how viewers will react), so the recommendation is its own registry entry, not a tab there, and no existing screen changes.
