@@ -98,14 +98,14 @@ export const GENRE_STARTERS: GenreStarter[] = [
 
   s('historical', 'city-dawn', 'City at dawn', 'extreme_wide', 'pull-back-reveal', '24mm', 'A wide pull-back over a settlement as the day starts.'),
   s('historical', 'royal-entrance', 'Royal entrance', 'wide', 'dolly-in', '28mm', 'A centred, steady push toward a doorway or throne.'),
-  s('historical', 'artifact', 'Manuscript or artifact', 'insert', 'dolly-in', 'macro-100', 'A gentle push onto an object so its detail can be read.'),
+  s('historical', 'artifact', 'Relic or object', 'insert', 'dolly-in', 'macro-100', 'A gentle push onto an old object, held on its shape and surface.'),
 
   s('scifi', 'station-reveal', 'Station reveal', 'extreme_wide', 'orbit-reveal', '24mm', 'Circles a ship or station and shows more of it as it goes.'),
   s('scifi', 'cockpit', 'Cockpit tension', 'closeup', 'dolly-in', '35mm', 'A slow push on a pilot or console under strain.'),
   s('scifi', 'cosmic-pullback', 'Cosmic pull-back', 'extreme_wide', 'dolly-out', '35mm', 'Backs away until the object is small against the stars.'),
 
   s('fantasy', 'grove-reveal', 'Hidden grove reveal', 'wide', 'arc-right', '28mm', 'A curved move past foreground leaves that opens onto an enchanted place.'),
-  s('fantasy', 'transformation', 'Transformation', 'medium', 'orbit', '50mm', 'A slow orbit around a character who is changing.'),
+  s('fantasy', 'citadel', 'Floating citadel', 'extreme_wide', 'crane-up', '24mm', 'Rises to show a vast place hanging in the sky.'),
   s('fantasy', 'portal-approach', 'Portal approach', 'wide', 'dolly-in', '24mm', 'A slow push toward a gate or doorway to another place.'),
 
   s('animation', 'hero-silhouette', 'Hero silhouette', 'low_angle', 'dolly-in', '35mm', 'A low push onto a clear, iconic pose.'),

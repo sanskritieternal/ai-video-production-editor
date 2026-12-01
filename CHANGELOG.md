@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.148] - 2026-12-01
+
+### Fixed
+
+- Two genre-to-camera starters no longer go against the genre plan. The fantasy starter "Transformation" (a character changing, which video models draw badly) is replaced by "Floating citadel" (extreme wide, crane up, 24 mm). The historical starter "Manuscript or artifact", which pushed in so writing could be read, is now "Relic or object", a push onto an old object with no text. The starter ids `fantasy-transformation` is gone and `fantasy-citadel` is new; `historical-artifact` keeps its id (APP-203).
+
+### Changed
+
+- This build also carries the request-bridge change merged before it (the upload read stream is closed before its temp file is deleted, APP-207).
+
+### Checked and not checked
+
+- Checked: a new test that no starter asks for a transformation or for text to be read; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build (isolated editor, test project): the Cinematic preset list on the Filming page shows "Floating citadel" and "Relic or object" and no longer shows "Transformation" or "Manuscript or artifact"; choosing "Floating citadel" on a shot set extreme wide, crane up and 24 mm.
+- Not checked: how a video model draws the two new starters (no video was generated; this spends credits).
+
 ## [3.2.147] - 2026-12-01
 
 ### Fixed
