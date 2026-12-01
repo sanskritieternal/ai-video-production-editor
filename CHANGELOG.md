@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.158] - 2026-12-01
+
+### Added
+
+- The filming tool (`project_generate_shot_videos`) takes an `autoRefine` argument. `false` renders each shot once; `true` lets the editor review each clip and re-render it up to three times. It applies to that one call only: the editor's own "continuity auto-refine" setting for filming is put back afterwards, also when the render fails, and the result says which value was used. Leaving it out changes nothing. The storyboard image tool has had such an argument for a long time, but it changes the setting of the open project and leaves it changed (APP-216).
+
+### Checked and not checked
+
+- Checked: a new test (off for one call and the setting back afterwards, left out changes nothing, a failing render still puts the setting back, asking for what is already set changes nothing); the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build on your profile with a real VEO Studio clip: the editor's saved setting for the project read on before the call, off during it, and on again after it; the clip came back ok:true in 206 seconds with a single render, and the result said autoRefine false.
+- Not checked: the call without the argument on a real clip (covered by the test only); the storyboard image tool still leaves its setting changed (not part of this change).
+
 ## [3.2.157] - 2026-12-01
 
 ### Fixed
