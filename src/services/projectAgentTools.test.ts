@@ -787,3 +787,24 @@ test('summarizeReference shows relationships in the full form only, as text', ()
   assert.equal((summarizeReference(reference as any, true) as any).relationships, 'Bolt: Best friend (rides on her shoulder); Ana: Student');
   assert.equal((summarizeReference(reference as any, false) as any).relationships, undefined);
 });
+
+test('upsertShots: a new motion prompt or movement replaces the prompt an earlier filming refinement kept (APP-213)', () => {
+  const refined = { shot: 1, prompt: 'p', description: 'd', characters: [], environment: null, motionPrompt: 'Old motion.', cameraMovementPreset: 'dolly-in', filmingContinuityRefinedPrompt: 'Refined text of the last render.', filmingContinuityRefinementSummary: 'Auto-Refine: 80%', filmingContinuityRefinementPasses: 3, continuityReview: { score: 80 } } as any;
+  // A new motion prompt clears the refinement.
+  const edited = upsertShots([refined], [{ shot: 1, motionPrompt: 'New motion.' }]).shots[0] as any;
+  assert.equal(edited.motionPrompt, 'New motion.');
+  assert.equal(edited.filmingContinuityRefinedPrompt, undefined);
+  assert.equal(edited.filmingContinuityRefinementSummary, undefined);
+  assert.equal(edited.filmingContinuityRefinementPasses, undefined);
+  assert.equal(edited.continuityReview, undefined);
+  // So does a different movement preset.
+  const moved = upsertShots([refined], [{ shot: 1, cameraMovementPreset: 'pan-left' }]).shots[0] as any;
+  assert.equal(moved.cameraMovementPreset, 'pan-left');
+  assert.equal(moved.filmingContinuityRefinedPrompt, undefined);
+  // The same motion prompt, or an edit of something else, keeps the refinement.
+  const same = upsertShots([refined], [{ shot: 1, motionPrompt: 'Old motion.' }]).shots[0] as any;
+  assert.equal(same.filmingContinuityRefinedPrompt, 'Refined text of the last render.');
+  const other = upsertShots([refined], [{ shot: 1, description: 'A new description' }]).shots[0] as any;
+  assert.equal(other.filmingContinuityRefinedPrompt, 'Refined text of the last render.');
+  assert.equal(other.filmingContinuityRefinementPasses, 3);
+});

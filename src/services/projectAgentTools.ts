@@ -290,6 +290,15 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     const presets = normalizeShotPresetFields(input);
     Object.assign(next, presets.patch);
     for (const entry of presets.unknown) unknownPresets.push({ shot: number, ...entry });
+    // A new motion prompt or movement replaces what an earlier filming refinement wrote: the Filming page clears it the same way when the
+    // text or a preset is edited there, and without this the refined text of the last render silently wins over the edit (APP-213).
+    const motionEdited = next.motionPrompt !== current.motionPrompt || next.cameraMovementPreset !== current.cameraMovementPreset || next.cameraMovementPreset2 !== current.cameraMovementPreset2;
+    if (motionEdited) {
+      next.filmingContinuityRefinedPrompt = undefined;
+      next.filmingContinuityRefinementSummary = undefined;
+      next.filmingContinuityRefinementPasses = undefined;
+      next.continuityReview = undefined;
+    }
     const sceneNumber = asNumber(input.sceneNumber);
     if (sceneNumber !== undefined) next.sceneNumber = sceneNumber;
     const sceneShotNumber = asNumber(input.sceneShotNumber);
