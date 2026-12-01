@@ -50,3 +50,10 @@ test('findCinematicPreset finds presets and starters', () => {
   assert.equal(findCinematicPreset('horror-corridor')?.cameraMovementPreset, 'dolly-in');
   assert.equal(findCinematicPreset('nope'), undefined);
 });
+
+test('no starter asks for a transformation or for text to be read (plan 41 "Do not add", APP-203)', () => {
+  for (const starter of GENRE_STARTERS) {
+    assert.ok(!/transform/i.test(`${starter.id} ${starter.label} ${starter.note}`), starter.id);
+    assert.ok(!/can be read|to read|readable/i.test(starter.note), starter.id);
+  }
+});
