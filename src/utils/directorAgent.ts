@@ -5,6 +5,7 @@
  */
 import type { ReferenceItem, ShotPrompt } from '../types';
 import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
+import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds.ts';
 import { isSceneHeading,splitScriptIntoScenes, targetShotCount, type ScriptSceneBlock } from './directorScenes.ts';
 
 export const DIRECTOR_SHOT_TYPES = ['closeup', 'extreme_closeup', 'portrait', 'medium', 'full_body', 'wide', 'extreme_wide', 'low_angle', 'overhead', 'ots', 'b_roll', 'medium_closeup', 'two_shot', 'insert', 'reaction'] as const;
@@ -16,6 +17,9 @@ export const DIRECTOR_COVERAGE_RULE = 'Coverage: open a new location or a time j
 export const DIRECTOR_NAMES_RULE = '"characters", "environment" and "props": use the exact names from the cast, locations and props lists for what is visible in the shot. Leave out anyone who is not in frame.';
 export const DIRECTOR_PROMPT_RULE = '"prompt": one self-contained English image prompt for a single still frame: subject and action, framing and lens feel, composition, lighting, location details and mood. No camera moves, dialogue or shot numbers in it.';
 export const DIRECTOR_TEXT_RULE = '"description" and "rationale" are written in the language of the script. "rationale" says what the shot does for the story or the edit.';
+/** The Director words that name exactly one movement preset (APP-193). The others (pan, tilt, tracking, crane, drone) do not say a direction, so they stay free text. */
+export const DIRECTOR_MOVE_PRESET_IDS: Record<string, string> = { static: 'none', 'dolly in': 'dolly-in', 'dolly out': 'dolly-out', handheld: 'handheld' };
+
 export const DIRECTOR_MOVE_RULE = `"cameraMovement": ${DIRECTOR_CAMERA_MOVES.join(', ')}.`;
 /** The shared camera rules block (data/cameraRules), added to the Director's rules. */
 export const DIRECTOR_CAMERA_RULES = CAMERA_RULES_BLOCK;
@@ -276,6 +280,8 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
       }
     }
     const move = str(input.cameraMovement);
+    const movePresetId = DIRECTOR_MOVE_PRESET_IDS[(move || '').toLowerCase()];
+    const movePreset = movePresetId ? CAMERA_MOVEMENT_PRESETS.find((preset) => preset.id === movePresetId) : undefined;
     return {
       shot: index + 1,
       sceneNumber: scene.sceneNumber,
@@ -291,7 +297,9 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
       ...(shotType ? { shotTypePresetId: shotType } : {}),
       ...(lighting ? { lightingPresetId: lighting } : {}),
       ...(str(input.cameraAngle) ? { cameraAngle: str(input.cameraAngle) } : {}),
-      ...(move && !/^static$/i.test(move) ? { motionPrompt: `Camera: ${move}` } : {}),
+      // A word that names one preset sets the Filming dropdown and writes the same line the dropdown writes; the other words stay free text.
+      ...(movePreset ? { cameraMovementPreset: movePreset.id } : {}),
+      ...(movePreset?.prompt ? { motionPrompt: `Camera movement: ${movePreset.prompt}.` } : move && !movePreset ? { motionPrompt: `Camera: ${move}` } : {}),
       ...(list(input.visualTriggers).length ? { visualTriggers: list(input.visualTriggers) } : {}),
       ...(str(input.rationale) ? { analysisNotes: [`Director: ${str(input.rationale)}`] } : {}),
     } as ShotPrompt;

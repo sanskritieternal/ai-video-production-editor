@@ -68,7 +68,8 @@ test('buildSceneShots numbers by scene, snaps names and warns about unknown ones
   assert.deepEqual(shots.map((s) => s.shotLabel), ['1.1', '1.2']);
   assert.equal(shots[0].characters[0], 'Nora Vale');
   assert.equal(shots[0].environment, 'Penthouse Ballroom');
-  assert.equal(shots[0].motionPrompt, 'Camera: dolly in');
+  assert.equal(shots[0].motionPrompt, 'Camera movement: slow dolly in.');
+  assert.equal(shots[0].cameraMovementPreset, 'dolly-in');
   assert.deepEqual(shots[0].analysisNotes, ['Director: Sets the stakes']);
   assert.equal(shots[1].characters[0], 'Celeste Ashcroft');
   assert.deepEqual(shots[1].products, ['Vale Emerald Ring']);
@@ -138,4 +139,12 @@ test('voice-over cues are not on screen', () => {
   const refs = [...references, ref('character', 'Harriet Lane')];
   const scene = { sceneNumber: 7, slugline: 'INT. LOBBY — NIGHT', text: 'INT. LOBBY — NIGHT\n\nNora at the microphones.\n\nHARRIET (V.O.)\nThe will is gone.' };
   assert.deepEqual(charactersInScene(scene, refs), ['Nora Vale']);
+});
+
+test('the Director movement words: four set a preset, static sets No Movement, the others stay free text (APP-193)', () => {
+  const [ballroom] = splitScriptIntoScenes(script);
+  const words = ['static', 'dolly in', 'dolly out', 'handheld', 'pan', 'tracking', 'Dolly In'];
+  const { shots } = buildSceneShots(ballroom, words.map((cameraMovement) => ({ prompt: 'Wide: party', shotType: 'wide', cameraMovement })), references);
+  assert.deepEqual(shots.map((s) => s.cameraMovementPreset), ['none', 'dolly-in', 'dolly-out', 'handheld', undefined, undefined, 'dolly-in']);
+  assert.deepEqual(shots.map((s) => s.motionPrompt), [undefined, 'Camera movement: slow dolly in.', 'Camera movement: slow dolly out.', 'Camera movement: handheld camera, subtle micro jitters.', 'Camera: pan', 'Camera: tracking', 'Camera movement: slow dolly in.']);
 });
