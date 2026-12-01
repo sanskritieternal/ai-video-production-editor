@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.155] - 2026-12-01
+
+### Added
+
+- Burn captions in Export. The Export page has a "Captions" control in the Overlays section: none (the plain text lines, as before) or one of the 33 caption looks, with a picker and the customise drawer, and a note that counts the subtitle clips on the timeline that will be burned in. The subtitle clips are drawn in the chosen look, with the word highlight, instead of as plain text lines (they are not drawn twice). It is for video files with the FFmpeg engine. A word's place on the timeline follows its clip, so dragging a subtitle clip moves its words; text you edited keeps your words, spread evenly over the clip (the highlight is then approximate); exporting a part of the timeline keeps each caption on its words (APP-155). This was already inside the 3.2.154 package, whose notes did not list it.
+- Three glow caption looks: Tube Light (cool blue glow, cyan word sweep), Soft Halo (white glow, plain, fades) and Lantern (amber glow, warm word sweep), 33 looks in all. A glow look burns about 3 times slower than a plain look (APP-155).
+
+### Fixed
+
+- Titles and subtitle lines now export when the temp folder's path has an apostrophe (for example C:\Users\O'Brien). The apostrophe was dropped from the path of each text line's file and ffmpeg could not find it. The text files now sit in the render's own work folder and are used by a short name (APP-210).
+- The caption fonts are found wherever the app is installed: the same apostrophe problem broke the folder of bundled caption fonts in the subtitle filter. Reel Maker's burned-in captions use the same way (APP-155).
+
+### Checked and not checked
+
+- Checked: the real-ffmpeg end-to-end tests of Export captions (a look is burned in and the plain line is not drawn as well; Urdu in reading order; a part-range export keeps captions on their words; an apostrophe in the temp folder, with and without a look; no subtitle clips gives the plain export); and the same Export checks in the 3.2.154 packaged app.
+- Checked in this packaged build (an isolated copy, real export call, frames measured): a caption look burns in and the plain line is not drawn as well; Urdu with a look reads right to left and Latin left to right; the glow look Tube Light draws and keeps the same order for Latin and Urdu; the plain text line and the looks export with the app's temp folder named O'Brien's temp, and no work folders are left behind; the bundled fonts folder (7 fonts, licences, manifest) is in the package.
+- Not checked: subtitle clips made by the app's own Subtitles tool (the test clips are shaped like them); the timing of a part-range export in the packaged app; a bundled font drawn by a look (none uses one in this build).
+
 ## [3.2.154] - 2026-12-01
 
 ### Added
