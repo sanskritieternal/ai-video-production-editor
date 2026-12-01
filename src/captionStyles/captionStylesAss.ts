@@ -84,6 +84,16 @@ export const ARABIC_FONT_SCALE: Record<string, number> = { [ARABIC_FONT]: 1.7, [
  * other than the look's it leaves stray blocks along the bottom edge (seen in Pen Note even without the bundled fonts, and larger with them).
  */
 export const drawsInBundledArabicFont = (style: Pick<CaptionStyle, 'rtl' | 'box'>): boolean => style.rtl !== 'good' && !style.box;
+
+/**
+ * The box looks whose own font has no Arabic letters (Terminal, Pen Note, Green Slate) draw an Urdu, Arabic or Persian line in this one system
+ * font (APP-211). libass draws the box of each run of letters from that run's own font, so letters borrowed from another face than the look's leave
+ * steps along the edge of the box (measured with the real ffmpeg at 1080x1920: Pen Note 6 px at the bottom edge, Terminal and Green Slate 2 px).
+ * One face for the whole line gives a clean box: Arial and Segoe UI gave 0 px steps, the bundled Noto fonts 14 to 18 px, which is why the box
+ * looks are left out of the bundled fonts. Arial is on Windows and macOS; where it is missing the renderer picks a face as before.
+ */
+export const BOX_ARABIC_FONT = 'Arial';
+export const drawsInBoxArabicFont = (style: Pick<CaptionStyle, 'rtl' | 'box'>): boolean => Boolean(style.box) && style.rtl !== 'good';
 /** Letters Urdu has and Arabic and Persian do not: \u0679 \u0688 \u0691 \u06BA \u06BE \u06C1 \u06C2 \u06D2 \u06D3. A line with one of them is Urdu. */
 const URDU_ONLY_LETTERS = /[\u0679\u0688\u0691\u06BA\u06BE\u06C1\u06C2\u06D2\u06D3]/;
 
@@ -226,7 +236,9 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const useArabicFonts = Boolean(options.arabicFonts) && drawsInBundledArabicFont(style);
   const fontTag = (text: string) => {
     const family = useArabicFonts ? arabicScriptFont(text) : null;
-    return family ? `\\fn${family}\\fs${Math.round(fontSize * (ARABIC_FONT_SCALE[family] ?? 1))}` : '';
+    if (family) return `\\fn${family}\\fs${Math.round(fontSize * (ARABIC_FONT_SCALE[family] ?? 1))}`;
+    // A box look without Arabic letters of its own: the whole right-to-left line in one face, so the box has a clean edge (APP-211).
+    return drawsInBoxArabicFont(style) && isMostlyRtl(text) ? `\\fn${BOX_ARABIC_FONT}` : '';
   };
   const leadMark = (text: string) => { const tag = fontTag(text); return `${tag ? `{${tag}}` : ''}${rtlMark(text)}`; };
   // One line on screen from start to end. `lead` is what goes before the words (entrance tags, right-to-left mark), `text` the words with

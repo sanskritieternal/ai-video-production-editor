@@ -244,7 +244,7 @@ test('a word that pops resets to the style, so the reset puts the bundled font b
 test('the picker says a look is drawn in a bundled font only where the render has the fonts and the look is not a box look', () => {
   assert.equal(rtlNote({ rtl: 'fallback' }, true), 'Urdu and Arabic: drawn in a bundled Arabic font');
   assert.equal(rtlNote({ rtl: 'avoid' }, true), 'Urdu and Arabic: drawn in a bundled Arabic font');
-  assert.equal(rtlNote({ rtl: 'fallback', box: { colour: '#000000', padding: 20 } }, true), 'Urdu and Arabic: shown in a substitute font');
+  assert.equal(rtlNote({ rtl: 'fallback', box: { colour: '#000000', padding: 20 } }, true), 'Urdu and Arabic: drawn in Arial, in a clean box', 'a box look without Arabic letters keeps its box clean with one system face (APP-211)');
   assert.equal(rtlNote({ rtl: 'fallback' }, false), 'Urdu and Arabic: shown in a substitute font');
   assert.equal(rtlNote({ rtl: 'good' }, true), 'Urdu and Arabic: drawn in this look');
   assert.equal(rtlAdvisedAgainst({ rtl: 'avoid' }), true);

@@ -1,5 +1,5 @@
 import type { CaptionStyle, CaptionStyleOverrides } from './captionStyleTypes.ts';
-import { drawsInBundledArabicFont } from './captionStylesAss.ts';
+import { BOX_ARABIC_FONT, drawsInBoxArabicFont, drawsInBundledArabicFont } from './captionStylesAss.ts';
 
 /**
  * The first twenty looks, all drawable with ASS (ffmpeg's ass filter), so they burn into any clip with word times.
@@ -109,6 +109,7 @@ export const glowTextShadow = (style: Pick<CaptionStyle, 'glow'>, px: number): s
 export const rtlNote = (style: Pick<CaptionStyle, 'rtl' | 'box'>, bundledFonts = false): string => (
   style.rtl === 'good' ? 'Urdu and Arabic: drawn in this look'
     : bundledFonts && drawsInBundledArabicFont(style) ? 'Urdu and Arabic: drawn in a bundled Arabic font'
+      : drawsInBoxArabicFont(style) ? `Urdu and Arabic: drawn in ${BOX_ARABIC_FONT}, in a clean box`
       : style.rtl === 'fallback' ? 'Urdu and Arabic: shown in a substitute font'
         : 'Urdu and Arabic: not advised, the letters pull apart'
 );
