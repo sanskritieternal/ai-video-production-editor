@@ -1,4 +1,4 @@
-import { DEFAULT_FONTS, clamp01, currentLine, easeBack, isKey, layoutWords, spanOf, unitOf, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
+import { DEFAULT_FONTS, clamp01, currentLine, easeBack, isKey, layoutWords, revealShift, spanOf, unitOf, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
 
 /** Bold typography: a dark picture, one line of big words at a time, each word popping in on the moment it is said. */
 
@@ -32,6 +32,8 @@ export const drawBoldType = (ctx: Ctx, input: ReelFrameInput): void => {
     const top = height * 0.5 - probe.height / 2;
     const { placed } = layoutWords(ctx, words, spanOf(width, height) * 0.84, width / 2, top, lineHeight, rtl, fontPx * 0.22);
     const starts = wordStarts(line);
+    // What is on screen stays centred while the line fills (a word slides over when the next one arrives).
+    const shift = revealShift(placed, starts, t, width / 2, lineHeight, Math.round(probe.height / lineHeight));
     const accent = line.role === 'cta' ? ACCENT_CTA : ACCENT;
     ctx.globalAlpha = 1 - leave;
     for (const p of placed) {
@@ -41,7 +43,7 @@ export const drawBoldType = (ctx: Ctx, input: ReelFrameInput): void => {
       const speaking = t >= starts[p.index] && (p.index + 1 >= placed.length || t < starts[p.index + 1]);
       const key = isKey(line, line.text.split(/\s+/)[p.index] ?? p.word);
       ctx.save();
-      ctx.translate(p.x + p.width / 2, p.y + fontPx * 0.8);
+      ctx.translate(p.x + shift.dx(p.row) + p.width / 2, p.y + shift.dy + fontPx * 0.8);
       ctx.scale(scale, scale);
       ctx.lineJoin = 'round';
       ctx.lineWidth = fontPx * 0.09;

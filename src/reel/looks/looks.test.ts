@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createCanvas } from '@napi-rs/canvas';
 import { drawReelFrame } from './drawReelFrame.ts';
-import { currentLine, layoutWords, wordStarts, isKey } from './sceneKit.ts';
+import { currentLine, layoutWords, wordStarts, isKey, revealShift, type Placed } from './sceneKit.ts';
 import { ownScriptToLines, planLines } from '../linePlanner.ts';
 import type { ReelLookId, ReelTimedLine } from '../reelTypes.ts';
 
@@ -125,4 +125,65 @@ test('layoutWords wraps at the width, centres rows, and puts the first right-to-
   const first = rtl.placed.find((p) => p.index === 0)!;
   const second = rtl.placed.find((p) => p.index === 1)!;
   assert.ok(first.x > second.x, 'first word is to the right of the second');
+});
+
+// ---- A line fills word by word and stays centred (APP-167, "Big words centring while a line fills") --------------------------------------
+
+/** The rows of bright text in a frame: the first and last bright pixel of each run of rows, as { top, bottom, left, right }. */
+const textBands = (data: Uint8ClampedArray) => {
+  const bands: Array<{ top: number; bottom: number; left: number; right: number }> = [];
+  let open: { top: number; bottom: number; left: number; right: number } | null = null;
+  for (let y = 0; y < H; y += 1) {
+    let left = W; let right = -1;
+    for (let x = 0; x < W; x += 1) { const i = (y * W + x) * 4; if (data[i] + data[i + 1] + data[i + 2] > 450) { if (x < left) left = x; if (x > right) right = x; } }
+    if (right >= 0) { if (!open) { open = { top: y, bottom: y, left, right }; bands.push(open); } else { open.bottom = y; open.left = Math.min(open.left, left); open.right = Math.max(open.right, right); } }
+    else open = null;
+  }
+  return bands;
+};
+
+test('big words: what is on screen stays centred while the line fills in, sideways and up and down', () => {
+  const set = lines('Productivity is simpler than most people believe. Drink water before you check your phone.');
+  const line = set[0];
+  const starts = wordStarts(line);
+  assert.ok(starts.length >= 5);
+  let checked = 0;
+  for (const look of ['bold-type', 'black-gold'] as const) {
+    for (let i = 0; i < starts.length; i += 1) {
+      // The word has popped in and the slide has settled: 0.35 s after it, as long as the next word has not arrived by then (some are 0.24 s apart).
+      const settled = starts[i] + 0.35;
+      if (i + 1 < starts.length && starts[i + 1] <= settled) continue;
+      const t = settled;
+      checked += 1;
+      const { data } = frame(look as ReelLookId, set, t);
+      const bands = textBands(data).filter((band) => band.bottom - band.top > 6);
+      assert.ok(bands.length >= 1, `${look}: text at word ${i + 1}`);
+      for (const band of bands) assert.ok(Math.abs(band.left - (W - 1 - band.right)) <= W * 0.05, `${look}, word ${i + 1}: a row is off to one side (${band.left} px from the left edge, ${W - 1 - band.right} from the right)`);
+      const middle = (bands[0].top + bands[bands.length - 1].bottom) / 2;
+      assert.ok(Math.abs(middle - H * (look === 'bold-type' ? 0.5 : 0.5)) <= H * 0.12, `${look}, word ${i + 1}: the block sits high or low (middle at ${Math.round(middle)} of ${H})`);
+    }
+  }
+  assert.ok(checked >= 4, `enough settled moments were looked at (${checked})`);
+});
+
+test('revealShift: nothing before the first word, centred rows while it fills, no shift once every word is there, eased between', () => {
+  const placed: Placed[] = [
+    { word: 'A', x: 100, y: 0, width: 60, index: 0, row: 0 }, { word: 'B', x: 170, y: 0, width: 60, index: 1, row: 0 },
+    { word: 'C', x: 100, y: 50, width: 130, index: 2, row: 1 },
+  ];
+  const starts = [1, 2, 3];
+  const none = revealShift(placed, starts, 0.5, 165, 50, 2);
+  assert.equal(none.dx(0), 0); assert.equal(none.dy, 0);
+  // Only word A: its row is centred (60 wide, middle at 130, picture middle 165: move 35) and one of two rows shows (down by half a row).
+  const first = revealShift(placed, starts, 1.5, 165, 50, 2);
+  assert.equal(first.dx(0), 35); assert.equal(first.dy, 25);
+  // Both words of row 0: the row spans 100 to 230, middle 165: no move.
+  const second = revealShift(placed, starts, 2.5, 165, 50, 2);
+  assert.equal(second.dx(0), 0); assert.equal(second.dy, 25);
+  // Everything shown: no shift at all.
+  const all = revealShift(placed, starts, 4, 165, 50, 2);
+  assert.equal(all.dx(0), 0); assert.equal(all.dx(1), 0); assert.equal(all.dy, 0);
+  // Eased: halfway between where word B arrives (the row moves from 35 to 0) and where it has settled.
+  const mid = revealShift(placed, starts, 2 + 0.07, 165, 50, 2).dx(0);
+  assert.ok(mid > 0 && mid < 35, `the row is on its way (${mid})`);
 });
