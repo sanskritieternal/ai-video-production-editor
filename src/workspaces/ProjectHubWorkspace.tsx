@@ -175,6 +175,7 @@ import { LIGHTING_PRESETS } from '../data/lightingData';
 import { FilmLookPanel } from '../components/FilmLookPanel';
 import { appendChanges, CHANGE_SCOPES, describeChange, lockChangeEntries, makeChange, pictureVersionEntry, type ChangeScope } from '../services/characterHistory';
 import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
+import { characterMotionLinesForShot, characterReferenceNoteLines, characterRuleLinesForShot } from '../services/characterPromptNotes';
 import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty, normalizeFilmLook } from '../services/filmLook';
 import SketchCanvas from '../components/SketchCanvas';
@@ -1700,6 +1701,8 @@ const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera
         if (reference.consistencyNotes) {
             extras.push(reference.consistencyNotes);
         }
+        // The design notes and the rules, only for a character whose switch is on (APP-205).
+        extras.push(...characterReferenceNoteLines(reference));
     }
     if (reference.type === 'prop' || reference.type === 'product') {
         // A prop reference shows the object. Without this the picture adds the people who use it.
@@ -2883,6 +2886,11 @@ const CharacterSheetModal: React.FC<{
                             <div className="flex-1 overflow-y-auto p-5 space-y-4">
                                 {activeTab === 'bio' && (
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <label className="md:col-span-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-fg">
+                                            <input type="checkbox" checked={Boolean(character.useNotesInPrompts)} onChange={(e) => update({ useNotesInPrompts: e.target.checked })} />
+                                            Use these notes when drawing and filming
+                                            <span className="font-normal text-fg-muted">Rules, gestures, personality and design notes go into the prompts. Backstory, goals and arc stay on the sheet. Off until you switch it on.</span>
+                                        </label>
                                         <textarea
                                             value={character.personalityNotes || ''}
                                             onChange={(e) => update({ personalityNotes: e.target.value })}
@@ -7485,9 +7493,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const refinedPrompt = shot.continuityRefinedPrompt?.trim();
         const relationshipLines = relationshipLinesForShot(shot.characters || [], references);
         const relationshipText = relationshipLines.length ? `Relationships between the characters in this shot (let their movement and distance show it): ${relationshipLines.join('; ')}` : '';
+        // How the characters in frame play it and move, for the characters whose notes are switched on (APP-205).
+        const performanceLines = characterMotionLinesForShot(shot.characters || [], references);
+        const performanceText = performanceLines.length ? `Character performance (let the movement show it): ${performanceLines.join('; ')}` : '';
         return refinedPrompt
-            ? [shot.description, `Refined storyboard continuity prompt: ${refinedPrompt}`, relationshipText].filter(Boolean).join('\n')
-            : [shot.description, relationshipText].filter(Boolean).join('\n');
+            ? [shot.description, `Refined storyboard continuity prompt: ${refinedPrompt}`, relationshipText, performanceText].filter(Boolean).join('\n')
+            : [shot.description, relationshipText, performanceText].filter(Boolean).join('\n');
     };
     const handleSavePersonaPreset = () => {
         const label = personaPresetName.trim();
@@ -12318,6 +12329,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     contextPromptBits.push(`${tagLabels[tag]}: ${items.join('; ')}.`);
                 }
             }
+
+            // What each character in frame must never do or look like, for the characters whose notes are switched on (APP-205).
+            contextPromptBits.push(...characterRuleLinesForShot(alignedShot.characters || [], references));
 
             let poseData: { base64: string; mimeType: string } | undefined;
             if (shot.openPoseReferenceUrl) {
@@ -18226,6 +18240,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     className="bg-card text-fg text-[10px] px-1.5 py-1 rounded border border-line max-w-[14rem]"
                                                                 />
                                                             </div>
+                                                            <label className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-fg">
+                                                                <input type="checkbox" checked={Boolean(ref.useNotesInPrompts)} onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, useNotesInPrompts: e.target.checked } : r))} />
+                                                                Use these notes when drawing and filming
+                                                                <span className="font-normal text-fg-muted">Rules, gestures, personality and design notes go into the prompts. Off until you switch it on.</span>
+                                                            </label>
                                                             <textarea
                                                                 value={ref.personalityNotes || ''}
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, personalityNotes: e.target.value } : r))}

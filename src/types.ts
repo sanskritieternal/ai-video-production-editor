@@ -1407,6 +1407,8 @@ export type ReferenceItem = {
   brandingColorNotes?: string;
   brandingApplicationPrompt?: string;
   personalityNotes?: string;
+  /** Characters: when on, the rules, gestures, personality and design notes go into the picture and video prompts (APP-205). Off until the user turns it on. */
+  useNotesInPrompts?: boolean;
   voiceNotes?: string;
   /** Who the character's voice belongs to. Unset is read from the voice notes and the description; if they do not say, the video model chooses anew for every clip. */
   voiceType?: 'man' | 'woman' | 'boy' | 'girl';
