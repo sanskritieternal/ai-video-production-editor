@@ -114,6 +114,8 @@ Plain reading: lighting and camera motion are essentially complete. The genre li
 6. **Record decisions for the large "no reason" groups (F, E, D)** so the next comparison does not reopen them: accept or reject acceleration words, reveal-through-X, camera transitions, skills and abilities, lifecycle metadata.
 7. **Lighting aliases (A):** whether to add the words Backlighting, Softbox, Low-Key, Harsh Sunlight as visible names.
 
+Tracker rows for these gaps: APP-203 (the two conflicting starters), APP-204 (broad genre chips and compact eras), APP-205 (character details that never reach prompts), APP-206 (film look reach, frozen locks, one effect at a time). APP-193 and APP-150 already cover the locked-camera text and the film look leftovers.
+
 ## Questions for you
 
 1. Which of the "no reason recorded" groups should I record as rejected, and which as planned?
