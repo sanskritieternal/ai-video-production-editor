@@ -36,10 +36,11 @@ Burned-in captions: lines in Urdu, Arabic and Hebrew now read right to left, and
 
 - Unit tests: 2964 of 2967 pass, 1 skipped; the 2 that fail (APP-153) read the real script generator folder and fail the same way on main. Type check clean.
 - By the author of the change: a test with the real ffmpeg (`electron/caption-rtl.test.js`) puts a Latin first word at the left and an Urdu, an Arabic and a mixed Latin and Urdu line at the right, for the styled looks and the original look; it failed on the old code and passes on the fix. The picker toggled in the browser pane: notes on all 20 tiles, the Urdu sample, right-to-left direction, "typed" dimmed.
+- The packaged build (`release-3.2.149`, unpacked, `app.asar` sha256 `e4820394de77acdd57f0773001169c4edbe39a8230214c5aaf96964bb9b036a2`) run in isolation with its own profile folder: it reports 3.2.149, opens on the Dashboard with a local session and no cloud sign-in, its tool API answers with 670 tools, the voice history store saves, lists, reads back and clears a clip, a website page from inside the package (`landing-en.html`) renders with no language switch, and no process of the build is left running. 6 of 6 checks. The asar holds the new picker text and the request-bridge code.
 
 ### Not checked
 
-- An export from a real voice clip end to end; Persian and Hebrew by eye (the rule is tested, only Urdu and Arabic were looked at). Still open on APP-155: bundled fonts, more looks, and "Burn captions" in Export.
+- A caption export from the packaged app (it was only started and probed as above); an export from a real voice clip end to end; Persian and Hebrew by eye (the rule is tested, only Urdu and Arabic were looked at). Still open on APP-155: bundled fonts, more looks, and "Burn captions" in Export.
 
 ## [3.2.148] - 2026-12-01
 
