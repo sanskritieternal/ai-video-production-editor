@@ -57,3 +57,17 @@ test('no starter asks for a transformation or for text to be read (plan 41 "Do n
     assert.ok(!/can be read|to read|readable/i.test(starter.note), starter.id);
   }
 });
+
+test('the broad genre chips and the plain Noir chip are there and reach the starters of their family (APP-204)', () => {
+  const chips = new Set(WORLD_GENRE_GROUPS.flatMap((group) => group.items));
+  const expected: Record<string, string[]> = {
+    Thriller: ['horror'], Action: ['action'], Adventure: ['action'], Comedy: [], Drama: ['drama'], Romance: ['drama'], Horror: ['horror'],
+    'Sci-fi': ['scifi'], Fantasy: ['fantasy'], Crime: ['noir'], Epic: ['historical'], 'Historical drama': ['historical', 'drama'],
+    Folklore: ['fantasy'], Musical: [], Noir: ['noir'],
+  };
+  for (const [chip, genres] of Object.entries(expected)) {
+    assert.ok(chips.has(chip), `${chip} is not a chip`);
+    assert.deepEqual(matchGenreIds(chip), genres, chip);
+  }
+  assert.equal(WORLD_GENRE_GROUPS[0].label, 'Broad genres');
+});
