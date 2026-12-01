@@ -20,6 +20,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.143] - 2026-12-01
+
+### Fixed
+
+- Fade to White no longer ends with a sudden jump. The white veil used to rise to 70 percent and vanish in one frame when the next shot arrived; it now rises to 70 percent in the middle and falls back to nothing as the next shot comes in. The preview and the exported video use the same curve (APP-200).
+
+### Checked and not checked
+
+- Checked: a real ffmpeg export of a blue clip into a red clip, with the colours just before and just after the end of the transition no more than a small step apart; the other five transitions are unchanged and their export tests still pass; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Not checked: the preview on screen (the change is one line in the preview and was read, not watched); the exported look on real footage.
+
 ## [3.2.142] - 2026-12-01
 
 ### Fixed

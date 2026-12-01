@@ -46,7 +46,7 @@ const motionTransitionOf = (type) => MOTION_TRANSITIONS.get(String(type || '').t
  * `overlay` is a white or burn layer whose opacity is `expr` of the progress P.
  */
 const EFFECT_TRANSITIONS = new Map([
-    ['fade to white', { id: 'fade-to-white', out: { fade: [0, 1], until: 1 }, in: { fade: [0, 1], from: 0 }, overlay: { kind: 'white', expr: '0.7*P' } }],
+    ['fade to white', { id: 'fade-to-white', out: { fade: [0, 1], until: 1 }, in: { fade: [0, 1], from: 0 }, overlay: { kind: 'white', expr: '0.7*sin(PI*P)' } }],
     ['dip to white', { id: 'dip-to-white', out: { fade: [0, 0.5], until: 0.5 }, in: { fade: [0.5, 1], from: 0.5 }, overlay: { kind: 'white', expr: '0.8*max(0,1-abs(2*P-1))' } }],
     ['zoom in', { id: 'zoom-in', out: { fade: null, until: 1, zoom: [1, 1.12] }, in: { fade: [0, 1], from: 0, zoom: [1.08, 1] } }],
     ['glitch cut', {

@@ -28,7 +28,7 @@ test('Fade to White: both pictures fade across the whole transition and a white 
   near(a.holdAfter, 0.5, 'holdAfter'); near(b.holdBefore, 0.5, 'holdBefore');
   near(a.fadeOut, 1, 'fadeOut'); near(a.fadeOutLead, 1, 'fadeOut lead');
   near(b.fadeIn, 1, 'fadeIn'); near(b.fadeInAt, 0, 'fadeIn at');
-  assert.deepEqual([a.overlayOut.kind, a.overlayOut.expr], ['white', '0.7*P']);
+  assert.deepEqual([a.overlayOut.kind, a.overlayOut.expr], ['white', '0.7*sin(PI*P)']);
   near(a.overlayOut.t0, 1.5, 'overlay starts'); near(a.overlayOut.d, 1, 'overlay length');
 });
 
@@ -138,3 +138,12 @@ for (const item of CASES) {
     assert.ok(item.check(middle), `middle: ${JSON.stringify(middle)}`);
   });
 }
+
+// APP-200: the white veil of Fade to White rises to 0.7 and falls back to 0, so the picture does not jump when the transition ends.
+test('export: Fade to White has no jump at the end (the veil is nearly gone just before the new picture is alone)', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
+  const { dir, project } = makeProject('Fade to White', 1);
+  const out = await renderTimeline(dir, project, { ...settings, filename: 'Fade-to-White-end.mp4' });
+  const justBefore = pixelAt(out, 2.44, 160, 90);
+  const justAfter = pixelAt(out, 2.56, 160, 90);
+  for (const channel of ['r', 'g', 'b']) assert.ok(Math.abs(justBefore[channel] - justAfter[channel]) < 60, `${channel}: ${JSON.stringify({ justBefore, justAfter })}`);
+});
