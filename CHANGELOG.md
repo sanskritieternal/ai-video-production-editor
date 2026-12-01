@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.161] - 2026-12-02
+
+The Script Generator Library is filled from the start (APP-218). Unit-tested and seen live on the dev server; not checked in the packaged app.
+
+### Fixed
+
+- Script Generator: the Library was blank on a fresh install until the old generator folder was imported by hand. The app now carries a snapshot of that folder (26 niches, 22 structures, 100 styles, 20 variations, 1 extra) and loads it once, the first time the Library is opened empty. What you edit stays yours, a later import from the folder never overwrites it, and a Library you empty by hand is not refilled. Four lines of text that still said steps were coming later now describe the current version.
+
+### Added
+
+- `node scripts/build-script-generator-seed.mjs` rebuilds the snapshot (`src/scriptgen/seed/librarySeed.json`) from the generator folder.
+
 ## [3.2.159] - 2026-12-01
 
 Two caption looks with rounded corners (APP-155). This package is built from main after the merge of PR #177, so it also contains the changes listed under 3.2.158, 3.2.157 and 3.2.156. Another session's build took the number 3.2.158 at the same time, so this one is 3.2.159.
