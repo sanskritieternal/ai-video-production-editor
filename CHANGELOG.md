@@ -48,6 +48,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Checked live in the packaged build (isolated profile, tag v3.2.147, commit ca65e93; app.asar sha256 768ff526...0c88, 12,912 entries, 462 files, isexe present, ProductVersion 3.2.147.0): the Reel Maker website tab read python.org and obsidian.md for real (title, description, headings, keywords; no stand-in for the page request) and refused http://, 127.0.0.1 and localhost with a clear message.
 - Not checked: the private-address and redirect refusals through the packaged app (they are unit-tested and were run in node against the real network, but the screen refuses those addresses before the main process is asked), a site that blocks the reader (HTTP 403), real model replies for the ad script, and the QA copy (it still holds the build someone last copied there; this package was not copied).
 
+## [3.2.146] - 2026-12-01
+
+The website pages inside the app package: the numbers block shows true facts, `landing-en.html` and `landing-fr.html` are the landing page in one language, and the web studio login says the desktop app is free. Everything else is as in 3.2.145. Unit-tested, and checked live in Chrome from the dev server; see Checked and Not checked. Packaged and tagged (`v3.2.146`) on 2026-12-01; its notes are entered after 3.2.147 had been packaged, and everything in it is also in 3.2.147.
+
+### Changed
+
+- The numbers block on the landing page and on `portfolio.html` showed "120+", "48h" and "92%" under the labels "Open-source license", "Mandatory cloud accounts" and "Local-first workflow". It shows "GPL-3.0", "0" and "Yes" ("Ja", "Oui") now. The licence is the one in `package.json`, and "0" is true for the desktop app: it starts a local session and only the web build asks for a login (APP-182).
+- `landing-en.html` and `landing-fr.html` are the landing page of `landing.html` in one language each, with no language switch, instead of two pages of their own about a commercial production studio (APP-181). All three addresses tell the same offer, the free open-source app, with the same texts; their titles and descriptions are the open-source ones.
+- The login page of the web app says "The desktop app is free and open source and needs no login. This web app needs a login: ...", keeps what it says about the web app's trial, licence and credits, and links to the free desktop app. The "Open Billing" buttons of `pricing.html` say "Web studio billing" (APP-180). The payment settings are not changed.
+
+### Checked
+
+- Unit tests: 2949 of 2953 pass, 1 skipped; 2 fail (APP-153: they read the real script generator folder and fail the same way on main) and one file, `electron/secure-network-proxy.test.js`, failed on an EPERM on its temp file after a test had ended and passed in one of two reruns (APP-207; nothing under `electron/` changed). Type check clean.
+- In Chrome from the dev server (15 checks): the numbers block in English, German and French and after switching the language; `landing-en.html` and `landing-fr.html`, each with nothing saved and with each language saved, have exactly the text of `landing.html` in their language, no switch and no page errors; the pricing buttons. The login text and link were read from the component on a throwaway page.
+- The packaged build, run as an isolated copy with its own profile and connection file (10 checks): it starts, reports 3.2.146, opens on the Dashboard with a local session and no cloud sign-in, and offers 670 tools; the voice history store saves, reads back and clears; the website pages opened from inside the package are right: `landing.html` with French saved (GPL-3.0 / 0 / Oui, the switch is there), `landing-en.html` with German saved (English, no switch, the price cards of the free app, no old studio text), `landing-fr.html` (the same text as `landing.html` in French, no switch) and `pricing.html` (both buttons say "Web studio billing"). (Added after the build; the notes inside the package do not have this line.)
+
+### Not checked
+
+- The web login in the web app's own flow (the dev server sets a local user), a deployed web app, and the French and German wording by a native reader.
+
 ## [3.2.145] - 2026-12-01
 
 ### Fixed
