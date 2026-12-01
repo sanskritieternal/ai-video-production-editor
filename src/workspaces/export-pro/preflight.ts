@@ -28,10 +28,13 @@ export const ffmpegPreflight = (clips: TimelineClip[], media: MediaItem[], track
     return issues;
 };
 
+/** Every transition the editor offers is drawn by the export (the white fades, zoom, glitch, flash and burn since 3.2.142, APP-197). */
+const DRAWN_TRANSITIONS = /^(cross ?fade|fade to black|fade to white|dip to white|zoom in|swipe left|glitch cut|whip pan( left| right)?|push (up|down)|lightning flash|film burn|none|cut|hard cut)$/i;
+
 /**
- * Things the export does differently from the Timeline, which are not failures: Cross Fade and Fade to Black are
- * drawn as named; any other transition kind is exported as a Cross Fade of the same length. Shown as notes, and
- * never blocks an export.
+ * Things the export does differently from the Timeline, which are not failures: a transition kind the export does
+ * not know (for example one from an older or newer project) is exported as a Cross Fade of the same length. Shown as
+ * notes, and never blocks an export.
  */
 export const ffmpegNotes = (clips: TimelineClip[], media: MediaItem[], tracks: TimelineTrack[]): string[] => {
     const byId = new Map(media.map((item) => [item.id, item]));
@@ -40,7 +43,7 @@ export const ffmpegNotes = (clips: TimelineClip[], media: MediaItem[], tracks: T
     for (const clip of clips) {
         if (muted.has(clip.trackId) || clip.textConfig) continue;
         const kind = String(clip.transitionOut?.type || '').trim();
-        if (!kind || !(Number(clip.transitionOut?.duration) > 0) || /^(cross ?fade|fade to black|none|cut|hard cut)$/i.test(kind)) continue;
+        if (!kind || !(Number(clip.transitionOut?.duration) > 0) || DRAWN_TRANSITIONS.test(kind)) continue;
         notes.push(`${byId.get(clip.mediaId)?.name || clip.id}: the "${kind}" transition is exported as a Cross Fade of the same length.`);
     }
     return notes;

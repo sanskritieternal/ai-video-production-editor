@@ -1187,9 +1187,11 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             stepCounter += 1;
         }
 
+        const zoomFactor = extras.buildZoomFactor(entry, { visibleDuration });
+        const fullScaleExpr = zoomFactor ? `(${scaleExpr})*${zoomFactor}` : scaleExpr;
         currentLabel = addSimpleStep(
             currentLabel,
-            `scale=w='max(2,trunc(iw*(${scaleExpr})/2)*2)':h='max(2,trunc(ih*(${scaleExpr})/2)*2)':eval=frame`,
+            `scale=w='max(2,trunc(iw*(${fullScaleExpr})/2)*2)':h='max(2,trunc(ih*(${fullScaleExpr})/2)*2)':eval=frame`,
             clipTag,
             stepCounter,
         );
@@ -1225,11 +1227,11 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
 
         // Transitions: the incoming picture fades in over the outgoing one, or the outgoing picture fades out.
         if (entry.fadeIn > 0) {
-            currentLabel = addSimpleStep(currentLabel, `format=rgba,fade=t=in:st=0:d=${formatNumber(entry.fadeIn, 5)}:alpha=1`, clipTag, stepCounter);
+            currentLabel = addSimpleStep(currentLabel, `format=rgba,fade=t=in:st=${formatNumber(entry.fadeInAt || 0, 5)}:d=${formatNumber(entry.fadeIn, 5)}:alpha=1`, clipTag, stepCounter);
             stepCounter += 1;
         }
         if (entry.fadeOut > 0) {
-            currentLabel = addSimpleStep(currentLabel, `format=rgba,fade=t=out:st=${formatNumber(Math.max(0, visibleDuration - entry.fadeOut), 5)}:d=${formatNumber(entry.fadeOut, 5)}:alpha=1`, clipTag, stepCounter);
+            currentLabel = addSimpleStep(currentLabel, `format=rgba,fade=t=out:st=${formatNumber(Math.max(0, visibleDuration - (entry.fadeOutLead || entry.fadeOut)), 5)}:d=${formatNumber(entry.fadeOut, 5)}:alpha=1`, clipTag, stepCounter);
             stepCounter += 1;
         }
 
@@ -1253,6 +1255,14 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         );
         canvasLabel = nextCanvas;
         inputIndex += 1;
+    });
+
+    // Flashes and burns of transitions (Fade to White, Dip to White, Glitch Cut, Lightning Flash, Film Burn): a layer over the finished picture.
+    extras.buildTransitionOverlays((deliveryJob ? deliveryJob.visualEntries : renderPlan.visualEntries) || []).forEach((overlay, index) => {
+        complexFilter.push(`${extras.buildOverlayFilter(overlay, { width, height, fps })}[tov${index}]`);
+        const next = `canvas_o${index}`;
+        complexFilter.push(`[${canvasLabel}][tov${index}]overlay=format=auto:enable='between(t,${formatNumber(overlay.t0, 5)},${formatNumber(overlay.t0 + overlay.d, 5)})':eof_action=pass[${next}]`);
+        canvasLabel = next;
     });
 
     // Titles and chapter cards: drawn over the finished picture for the time each text clip is on the timeline.
