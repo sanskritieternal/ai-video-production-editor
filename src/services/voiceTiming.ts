@@ -393,6 +393,8 @@ export type AssLook = {
   title?: string;
   /** A look from the caption style library (src/captionStyles). Absent: the single look below, unchanged. */
   style?: CaptionStyle;
+  /** The bundled Arabic fonts are next to the subtitle file (Export page, Reel Maker): see StyledAssOptions.arabicFonts. Only used with a style. */
+  arabicFonts?: boolean;
 };
 
 // ASS colours are &HAABBGGRR. In karaoke the secondary colour is the word not yet said and the primary colour the word said.

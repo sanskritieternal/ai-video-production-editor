@@ -19,9 +19,11 @@ const { captionFontsDir } = require('./caption-fonts');
 const renderReel = async ({ track, look, rtl = false, brand, music, captionStyleId = null, outPath, width = REEL_FORMAT.width, height = REEL_FORMAT.height, fps = REEL_FORMAT.fps, fonts, presenter, onProgress, signal, ffmpegPath }) => {
   if (!track || !Array.isArray(track.lines) || !track.lines.length) throw new Error('The reel has no lines to draw.');
   if (!outPath || !path.isAbsolute(outPath)) throw new Error('The reel needs an absolute output path.');
-  const captionsText = buildReelCaptions(track, captionStyleId, width, height);
+  // The bundled fonts sit next to the subtitle file in the render's work folder, so Urdu and Arabic lines may use them when they are installed.
+  const installedFonts = captionFontsDir();
+  const captionsText = buildReelCaptions(track, captionStyleId, width, height, Boolean(installedFonts));
   const captionsFile = captionsText ? 'captions.ass' : undefined;
-  const fontsFrom = captionsText ? captionFontsDir() : null;
+  const fontsFrom = captionsText ? installedFonts : null;
   const mix = planReelMix(track, music);
   if (presenter && !path.isAbsolute(presenter.file || '')) throw new Error('The presenter video needs an absolute path.');
   const presenterOption = presenter ? { file: presenter.file, box: presenterBoxFor(width, height, presenter.size || 'medium', presenter.corner || 'bottom-right', presenter.shape || 'circle') } : undefined;

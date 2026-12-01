@@ -70,7 +70,7 @@ export const buildExportArgs = (options: ReelExportOptions): string[] => {
 };
 
 /** The ASS file for the reel's captions, timed by the voice's word times. null when captions are off. */
-export const buildReelCaptions = (track: ReelVoiceTrack, styleId: string | null, width: number, height: number): string | null => {
+export const buildReelCaptions = (track: ReelVoiceTrack, styleId: string | null, width: number, height: number, arabicFonts = false): string | null => {
   if (!styleId || !track.words.length) return null;
-  return formatCaptions(track.words, 'ass', { width, height, style: getCaptionStyle(styleId), title: 'Reel captions' });
+  return formatCaptions(track.words, 'ass', { width, height, style: getCaptionStyle(styleId), title: 'Reel captions', arabicFonts });
 };

@@ -1,6 +1,6 @@
 import React from 'react';
-import { CAPTION_STYLES, applyCaptionOverrides, glowTextShadow, rtlNote, RTL_SAMPLE } from './captionStyles';
-import { isMostlyRtl } from './captionStylesAss';
+import { CAPTION_STYLES, applyCaptionOverrides, glowTextShadow, rtlAdvisedAgainst, rtlNote, RTL_SAMPLE } from './captionStyles';
+import { drawsInBundledArabicFont, isMostlyRtl } from './captionStylesAss';
 import type { CaptionStyle, CaptionStyleOverrides } from './captionStyleTypes.ts';
 
 /**
@@ -19,6 +19,8 @@ type Props = {
   noneTitle?: string;
   noneNote?: string;
   noneHint?: string;
+  /** The render will have the bundled Arabic fonts (Export page, Reel Maker), so Urdu and Arabic are drawn in them where a look needs it. */
+  arabicFonts?: boolean;
 };
 
 /** CSS that looks like the burned-in outline: a ring of text shadows. */
@@ -85,7 +87,7 @@ const POSITIONS: Array<{ id: CaptionStyle['position']; label: string }> = [
   { id: 'bottom', label: 'Bottom' },
 ];
 
-export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides, onOverridesChange, sample = 'Hello there', noneTitle = 'Original', noneNote = 'The look before the library', noneHint = 'The single look used before the library: Arial, white, yellow word highlight' }) => {
+export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides, onOverridesChange, sample = 'Hello there', noneTitle = 'Original', noneNote = 'The look before the library', noneHint = 'The single look used before the library: Arial, white, yellow word highlight', arabicFonts = false }) => {
   // Urdu, Arabic and Persian: the tiles show an Urdu sample and say what each look does with those letters.
   const [rtlMode, setRtlMode] = React.useState(() => isMostlyRtl(sample));
   const shownSample = rtlMode && !isMostlyRtl(sample) ? RTL_SAMPLE : sample;
@@ -116,7 +118,7 @@ export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides
             role="radio"
             aria-checked={value === style.id}
             onClick={() => onChange(style.id)}
-            className={`flex min-h-[72px] flex-col items-center justify-between gap-1 overflow-hidden rounded-lg border p-2 text-center ${value === style.id ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'} ${rtlMode && style.rtl === 'avoid' ? 'opacity-60' : ''}`}
+            className={`flex min-h-[72px] flex-col items-center justify-between gap-1 overflow-hidden rounded-lg border p-2 text-center ${value === style.id ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'} ${rtlMode && rtlAdvisedAgainst(style, arabicFonts) ? 'opacity-60' : ''}`}
             title={`${style.name}: ${style.bestFor}`}
             data-testid={`caption-style-${style.id}`}
           >
@@ -125,7 +127,7 @@ export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides
             </span>
             <span className="text-[11px] font-semibold text-fg">{style.name}</span>
             <span className="text-[10.5px] leading-tight text-fg-muted">{style.bestFor}</span>
-            {rtlMode && <span className={`text-[10px] leading-tight ${style.rtl === 'good' ? 'text-success' : style.rtl === 'fallback' ? 'text-warn' : 'text-danger'}`} data-testid={`caption-style-rtl-${style.id}`}>{rtlNote(style)}</span>}
+            {rtlMode && <span className={`text-[10px] leading-tight ${style.rtl === 'good' || (arabicFonts && drawsInBundledArabicFont(style)) ? 'text-success' : style.rtl === 'fallback' ? 'text-warn' : 'text-danger'}`} data-testid={`caption-style-rtl-${style.id}`}>{rtlNote(style, arabicFonts)}</span>}
           </button>
         ))}
       </div>
