@@ -176,7 +176,7 @@ import { FilmLookPanel } from '../components/FilmLookPanel';
 import { appendChanges, CHANGE_SCOPES, describeChange, lockChangeEntries, makeChange, pictureVersionEntry, type ChangeScope } from '../services/characterHistory';
 import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
 import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
-import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty } from '../services/filmLook';
+import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty, normalizeFilmLook } from '../services/filmLook';
 import SketchCanvas from '../components/SketchCanvas';
 import LiveConversation from '../components/LiveConversation';
 import { STORY_PROJECT_FEATURES, type StoryProjectFeature } from '../sdk/storyProjectDefaults';
@@ -5416,6 +5416,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [storyBible.worldbuilding, storyBible.categorizedMoodboard]);
     // The film look sits between the art style and the world look: how the picture is rendered, never what it shows.
     const filmLookPrompt = useMemo(() => buildFilmLookPrompt(storyBible.filmLook), [storyBible.filmLook]);
+    // A film look locked before its text was stored is frozen the first time the project is open (APP-206).
+    useEffect(() => {
+        const stored = storyBible.filmLook;
+        if (stored?.locked && !stored.lockedPrompt) {
+            const frozen = normalizeFilmLook(stored);
+            if (frozen.lockedPrompt) updateBible({ filmLook: frozen });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [storyBible.filmLook]);
     const projectStyle = joinStyleParts(buildStylePrompt(visualStyle), filmLookPrompt, worldLook.style);
     const styleLock = useMemo(() => resolveStyleLock(visualStyle, worldLook.style), [visualStyle, worldLook.style]);
     const [styleTab, setStyleTab] = useState<'art' | 'film'>('art');

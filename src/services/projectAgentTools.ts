@@ -773,13 +773,13 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_update_film_look',
-    description: 'Set the project film look, next to the art style. Only the fields you pass change. A complete look is the primary (and at most one lighter secondary); palettes, atmospheres, film and medium looks, tonal and optical looks are layers, one per type. A locked film look refuses changes until you pass locked: false.',
+    description: 'Set the project film look, next to the art style. Only the fields you pass change. A complete look is the primary (and at most one lighter secondary); palettes, atmospheres, film and medium looks, tonal and optical looks are layers, one per type (up to three optical looks). A locked film look keeps the text it had when it was locked and refuses changes until you pass locked: false.',
     parameters: {
       type: 'object',
       properties: {
         primary: str('The primary complete look: its id or name (e.g. "amber", "Divine Gold"). "none" clears it and the secondary.'),
         secondary: str('An optional lighter second complete look, id or name. "none" clears it. Needs a primary.'),
-        layers: { type: 'array', items: { type: 'string' }, description: 'The layers to use, ids or names (e.g. ["Mist", "Fine Grain Cinema"]). Replaces the current layers; one per type is kept. Pass [] to clear them.' },
+        layers: { type: 'array', items: { type: 'string' }, description: 'The layers to use, ids or names (e.g. ["Mist", "Fine Grain Cinema"]). Replaces the current layers; one per type is kept (up to three optical looks). Pass [] to clear them.' },
         intensity: num('Strength 0 to 100: 0 off, 1-20 subtle, 21-40 light, 41-60 balanced (default 50), 61-80 strong, 81-100 extreme.'),
         locked: { type: 'boolean', description: 'Lock the film look for the whole production (the art style is not affected).' },
         clear: { type: 'boolean', description: 'Remove the primary, secondary and layers.' },

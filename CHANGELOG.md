@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.151] - 2026-12-01
+
+### Changed
+
+- A locked film look is now frozen. When you lock it, the project stores the finished look text, and that text is what goes into every picture and video prompt while it is locked. A later version of the editor that changes the wording of a look can no longer change a locked project. If the library text now differs from the stored text, the Film look panel says so and offers "Refresh from library". A project locked in an earlier version stores its text the first time it is opened (APP-206, part A).
+- Optical effects (Bloom, Halation, Vignette and the rest) now stack: up to three at once, where only one was allowed. Choosing a fourth replaces the oldest, clicking a chosen tile removes it, and the clash warnings still apply. The other layer types still keep one each, and the five-layer cap stays (APP-206, part B).
+
+### Checked and not checked
+
+- Checked: new tests for the frozen text (kept when the library changes, reported as changed, refreshed, stored for an old locked project, dropped on unlock) and for three stacking optical effects; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build (isolated editor, test project): a project locked with an older stored text keeps using it; the panel shows the library-changed message with a Refresh button, and Refresh brings the current text and removes the message while the look stays locked; asking for four optical looks keeps three; unlocking uses the library text and locking again freezes it.
+- Not checked: a real picture or video made with three stacked effects (it spends credits, so no one has seen whether the models draw three effects well); the app version is not stored with the locked text (only the text itself); part C (the standalone pages) is not built yet.
+
 ## [3.2.150] - 2026-12-01
 
 ### Added

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FILM_LOOK_BY_ID, FILM_LOOK_CLASHES, FILM_LOOK_TYPES, FILM_LOOKS, filmLooksOfType } from '../data/filmLookData.ts';
 import {
   buildFilmLookPrompt, chooseFilmLook, chooseSecondaryFilmLook, clearFilmLook, describeFilmLook, filmLookBand, filmLookIntensity,
-  filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, setFilmLookIntensity, setFilmLookLocked,
+  filmLookLockStatus, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, refreshLockedFilmLook, setFilmLookIntensity, setFilmLookLocked,
 } from './filmLook.ts';
 
 test('the library has 79 entries in six types with unique ids and the planned counts', () => {
@@ -85,7 +85,10 @@ test('layers keep one per type, unknown and misplaced ids are dropped, and a sec
   const clean = normalizeFilmLook({ primaryId: 'amber', secondaryId: 'amber', layerIds: ['film-fine-grain', 'film-heavy-grain', 'nope', 'natural', 'atmosphere-rain'], intensity: 55 });
   assert.deepEqual(clean, { primaryId: 'amber', layerIds: ['film-fine-grain', 'atmosphere-rain'], intensity: 55 });
   assert.deepEqual(normalizeFilmLook({ secondaryId: 'natural' }), { intensity: 50 });
-  assert.deepEqual(normalizeFilmLook({ primaryId: 'amber', secondaryId: 'natural', locked: true }), { primaryId: 'amber', secondaryId: 'natural', intensity: 50, locked: true });
+  const lockedClean = normalizeFilmLook({ primaryId: 'amber', secondaryId: 'natural', locked: true });
+  const { lockedPrompt: frozenText, ...lockedRest } = lockedClean;
+  assert.deepEqual(lockedRest, { primaryId: 'amber', secondaryId: 'natural', intensity: 50, locked: true });
+  assert.match(frozenText || '', /warm amber/);
 });
 
 test('choosing a tile: a complete look becomes the primary, another type replaces its layer, a second click clears it', () => {
@@ -154,4 +157,59 @@ test('the film look is added to the project style and to the reference-picture s
   assert.match(hub, /<FilmLookPanel[\s\S]*onChange=\{\(next\) => updateBible\(\{ filmLook: next \}\)\}/);
   const types = readFileSync(new URL('../types.ts', import.meta.url), 'utf8');
   assert.match(types, /filmLook\?: import\('\.\/services\/filmLook'\)\.FilmLookSettings;/);
+});
+
+test('optical effects stack up to three, the other types keep one, and a fourth optical effect replaces the oldest (APP-206)', () => {
+  const clean = normalizeFilmLook({ primaryId: 'amber', layerIds: ['optical-bloom', 'optical-halation', 'optical-vignette', 'optical-bokeh', 'film-fine-grain', 'film-heavy-grain'], intensity: 50 });
+  assert.deepEqual(clean.layerIds, ['optical-bloom', 'optical-halation', 'optical-vignette', 'film-fine-grain']);
+  let settings = chooseFilmLook({ primaryId: 'amber' }, 'optical-bloom').settings;
+  settings = chooseFilmLook(settings, 'optical-halation').settings;
+  settings = chooseFilmLook(settings, 'optical-vignette').settings;
+  assert.deepEqual(settings.layerIds, ['optical-bloom', 'optical-halation', 'optical-vignette']);
+  settings = chooseFilmLook(settings, 'optical-bokeh').settings;
+  assert.deepEqual(settings.layerIds, ['optical-halation', 'optical-vignette', 'optical-bokeh']);
+  settings = chooseFilmLook(settings, 'optical-vignette').settings;
+  assert.deepEqual(settings.layerIds, ['optical-halation', 'optical-bokeh']);
+  // Another type is still replaced, not stacked.
+  settings = chooseFilmLook(chooseFilmLook(settings, 'film-fine-grain').settings, 'film-heavy-grain').settings;
+  assert.deepEqual(settings.layerIds, ['optical-halation', 'optical-bokeh', 'film-heavy-grain']);
+  const prompt = buildFilmLookPrompt({ primaryId: 'amber', layerIds: ['optical-bloom', 'optical-halation', 'optical-vignette'] });
+  assert.match(prompt, /bloom/);
+  assert.match(prompt, /halation/);
+  assert.match(prompt, /vignette/);
+});
+
+test('a locked film look keeps its text when the library changes, says so, and can be refreshed (APP-206)', () => {
+  const locked = setFilmLookLocked({ primaryId: 'amber', layerIds: ['atmosphere-mist'], intensity: 60 }, true);
+  assert.ok(locked.lockedPrompt && /warm amber/.test(locked.lockedPrompt));
+  assert.equal(filmLookLockStatus(locked), 'current');
+  assert.equal(filmLookLockStatus({ primaryId: 'amber' }), 'none');
+  const entry = FILM_LOOK_BY_ID.get('amber') as { prompt: string };
+  const original = entry.prompt;
+  try {
+    entry.prompt = 'a completely different wording';
+    assert.equal(buildFilmLookPrompt(locked), locked.lockedPrompt);
+    assert.doesNotMatch(buildFilmLookPrompt(locked), /completely different/);
+    assert.equal(filmLookLockStatus(locked), 'changed');
+    // Unlocked projects follow the library, as before.
+    assert.match(buildFilmLookPrompt(setFilmLookLocked(locked, false)), /completely different/);
+    const refreshed = refreshLockedFilmLook(locked);
+    assert.equal(refreshed.locked, true);
+    assert.match(buildFilmLookPrompt(refreshed), /completely different/);
+    assert.equal(filmLookLockStatus(refreshed), 'current');
+  } finally {
+    entry.prompt = original;
+  }
+});
+
+test('a project locked before the text was stored gets it when it is read, and unlocking drops it (APP-206)', () => {
+  const old = normalizeFilmLook({ primaryId: 'amber', intensity: 70, locked: true });
+  assert.ok(old.lockedPrompt && old.lockedPrompt.length > 40);
+  assert.equal(buildFilmLookPrompt({ primaryId: 'amber', intensity: 70, locked: true }), old.lockedPrompt);
+  const open = setFilmLookLocked(old, false);
+  assert.equal(open.locked, undefined);
+  assert.equal(open.lockedPrompt, undefined);
+  // A stored text that is not a string is ignored; an off look stores nothing.
+  assert.ok(normalizeFilmLook({ primaryId: 'amber', locked: true, lockedPrompt: 5 as any }).lockedPrompt);
+  assert.equal(normalizeFilmLook({ primaryId: 'amber', intensity: 0, locked: true }).lockedPrompt, undefined);
 });
