@@ -36,6 +36,28 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Checked live in the packaged build (isolated editor, test project): the World page genre picker shows the "Broad genres" tab with Thriller, Action and the rest; picking Thriller selects it; Folklore is in Fantasy, Musical in Music and performance, Noir in Crime and noir, Historical drama in Historical and period.
 - Not checked: the camera starters offered on the Filming page after picking a broad chip on screen (only the unit test); the compact era ranges and genre pictures were not built.
 
+## [3.2.149] - 2026-12-01
+
+Burned-in captions: lines in Urdu, Arabic and Hebrew now read right to left, and the caption picker says which looks suit Urdu and Arabic (APP-208, APP-155). Everything else is as in 3.2.148, which also carries the request-bridge fix of APP-207. Unit-tested, and checked by its author with a real ffmpeg render; see Checked and Not checked.
+
+### Fixed
+
+- Burned-in captions put the words of Urdu, Arabic and Hebrew lines in the wrong order: each word was shaped correctly, but the sentence read left to right and the highlight swept from the wrong end. The caption style told the renderer to read left to right (the ASS `Encoding` field was 1). It works out the direction from the text now (`Encoding -1`), and a line that is mostly Arabic-script or Hebrew starts with an invisible right-to-left mark, so a line that starts with a Latin brand name still reads right to left. Latin and Hindi captions are unchanged. It reaches the Voice page's ASS export and the burned-in captions of Reel Maker (APP-208).
+
+### Added
+
+- Caption looks carry a flag for Urdu and Arabic text, decided by burning real Urdu and Arabic lines through ffmpeg for all 20 looks and looking at contact sheets: 12 looks are "good" (their own font has Arabic letters: Segoe UI, Arial), 7 are "fallback" (Impact, Georgia, Comic Sans and Consolas have none, so a substitute face is drawn: joined and in the right order, but not the look's own letters), and 1 is "avoid" (`typed`, Courier New: the letters are pulled apart). A consistency check refuses a "good" look whose font has no Arabic letters. The picker has a toggle "Urdu, Arabic or Persian captions": it shows an Urdu sample on the tiles and a note on each look, dimmed for "avoid" (APP-155).
+
+### Checked
+
+- Unit tests: 2964 of 2967 pass, 1 skipped; the 2 that fail (APP-153) read the real script generator folder and fail the same way on main. Type check clean.
+- By the author of the change: a test with the real ffmpeg (`electron/caption-rtl.test.js`) puts a Latin first word at the left and an Urdu, an Arabic and a mixed Latin and Urdu line at the right, for the styled looks and the original look; it failed on the old code and passes on the fix. The picker toggled in the browser pane: notes on all 20 tiles, the Urdu sample, right-to-left direction, "typed" dimmed.
+- The packaged build (`release-3.2.149`, unpacked, `app.asar` sha256 `e4820394de77acdd57f0773001169c4edbe39a8230214c5aaf96964bb9b036a2`) run in isolation with its own profile folder: it reports 3.2.149, opens on the Dashboard with a local session and no cloud sign-in, its tool API answers with 670 tools, the voice history store saves, lists, reads back and clears a clip, a website page from inside the package (`landing-en.html`) renders with no language switch, and no process of the build is left running. 6 of 6 checks. The asar holds the new picker text and the request-bridge code.
+
+### Not checked
+
+- A caption export from the packaged app (it was only started and probed as above); an export from a real voice clip end to end; Persian and Hebrew by eye (the rule is tested, only Urdu and Arabic were looked at). Still open on APP-155: bundled fonts, more looks, and "Burn captions" in Export.
+
 ## [3.2.148] - 2026-12-01
 
 ### Fixed
