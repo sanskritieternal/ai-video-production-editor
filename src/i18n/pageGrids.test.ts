@@ -13,8 +13,6 @@ const PARTS_WITH_LANG = ['TrustStrip', 'ServicesGrid', 'PortfolioGrid', 'StatsGr
 const USES: Array<[string, string, string]> = [
   ['contact', 'ContactCard', 'en'], ['faq', 'FaqGrid', 'en'], ['portfolio', 'StatsGrid', 'en'], ['portfolio', 'PortfolioGrid', 'en'],
   ['pricing', 'PricingGrid', 'en'], ['services', 'ServicesGrid', 'en'],
-  ['landing-en', 'TrustStrip', 'en'], ['landing-en', 'PortfolioGrid', 'en'], ['landing-en', 'PricingComparisonTable', 'en'],
-  ['landing-fr', 'TrustStrip', 'fr'], ['landing-fr', 'PortfolioGrid', 'fr'], ['landing-fr', 'PricingComparisonTable', 'fr'],
 ];
 
 const SINGLE_LANGUAGE_PAGES = ['agb', 'datenschutz', 'widerruf', 'contact', 'docs', 'faq', 'portfolio', 'pricing', 'services', 'software', 'landing-en', 'landing-fr'];
@@ -32,11 +30,12 @@ test('each page written in one language passes its language to the parts it uses
   }
 });
 
-test('landing.html passes no language, so its parts follow the switch', () => {
-  const landing = read('../landing.tsx');
-  for (const part of ['TrustStrip', 'ServicesGrid', 'PortfolioGrid', 'StatsGrid', 'PricingGrid', 'PricingComparisonTable', 'FaqGrid', 'ContactCard']) {
-    assert.ok(new RegExp(`<${part}\\s*/>`).test(landing), `landing.tsx passes no language to ${part}`);
+test('the shared landing page gives every part its language, and landing.html gives the page none, so it follows the switch', () => {
+  const page = read('../landing/LandingPage.tsx');
+  for (const part of ['TrustStrip', 'ServicesGrid', 'CaseStudiesGrid', 'PortfolioGrid', 'ProcessGrid', 'StatsGrid', 'PricingGrid', 'PricingComparisonTable', 'FaqGrid', 'ContactCard']) {
+    assert.ok(new RegExp(`<${part}\\s+lang=\\{lang\\}\\s*/>`).test(page), `LandingPage.tsx gives ${part} its language`);
   }
+  assert.ok(/<LandingPage\s*\/>/.test(read('../landing.tsx')), 'landing.tsx gives the page no language');
 });
 
 test('no page written in one language reads the saved language itself', () => {

@@ -58,9 +58,9 @@ test('the landing parts hold no fixed English labels any more', () => {
   for (const fixed of ['<strong>Outcome:</strong>', '>Project<', '>Result<', '>Production<', "'Open Core Preview'", 'Desktop-first workflow overview', ' website`', ' logo`', '`Play ', ' preview`']) {
     assert.ok(!sections.includes(fixed), `landingSections.tsx has no fixed ${fixed}`);
   }
-  const landing = read('../landing.tsx');
+  const landing = read('../landing/LandingPage.tsx');
   for (const fixed of ['aria-label="Switch to', 'aria-label="Product highlights"', 'title="AI Video Production Editor desktop workflow preview"']) {
-    assert.ok(!landing.includes(fixed), `landing.tsx has no fixed ${fixed}`);
+    assert.ok(!landing.includes(fixed), `LandingPage.tsx has no fixed ${fixed}`);
   }
   assert.ok(!read('../landing/LandingLayout.tsx').includes('aria-label="Scroll to top"'));
   assert.ok(!read('../landing/LandingNav.tsx').includes('logo`}'), 'the logo alt of the navigation comes from the dictionary');
@@ -69,22 +69,21 @@ test('the landing parts hold no fixed English labels any more', () => {
 test('each page written in one language gives its layout and its parts that language; landing.html follows the switch', () => {
   const pages: Array<[string, string]> = [
     ['agb', 'de'], ['datenschutz', 'de'], ['widerruf', 'de'],
-    ['contact', 'en'], ['docs', 'en'], ['faq', 'en'], ['portfolio', 'en'], ['pricing', 'en'], ['services', 'en'], ['software', 'en'], ['landing-en', 'en'],
-    ['landing-fr', 'fr'],
+    ['contact', 'en'], ['docs', 'en'], ['faq', 'en'], ['portfolio', 'en'], ['pricing', 'en'], ['services', 'en'], ['software', 'en'],
   ];
   for (const [page, lang] of pages) {
     assert.ok(new RegExp(`<LandingLayout\\s+lang="${lang}"`).test(read(`../${page}.tsx`)), `${page}.tsx passes lang="${lang}" to the layout`);
   }
-  assert.ok(/<LandingLayout>/.test(read('../landing.tsx')), 'landing.tsx passes no language to the layout');
+  assert.ok(read('../landing/LandingPage.tsx').includes('<LandingLayout lang={lang}>'), 'the shared landing page gives the layout its language');
+  assert.ok(/<LandingPage\s*\/>/.test(read('../landing.tsx')), 'landing.tsx gives the page no language');
 
   const partCalls: Array<[string, string, string]> = [
-    ['landing-en', 'TrustStrip', 'en'], ['landing-fr', 'TrustStrip', 'fr'],
-    ['landing-en', 'PortfolioGrid', 'en'], ['landing-fr', 'PortfolioGrid', 'fr'], ['portfolio', 'PortfolioGrid', 'en'],
+    ['portfolio', 'PortfolioGrid', 'en'],
     ['services', 'ServicesGrid', 'en'],
   ];
   for (const [page, part, lang] of partCalls) {
     assert.ok(new RegExp(`<${part}\\s+lang="${lang}"\\s*/>`).test(read(`../${page}.tsx`)), `${page}.tsx passes lang="${lang}" to ${part}`);
   }
-  const landing = read('../landing.tsx');
-  for (const part of ['TrustStrip', 'PortfolioGrid', 'ServicesGrid']) assert.ok(new RegExp(`<${part}\\s*/>`).test(landing), `landing.tsx passes no language to ${part}`);
+  const landing = read('../landing/LandingPage.tsx');
+  for (const part of ['TrustStrip', 'PortfolioGrid', 'ServicesGrid']) assert.ok(new RegExp(`<${part}\\s+lang=\\{lang\\}\\s*/>`).test(landing), `the shared landing page gives ${part} its language`);
 });

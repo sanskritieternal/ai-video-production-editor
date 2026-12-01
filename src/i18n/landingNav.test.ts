@@ -39,13 +39,14 @@ test('the German and French navigation use their own words', () => {
 test('each page written in one language gives its navigation that language; landing.html follows the switch', () => {
   const pages: Array<[string, string]> = [
     ['agb', 'de'], ['datenschutz', 'de'], ['widerruf', 'de'],
-    ['contact', 'en'], ['docs', 'en'], ['faq', 'en'], ['portfolio', 'en'], ['pricing', 'en'], ['services', 'en'], ['software', 'en'], ['landing-en', 'en'],
-    ['landing-fr', 'fr'],
+    ['contact', 'en'], ['docs', 'en'], ['faq', 'en'], ['portfolio', 'en'], ['pricing', 'en'], ['services', 'en'], ['software', 'en'],
   ];
   for (const [page, lang] of pages) {
     assert.ok(new RegExp(`<LandingNav[^>]*\\blang="${lang}"`).test(read(`../${page}.tsx`)), `${page}.tsx passes lang="${lang}" to the navigation`);
   }
-  assert.ok(!/<LandingNav[^>]*\blang=/.test(read('../landing.tsx')), 'landing.tsx passes no language: its navigation follows the switch');
+  assert.ok(read('../landing/LandingPage.tsx').includes('<LandingNav lang={lang}'), 'the shared landing page gives the navigation its language');
+  assert.ok(/<LandingPage\s*\/>/.test(read('../landing.tsx')), 'landing.tsx gives the page no language: its navigation follows the switch');
+  assert.ok(read('../landing-en.tsx').includes('<LandingPage lang="en" />') && read('../landing-fr.tsx').includes('<LandingPage lang="fr" />'));
 });
 
 test('the navigation bar no longer holds fixed English words', () => {

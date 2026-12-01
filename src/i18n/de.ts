@@ -222,4 +222,7 @@ export const de = {
   stats_label_1: "Open-Source-Lizenz",
   stats_label_2: "Pflicht-Cloud-Accounts",
   stats_label_3: "Local-first Workflow",
+  stats_value_1: "GPL-3.0",
+  stats_value_2: "0",
+  stats_value_3: "Ja",
 };

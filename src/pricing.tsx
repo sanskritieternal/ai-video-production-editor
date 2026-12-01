@@ -20,7 +20,7 @@ const PricingPage: React.FC = () => {
               Pick the setup that fits your workflow.
             </p>
             <div className="hero-actions">
-              <a className="btn btn-primary" href="./studio.html">Open Billing</a>
+              <a className="btn btn-primary" href="./studio.html">Web studio billing</a>
               <a className="btn btn-secondary" href="./contact.html">Talk to us</a>
             </div>
           </div>
@@ -44,7 +44,7 @@ const PricingPage: React.FC = () => {
         </div>
         <PricingGrid lang="en" />
         <div className="pricing-cta">
-          <a className="btn btn-primary" href="./studio.html">Open Billing</a>
+          <a className="btn btn-primary" href="./studio.html">Web studio billing</a>
         </div>
       </section>
 
