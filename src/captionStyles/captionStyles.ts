@@ -19,26 +19,26 @@ const base = {
 } as const;
 
 const looks: CaptionStyle[] = [
-  { ...base, id: 'clean-white', name: 'Clean White', bestFor: 'Any talking video', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#FFE14D', outline: '#000000' },
-  { ...base, id: 'studio-plain', name: 'Studio Plain', bestFor: 'Interviews and lectures', font: 'Arial', size: 5, bold: false, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 4, shadow: 6, animation: 'fade', highlightMode: 'none', wordsPerLine: 8 },
-  { ...base, id: 'yellow-pop', name: 'Yellow Pop', bestFor: 'Short vertical clips', font: 'Impact', size: 7, bold: false, uppercase: true, primary: '#FFFFFF', highlight: '#FFD400', outline: '#000000', outlineWidth: 9, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
-  { ...base, id: 'big-stack', name: 'Big Stack', bestFor: 'Punchy hooks', font: 'Arial', size: 8, bold: true, uppercase: true, primary: '#FFFFFF', highlight: '#3DDC84', outline: '#000000', outlineWidth: 8, shadow: 5, animation: 'pop', highlightMode: 'word-colour', wordsPerLine: 2, position: 'middle' },
-  { ...base, id: 'dark-box', name: 'Dark Box', bestFor: 'Busy backgrounds', font: 'Segoe UI', size: 5, bold: true, primary: '#FFFFFF', highlight: '#7FD1FF', outline: '#000000', outlineWidth: 0, box: { colour: '#141414', padding: 22 }, animation: 'fade' },
-  { ...base, id: 'light-box', name: 'Light Box', bestFor: 'Dark footage, tutorials', font: 'Segoe UI', size: 5, bold: true, primary: '#111111', highlight: '#C2185B', outline: '#FFFFFF', outlineWidth: 0, box: { colour: '#FFFFFF', padding: 22 }, animation: 'fade' },
-  { ...base, id: 'marker-block', name: 'Marker Block', bestFor: 'Explainers and tips', font: 'Arial', size: 5.6, bold: true, primary: '#FFFFFF', highlight: '#FFD400', outline: '#000000', outlineWidth: 6, highlightMode: 'word-box', wordsPerLine: 5 },
-  { ...base, id: 'blue-block', name: 'Blue Block', bestFor: 'Business and tech', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#2F6BFF', outline: '#0A1633', outlineWidth: 6, highlightMode: 'word-box', wordsPerLine: 5 },
-  { ...base, id: 'cyan-edge', name: 'Cyan Edge', bestFor: 'Night, gaming, sci-fi', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#00F0FF', outline: '#0066CC', outlineWidth: 9, shadow: 4, highlightMode: 'word-colour' },
-  { ...base, id: 'ember', name: 'Ember', bestFor: 'Action and energy', font: 'Impact', size: 6.6, bold: false, uppercase: true, primary: '#FFF3E0', highlight: '#FF7A1A', outline: '#3A0A00', outlineWidth: 9, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
-  { ...base, id: 'typed', name: 'Typed', bestFor: 'Stories and facts', font: 'Courier New', size: 5, bold: true, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 6, animation: 'typewriter', highlightMode: 'none', wordsPerLine: 7 },
-  { ...base, id: 'rise', name: 'Rise', bestFor: 'Calm voice-overs', font: 'Segoe UI', size: 5.2, bold: true, primary: '#FFFFFF', highlight: '#FFB4C8', outline: '#000000', outlineWidth: 6, animation: 'slide-up' },
-  { ...base, id: 'soft-serif', name: 'Soft Serif', bestFor: 'Documentary and essays', font: 'Georgia', size: 5, bold: false, primary: '#F6F1E7', highlight: '#F6F1E7', outline: '#000000', outlineWidth: 5, shadow: 4, animation: 'fade', highlightMode: 'none', wordsPerLine: 8 },
-  { ...base, id: 'cinema-low', name: 'Cinema Low', bestFor: 'Film dialogue', font: 'Georgia', size: 4.4, bold: false, italic: true, primary: '#E8E8E8', highlight: '#E8E8E8', outline: '#000000', outlineWidth: 5, shadow: 3, animation: 'fade', highlightMode: 'none', wordsPerLine: 9, offset: 2 },
-  { ...base, id: 'terminal', name: 'Terminal', bestFor: 'Code and gadget videos', font: 'Consolas', size: 4.8, bold: true, primary: '#39FF14', highlight: '#39FF14', outline: '#000000', outlineWidth: 0, box: { colour: '#050A05', padding: 20 }, animation: 'typewriter', highlightMode: 'none', wordsPerLine: 7 },
-  { ...base, id: 'comic-shout', name: 'Comic Shout', bestFor: 'Fun, kids, memes', font: 'Comic Sans MS', size: 6.4, bold: true, uppercase: true, primary: '#FFFFFF', highlight: '#FF3B30', outline: '#1A1A1A', outlineWidth: 10, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
-  { ...base, id: 'quiet-mono', name: 'Quiet Mono', bestFor: 'Minimal, art videos', font: 'Segoe UI', size: 4.6, bold: false, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 0, shadow: 7, highlightMode: 'none', wordsPerLine: 8 },
-  { ...base, id: 'top-banner', name: 'Top Banner', bestFor: 'Keeping the lower third free', font: 'Arial', size: 5, bold: true, primary: '#FFFFFF', highlight: '#FFE14D', outline: '#000000', outlineWidth: 6, position: 'top', wordsPerLine: 6 },
-  { ...base, id: 'one-word', name: 'One Word', bestFor: 'Fast, loud reels', font: 'Impact', size: 11, bold: false, uppercase: true, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 8, animation: 'pop', highlightMode: 'none', wordsPerLine: 1, position: 'middle' },
-  { ...base, id: 'karaoke-rose', name: 'Karaoke Rose', bestFor: 'Songs and lyrics', font: 'Segoe UI', size: 5.8, bold: true, primary: '#FFFFFF', highlight: '#FF5E9C', outline: '#2A0A1A', outlineWidth: 8, shadow: 4, wordsPerLine: 8 },
+  { ...base, id: 'clean-white', rtl: 'good', name: 'Clean White', bestFor: 'Any talking video', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#FFE14D', outline: '#000000' },
+  { ...base, id: 'studio-plain', rtl: 'good', name: 'Studio Plain', bestFor: 'Interviews and lectures', font: 'Arial', size: 5, bold: false, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 4, shadow: 6, animation: 'fade', highlightMode: 'none', wordsPerLine: 8 },
+  { ...base, id: 'yellow-pop', rtl: 'fallback', name: 'Yellow Pop', bestFor: 'Short vertical clips', font: 'Impact', size: 7, bold: false, uppercase: true, primary: '#FFFFFF', highlight: '#FFD400', outline: '#000000', outlineWidth: 9, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
+  { ...base, id: 'big-stack', rtl: 'good', name: 'Big Stack', bestFor: 'Punchy hooks', font: 'Arial', size: 8, bold: true, uppercase: true, primary: '#FFFFFF', highlight: '#3DDC84', outline: '#000000', outlineWidth: 8, shadow: 5, animation: 'pop', highlightMode: 'word-colour', wordsPerLine: 2, position: 'middle' },
+  { ...base, id: 'dark-box', rtl: 'good', name: 'Dark Box', bestFor: 'Busy backgrounds', font: 'Segoe UI', size: 5, bold: true, primary: '#FFFFFF', highlight: '#7FD1FF', outline: '#000000', outlineWidth: 0, box: { colour: '#141414', padding: 22 }, animation: 'fade' },
+  { ...base, id: 'light-box', rtl: 'good', name: 'Light Box', bestFor: 'Dark footage, tutorials', font: 'Segoe UI', size: 5, bold: true, primary: '#111111', highlight: '#C2185B', outline: '#FFFFFF', outlineWidth: 0, box: { colour: '#FFFFFF', padding: 22 }, animation: 'fade' },
+  { ...base, id: 'marker-block', rtl: 'good', name: 'Marker Block', bestFor: 'Explainers and tips', font: 'Arial', size: 5.6, bold: true, primary: '#FFFFFF', highlight: '#FFD400', outline: '#000000', outlineWidth: 6, highlightMode: 'word-box', wordsPerLine: 5 },
+  { ...base, id: 'blue-block', rtl: 'good', name: 'Blue Block', bestFor: 'Business and tech', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#2F6BFF', outline: '#0A1633', outlineWidth: 6, highlightMode: 'word-box', wordsPerLine: 5 },
+  { ...base, id: 'cyan-edge', rtl: 'good', name: 'Cyan Edge', bestFor: 'Night, gaming, sci-fi', font: 'Segoe UI', size: 5.4, bold: true, primary: '#FFFFFF', highlight: '#00F0FF', outline: '#0066CC', outlineWidth: 9, shadow: 4, highlightMode: 'word-colour' },
+  { ...base, id: 'ember', rtl: 'fallback', name: 'Ember', bestFor: 'Action and energy', font: 'Impact', size: 6.6, bold: false, uppercase: true, primary: '#FFF3E0', highlight: '#FF7A1A', outline: '#3A0A00', outlineWidth: 9, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
+  { ...base, id: 'typed', rtl: 'avoid', name: 'Typed', bestFor: 'Stories and facts', font: 'Courier New', size: 5, bold: true, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 6, animation: 'typewriter', highlightMode: 'none', wordsPerLine: 7 },
+  { ...base, id: 'rise', rtl: 'good', name: 'Rise', bestFor: 'Calm voice-overs', font: 'Segoe UI', size: 5.2, bold: true, primary: '#FFFFFF', highlight: '#FFB4C8', outline: '#000000', outlineWidth: 6, animation: 'slide-up' },
+  { ...base, id: 'soft-serif', rtl: 'fallback', name: 'Soft Serif', bestFor: 'Documentary and essays', font: 'Georgia', size: 5, bold: false, primary: '#F6F1E7', highlight: '#F6F1E7', outline: '#000000', outlineWidth: 5, shadow: 4, animation: 'fade', highlightMode: 'none', wordsPerLine: 8 },
+  { ...base, id: 'cinema-low', rtl: 'fallback', name: 'Cinema Low', bestFor: 'Film dialogue', font: 'Georgia', size: 4.4, bold: false, italic: true, primary: '#E8E8E8', highlight: '#E8E8E8', outline: '#000000', outlineWidth: 5, shadow: 3, animation: 'fade', highlightMode: 'none', wordsPerLine: 9, offset: 2 },
+  { ...base, id: 'terminal', rtl: 'fallback', name: 'Terminal', bestFor: 'Code and gadget videos', font: 'Consolas', size: 4.8, bold: true, primary: '#39FF14', highlight: '#39FF14', outline: '#000000', outlineWidth: 0, box: { colour: '#050A05', padding: 20 }, animation: 'typewriter', highlightMode: 'none', wordsPerLine: 7 },
+  { ...base, id: 'comic-shout', rtl: 'fallback', name: 'Comic Shout', bestFor: 'Fun, kids, memes', font: 'Comic Sans MS', size: 6.4, bold: true, uppercase: true, primary: '#FFFFFF', highlight: '#FF3B30', outline: '#1A1A1A', outlineWidth: 10, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 3, position: 'middle' },
+  { ...base, id: 'quiet-mono', rtl: 'good', name: 'Quiet Mono', bestFor: 'Minimal, art videos', font: 'Segoe UI', size: 4.6, bold: false, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 0, shadow: 7, highlightMode: 'none', wordsPerLine: 8 },
+  { ...base, id: 'top-banner', rtl: 'good', name: 'Top Banner', bestFor: 'Keeping the lower third free', font: 'Arial', size: 5, bold: true, primary: '#FFFFFF', highlight: '#FFE14D', outline: '#000000', outlineWidth: 6, position: 'top', wordsPerLine: 6 },
+  { ...base, id: 'one-word', rtl: 'fallback', name: 'One Word', bestFor: 'Fast, loud reels', font: 'Impact', size: 11, bold: false, uppercase: true, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 8, animation: 'pop', highlightMode: 'none', wordsPerLine: 1, position: 'middle' },
+  { ...base, id: 'karaoke-rose', rtl: 'good', name: 'Karaoke Rose', bestFor: 'Songs and lyrics', font: 'Segoe UI', size: 5.8, bold: true, primary: '#FFFFFF', highlight: '#FF5E9C', outline: '#2A0A1A', outlineWidth: 8, shadow: 4, wordsPerLine: 8 },
 ];
 
 export const CAPTION_STYLES: readonly CaptionStyle[] = looks;
@@ -66,6 +66,19 @@ export const applyCaptionOverrides = (style: CaptionStyle, overrides: CaptionSty
   return next;
 };
 
+/** Fonts that carry Arabic letters on a computer with the fonts the looks use (Windows). A look whose font is not here cannot be `good` for Urdu or Arabic. */
+export const ARABIC_CAPABLE_FONTS: readonly string[] = ['Segoe UI', 'Arial', 'Tahoma'];
+
+/** A short sentence for the picker: what this look does with Urdu, Arabic and Persian text. */
+export const rtlNote = (style: Pick<CaptionStyle, 'rtl'>): string => (
+  style.rtl === 'good' ? 'Urdu and Arabic: drawn in this look'
+    : style.rtl === 'fallback' ? 'Urdu and Arabic: shown in a substitute font'
+      : 'Urdu and Arabic: not advised, the letters pull apart'
+);
+
+/** Words for the tiles when the picker is set to a right-to-left language ("good morning, friends" in Urdu). */
+export const RTL_SAMPLE = 'صبح بخیر دوستو';
+
 /** Problems with a look (empty when fine); used by the tests and by anyone adding one. */
 export const checkCaptionStyle = (style: CaptionStyle): string[] => {
   const problems: string[] = [];
@@ -73,6 +86,8 @@ export const checkCaptionStyle = (style: CaptionStyle): string[] => {
   if (!style.name.trim() || !style.bestFor.trim() || !style.font.trim()) problems.push('name, bestFor and font are needed');
   for (const key of ['primary', 'highlight', 'outline'] as const) if (!HEX.test(style[key])) problems.push(`${key} is not #RRGGBB`);
   if (style.box && !HEX.test(style.box.colour)) problems.push('box colour is not #RRGGBB');
+  if (!['good', 'fallback', 'avoid'].includes(style.rtl)) problems.push('rtl must be good, fallback or avoid');
+  if (style.rtl === 'good' && !ARABIC_CAPABLE_FONTS.includes(style.font)) problems.push(`rtl is good but ${style.font} has no Arabic letters`);
   if (!(style.size >= 3 && style.size <= 14)) problems.push('size must be 3 to 14');
   if (!(style.wordsPerLine >= 1 && style.wordsPerLine <= 12)) problems.push('wordsPerLine must be 1 to 12');
   if (!(style.outlineWidth >= 0 && style.outlineWidth <= 20)) problems.push('outlineWidth must be 0 to 20');

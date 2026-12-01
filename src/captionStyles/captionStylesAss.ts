@@ -23,6 +23,19 @@ const assClock = (seconds: number) => {
   return `${Math.floor(cs / 360000)}:${pad(Math.floor((cs % 360000) / 6000), 2)}:${pad(Math.floor((cs % 6000) / 100), 2)}.${pad(cs % 100, 2)}`;
 };
 // Braces start override tags and a backslash starts an escape; a comma would end a field.
+/**
+ * A line that is mostly Arabic-script or Hebrew letters (Urdu, Arabic, Persian, Hebrew) starts with an invisible right-to-left mark. The
+ * style's Encoding is -1 ("work the direction out from the text"), and the mark makes that answer "right to left" even when the line
+ * begins with a Latin word (a brand name, a number). Without both, libass lays a right-to-left line out as left-to-right paragraph: every
+ * word is shaped right, but the words come in the wrong order, and a highlight sweeps from the wrong end.
+ */
+export const isMostlyRtl = (text: string): boolean => {
+  const rtl = (String(text).match(/[\p{Script=Arabic}\p{Script=Hebrew}]/gu) ?? []).length;
+  const ltr = (String(text).match(/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Devanagari}\p{Script=Bengali}]/gu) ?? []).length;
+  return rtl > 0 && rtl > ltr;
+};
+export const rtlMark = (text: string): string => (isMostlyRtl(text) ? '\u200F' : '');
+
 const assText = (text: string) => String(text).replace(/\{/g, '(').replace(/\}/g, ')').replace(/\\/g, '/').replace(/\s+/g, ' ').trim();
 const assField = (text: string) => String(text).replace(/[,\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -83,7 +96,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const secondary = assColour(style.primary);
   const outlineColour = style.box ? assColour(style.box.colour) : assColour(style.outline);
   const backColour = style.box ? assColour(style.box.colour) : assColour('#000000', 128);
-  const styleLine = `Style: Default,${font},${fontSize},${primary},${secondary},${outlineColour},${backColour},${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,0,0,${style.box ? 3 : 1},${style.box ? boxPx : outlinePx},${style.box ? 0 : shadowPx},${alignment},${marginSide},${marginSide},${marginV},1`;
+  const styleLine = `Style: Default,${font},${fontSize},${primary},${secondary},${outlineColour},${backColour},${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,0,0,${style.box ? 3 : 1},${style.box ? boxPx : outlinePx},${style.box ? 0 : shadowPx},${alignment},${marginSide},${marginSide},${marginV},-1`;
 
   const anchorX = Math.round(width / 2);
   const anchorY = style.position === 'top' ? marginV : style.position === 'middle' ? Math.round(height / 2) : height - marginV;
@@ -106,7 +119,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
 
   for (const { cue, words } of lines) {
     if (hasNoWords({ cue, words })) {
-      dialogue.push(`Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},Default,${name(cue)},0,0,0,,${entrance(true, true)}${assText(cased(cue.text))}`);
+      dialogue.push(`Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},Default,${name(cue)},0,0,0,,${entrance(true, true)}${rtlMark(cue.text)}${assText(cased(cue.text))}`);
       continue;
     }
     const texts = words.map((word) => assText(cased(word.text)));
@@ -115,7 +128,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
       words.forEach((word, i) => {
         const start = i === 0 ? cue.start : Math.max(cue.start, word.start);
         const end = i + 1 < words.length ? Math.max(start + 0.05, words[i + 1].start) : Math.max(start + 0.05, cue.end);
-        dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Default,${name(cue)},0,0,0,,${texts.slice(0, i + 1).join(' ')}`);
+        dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Default,${name(cue)},0,0,0,,${rtlMark(cue.text)}${texts.slice(0, i + 1).join(' ')}`);
       });
       continue;
     }
@@ -130,7 +143,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
           ? `{\\1c${blockText}\\3c${hl}\\bord${blockPx}}${texts[i]}{\\r}`
           : `{\\1c${hl}\\fscx115\\fscy115}${texts[i]}{\\r}`;
         const text = texts.map((part, j) => (j === i ? active : part)).join(' ');
-        dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Default,${name(cue)},0,0,0,,${entrance(i === 0, i === words.length - 1)}${text}`);
+        dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Default,${name(cue)},0,0,0,,${entrance(i === 0, i === words.length - 1)}${rtlMark(cue.text)}${text}`);
       });
       continue;
     }
@@ -142,7 +155,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
       for (let i = 1; i < starts.length; i += 1) starts[i] = Math.max(starts[i], starts[i - 1]);
       text = texts.map((part, i) => `{\\kf${(i + 1 < starts.length ? starts[i + 1] : total) - starts[i]}}${part}${i + 1 < texts.length ? ' ' : ''}`).join('');
     }
-    dialogue.push(`Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},Default,${name(cue)},0,0,0,,${entrance(true, true)}${text}`);
+    dialogue.push(`Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},Default,${name(cue)},0,0,0,,${entrance(true, true)}${rtlMark(cue.text)}${text}`);
   }
 
   return [

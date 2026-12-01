@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatCaptions, toAss, buildCueGroups, type TimedWord } from '../services/voiceTiming.ts';
 import {
-  CAPTION_STYLES, DEFAULT_CAPTION_STYLE_ID, applyCaptionOverrides, checkCaptionStyle, getCaptionStyle,
+  ARABIC_CAPABLE_FONTS, CAPTION_STYLES, DEFAULT_CAPTION_STYLE_ID, RTL_SAMPLE, applyCaptionOverrides, checkCaptionStyle, getCaptionStyle, rtlNote,
 } from './captionStyles.ts';
-import { assColour, chunkGroupsByWords, renderStyledAss } from './captionStylesAss.ts';
+import { assColour, chunkGroupsByWords, isMostlyRtl, renderStyledAss } from './captionStylesAss.ts';
 
 const WORDS: TimedWord[] = [
   { text: 'Hello', start: 0.1, end: 0.488 }, { text: 'there', start: 0.5, end: 0.875 },
@@ -46,8 +46,8 @@ test('without a style toAss writes the old single look, and a style changes only
 });
 
 test('golden: Clean White, landscape and vertical', () => {
-  assert.deepEqual(lines(ass('clean-white', 1920, 1080), 'Style:'), ['Style: Default,Segoe UI,58,&H004DE1FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,77,77,70,1']);
-  assert.deepEqual(lines(ass('clean-white', 1080, 1920), 'Style:'), ['Style: Default,Segoe UI,70,&H004DE1FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,0,2,43,43,384,1']);
+  assert.deepEqual(lines(ass('clean-white', 1920, 1080), 'Style:'), ['Style: Default,Segoe UI,58,&H004DE1FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,0,2,77,77,70,-1']);
+  assert.deepEqual(lines(ass('clean-white', 1080, 1920), 'Style:'), ['Style: Default,Segoe UI,70,&H004DE1FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,0,2,43,43,384,-1']);
   assert.deepEqual(lines(ass('clean-white', 1920, 1080), 'Dialogue:'), ['Dialogue: 0,0:00:00.10,0:00:01.40,Default,,0,0,0,,{\\kf40}Hello {\\kf40}there {\\kf35}this {\\kf15}is']);
 });
 
@@ -62,7 +62,7 @@ test('golden: Marker Block writes one event per word with a block behind the wor
 
 test('golden: Yellow Pop is upper case, centred, three words at a time, with a pop on each new line', () => {
   const out = ass('yellow-pop', 1080, 1920);
-  assert.deepEqual(lines(out, 'Style:'), ['Style: Default,Impact,91,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,8,0,5,43,43,0,1']);
+  assert.deepEqual(lines(out, 'Style:'), ['Style: Default,Impact,91,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,8,0,5,43,43,0,-1']);
   const events = lines(out, 'Dialogue:');
   assert.equal(events.length, 4);
   assert.match(events[0], /\{\\fscx85\\fscy85\\t\(0,140,\\fscx100\\fscy100\)\}\{\\1c&H00D4FF&\\fscx115\\fscy115\}HELLO\{\\r\} THERE THIS$/);
@@ -71,7 +71,7 @@ test('golden: Yellow Pop is upper case, centred, three words at a time, with a p
 
 test('golden: Dark Box is an opaque box (border style 3) with a fade', () => {
   const out = ass('dark-box', 1920, 1080);
-  assert.deepEqual(lines(out, 'Style:'), ['Style: Default,Segoe UI,54,&H00FFD17F,&H00FFFFFF,&H00141414,&H00141414,-1,0,0,0,100,100,0,0,3,12,0,2,77,77,70,1']);
+  assert.deepEqual(lines(out, 'Style:'), ['Style: Default,Segoe UI,54,&H00FFD17F,&H00FFFFFF,&H00141414,&H00141414,-1,0,0,0,100,100,0,0,3,12,0,2,77,77,70,-1']);
   assert.match(lines(out, 'Dialogue:')[0], /\{\\fad\(140,140\)\}\{\\kf40\}Hello/);
 });
 
@@ -161,4 +161,29 @@ test('a look marked canvas is not drawn by the ASS writer (it falls back to the 
   const groups = buildCueGroups(WORDS);
   assert.equal(toAss(groups, { width: 1920, height: 1080, style: canvas }), toAss(groups, { width: 1920, height: 1080 }));
   assert.notEqual(renderStyledAss(groups, { width: 1920, height: 1080 }, canvas), '');
+});
+
+test('every look says what it does with Urdu and Arabic, and the flags match what burning real lines showed', () => {
+  const by = (flag: string) => CAPTION_STYLES.filter((style) => style.rtl === flag).map((style) => style.id).sort();
+  assert.deepEqual(by('good'), ['big-stack', 'blue-block', 'clean-white', 'cyan-edge', 'dark-box', 'karaoke-rose', 'light-box', 'marker-block', 'quiet-mono', 'rise', 'studio-plain', 'top-banner']);
+  assert.deepEqual(by('fallback'), ['cinema-low', 'comic-shout', 'ember', 'one-word', 'soft-serif', 'terminal', 'yellow-pop']);
+  assert.deepEqual(by('avoid'), ['typed']);
+  assert.equal(by('good').length + by('fallback').length + by('avoid').length, CAPTION_STYLES.length);
+});
+
+test('a look whose font has no Arabic letters is never "good", and the rule is checked for anyone adding a look', () => {
+  for (const style of CAPTION_STYLES) {
+    if (!ARABIC_CAPABLE_FONTS.includes(style.font)) assert.notEqual(style.rtl, 'good', `${style.id} uses ${style.font}`);
+    assert.deepEqual(checkCaptionStyle(style), [], style.id);
+  }
+  const base = CAPTION_STYLES[0];
+  assert.match(checkCaptionStyle({ ...base, font: 'Impact', rtl: 'good' }).join(' '), /has no Arabic letters/);
+  assert.match(checkCaptionStyle({ ...base, rtl: 'maybe' as never }).join(' '), /rtl must be/);
+});
+
+test('the picker note says it in plain words', () => {
+  assert.equal(rtlNote({ rtl: 'good' }), 'Urdu and Arabic: drawn in this look');
+  assert.equal(rtlNote({ rtl: 'fallback' }), 'Urdu and Arabic: shown in a substitute font');
+  assert.match(rtlNote({ rtl: 'avoid' }), /not advised/);
+  assert.equal(isMostlyRtl(RTL_SAMPLE), true);
 });

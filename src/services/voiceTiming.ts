@@ -9,7 +9,7 @@
 //  - With neither, times are estimated from the text and the clip length, and the export says so.
 import type { SubtitleWordTiming } from '../types.ts';
 import { tidyRuns, type SpeechRun } from './voiceSpeechMap.ts';
-import { renderStyledAss } from '../captionStyles/captionStylesAss.ts';
+import { renderStyledAss, rtlMark } from '../captionStyles/captionStylesAss.ts';
 import type { CaptionStyle } from '../captionStyles/captionStyleTypes.ts';
 
 export type TimedWord = SubtitleWordTiming;
@@ -423,7 +423,7 @@ export const toAss = (groups: Array<{ cue: Cue; words: TimedWord[] }>, options: 
   const font = assField(options.font || 'Arial') || 'Arial';
   const karaoke = options.karaoke !== false;
   const speakers = options.speakerLabels === false ? [] : [...new Set(groups.map((group) => group.cue.speaker).filter((name): name is string => Boolean(name)))];
-  const style = (name: string, highlight: string) => `Style: ${name},${font},${fontSize},${highlight},&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${outline},1,2,${marginSide},${marginSide},${marginBottom},1`;
+  const style = (name: string, highlight: string) => `Style: ${name},${font},${fontSize},${highlight},&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${outline},1,2,${marginSide},${marginSide},${marginBottom},-1`;
   const dialogue = groups.map(({ cue, words }) => {
     let text = assText(cue.text);
     if (karaoke && words.length) {
@@ -434,7 +434,7 @@ export const toAss = (groups: Array<{ cue: Cue; words: TimedWord[] }>, options: 
       text = words.map((word, i) => `{\\kf${(i + 1 < starts.length ? starts[i + 1] : total) - starts[i]}}${assText(word.text)}${i + 1 < words.length ? ' ' : ''}`).join('');
     }
     const index = cue.speaker ? speakers.indexOf(cue.speaker) : -1;
-    return `Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},${index >= 0 ? `Speaker ${index + 1}` : 'Default'},${index >= 0 ? assField(cue.speaker!) : ''},0,0,0,,${text}`;
+    return `Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},${index >= 0 ? `Speaker ${index + 1}` : 'Default'},${index >= 0 ? assField(cue.speaker!) : ''},0,0,0,,${rtlMark(cue.text)}${text}`;
   });
   return [
     '[Script Info]',
