@@ -5,6 +5,7 @@ import { DATA_LOOKS } from './looks/dataLooks.ts';
 import type { ReelLookId } from './reelTypes.ts';
 import type { ReelVoiceTrack } from './reelVoice.ts';
 import type { PresenterBox } from './presenter.ts';
+import { assFilter } from '../captionStyles/assFilter.ts';
 
 /**
  * What the reel export asks ffmpeg to do. Pure code: the frame loop and the process live in electron/studio-render.js.
@@ -28,6 +29,8 @@ export type ReelExportOptions = {
   totalSeconds: number;
   /** File name of the .ass file, relative to ffmpeg's working folder (so no drive letter needs escaping). */
   captionsFile?: string;
+  /** The folder of bundled caption fonts (electron/caption-fonts.js), so the looks' fonts are found on any computer. */
+  fontsDir?: string | null;
   mix: ReelMixPlan;
   crf?: number;
   /** A presenter video laid over the picture, as a circle or rounded square. Its own sound is not used. */
@@ -55,7 +58,7 @@ export const buildExportArgs = (options: ReelExportOptions): string[] => {
   if (options.presenter) args.push('-i', options.presenter.file);
   // The presenter goes over the picture and under the captions; when its video ends the picture shows alone.
   const base = options.presenter ? `${presenterFilter(presenterIndex, options.presenter.box)};[0:v][pres]overlay=${options.presenter.box.x}:${options.presenter.box.y}:eof_action=pass:format=auto,` : '[0:v]';
-  const video = `${base}${options.captionsFile ? `ass=${options.captionsFile},` : ''}format=yuv420p[vout]`;
+  const video = `${base}${options.captionsFile ? `${assFilter(options.captionsFile, options.fontsDir)},` : ''}format=yuv420p[vout]`;
   args.push('-filter_complex', sound ? `${video};${sound.filterComplex}` : video, '-map', '[vout]');
   if (sound) args.push('-map', sound.map, '-c:a', 'aac', '-b:a', '192k', '-ar', '48000');
   else args.push('-an');
