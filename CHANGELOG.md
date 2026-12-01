@@ -20,6 +20,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.146] - 2026-12-01
+
+The website pages inside the app package: the numbers block shows true facts, `landing-en.html` and `landing-fr.html` are the landing page in one language, and the web studio login says the desktop app is free. Everything else is as in 3.2.145. Unit-tested, and checked live in Chrome from the dev server; see Checked and Not checked.
+
+### Changed
+
+- The numbers block on the landing page and on `portfolio.html` showed "120+", "48h" and "92%" under the labels "Open-source license", "Mandatory cloud accounts" and "Local-first workflow". It shows "GPL-3.0", "0" and "Yes" ("Ja", "Oui") now. The licence is the one in `package.json`, and "0" is true for the desktop app: it starts a local session and only the web build asks for a login (APP-182).
+- `landing-en.html` and `landing-fr.html` are the landing page of `landing.html` in one language each, with no language switch, instead of two pages of their own about a commercial production studio (APP-181). All three addresses tell the same offer, the free open-source app, with the same texts; their titles and descriptions are the open-source ones.
+- The login page of the web app says "The desktop app is free and open source and needs no login. This web app needs a login: ...", keeps what it says about the web app's trial, licence and credits, and links to the free desktop app. The "Open Billing" buttons of `pricing.html` say "Web studio billing" (APP-180). The payment settings are not changed.
+
+### Checked
+
+- Unit tests: 2949 of 2952 pass, 1 skipped; the 2 that fail (APP-153) read the real script generator folder and fail the same way on main. Type check clean.
+- In Chrome from the dev server (15 checks): the numbers block in English, German and French and after switching the language; `landing-en.html` and `landing-fr.html`, each with nothing saved and with each language saved, have exactly the text of `landing.html` in their language, no switch and no page errors; the pricing buttons. The login text and link were read from the component on a throwaway page.
+
+### Not checked
+
+- The web login in the web app's own flow (the dev server sets a local user), a deployed web app, and the French and German wording by a native reader.
+
 ## [3.2.145] - 2026-12-01
 
 ### Fixed
