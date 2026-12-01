@@ -173,3 +173,47 @@ test('request bridge rejects cross-origin redirects that repeat an upload body',
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+// APP-207: the upload is written to a temp file and read back through a stream that is opened a moment later. When the upstream
+// never reads that stream (a refused redirect, a failed request), the clean-up used to delete the file while the stream was still
+// opening it: the open then failed with EPERM (Windows) or ENOENT after the test had ended, and the file or its folder could stay behind.
+test('the upload temp file is closed and removed when the upstream never reads it, with no error afterwards (APP-207)', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'proxy-temp-test-'));
+  const saved = { TEMP: process.env.TEMP, TMP: process.env.TMP, TMPDIR: process.env.TMPDIR };
+  Object.assign(process.env, { TEMP: scratch, TMP: scratch, TMPDIR: scratch });
+  const uncaught = [];
+  const onUncaught = (error) => uncaught.push(error);
+  process.on('uncaughtException', onUncaught);
+  const leftovers = () => fs.readdirSync(scratch).filter((name) => name.startsWith('studio-upload-'));
+  const server = http.createServer((request, response) => {
+    void handleRemoteRequest(request, response, 'secret', async () => (
+      new Response(null, { status: 307, headers: { Location: 'https://files.replicate.delivery/upload' } })
+    ), async (raw) => new URL(raw));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    for (let round = 0; round < 30; round += 1) {
+      const result = await fetch(`http://127.0.0.1:${server.address().port}/fetch`, {
+        method: 'POST', body: 'signed body',
+        headers: { 'X-Studio-Proxy-Token': 'secret', 'X-Studio-Target': 'https://api.replicate.com/v1/file' },
+      });
+      assert.equal(result.status, 502);
+      await result.text();
+    }
+    // the clean-up runs after the response has gone out: wait for it
+    for (let wait = 0; wait < 60 && leftovers().length > 0; wait += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(leftovers(), [], 'no upload folder is left behind');
+    assert.deepEqual(uncaught.map((error) => error.message), [], 'no stream error after the request has ended');
+  } finally {
+    process.removeListener('uncaughtException', onUncaught);
+    await new Promise((resolve) => server.close(resolve));
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 4, retryDelay: 50 });
+  }
+});

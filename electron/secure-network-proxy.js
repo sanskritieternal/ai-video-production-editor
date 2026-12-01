@@ -83,6 +83,16 @@ const stripHopHeaders = (headers) => {
   return copy;
 };
 
+/**
+ * Destroys a file stream and waits until its file is closed. A stream that is still opening the file when the file is deleted fails
+ * (EPERM on Windows, ENOENT elsewhere) after the request has ended, and a file that is still open cannot be deleted (APP-207).
+ */
+const closeStream = (stream) => new Promise((resolve) => {
+  if (!stream || stream.closed) { resolve(); return; }
+  stream.once('close', resolve);
+  stream.destroy();
+});
+
 const handleRemoteRequest = async (request, response, token, fetchRemote = fetchWithPublicDns, validate = validateTarget) => {
   response.setHeader('Access-Control-Allow-Origin', '*');
   response.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS');
@@ -106,6 +116,7 @@ const handleRemoteRequest = async (request, response, token, fetchRemote = fetch
   const abort = new AbortController();
   request.on('aborted', () => abort.abort());
   let uploadDir = null;
+  let bodyStream = null;
   try {
     let target = await validate(request.headers['x-studio-target']);
     let method = request.method;
@@ -119,7 +130,11 @@ const handleRemoteRequest = async (request, response, token, fetchRemote = fetch
     }
     let upstream;
     for (let redirects = 0; redirects <= 5; redirects += 1) {
+      await closeStream(bodyStream);
       const body = uploadPath && method !== 'GET' && method !== 'HEAD' ? fs.createReadStream(uploadPath) : undefined;
+      // A stream that nobody reads (a refused redirect, a failed request) must not raise an error of its own later.
+      if (body) body.on('error', () => undefined);
+      bodyStream = body ?? null;
       upstream = await fetchRemote(target.toString(), {
         method, headers, body, duplex: body ? 'half' : undefined,
         redirect: 'manual', signal: abort.signal,
@@ -163,9 +178,9 @@ const handleRemoteRequest = async (request, response, token, fetchRemote = fetch
     response.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
     response.end(error instanceof Error ? error.message : 'Desktop request bridge failed.');
   } finally {
+    await closeStream(bodyStream);
     if (uploadDir) {
-      await fsp.unlink(path.join(uploadDir, 'body')).catch(() => undefined);
-      await fsp.rmdir(uploadDir).catch(() => undefined);
+      await fsp.rm(uploadDir, { recursive: true, force: true, maxRetries: 4, retryDelay: 25 }).catch(() => undefined);
     }
   }
 };
