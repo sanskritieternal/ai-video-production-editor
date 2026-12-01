@@ -213,3 +213,15 @@ test('a project locked before the text was stored gets it when it is read, and u
   assert.ok(normalizeFilmLook({ primaryId: 'amber', locked: true, lockedPrompt: 5 as any }).lockedPrompt);
   assert.equal(normalizeFilmLook({ primaryId: 'amber', intensity: 0, locked: true }).lockedPrompt, undefined);
 });
+
+test('Bloom and Halation say what must be visible, because the gentle wording showed nothing in a real picture (APP-215)', () => {
+  const bloom = FILM_LOOK_BY_ID.get('optical-bloom');
+  const halation = FILM_LOOK_BY_ID.get('optical-halation');
+  assert.match(bloom?.prompt || '', /visible/);
+  assert.match(bloom?.prompt || '', /halo/);
+  assert.match(halation?.prompt || '', /visible/);
+  assert.match(halation?.prompt || '', /orange-red fringe/);
+  // The avoid text keeps the effect local: no haze over the picture, no colour cast over everything.
+  assert.match(bloom?.avoid || '', /overall haze/);
+  assert.match(halation?.avoid || '', /whole picture/);
+});

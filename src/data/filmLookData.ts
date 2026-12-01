@@ -115,9 +115,9 @@ export const FILM_LOOKS: FilmLookEntry[] = [
   entry('tonal', 'tonal-low-key', 'Low Key', '#0a0a0a', '#525252', 'low-key tonal response, mostly dark frame, deep shadows, small controlled areas of light', 'fully black frames, hidden subjects'),
   entry('tonal', 'tonal-high-key', 'High Key', '#fafafa', '#e5e5e5', 'high-key tonal response, bright even frame, minimal shadows, open clean exposure', 'blown-out highlights, lost skin detail'),
 
-  // ---- Optical (layered; one at a time) ----
-  entry('optical', 'optical-bloom', 'Bloom', '#fde68a', '#fef9c3', 'soft bloom around bright highlights, gentle glow, controlled', 'overall haze, lost detail in highlights'),
-  entry('optical', 'optical-halation', 'Halation', '#fb923c', '#fecaca', 'warm halation glow bleeding around bright edges, like light scattering in the film', 'red glow on everything'),
+  // ---- Optical (layered; up to three at once) ----
+  entry('optical', 'optical-bloom', 'Bloom', '#fde68a', '#fef9c3', 'visible soft bloom: bright lights, neon signs and street lamps glow with a luminous halo that spreads into the surrounding darkness', 'overall haze, lost detail in highlights'),
+  entry('optical', 'optical-halation', 'Halation', '#fb923c', '#fecaca', 'visible warm halation: a glowing orange-red fringe around every bright light and bright edge, like light scattering in the film', 'red glow on everything, an orange cast over the whole picture'),
   entry('optical', 'optical-lens-flare', 'Lens Flare', '#38bdf8', '#fef08a', 'natural lens flare from visible light sources, soft streaks and a gentle veiling glow', 'flare on every shot, unmotivated flare'),
   entry('optical', 'optical-anamorphic-flare', 'Anamorphic Flare', '#3b82f6', '#a5f3fc', 'horizontal anamorphic light streaks from bright sources, oval highlights, wide cinematic feel', 'streaks across faces, constant streaks'),
   entry('optical', 'optical-light-leak', 'Light Leak', '#f97316', '#fde047', 'soft warm light leaks washing over the frame edges, subtle analogue accident', 'covering the subject, strobing'),
