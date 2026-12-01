@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.145] - 2026-12-01
+
+### Fixed
+
+- The Director's camera words now set the Filming movement dropdown. "dolly in", "dolly out" and "handheld" choose the matching preset and write the same line the dropdown writes ("Camera movement: slow dolly in."); "static" sets No Movement. Before, the words went in as free text ("Camera: dolly in") and the dropdown stayed on No Movement while the text moved. The words pan, tilt, tracking, crane and drone do not say a direction, so they stay free text as before (APP-193).
+
+### Checked and not checked
+
+- Checked: a unit test for all seven words (and a capital-letter spelling); the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build (isolated editor, test project): the Director tool wrote six shots; the shot list shows the preset and motion line for static, dolly in, dolly out and handheld, free text for pan and tracking, and the Filming page shows the motion line for the dolly-in shot.
+- Not checked: whether a locked-camera sentence for No Movement helps a video model (it needs a real video generation and spends credits, so nothing was changed there); the Director run by the Gemini Director button (same code, no key used); the dropdown's selected label on screen (the stored preset was read, not the label).
+
 ## [3.2.144] - 2026-12-01
 
 ### Added
