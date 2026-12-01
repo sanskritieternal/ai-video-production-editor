@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.152] - 2026-12-01
+
+### Added
+
+- A switch "Use the open project's film look" on the Make Image and Make Video pages. It is off by default. When it is on and a project with a film look is open, that film look (the locked text, if the look is locked) is added to the style of what you make on those pages, the way Project work does it. The line under the switch says what will be added, or why nothing will be (no project open, or the project has no film look). The choice is remembered and is shared by both pages (APP-206, part C).
+
+### Checked and not checked
+
+- Checked: tests for the remembered choice (off by default, no storage, a storage that throws), the added text (off, on, no look, strength 0, a locked look) and the note; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build (isolated editor, test project with an Amber and Bloom film look): the switch is off by default on both pages; on Make Image the final prompt has no film look while it is off and gains the film look text when it is on; the choice is remembered and shared between the two pages.
+- Not checked: the film look text in a real Make Video generation (the final video prompt is built when you press generate, and a real clip spends credits); whether the film look survives the continuity refinement calls in Project work (still open, plan 45); a picture or clip made with the switch on.
+
 ## [3.2.151] - 2026-12-01
 
 ### Changed
