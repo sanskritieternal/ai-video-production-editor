@@ -69,6 +69,7 @@ contextBridge.exposeInMainWorld('electron', {
     cancel: (payload) => ipcRenderer.invoke('reel:cancel', payload),
     chooseFolder: () => ipcRenderer.invoke('reel:chooseFolder'),
     presenterAudio: (payload) => ipcRenderer.invoke('reel:presenterAudio', payload),
+    readPage: (payload) => ipcRenderer.invoke('reel:readPage', payload),
     onProgress: (callback) => {
       const handler = (_event, data) => callback(data);
       ipcRenderer.on('reel:progress', handler);

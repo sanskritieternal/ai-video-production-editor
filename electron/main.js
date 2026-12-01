@@ -908,6 +908,7 @@ agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./reel-ipc').registerReelIpc({ ipcMain, app, dialog, BrowserWindow });
+require('./site-reader').register({ ipcMain });
 require('./voice-history').register({ ipcMain, app });
 
 // Jeff: the Midjourney browser agent (see midjourney-agent.js)

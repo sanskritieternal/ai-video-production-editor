@@ -28,6 +28,8 @@ declare global {
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 chooseFolder: () => Promise<{ ok: boolean; folder?: string; canceled?: boolean; error?: string }>;
                 /** The voice clips laid into one audio file (WAV), the file the presenter provider is sent. */
+                /** One public https web page's HTML, read by the main process (the website tab); refuses private addresses. */
+                readPage: (payload: { url: string }) => Promise<{ ok: boolean; text?: string; finalUrl?: string; error?: string }>;
                 presenterAudio: (payload: { track: unknown; clipBytes: Uint8Array[] }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; seconds?: number; error?: string }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };

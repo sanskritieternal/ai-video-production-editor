@@ -43,7 +43,11 @@ const FrameCanvas: React.FC<{ look: ReelLookId; lines: ReturnType<typeof estimat
 };
 
 const readBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer());
-const fetchPage = async (url: string): Promise<string> => { const response = await fetch(url); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.text(); };
+const fetchPage = async (url: string): Promise<string> => {
+  // The desktop app reads the page in its main process (a plain browser request is blocked, and the request bridge only serves provider hosts).
+  const bridge = window.electron?.reel?.readPage;
+  if (bridge) { const result = await bridge({ url }); if (!result.ok || typeof result.text !== 'string') throw new Error(result.error || 'The page could not be read.'); return result.text; }
+  const response = await fetch(url); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.text(); };
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 
 const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, onOpenSettings }) => {
