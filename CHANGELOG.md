@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.144] - 2026-12-01
+
+### Added
+
+- My lenses on the Make Image page. The lenses you saved on the storyboard are now offered in the lens list there, and the "+ Add my lens" and "x Remove" control sits under the Lens card. A lens saved on one page shows on the other. The lens card shows the generic lens picture, "My lens" and a dash for the focal length when the lens is one of yours (APP-201).
+- Restoring an image from the history whose saved lens was removed since now sets the lens to Auto instead of an unknown lens.
+
+### Checked and not checked
+
+- Checked: unit tests for the card text of a saved lens and for the history fallback; the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live in the packaged build (isolated editor, no project open): the Make Image page shows "+ Add my lens" under the Lens card; a lens saved earlier (as the storyboard would) is listed in the lens modal and selecting it shows its name, "My lens" and a dash; adding a lens on the page saves it and selects it; removing it puts the lens back to Auto Lens.
+- Not checked: the other direction on the storyboard page (it reads the same saved list, but was not opened); that a saved lens text reaches the image prompt (read in code, not generated); restoring a history entry in the app (only the unit test). No image was generated (it would spend credits).
+
 ## [3.2.143] - 2026-12-01
 
 ### Fixed
