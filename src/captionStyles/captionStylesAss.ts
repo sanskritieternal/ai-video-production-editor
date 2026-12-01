@@ -191,7 +191,11 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   // Rounded corners (plan 46, slice 2): the box is one vector shape on layer 0, sized from the measured line, with the text on layer 1 in a style
   // that has no box of its own. Only for a look that sweeps or stays plain and only fades in (a pop, a slide or a typewriter line would move
   // or resize the text but not the shape), and only for a line the renderer can measure; every other line keeps the square box of the Default style.
-  const rounded = style.box && style.roundedBox && options.measureLine && !typewriter && !perWord && style.animation !== 'pop' && style.animation !== 'slide-up' ? style.roundedBox : null;
+  // A box look that fades in and out (APP-167, A2) gets the same drawn box with square corners: libass draws one box per letter, and during the
+  // fade those boxes are see-through, so where they overlap they show as dark stripes. One shape fades evenly. It has the size the per-letter
+  // box had (the line's height and the padding all round), so the look does not change.
+  const squareFade = Boolean(style.box && !style.roundedBox && style.animation === 'fade');
+  const rounded = style.box && (style.roundedBox || squareFade) && options.measureLine && !typewriter && !perWord && style.animation !== 'pop' && style.animation !== 'slide-up' ? (style.roundedBox ?? { radius: 0 }) : null;
   const roundedStyleLine = rounded
     ? `Style: Rounded,${font},${fontSize},${primary},${secondary},${assColour('#000000')},${assColour('#000000', 255)},${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,0,0,1,0,0,${alignment},${marginSide},${marginSide},${marginV},-1`
     : '';
@@ -206,9 +210,9 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
     if (metrics.width > (width - 2 * marginSide) * 0.98) return null;
     const lineTop = style.position === 'top' ? anchorY : style.position === 'middle' ? anchorY - fontSize / 2 : anchorY - fontSize;
     const baseline = lineTop + metrics.baseline;
-    const top = baseline - metrics.ascent - padY;
-    const bottom = baseline + metrics.descent + padY;
-    const boxW = metrics.width + 2 * padX;
+    const top = style.roundedBox ? baseline - metrics.ascent - padY : lineTop - boxPx;
+    const bottom = style.roundedBox ? baseline + metrics.descent + padY : lineTop + fontSize + boxPx;
+    const boxW = metrics.width + 2 * (style.roundedBox ? padX : boxPx);
     const boxH = bottom - top;
     const x0 = Math.round(anchorX - boxW / 2);
     const fade = /\\fad\([^)]*\)/.exec(lead)?.[0] ?? '';
@@ -248,6 +252,9 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
     if (glow) dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Glow,${name(cue)},0,0,0,,${glowTags}${lead}${plain}`);
     const box = roundedBoxEvent(start, end, plain, lead);
     if (box) dialogue.push(box);
+    // A box look that fades keeps the fade only where the box is one drawn shape; where libass draws a box per letter (a line that cannot be
+    // measured: right-to-left, too wide, a font with no file, the Voice page's file) the fade would show stripes, so the line cuts in and out.
+    if (!box && style.box && style.animation === 'fade') lead = lead.replace(/\\fad\([^)]*\)/, '').replace('{}', '');
     dialogue.push(`Dialogue: ${glow || box ? 1 : 0},${assClock(start)},${assClock(end)},${box ? 'Rounded' : 'Default'},${name(cue)},0,0,0,,${lead}${text}`);
   };
 
