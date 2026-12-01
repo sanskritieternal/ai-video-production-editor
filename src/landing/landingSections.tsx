@@ -7,12 +7,15 @@ import type { PageTranslate } from './usePageTranslation';
 
 /* --- Helper Components & Hooks --- */
 
+/** Only a plain number counts up ("120+", "48h", "92%"); a word or a version like "GPL-3.0" is shown as it is. */
+const isCountable = (value: string) => /^\d+[+%hx]?$/i.test(value);
+
 const useAnimatedCounter = (target: string, isVisible: boolean) => {
   const [display, setDisplay] = useState('0');
   const hasAnimated = useRef(false);
 
   useEffect(() => {
-    if (!isVisible || hasAnimated.current) return;
+    if (!isCountable(target) || !isVisible || hasAnimated.current) return;
     hasAnimated.current = true;
 
     const numericMatch = target.match(/([\d]+)/);
@@ -42,7 +45,7 @@ const useAnimatedCounter = (target: string, isVisible: boolean) => {
     return () => clearInterval(timer);
   }, [isVisible, target]);
 
-  return display;
+  return isCountable(target) ? display : target;
 };
 
 const AnimatedStatCard: React.FC<{ item: { label: string; value: string }; isVisible: boolean }> = ({ item, isVisible }) => {
@@ -224,9 +227,9 @@ export const StatsGrid: React.FC<{ lang?: Language }> = ({ lang }) => {
   const ref = useRef<HTMLDivElement>(null);
 
   const stats = [
-    { label: t('stats_label_1'), value: '120+' },
-    { label: t('stats_label_2'), value: '48h' },
-    { label: t('stats_label_3'), value: '92%' },
+    { label: t('stats_label_1'), value: t('stats_value_1') },
+    { label: t('stats_label_2'), value: t('stats_value_2') },
+    { label: t('stats_label_3'), value: t('stats_value_3') },
   ];
 
   useEffect(() => {
