@@ -131,13 +131,20 @@ export const integratedLoudness = (samples: Float32Array, rate: number): number 
 
 // ---- Mains hum -------------------------------------------------------------------------------------------------------------------
 
+/** The Hann window of a stretch of n samples. It depends only on n, so the hum search makes it once and uses it for every frequency. */
+const hannWindow = (n: number): Float64Array => {
+  const window = new Float64Array(Math.max(0, n));
+  for (let i = 0; i < window.length; i += 1) window[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+  return window;
+};
+
 /** Amplitude of one frequency in a stretch, with a Hann window (Goertzel). Returned relative to a full-scale sine (1 = 0 dBFS). */
-const toneAmplitude = (samples: Float32Array, from: number, to: number, rate: number, hz: number): number => {
+const toneAmplitude = (samples: Float32Array, from: number, to: number, rate: number, hz: number, hann: Float64Array): number => {
   const n = to - from;
   const coefficient = 2 * Math.cos((2 * Math.PI * hz) / rate);
   let s1 = 0; let s2 = 0; let windowSum = 0;
   for (let i = 0; i < n; i += 1) {
-    const window = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+    const window = hann[i];
     const value = (Number.isFinite(samples[from + i]) ? samples[from + i] : 0) * window;
     windowSum += window;
     const s0 = value + coefficient * s1 - s2;
@@ -202,10 +209,12 @@ export const findHum = (samples: Float32Array, rate: number): { lines: HumLine[]
   // The window's main lobe is about 2 / seconds wide on each side: the background is measured clear of it.
   const lobe = Math.max(2, 2 / seconds);
   const offsets = [1.2, 1.6, 2, 2.4].map((factor) => factor * lobe + 2);
+  // The same window serves all 154 tone measurements below: making it again for each one was about 60 to 80 percent of the cleaning time (APP-209).
+  const hann = hannWindow(stretch.to - stretch.from);
   const lineAt = (hz: number): HumLine | null => {
     if (hz >= rate / 2 - 10) return null;
-    const peak = Math.max(...[-0.3, 0, 0.3].map((drift) => toneAmplitude(samples, stretch.from, stretch.to, rate, hz + drift)));
-    const around = offsets.flatMap((offset) => [-offset, offset]).map((offset) => toneAmplitude(samples, stretch.from, stretch.to, rate, hz + offset));
+    const peak = Math.max(...[-0.3, 0, 0.3].map((drift) => toneAmplitude(samples, stretch.from, stretch.to, rate, hz + drift, hann)));
+    const around = offsets.flatMap((offset) => [-offset, offset]).map((offset) => toneAmplitude(samples, stretch.from, stretch.to, rate, hz + offset, hann));
     const background = around.reduce((sum, value) => sum + value, 0) / around.length;
     const standOut = toDb(peak) - toDb(Math.max(background, 1e-9));
     return standOut >= HUM_RULES.standOutDb && toDb(peak) >= HUM_RULES.loudestFloorDb ? { frequency: hz, aboveBackgroundDb: round1(standOut) } : null;

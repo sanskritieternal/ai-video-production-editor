@@ -184,6 +184,14 @@ test('a long recording is cleaned in a moment', () => {
   assert.deepEqual(report.hum.map((line) => line.frequency), [50, 100]);
 });
 
+test('the hum search gives the lines and levels it gave when every tone measurement made its own window (APP-209)', () => {
+  // These numbers were measured with the code before the Hann window was made once for the whole search; making it faster must not move them.
+  const at50 = noise(addTones(speechLike(SENTENCES), RATE, [[50, 0.0125], [100, 0.01]]), 0.0006);
+  assert.deepEqual(findHum(at50, RATE), { lines: [{ frequency: 50, aboveBackgroundDb: 57.4 }, { frequency: 100, aboveBackgroundDb: 56.7 }], mains: 50 });
+  const at60 = noise(addTones(speechLike(SENTENCES), RATE, [[60, 0.0125], [120, 0.01], [180, 0.006]]), 0.0006);
+  assert.deepEqual(findHum(at60, RATE), { lines: [{ frequency: 60, aboveBackgroundDb: 56.3 }, { frequency: 120, aboveBackgroundDb: 56.2 }, { frequency: 180, aboveBackgroundDb: 56.6 }], mains: 60 });
+});
+
 test('hum is found when the pauses are full of low rumble', () => {
   const rumbly = noise(addTones(speechLike(SENTENCES), RATE, [[50, 0.0125], [100, 0.01], [25, 0.04]]), 0.0006);
   assert.deepEqual(findHum(rumbly, RATE).lines.map((line) => line.frequency), [50, 100], 'a rumble at -31 dBFS in the pause does not hide the hum');
