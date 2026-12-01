@@ -56,6 +56,12 @@ export type CaptionStyle = {
   box?: { colour: string; padding: number };
   /** A soft glow behind the text (not together with a box). */
   glow?: CaptionGlow;
+  /**
+   * Round the corners of the box (plan 46, slice 2). `radius` is a percent of the box height (50 is a pill). The box is then drawn as one vector
+   * shape behind the line, sized from the measured width of the line, so it is only drawn where the renderer can measure the line (a Latin line,
+   * with `measureLine` given); every other line keeps the square box of `box`. Needs `box`.
+   */
+  roundedBox?: { radius: number };
   position: CaptionPosition;
   /** Extra distance from the edge, percent of the picture height (positive moves the text inwards). */
   offset?: number;

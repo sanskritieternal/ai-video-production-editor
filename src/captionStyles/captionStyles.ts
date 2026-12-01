@@ -54,6 +54,9 @@ const looks: CaptionStyle[] = [
   { ...base, id: 'tube-light', rtl: 'good', name: 'Tube Light', bestFor: 'Night, music, gaming', font: 'Segoe UI', size: 5.8, bold: true, primary: '#FFFFFF', highlight: '#7DF9FF', outline: '#0077B6', outlineWidth: 3, glow: { colour: '#00B7FF', radius: 34, strength: 80 }, wordsPerLine: 5 },
   { ...base, id: 'soft-halo', rtl: 'good', name: 'Soft Halo', bestFor: 'Dark footage, calm scenes', font: 'Segoe UI', size: 5.2, bold: true, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#10203A', outlineWidth: 3, glow: { colour: '#FFFFFF', radius: 28, strength: 60 }, animation: 'fade', highlightMode: 'none', wordsPerLine: 7 },
   { ...base, id: 'lantern', rtl: 'good', name: 'Lantern', bestFor: 'Warm stories, travel, evenings', font: 'Segoe UI', size: 5.6, bold: true, primary: '#FFF3D6', highlight: '#FFC857', outline: '#5A2A00', outlineWidth: 3, glow: { colour: '#FF9A1F', radius: 32, strength: 72 }, animation: 'fade', wordsPerLine: 5 },
+  // Rounded boxes (plan 46, slice 2): a box with round corners where the line can be measured; other lines keep the square box of `box`.
+  { ...base, id: 'pebble', rtl: 'good', name: 'Pebble', bestFor: 'Busy backgrounds, a softer box', font: 'Segoe UI', size: 5, bold: true, primary: '#FFFFFF', highlight: '#FFD166', outline: '#000000', outlineWidth: 0, box: { colour: '#1B2430', padding: 22 }, roundedBox: { radius: 42 }, animation: 'fade', wordsPerLine: 5 },
+  { ...base, id: 'milk-card', rtl: 'good', name: 'Milk Card', bestFor: 'Dark footage, friendly tutorials', font: 'Segoe UI', size: 5, bold: true, primary: '#1F1F1F', highlight: '#D6336C', outline: '#FFFFFF', outlineWidth: 0, box: { colour: '#FFF8EC', padding: 22 }, roundedBox: { radius: 30 }, animation: 'fade', wordsPerLine: 5 },
 ];
 
 export const CAPTION_STYLES: readonly CaptionStyle[] = looks;
@@ -140,6 +143,11 @@ export const checkCaptionStyle = (style: CaptionStyle): string[] => {
     if (!(style.glow.radius >= 5 && style.glow.radius <= 60)) problems.push('glow radius must be 5 to 60');
     if (!(style.glow.strength >= 10 && style.glow.strength <= 100)) problems.push('glow strength must be 10 to 100');
     if (style.box) problems.push('a look has a glow or a box, not both');
+  }
+  if (style.roundedBox) {
+    if (!style.box) problems.push('rounded corners need a box');
+    if (!(style.roundedBox.radius >= 0 && style.roundedBox.radius <= 50)) problems.push('roundedBox radius must be 0 to 50');
+    if (style.highlightMode === 'word-pop' || style.highlightMode === 'word-box' || style.animation === 'typewriter' || style.animation === 'pop' || style.animation === 'slide-up') problems.push('a rounded box is drawn behind a line that stays put: no pop, slide, typewriter or word block');
   }
   if (!['good', 'fallback', 'avoid'].includes(style.rtl)) problems.push('rtl must be good, fallback or avoid');
   if (style.rtl === 'good' && !ARABIC_CAPABLE_FONTS.includes(style.font)) problems.push(`rtl is good but ${style.font} has no Arabic letters`);

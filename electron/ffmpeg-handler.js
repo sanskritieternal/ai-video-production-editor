@@ -3,6 +3,7 @@ const { buildExportAss, isSubtitleClip } = require('../src/captionStyles/exportC
 const { getCaptionStyle, applyCaptionOverrides } = require('../src/captionStyles/captionStyles.ts');
 const { assFilter } = require('../src/captionStyles/assFilter.ts');
 const { captionFontsDir } = require('./caption-fonts');
+const { captionLineMeasurer } = require('./caption-measure');
 const ffmpegStatic = require('ffmpeg-static');
 const path = require('path');
 const os = require('os');
@@ -1083,7 +1084,7 @@ const applyExportCaptions = ({ deliveryJob, options, project, width, height }) =
     const style = applyCaptionOverrides(getCaptionStyle(options.captions.styleId), options.captions.overrides);
     // Times stay on the whole timeline, like the text overlays: the exported range is cut afterwards by the final trim.
     // The bundled fonts are copied next to the subtitle file (prepareCaptionsDir), so Urdu and Arabic lines may use them when they are installed.
-    const assText = buildExportAss(clips, style, { width, height, title: 'Export captions', arabicFonts: Boolean(captionFontsDir()) });
+    const assText = buildExportAss(clips, style, { width, height, title: 'Export captions', arabicFonts: Boolean(captionFontsDir()), measureLine: captionLineMeasurer() });
     if (!assText) return;
     deliveryJob.captions = { assText };
     deliveryJob.textEntries = deliveryJob.textEntries.filter((entry) => !(entry.clip && isSubtitleClip(entry.clip)));

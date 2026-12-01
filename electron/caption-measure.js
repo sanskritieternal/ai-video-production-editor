@@ -1,0 +1,66 @@
+/**
+ * Measures a line of text in one of the caption looks' fonts, from the font file, for the rounded boxes (plan 46, slice 2).
+ *
+ *   captionLineMeasurer({ platform?, dirs?, exists? }) -> (text, { family, bold, italic, size }) => { width, baseline, ascent, descent } | null
+ *
+ * All numbers are pixels at the ASS font size `size`. libass reads an ASS size as the height of the line (the font's Windows ascent plus
+ * descent), so the em size is size * unitsPerEm / (winAscent + winDescent); the line's top is the margin for a top line and the baseline lies
+ * winAscent below it. `ascent` and `descent` are how far the tallest and the lowest letters reach from the baseline (typographic metrics).
+ * Measured against a burned frame in a real ffmpeg: the width is within about 1 percent of the ink, the box sits level with the letters.
+ * Null for a font that has no file here, so the look keeps its square box. Pure of Electron, so it runs under node's test runner.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const opentype = require('opentype.js');
+
+// family (lower case) -> [regular, bold, italic, bold italic] on Windows. Only the looks' Latin fonts that have a file there.
+const WINDOWS_FILES = {
+  'segoe ui': ['segoeui.ttf', 'segoeuib.ttf', 'segoeuii.ttf', 'segoeuiz.ttf'],
+  arial: ['arial.ttf', 'arialbd.ttf', 'ariali.ttf', 'arialbi.ttf'],
+  verdana: ['verdana.ttf', 'verdanab.ttf', 'verdanai.ttf', 'verdanaz.ttf'],
+  tahoma: ['tahoma.ttf', 'tahomabd.ttf', 'tahoma.ttf', 'tahomabd.ttf'],
+  georgia: ['georgia.ttf', 'georgiab.ttf', 'georgiai.ttf', 'georgiaz.ttf'],
+};
+const DARWIN_FILES = { arial: ['Arial.ttf', 'Arial Bold.ttf', 'Arial Italic.ttf', 'Arial Bold Italic.ttf'], verdana: ['Verdana.ttf', 'Verdana Bold.ttf', 'Verdana Italic.ttf', 'Verdana Bold Italic.ttf'], georgia: ['Georgia.ttf', 'Georgia Bold.ttf', 'Georgia Italic.ttf', 'Georgia Bold Italic.ttf'] };
+const DIRS = { win32: ['C:\\Windows\\Fonts'], darwin: ['/System/Library/Fonts/Supplemental', '/Library/Fonts', '/System/Library/Fonts'], linux: [] };
+
+const captionLineMeasurer = ({ platform = process.platform, dirs = null, exists = fs.existsSync, load = (file) => opentype.loadSync(file) } = {}) => {
+  const table = platform === 'win32' ? WINDOWS_FILES : platform === 'darwin' ? DARWIN_FILES : {};
+  const folders = dirs || DIRS[platform] || [];
+  const cache = new Map();
+  const fontFor = (family, bold, italic) => {
+    const files = table[String(family || '').trim().toLowerCase()];
+    if (!files) return null;
+    const file = files[(bold ? 1 : 0) + (italic ? 2 : 0)];
+    if (cache.has(file)) return cache.get(file);
+    let font = null;
+    for (const dir of folders) {
+      const full = path.join(dir, file);
+      try { if (exists(full)) { font = load(full); break; } } catch { /* try the next folder */ }
+    }
+    cache.set(file, font);
+    return font;
+  };
+  return (text, { family, bold, italic, size }) => {
+    try {
+      const font = fontFor(family, bold, italic);
+      const os2 = font && font.tables && font.tables.os2;
+      const hhea = font && font.tables && font.tables.hhea;
+      if (!font || !os2 || !hhea || !(size > 0)) return null;
+      const winAscent = os2.usWinAscent || hhea.ascender;
+      const winDescent = os2.usWinDescent || -hhea.descender;
+      const lineHeight = winAscent + winDescent;
+      if (!(lineHeight > 0)) return null;
+      const em = size * font.unitsPerEm / lineHeight;
+      const unit = em / font.unitsPerEm;
+      const width = font.getAdvanceWidth(String(text), em, { kerning: true });
+      if (!Number.isFinite(width) || width <= 0) return null;
+      const typoAscent = os2.sTypoAscender || hhea.ascender;
+      const typoDescent = -(os2.sTypoDescender || hhea.descender);
+      return { width, baseline: winAscent * unit, ascent: typoAscent * unit, descent: Math.abs(typoDescent) * unit };
+    } catch { return null; }
+  };
+};
+
+module.exports = { captionLineMeasurer };
