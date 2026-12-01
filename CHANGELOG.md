@@ -33,7 +33,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Checked and not checked
 
 - Checked: 7 new tests for the page reader (private, loopback and link-local hosts, redirects to http or to a private host, redirect loops, error pages, non-HTML types, the size limit, the timeout); the typecheck passes; in node against the real network the reader read python.org, obsidian.md and sublimetext.com and refused http, 127.0.0.1, localhost and an image.
-- The results of the packaged build (version, files, a real website read from the packaged app) are added after packaging.
+- Checked live in the packaged build (isolated profile, tag v3.2.147, commit ca65e93; app.asar sha256 768ff526...0c88, 12,912 entries, 462 files, isexe present, ProductVersion 3.2.147.0): the Reel Maker website tab read python.org and obsidian.md for real (title, description, headings, keywords; no stand-in for the page request) and refused http://, 127.0.0.1 and localhost with a clear message.
+- Not checked: the private-address and redirect refusals through the packaged app (they are unit-tested and were run in node against the real network, but the screen refuses those addresses before the main process is asked), a site that blocks the reader (HTTP 403), real model replies for the ad script, and the QA copy (it still holds the build someone last copied there; this package was not copied).
 
 ## [3.2.145] - 2026-12-01
 
