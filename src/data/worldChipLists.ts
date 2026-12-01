@@ -34,11 +34,13 @@ const group = (label: string, items: string[]): WorldChipGroup => ({
 });
 
 export const WORLD_GENRE_GROUPS: WorldChipGroup[] = [
-  group('Fantasy', ['Dark fantasy', 'High fantasy', 'Low fantasy', 'Urban fantasy', 'Cozy fantasy', 'Fairy tale', 'Mythic antiquity', 'Sword and sorcery', 'Gothic fantasy', 'Portal fantasy']),
+  // The plain words people type first (APP-204). Each one still picks the camera starters of its family by keyword (cinematicPresets.ts).
+  group('Broad genres', ['Thriller', 'Action', 'Adventure', 'Comedy', 'Drama', 'Romance', 'Horror', 'Sci-fi', 'Fantasy', 'Crime']),
+  group('Fantasy', ['Folklore', 'Dark fantasy', 'High fantasy', 'Low fantasy', 'Urban fantasy', 'Cozy fantasy', 'Fairy tale', 'Mythic antiquity', 'Sword and sorcery', 'Gothic fantasy', 'Portal fantasy']),
   group('Sci-fi', ['Space opera', 'Cyberpunk', 'Hard sci-fi', 'Military sci-fi', 'Post-apocalyptic', 'Dystopia', 'Solarpunk', 'Steampunk', 'Biopunk', 'Time travel', 'First contact']),
   group('Horror and thriller', ['Cosmic horror', 'Gothic horror', 'Folk horror', 'Supernatural horror', 'Psychological thriller', 'Survival horror', 'Slasher', 'Techno-thriller', 'Mystery', 'Paranormal investigation', 'Gothic']),
-  group('Crime and noir', ['Noir crime', 'Neo-noir', 'Detective mystery', 'Heist', 'Gangster', 'Police procedural', 'Legal drama', 'Spy thriller', 'Pulp fiction']),
-  group('Historical and period', ['Historical epic', 'Period drama', 'Western', 'Ancient world', 'Medieval chronicle', 'War drama', 'Samurai and wuxia', 'Pirate adventure', 'Alternate history', 'Spaghetti western', 'Colonial drama', 'Frontier drama']),
+  group('Crime and noir', ['Noir', 'Noir crime', 'Neo-noir', 'Detective mystery', 'Heist', 'Gangster', 'Police procedural', 'Legal drama', 'Spy thriller', 'Pulp fiction']),
+  group('Historical and period', ['Epic', 'Historical drama', 'Historical epic', 'Period drama', 'Western', 'Ancient world', 'Medieval chronicle', 'War drama', 'Samurai and wuxia', 'Pirate adventure', 'Alternate history', 'Spaghetti western', 'Colonial drama', 'Frontier drama']),
   group('Real-world and documentary', ['Documentary explainer', 'Observational documentary', 'Biography', 'How-to and education', 'True crime documentary', 'Nature documentary', 'Travel and culture', 'Investigative documentary', 'History documentary', 'Science explainer', 'Interview-led documentary', 'Social documentary', 'Ethnographic documentary', 'Science documentary', 'Podcast and talk show', 'Urban street film', 'Architecture film', 'Property showcase']),
   group('Nature and scenic', ['Wildlife documentary', 'Bird and insect behaviour', 'Underwater documentary', 'Landscape film', 'Scenic drone film', 'Botanical macro']),
   group('Wellness and spirit', ['Medical explainer', 'Wellness and yoga', 'Ayurveda and traditional medicine', 'Meditation and relaxation', 'Devotional film']),
@@ -47,7 +49,7 @@ export const WORLD_GENRE_GROUPS: WorldChipGroup[] = [
   group('Action and adventure', ['Action thriller', 'Martial arts', 'Survival adventure', 'Disaster', 'Superhero', 'Road movie', 'Treasure hunt', 'Expedition']),
   group('Animation and family', ['Family adventure', "Kids' educational", 'Anime-style', 'Cartoon comedy', 'Fable and parable', 'Mythology retelling', 'Stop-motion fantasy', "Children's bedtime story"]),
   group('Artistic and experimental', ['Surrealism', 'Absurdist', 'Experimental', 'Avant-garde', 'Magical realism', 'Allegory', 'Existential drama', 'Abstract visual', 'Visual poetry', 'Art film']),
-  group('Music and performance', ['Music video', 'Experimental music video', 'Dance film', 'Concert film', 'Performance film', 'Fashion film', 'Commercial and advertisement']),
+  group('Music and performance', ['Musical', 'Music video', 'Experimental music video', 'Dance film', 'Concert film', 'Performance film', 'Fashion film', 'Commercial and advertisement']),
 ];
 
 export const WORLD_BLEND_GROUPS: WorldChipGroup[] = [
