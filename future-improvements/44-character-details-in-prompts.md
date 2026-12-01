@@ -39,3 +39,10 @@ Unit tests for the helper (empty fields add nothing; trimmed length; the switch)
 
 ## Not part of this plan
 The 20-step workflow, the five-layer model, minimum-versus-production tiers and a completeness meter from the framework (process ideas, not features); lifecycle and production metadata (17 items); seed, LoRA and reference weights.
+
+## Decisions (your answers, 2026-12-01)
+1. The per-character switch starts off until switched on.
+2. Fields: do and don't rules, gestures and design notes first; personality only as one short performance line; backstory, goals and arc stay story-only.
+3. Length: the full text goes in (not trimmed), with no warning for long notes. Note: this overrides the 160 and 120 character limits above.
+4. Skills and abilities field: leave out.
+Build order: last of the three (after plans 43 and 45).

@@ -36,3 +36,10 @@ Unit tests (frozen text stays when the table changes; the message appears when i
 
 ## Not part of this plan
 Per-shot override, scene adaptation and the video-clip test (APP-150, a plan of its own); "My film looks" (saved custom looks); about ten new named looks; the sacred family; rendering the 30 complete looks for picture tiles.
+
+## Decisions (your answers, 2026-12-01)
+1. Part A (frozen locked look): build.
+2. Part B: three optical layers.
+3. Part C: a switch on the standalone pages, off by default.
+4. The paid picture test: not yet; run it later with the video-clip test for APP-150.
+Build order: parts A and B as one release after plan 43, then part C, then plan 44.

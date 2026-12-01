@@ -37,3 +37,10 @@ Unit tests (counts, no repeats, each new chip's starter group). In the packaged 
 
 ## Not part of this plan
 Genre pictures (the 81 pictures are not used; a picture chip would be its own plan because of the 21 MB size), changing the starters themselves.
+
+## Decisions (your answers, 2026-12-01)
+1. Broad words: all 10 in a new group "Broad genres".
+2. A plain "Noir" chip: yes.
+3. Popular tab: keep the old 24.
+4. Costume Drama: skip.
+Build order: this plan first (3.2.149), then plan 45 parts A and B, then 45 C, then 44.
