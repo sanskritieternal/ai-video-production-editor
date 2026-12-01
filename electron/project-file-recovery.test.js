@@ -16,7 +16,9 @@ test.after(() => shutdownJsonWorker());
 
 const fixture = async (run) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'studio-recovery-'));
-  try { await run(root); } finally { await fs.rm(root, { recursive: true, force: true }); }
+  // On Windows a file that was just written can stay locked for a moment (the scanner or the indexer looks at it), and removing its folder then
+  // fails with ENOTEMPTY. fs.rm retries that error when told to; without the retries 1 run in about 64 failed under load (APP-212).
+  try { await run(root); } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 50 }); }
 };
 
 test('first save creates valid primary and backup copies', async () => fixture(async (root) => {
