@@ -31,6 +31,7 @@ Two caption looks with rounded corners (APP-155). This package is built from mai
 ### Checked and not checked
 
 - Checked: 14 tests with the real ffmpeg (both looks at 1080x1920 bottom, middle and top and at 1920x1080 bottom: the box lies round the letters with even padding at the sides, above and below, and its corners are round; an Urdu line keeps the square box; the look through the real Export render); a Pebble Urdu frame was looked at. Unit tests 3031 of 3034 (1 skipped, the 2 known script-generator failures); type check clean.
+- The first build of this version did not start: the rounded-box measuring needs opentype.js, which was listed under devDependencies, so it was left out of the packaged app and the main process stopped on an Error dialog before a window opened (the tests, run in the source tree, passed). The packaged check caught it. It is fixed in this version (opentype.js is a dependency, the measuring loads it only when a line is first measured, and a test now fails when the main process requires a package that is not packaged). Main as merged in PR #176 has the same fault; this version is the fix (APP-217).
 - The results of this packaged build are added after packaging.
 
 ## [3.2.158] - 2026-12-01

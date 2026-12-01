@@ -12,7 +12,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const opentype = require('opentype.js');
+// Loaded when a line is first measured, not at start-up: if the module were ever missing, a rounded look would keep its square box and the app
+// would still start (opentype.js was once left out of the packaged app by being a devDependency, and the main process crashed on start).
+const loadOpentype = () => require('opentype.js');
 
 // family (lower case) -> [regular, bold, italic, bold italic] on Windows. Only the looks' Latin fonts that have a file there.
 const WINDOWS_FILES = {
@@ -25,7 +27,7 @@ const WINDOWS_FILES = {
 const DARWIN_FILES = { arial: ['Arial.ttf', 'Arial Bold.ttf', 'Arial Italic.ttf', 'Arial Bold Italic.ttf'], verdana: ['Verdana.ttf', 'Verdana Bold.ttf', 'Verdana Italic.ttf', 'Verdana Bold Italic.ttf'], georgia: ['Georgia.ttf', 'Georgia Bold.ttf', 'Georgia Italic.ttf', 'Georgia Bold Italic.ttf'] };
 const DIRS = { win32: ['C:\\Windows\\Fonts'], darwin: ['/System/Library/Fonts/Supplemental', '/Library/Fonts', '/System/Library/Fonts'], linux: [] };
 
-const captionLineMeasurer = ({ platform = process.platform, dirs = null, exists = fs.existsSync, load = (file) => opentype.loadSync(file) } = {}) => {
+const captionLineMeasurer = ({ platform = process.platform, dirs = null, exists = fs.existsSync, load = (file) => loadOpentype().loadSync(file) } = {}) => {
   const table = platform === 'win32' ? WINDOWS_FILES : platform === 'darwin' ? DARWIN_FILES : {};
   const folders = dirs || DIRS[platform] || [];
   const cache = new Map();
