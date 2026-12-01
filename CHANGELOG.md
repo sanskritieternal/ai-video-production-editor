@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.164] - 2026-12-02
+
+Script Generator: the Runs page shows the check and the import, and step 5 lists what the checker looks at (APP-219, APP-220). Unit-tested and seen live on the dev server; not checked in the packaged app.
+
+### Added
+
+- Runs page: columns for the step reached, the check result (errors and warnings) and whether the run was imported into a project; search, niche and state filters; Duplicate. The intro text no longer says the check, extras and import come later.
+- Step 5: a list of what the checker looks at; a Package box with the things left to do by hand; Export as folder, which writes the package files into a new folder named after the run; a "Go to step" link on every error and warning.
+
+### Changed
+
+- Step 5 shows the preset warnings as "not one of the app's preset ids (Library > Shot presets)" instead of naming the old PRESET_IDS.md file. The checker itself is unchanged.
+
+### Not done
+
+- The AI Fix and Fix all buttons of step 5 are not built yet (APP-220).
+
 ## [3.2.162] - 2026-12-02
 
 ### Fixed
