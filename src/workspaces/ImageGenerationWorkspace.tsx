@@ -64,7 +64,9 @@ import type { RelightSettings } from '../utils/relight';
 import { LibraryAsset, useLibraryAssets } from '../hooks/useLibraryAssets';
 import { useLivePage } from '../mcp/livePage';
 import { LensSelection } from '../components/LensSelection';
-import { CAMERA_PRESETS, LENS_PRESETS } from '../data/cameraData';
+import { CAMERA_PRESETS, LENS_PRESETS as LENS_PRESETS_BUILT_IN } from '../data/cameraData';
+import MyLensesControl from '../components/MyLensesControl';
+import { CUSTOM_LENSES_STORAGE_KEY, loadCustomLenses, mergedLensPresets, restoredLensId } from '../services/customLenses';
 import { estimateGenerationCost, formatUnitSummary, formatUsd } from '../utils/generationPricing';
 import { formatSmartModelEta, routeSmartModel, type SmartModelCandidate, type SmartModelRoute } from '../utils/smartModelRouter';
 import { structurePromptForModel } from '../utils/modelPromptGuides';
@@ -915,6 +917,18 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [appliedSmartRoute, setAppliedSmartRoute] = useState<SmartModelRoute<ImageModelId> | null>(null);
   const [cameraPresetId, setCameraPresetId] = useState('auto');
   const [lensPresetId, setLensPresetId] = useState('auto');
+  // The lenses saved as "My lenses" (APP-201), shared with the storyboard through the same saved list.
+  const [customLensList, setCustomLensList] = useState(() => loadCustomLenses());
+  const LENS_PRESETS = useMemo(() => mergedLensPresets(LENS_PRESETS_BUILT_IN, customLensList) as Array<Omit<(typeof LENS_PRESETS_BUILT_IN)[number], 'image' | 'focalLength' | 'type'> & Partial<(typeof LENS_PRESETS_BUILT_IN)[number]>>, [customLensList]);
+  useEffect(() => {
+    const reload = (event?: StorageEvent) => {
+      if (event && event.key && event.key !== CUSTOM_LENSES_STORAGE_KEY) return;
+      setCustomLensList(loadCustomLenses());
+    };
+    reload();
+    window.addEventListener('storage', reload);
+    return () => window.removeEventListener('storage', reload);
+  }, []);
   const [customCameraNote, setCustomCameraNote] = useState('');
   const [customLensNote, setCustomLensNote] = useState('');
   const [loraUrl, setLoraUrl] = useState('');
@@ -2986,7 +3000,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     setAspectRatio(entry.aspectRatio);
     setImageSize(entry.imageSize);
     setCameraPresetId(entry.cameraPresetId);
-    setLensPresetId(entry.lensPresetId);
+    // A saved lens that was removed since falls back to Auto (APP-201).
+    setLensPresetId(restoredLensId(entry.lensPresetId, LENS_PRESETS));
     setCustomStyle(entry.customStyle);
     if (entry.references.length > 0) {
       setContextReferences(
@@ -3702,6 +3717,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             setCameraPresetId={setCameraPresetId}
                             lensPresetId={lensPresetId}
                             setLensPresetId={setLensPresetId}
+                            lenses={LENS_PRESETS}
+                          />
+                          <MyLensesControl
+                            selectedId={lensPresetId}
+                            builtInLabels={LENS_PRESETS_BUILT_IN.map((preset) => preset.label)}
+                            onSelect={setLensPresetId}
+                            onChanged={() => setCustomLensList(loadCustomLenses())}
                           />
                           <div className="grid gap-4 md:grid-cols-2">
                             <div>
