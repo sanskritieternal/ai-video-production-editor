@@ -98,6 +98,18 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const backColour = style.box ? assColour(style.box.colour) : assColour('#000000', 128);
   const styleLine = `Style: Default,${font},${fontSize},${primary},${secondary},${outlineColour},${backColour},${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,0,0,${style.box ? 3 : 1},${style.box ? boxPx : outlinePx},${style.box ? 0 : shadowPx},${alignment},${marginSide},${marginSide},${marginV},-1`;
 
+  // A glow (plan 46): the same line again on a lower layer, in the glow colour with a wide blurred outline. It is a copy of the text, so it keeps
+  // the shaping and the right-to-left order of the line above it. A look with a box has no glow.
+  const glow = style.glow && !style.box ? style.glow : null;
+  const glowBorderPx = glow ? Math.max(2, Math.round(fontSize * (glow.radius / 100))) : 0;
+  const glowBlurPx = Math.max(1, Math.round(glowBorderPx * 0.8));
+  const glowAlpha = glow ? Math.round(255 * (1 - Math.min(100, Math.max(0, glow.strength)) / 100)).toString(16).toUpperCase().padStart(2, '0') : '00';
+  const glowColour = glow ? assColour(glow.colour) : '';
+  const glowStyleLine = glow
+    ? `Style: Glow,${font},${fontSize},${glowColour},${glowColour},${glowColour},${glowColour},${style.bold ? -1 : 0},${style.italic ? -1 : 0},0,0,100,100,0,0,1,${glowBorderPx},0,${alignment},${marginSide},${marginSide},${marginV},-1`
+    : '';
+  const glowTags = glow ? `{\\blur${glowBlurPx}\\1a&H${glowAlpha}&\\3a&H${glowAlpha}&}` : '';
+
   const anchorX = Math.round(width / 2);
   const anchorY = style.position === 'top' ? marginV : style.position === 'middle' ? Math.round(height / 2) : height - marginV;
   const rise = Math.round(fontSize * 0.6);
@@ -116,10 +128,18 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const lines = chunkGroupsByWords(groups, style.wordsPerLine);
   const dialogue: string[] = [];
   const name = (cue: Cue) => (options.speakerLabels === false || !cue.speaker ? '' : assField(cue.speaker));
+  // One line on screen from start to end. `lead` is what goes before the words (entrance tags, right-to-left mark), `text` the words with
+  // their highlight, `plain` the same words without it. With a glow the line is written twice: the glow copy on layer 0, the sharp text on
+  // layer 1; the glow copy does not sweep or pop, only fades and moves with the line. Without a glow the line is the one written before.
+  const emit = (start: number, end: number, cue: Cue, lead: string, text: string, plain: string) => {
+    if (glow) dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Glow,${name(cue)},0,0,0,,${glowTags}${lead}${plain}`);
+    dialogue.push(`Dialogue: ${glow ? 1 : 0},${assClock(start)},${assClock(end)},Default,${name(cue)},0,0,0,,${lead}${text}`);
+  };
 
   for (const { cue, words } of lines) {
     if (hasNoWords({ cue, words })) {
-      dialogue.push(`Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},Default,${name(cue)},0,0,0,,${entrance(true, true)}${rtlMark(cue.text)}${assText(cased(cue.text))}`);
+      const only = assText(cased(cue.text));
+      emit(cue.start, cue.end, cue, `${entrance(true, true)}${rtlMark(cue.text)}`, only, only);
       continue;
     }
     const texts = words.map((word) => assText(cased(word.text)));
@@ -128,7 +148,8 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
       words.forEach((word, i) => {
         const start = i === 0 ? cue.start : Math.max(cue.start, word.start);
         const end = i + 1 < words.length ? Math.max(start + 0.05, words[i + 1].start) : Math.max(start + 0.05, cue.end);
-        dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Default,${name(cue)},0,0,0,,${rtlMark(cue.text)}${texts.slice(0, i + 1).join(' ')}`);
+        const soFar = texts.slice(0, i + 1).join(' ');
+        emit(start, end, cue, rtlMark(cue.text), soFar, soFar);
       });
       continue;
     }
@@ -143,7 +164,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
           ? `{\\1c${blockText}\\3c${hl}\\bord${blockPx}}${texts[i]}{\\r}`
           : `{\\1c${hl}\\fscx115\\fscy115}${texts[i]}{\\r}`;
         const text = texts.map((part, j) => (j === i ? active : part)).join(' ');
-        dialogue.push(`Dialogue: 0,${assClock(start)},${assClock(end)},Default,${name(cue)},0,0,0,,${entrance(i === 0, i === words.length - 1)}${rtlMark(cue.text)}${text}`);
+        emit(start, end, cue, `${entrance(i === 0, i === words.length - 1)}${rtlMark(cue.text)}`, text, texts.join(' '));
       });
       continue;
     }
@@ -155,7 +176,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
       for (let i = 1; i < starts.length; i += 1) starts[i] = Math.max(starts[i], starts[i - 1]);
       text = texts.map((part, i) => `{\\kf${(i + 1 < starts.length ? starts[i + 1] : total) - starts[i]}}${part}${i + 1 < texts.length ? ' ' : ''}`).join('');
     }
-    dialogue.push(`Dialogue: 0,${assClock(cue.start)},${assClock(cue.end)},Default,${name(cue)},0,0,0,,${entrance(true, true)}${rtlMark(cue.text)}${text}`);
+    emit(cue.start, cue.end, cue, `${entrance(true, true)}${rtlMark(cue.text)}`, text, texts.join(' '));
   }
 
   return [
@@ -170,6 +191,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     styleLine,
+    ...(glowStyleLine ? [glowStyleLine] : []),
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',

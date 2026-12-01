@@ -1,5 +1,5 @@
 import React from 'react';
-import { CAPTION_STYLES, applyCaptionOverrides, rtlNote, RTL_SAMPLE } from './captionStyles';
+import { CAPTION_STYLES, applyCaptionOverrides, glowTextShadow, rtlNote, RTL_SAMPLE } from './captionStyles';
 import { isMostlyRtl } from './captionStylesAss';
 import type { CaptionStyle, CaptionStyleOverrides } from './captionStyleTypes.ts';
 
@@ -45,7 +45,8 @@ export const CaptionLookSample: React.FC<{ style: CaptionStyle; text: string; sc
         fontStyle: style.italic ? 'italic' : 'normal',
         textTransform: style.uppercase ? 'uppercase' : 'none',
         color: style.primary,
-        textShadow: style.box ? 'none' : outlineShadow(style, px),
+        // The glow sits behind the outline, as the burned-in glow is a copy of the line under the sharp text.
+        textShadow: style.box ? 'none' : [outlineShadow(style, px) === 'none' ? '' : outlineShadow(style, px), glowTextShadow(style, px)].filter(Boolean).join(',') || 'none',
         background: style.box ? style.box.colour : 'transparent',
         padding: style.box ? `${Math.round(px * 0.18)}px ${Math.round(px * 0.3)}px` : 0,
         lineHeight: 1.15,

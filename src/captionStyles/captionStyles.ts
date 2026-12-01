@@ -49,6 +49,10 @@ const looks: CaptionStyle[] = [
   { ...base, id: 'gold-serif', rtl: 'fallback', name: 'Gold Serif', bestFor: 'Luxury, trailers, quotes', font: 'Palatino Linotype', size: 5.2, bold: true, primary: '#F5D78A', highlight: '#FFFFFF', outline: '#2B1B00', outlineWidth: 7, shadow: 5, animation: 'fade' },
   { ...base, id: 'hot-pink', rtl: 'good', name: 'Hot Pink', bestFor: 'Dance, fashion, nightlife', font: 'Segoe UI', size: 5.6, bold: true, uppercase: true, primary: '#FFFFFF', highlight: '#FF2E93', outline: '#B3005F', outlineWidth: 9, shadow: 4, animation: 'pop', highlightMode: 'word-pop', wordsPerLine: 4 },
   { ...base, id: 'centre-stage', rtl: 'good', name: 'Centre Stage', bestFor: 'Statements and quotes', font: 'Segoe UI', size: 6.2, bold: true, position: 'middle', primary: '#FFFFFF', highlight: '#7FD1FF', outline: '#000000', outlineWidth: 7, shadow: 4, animation: 'fade', wordsPerLine: 4 },
+  // Glow looks (plan 46): a blurred copy of the line under the sharp text. They need no measuring, and Segoe UI has Arabic letters.
+  { ...base, id: 'tube-light', rtl: 'good', name: 'Tube Light', bestFor: 'Night, music, gaming', font: 'Segoe UI', size: 5.8, bold: true, primary: '#FFFFFF', highlight: '#7DF9FF', outline: '#0077B6', outlineWidth: 3, glow: { colour: '#00B7FF', radius: 34, strength: 80 }, wordsPerLine: 5 },
+  { ...base, id: 'soft-halo', rtl: 'good', name: 'Soft Halo', bestFor: 'Dark footage, calm scenes', font: 'Segoe UI', size: 5.2, bold: true, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#10203A', outlineWidth: 3, glow: { colour: '#FFFFFF', radius: 28, strength: 60 }, animation: 'fade', highlightMode: 'none', wordsPerLine: 7 },
+  { ...base, id: 'lantern', rtl: 'good', name: 'Lantern', bestFor: 'Warm stories, travel, evenings', font: 'Segoe UI', size: 5.6, bold: true, primary: '#FFF3D6', highlight: '#FFC857', outline: '#5A2A00', outlineWidth: 3, glow: { colour: '#FF9A1F', radius: 32, strength: 72 }, animation: 'fade', wordsPerLine: 5 },
 ];
 
 export const CAPTION_STYLES: readonly CaptionStyle[] = looks;
@@ -79,6 +83,20 @@ export const applyCaptionOverrides = (style: CaptionStyle, overrides: CaptionSty
 /** Fonts that carry Arabic letters on a computer with the fonts the looks use (Windows). A look whose font is not here cannot be `good` for Urdu or Arabic. */
 export const ARABIC_CAPABLE_FONTS: readonly string[] = ['Segoe UI', 'Arial', 'Tahoma'];
 
+const rgba = (hex: string, alpha: number): string => {
+  const match = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(hex);
+  const [r, g, b] = match ? [match[1], match[2], match[3]].map((part) => parseInt(part, 16)) : [255, 255, 255];
+  return `rgba(${r},${g},${b},${Math.round(Math.min(1, Math.max(0, alpha)) * 100) / 100})`;
+};
+
+/** The glow of a look as CSS text shadows, for the picker's tiles (the burned-in glow is a blurred copy of the line). Empty for a look without a glow. */
+export const glowTextShadow = (style: Pick<CaptionStyle, 'glow'>, px: number): string => {
+  if (!style.glow) return '';
+  const blur = Math.max(2, Math.round(px * (style.glow.radius / 100)));
+  const strength = style.glow.strength / 100;
+  return `0 0 ${blur}px ${rgba(style.glow.colour, strength)}, 0 0 ${blur * 2}px ${rgba(style.glow.colour, strength * 0.6)}`;
+};
+
 /** A short sentence for the picker: what this look does with Urdu, Arabic and Persian text. */
 export const rtlNote = (style: Pick<CaptionStyle, 'rtl'>): string => (
   style.rtl === 'good' ? 'Urdu and Arabic: drawn in this look'
@@ -108,6 +126,12 @@ export const checkCaptionStyle = (style: CaptionStyle): string[] => {
   if (!style.name.trim() || !style.bestFor.trim() || !style.font.trim()) problems.push('name, bestFor and font are needed');
   for (const key of ['primary', 'highlight', 'outline'] as const) if (!HEX.test(style[key])) problems.push(`${key} is not #RRGGBB`);
   if (style.box && !HEX.test(style.box.colour)) problems.push('box colour is not #RRGGBB');
+  if (style.glow) {
+    if (!HEX.test(style.glow.colour)) problems.push('glow colour is not #RRGGBB');
+    if (!(style.glow.radius >= 5 && style.glow.radius <= 60)) problems.push('glow radius must be 5 to 60');
+    if (!(style.glow.strength >= 10 && style.glow.strength <= 100)) problems.push('glow strength must be 10 to 100');
+    if (style.box) problems.push('a look has a glow or a box, not both');
+  }
   if (!['good', 'fallback', 'avoid'].includes(style.rtl)) problems.push('rtl must be good, fallback or avoid');
   if (style.rtl === 'good' && !ARABIC_CAPABLE_FONTS.includes(style.font)) problems.push(`rtl is good but ${style.font} has no Arabic letters`);
   if (!(style.size >= 3 && style.size <= 14)) problems.push('size must be 3 to 14');
