@@ -17,8 +17,8 @@ const URDU: TimedWord[] = [
 const lines = (ass: string, prefix: 'Style:' | 'Dialogue:') => ass.split('\n').filter((line) => line.startsWith(prefix));
 const ass = (id: string, width: number, height: number, words = WORDS) => formatCaptions(words, 'ass', { width, height, style: getCaptionStyle(id) });
 
-test('the library has twenty looks, each valid, with unique ids and names', () => {
-  assert.equal(CAPTION_STYLES.length, 20);
+test('the library has thirty looks, each valid, with unique ids and names', () => {
+  assert.equal(CAPTION_STYLES.length, 30);
   for (const style of CAPTION_STYLES) assert.deepEqual(checkCaptionStyle(style), [], style.id);
   assert.equal(new Set(CAPTION_STYLES.map((style) => style.id)).size, CAPTION_STYLES.length);
   assert.equal(new Set(CAPTION_STYLES.map((style) => style.name)).size, CAPTION_STYLES.length);
@@ -27,7 +27,7 @@ test('the library has twenty looks, each valid, with unique ids and names', () =
 });
 
 test('no look is named after the reference product or its creators', () => {
-  const banned = /veo|zea|marker ink|handwritten doodle|chalk|blueprint|explosive|retro gaming|shadow pop|pink pop|bold impact/i;
+  const banned = /veo|zea|marker ink|handwritten doodle|doodle|chalk|blueprint|explosive|retro gaming|shadow pop|pink pop|bold impact|classic|neon|minimalist|vibrant|hype/i;
   for (const style of CAPTION_STYLES) assert.doesNotMatch(style.name, banned, style.name);
 });
 
@@ -165,8 +165,8 @@ test('a look marked canvas is not drawn by the ASS writer (it falls back to the 
 
 test('every look says what it does with Urdu and Arabic, and the flags match what burning real lines showed', () => {
   const by = (flag: string) => CAPTION_STYLES.filter((style) => style.rtl === flag).map((style) => style.id).sort();
-  assert.deepEqual(by('good'), ['big-stack', 'blue-block', 'clean-white', 'cyan-edge', 'dark-box', 'karaoke-rose', 'light-box', 'marker-block', 'quiet-mono', 'rise', 'studio-plain', 'top-banner']);
-  assert.deepEqual(by('fallback'), ['cinema-low', 'comic-shout', 'ember', 'one-word', 'soft-serif', 'terminal', 'yellow-pop']);
+  assert.deepEqual(by('good'), ['big-stack', 'blue-block', 'centre-stage', 'clean-white', 'cyan-edge', 'dark-box', 'hot-pink', 'karaoke-rose', 'light-box', 'marker-block', 'newsroom', 'ocean-calm', 'plain-yellow', 'quiet-mono', 'rise', 'studio-plain', 'top-banner', 'violet-glow']);
+  assert.deepEqual(by('fallback'), ['cinema-low', 'comic-shout', 'ember', 'gold-serif', 'green-slate', 'one-word', 'pen-note', 'soft-serif', 'sunrise', 'terminal', 'yellow-pop']);
   assert.deepEqual(by('avoid'), ['typed']);
   assert.equal(by('good').length + by('fallback').length + by('avoid').length, CAPTION_STYLES.length);
 });
