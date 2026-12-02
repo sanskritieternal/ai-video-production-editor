@@ -243,14 +243,14 @@ export const buildBiblePrompt = (section: BibleSection, run: Run, context: Bible
   }
   if (section === 'places') {
     return [...head,
-      'Write the places the shots use, from the research items to show with kind environment and anything else the topic needs.',
+      'Write the places the shots use, from the research items to show with kind environment and anything else the topic needs. When a place is one of those items, copy its name exactly as the research writes it (the check matches names), and add the time of day as the timeOfDay field, not in the name.',
       '- One entry for each place and each time of day (a place seen at dawn and at night is two entries). name; description; prompt: a full image prompt for the EMPTY place (no people, no creatures, no text); timeOfDay: one of auto, day, night, sunset, sunrise.',
     ].join('\n');
   }
   if (section === 'characters') {
     const voice = run.brief.narratorSetup === 'characters only' ? '' : `The narrator CH-NARRATOR is added by the app (a ${run.brief.narratorVoice} voice); do not write it.`;
     return [...head,
-      'Write the on-screen characters, deities and speaking voices from the research items to show with kind character. ' + voice,
+      'Write the on-screen characters, deities and speaking voices from the research items to show with kind character; when a character is one of those items, copy its name exactly as the research writes it (the check matches names). ' + voice,
       '- name; kind: person, deity or creature; speaks: true when it has lines.',
       '- description (who they are and how they look; every age word must agree with baseAge), prompt (ONE character alone on a plain background, no bystanders or creatures behind), backstory (say whether the figure is traditional, historical or invented for this film), characterGoals, characterArc, personalityNotes.',
       '- voiceNotes: for anyone who speaks, start with exactly one of Man, Woman, Boy or Girl, then the voice. speechStyle: two to four short descriptors separated by commas. gestureNotes. doDontRules: what they say or never say; for a presence that is felt but never shown, what it must not look like.',
@@ -259,7 +259,7 @@ export const buildBiblePrompt = (section: BibleSection, run: Run, context: Bible
     ].join('\n');
   }
   return [...head,
-    'Write the props and products: only objects that recur or carry meaning, from the research items to show with kind prop.',
+    'Write the props and products: only objects that recur or carry meaning, from the research items to show with kind prop; when a prop is one of those items, copy its name exactly as the research writes it (the check matches names).',
     '- name; type: prop or product; description; prompt: the OBJECT ONLY (what it is, material, colour, details, 12 to 30 words; no people, place, style, text, or "no ..." rules); propStatePrompt when the object changes state ("silent: ...; ringing: ..."); brandingColorNotes and brandingApplicationPrompt only for a product.',
   ].join('\n');
 };
