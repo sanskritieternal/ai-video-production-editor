@@ -22,7 +22,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [3.2.164] - 2026-12-02
 
-Script Generator: the Runs page shows the check and the import, and step 5 lists what the checker looks at (APP-219, APP-220). Unit-tested and seen live on the dev server; not checked in the packaged app.
+Script Generator: the Runs page shows the check and the import, and step 5 lists what the checker looks at (APP-220, APP-221). Unit-tested and seen live on the dev server; not checked in the packaged app.
 
 ### Added
 
@@ -35,7 +35,7 @@ Script Generator: the Runs page shows the check and the import, and step 5 lists
 
 ### Not done
 
-- The AI Fix and Fix all buttons of step 5 are not built yet (APP-220).
+- The AI Fix and Fix all buttons of step 5 are not built yet (APP-221).
 
 ## [3.2.162] - 2026-12-02
 

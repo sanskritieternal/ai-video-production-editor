@@ -63,6 +63,40 @@ export const wordStarts = (line: ReelTimedLine): number[] => {
 
 export type Placed = { word: string; x: number; y: number; width: number; index: number; row: number };
 
+/**
+ * Words pop in one by one at the places they have in the finished line, so while a line fills, a row with one word sits to the side of the
+ * middle and the block sits high (the first thing seen was a lone word at the left edge). This says how far to move each row sideways (`dx`)
+ * and the whole block down (`dy`) so that what is on screen at time `t` is centred, and eases that move over `ease` seconds from the moment a
+ * word arrives, so the words slide to their new places instead of jumping. Once every word is on screen the shift is zero, so a finished line is
+ * exactly where `layoutWords` put it. `placed` is the finished layout, `starts` the time each word begins, `cx` the middle of the picture,
+ * `lineHeight` the row height and `rows` the number of rows of the finished line.
+ */
+export const revealShift = (placed: Placed[], starts: number[], t: number, cx: number, lineHeight: number, rows: number, ease = 0.28): { dx: (row: number) => number; dy: number } => {
+  const shiftFor = (count: number) => {
+    const visible = placed.filter((p) => p.index < count);
+    const dx = new Map<number, number>();
+    const byRow = new Map<number, { min: number; max: number }>();
+    for (const p of visible) {
+      const span = byRow.get(p.row) ?? { min: Infinity, max: -Infinity };
+      span.min = Math.min(span.min, p.x);
+      span.max = Math.max(span.max, p.x + p.width);
+      byRow.set(p.row, span);
+    }
+    byRow.forEach((span, row) => dx.set(row, cx - (span.min + span.max) / 2));
+    const shownRows = byRow.size ? Math.max(...byRow.keys()) + 1 : 0;
+    return { dx, dy: ((rows - shownRows) * lineHeight) / 2 };
+  };
+  const arrived = starts.filter((start) => start <= t).length;
+  if (arrived === 0) return { dx: () => 0, dy: 0 };
+  const now = shiftFor(arrived);
+  const before = arrived > 1 ? shiftFor(arrived - 1) : now;
+  const e = easeOut((t - starts[arrived - 1]) / ease);
+  return {
+    dx: (row: number) => { const to = now.dx.get(row) ?? 0; const from = before.dx.get(row) ?? to; return from + (to - from) * e; },
+    dy: before.dy + (now.dy - before.dy) * e,
+  };
+};
+
 /** Does this word carry one of the line's key words? Punctuation and case are ignored. */
 export const isKey = (line: ReelTimedLine, word: string): boolean => {
   const clean = (text: string) => text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase();
