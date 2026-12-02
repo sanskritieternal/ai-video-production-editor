@@ -40,6 +40,7 @@ import { cloneSampleLayers, cloneStrokeOffset } from './photo-pro/cloneStamp.ts'
 import { alphaBounds, colourRange, combineAlpha, growSelectionAlpha, magicWand, parseHexColour, shrinkSelectionAlpha } from './photo-pro/selectionOps.ts';
 import { ASSISTANT_UNSAVED_ID_KEY } from '../services/assistantConversations';
 import { usePhotoAiLiveCommands } from './photo-pro/usePhotoAiLiveCommands';
+import ShotMatchPanel, { openShotMatchPanel, type ShotMatchHost } from './photo-pro/ShotMatchPanel.tsx';
 import {
   canMergeDown, createDoc, docPixelKeys, docReducer, getActiveLayer, getLayer, makeAdjustmentLayer, makeRasterLayer,
   makeTextLayer, nextLayerName,
@@ -2576,6 +2577,17 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     runInpaint, handleHeal, expandCanvas, expandAndFill, applyNeuralPreset, resizeImage, exportFlattened,
   });
 
+  // Shot-Matcher (Bild › Shot-Matcher …, MCP photo_shot_match). A plain object,
+  // not a hook: the panel keeps its own state and reads the latest host per call.
+  const shotMatchHost: ShotMatchHost = {
+    doc,
+    otherDocs: sessions.filter((s) => s.id !== activeId).map((s) => { const sd = currentState(s.history); return { id: s.id, name: sd.name, doc: sd }; }),
+    flatten: async (d, maxSide) => (await flattenedPayload(d, maxSide)).canvas,
+    commit: (next, label) => dispatch({ type: 'set', doc: next }, label),
+    say,
+    newId: uid,
+  };
+
   // ---------- Menus ----------
   const hasDoc = Boolean(doc);
   const hasSel = Boolean(doc?.selection);
@@ -2639,6 +2651,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       label: 'Image',
       items: [
         item('adjustments', 'Adjustments', undefined, { disabled: !hasDoc, submenu: adjustmentSubmenu }),
+        item('shot-match', 'Shot-Matcher …', openShotMatchPanel, { disabled: !hasDoc }),
         sep,
         item('image-size', 'Image Size …', openImageSizeDialog, { disabled: !hasDoc }),
         item('canvas-size', 'Canvas Size …', openCanvasSizeDialog, { disabled: !hasDoc }),
@@ -2925,6 +2938,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
               </div>
             )}
             {busy && <div className="psx-busy" data-automation-id="photo.busy"><span className="psx-spinner" /> {busy}</div>}
+            <ShotMatchPanel host={shotMatchHost} />
             {showTaskbar && (
               <div className="psx-taskbar" onPointerDown={(e) => e.stopPropagation()} data-automation-id="photo.taskbar">
                 {hasSel ? (
