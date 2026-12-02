@@ -3,6 +3,7 @@ import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
 import { CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption } from '../../data/shotPresetIds';
+import { applyFix, fixFor, type IssueFix } from '../../scriptgen/fixes.ts';
 import { frameApplies, scriptOf } from '../../scriptgen/script.ts';
 import {
   TRANSITION_IDS, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, reopenShots, shotPlan, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
@@ -67,6 +68,18 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     try { commit(approveShots(run, ctx), true); setMessage({ tone: 'info', text: 'Step 4 is approved: the script and the shots. Step 5, the check, is next.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
   };
   const reopen = () => { commit(reopenShots(run), true); setMessage(null); };
+  const [fixing, setFixing] = useState(false);
+  const fixOne = async (fix: IssueFix) => {
+    setFixing(true); setMessage(null);
+    try { const ask = fix.ai ? (await import('../../services/geminiService')).askStructuredJson : null; const result = await applyFix(ask, run, fix); commit(result.run, true); setMessage({ tone: 'info', text: result.note }); }
+    catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setFixing(false); }
+  };
+  const fixButton = (text: string) => {
+    const fix = fixFor(text);
+    if (!fix) return null;
+    const off = locked || fixing || (fix.ai && !getPipelineTextAvailability().available);
+    return <> <button type="button" className="sg-link" disabled={off} onClick={() => { void fixOne(fix); }}>{fix.ai ? 'AI Fix' : 'Fix'}</button></>;
+  };
   const copy = async (what: string) => { try { await navigator.clipboard.writeText(what); notify('Copied.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); } };
   const aiDisabled = locked || Boolean(busy) || !availability.available;
   const pkg = () => packageOf(run);
@@ -166,7 +179,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
           <BeatsCard run={run} />
           <section className="sg-card">
             <h3>Check</h3>
-            {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.slice(0, 30).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.slice(0, 30).map((issue, index) => <li key={index}>{issue.text}{fixButton(issue.text)}</li>)}</ul>}
             {errors.length > 30 && <p className="sg-hint">… and {errors.length - 30} more.</p>}
             {warnings.length > 0 && <ul className="sg-warnings">{warnings.slice(0, 25).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
             {warnings.length > 25 && <p className="sg-hint">… and {warnings.length - 25} more.</p>}
