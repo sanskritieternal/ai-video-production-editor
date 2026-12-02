@@ -15,6 +15,17 @@ declare global {
                 save: (payload: { kits: unknown[] }) => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>;
                 importAsset: (payload: { kitId: string; slot: string }) => Promise<{ ok: boolean; canceled?: boolean; asset?: { path: string; url: string; name: string }; error?: string }>;
             };
+            /** Analysis tools (APP-158): pictures read and checked in the main process, and a local video read with ffmpeg (electron/analysis-tools.js). */
+            analysisTools?: {
+                pickPictures: (payload: { mode: 'files' | 'folder' }) => Promise<{ canceled: true } | { canceled?: false; folder?: string; more: number; files: Array<{ name: string; path: string; size: number; ok: boolean; reason?: string; mimeType?: string; base64?: string }> }>;
+                checkPictures: (payload: { items: Array<{ name: string; bytes: Uint8Array }> }) => Promise<Array<{ name: string; ok: boolean; reason?: string; mimeType?: string; size: number }>>;
+                pickVideo: () => Promise<{ canceled: true } | { canceled?: false; path: string; name: string; size: number }>;
+                probeVideo: (payload: { filePath: string }) => Promise<{ ok: boolean; duration?: number; width?: number; height?: number; fps?: number; error?: string }>;
+                extractFrames: (payload: { filePath: string; times: number[]; maxWidth?: number }) => Promise<{ ok: boolean; frames: Array<{ time: number; mimeType: string; base64: string }>; failed: Array<{ time: number; error: string }>; error?: string }>;
+                detectCuts: (payload: { filePath: string; threshold?: number; jobId?: string }) => Promise<{ ok: boolean; duration?: number; cuts?: number[]; canceled?: boolean; error?: string }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+                pathForFile: (file: File) => string;
+            };
             lookLibrary?: {
                 load: () => Promise<{ looks: unknown[] }>;
                 save: (payload: { looks: unknown[] }) => Promise<{ ok: boolean; count?: number; error?: string }>;
