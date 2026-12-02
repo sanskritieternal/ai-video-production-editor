@@ -107,6 +107,7 @@ export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible
               {s.chapters > 0 && <li>{s.chapters} chapters</li>}
               {s.extraAssets > 0 && <li>{s.extraAssets} extra asset{s.extraAssets === 1 ? '' : 's'} (thumbnails, posters; the pictures are made later)</li>}
               {s.sources > 0 && <li>{s.sources} research sources, {s.glossaryTerms} glossary terms</li>}
+              {s.filmLook && <li>Film look: {s.filmLook}{s.filmLookOverrides > 0 ? `; ${s.filmLookOverrides} shot${s.filmLookOverrides === 1 ? '' : 's'} with their own film look setting` : ''}</li>}
               {preview.pkg.story.publishDetails ? <li>YouTube publish details (title options, description, tags, settings)</li> : null}
               {preview.pkg.story.moodboardNotes ? <li>{Object.keys(preview.pkg.story.moodboardNotes as Record<string, string>).length} moodboard notes</li> : null}
               <li>Read as: {Object.entries(preview.pkg.files).map(([kind, name]) => `${kind} (${name})`).join(', ')}</li>

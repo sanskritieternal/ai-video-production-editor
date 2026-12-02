@@ -1657,6 +1657,8 @@ export type CreativeDNAShotOverride = Partial<CreativeDNAProfile> & {
 
 export type ShotPrompt = {
   shot: number;
+  /** This shot leaves the project's film look or changes its strength, with a reason (APP-150). */
+  filmLookOverride?: import('./services/shotFilmLook').FilmLookOverride;
   sceneNumber?: number;
   sceneShotNumber?: number;
   shotLabel?: string;

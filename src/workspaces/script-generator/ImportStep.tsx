@@ -111,6 +111,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, commit, project, onO
                 {s.chapters > 0 && <li>{s.chapters} chapters</li>}
                 {s.extraAssets > 0 && <li>{s.extraAssets} extra asset{s.extraAssets === 1 ? '' : 's'} (thumbnails, posters; the pictures are made later)</li>}
                 {s.sources > 0 && <li>{s.sources} research sources, {s.glossaryTerms} glossary terms</li>}
+                {s.filmLook && <li>Film look: {s.filmLook}{s.filmLookOverrides > 0 ? `; ${s.filmLookOverrides} shot${s.filmLookOverrides === 1 ? '' : 's'} with their own film look setting` : ''}</li>}
                 {preview.pkg.story.publishDetails ? <li>YouTube extra: title options, description, tags, settings. It goes to the project's Publishing tab.</li> : null}
                 {(s.missingReferenceImages > 0 || s.missingShotImages > 0) && <li>{s.missingReferenceImages} reference pictures and {s.missingShotImages} shot frames do not exist yet; they are made in the project.</li>}
               </ul>

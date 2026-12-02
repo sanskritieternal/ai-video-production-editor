@@ -28,6 +28,8 @@ import { cleanLockStates, formatLockStates, parseLockStates } from './characterL
 import { appendChanges, describeChange, lockChangeEntries, makeChange, parseChangeNote } from './characterHistory.ts';
 import { formatRelationshipList, normalizeRelationshipKind, parseRelationshipList, type CharacterRelationship } from './characterRelationships.ts';
 import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, resolveFilmLookId, type FilmLookSettings } from './filmLook.ts';
+import { normalizeFilmLookOverride } from './shotFilmLook.ts';
+import { describeDriftReport, findLookDrift, type FrameStats } from './filmLookDrift.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
 export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
@@ -332,6 +334,14 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
       const overridePatch = cleanCreativeDNAFields(input.creativeDNAOverride as Record<string, unknown>);
       if (Object.keys(overridePatch).length) next.creativeDNAOverride = { ...current.creativeDNAOverride, ...overridePatch };
     }
+    // This shot leaves the project film look or uses it at another strength, with a reason (APP-150). null or mode 'project' goes back to the project look.
+    if (input.filmLookOverride === null || (input.filmLookOverride && typeof input.filmLookOverride === 'object' && (input.filmLookOverride as Record<string, unknown>).mode === 'project')) {
+      next.filmLookOverride = undefined;
+    } else if (input.filmLookOverride !== undefined) {
+      const override = normalizeFilmLookOverride(input.filmLookOverride);
+      if (!override) throw new Error('filmLookOverride needs mode "off", or mode "strength" with intensity 1 to 100, or mode "project" (or null) to follow the project film look.');
+      next.filmLookOverride = override;
+    }
     if (input.environment === null || typeof input.environment === 'string') next.environment = (input.environment as string | null) || null;
     if (!next.description && next.prompt) next.description = next.prompt;
     if (!next.prompt && next.description) next.prompt = next.description;
@@ -567,6 +577,7 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
     voiceChangerEnabled: shot.voiceChangerEnabled,
     directorPersonaOverride: shot.directorPersonaOverride,
     creativeDNAOverride: shot.creativeDNAOverride,
+    filmLookOverride: shot.filmLookOverride,
     analysisNotes: shot.analysisNotes?.length ? shot.analysisNotes : undefined,
     visualTriggers: shot.visualTriggers?.length ? shot.visualTriggers : undefined,
   }) : {}),
@@ -587,6 +598,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_update_creative_dna: 'Setting the director DNA',
   project_get_film_look: 'Reading the film look',
   project_update_film_look: 'Setting the film look',
+  project_check_film_look_drift: 'Checking the pictures for look drift',
   project_upsert_research_sources: 'Saving research sources',
   project_list_research_sources: 'Reading research sources',
   project_upsert_extra_assets: 'Writing marketing deliverables',
@@ -690,6 +702,15 @@ const SHOT_SCHEMA = {
         notes: str('Free-text exception note.'),
       },
     },
+    filmLookOverride: {
+      type: 'object',
+      description: "This shot's own film look setting (the project's film look is set with project_update_film_look): {mode:'off', reason} gives the shot no film look; {mode:'strength', intensity:1-100, reason} uses the project film look at another strength; {mode:'project'} (or null) follows the project look again. The reason is a short note for the shot list.",
+      properties: {
+        mode: str("'off', 'strength' or 'project'."),
+        intensity: { type: 'number', description: 'Strength 1 to 100, only with mode strength.' },
+        reason: str('Why this shot differs, for example "flashback: no look".'),
+      },
+    },
     analysisNotes: strList('Short findings to append (not replace) — one per entry, not a paragraph.'),
     imageUrl: str('Storyboard frame to attach: https URL or data URL.'),
     imagePath: str('Storyboard frame to attach: local file path.'),
@@ -791,8 +812,10 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         primary: str('The primary complete look: its id or name (e.g. "amber", "Divine Gold"). "none" clears it and the secondary.'),
         secondary: str('An optional lighter second complete look, id or name. "none" clears it. Needs a primary.'),
         layers: { type: 'array', items: { type: 'string' }, description: 'The layers to use, ids or names (e.g. ["Mist", "Fine Grain Cinema"]). Replaces the current layers; one per type is kept (up to three optical looks). Pass [] to clear them.' },
+        secondaryShare: num('How much of the blend the secondary look takes, 10 to 50 percent (the primary takes the rest); 0 goes back to a lighter touch. Needs a secondary.'),
         intensity: num('Strength 0 to 100: 0 off, 1-20 subtle, 21-40 light, 41-60 balanced (default 50), 61-80 strong, 81-100 extreme.'),
         locked: { type: 'boolean', description: 'Lock the film look for the whole production (the art style is not affected).' },
+        sceneAdapt: { type: 'boolean', description: 'Add one sentence to the film look of each shot for its kind of scene (night, dusk or day; inside or outside), read from the scene heading, lighting preset or prompt words of the shot. Off by default. Can change while the look is locked.' },
         clear: { type: 'boolean', description: 'Remove the primary, secondary and layers.' },
       },
     },
@@ -967,6 +990,11 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_view_image',
     description: 'Look at a storyboard frame or reference image (returned as an image, downscaled to 1024 px). Pass a shot number or a reference id/name.',
     parameters: { type: 'object', properties: { shot: num('Shot number.'), referenceId: str('Reference id.'), referenceName: str('Reference name.') } },
+  },
+  {
+    name: 'project_check_film_look_drift',
+    description: 'A hint, not a block: measures the colour cast and colour strength of the shot pictures and says which shots stand out from the middle of the others (for example one black-and-white picture among colour ones, or one much warmer). It compares the shots of the project with each other, so it needs at least 4 pictures; pictures of very different scenes can differ for honest reasons. Pass shots to limit it.',
+    parameters: { type: 'object', properties: { shots: { type: 'array', items: { type: 'number' }, description: 'Shot numbers to check. Leave out for every shot with a picture.' } } },
   },
   {
     name: 'project_open_phase',
@@ -1245,6 +1273,8 @@ export type ProjectAgentContext = {
   knownLookIds?: () => Promise<string[]>;
   /** Image URL → base64 JPEG (downscaled), for project_view_image. */
   loadImage: (url: string, maxSize: number) => Promise<{ base64: string; mimeType: string }>;
+  /** Measures a picture's colour numbers, for project_check_film_look_drift. Needs a browser; absent in tests and in the plain server. */
+  measureFrame?: (url: string) => Promise<FrameStats>;
   /** Read a text file from disk, for project_import_package. Absent where there is no file access (browser). */
   readTextFile?: (filePath: string) => Promise<string>;
   /** List the files directly inside a folder, for project_import_package. */
@@ -1425,12 +1455,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     },
 
     project_update_film_look: async (args: Record<string, unknown>) => {
-      const known = ['primary', 'secondary', 'layers', 'intensity', 'locked', 'clear'];
+      const known = ['primary', 'secondary', 'secondaryShare', 'layers', 'intensity', 'locked', 'clear', 'sceneAdapt'];
       if (!known.some((key) => args[key] !== undefined)) throw new Error(`Pass at least one of: ${known.join(', ')}.`);
       const prev = state().storyBible;
       const current = normalizeFilmLook(prev.filmLook);
-      if (current.locked && args.locked !== false) throw new Error('The film look is locked. Pass locked: false first to change it.');
+      // The scene switch is not part of the frozen text, so it can change while the look is locked.
+      const onlySceneSwitch = args.sceneAdapt !== undefined && known.filter((key) => key !== 'sceneAdapt').every((key) => args[key] === undefined);
+      if (current.locked && args.locked !== false && !onlySceneSwitch) throw new Error('The film look is locked. Pass locked: false first to change it.');
       const draft: FilmLookSettings = { ...current };
+      if (typeof args.sceneAdapt === 'boolean') draft.sceneAdapt = args.sceneAdapt ? true : undefined;
       if (args.locked === false) draft.locked = false;
       if (args.clear === true) { delete draft.primaryId; delete draft.secondaryId; delete draft.layerIds; }
       const lookOf = (value: unknown, label: string, type: 'complete' | 'layer') => {
@@ -1447,6 +1480,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         else {
           draft.secondaryId = lookOf(args.secondary, 'secondary', 'complete');
           if (!draft.primaryId) throw new Error('A secondary look needs a primary. Pass primary as well.');
+        }
+      }
+      if (args.secondaryShare !== undefined) {
+        if (args.secondaryShare === null || args.secondaryShare === 0) delete draft.secondaryShare;
+        else {
+          const share = Number(args.secondaryShare);
+          if (!Number.isFinite(share) || share < 10 || share > 50) throw new Error('secondaryShare must be 10 to 50 (the percent the secondary look takes), or 0 for a lighter touch.');
+          if (!draft.secondaryId) throw new Error('secondaryShare needs a secondary look. Pass secondary as well.');
+          draft.secondaryShare = share;
         }
       }
       if (args.layers !== undefined) {
@@ -1733,6 +1775,29 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       if (!url) throw new Error(`${label} has no image yet.`);
       const image = await ctx.loadImage(url, 1024);
       return { __mcpContent: [{ type: 'text', text: label }, { type: 'image', data: image.base64, mimeType: image.mimeType }] };
+    },
+
+    project_check_film_look_drift: async (args: Record<string, unknown>) => {
+      if (!ctx.measureFrame) throw new Error('Measuring pictures is not available in this editor.');
+      const wanted = Array.isArray(args.shots) ? shotNumbers(args.shots) : undefined;
+      const shots = state().shotPrompts.filter((entry) => entry.imageUrl && (!wanted || wanted.includes(entry.shot)));
+      const frames: Array<{ shot: number; stats: FrameStats }> = [];
+      const unreadable: number[] = [];
+      for (const entry of shots) {
+        try { frames.push({ shot: entry.shot, stats: await ctx.measureFrame(entry.imageUrl as string) }); } catch { unreadable.push(entry.shot); }
+      }
+      const report = findLookDrift(frames);
+      const round = (value: number) => Math.round(value * 100) / 100;
+      return {
+        ok: true,
+        summary: describeDriftReport(report),
+        checked: report.checked,
+        enough: report.enough,
+        findings: report.findings,
+        unreadable,
+        filmLook: describeFilmLook(state().storyBible.filmLook),
+        stats: frames.map((frame) => ({ shot: frame.shot, warmth: round(frame.stats.warmth), saturation: round(frame.stats.saturation), luma: round(frame.stats.luma), contrast: round(frame.stats.contrast), corners: round(frame.stats.corners) })),
+      };
     },
 
     project_open_phase: async (args: Record<string, unknown>) => {
