@@ -28,7 +28,7 @@ How it was checked: the dev server (`/studio.html`, Pro mode, an empty browser d
 - The status bar line (Library counts, runs, AI route, queue) is not built.
 
 ### Wizard, all steps (02 to 07)
-- The mockups use two or three columns (form with a "what the choices mean" panel; sources, facts and niche rules; sections, editor and niche bible rules; shot list, shot and beats panel). The built steps are one long column.
+- The mockups use two or three columns (form with a "what the choices mean" panel; sources, facts and niche rules; sections, editor and niche bible rules; shot list, shot and beats panel). Steps 1 to 4 and step 6 are one long column; steps 5 and 6 have a side column (corrected 2026-12-02: the first version said every step was one column).
 - The "AI: App model" selector is a line of text; the model is changed in the app's Settings.
 - No "Redo shot", "Redo section" or "Redo all" per item; the built buttons are "Draft ... with AI" per chapter, part or step.
 
