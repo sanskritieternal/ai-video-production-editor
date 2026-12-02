@@ -1,4 +1,4 @@
-import type { CaptionStyle, CaptionStyleOverrides } from './captionStyleTypes.ts';
+import type { CaptionPosition, CaptionStyle, CaptionStyleOverrides } from './captionStyleTypes.ts';
 import { BOX_ARABIC_FONT, drawsInBoxArabicFont, drawsInBundledArabicFont } from './captionStylesAss.ts';
 
 /**
@@ -95,6 +95,18 @@ export const applyCaptionOverrides = (style: CaptionStyle, overrides: CaptionSty
   if (overrides.position === 'top' || overrides.position === 'middle' || overrides.position === 'bottom') next.position = overrides.position;
   if (typeof overrides.wordsPerLine === 'number' && Number.isFinite(overrides.wordsPerLine)) next.wordsPerLine = Math.min(12, Math.max(1, Math.round(overrides.wordsPerLine)));
   if (typeof overrides.uppercase === 'boolean') next.uppercase = overrides.uppercase;
+  return next;
+};
+
+/**
+ * A look with a place for its captions chosen by whoever lays out the picture (a promo template, APP-233): the position and, for the top or the
+ * bottom, the distance from the edge replace the look's own. Without a placement the look is returned as it is.
+ */
+export const applyCaptionPlacement = (style: CaptionStyle, placement: { position: CaptionPosition; offset?: number } | null | undefined): CaptionStyle => {
+  if (!placement) return style;
+  const next: CaptionStyle = { ...style, position: placement.position };
+  if (placement.position === 'middle') delete next.offset;
+  else next.offset = Number.isFinite(placement.offset) ? placement.offset : 0;
   return next;
 };
 

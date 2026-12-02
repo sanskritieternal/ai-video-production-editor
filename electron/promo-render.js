@@ -74,7 +74,7 @@ const renderPromo = async ({ template, values = {}, images = {}, audio, outPath,
 
   // The bundled fonts sit next to the subtitle file in the render's work folder, so a caption look's own font is found on any computer.
   const installedFonts = captionStyleId ? captionFontsDir() : null;
-  const captionsText = captionStyleId ? buildReelCaptions(track, captionStyleId, width, height, Boolean(installedFonts), captionLineMeasurer()) : null;
+  const captionsText = captionStyleId ? buildReelCaptions(track, captionStyleId, width, height, Boolean(installedFonts), captionLineMeasurer(), checked.captions) : null;
   const captionsFile = captionsText ? 'captions.ass' : undefined;
   const ffmpegArgs = buildExportArgs({ outPath, width, height, fps, totalSeconds, captionsFile, mix, fontsDir: captionsText && installedFonts ? CAPTION_FONTS_NAME : null });
 

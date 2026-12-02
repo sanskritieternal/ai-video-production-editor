@@ -1,5 +1,12 @@
 import type { Cue, TimedWord } from '../services/voiceTiming.ts';
-import type { CaptionStyle } from './captionStyleTypes.ts';
+import type { CaptionPosition, CaptionStyle } from './captionStyleTypes.ts';
+
+/**
+ * How far a caption at the bottom or the top sits from the picture's edge, as a fraction of the picture's height (a caption in the middle has no
+ * edge). `offset` is in percent of the height, as in a look: a positive number moves the caption towards the centre. A promo template uses the same
+ * numbers to say where captions may go (APP-233), so the two cannot drift apart.
+ */
+export const captionEdgeFraction = (position: CaptionPosition, portrait: boolean, offset = 0): number => (position === 'top' ? 0.08 : portrait ? 0.2 : 0.065) + offset / 100;
 
 /**
  * Turns a CaptionStyle and timed cues into an ASS file. Called by toAss() in voiceTiming.ts when a look carries a style;
@@ -174,7 +181,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const boxPx = style.box ? Math.round(baseFontSize * (style.box.padding / 100)) : 0;
   const marginSide = Math.round(width * 0.04);
   const alignment = style.position === 'top' ? 8 : style.position === 'middle' ? 5 : 2;
-  const edge = Math.round(height * ((style.position === 'top' ? 0.08 : portrait ? 0.2 : 0.065) + (style.offset ?? 0) / 100));
+  const edge = Math.round(height * captionEdgeFraction(style.position, portrait, style.offset ?? 0));
   const marginV = style.position === 'middle' ? 0 : edge;
   const font = assField(bundled ? bundled.family : style.font) || 'Arial';
   const typewriter = style.animation === 'typewriter';

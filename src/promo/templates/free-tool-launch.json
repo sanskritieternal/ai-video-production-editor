@@ -5,6 +5,7 @@
   "aspect": "9:16",
   "durationSec": 40,
   "summary": "The problem, a free tool for it, its logo, a line of proof, three features on screen, a big number and a comment-to-get-it call to action.",
+  "captions": { "position": "bottom", "offset": -17 },
   "background": "{{dark}}",
   "fields": [
     {
