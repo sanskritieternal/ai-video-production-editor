@@ -288,7 +288,9 @@ const pickOption = (value: string, options: string[]): string | null => options.
 /** A reference code from a name: CH-JUNO, ENV-BELL-ROOM-DAY, PROP-NEST. Unique among the codes given. */
 export const codeFor = (prefix: 'CH' | 'DV' | 'ENV' | 'PROP', name: string, taken: Iterable<string>): string => {
   const used = new Set(taken);
-  const base = slugify(name).toUpperCase().replace(/[^A-Z0-9-]/g, '') || 'ITEM';
+  let base = slugify(name).toUpperCase().replace(/[^A-Z0-9-]/g, '') || 'ITEM';
+  // A model's long name must not make a long code: keep whole words up to 30 characters.
+  if (base.length > 30) { const cut = base.slice(0, 31); base = cut.includes('-') ? cut.replace(/-[^-]*$/, '') : cut.slice(0, 30); }
   let code = `${prefix}-${base}`;
   for (let n = 2; used.has(code); n += 1) code = `${prefix}-${base}-${n}`;
   return code;
