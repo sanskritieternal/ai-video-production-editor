@@ -7,6 +7,7 @@ import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
 import {
   approveExtras, chapterLines, descriptionOf, draftYoutubeWithAi, emptyYoutube, extrasIssues, youtubeHasText, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
 } from '../../scriptgen/extras.ts';
+import { extrasList } from '../../scriptgen/publishing.ts';
 import { shotPlan } from '../../scriptgen/shots.ts';
 import type { Run, YoutubeExtra } from '../../scriptgen/types.ts';
 import { downloadText } from './ui';
@@ -68,9 +69,17 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
             <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. An extra is built from the finished project and never changes steps 1 to 5. The brief says extras: {run.brief.extras || 'none'}.</p>
             {locked && <p className="sg-notice" role="status">The extras are approved. <button type="button" className="sg-link" onClick={() => { commit(reopenExtras(run), true); setMessage(null); }}>Reopen them</button> to change them.</p>}
             {definition && <p className="sg-hint">YouTube's limits in the Library were checked on {definition.checkedOn || 'an unknown date'}{age !== null && age > 90 ? ` (${age} days ago; check them again)` : ''}. The checker uses the limits of the generator: titles 100 characters, description 5,000, tags 500, chapters at least 10 seconds.</p>}
+            <ul className="sg-hint" aria-label="List of extras" style={{ listStyle: 'none', padding: 0 }}>
+              {extrasList(run).map((item) => (
+                <li key={item.id} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' }}>
+                  <strong>{item.name}</strong> <span className="sg-chip">{item.status}</span>
+                  {item.id === 'youtube' && item.status === 'not asked for' && !locked && <button type="button" className="app-button app-secondary" onClick={start}>Write YouTube metadata</button>}
+                </li>
+              ))}
+            </ul>
+            <p className="sg-hint">A finished extra is saved with the run. Step 7 also puts the YouTube extra on the project's Publishing tab. Nothing is posted to YouTube.</p>
             {!wanted && !locked && (
-              <div className="sg-actions"><button type="button" className="app-button app-secondary" onClick={start}>Write YouTube metadata</button>
-                <button type="button" className="app-button app-primary" onClick={approve}>Skip the extras and finish</button></div>
+              <div className="sg-actions"><button type="button" className="app-button app-primary" onClick={approve}>Skip the extras and finish</button></div>
             )}
           </section>
 

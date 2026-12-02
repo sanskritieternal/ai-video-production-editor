@@ -14,14 +14,14 @@ import ScriptStep from './ScriptStep';
 import ShotsStep from './ShotsStep';
 import CheckStep from './CheckStep';
 import ExtrasStep from './ExtrasStep';
-import ImportStep from './ImportStep';
+import ImportStep, { type ProjectArea } from './ImportStep';
 import type { ProjectLink } from './projectLink';
 import ResearchStep from './ResearchStep';
 import { BACKUP_SUFFIX } from '../../scriptgen/backup.ts';
 import { duplicateRun } from '../../scriptgen/runList.ts';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 
-type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null };
+type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null; /** Opens the Project page on one of its tabs (step 7, after the import). */ onOpenProject?: (area: ProjectArea) => void };
 
 const STEPS = ['Brief', 'Research', 'Bible', 'Script + shots', 'Check', 'Extras', 'Import'];
 
@@ -33,7 +33,7 @@ const download = (name: string, text: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }) => {
+const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, onOpenProject }) => {
   const library = useLibrary();
   const runId = useCurrentRunId();
   const saved = library.runs.find((entry) => entry.id === runId) ?? null;
@@ -232,7 +232,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }
         })}
       </ol>
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
-      {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} commit={commit} project={project} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} onGoToStep={setViewStep} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
+      {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} commit={commit} project={project} onOpenProject={onOpenProject} onOpenRuns={() => { void flush().then(onOpenRuns); }} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} onGoToStep={setViewStep} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
       <div className="sg-wizard">
         <div className="sg-wizard__form">
           <section className="sg-card">
