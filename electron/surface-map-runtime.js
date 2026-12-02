@@ -10,6 +10,7 @@ const {
   buildSurfaceMapJobNames,
   buildSurfaceMapProcessingPayload,
 } = require('./surface-map-utils');
+const { checkPicture, describePictureProblem } = require('./picture-check');
 
 const execFileAsync = promisify(execFile);
 const EXEC_MAX_BUFFER = 128 * 1024 * 1024;
@@ -102,7 +103,7 @@ const locatePython = async () => {
 const probeSurfaceMapEnvironment = async ({ repoPath } = {}) => {
   const normalizedRepoPath = normalizeRepoPath(repoPath);
   const python = await locatePython();
-  const canvasReady = Boolean(canvasApi?.createCanvas && canvasApi?.loadImage);
+  const canvasReady = Boolean(canvasApi?.createCanvas && canvasApi?.Image);
 
   if (!normalizedRepoPath) {
     return {
@@ -188,7 +189,12 @@ const generateNormalMapFromDepth = async (inputPath, outputPath, options) => {
   }
 
   const inputBuffer = await fs.readFile(inputPath);
-  const image = await canvasApi.loadImage(inputBuffer);
+  // The canvas decoder never finishes for some files that are not pictures (loadImage) and crashes the whole process for a picture that is cut short
+  // or damaged, so the bytes are checked first (electron/picture-check.js, APP-231), and the decoder that answers at once is used (the Image class).
+  const checked = checkPicture(inputBuffer);
+  if (!checked.ok) throw new Error(describePictureProblem('Depth guide', checked));
+  const image = new canvasApi.Image();
+  image.src = inputBuffer;
   const width = image.width;
   const height = image.height;
   if (!width || !height) {
