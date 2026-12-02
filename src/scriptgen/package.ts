@@ -2,7 +2,7 @@
 // back from them (the proof that the package can be imported). Plain functions only (they run under node's test runner).
 
 import { checkProject, summaryLine, type CheckContext } from './checker/index.ts';
-import { packageWithExtras, youtubeWanted } from './extras.ts';
+import { chapterRuleLevel, packageWithExtras, youtubeWanted } from './extras.ts';
 import { parseProjectPackage, summarizeProjectPackage, type ProjectPackageSummary } from '../services/projectPackage.ts';
 import type { Run } from './types.ts';
 
@@ -47,8 +47,8 @@ export const packageReport = (run: Run, ctx: CheckContext): PackageReport => {
   const read = Object.keys(parsed.files).length > 0;
   return {
     summary: summaryLine(run.name, result),
-    errors: result.errors.map(tag('error')),
-    warnings: result.warnings.map(tag('warning')),
+    errors: result.errors.filter((text) => chapterRuleLevel(run, text) === 'error').map(tag('error')),
+    warnings: [...result.warnings, ...result.errors.filter((text) => chapterRuleLevel(run, text) === 'warning')].map(tag('warning')),
     imported: read ? summarizeProjectPackage(parsed) : null,
     importWarnings: parsed.warnings,
   };
