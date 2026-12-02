@@ -3,12 +3,13 @@ import { notify } from '../../services/appDialogs';
 import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
 import { approveCheck, packageFiles, packageReport, reopenCheck } from '../../scriptgen/package.ts';
 import type { Run } from '../../scriptgen/types.ts';
+import { CHECK_AREAS, HAND_STEPS, STEP_NAMES, exportPackage, folderBridge, plainIssueText, stepOfFile } from '../../scriptgen/packageView.ts';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 
-type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
+type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void; onGoToStep?: (step: number) => void };
 
-export const CheckStep: React.FC<Props> = ({ run, library, commit }) => {
+export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep }) => {
   const ctx = useMemo(() => contextFromLibrary(library), [library]);
   const report = useMemo(() => packageReport(run, ctx), [run, ctx]);
   const files = useMemo(() => packageFiles(run), [run]);
@@ -17,7 +18,19 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit }) => {
   const imported = report.imported;
 
   const approve = () => {
-    try { commit(approveCheck(run, ctx), true); setMessage({ tone: 'info', text: 'The package is approved. Step 6, the extras, is next; the direct import into a project comes later (for now download the files and use the existing import in the project).' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
+    try { commit(approveCheck(run, ctx), true); setMessage({ tone: 'info', text: 'The package is approved. Step 6, the extras, is next; step 7 then imports the package into the open project.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
+  };
+  const bridge = folderBridge();
+  const exportFolder = async () => {
+    if (!bridge) return;
+    try {
+      const result = await exportPackage(run.name, files, bridge);
+      if (result) { setMessage({ tone: 'info', text: `Wrote ${result.written.length} files into ${result.folder}.` }); notify(`Wrote the package into ${result.folder}.`, { tone: 'info' }); }
+    } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
+  };
+  const goTo = (file: string) => {
+    const step = stepOfFile(file);
+    return onGoToStep ? <> <button type="button" className="sg-link" onClick={() => onGoToStep(step)}>Go to step {step}, {STEP_NAMES[step]}</button></> : null;
   };
   const downloadAll = () => { for (const file of files) downloadText(file.name, file.text); notify(`Downloading ${files.length} files.`, { tone: 'info' }); };
 
@@ -35,16 +48,20 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit }) => {
           <section className="sg-card">
             <h3>Errors ({report.errors.length})</h3>
             {report.errors.length === 0 ? <p className="sg-hint">No errors.</p> : (
-              <ul className="sg-warnings sg-errors">{report.errors.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {issue.text}</li>)}</ul>
+              <ul className="sg-warnings sg-errors">{report.errors.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {plainIssueText(issue.text)}{goTo(issue.file)}</li>)}</ul>
             )}
             {report.errors.length > 60 && <p className="sg-hint">… and {report.errors.length - 60} more.</p>}
           </section>
           <section className="sg-card">
             <h3>Warnings ({report.warnings.length})</h3>
             {report.warnings.length === 0 ? <p className="sg-hint">No warnings.</p> : (
-              <ul className="sg-warnings">{report.warnings.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {issue.text}</li>)}</ul>
+              <ul className="sg-warnings">{report.warnings.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {plainIssueText(issue.text)}{goTo(issue.file)}</li>)}</ul>
             )}
             {report.warnings.length > 60 && <p className="sg-hint">… and {report.warnings.length - 60} more.</p>}
+          </section>
+          <section className="sg-card" aria-label="What the checker looks at">
+            <h3>What the checker looks at</h3>
+            <ul className="sg-hint">{CHECK_AREAS.map((area) => <li key={area.name}><strong>{area.name}</strong>: {area.looksAt}</li>)}</ul>
           </section>
         </div>
         <aside className="sg-wizard__side">
@@ -69,7 +86,15 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit }) => {
             <ul className="sg-hint">
               {files.map((file) => <li key={file.name}>{file.name} ({file.text.split('\n').length} lines) <button type="button" className="sg-link" onClick={() => downloadText(file.name.split('/').pop() ?? file.name, file.text)}>Download</button></li>)}
             </ul>
-            <p className="sg-hint">Put the files in one folder (the YouTube file in an Extras folder inside it) and import it in a project (menu: Script package folder…).</p>
+            <p className="sg-hint">Put the files in one folder (the YouTube file in an Extras folder inside it) and import it in a project (menu: Script package folder…), or let step 7 import them without files.</p>
+            <div className="sg-actions">
+              <button type="button" className="app-button app-secondary" disabled={!bridge} title={bridge ? 'Choose a folder; the files are written into a new folder named after the run' : 'Writing a folder needs the desktop app'} onClick={() => { void exportFolder(); }}>Export as folder…</button>
+            </div>
+          </section>
+          <section className="sg-card" aria-label="Package">
+            <h3>Package: {run.name}</h3>
+            <p className="sg-hint">Stored in the app. Things to do by hand in the app:</p>
+            <ul className="sg-hint">{HAND_STEPS.map((text) => <li key={text}>{text}</li>)}</ul>
           </section>
         </aside>
       </div>

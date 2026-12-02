@@ -175,7 +175,7 @@ export const takeSnapshots = (brief: Brief, styleId: string, library: RunLibrary
   return { niche, structure, style, frameRules: library.frameRules ?? DEFAULT_FRAME_RULES, takenAt: now };
 };
 
-const newId = (now: Date): string => `run-${now.getTime().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+export const newId = (now: Date): string => `run-${now.getTime().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 
 /** A new run for a topic. The snapshots are taken now and follow the brief until it is approved. */
 export const createRun = (topic: string, nicheId: string, approvalMode: Run['approvalMode'], library: RunLibrary, now: Date = new Date()): Run => {
