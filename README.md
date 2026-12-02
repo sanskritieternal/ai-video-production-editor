@@ -266,7 +266,7 @@ accidental npm publication.
 Forks must keep copyright and license notices and may not present themselves as
 the official release; see [TRADEMARK.md](TRADEMARK.md).
 
-Copyright (C) 2026 Ludwig Maximillian Kienle.
+Copyright (C) 2026 Ludwig Maximilian Kienle.
 
 
 ## Example AI Filmmaking Workflow

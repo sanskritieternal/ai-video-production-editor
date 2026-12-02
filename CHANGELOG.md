@@ -20,6 +20,16 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.176] - 2026-12-02
+
+### Fixed
+
+- The street in the privacy statement now reads "Gärtnerweg 15", like the imprint in the footer, and the owner's name is spelled "Maximilian" (one l) everywhere it appears: the imprint, the privacy statement, the footer copyright line in English, German and French, the team card, the landing page metadata, and the copyright lines of NOTICE, AUTHORS.md, README.md and TRADEMARK.md. The owner gave both spellings (APP-174). A test now keeps them.
+
+### Checked and not checked
+
+- Checked: the full test suite passes and the typecheck passes.
+- Not checked live: the pages were not opened in a browser or in the packaged app after this text change; it is a plain text replacement covered by the test.
 ## [3.2.175] - 2026-12-02
 
 Script Generator: the rest of the first mockup gaps (APP-222 to APP-225, part), an MCP route for the wizard (APP-234), and fixes found by running 3.2.171 with the real Codex model (APP-221, APP-230, APP-236). Unit-tested and seen on the dev server; the same steps 1 to 7 were run in the packaged 3.2.171 with the real model (AI Fix, 75 of 75 shots, YouTube draft, Test the model, step 7 and Publishing). Not checked in the packaged app: this build itself, the new project choice in step 7, the MCP tools with a real agent, Generate for sample pictures with real credits.

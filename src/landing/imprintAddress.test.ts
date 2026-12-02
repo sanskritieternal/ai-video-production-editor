@@ -23,5 +23,12 @@ test('the imprint and the privacy statement name the same five-digit postcode', 
 
 test('the postcode is the one the owner gave for APP-174, in both places', () => {
   assert.ok(read('./LandingFooter.tsx').includes('>89081 Ulm · Deutschland<'), 'imprint block of the footer');
-  assert.ok(read('../datenschutz.tsx').includes('Gaertnerweg 15, 89081 Ulm, Deutschland.'), 'privacy statement');
+  assert.ok(read('../datenschutz.tsx').includes('Gärtnerweg 15, 89081 Ulm, Deutschland.'), 'privacy statement');
+});
+
+test('the owner name is spelled Maximilian (one l) in the imprint, the privacy statement and the footer line (APP-174)', () => {
+  for (const file of ['./LandingFooter.tsx', '../datenschutz.tsx', '../i18n/en.ts', '../i18n/de.ts', '../i18n/fr.ts']) {
+    assert.ok(read(file).includes('Ludwig Maximilian Kienle'), file);
+    assert.ok(!read(file).includes('Maximillian'), file);
+  }
 });

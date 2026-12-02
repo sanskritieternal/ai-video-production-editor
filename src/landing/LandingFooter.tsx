@@ -75,7 +75,7 @@ const LandingFooter: React.FC<LandingFooterProps> = ({
       </div>
 
       <div id="impressum" className="impressum-card">
-        <div className="impressum-line">Ludwig Maximillian Kienle</div>
+        <div className="impressum-line">Ludwig Maximilian Kienle</div>
         <div className="impressum-line">Einzelunternehmer (Kleinunternehmer)</div>
         <div className="impressum-line">Gärtnerweg 15</div>
         <div className="impressum-line">89081 Ulm · Deutschland</div>

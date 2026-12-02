@@ -38,7 +38,7 @@ Do not use the project name, logos, or branding in a way that suggests:
 
 If you publish a fork, use a distinct name and include clear attribution such as:
 
-> Based on AI Video Production Editor by Ludwig Maximillian Kienle.
+> Based on AI Video Production Editor by Ludwig Maximilian Kienle.
 
 Official project:
 <https://github.com/LudwigKienle/ai-video-production-editor>
