@@ -170,3 +170,20 @@ test('a plan says how many pictures a run will ask for and how long it is', () =
   assert.deepEqual(summarisePlan([]), { scenes: 0, pictures: 0, seconds: 0 });
   assert.equal(fallbackCue(scenes[0]).anchor, '');
 });
+
+test('a picture keeps the place of the idea it came from, even when timing drops one that came before it', () => {
+  const text = 'One two three four five six seven eight nine ten eleven twelve.';
+  const scenes = splitScenes(text, { sceneCount: 1 });
+  const words = wordsFor(text, 0.5);
+  const plan = planScenes(scenes, [[{ prompt: 'first', anchor: 'one' }, { prompt: 'second', anchor: 'two' }, { prompt: 'third', anchor: 'five' }]], words)[0];
+  assert.deepEqual(plan.pictures.map((p) => p.prompt), ['first', 'second', 'third'], 'all three fit with the normal gap');
+  assert.deepEqual(plan.pictures.map((p) => p.cue), [0, 1, 2]);
+  const crowded = planScenes(scenes, [[{ prompt: 'first', anchor: 'one' }, { prompt: 'second', anchor: 'two' }, { prompt: 'third', anchor: 'eleven' }]], words, { minGap: 2.5 })[0];
+  assert.deepEqual(crowded.pictures.map((p) => p.prompt), ['first', 'second'], 'the one that comes too late is dropped');
+  assert.deepEqual(crowded.pictures.map((p) => p.cue), [0, 1], 'and the others keep their own places');
+  // cues are meant to come in the order they are spoken; one that is out of order is searched for after the one before, so it ends up after it, under its own place
+  const reordered = planScenes(scenes, [[{ prompt: 'late word', anchor: 'nine' }, { prompt: 'early word', anchor: 'two' }]], words)[0];
+  assert.deepEqual(reordered.pictures.map((p) => [p.prompt, p.cue]), [['late word', 0], ['early word', 1]]);
+  assert.ok(reordered.pictures[1].appearAt >= reordered.pictures[0].appearAt);
+  assert.deepEqual(planScenes(scenes, [[]], words)[0].pictures.map((p) => p.cue), [0], 'the fallback picture is idea 0');
+});

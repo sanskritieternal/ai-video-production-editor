@@ -24,6 +24,8 @@ export type PictureCue = { prompt: string; anchor: string };
 
 export type ScenePicture = {
   prompt: string;
+  /** Which of the scene's picture ideas this is (0 is the first the model gave). A picture is stored under this, so it keeps its place if timing later drops another one. */
+  cue: number;
   /** The picture's word, counted inside the scene (0 is the scene's first word). */
   anchorWord: number;
   /** Seconds from the start of the narration. */
@@ -203,19 +205,19 @@ export const planScenes = (scenes: SceneText[], cues: PictureCue[][], words: Tim
     const wanted = given.length ? given : [fallbackCue(scene)];
 
     // Each cue gets the index of its word in the scene: the anchor, searched for after the one before; or an even share when it is not found.
-    const placed: Array<{ cue: PictureCue; index: number }> = [];
+    const placed: Array<{ cue: PictureCue; index: number; cueIndex: number }> = [];
     let from = 0;
     wanted.forEach((cue, k) => {
       let index = cue.anchor ? findAnchor(sceneWords, cue.anchor, from) : -1;
       if (index < 0) index = Math.min(scene.wordCount - 1, Math.floor((k * scene.wordCount) / wanted.length));
       index = Math.max(index, from);
-      placed.push({ cue, index });
+      placed.push({ cue, index, cueIndex: k });
       from = index + 1;
     });
     placed.sort((a, b) => a.index - b.index);
 
     const pictures: ScenePicture[] = [];
-    placed.forEach(({ cue, index }, k) => {
+    placed.forEach(({ cue, index, cueIndex }, k) => {
       const spoken = words[scene.firstWord + Math.min(index, scene.wordCount - 1)];
       let appearAt = k === 0 ? start : spoken ? spoken.start : start;
       if (k > 0) {
@@ -223,7 +225,7 @@ export const planScenes = (scenes: SceneText[], cues: PictureCue[][], words: Tim
         if (appearAt - before.appearAt < minGap) appearAt = before.appearAt + minGap;
         if (appearAt > end - minGap) return; // it would come too late to be seen
       }
-      pictures.push({ prompt: cue.prompt, anchorWord: k === 0 ? 0 : Math.min(index, scene.wordCount - 1), appearAt: Math.round(appearAt * 1000) / 1000 });
+      pictures.push({ prompt: cue.prompt, cue: cueIndex, anchorWord: k === 0 ? 0 : Math.min(index, scene.wordCount - 1), appearAt: Math.round(appearAt * 1000) / 1000 });
     });
     return { ...scene, start, end, pictures };
   });

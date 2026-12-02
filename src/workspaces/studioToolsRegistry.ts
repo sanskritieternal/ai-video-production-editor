@@ -3,6 +3,7 @@ import type { MediaItem } from '../types.ts';
 import type { UIMode } from '../config/uiModes.ts';
 import { ReelIcon } from '../reel/reelIcon.ts';
 import { PromoIcon } from '../promo/promoIcon.ts';
+import { ExplainerIcon } from '../explainer/explainerIcon.ts';
 
 /**
  * Registration seam for the Studio Tools (Reel Maker, promo templates, explainer
@@ -72,6 +73,15 @@ export const STUDIO_TOOLS = defineStudioTools([
     group: 'CREATE',
     mcpPrefixes: [],
     load: () => import('../promo/PromoWorkspace'),
+  },
+  {
+    id: 'EXPLAINER_VIDEOS',
+    name: 'Explainer Videos',
+    description: 'A narrated whiteboard or chalkboard video, drawn on stroke by stroke from a topic or your script',
+    icon: ExplainerIcon,
+    group: 'CREATE',
+    mcpPrefixes: [],
+    load: () => import('../explainer/ExplainerWorkspace'),
   },
 ] as const);
 
