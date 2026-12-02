@@ -393,7 +393,9 @@ export type AssLook = {
   title?: string;
   /** A look from the caption style library (src/captionStyles). Absent: the single look below, unchanged. */
   style?: CaptionStyle;
-  /** The bundled Arabic fonts are next to the subtitle file (Export page, Reel Maker): see StyledAssOptions.arabicFonts. Only used with a style. */
+  /** The bundled fonts (Arabic fonts and the Latin stand-ins) are next to the subtitle file (Export page, Reel Maker): see StyledAssOptions.bundledFonts. Only used with a style. */
+  bundledFonts?: boolean;
+  /** The old name of `bundledFonts`. */
   arabicFonts?: boolean;
   /** Measures a line in the look's font, for rounded boxes: see StyledAssOptions.measureLine. Only used with a style. */
   measureLine?: StyledAssOptions['measureLine'];

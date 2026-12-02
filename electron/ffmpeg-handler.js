@@ -1083,8 +1083,9 @@ const applyExportCaptions = ({ deliveryJob, options, project, width, height }) =
     if (!clips.length) return;
     const style = applyCaptionOverrides(getCaptionStyle(options.captions.styleId), options.captions.overrides);
     // Times stay on the whole timeline, like the text overlays: the exported range is cut afterwards by the final trim.
-    // The bundled fonts are copied next to the subtitle file (prepareCaptionsDir), so Urdu and Arabic lines may use them when they are installed.
-    const assText = buildExportAss(clips, style, { width, height, title: 'Export captions', arabicFonts: Boolean(captionFontsDir()), measureLine: captionLineMeasurer() });
+    // The bundled fonts are copied next to the subtitle file (prepareCaptionsDir), so Urdu and Arabic lines and the looks with a Latin stand-in
+    // may use them when they are installed.
+    const assText = buildExportAss(clips, style, { width, height, title: 'Export captions', bundledFonts: Boolean(captionFontsDir()), measureLine: captionLineMeasurer() });
     if (!assText) return;
     deliveryJob.captions = { assText };
     deliveryJob.textEntries = deliveryJob.textEntries.filter((entry) => !(entry.clip && isSubtitleClip(entry.clip)));

@@ -33,6 +33,12 @@ declare global {
                 presenterAudio: (payload: { track: unknown; clipBytes: Uint8Array[] }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; seconds?: number; error?: string }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
+            /** The bundled Latin stand-in fonts of the caption looks, for the picker's tiles (electron/caption-fonts-ipc.js). */
+            captionFonts?: {
+                read: () => Promise<{ ok: boolean; fonts?: Array<{ family: string; file: string; bytes: Uint8Array }>; error?: string }>;
+                /** Measures lines of caption text in a look's font, for the rounded boxes of a caption file made in the page (the Voice page). */
+                measure: (lines: Array<{ text: string; family: string; bold: boolean; italic: boolean; size: number }>) => Promise<{ ok: boolean; metrics?: Array<{ width: number; baseline: number; ascent: number; descent: number } | null>; error?: string }>;
+            };
             /** Voice history: the audio of every voice-over made, kept in the app's data folder (electron/voice-history.js). */
             voiceHistory?: {
                 list: () => Promise<{ ok: boolean; entries?: import('./services/voiceHistory').VoiceHistoryEntry[]; totalBytes?: number; limits?: { maxEntries: number; maxBytes: number }; error?: string }>;

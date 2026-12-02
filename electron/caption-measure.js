@@ -27,13 +27,35 @@ const WINDOWS_FILES = {
 };
 const DARWIN_FILES = { arial: ['Arial.ttf', 'Arial Bold.ttf', 'Arial Italic.ttf', 'Arial Bold Italic.ttf'], verdana: ['Verdana.ttf', 'Verdana Bold.ttf', 'Verdana Italic.ttf', 'Verdana Bold Italic.ttf'], georgia: ['Georgia.ttf', 'Georgia Bold.ttf', 'Georgia Italic.ttf', 'Georgia Bold Italic.ttf'] };
 const DIRS = { win32: ['C:\\Windows\\Fonts'], darwin: ['/System/Library/Fonts/Supplemental', '/Library/Fonts', '/System/Library/Fonts'], linux: [] };
+// The stand-in fonts the app bundles (resources/fonts/captions), read from that folder wherever the app runs. One file each (a variable or a single
+// weight), so every weight and italic asks for the same file; libass makes a bold or slanted copy when the file has none.
+const BUNDLED_FILES = {
+  'bebas neue': ['BebasNeue-Regular.ttf'],
+  'courier prime': ['CourierPrime-Regular.ttf'],
+  lora: ['Lora-Variable.ttf'],
+  'comic neue': ['ComicNeue-Bold.ttf'],
+  kalam: ['Kalam-Regular.ttf'],
+};
+const bundledFolder = () => { try { return require('./caption-fonts').captionFontsDir(); } catch { return null; } };
 
-const captionLineMeasurer = ({ platform = process.platform, dirs = null, exists = fs.existsSync, load = (file) => loadOpentype().loadSync(file) } = {}) => {
+const captionLineMeasurer = ({ platform = process.platform, dirs = null, exists = fs.existsSync, load = (file) => loadOpentype().loadSync(file), bundledDir } = {}) => {
   const table = platform === 'win32' ? WINDOWS_FILES : platform === 'darwin' ? DARWIN_FILES : {};
   const folders = dirs || DIRS[platform] || [];
+  const standInDir = bundledDir === undefined ? bundledFolder() : bundledDir;
   const cache = new Map();
   const fontFor = (family, bold, italic) => {
-    const files = table[String(family || '').trim().toLowerCase()];
+    const name = String(family || '').trim().toLowerCase();
+    const standIn = BUNDLED_FILES[name];
+    if (standIn) {
+      if (!standInDir) return null;
+      const full = path.join(standInDir, standIn[0]);
+      if (cache.has(full)) return cache.get(full);
+      let font = null;
+      try { if (exists(full)) font = load(full); } catch { /* the look keeps its square box */ }
+      cache.set(full, font);
+      return font;
+    }
+    const files = table[name];
     if (!files) return null;
     const file = files[(bold ? 1 : 0) + (italic ? 2 : 0)];
     if (cache.has(file)) return cache.get(file);

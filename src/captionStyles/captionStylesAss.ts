@@ -16,10 +16,14 @@ export type StyledAssOptions = {
   title?: string;
   speakerLabels?: boolean;
   /**
-   * The bundled Arabic fonts (resources/fonts/captions) are next to the subtitle file, as the Export page and Reel Maker renders put them.
-   * Lines in Urdu, Arabic or Persian are then drawn in them when the look's own font has no Arabic letters (`rtl` is not `good`), so they
-   * look the same on every computer. Absent or false: the look's font is used and the renderer picks a substitute face (the old behaviour).
+   * The bundled fonts (resources/fonts/captions) are next to the subtitle file, as the Export page and Reel Maker renders put them. Then:
+   * lines in Urdu, Arabic or Persian are drawn in the bundled Arabic fonts when the look's own font has no Arabic letters (`rtl` is not
+   * `good`), and a look that names a `bundledFont` draws its Latin lines in that stand-in instead of the Windows font, so both look the same
+   * on every computer. Absent or false: the look's own font is used and the renderer picks a substitute face for Arabic letters (the old
+   * behaviour, and what a file that travels to other programs needs).
    */
+  bundledFonts?: boolean;
+  /** The old name of `bundledFonts` (it only covered the Arabic fonts); still read so a caller that has not changed keeps working. */
   arabicFonts?: boolean;
   /**
    * Measures a line of text in a look's font, for the rounded boxes: the width, and where the baseline and the tallest and lowest letters lie,
@@ -104,6 +108,13 @@ export const isMostlyArabicScript = (text: string): boolean => {
   return arabic > 0 && arabic > other;
 };
 
+/** True when the line's letters are mostly Latin (or it has no letters, like a number): the bundled Latin stand-ins cover these lines. */
+export const isMostlyLatin = (text: string): boolean => {
+  const letters = (String(text).match(/\p{L}/gu) ?? []).length;
+  const latin = (String(text).match(/\p{Script=Latin}/gu) ?? []).length;
+  return letters === 0 || latin >= letters - latin;
+};
+
 /** The bundled font for a line: the Urdu hand for Urdu, Naskh for Arabic and Persian, null for any other line. */
 export const arabicScriptFont = (text: string): string | null => {
   if (!isMostlyArabicScript(text)) return null;
@@ -153,15 +164,19 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const height = Math.max(240, Math.round(Number.isFinite(options.height) && options.height ? options.height : 1080));
   const portrait = height > width;
   // A vertical picture is read on a phone: its text is a fifth bigger than the same look in landscape.
-  const fontSize = Math.max(8, Math.round(Math.min(width, height) * (style.size / 100) * (portrait ? 1.2 : 1)));
-  const outlinePx = Math.round(fontSize * (style.outlineWidth / 100));
-  const shadowPx = Math.round(fontSize * (style.shadow / 100));
-  const boxPx = style.box ? Math.round(fontSize * (style.box.padding / 100)) : 0;
+  const baseFontSize = Math.max(8, Math.round(Math.min(width, height) * (style.size / 100) * (portrait ? 1.2 : 1)));
+  // With the bundled fonts next to the file, a look that names a stand-in draws its Latin lines in it, at the size that makes it as tall as the
+  // font it replaces. Outlines, shadows, padding and the Arabic fonts keep the look's own nominal size (baseFontSize), so only the face changes.
+  const bundled = (options.bundledFonts ?? options.arabicFonts) && style.bundledFont ? style.bundledFont : null;
+  const fontSize = bundled ? Math.max(8, Math.round(baseFontSize * bundled.scale)) : baseFontSize;
+  const outlinePx = Math.round(baseFontSize * (style.outlineWidth / 100));
+  const shadowPx = Math.round(baseFontSize * (style.shadow / 100));
+  const boxPx = style.box ? Math.round(baseFontSize * (style.box.padding / 100)) : 0;
   const marginSide = Math.round(width * 0.04);
   const alignment = style.position === 'top' ? 8 : style.position === 'middle' ? 5 : 2;
   const edge = Math.round(height * ((style.position === 'top' ? 0.08 : portrait ? 0.2 : 0.065) + (style.offset ?? 0) / 100));
   const marginV = style.position === 'middle' ? 0 : edge;
-  const font = assField(style.font) || 'Arial';
+  const font = assField(bundled ? bundled.family : style.font) || 'Arial';
   const typewriter = style.animation === 'typewriter';
   const perWord = !typewriter && (style.highlightMode === 'word-pop' || style.highlightMode === 'word-box');
   const sweep = !typewriter && style.highlightMode === 'word-colour';
@@ -175,7 +190,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   // A glow (plan 46): the same line again on a lower layer, in the glow colour with a wide blurred outline. It is a copy of the text, so it keeps
   // the shaping and the right-to-left order of the line above it. A look with a box has no glow.
   const glow = style.glow && !style.box ? style.glow : null;
-  const glowBorderPx = glow ? Math.max(2, Math.round(fontSize * (glow.radius / 100))) : 0;
+  const glowBorderPx = glow ? Math.max(2, Math.round(baseFontSize * (glow.radius / 100))) : 0;
   const glowBlurPx = Math.max(1, Math.round(glowBorderPx * 0.8));
   const glowAlpha = glow ? Math.round(255 * (1 - Math.min(100, Math.max(0, glow.strength)) / 100)).toString(16).toUpperCase().padStart(2, '0') : '00';
   const glowColour = glow ? assColour(glow.colour) : '';
@@ -186,7 +201,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
 
   const anchorX = Math.round(width / 2);
   const anchorY = style.position === 'top' ? marginV : style.position === 'middle' ? Math.round(height / 2) : height - marginV;
-  const rise = Math.round(fontSize * 0.6);
+  const rise = Math.round(baseFontSize * 0.6);
 
   // Rounded corners (plan 46, slice 2): the box is one vector shape on layer 0, sized from the measured line, with the text on layer 1 in a style
   // that has no box of its own. Only for a look that sweeps or stays plain and only fades in (a pop, a slide or a typewriter line would move
@@ -204,7 +219,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   /** The box event for one line of text, or null when the line keeps the square box. */
   const roundedBoxEvent = (start: number, end: number, plain: string, lead: string): string | null => {
     if (!rounded || !style.box || !plain || isMostlyRtl(plain)) return null;
-    const metrics = options.measureLine!(plain, { family: style.font, bold: style.bold, italic: Boolean(style.italic), size: fontSize });
+    const metrics = options.measureLine!(plain, { family: bundled ? bundled.family : style.font, bold: style.bold, italic: Boolean(style.italic), size: fontSize });
     if (!metrics || !(metrics.width > 0) || !Number.isFinite(metrics.baseline)) return null;
     // A line wider than the picture's text area wraps in libass; the box was measured for one line, so it keeps the square box.
     if (metrics.width > (width - 2 * marginSide) * 0.98) return null;
@@ -237,12 +252,18 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   // A look whose own font has no Arabic letters draws an Urdu, Arabic or Persian line in a bundled font when the renderer has them. The font
   // tag goes first in the line (and again after every `\r`, which resets the line to the style's font). Empty for every other line, so the
   // line is the one written before.
-  const useArabicFonts = Boolean(options.arabicFonts) && drawsInBundledArabicFont(style);
+  const useArabicFonts = Boolean(options.bundledFonts ?? options.arabicFonts) && drawsInBundledArabicFont(style);
   const fontTag = (text: string) => {
     const family = useArabicFonts ? arabicScriptFont(text) : null;
-    if (family) return `\\fn${family}\\fs${Math.round(fontSize * (ARABIC_FONT_SCALE[family] ?? 1))}`;
+    if (family) return `\\fn${family}\\fs${Math.round(baseFontSize * (ARABIC_FONT_SCALE[family] ?? 1))}`;
+    // With a stand-in the Style line holds its face and its scaled size, so a line that is not drawn in it says its own face and the look's own
+    // size (a size tag only where the two sizes differ, so a look without a stand-in is written as before).
+    const keepSize = bundled && fontSize !== baseFontSize ? `\\fs${baseFontSize}` : '';
     // A box look without Arabic letters of its own: the whole right-to-left line in one face, so the box has a clean edge (APP-211).
-    return drawsInBoxArabicFont(style) && isMostlyRtl(text) ? `\\fn${BOX_ARABIC_FONT}` : '';
+    if (drawsInBoxArabicFont(style) && isMostlyRtl(text)) return `\\fn${BOX_ARABIC_FONT}${keepSize}`;
+    // The stand-in covers Latin letters. A Hebrew, Devanagari, Cyrillic or other line keeps the look's own font, as it had before the stand-in.
+    if (bundled && !isMostlyLatin(text)) return `\\fn${assField(style.font)}${keepSize}`;
+    return '';
   };
   const leadMark = (text: string) => { const tag = fontTag(text); return `${tag ? `{${tag}}` : ''}${rtlMark(text)}`; };
   // One line on screen from start to end. `lead` is what goes before the words (entrance tags, right-to-left mark), `text` the words with
@@ -278,7 +299,7 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
     if (perWord) {
       const hl = inlineColourTag(style.highlight);
       const blockText = inlineColourTag(textOn(style.highlight));
-      const blockPx = Math.max(outlinePx + 2, Math.round(fontSize * 0.16));
+      const blockPx = Math.max(outlinePx + 2, Math.round(baseFontSize * 0.16));
       words.forEach((word, i) => {
         const start = i === 0 ? cue.start : Math.max(cue.start, word.start);
         const end = i + 1 < words.length ? Math.max(start + 0.05, words[i + 1].start) : Math.max(start + 0.05, cue.end);
