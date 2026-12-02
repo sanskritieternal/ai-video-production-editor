@@ -99,6 +99,10 @@ What existed: the looks spread the words of a line over its time by letter count
 
 **Not checked:** words inside a line against the audio (only the voice's own times; there is no gap to detect), a model choosing the cue words ("the AI directs every shot": cues come from the key words the writer marks), pictures in the catalogue tab (not offered there; the Synced/Classic choice is), the packaged app.
 
+## Tests
+
+Full `npm test` on the branch (before the last merge of main): 3468 tests, 3467 passed, 1 skipped, 0 failed. `npx tsc -p tsconfig.build.json --noEmit` is clean after the merge. New tests: `src/reel/visuals.test.ts`, `pictures.test.ts`, `adClaims.test.ts`, `electron/reel-visuals.test.js` (including real ffmpeg renders), `electron/site-capture.test.js` (fake window).
+
 ## Still needs you (paid)
 
 - One real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), and how lip-sync looks on a real face.
