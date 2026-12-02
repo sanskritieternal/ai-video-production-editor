@@ -5,6 +5,8 @@ import {
   BRIEF_FIELDS, approveBrief, briefIssues, briefToText, lookLineFor, parseNumber, reopenBrief, withBrief, type BriefField, type BriefIssue, type RunLibrary,
 } from '../../scriptgen/brief.ts';
 import { fillBriefWithAi, type AiMode } from '../../scriptgen/briefAi.ts';
+import { choicesPanel, type ShotAction } from '../../scriptgen/sidePanel.ts';
+import { ChoicesCard, ShotWarningCard } from './SidePanels';
 import type { Run } from '../../scriptgen/types.ts';
 import { useCurrentRunId } from './currentRun';
 import BibleStep from './BibleStep';
@@ -12,12 +14,14 @@ import ScriptStep from './ScriptStep';
 import ShotsStep from './ShotsStep';
 import CheckStep from './CheckStep';
 import ExtrasStep from './ExtrasStep';
-import ImportStep from './ImportStep';
+import ImportStep, { type ProjectArea } from './ImportStep';
 import type { ProjectLink } from './projectLink';
 import ResearchStep from './ResearchStep';
-import { getScriptGenStore, useLibrary } from './useLibrary';
+import { BACKUP_SUFFIX } from '../../scriptgen/backup.ts';
+import { duplicateRun } from '../../scriptgen/runList.ts';
+import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 
-type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null };
+type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null; /** Opens the Project page on one of its tabs (step 7, after the import). */ onOpenProject?: (area: ProjectArea) => void };
 
 const STEPS = ['Brief', 'Research', 'Bible', 'Script + shots', 'Check', 'Extras', 'Import'];
 
@@ -29,7 +33,7 @@ const download = (name: string, text: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }) => {
+const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, onOpenProject }) => {
   const library = useLibrary();
   const runId = useCurrentRunId();
   const saved = library.runs.find((entry) => entry.id === runId) ?? null;
@@ -98,6 +102,12 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }
     if (mode === 'redo' && !await confirmAction('Ask the model to rewrite every field it may fill (promise, audience, length, format, voice, tone, lists and look)? Your own values will be replaced.', { title: 'Redo the brief with AI', confirmLabel: 'Redo all' })) return;
     setBusy(mode); setMessage(null);
     try {
+      if (mode === 'redo' && library.settings.backupBeforeRedo) {
+        const backup = duplicateRun(draft, new Date(), BACKUP_SUFFIX);
+        await getScriptGenStore().runs.put(backup);
+        notifyLibraryChanged();
+        notify(`Saved a copy of this run as "${backup.name}".`, { tone: 'info' });
+      }
       const { askStructuredJson } = await import('../../services/geminiService');
       const niche = library.niches.find((entry) => entry.id.toLowerCase() === draft.brief.niche.trim().toLowerCase()) ?? null;
       const structure = library.structures.find((entry) => entry.id.toLowerCase() === (draft.brief.structure || niche?.defaultStructureId || '').toLowerCase()) ?? null;
@@ -185,21 +195,17 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }
         {control}
         <span className="sg-hint">{field.help}</span>
         {fieldIssues(field.key).map((issue, index) => <span key={index} className={issue.level === 'error' ? 'sg-issue-error' : 'sg-issue-warning'}>{issue.text}</span>)}
-        {field.key === 'lengthSeconds' && fieldIssues('lengthSeconds').some((issue) => issue.level === 'warning') && !locked && (
-          <span className="sg-actions">
-            <button type="button" className="app-button app-secondary" onClick={() => setField('extras', 'none')}>Drop the YouTube extra</button>
-            <button type="button" className="app-button app-secondary" onClick={() => {
-              const structure = library.structures.find((entry) => entry.id.toLowerCase() === (draft.brief.structure || '').toLowerCase());
-              const per = parseNumber(draft.brief.secondsPerShot) ?? 8;
-              if (structure) setField('lengthSeconds', String(Math.ceil(structure.beats.length * 2 * per)));
-            }}>Raise the length to fit</button>
-          </span>
-        )}
       </div>
     );
   };
 
   const general = issues.filter((issue) => !issue.field);
+  const panel = choicesPanel(draft.brief, draft.snapshots, library.structures);
+  const takeShotAction = (action: ShotAction) => {
+    if (action.kind === 'dropExtra') setField('extras', 'none');
+    else if (action.kind === 'raiseLength') setField('lengthSeconds', String(action.lengthSeconds));
+    else setField('structure', action.structureId);
+  };
   return (
     <div className="sg-page">
       <header className="sg-page__head">
@@ -226,7 +232,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }
         })}
       </ol>
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
-      {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} commit={commit} project={project} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} onGoToStep={setViewStep} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
+      {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} commit={commit} project={project} onOpenProject={onOpenProject} onOpenRuns={() => { void flush().then(onOpenRuns); }} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} onGoToStep={setViewStep} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
       <div className="sg-wizard">
         <div className="sg-wizard__form">
           <section className="sg-card">
@@ -243,6 +249,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }
           </section>
         </div>
         <aside className="sg-wizard__side">
+          <ShotWarningCard panel={panel} disabled={locked} onAction={takeShotAction} />
           <section className="sg-card">
             <h3>Check</h3>
             {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
@@ -252,6 +259,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }
             </div>
             <p className="sg-hint">Each step opens once the one before it is approved. The extras (step 6) are optional; the import (step 7) opens once the package is approved.</p>
           </section>
+          <ChoicesCard panel={panel} />
           <section className="sg-card">
             <div className="sg-editor__head"><h3>1_Brief.md</h3>
               <div className="sg-actions">

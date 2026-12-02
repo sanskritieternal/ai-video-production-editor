@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { checkBeats } from '../../scriptgen/beatChecks.ts';
+import { runsUsing } from '../../scriptgen/libraryUse.ts';
 import { CARD_KINDS, DEFAULT_FRAME_RULES, type Beat, type CardKind, type FrameRules } from '../../scriptgen/types.ts';
-import { Field, MasterDetail, OriginNote, useDraft } from './ui';
+import { Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 
 const emptyBeat = (): Beat => ({ name: 'New beat', shareMin: 5, shareMax: 10, chapters: '1', card: 'none', mustDo: '' });
@@ -48,7 +49,7 @@ const FramePanel: React.FC<{ rules: FrameRules }> = ({ rules }) => {
   );
 };
 
-export const StructuresTab: React.FC<{ library: Library }> = ({ library }) => {
+export const StructuresTab: React.FC<{ library: Library; onOpenRun?: (runId: string) => void }> = ({ library, onOpenRun }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showFrame, setShowFrame] = useState(false);
   const selected = library.structures.find((structure) => structure.id === selectedId) ?? library.structures[0] ?? null;
@@ -164,6 +165,7 @@ export const StructuresTab: React.FC<{ library: Library }> = ({ library }) => {
             {checkBeats(draft.beats).map((check) => <li key={check.text} className={check.ok ? 'is-ok' : 'is-bad'}>{check.ok ? 'ok' : '!'} {check.text}</li>)}
           </ul>
           <p className="sg-hint"><strong>Default for:</strong> {defaultFor(draft.id).join(', ') || 'no niche (set the default on the niche page)'}.</p>
+          <UsedByRuns uses={runsUsing(library.runs, 'structure', draft.id)} onOpen={(id) => onOpenRun?.(id)} />
           <Field label="Also suggested for (niche names, comma separated)" wide>
             <input
               className="sg-input"

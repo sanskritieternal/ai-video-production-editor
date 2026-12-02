@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { combineLookLine } from '../../scriptgen/beatChecks.ts';
+import { runsUsing, variationOptions } from '../../scriptgen/libraryUse.ts';
 import { slugify, type StyleVariation, type VisualStyle } from '../../scriptgen/types.ts';
-import { Field, MasterDetail, OriginNote, useDraft } from './ui';
+import { Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 
 const VariationTypes: React.FC<{ variations: StyleVariation[] }> = ({ variations }) => {
@@ -54,7 +55,7 @@ const VariationTypes: React.FC<{ variations: StyleVariation[] }> = ({ variations
   );
 };
 
-export const StylesTab: React.FC<{ library: Library }> = ({ library }) => {
+export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string) => void }> = ({ library, onOpenRun }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showVariations, setShowVariations] = useState(false);
   const [previewVariation, setPreviewVariation] = useState('');
@@ -88,8 +89,8 @@ export const StylesTab: React.FC<{ library: Library }> = ({ library }) => {
     notifyLibraryChanged();
   };
 
-  const offered = draft ? library.settings.variations.filter((variation) => draft.variationIds.includes(variation.id)) : [];
-  const chosen = offered.find((variation) => variation.id === previewVariation);
+  const options = draft ? variationOptions(draft, library.settings.variations) : [];
+  const chosen = options.find((option) => option.id === previewVariation);
   const toggleVariation = (id: string) => { if (draft) patch({ variationIds: draft.variationIds.includes(id) ? draft.variationIds.filter((entry) => entry !== id) : [...draft.variationIds, id] }); };
 
   return (
@@ -155,11 +156,24 @@ export const StylesTab: React.FC<{ library: Library }> = ({ library }) => {
             <Field label="Preview with a variation" wide>
               <select className="sg-input" value={previewVariation} onChange={(event) => setPreviewVariation(event.target.value)}>
                 <option value="">None (the style as it is)</option>
-                {offered.map((variation) => <option key={variation.id} value={variation.id}>{variation.name}</option>)}
+                {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
               </select>
             </Field>
-            <p className="sg-preview"><strong>Look line as it would be used:</strong> {combineLookLine(draft.line, chosen?.words || '') || '(empty)'}</p>
+            <p className="sg-preview"><strong>Look line as it would be used:</strong> {(chosen ? chosen.line : combineLookLine(draft.line, '')) || '(empty)'}</p>
+            {options.length > 0 && (
+              <div className="sg-table-wrap">
+                <table className="sg-table" aria-label="Variation options and their look lines">
+                  <thead><tr><th>Option</th><th>What it changes</th><th>Look line with it</th></tr></thead>
+                  <tbody>
+                    {options.map((option) => (
+                      <tr key={option.id}><td>{option.name}</td><td>{option.changes}</td><td>{option.line}{!option.written && <span className="sg-hint"> (base line plus the variation's words)</span>}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
+          <UsedByRuns uses={runsUsing(library.runs, 'style', draft.id)} onOpen={(id) => onOpenRun?.(id)} />
           <p className="sg-hint">The style picker on the Look page does not read this list yet; that link comes in a following step.</p>
         </>
       )}

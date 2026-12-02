@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { applyImport, approveImport, importReady, previewImport, reopenImport } from '../../scriptgen/importStep.ts';
+import { importTarget } from '../../scriptgen/publishing.ts';
 import type { Run } from '../../scriptgen/types.ts';
 import type { ProjectLink } from './projectLink';
 
-type Props = { run: Run; commit: (next: Run, immediate?: boolean) => void; project?: ProjectLink | null };
+export type ProjectArea = 'script' | 'storyboard' | 'publishing';
+type Props = { run: Run; commit: (next: Run, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
 
-export const ImportStep: React.FC<Props> = ({ run, commit, project }) => {
+export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProject, onOpenRuns }) => {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const done = run.approved.includes(7);
@@ -16,6 +18,7 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project }) => {
   const preview = useMemo(() => (ready && state ? previewImport(run, state) : null), [run, state?.storyBible, state?.references, state?.shotPrompts, state?.sceneWall, ready]);
   const s = preview?.summary;
   const record = run.projectImport;
+  const target = preview ? importTarget(preview.projectHasContent) : null;
 
   const doImport = async () => {
     if (!project || !state || !preview) return;
@@ -58,6 +61,14 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project }) => {
                 <button type="button" className="sg-link" onClick={() => { commit(reopenImport(run), true); setMessage(null); }}>Reopen it</button> to import again (the project keeps what was imported; a second import merges into it).
               </p>
             )}
+            {done && record && (
+              <div className="sg-actions" aria-label="After the import">
+                <button type="button" className="app-button app-primary" disabled={!onOpenProject} onClick={() => onOpenProject?.('script')}>Open the project</button>
+                <button type="button" className="app-button app-secondary" disabled={!onOpenProject} onClick={() => onOpenProject?.('storyboard')}>Open Storyboard</button>
+                <button type="button" className="app-button app-secondary" disabled={!onOpenProject} onClick={() => onOpenProject?.('publishing')}>Open Publishing</button>
+                <button type="button" className="app-button app-secondary" disabled={!onOpenRuns} onClick={() => onOpenRuns?.()}>Back to Runs</button>
+              </div>
+            )}
             {!ready && <p className="sg-warning" role="alert">Approve steps 1 to 5 first.</p>}
             {ready && !project && <p className="sg-warning" role="alert">No project is open. Open or create one, then come back.</p>}
           </section>
@@ -72,7 +83,7 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project }) => {
                 {s.chapters > 0 && <li>{s.chapters} chapters</li>}
                 {s.extraAssets > 0 && <li>{s.extraAssets} extra asset{s.extraAssets === 1 ? '' : 's'} (thumbnails, posters; the pictures are made later)</li>}
                 {s.sources > 0 && <li>{s.sources} research sources, {s.glossaryTerms} glossary terms</li>}
-                {preview.pkg.story.publishDetails ? <li>YouTube publish details (title options, description, tags, settings)</li> : null}
+                {preview.pkg.story.publishDetails ? <li>YouTube extra: title options, description, tags, settings. It goes to the project's Publishing tab.</li> : null}
                 {(s.missingReferenceImages > 0 || s.missingShotImages > 0) && <li>{s.missingReferenceImages} reference pictures and {s.missingShotImages} shot frames do not exist yet; they are made in the project.</li>}
               </ul>
               {s.overwrites.length > 0 && (
@@ -88,6 +99,14 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project }) => {
         <aside className="sg-wizard__side">
           <section className="sg-card">
             <h3>Import</h3>
+            {target && (
+              <fieldset className="sg-field sg-field--wide" aria-label="Target">
+                <legend className="sg-field__label">Target</legend>
+                <label className="sg-chip"><input type="radio" name="import-target" readOnly checked={target.mode === 'new'} disabled /> New project</label>{' '}
+                <label className="sg-chip"><input type="radio" name="import-target" readOnly checked={target.mode === 'update'} disabled /> Update the open project</label>
+                <p className="sg-hint">{target.note}</p>
+              </fieldset>
+            )}
             <p className="sg-hint">{project ? <>Open project: <strong>{project.name}</strong>{preview?.projectHasContent ? ' (it already has content; you will be asked before anything is merged)' : ' (empty)'}</> : 'No project is open.'}</p>
             <div className="sg-actions">
               <button type="button" className="app-button app-primary" disabled={!ready || !preview || busy || done} title={done ? 'Already imported; reopen the step to import again' : ''} onClick={() => { void doImport(); }}>
