@@ -89,6 +89,7 @@ import { CuePlanPanel } from '../components/CuePlanPanel';
 import { NarratorPanel } from '../components/NarratorPanel';
 import { QaPanel } from '../components/QaPanel';
 import { PublishPanel } from '../components/PublishPanel';
+import { PublishingView } from '../components/PublishingView';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
@@ -320,7 +321,7 @@ interface ProjectHubWorkspaceProps {
     teamMode?: boolean;
 }
 
-type ProductionPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'team';
+type ProductionPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'publishing' | 'team';
 type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding' | 'brand_kit';
 type ConceptCharacterSubtab = 'base_ref' | 'angles' | 'outfits' | 'ages';
 type ConceptEnvironmentSubtab = 'base_ref' | 'angles' | 'time_of_day';
@@ -1041,6 +1042,7 @@ const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.Compon
     { id: 'filming', label: 'Filming', icon: FilmIcon, kind: 'step' },
     { id: 'review', label: 'Review', icon: ClipboardCheckIcon, kind: 'step' },
     { id: 'marketing', label: 'Marketing', icon: SparklesIcon, kind: 'step' },
+    { id: 'publishing', label: 'Publishing', icon: ClipboardCheckIcon, kind: 'step' },
     { id: 'team', label: 'Team', icon: UserCircleIcon, kind: 'tool', parent: 'script' },
 ];
 const getPhaseMeta = (phase: ProductionPhase) => ALL_PHASES.find((entry) => entry.id === phase);
@@ -1055,6 +1057,7 @@ const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
     filming: 'Film the frames, scene by scene',
     review: 'Continuity check and approval',
     marketing: 'Posters, thumbnails, promo',
+    publishing: 'YouTube title, description, tags · copy out',
     team: 'Sync, chat and meetings',
 };
 
@@ -15614,6 +15617,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         filming: shotPrompts.some((shot) => Boolean(shot.videoUrl)),
         review: Boolean(reviewFeedback),
         marketing: (storyBible.extraAssets?.assets || []).some((asset) => Boolean(asset.imageUrl)),
+        publishing: Boolean(storyBible.publishDetails?.titles.length || storyBible.publishDetails?.description?.trim()),
     };
     const projectLabel = (storyBible.title || projectPath?.split(/[\\/]/).pop() || 'Untitled Project').trim();
     const readinessItems: Array<{
@@ -22107,6 +22111,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         )}
 
 
+
+                        {activePhase === 'publishing' && (
+                            <PublishingView storyBible={storyBible} onEdit={() => setActivePhase('marketing')} />
+                        )}
 
                         {activePhase === 'marketing' && (
                             <div className="h-full overflow-y-auto">

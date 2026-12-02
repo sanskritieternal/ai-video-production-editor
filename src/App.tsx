@@ -300,6 +300,7 @@ type ProjectHubPhase =
     | 'filming'
     | 'review'
     | 'marketing'
+    | 'publishing'
     | 'team';
 
 const PROJECT_HUB_PHASES: ProjectHubPhase[] = [
@@ -312,6 +313,7 @@ const PROJECT_HUB_PHASES: ProjectHubPhase[] = [
     'filming',
     'review',
     'marketing',
+    'publishing',
     'team',
 ];
 
@@ -9963,6 +9965,7 @@ Or add the new clips after the last one?`,
             case 'SCRIPT_GEN_WIZARD': return (
                 <ScriptGeneratorWizardWorkspace
                     onOpenRuns={() => setActiveWorkspace('SCRIPT_GEN_RUNS')}
+                    onOpenProject={(area) => { setActiveWorkspace('PROJECT'); setProjectHubRequestedPhase(area); }}
                     project={{
                         name: projectName || storyBible.title?.trim() || 'Untitled Project',
                         state: { storyBible, references, shotPrompts, sceneWall: sceneWallState },
