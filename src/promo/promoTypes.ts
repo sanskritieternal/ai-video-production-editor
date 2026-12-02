@@ -50,7 +50,16 @@ export type PromoShapeLayer = LayerBase & {
   radius?: number;
 };
 
-export type PromoLayer = PromoTextLayer | PromoShapeLayer;
+/** A picture the user adds: `src` is {{fieldId}} of an image field. It fills the box ('cover' crops, 'contain' shows all of it); with no picture yet the box shows a grey stand-in. */
+export type PromoImageLayer = LayerBase & {
+  kind: 'image';
+  src: string;
+  fit?: 'cover' | 'contain';
+  /** Corner radius, in percent of the shorter side of the picture. */
+  radius?: number;
+};
+
+export type PromoLayer = PromoTextLayer | PromoShapeLayer | PromoImageLayer;
 
 export type PromoScene = {
   /** Seconds from the start of the video. A scene is on screen from start up to end. */
@@ -67,6 +76,8 @@ export type PromoTemplate = {
   category: PromoCategory;
   aspect: PromoAspect;
   durationSec: number;
+  /** One line for the gallery card: what the video shows. */
+  summary?: string;
   background: string;
   fields: PromoField[];
   scenes: PromoScene[];

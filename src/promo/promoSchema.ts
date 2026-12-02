@@ -57,12 +57,21 @@ const checkAnimation = (check: Check, path: string, value: unknown, sceneLength:
 
 const checkLayer = (check: Check, path: string, layer: unknown, sceneLength: number) => {
   if (!isObject(layer)) return add(check, path, 'a layer must be an object');
-  if (layer.kind !== 'text' && layer.kind !== 'shape') return add(check, `${path}.kind`, 'kind must be "text" or "shape"');
+  if (layer.kind !== 'text' && layer.kind !== 'shape' && layer.kind !== 'image') return add(check, `${path}.kind`, 'kind must be "text", "shape" or "image"');
   for (const key of ['x', 'y'] as const) checkNumber(check, `${path}.${key}`, layer[key], 0, 100, `${key} (percent of the picture)`);
   for (const key of ['w', 'h'] as const) checkNumber(check, `${path}.${key}`, layer[key], 0, 100, `${key} (percent of the picture)`, true);
   if (isNumber(layer.x) && isNumber(layer.w) && layer.x + layer.w > 100.001) add(check, `${path}.w`, 'the layer runs past the right edge (x + w is more than 100)');
   if (isNumber(layer.y) && isNumber(layer.h) && layer.y + layer.h > 100.001) add(check, `${path}.h`, 'the layer runs past the bottom edge (y + h is more than 100)');
   checkAnimation(check, `${path}.animation`, layer.animation, sceneLength);
+  if (layer.kind === 'image') {
+    const refs = typeof layer.src === 'string' ? refsIn(layer.src) : [];
+    if (typeof layer.src !== 'string' || refs.length !== 1 || layer.src.trim().replace(FIELD_REF, '') !== '') add(check, `${path}.src`, 'src must be one {{field}} of an image field');
+    else if (!check.fields.has(refs[0])) add(check, `${path}.src`, `uses {{${refs[0]}}} but the template has no field "${refs[0]}"`);
+    else if (check.fields.get(refs[0]) !== 'image') add(check, `${path}.src`, `uses {{${refs[0]}}}, which is a ${check.fields.get(refs[0])} field, not an image field`);
+    if (layer.fit !== undefined && layer.fit !== 'cover' && layer.fit !== 'contain') add(check, `${path}.fit`, 'fit must be cover or contain');
+    if (layer.radius !== undefined) checkNumber(check, `${path}.radius`, layer.radius, 0, 50, 'radius');
+    return;
+  }
   checkColourValue(check, `${path}.color`, layer.color);
   if (layer.kind === 'shape') {
     if (layer.radius !== undefined) checkNumber(check, `${path}.radius`, layer.radius, 0, 50, 'radius');
@@ -92,6 +101,7 @@ export const validatePromoTemplate = (data: unknown): { ok: true; template: Prom
   if (!PROMO_CATEGORIES.includes(data.category as PromoCategory)) add(check, 'category', `category must be one of ${PROMO_CATEGORIES.join(', ')}`);
   if (!PROMO_ASPECTS.includes(data.aspect as PromoAspect)) add(check, 'aspect', `aspect must be one of ${PROMO_ASPECTS.join(', ')}`);
   checkNumber(check, 'durationSec', data.durationSec, 1, PROMO_MAX_SECONDS, 'durationSec');
+  if (data.summary !== undefined && (typeof data.summary !== 'string' || data.summary.length > 140)) add(check, 'summary', 'summary is one line of text, at most 140 characters');
 
   if (!Array.isArray(data.fields)) add(check, 'fields', 'fields must be a list (it may be empty)');
   else data.fields.forEach((field, i) => {

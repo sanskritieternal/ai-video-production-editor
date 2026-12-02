@@ -5,7 +5,7 @@ import { bibleOf } from '../../scriptgen/bible.ts';
 import { limitsAgeDays } from '../../scriptgen/extraAge.ts';
 import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
 import {
-  approveExtras, chapterLines, descriptionOf, draftYoutubeWithAi, emptyYoutube, extrasIssues, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
+  approveExtras, chapterLines, descriptionOf, draftYoutubeWithAi, emptyYoutube, extrasIssues, youtubeHasText, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
 } from '../../scriptgen/extras.ts';
 import { shotPlan } from '../../scriptgen/shots.ts';
 import type { Run, YoutubeExtra } from '../../scriptgen/types.ts';
@@ -44,7 +44,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
     commit(withYoutube(run, { ...base, thumbnailShot: d.shot, thumbnailRefs: d.refs }), true);
   };
   const ask = async () => {
-    if (run.extras?.youtube && !await confirmAction('Draft the YouTube metadata again? What is written is replaced by the model\'s answer.', { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
+    if (youtubeHasText(run.extras?.youtube) && !await confirmAction('Draft the YouTube metadata again? What is written is replaced by the model\'s answer.', { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(true); setMessage(null);
     try {
       const { askStructuredJson } = await import('../../services/geminiService');

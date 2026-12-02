@@ -20,7 +20,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.169] - 2026-12-02
+## [3.2.171] - 2026-12-02
 
 ### Fixed
 
@@ -31,6 +31,52 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Checked: a new test for the wording; the full test suite passes and the typecheck passes.
 - Checked live with real VEO Studio pictures (Nano Banana Pro, one night street scene, the effect alone at the default strength, the new text set in the shot prompt in the form the editor builds it): a warm leak along the right edge in 4 of 4 pictures, subject and centre clear, against 1 of 4 with the old wording.
 - Not checked: the new text selected through the film look panel (the live test put the same text into the prompt); other scenes (a bright daytime scene); other picture models; the leak is strong on one edge in these pictures, so some people may want it gentler. Bloom was left unchanged: one extra "avoid" line tried for it made the pictures show an edge wash in 4 of 4, so it was dropped; its edge wash in about 1 of 4 pictures at the default strength remains.
+## [3.2.170] - 2026-12-02
+
+Caption looks and Reel Maker, on top of the Script Generator fixes of 3.2.167. The caption and Reel Maker changes below were already in the 3.2.167 package, whose notes list the Script Generator fixes only; this is where they are recorded (APP-155, APP-226).
+
+### Added
+
+- Promo templates, first steps (APP-156): a renderer for template layers (text and shapes, with a fade) and the template schema with its checks and loader are in the code. No screen uses them yet, so nothing changes on screen.
+
+### Changed
+
+- Eight caption looks now draw their Latin text in fonts that come with the app, so they look the same on every computer: Yellow Pop, Ember and One Word in Bebas Neue (instead of Impact), Typed in Courier Prime (instead of Courier New), Soft Serif and Cinema Low in Lora (instead of Georgia), Comic Shout in Comic Neue (instead of Comic Sans) and Pen Note in Kalam (instead of Segoe Print). This applies where captions are burned in from the Export page and in Reel Maker, and the caption look tiles on the Export page show the same fonts. The new faces are not identical to the old ones (Bebas Neue is narrower than Impact, Lora is another serif than Georgia), so these looks appear a little different. Lines in Urdu, Arabic and Persian are drawn as before. Caption files saved from the Voice page keep the Windows fonts, because they are opened in other programs.
+- Caption files saved from the Voice page (ASS) now draw the rounded box of Pebble and Milk Card, and one clean box for the box looks that fade in (Dark Box, Light Box, Pen Note, Green Slate), sized by the desktop app from the look's font, as Export and Reel Maker already did. Without the desktop app a file keeps the plain box.
+
+### Fixed
+
+- Reel Maker no longer stops a whole reel when the free Edge voice service drops one request (it said "Line 1 could not be spoken ... closed the connection before sending audio"). A line that fails in a way that can pass by itself (a dropped connection, an empty answer, a timeout, a busy service) is tried again up to three times, waiting a little longer each time. A wrong key, no credit or a wrong voice name still fail at once and name the line (APP-226).
+
+### Checked and not checked
+
+- Checked: the full test suite passes (3153 tests, 3152 pass, 1 skipped, none fail) and the typecheck passes.
+- Checked in the 3.2.167 package (a copy of it, run in an isolated profile, 12 of 12 checks): the five caption fonts reach the Export page's picker; five real exports from the page's own queue over a real VEO Studio clip drew their Latin lines in the new fonts (the caption area is 30 to 107 times closer to the picture made with the bundled fonts than to the one made with the Windows fonts); the Voice page's Save captions gave the drawn box for Pebble; a real Reel Maker reel (free Edge voice, four of four lines timed) drew Comic Shout in Comic Neue. The Nastaliq size and Persian were looked at on real clips and left as they were.
+- Checked in this package (3.2.170, a copy of it run in an isolated profile): the same 12 of 12 checks and a real Reel Maker reel with Comic Shout drawn in Comic Neue.
+- Not checked: the Reel Maker retry beyond unit tests (the service cannot be made to drop a request on purpose); macOS; the looks that use Consolas, Trebuchet MS, Palatino Linotype or Verdana keep those Windows fonts (no stand-in comes with the app).
+
+## [3.2.167] - 2026-12-02
+
+Script Generator: fixes from a first run with a real model (APP-227, APP-229, APP-230) and Fix and Fix all in step 5 (APP-221). Unit-tested and seen on the dev server with a stand-in for the model; not checked in the packaged app.
+
+### Added
+
+- Step 5: a Fix or AI Fix link on each message the checker can repair, and Fix all above the errors. No model is needed for tags with spaces (they get hyphens) and for a "high" rating that rests on one weak source (it becomes "medium"; the same Fix link is on step 2). The text model is asked to rewrite one shot prompt that is over 40 words or that shows an unseen figure with no limit phrase; a bad answer changes nothing and says why. Fix all stops at the first failure.
+
+### Changed
+
+- The research draft writes source tags in lower case with hyphens.
+- The built-in Script Generator Library is also loaded when the Library already holds items you made yourself; your items are never overwritten.
+
+### Fixed
+
+- Step 6: Draft YouTube metadata with AI no longer asks "Replace it?" when nothing is written yet; the unanswered question was why the draft seemed to do nothing.
+- The test that reads the real generator folder accepts structures with 3 beats (GEN-040).
+
+### Not done
+
+- The app jumping to another workspace while an AI step runs (APP-228): cause not found.
+- The model giving too few shots for the plan, bible names that differ from the research, and Fix links for those (APP-230).
 
 ## [3.2.165] - 2026-12-02
 

@@ -1,0 +1,388 @@
+{
+  "id": "app-launch",
+  "name": "App Launch",
+  "category": "apps",
+  "aspect": "9:16",
+  "durationSec": 20,
+  "summary": "The app name, its screen in a phone, three features, a rating and a download button.",
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "appName",
+      "kind": "text",
+      "label": "App name",
+      "example": "Tidyday"
+    },
+    {
+      "id": "tagline",
+      "kind": "text",
+      "label": "One line about it",
+      "example": "Plan your day in one minute"
+    },
+    {
+      "id": "screen",
+      "kind": "image",
+      "label": "Screenshot of the app"
+    },
+    {
+      "id": "feature1",
+      "kind": "text",
+      "label": "Feature 1",
+      "example": "Plan the day in one tap"
+    },
+    {
+      "id": "feature2",
+      "kind": "text",
+      "label": "Feature 2",
+      "example": "Reminders that nudge, not nag"
+    },
+    {
+      "id": "feature3",
+      "kind": "text",
+      "label": "Feature 3",
+      "example": "Works without a connection"
+    },
+    {
+      "id": "rating",
+      "kind": "text",
+      "label": "Rating",
+      "example": "4.8"
+    },
+    {
+      "id": "ratingNote",
+      "kind": "text",
+      "label": "What the rating is",
+      "example": "Average rating in the store"
+    },
+    {
+      "id": "storeLine",
+      "kind": "text",
+      "label": "Where to get it",
+      "example": "Free on the App Store and Google Play"
+    },
+    {
+      "id": "cta",
+      "kind": "text",
+      "label": "Button words",
+      "example": "Download now"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#4F46E5"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#111827"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 4,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 28,
+          "w": 12,
+          "h": 1.2,
+          "color": "{{brand}}",
+          "radius": 0.6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 31,
+          "w": 84,
+          "h": 18,
+          "text": "{{appName}}",
+          "size": 14,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 52,
+          "w": 84,
+          "h": 14,
+          "text": "{{tagline}}",
+          "size": 5.4,
+          "color": "#E5E7EB",
+          "weight": 400,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4,
+      "end": 12,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 26,
+          "y": 6,
+          "w": 48,
+          "h": 64,
+          "color": "#2A3342",
+          "radius": 7,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 28,
+          "y": 8.5,
+          "w": 44,
+          "h": 59,
+          "src": "{{screen}}",
+          "fit": "cover",
+          "radius": 5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4,
+      "end": 6.7,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 74,
+          "w": 84,
+          "h": 16,
+          "text": "{{feature1}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 6.7,
+      "end": 9.4,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 74,
+          "w": 84,
+          "h": 16,
+          "text": "{{feature2}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 9.4,
+      "end": 12,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 74,
+          "w": 84,
+          "h": 16,
+          "text": "{{feature3}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 12,
+      "end": 16,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 25,
+          "y": 20,
+          "w": 50,
+          "h": 28,
+          "color": "{{brand}}",
+          "radius": 8,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 25,
+          "y": 20,
+          "w": 50,
+          "h": 28,
+          "text": "{{rating}}",
+          "size": 20,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 54,
+          "w": 84,
+          "h": 12,
+          "text": "{{ratingNote}}",
+          "size": 5,
+          "color": "#E5E7EB",
+          "weight": 400,
+          "align": "center",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 16,
+      "end": 20,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 20,
+          "w": 84,
+          "h": 16,
+          "text": "{{appName}}",
+          "size": 10,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 38,
+          "w": 84,
+          "h": 10,
+          "text": "{{storeLine}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 400,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 15,
+          "y": 56,
+          "w": 70,
+          "h": 12,
+          "color": "#FFFFFF",
+          "radius": 6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 15,
+          "y": 56,
+          "w": 70,
+          "h": 12,
+          "text": "{{cta}}",
+          "size": 5.4,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}
