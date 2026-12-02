@@ -3,6 +3,7 @@ import { notify } from '../../services/appDialogs';
 import { chooseGeneratorFolder, folderImportAvailable, readGeneratorFolder, type FolderRead } from '../../scriptgen/folderImport';
 import { applyImportBundle } from '../../scriptgen/importers.ts';
 import CheckFolderCard from './CheckFolderCard';
+import { AiRouteCard, StorageCard } from './SettingsAiStorage';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 
 const ScriptGeneratorSettingsWorkspace: React.FC = () => {
@@ -57,6 +58,10 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
         </div>
       </header>
       <div className="sg-page__body sg-settings">
+        <AiRouteCard />
+
+        <StorageCard library={library} />
+
         <section className="sg-card">
           <h2>In the Library now</h2>
           <ul className="sg-counts">
@@ -118,10 +123,6 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
           </section>
         )}
 
-        <section className="sg-card">
-          <h2>Not built yet</h2>
-          <p className="sg-hint">The steps use the text model chosen in the app. The second route, an outside agent (Claude Code) calling tools the app offers through MCP, is not built yet.</p>
-        </section>
       </div>
     </div>
   );

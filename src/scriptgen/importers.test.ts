@@ -121,6 +121,30 @@ const VARIATIONS = `## The twenty variations
 |---|---|---|---|
 | Dawn Pastel | Colours and light | pale dawn palette | 73 styles |
 | Golden Dusk | Colours and light | amber sunset palette | 78 styles |
+
+### VS-101 — Indian Miniature — Dawn Pastel
+
+\`visualStyle\` line:
+
+\`\`\`
+classical Indian miniature painting look, pale dawn palette
+\`\`\`
+
+| | |
+|---|---|
+| Based on | VS-01 Indian Miniature (Indian traditional) |
+
+### VS-102 — Indian Miniature — Golden Dusk
+
+\`visualStyle\` line:
+
+\`\`\`
+classical Indian miniature painting look, amber sunset palette
+\`\`\`
+
+| | |
+|---|---|
+| Based on | VS-01 Indian Miniature (Indian traditional) |
 `;
 
 const EXTRA = `# Extra — YouTube metadata
@@ -213,6 +237,10 @@ test('styles come with their group, look line, notes and the variations they off
   assert.deepEqual(style.suitsNiches, ['Sanatan', 'History_Archaeology']);
   assert.equal(style.watchOut, 'Close-ups lose the style.');
   assert.deepEqual(style.variationIds, ['dawn-pastel', 'golden-dusk']);
+  assert.deepEqual(style.variationLines, {
+    'dawn-pastel': 'classical Indian miniature painting look, pale dawn palette',
+    'golden-dusk': 'classical Indian miniature painting look, amber sunset palette',
+  });
 });
 
 test('an extra keeps its limits, the rules for each part, the form and the checks', () => {
@@ -285,10 +313,11 @@ test('the real generator folder is read without surprises', { skip: !existsSync(
   assert.ok(bundle.niches.length >= 25, `niches: ${bundle.niches.length}`);
   assert.ok(bundle.structures.length >= 20, `structures: ${bundle.structures.length}`);
   assert.equal(bundle.styles.length, 100);
-  assert.equal(bundle.variations.length, 20);
+  assert.equal(bundle.variations.length, 20); // 20 variation types; the other 900 entries are one written-out look line per style and type
   assert.ok(bundle.extras.length >= 1);
   for (const niche of bundle.niches) assert.ok(niche.defaultStructureId, `${niche.name} has no default structure`);
-  for (const style of bundle.styles) { assert.ok(style.line, `${style.id} has no look line`); assert.equal(style.variationIds.length, 9, `${style.id} offers ${style.variationIds.length} variations`); }
+  for (const style of bundle.styles) { assert.ok(style.line, `${style.id} has no look line`); assert.equal(style.variationIds.length, 9, `${style.id} offers ${style.variationIds.length} variations`); for (const id of style.variationIds) assert.ok(style.variationLines?.[id], `${style.id} has no look line for ${id}`); assert.deepEqual(Object.keys(style.variationLines || {}).sort(), [...style.variationIds].sort()); }
+  assert.equal(bundle.styles.reduce((sum, style) => sum + Object.keys(style.variationLines || {}).length, 0), 900);
   for (const structure of bundle.structures) {
     assert.ok(structure.beats.length >= 3, `${structure.name} has ${structure.beats.length} beats`); // Song_Bhajan has three beats by design (opening, verses, close)
     assert.ok(structure.beats.filter((beat) => beat.chapters === '1+').length <= 1, `${structure.name} has more than one 1+ beat`);

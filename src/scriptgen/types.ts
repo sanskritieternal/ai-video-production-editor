@@ -122,6 +122,8 @@ export type VisualStyle = Stamped & {
   watchOut: string;
   /** Ids of the variations this style offers. */
   variationIds: string[];
+  /** The full look line of each variation this style offers (variation id to line), as the style file wrote it. */
+  variationLines?: Record<string, string>;
 };
 
 // ---- extras ----------------------------------------------------------------------------------------------------------
@@ -401,9 +403,11 @@ export type ScriptGenSettings = {
   frameRules: FrameRules;
   variations: StyleVariation[];
   imports: ImportRecord[];
+  /** Save a copy of the run, named "X backup", before "Redo all with AI" replaces the brief. */
+  backupBeforeRedo: boolean;
 };
 
-export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [] });
+export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true });
 
 /** A short, filename-safe id made from a name ("Soft flute" gives "soft-flute"). */
 export const slugify = (name: string): string =>

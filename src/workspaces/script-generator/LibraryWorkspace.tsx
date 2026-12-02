@@ -4,12 +4,14 @@ import NichesTab from './NichesTab';
 import PresetsTab from './PresetsTab';
 import StructuresTab from './StructuresTab';
 import StylesTab from './StylesTab';
+import { setCurrentRunId } from './currentRun';
 import { useLibrary } from './useLibrary';
 
 type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'extras';
 
-const ScriptGeneratorLibraryWorkspace: React.FC = () => {
+const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> = ({ onOpenWizard }) => {
   const library = useLibrary();
+  const openRun = (id: string) => { setCurrentRunId(id); onOpenWizard?.(); };
   const [tab, setTab] = useState<TabKey>('niches');
   const tabs: Array<{ key: TabKey; label: string; count?: number }> = [
     { key: 'niches', label: 'Niches', count: library.niches.length },
@@ -37,9 +39,9 @@ const ScriptGeneratorLibraryWorkspace: React.FC = () => {
       {library.error && <p className="sg-warning" role="alert">The Library could not be read: {library.error}</p>}
       {empty && <p className="sg-notice" role="status">The Library is empty. Use <strong>Generator settings</strong> to import the old generator folder once, or add items here by hand.</p>}
       <div className="sg-page__body">
-        {tab === 'niches' && <NichesTab library={library} />}
-        {tab === 'structures' && <StructuresTab library={library} />}
-        {tab === 'styles' && <StylesTab library={library} />}
+        {tab === 'niches' && <NichesTab library={library} onOpenRun={openRun} />}
+        {tab === 'structures' && <StructuresTab library={library} onOpenRun={openRun} />}
+        {tab === 'styles' && <StylesTab library={library} onOpenRun={openRun} />}
         {tab === 'presets' && <PresetsTab />}
         {tab === 'extras' && <ExtrasTab library={library} />}
       </div>

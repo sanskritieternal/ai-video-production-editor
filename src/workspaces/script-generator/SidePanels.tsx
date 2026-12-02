@@ -1,0 +1,72 @@
+import React from 'react';
+import { rulesPanel, type ChoicesPanel, type ShotAction } from '../../scriptgen/sidePanel.ts';
+import type { Niche } from '../../scriptgen/types.ts';
+
+const Lines: React.FC<{ title: string; lines: string[] }> = ({ title, lines }) => (lines.length === 0 ? null : (
+  <>
+    <h4 className="sg-side-title">{title}</h4>
+    <ul className="sg-hint sg-side-list">{lines.map((line, index) => <li key={index}>{line}</li>)}</ul>
+  </>
+));
+
+/** Step 1: what the niche, the structure and the look mean for this run. */
+export const ChoicesCard: React.FC<{ panel: ChoicesPanel }> = ({ panel }) => (
+  <section className="sg-card" aria-label="What the choices mean">
+    <h3>What the choices mean</h3>
+    {panel.niche ? (
+      <>
+        <h4 className="sg-side-title">Niche: {panel.niche.name}</h4>
+        {panel.niche.useWhen.length > 0 && <p className="sg-hint">{panel.niche.useWhen.join(' ')}</p>}
+        <Lines title="Must" lines={panel.niche.must} />
+        <Lines title="Never" lines={panel.niche.never} />
+        {panel.niche.defaultStructure && <p className="sg-hint">Default structure: {panel.niche.defaultStructure}</p>}
+      </>
+    ) : <p className="sg-hint">No niche rules. The film follows only what the brief says.</p>}
+    {panel.structure ? (
+      <>
+        <h4 className="sg-side-title">Structure: {panel.structure.name}, {panel.structure.beats.length} beats</h4>
+        <ol className="sg-hint sg-side-list" aria-label="Beats">
+          {panel.structure.beats.map((beat, index) => <li key={index}>{beat.name} <em>{beat.share}</em></li>)}
+        </ol>
+        {panel.structure.needs && <p className="sg-hint">{panel.structure.needs}</p>}
+      </>
+    ) : <p className="sg-hint">No structure chosen yet.</p>}
+    {panel.look && (
+      <>
+        <h4 className="sg-side-title">Look: {panel.look.id} {panel.look.name}</h4>
+        <p className="sg-hint">{panel.look.line}</p>
+      </>
+    )}
+    {panel.plan && <p className="sg-hint">{panel.plan}</p>}
+  </section>
+);
+
+/** Step 1: the shot-count warning with the ways out. */
+export const ShotWarningCard: React.FC<{ panel: ChoicesPanel; disabled: boolean; onAction: (action: ShotAction) => void }> = ({ panel, disabled, onAction }) => {
+  if (!panel.shotWarning) return null;
+  return (
+    <section className="sg-card" aria-label="Shot count warning">
+      <p className="sg-warning" role="status">{panel.shotWarning.text}</p>
+      {!disabled && (
+        <div className="sg-actions">
+          {panel.shotWarning.actions.map((action) => <button key={action.kind} type="button" className="app-button app-secondary" onClick={() => onAction(action)}>{action.label}</button>)}
+        </div>
+      )}
+    </section>
+  );
+};
+
+/** Steps 2 and 3: the niche's rules for that step, kept beside the form. */
+export const NicheRulesCard: React.FC<{ niche: Niche | null | undefined; section: 'research' | 'bible' }> = ({ niche, section }) => {
+  const panel = rulesPanel(niche, section);
+  const title = section === 'research' ? 'Niche research rules' : 'Niche bible rules';
+  if (!panel) return <section className="sg-card" aria-label={title}><h3>{title}</h3><p className="sg-hint">This run has no niche, so there are no niche rules.</p></section>;
+  return (
+    <section className="sg-card" aria-label={title}>
+      <h3>{title} ({panel.niche})</h3>
+      {panel.rules.length === 0 ? <p className="sg-hint">This niche has no {section} rules.</p> : <ul className="sg-hint sg-side-list">{panel.rules.map((line, index) => <li key={index}>{line}</li>)}</ul>}
+      <Lines title="Must (all steps)" lines={panel.must} />
+      <Lines title="Never (all steps)" lines={panel.never} />
+    </section>
+  );
+};
