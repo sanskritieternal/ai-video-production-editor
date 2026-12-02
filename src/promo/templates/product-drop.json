@@ -4,6 +4,7 @@
   "category": "ecommerce",
   "aspect": "9:16",
   "durationSec": 15,
+  "summary": "Hero photo with a price tag, three benefits, a customer quote and a shop-now button.",
   "background": "{{dark}}",
   "fields": [
     {

@@ -76,6 +76,8 @@ export type PromoTemplate = {
   category: PromoCategory;
   aspect: PromoAspect;
   durationSec: number;
+  /** One line for the gallery card: what the video shows. */
+  summary?: string;
   background: string;
   fields: PromoField[];
   scenes: PromoScene[];
