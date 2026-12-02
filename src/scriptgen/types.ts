@@ -405,9 +405,11 @@ export type ScriptGenSettings = {
   imports: ImportRecord[];
   /** Save a copy of the run, named "X backup", before "Redo all with AI" replaces the brief. */
   backupBeforeRedo: boolean;
+  /** Who answers the AI steps: the app's own text model, or an agent connected over MCP (it uses the script_generator_* tools). Older saves have none, which means 'app'. */
+  aiRoute: 'app' | 'mcp';
 };
 
-export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true });
+export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true, aiRoute: 'app' });
 
 /** A short, filename-safe id made from a name ("Soft flute" gives "soft-flute"). */
 export const slugify = (name: string): string =>

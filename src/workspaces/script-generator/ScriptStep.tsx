@@ -9,6 +9,7 @@ import type { Run, Script, ScriptLine, ScriptScene } from '../../scriptgen/types
 import { IdsInput } from './ResearchStep';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
+import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
 
@@ -18,7 +19,8 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
   const locked = script.approved;
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
-  const availability = getPipelineTextAvailability();
+  const agent = useAgentRoute(library.settings, run, commit);
+  const availability = agent.availability(getPipelineTextAvailability());
   const budget = useMemo(() => budgetFor(run, script), [run, script]);
   const issues = useMemo(() => scriptIssues(run), [run]);
   const errors = issues.filter((issue) => issue.level === 'error');
@@ -49,6 +51,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
   };
 
   const ask = async (kind: 'plan' | number) => {
+    if (agent.intercept(() => { void ask(kind); })) return;
     const hasWork = kind === 'plan' ? script.chapters.some((c) => c.title) : script.scenes.some((s) => s.chapter === kind);
     if (hasWork && !await confirmAction(kind === 'plan' ? 'Draft the chapter plan again? The chapter titles, summaries and previews are replaced; your scenes stay.' : `Draft chapter ${kind + 1} again? Its scenes are replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(String(kind)); setMessage(null);
@@ -69,6 +72,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
 
   return (
     <>
+      {agent.notice}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <div className="sg-wizard">
         <div className="sg-wizard__form">

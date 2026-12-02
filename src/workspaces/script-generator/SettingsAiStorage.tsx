@@ -1,16 +1,34 @@
 import React, { useRef, useState } from 'react';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { backupFileName, backupText, makeBackup, parseBackup, restoreBackup, restoreSummary, secondsText, testModel, type ModelTestResult } from '../../scriptgen/backup.ts';
+import { bridgeLine, routeFor, type AiRoute } from '../../scriptgen/aiRoute.ts';
+import { getStudioConnectStatus, testStudioConnection } from '../../services/studioConnectService';
 import { packageFiles } from '../../scriptgen/package.ts';
 import { exportPackage, folderBridge } from '../../scriptgen/packageView.ts';
 import type { Library } from './useLibrary';
 import { getScriptGenStore, notifyLibraryChanged } from './useLibrary';
 import { downloadText } from './ui';
 
-/** Where the AI runs: the app's text model (with a test), and the agent route that is not built yet. */
-export const AiRouteCard: React.FC = () => {
+/** Where the AI runs: the app's text model (with a test), or an agent connected over MCP (with a test of the editor's MCP server). */
+export const AiRouteCard: React.FC<{ library: Library }> = ({ library }) => {
   const [result, setResult] = useState<ModelTestResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bridge, setBridge] = useState<{ ok: boolean; text: string } | null>(null);
+  const route = routeFor(library.settings);
+  const choose = async (next: AiRoute) => {
+    const store = getScriptGenStore();
+    await store.saveSettings({ ...await store.getSettings(), aiRoute: next });
+    notifyLibraryChanged();
+  };
+  const testBridge = async () => {
+    setBusy(true); setBridge(null);
+    try {
+      const line = bridgeLine(await getStudioConnectStatus());
+      if (!line.running) { setBridge({ ok: false, text: line.message }); return; }
+      const test = await testStudioConnection();
+      setBridge({ ok: test.ok, text: test.ok ? line.message : `${line.message} The connection test said: ${test.message}` });
+    } catch (error) { setBridge({ ok: false, text: error instanceof Error ? error.message : String(error) }); } finally { setBusy(false); }
+  };
   const availability = getPipelineTextAvailability();
   const test = async () => {
     setBusy(true); setResult(null);
@@ -22,13 +40,18 @@ export const AiRouteCard: React.FC = () => {
   return (
     <section className="sg-card">
       <h2>Where the AI runs</h2>
-      <label className="sg-chip"><input type="radio" name="sg-route" checked readOnly /> <strong>App model</strong> — the same text model as the rest of the app.</label>
+      <label className="sg-chip"><input type="radio" name="sg-route" checked={route === 'app'} onChange={() => { void choose('app'); }} /> <strong>App model</strong> — the same text model as the rest of the app.</label>
       <p className="sg-hint">Now: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. Change it in Settings.</p>
       <div className="sg-actions">
         <button type="button" className="app-button app-secondary" disabled={busy || !availability.available} title={availability.available ? 'Send one tiny request to the model' : availability.reason} onClick={() => { void test(); }}>{busy ? 'Asking the model…' : 'Test the model'}</button>
       </div>
       {result && <p className={result.ok ? 'sg-notice' : 'sg-warning'} role="status">{result.ok ? 'OK' : 'Failed'} in {secondsText(result.ms)}. {result.text}</p>}
-      <label className="sg-chip" title="The MCP route is a later project"><input type="radio" name="sg-route" disabled /> <strong>MCP agent</strong> — Not built yet.</label>
+      <label className="sg-chip"><input type="radio" name="sg-route" checked={route === 'mcp'} onChange={() => { void choose('mcp'); }} /> <strong>MCP agent</strong> — a connected agent (Claude Code, Codex) does the AI steps with the script_generator_* tools; the app model is not called.</label>
+      {route === 'mcp' && <p className="sg-hint">The AI buttons in the wizard now wait for your agent. Ask it to run script_generator_list_runs, then script_generator_get_run for the run. Its answers are checked by the app the same way a model's are, and nothing is approved unless you say so.</p>}
+      <div className="sg-actions">
+        <button type="button" className="app-button app-secondary" disabled={busy} title="Check that the editor's MCP server is running" onClick={() => { void testBridge(); }}>Test the MCP bridge</button>
+      </div>
+      {bridge && <p className={bridge.ok ? 'sg-notice' : 'sg-warning'} role="status">{bridge.text}</p>}
     </section>
   );
 };
