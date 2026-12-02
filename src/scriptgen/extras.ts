@@ -20,6 +20,11 @@ export const emptyYoutube = (): YoutubeExtra => ({
 });
 
 export const youtubeOf = (run: Run): YoutubeExtra => run.extras?.youtube ?? { ...emptyYoutube(), videoLanguage: (run.brief.narrationLanguage || '').split(/[\s(]/)[0] };
+/** True when the user or the model has written anything into the YouTube extra (an empty form that was only started does not count). */
+export const youtubeHasText = (y: YoutubeExtra | null | undefined): boolean => Boolean(y && (
+  y.titles.some((t) => t.trim()) || y.reason.trim() || y.intro.trim() || y.covers.length || y.caution.trim() || y.hashtags.length || y.tags.length
+  || y.thumbnailText.trim() || y.thumbnailPrompt.trim() || y.pinnedComment.trim() || y.category.trim() || y.madeForKidsReason.trim() || y.aiDisclosureReason.trim() || y.byHand.length));
+
 export const withYoutube = (run: Run, youtube: YoutubeExtra, now: string = new Date().toISOString()): Run => ({ ...run, extras: { ...(run.extras ?? { youtube: null }), youtube }, updatedAt: now });
 
 // ---- the chapters and the description ---------------------------------------------------------------------------------------

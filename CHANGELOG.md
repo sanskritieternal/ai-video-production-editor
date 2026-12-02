@@ -20,6 +20,29 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.167] - 2026-12-02
+
+Script Generator: fixes from a first run with a real model (APP-227, APP-229, APP-230) and Fix and Fix all in step 5 (APP-221). Unit-tested and seen on the dev server with a stand-in for the model; not checked in the packaged app.
+
+### Added
+
+- Step 5: a Fix or AI Fix link on each message the checker can repair, and Fix all above the errors. No model is needed for tags with spaces (they get hyphens) and for a "high" rating that rests on one weak source (it becomes "medium"; the same Fix link is on step 2). The text model is asked to rewrite one shot prompt that is over 40 words or that shows an unseen figure with no limit phrase; a bad answer changes nothing and says why. Fix all stops at the first failure.
+
+### Changed
+
+- The research draft writes source tags in lower case with hyphens.
+- The built-in Script Generator Library is also loaded when the Library already holds items you made yourself; your items are never overwritten.
+
+### Fixed
+
+- Step 6: Draft YouTube metadata with AI no longer asks "Replace it?" when nothing is written yet; the unanswered question was why the draft seemed to do nothing.
+- The test that reads the real generator folder accepts structures with 3 beats (GEN-040).
+
+### Not done
+
+- The app jumping to another workspace while an AI step runs (APP-228): cause not found.
+- The model giving too few shots for the plan, bible names that differ from the research, and Fix links for those (APP-230).
+
 ## [3.2.165] - 2026-12-02
 
 ### Fixed
