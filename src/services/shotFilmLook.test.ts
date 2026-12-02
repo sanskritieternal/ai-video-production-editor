@@ -71,7 +71,7 @@ test('the workspace builds the storyboard, angle and motion-writer styles per sh
   assert.match(source, /const buildStoryboardPrompt = \(promptCore: string\) => \[\n\s+stylePromptForShot\(shot\),/);
   assert.match(source, /const anglePrompt = \[\n\s+stylePromptForShot\(shot\),/);
   assert.match(source, /const buildShotStylePrompt = \(shot: ShotPrompt\) =>\n\s+\[projectStyleForShot\(shot\)/);
-  assert.match(source, /buildShotFilmLookPrompt\(storyBible\.filmLook, shot\.filmLookOverride\)/);
+  assert.match(source, /buildShotFilmLookPrompt\(storyBible\.filmLook, shot\.filmLookOverride, shot\)/);
 });
 
 test('a shot whose film look differs from the shot before it does not use the previous picture as a reference, unless forced on (APP-150)', () => {
