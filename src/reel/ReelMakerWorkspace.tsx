@@ -18,6 +18,7 @@ import { unsupportedClaims } from './adScript';
 import { buildRenderPayload, estimatePreview, linesToText, makeScriptLines, reelMediaItem, reelTitle, textToLines, voiceLines } from './reelSession';
 import { REEL_LANGUAGES, REEL_LENGTHS, getReelLanguage, REEL_FORMATS, type ReelFormatId, type ReelLanguageId, type ReelLookId, type ReelScriptLine } from './reelTypes';
 import type { ReelVoiceTrack } from './reelVoice';
+import { makeMusicBed, writeMusicBrief, type MusicBrief } from './reelMusic';
 import type { MediaItem } from '../types';
 
 /**
@@ -48,6 +49,7 @@ const fetchPage = async (url: string): Promise<string> => {
   const bridge = window.electron?.reel?.readPage;
   if (bridge) { const result = await bridge({ url }); if (!result.ok || typeof result.text !== 'string') throw new Error(result.error || 'The page could not be read.'); return result.text; }
   const response = await fetch(url); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.text(); };
+const composeMusic = async (prompt: string, opts: { duration: number }) => (await import('../services/replicateService')).generateMusicWithLyria2(prompt, opts);
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 
 const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, onOpenSettings }) => {
@@ -98,6 +100,9 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [captionStyleId, setCaptionStyleId] = useState<string>(DEFAULT_CAPTION_STYLE['paper-notes']);
   const [music, setMusic] = useState<{ name: string; bytes: Uint8Array; mime: string } | null>(null);
   const [musicLevel, setMusicLevel] = useState(0.32);
+  const [musicBrief, setMusicBrief] = useState<MusicBrief>({ prompt: '', mood: '' });
+  const [musicBusy, setMusicBusy] = useState<null | 'brief' | 'music'>(null);
+  const [musicNote, setMusicNote] = useState('');
   const [track, setTrack] = useState<(ReelVoiceTrack & { items: MediaItem[] }) | null>(null);
   const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render' | 'batch' | 'variants' | 'versions' | 'presenter'>(null);
   const [progress, setProgress] = useState(0);
@@ -341,6 +346,23 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     setResult({ ...result, added: true });
   };
 
+  const assistantBrief = async () => {
+    setMusicBusy('brief'); setMusicNote('');
+    try {
+      setMusicBrief(await writeMusicBrief({ lines, language, seconds: preview.totalSeconds, lookName: LOOKS.find((entry) => entry.id === look)?.name }, { ask: askText }));
+      setMusicNote('Brief written from the script. Change it if you like, then make the music.');
+    } catch (e) { setMusicNote(e instanceof Error ? e.message : String(e)); } finally { setMusicBusy(null); }
+  };
+
+  const assistantMusic = async () => {
+    setMusicBusy('music'); setMusicNote('Composing with Lyria 2. This uses one generation on your music provider.');
+    try {
+      const bed = await makeMusicBed(musicBrief, preview.totalSeconds, { compose: composeMusic, read: async (url) => { const response = await fetch(url); return { bytes: new Uint8Array(await response.arrayBuffer()), mime: response.headers.get('content-type') ?? undefined }; } });
+      setMusic(bed);
+      setMusicNote(`Music added to the reel: ${bed.name}. It is looped and lowered under the voice.`);
+    } catch (e) { setMusicNote(e instanceof Error ? e.message : String(e)); } finally { setMusicBusy(null); }
+  };
+
   const pickMusic = async (file: File | undefined) => {
     if (!file) { setMusic(null); return; }
     setMusic({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type || 'audio/mpeg' });
@@ -515,6 +537,16 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
           <label className="flex flex-col gap-1">Music bed (optional audio file, looped and lowered under the voice)
             <input type="file" accept="audio/*" onChange={(e) => void pickMusic(e.target.files?.[0])} data-testid="reel-music" />
           </label>
+          <details className="flex flex-col gap-1" data-testid="reel-music-assistant">
+            <summary className="cursor-pointer">Or let the music assistant make it</summary>
+            <div className="mt-1 flex flex-col gap-1">
+              <button type="button" className="app-button app-secondary" disabled={musicBusy !== null || lines.length === 0} onClick={() => void assistantBrief()} data-testid="reel-music-brief">{musicBusy === 'brief' ? 'Writing the brief…' : 'Write a brief from the script'}</button>
+              <textarea className="app-input min-h-[70px] text-xs" value={musicBrief.prompt} onChange={(e) => setMusicBrief({ ...musicBrief, prompt: e.target.value })} placeholder="Warm acoustic guitar, slow build, hopeful. Or write the brief yourself." aria-label="Music brief" data-testid="reel-music-prompt" />
+              <button type="button" className="app-button app-secondary" disabled={musicBusy !== null || !musicBrief.prompt.trim()} onClick={() => void assistantMusic()} data-testid="reel-music-make">{musicBusy === 'music' ? 'Composing…' : 'Make the music'}</button>
+              <span className="text-[11px] text-fg-muted">Makes one instrumental piece as long as the reel with Lyria 2, which needs your Replicate key and uses credit. The file you pick above is replaced.</span>
+              {musicNote && <span className="text-[11px]" role="status" data-testid="reel-music-note">{musicNote}</span>}
+            </div>
+          </details>
           {music && (
             <label className="flex items-center justify-between gap-2">Music level
               <input type="range" min={0.05} max={0.8} step={0.01} value={musicLevel} onChange={(e) => setMusicLevel(Number(e.target.value))} aria-label="Music level" />
