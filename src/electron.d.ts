@@ -45,6 +45,12 @@ declare global {
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
+            /** Explainer videos: the plan, the style, the pictures and the voice go to the main process, which renders the MP4 (electron/explainer-ipc.js). */
+            explainer?: {
+                render: (payload: { jobId: string; plan: unknown; styleId: string; aspect: string; speed?: string; pictures: Record<string, Uint8Array>; audio?: { track?: unknown; clipBytes?: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number }; captionStyleId?: string }; suggestedName: string }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; sound?: boolean; canceled?: boolean; error?: string }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+                onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
+            };
             /** Voice history: the audio of every voice-over made, kept in the app's data folder (electron/voice-history.js). */
             voiceHistory?: {
                 list: () => Promise<{ ok: boolean; entries?: import('./services/voiceHistory').VoiceHistoryEntry[]; totalBytes?: number; limits?: { maxEntries: number; maxBytes: number }; error?: string }>;
