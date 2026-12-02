@@ -3565,7 +3565,7 @@ It may have been moved or deleted.`);
     };
 
     /** Create a brand-new, empty project at folderPath and switch into it. Refuses to clobber an existing project.json there. Returns true on success. */
-    const handleCreateNewProject = async (folderPath: string, name: string, startIn: 'PROJECT' | 'MICRODRAMA' | 'NODES' = 'PROJECT', options: { voice?: 'ask' | 'provider' | 'model' } = {}): Promise<boolean> => {
+    const handleCreateNewProject = async (folderPath: string, name: string, startIn: 'PROJECT' | 'MICRODRAMA' | 'NODES' = 'PROJECT', options: { voice?: 'ask' | 'provider' | 'model'; /** Stay on the page that asked (the Script Generator's import step) instead of opening the new project. */ stayOnPage?: boolean } = {}): Promise<boolean> => {
         try {
             const probe = await probeProjectFolder(folderPath);
             if (probe.exists) {
@@ -3608,6 +3608,7 @@ It may have been moved or deleted.`);
             if (!saved) return false;
             // Microdrama and Nodes are alternative starting points over the same project data.
             const target = startIn !== 'PROJECT' && canAccessWorkspace(startIn) ? startIn : 'PROJECT';
+            if (options.stayOnPage) return true;
             setActiveWorkspace(target);
             if (target === 'PROJECT') setProjectHubRequestedPhase('script');
             return true;
@@ -9967,6 +9968,12 @@ Or add the new clips after the last one?`,
                     onOpenRuns={() => setActiveWorkspace('SCRIPT_GEN_RUNS')}
                     onOpenProject={(area) => { setActiveWorkspace('PROJECT'); setProjectHubRequestedPhase(area); }}
                     project={{
+                        pickFolder: window.electron?.project?.selectFolder ? () => selectProjectFolder() : undefined,
+                        createNew: window.electron?.project?.selectFolder ? async (folder, name) => {
+                            // The same path as New project on the Projects page: it saves the open project first and refuses a folder that already holds one.
+                            const made = await handleCreateNewProject(folder, name.trim() || 'Untitled Project', 'PROJECT', { stayOnPage: true });
+                            return made ? { storyBible: { ...INITIAL_BIBLE, title: name.trim() || 'Untitled Project' }, references: [], shotPrompts: [], sceneWall: null } : null;
+                        } : undefined,
                         name: projectName || storyBible.title?.trim() || 'Untitled Project',
                         state: { storyBible, references, shotPrompts, sceneWall: sceneWallState },
                         apply: (next) => {

@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { applyImport, approveImport, importReady, previewImport, reopenImport } from '../../scriptgen/importStep.ts';
-import { importTarget } from '../../scriptgen/publishing.ts';
+import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, type ImportTargetId } from '../../scriptgen/importTarget.ts';
+import type { ProjectPackageState } from '../../services/projectPackage';
+import type { StoryBible } from '../../types';
 import type { Run } from '../../scriptgen/types.ts';
 import type { ProjectLink } from './projectLink';
 
@@ -13,20 +15,35 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProjec
   const [busy, setBusy] = useState(false);
   const done = run.approved.includes(7);
   const ready = importReady(run);
-  const state = project?.state ?? null;
-  // The preview follows the open project, so it is right even if the project changes while this page is open.
+  const [wanted, setWanted] = useState<ImportTargetId | null>(null);
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const [folder, setFolder] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  const options = targetOptions({ hasOpenProject: Boolean(project), desktop: Boolean(project?.createNew && project?.pickFolder) });
+  const choice = resolveTarget(wanted, options);
+  const openState = project?.state ?? null;
+  // A new project starts empty, so its preview is taken against an empty state; the open project's follows the open project.
+  const emptyState = useMemo<ProjectPackageState>(() => ({ storyBible: { title: '' } as StoryBible, references: [], shotPrompts: [], sceneWall: null }), []);
+  const state = choice === 'new' ? emptyState : openState;
   const preview = useMemo(() => (ready && state ? previewImport(run, state) : null), [run, state?.storyBible, state?.references, state?.shotPrompts, state?.sceneWall, ready]);
   const s = preview?.summary;
   const record = run.projectImport;
-  const target = preview ? importTarget(preview.projectHasContent) : null;
+  const projectName = typedName ?? defaultProjectName(s?.title, run.topic);
+  const check = checkNewProject(projectName, folder);
+  const targetName = choice === 'new' ? check.name || 'the new project' : project?.name ?? 'the project';
+
+  const chooseFolder = async () => {
+    try { const picked = await project?.pickFolder?.(); if (picked) setFolder(picked); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
+  };
 
   const doImport = async () => {
-    if (!project || !state || !preview) return;
+    if (!project || !state || !preview || !choice) return;
+    if (choice === 'new') { setTried(true); if (!check.ok) return; }
     const replaces = [
       ...(preview.summary.replacesScript ? ['the script (the old one is kept as a revision)'] : []),
       ...(preview.summary.overwrites.length ? [`${preview.summary.overwrites.length} story field(s)`] : []),
     ];
-    if (preview.projectHasContent) {
+    if (choice === 'update' && preview.projectHasContent) {
       const ok = await confirmAction(
         `"${project.name}" already has content. Shots and references are matched by number and name, so pictures already made are kept${replaces.length ? `; this will replace ${replaces.join(' and ')}` : ''}. Import into it?`,
         { title: 'Import into this project?', confirmLabel: 'Import' },
@@ -35,11 +52,18 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProjec
     }
     setBusy(true); setMessage(null);
     try {
-      const result = applyImport(run, state);
+      let into = state; let intoName = project.name;
+      if (choice === 'new') {
+        // Saves and closes the open project the normal way, then makes the empty project; the open project is left as it was saved.
+        const made = await project.createNew?.(folder ?? '', check.name);
+        if (!made) { setMessage({ tone: 'error', text: 'The new project was not created, so nothing was imported. The open project is unchanged.' }); return; }
+        into = made; intoName = check.name;
+      }
+      const result = applyImport(run, into);
       project.apply(result.state);
       const counts = { shots: preview.summary.shots, scenes: preview.summary.scenes, references: preview.summary.newReferences + preview.summary.updatedReferences, scriptWords: preview.summary.scriptWords };
-      commit(approveImport(run, { at: new Date().toISOString(), projectName: project.name, ...counts }), true);
-      notify(`Imported ${counts.shots} shots and ${counts.references} references into "${project.name}".`, { tone: 'success' });
+      commit(approveImport(run, { at: new Date().toISOString(), projectName: intoName, ...counts }), true);
+      notify(`Imported ${counts.shots} shots and ${counts.references} references into "${intoName}".`, { tone: 'success' });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
     } finally {
@@ -54,7 +78,7 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProjec
         <div className="sg-wizard__form">
           <section className="sg-card" aria-label="Import">
             <div className="sg-editor__head"><h2>Step 7: Import into the project</h2></div>
-            <p className="sg-hint">Writes the approved package (brief, research, bible, script, shots{run.extras?.youtube ? ' and the YouTube extras' : ''}) into the project that is open now. It reads the files the way the "Script package folder" import does; nothing is saved to disk first.</p>
+            <p className="sg-hint">Writes the approved package (brief, research, bible, script, shots{run.extras?.youtube ? ' and the YouTube extras' : ''}) into the open project or into a new project. It reads the files the way the "Script package folder" import does; nothing is saved to disk first.</p>
             {done && record && (
               <p className="sg-notice" role="status">
                 Imported {new Date(record.at).toLocaleString()} into "{record.projectName}": {record.shots} shots in {record.scenes} scenes, {record.references} references, {record.scriptWords} words of script.{' '}
@@ -74,7 +98,7 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProjec
           </section>
           {preview && s && (
             <section className="sg-card" aria-label="What the import will do">
-              <h3>What it will do to "{project?.name}"</h3>
+              <h3>What it will do to "{targetName}"</h3>
               <ul className="sg-hint">
                 {s.title && <li>Title: {s.title}</li>}
                 <li>{s.scriptWords} words of script{s.replacesScript ? ' (replaces the current script; the old one is kept as a revision)' : ''}</li>
@@ -99,18 +123,33 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProjec
         <aside className="sg-wizard__side">
           <section className="sg-card">
             <h3>Import</h3>
-            {target && (
-              <fieldset className="sg-field sg-field--wide" aria-label="Target">
+            {ready && (
+              <fieldset className="sg-field sg-field--wide" aria-label="Target" disabled={busy || done}>
                 <legend className="sg-field__label">Target</legend>
-                <label className="sg-chip"><input type="radio" name="import-target" readOnly checked={target.mode === 'new'} disabled /> New project</label>{' '}
-                <label className="sg-chip"><input type="radio" name="import-target" readOnly checked={target.mode === 'update'} disabled /> Update the open project</label>
-                <p className="sg-hint">{target.note}</p>
+                {options.choices.map((option) => (
+                  <div key={option.id}>
+                    <label className="sg-chip" title={option.reason}>
+                      <input type="radio" name="import-target" checked={choice === option.id} disabled={!option.available} onChange={() => setWanted(option.id)} /> {option.label}
+                    </label>
+                    {!option.available && option.reason && <p className="sg-hint">{option.reason}</p>}
+                  </div>
+                ))}
+                {choice === 'new' && (
+                  <div className="sg-field">
+                    <label className="sg-field__label" htmlFor="import-new-name">Project name</label>
+                    <input id="import-new-name" className="sg-input" value={projectName} onChange={(event) => setTypedName(event.target.value)} aria-invalid={tried && Boolean(check.nameError)} />
+                    {tried && check.nameError && <p className="sg-warning" role="alert">{check.nameError}</p>}
+                    <p className="sg-hint">Folder: {folder ? <strong>{folder}</strong> : 'none chosen yet'} <button type="button" className="app-button app-secondary" onClick={() => { void chooseFolder(); }}>{folder ? 'Change folder…' : 'Choose folder…'}</button></p>
+                    {tried && check.folderError && <p className="sg-warning" role="alert">{check.folderError}</p>}
+                    <p className="sg-hint">Makes a new empty project here and imports the package into it. The open project{project ? ` ("${project.name}")` : ''} is saved first and stays as it is.</p>
+                  </div>
+                )}
               </fieldset>
             )}
-            <p className="sg-hint">{project ? <>Open project: <strong>{project.name}</strong>{preview?.projectHasContent ? ' (it already has content; you will be asked before anything is merged)' : ' (empty)'}</> : 'No project is open.'}</p>
+            {choice === 'update' && <p className="sg-hint">{project ? <>Open project: <strong>{project.name}</strong>{preview?.projectHasContent ? ' (it already has content; you will be asked before anything is merged)' : ' (empty)'}</> : 'No project is open.'}</p>}
             <div className="sg-actions">
-              <button type="button" className="app-button app-primary" disabled={!ready || !preview || busy || done} title={done ? 'Already imported; reopen the step to import again' : ''} onClick={() => { void doImport(); }}>
-                {busy ? 'Importing…' : done ? 'Imported' : `Import into ${project?.name ?? 'the project'}`}
+              <button type="button" className="app-button app-primary" disabled={!ready || !preview || !choice || busy || done} title={done ? 'Already imported; reopen the step to import again' : ''} onClick={() => { void doImport(); }}>
+                {busy ? 'Importing…' : done ? 'Imported' : choice === 'new' ? 'Create the project and import' : `Import into ${project?.name ?? 'the project'}`}
               </button>
             </div>
           </section>
