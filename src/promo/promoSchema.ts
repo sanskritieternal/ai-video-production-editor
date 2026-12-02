@@ -101,6 +101,7 @@ export const validatePromoTemplate = (data: unknown): { ok: true; template: Prom
   if (!PROMO_CATEGORIES.includes(data.category as PromoCategory)) add(check, 'category', `category must be one of ${PROMO_CATEGORIES.join(', ')}`);
   if (!PROMO_ASPECTS.includes(data.aspect as PromoAspect)) add(check, 'aspect', `aspect must be one of ${PROMO_ASPECTS.join(', ')}`);
   checkNumber(check, 'durationSec', data.durationSec, 1, PROMO_MAX_SECONDS, 'durationSec');
+  if (data.summary !== undefined && (typeof data.summary !== 'string' || data.summary.length > 140)) add(check, 'summary', 'summary is one line of text, at most 140 characters');
 
   if (!Array.isArray(data.fields)) add(check, 'fields', 'fields must be a list (it may be empty)');
   else data.fields.forEach((field, i) => {
