@@ -45,7 +45,7 @@ export const runCatalogueBatch = async <Track>(products: Product[], steps: Batch
 
 /** A file name for a product, unique within the batch. */
 export const productFileName = (product: Product, taken: Set<string>): string => {
-  const base = (product.title.replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' ') || product.id).slice(0, 50);
+  const base = (product.title.replace(/[^\p{L}\p{M}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' ') || product.id).slice(0, 50);
   let name = base; let n = 2;
   while (taken.has(name.toLowerCase())) { name = `${base} ${n}`; n += 1; }
   taken.add(name.toLowerCase());

@@ -56,7 +56,7 @@ export const splitScriptIntoLines = (script: string, maxWords = 9): string[] => 
 export const pickKeyWords = (text: string, max = 2): string[] => {
   const seen = new Set<string>();
   return wordsOf(text)
-    .map((word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''))
+    .map((word) => word.replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, ''))
     .filter((word) => [...word].length >= 5 && !seen.has(word.toLowerCase()) && seen.add(word.toLowerCase()))
     .sort((a, b) => [...b].length - [...a].length)
     .slice(0, max);

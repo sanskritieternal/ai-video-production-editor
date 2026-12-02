@@ -2,7 +2,7 @@
  * Reel Maker's bridge to the main process: the page sends the timed lines, the voice clips as bytes and an optional music file;
  * the main process writes them to a temp folder, asks where to save, renders with ffmpeg (electron/reel-render.js) and reports progress.
  *
- *   reel:render  { jobId, track, clipBytes[], music?: { bytes, level? }, look, rtl, captionStyleId, suggestedName } -> { ok, path, seconds, captions } | { ok:false, canceled? , error? }
+ *   reel:render  { jobId, track, clipBytes[], music?: { bytes, level? }, look, rtl, captionStyleId, suggestedName, animation?: 'synced' | 'classic', visuals?: [{ id, kind, label, line, word, bytes? }] } -> { ok, path, seconds, captions } | { ok:false, canceled? , error? }
  *   reel:cancel  { jobId }
  *   reel:progress (main -> page)  { jobId, fraction }
  */
@@ -12,6 +12,7 @@ const os = require('os');
 const path = require('path');
 const { renderReel } = require('./reel-render');
 const { buildPresenterAudio } = require('./reel-presenter');
+const { buildStage, animationOf } = require('./reel-visuals');
 const { PRESENTER_CORNERS, PRESENTER_SIZES, PRESENTER_SHAPES } = require('../src/reel/presenter.ts');
 const { DATA_LOOKS } = require('../src/reel/looks/dataLooks.ts');
 const { REEL_FORMATS } = require('../src/reel/reelTypes.ts');
@@ -161,6 +162,9 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
     const controller = new AbortController();
     try {
       const prepared = prepareReelJob(payload, dir);
+      // Pictures and word cards are checked and decoded before the save dialog, so a bad picture is named at once.
+      const animation = animationOf(payload.animation);
+      const visuals = await buildStage({ visuals: payload.visuals, track: prepared.track, animation });
       const win = BrowserWindow.fromWebContents(event.sender);
       const save = payload.outDir ? { canceled: false, filePath: batchTarget({ dir: payload.outDir, allowed: allowedFolders, name: payload.suggestedName }) } : await chooseOutput({ win, dialog, app, name: payload.suggestedName });
       if (save.canceled || !save.filePath) return { ok: false, canceled: true };
@@ -174,6 +178,8 @@ const registerReelIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
         rtl: !!payload.rtl,
         music: prepared.music,
         presenter: prepared.presenter,
+        animation,
+        visuals,
         captionStyleId: typeof payload.captionStyleId === 'string' ? payload.captionStyleId : null,
         outPath: partial,
         signal: controller.signal,
