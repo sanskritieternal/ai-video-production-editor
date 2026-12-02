@@ -34,6 +34,18 @@ Explainer videos: the work is kept as you go and can be opened again (APP-240). 
 - Checked in the packaged app (an isolated copy, 477 files): through the REAL bridge and the real folder a draft of 2 scenes with 3 pictures and 2 voice clips was saved and listed; the bridge refused a read, a save and a remove with a path that leaves the folder; after closing and starting the packaged app again the Explainer page listed the saved work, Open brought back the style (Storybook Parchment), the script, the voice (10 s) and the caption look (Soft Serif) and the preview drew the pictures; Delete removed it from the real folder. Full suite on the built tree: 3386 tests, 3385 pass, 0 fail, 1 skipped. The draft's word times were a stand-in, so the page counted 2 pictures in its plan of the 3 stored.
 - Not checked: a very large draft, a real image model drawing in the new styles, saved work being part of the project file or its backup.
 
+## [3.2.182] - 2026-12-02
+
+Script Generator: sample pictures in the Library (APP-224). Unit-tested and seen on the dev server; no real picture was made, because the Gemini key saved on this PC is refused by Google.
+
+### Changed
+
+- Generate (sample picture of a visual style or variation) uses the image model chosen for the whole app when that model has a single-picture route (for example VEO Studio); otherwise the Gemini picture call as before.
+- A failed sample picture shows one plain sentence instead of raw JSON, and a refused Gemini key says where it is changed (Settings).
+
+### Not done
+
+- A real picture was not made in the packaged app (no working image key on this PC for the app default image model).
 ## [3.2.181] - 2026-12-02
 
 The film look work of APP-150 (plan 47), seven parts in one release.
