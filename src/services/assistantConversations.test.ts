@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ASSISTANT_CONVERSATIONS_KEY, LEGACY_ASSISTANT_DRAFT_KEY, LEGACY_ASSISTANT_MESSAGES_KEY, archiveAssistantThread, createAssistantThread,
@@ -112,16 +112,52 @@ test('a project keeps the folder recorded with its chats', () => {
   assert.equal(loadAssistantConversationStore(storage).projects['saved-aaa'].path, 'D:/Projects/Ekadashi');
 });
 
+/**
+ * The projects other than the open one are listed newest chat first, and `updateAssistantThread` stamps a chat with the clock (a `updatedAt` in the patch is
+ * overwritten). A test that updates two projects one after the other therefore gets an order that depends on whether the clock ticked between the two calls
+ * (APP-238: 476 of 200,000 runs on the real clock). These tests pin the clock instead and move it by hand.
+ */
+const withClock = <T>(startIso: string, run: (setClock: (iso: string) => void) => T): T => {
+  mock.timers.enable({ apis: ['Date'], now: Date.parse(startIso) });
+  try { return run((iso) => mock.timers.setTime(Date.parse(iso))); } finally { mock.timers.reset(); }
+};
+
 test('projects with the same name are told apart by their folder', () => {
   const memory = new Map<string, string>();
   const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
-  let store = loadAssistantConversationStore(storage);
-  store = ensureAssistantProject(store, 'saved-1', 'Ekadashi', 'D:\\Projects\\02_Ekadashi\\AppProject');
-  store = ensureAssistantProject(store, 'saved-2', 'Ekadashi', 'D:/Projects/_import_test_scratch/');
-  store = ensureAssistantProject(store, 'saved-3', 'Harbour', 'D:/Projects/Harbour');
-  for (const id of ['saved-2', 'saved-3']) store = updateAssistantThread(store, id, store.projects[id].threads[0].id, { draft: 'x' });
-  const groups = groupAssistantThreads(store, 'saved-1');
-  assert.deepEqual(groups.map((group) => [group.label, group.detail]), [['Ekadashi', '02_Ekadashi/AppProject'], ['Ekadashi', 'Projects/_import_test_scratch'], ['Harbour', undefined]]);
+  withClock('2026-11-10T10:00:00.000Z', (setClock) => {
+    let store = loadAssistantConversationStore(storage);
+    store = ensureAssistantProject(store, 'saved-1', 'Ekadashi', 'D:\\Projects\\02_Ekadashi\\AppProject');
+    store = ensureAssistantProject(store, 'saved-2', 'Ekadashi', 'D:/Projects/_import_test_scratch/');
+    store = ensureAssistantProject(store, 'saved-3', 'Harbour', 'D:/Projects/Harbour');
+    // Harbour was written to first, the scratch copy of Ekadashi a day later, so the scratch copy is listed before Harbour.
+    store = updateAssistantThread(store, 'saved-3', store.projects['saved-3'].threads[0].id, { draft: 'x' });
+    setClock('2026-11-11T10:00:00.000Z');
+    store = updateAssistantThread(store, 'saved-2', store.projects['saved-2'].threads[0].id, { draft: 'x' });
+    const groups = groupAssistantThreads(store, 'saved-1');
+    assert.deepEqual(groups.map((group) => [group.label, group.detail]), [['Ekadashi', '02_Ekadashi/AppProject'], ['Ekadashi', 'Projects/_import_test_scratch'], ['Harbour', undefined]]);
+  });
+});
+
+test('the other projects are listed newest chat first, and the open project stays first', () => {
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } };
+  withClock('2026-11-10T10:00:00.000Z', (setClock) => {
+    let store = loadAssistantConversationStore(storage);
+    for (const [id, label] of [['saved-open', 'Open'], ['saved-a', 'Alpha'], ['saved-b', 'Bravo'], ['saved-c', 'Charlie']]) store = ensureAssistantProject(store, id, label, `D:/Projects/${label}`);
+    const write = (id: string) => { store = updateAssistantThread(store, id, store.projects[id].threads[0].id, { draft: id }); };
+    const order = () => groupAssistantThreads(store, 'saved-open').map((group) => group.id);
+    write('saved-a');
+    setClock('2026-11-10T10:00:01.000Z'); write('saved-b');
+    setClock('2026-11-10T10:00:02.000Z'); write('saved-c');
+    assert.deepEqual(order(), ['saved-open', 'saved-c', 'saved-b', 'saved-a']);
+    // Writing to an older project moves it to the top of the others, not above the open project.
+    setClock('2026-11-10T10:00:03.000Z'); write('saved-a');
+    assert.deepEqual(order(), ['saved-open', 'saved-a', 'saved-c', 'saved-b']);
+    // Updates at the very same moment keep the order the projects were added in.
+    setClock('2026-11-10T10:00:04.000Z'); write('saved-b'); write('saved-c');
+    assert.deepEqual(order(), ['saved-open', 'saved-b', 'saved-c', 'saved-a']);
+  });
 });
 
 test('a write to the store is announced so other panels can reload', () => {
