@@ -92,8 +92,17 @@
   "scenes": 9
  },
  "05_Agni_Digestive_Fire": {
-  "errors": [],
-  "warnings": [],
+  "errors": [
+   "5_Shots.md S03-01: cardNarration is on, so this title card needs a spoken line: the title, then a short preview",
+   "5_Shots.md S05-01: cardNarration is on, so this chapter card needs a spoken line: the title, then a short preview",
+   "5_Shots.md S10-01: cardNarration is on, so this chapter card needs a spoken line: the title, then a short preview",
+   "5_Shots.md S15-01: cardNarration is on, so this chapter card needs a spoken line: the title, then a short preview",
+   "5_Shots.md S19-01: cardNarration is on, so this chapter card needs a spoken line: the title, then a short preview",
+   "5_Shots.md S26-01: cardNarration is on, so this chapter card needs a spoken line: the title, then a short preview"
+  ],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-HEARTH-KEEPER consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)"
+  ],
   "shots": 38,
   "scenes": 31
  },
