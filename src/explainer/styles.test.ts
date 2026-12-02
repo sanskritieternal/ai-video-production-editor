@@ -5,10 +5,10 @@ import { CAPTION_STYLES } from '../captionStyles/captionStyles.ts';
 
 const CAPTION_IDS = CAPTION_STYLES.map((style) => style.id);
 
-test('the shipped styles are two whiteboard and chalkboard looks, each complete, with unique ids and real caption looks', () => {
-  assert.deepEqual(EXPLAINER_STYLES.map((style) => style.id), ['doodle-explainer', 'chalkboard']);
-  assert.equal(new Set(EXPLAINER_STYLES.map((style) => style.id)).size, EXPLAINER_STYLES.length);
-  assert.deepEqual(EXPLAINER_STYLES.map((style) => style.board), ['whiteboard', 'chalkboard']);
+test('the six shipped styles are each complete, with unique ids, names, boards, picture words and real caption looks', () => {
+  assert.deepEqual(EXPLAINER_STYLES.map((style) => style.id), ['doodle-explainer', 'chalkboard', 'lined-notebook', 'storybook-parchment', 'blueprint-plans', 'marker-board']);
+  for (const key of ['id', 'name', 'board', 'picturePromptPrefix', 'boardColour'] as const) assert.equal(new Set(EXPLAINER_STYLES.map((style) => style[key])).size, EXPLAINER_STYLES.length, `${key} is different in every style`);
+  assert.deepEqual(EXPLAINER_STYLES.map((style) => style.board), ['whiteboard', 'chalkboard', 'notebook', 'parchment', 'blueprint', 'marker-board']);
   for (const style of EXPLAINER_STYLES) assert.deepEqual(checkExplainerStyle(style, CAPTION_IDS), [], style.id);
 });
 
@@ -27,7 +27,9 @@ test('the picture request puts the style\'s words first and what the scene shows
   assert.ok(prompt.endsWith('A plant growing toward the sun'));
   for (const one of EXPLAINER_STYLES) {
     assert.match(one.picturePromptPrefix, /no text/);
-    assert.match(one.picturePromptPrefix, /plain pure (white|black) background/);
+    assert.match(one.picturePromptPrefix, /plain pure (solid dark blue|white|black) background/);
+    assert.match(one.picturePromptPrefix, /no (shading|fills)/);
+    assert.match(one.picturePromptPrefix, /wide empty margin/);
     assert.doesNotMatch(one.picturePromptPrefix, /in the style of|by [A-Z][a-z]+ [A-Z]/, 'no artist is named');
   }
 });

@@ -83,8 +83,49 @@ const drawBoard = (ctx: any, style: ExplainerStyle, board: Box, width: number, h
   ctx.fillStyle = style.boardColour;
   ctx.beginPath(); ctx.roundRect(board.x, board.y, board.w, board.h, radius); ctx.fill();
   ctx.restore();
+  drawBoardMarkings(ctx, style, board, radius, width, height);
   ctx.strokeStyle = style.rimColour; ctx.lineWidth = Math.max(2, Math.round(radius * 0.35));
   ctx.beginPath(); ctx.roundRect(board.x, board.y, board.w, board.h, radius); ctx.stroke();
+};
+
+/** What is printed or worn on the board itself, under the drawings: ruled lines, a vignette, a grid, a tray. The same at every frame. */
+const drawBoardMarkings = (ctx: any, style: ExplainerStyle, board: Box, radius: number, width: number, height: number) => {
+  const unit = Math.min(board.w, board.h);
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(board.x, board.y, board.w, board.h, radius); ctx.clip();
+  if (style.board === 'notebook') {
+    // ruled lines across the page, and a margin line a little in from the left
+    const gap = board.h / 26;
+    ctx.strokeStyle = style.lineColour; ctx.lineWidth = Math.max(1, unit * 0.0016);
+    for (let y = board.y + gap * 2; y < board.y + board.h; y += gap) { ctx.beginPath(); ctx.moveTo(board.x, y); ctx.lineTo(board.x + board.w, y); ctx.stroke(); }
+    const margin = board.x + board.w * (board.w > board.h ? 0.07 : 0.12);
+    ctx.strokeStyle = style.accentColour; ctx.lineWidth = Math.max(1.5, unit * 0.0026);
+    ctx.beginPath(); ctx.moveTo(margin, board.y); ctx.lineTo(margin, board.y + board.h); ctx.stroke();
+  } else if (style.board === 'parchment') {
+    // old paper: darker towards the edges, lighter in the middle
+    const centre = { x: board.x + board.w / 2, y: board.y + board.h / 2 };
+    const gradient = ctx.createRadialGradient(centre.x, centre.y, unit * 0.2, centre.x, centre.y, Math.max(board.w, board.h) * 0.72);
+    gradient.addColorStop(0, 'rgba(255,248,225,0.35)'); gradient.addColorStop(1, 'rgba(110,70,25,0.34)');
+    ctx.fillStyle = gradient; ctx.fillRect(board.x, board.y, board.w, board.h);
+  } else if (style.board === 'blueprint') {
+    // a fine grid, every fourth line heavier
+    const cell = unit / 24;
+    for (let i = 0, x = board.x; x <= board.x + board.w; i += 1, x += cell) { ctx.strokeStyle = style.lineColour; ctx.globalAlpha = i % 4 === 0 ? 0.55 : 0.22; ctx.lineWidth = Math.max(1, unit * (i % 4 === 0 ? 0.002 : 0.0012)); ctx.beginPath(); ctx.moveTo(x, board.y); ctx.lineTo(x, board.y + board.h); ctx.stroke(); }
+    for (let i = 0, y = board.y; y <= board.y + board.h; i += 1, y += cell) { ctx.strokeStyle = style.lineColour; ctx.globalAlpha = i % 4 === 0 ? 0.55 : 0.22; ctx.lineWidth = Math.max(1, unit * (i % 4 === 0 ? 0.002 : 0.0012)); ctx.beginPath(); ctx.moveTo(board.x, y); ctx.lineTo(board.x + board.w, y); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  if (style.board === 'marker-board') {
+    // the tray under the board, with two markers lying on it: drawn on the frame, below the board
+    const trayH = Math.max(6, Math.round((height - board.y - board.h) * 0.55));
+    const trayW = board.w * 0.5;
+    const trayX = board.x + (board.w - trayW) / 2;
+    const trayY = board.y + board.h - trayH * 0.15;
+    ctx.fillStyle = style.rimColour; ctx.beginPath(); ctx.roundRect(trayX, trayY, trayW, trayH, trayH * 0.4); ctx.fill();
+    ctx.fillStyle = style.penBody; ctx.beginPath(); ctx.roundRect(trayX + trayW * 0.12, trayY + trayH * 0.12, trayW * 0.2, trayH * 0.44, trayH * 0.22); ctx.fill();
+    ctx.fillStyle = style.accentColour; ctx.beginPath(); ctx.roundRect(trayX + trayW * 0.36, trayY + trayH * 0.12, trayW * 0.2, trayH * 0.44, trayH * 0.22); ctx.fill();
+  }
+  void width;
 };
 
 /**

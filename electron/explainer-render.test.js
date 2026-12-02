@@ -159,3 +159,33 @@ test('the bridge renders through explainer:render into the test folder with the 
     assert.ok(sent.some(([channel, data]) => channel === 'explainer:progress' && data.jobId === 'e1'));
   } finally { delete process.env.STUDIO_PACKAGED_TEST; delete process.env.STUDIO_TEST_REEL_DIR; }
 });
+
+test('the other four styles export too: ruled paper, old paper, a blueprint grid and a marker board come out in the video with their own colours', { timeout: 300000 }, async () => {
+  const dir = tmp();
+  const { plan, track, pictures } = build(dir, '#111111', '#FFFFFF');
+  const one = plan.slice(0, 1);
+  const px = (raw, w, x, y) => [raw[(y * w + x) * 3], raw[(y * w + x) * 3 + 1], raw[(y * w + x) * 3 + 2]];
+  const checks = {
+    'lined-notebook': { aspect: '9:16', w: 1080, at: [540, 1500], want: [0xFB, 0xF8, 0xEE] },
+    'storybook-parchment': { aspect: '16:9', w: 1920, at: [960, 540], want: [0xF0, 0xE2, 0xC2] },
+    'blueprint-plans': { aspect: '16:9', w: 1920, at: [975, 541], want: [0x12, 0x40, 0x8C] },
+    'marker-board': { aspect: '16:9', w: 1920, at: [960, 540], want: [0xFF, 0xFF, 0xFF] },
+  };
+  for (const [styleId, c] of Object.entries(checks)) {
+    const out = path.join(dir, `${styleId}.mp4`);
+    const result = await renderExplainer({ plan: one, styleId, aspect: c.aspect, pictures: { '0-0': pictures['0-0'] }, audio: { track }, outPath: out, fps: 5 });
+    assert.ok(result.seconds > 0);
+    const raw = frameOf(out, 0.1);
+    const here = px(raw, c.w, c.at[0], c.at[1]);
+    assert.ok(near(here, c.want, 40), `${styleId}: board colour in the video ${here} against ${c.want}`);
+    if (styleId === 'lined-notebook') {
+      // ruled lines: along a vertical strip many rows are the blue-grey line colour
+      let rows = 0; for (let y = 300; y < 1500; y += 1) if (near(px(raw, 1080, 700, y), [0xC5, 0xD3, 0xEC], 28)) rows += 1;
+      assert.ok(rows >= 15, `ruled lines survive the encoding: ${rows} rows`);
+    }
+    if (styleId === 'blueprint-plans') {
+      let lines = 0; for (let x = 200; x < 1700; x += 1) if (!near(px(raw, 1920, x, 700), [0x12, 0x40, 0x8C], 12)) lines += 1;
+      assert.ok(lines >= 25, `the grid survives the encoding: ${lines} columns off the base colour`);
+    }
+  }
+});
