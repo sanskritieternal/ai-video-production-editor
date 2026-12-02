@@ -16,7 +16,7 @@ const { drawPromoFrame, holdTime } = require('../src/promo/promoRender.ts');
 const { validatePromoTemplate } = require('../src/promo/promoSchema.ts');
 const { checkContrast, describeContrast } = require('../src/promo/promoContrast.ts');
 const { PROMO_SIZES } = require('../src/promo/promoTypes.ts');
-const { checkPicture } = require('./picture-check');
+const { decodeImage } = require('./picture-decode');
 const { planReelMix } = require('../src/reel/reelMix.ts');
 const { buildExportArgs, buildReelCaptions } = require('../src/reel/reelExport.ts');
 const { captionFontsDir } = require('./caption-fonts');
@@ -38,15 +38,10 @@ const loadCanvas = () => {
  * The same decoder crashes the whole process for a PNG, JPEG or WebP that is cut short or has a damaged header (APP-231), so the bytes are checked first
  * (electron/picture-check.js).
  */
-const decodePicture = (id, bytes) => {
-  const checked = checkPicture(bytes);
-  if (!checked.ok) throw new Error(`The picture for "${id}" could not be read (${checked.reason}). Use a complete PNG, JPEG or WebP file.`);
-  const { Image } = loadCanvas();
-  const image = new Image();
-  try { image.src = Buffer.from(bytes); } catch { /* handled below */ }
-  if (!(image.width > 0 && image.height > 0)) throw new Error(`The picture for "${id}" could not be read. Use a PNG, JPEG or WebP file.`);
-  return image;
-};
+const decodePicture = (id, bytes) => decodeImage(bytes, {
+  structure: (reason) => new Error(`The picture for "${id}" could not be read (${reason}). Use a complete PNG, JPEG or WebP file.`),
+  unreadable: () => new Error(`The picture for "${id}" could not be read. Use a PNG, JPEG or WebP file.`),
+});
 
 /** The checks a render needs before it starts: a valid template, text that can be read, and an absolute output path. Returns the template. */
 const checkPromoRequest = ({ template, values, outPath }) => {
@@ -67,7 +62,7 @@ const renderPromo = async ({ template, values = {}, images = {}, audio, outPath,
   const pictures = {};
   for (const [id, bytes] of Object.entries(images)) {
     if (!bytes || !bytes.length) continue;
-    pictures[id] = decodePicture(id, bytes);
+    pictures[id] = await decodePicture(id, bytes);
   }
 
   // The video is as long as the template, or as long as the voice when the voice runs on; the last frame is held for the difference.
@@ -79,7 +74,7 @@ const renderPromo = async ({ template, values = {}, images = {}, audio, outPath,
 
   // The bundled fonts sit next to the subtitle file in the render's work folder, so a caption look's own font is found on any computer.
   const installedFonts = captionStyleId ? captionFontsDir() : null;
-  const captionsText = captionStyleId ? buildReelCaptions(track, captionStyleId, width, height, Boolean(installedFonts), captionLineMeasurer()) : null;
+  const captionsText = captionStyleId ? buildReelCaptions(track, captionStyleId, width, height, Boolean(installedFonts), captionLineMeasurer(), checked.captions) : null;
   const captionsFile = captionsText ? 'captions.ass' : undefined;
   const ffmpegArgs = buildExportArgs({ outPath, width, height, fps, totalSeconds, captionsFile, mix, fontsDir: captionsText && installedFonts ? CAPTION_FONTS_NAME : null });
 

@@ -5,6 +5,7 @@
   "aspect": "9:16",
   "durationSec": 12,
   "summary": "Your photo and name, three things you make, and a subscribe button with your handle.",
+  "captions": { "position": "bottom", "offset": -17 },
   "background": "{{dark}}",
   "fields": [
     {

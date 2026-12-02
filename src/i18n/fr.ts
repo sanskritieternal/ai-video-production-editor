@@ -69,7 +69,7 @@ export const fr = {
   contact_company: "Projet",
 
   footer_studio: "Studio de production vidéo IA",
-  footer_copyright: "© 2026 Ludwig Maximillian Kienle",
+  footer_copyright: "© 2026 Ludwig Maximilian Kienle",
   contact_phone: "Téléphone",
   footer_platform_title: "Plateforme",
   footer_platform_link: "Lancer le studio",
