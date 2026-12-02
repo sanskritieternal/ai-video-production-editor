@@ -23,6 +23,8 @@ export type CheckContext = {
   structures: Array<{ id: string; beats: Beat[] }>;
   /** Films shorter than this many seconds have no frame (the generator's rule is 90). */
   frameMinSeconds: number;
+  /** Used before the check by the shot step (it rewrites preset ids in the shots); the check itself does not read it. */
+  presetAliases?: Record<string, string>;
 };
 
 export type CheckResult = { errors: string[]; warnings: string[]; shots: number; scenes: number };

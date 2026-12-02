@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import ExtrasTab from './ExtrasTab';
+import MusicTab from './MusicTab';
 import NichesTab from './NichesTab';
 import PresetsTab from './PresetsTab';
 import StructuresTab from './StructuresTab';
@@ -7,7 +8,7 @@ import StylesTab from './StylesTab';
 import { setCurrentRunId } from './currentRun';
 import { useLibrary } from './useLibrary';
 
-type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'extras';
+type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'music' | 'extras';
 
 const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> = ({ onOpenWizard }) => {
   const library = useLibrary();
@@ -18,6 +19,7 @@ const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> =
     { key: 'structures', label: 'Structures', count: library.structures.length },
     { key: 'styles', label: 'Visual styles', count: library.styles.length },
     { key: 'presets', label: 'Shot presets' },
+    { key: 'music', label: 'Music styles', count: library.music.length },
     { key: 'extras', label: 'Extras', count: library.extras.length },
   ];
   const empty = library.loaded && library.niches.length + library.structures.length + library.styles.length + library.extras.length === 0;
@@ -42,7 +44,8 @@ const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> =
         {tab === 'niches' && <NichesTab library={library} onOpenRun={openRun} />}
         {tab === 'structures' && <StructuresTab library={library} onOpenRun={openRun} />}
         {tab === 'styles' && <StylesTab library={library} onOpenRun={openRun} />}
-        {tab === 'presets' && <PresetsTab />}
+        {tab === 'presets' && <PresetsTab library={library} />}
+        {tab === 'music' && <MusicTab library={library} />}
         {tab === 'extras' && <ExtrasTab library={library} />}
       </div>
     </div>

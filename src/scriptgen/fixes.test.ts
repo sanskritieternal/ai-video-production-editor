@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRun, type RunLibrary } from './brief.ts';
-import { applyFix, fixAll, fixConfidence, fixFor, fixesFor, fixShotPrompt, fixTags } from './fixes.ts';
+import { bibleOf, defaultBible, withBible } from './bible.ts';
+import { applyFix, fixAll, fixConfidence, fixFor, fixesFor, fixShotPrompt, fixSheet, fixTags } from './fixes.ts';
 import { normalizeTags, researchOf, withResearch } from './research.ts';
 import { startScript, withScript } from './script.ts';
 import { emptyDraft, shotPlan, shotsOf, withShots } from './shots.ts';
@@ -85,4 +86,20 @@ test('Fix all does the repairs that need no model first, then asks for each prom
   assert.equal(stopped.failure, 'model down');
   assert.equal(stopped.notes.length, 2);
   await assert.rejects(applyFix(null, run, { kind: 'prompt-length', target: labels[0], ai: true }), /not ready/);
+});
+
+test('a silent character in many shots gets voice notes and speech style that say it is silent, and a spoken sheet is left alone', () => {
+  let run = createRun('t', 'General', 'step-by-step', lib);
+  const bible = defaultBible(run);
+  bible.characters.push({ id: 'CH-MAKER', fields: { id: 'CH-MAKER', name: 'Maker', description: 'A craftsman.' } });
+  bible.characters.push({ id: 'CH-VOICE', fields: { id: 'CH-VOICE', name: 'Voice', voiceNotes: 'Woman, bright', speechStyle: 'quick' } });
+  run = withBible(run, bible);
+  assert.deepEqual(fixFor('3_Production_Bible.md §7: CH-MAKER appears in 55 shots but its sheet is missing: voiceNotes, speechStyle'), { kind: 'sheet', target: 'CH-MAKER', ai: false });
+  const fixed = fixSheet(run, 'CH-MAKER');
+  assert.equal(fixed.changed, true);
+  const maker = bibleOf(fixed.run).characters.find((c) => c.id === 'CH-MAKER')!;
+  assert.equal(maker.fields.voiceNotes, 'Silent; never speaks.');
+  assert.equal(maker.fields.speechStyle, 'silent, gestures only');
+  assert.equal(fixSheet(run, 'CH-VOICE').changed, false);
+  assert.equal(fixSheet(fixed.run, 'CH-MAKER').changed, false);
 });

@@ -124,6 +124,10 @@ export type VisualStyle = Stamped & {
   variationIds: string[];
   /** The full look line of each variation this style offers (variation id to line), as the style file wrote it. */
   variationLines?: Record<string, string>;
+  /** A small sample picture of the style (a data URL, long side at most 640 px), if one was added. */
+  samplePicture?: string;
+  /** Sample pictures of the style's variations (variation id to data URL). */
+  variationPictures?: Record<string, string>;
 };
 
 // ---- extras ----------------------------------------------------------------------------------------------------------
@@ -399,15 +403,33 @@ export type ImportRecord = {
   warnings: string[];
 };
 
+/** A music style: words that go into a shot's music cue (Library > Music styles). The generator folder has no list, so this is made in the app. */
+export type MusicStyle = Stamped & {
+  /** The group ("Indian traditional"). */
+  group: string;
+  /** The text written into the music cue when the style is chosen. */
+  words: string;
+  /** Mood tags ("calm", "warm"). */
+  moods: string[];
+  /** Niche ids this style is suggested for. */
+  suitsNiches: string[];
+};
+
 export type ScriptGenSettings = {
+  /** An id a shot holds that the app does not have (golden_hour) to the real app preset id that stands in for it. */
+  presetAliases: Record<string, string>;
+  /** True once the starter music styles were written, so deleting them all later is not undone. */
+  musicSeeded: boolean;
   frameRules: FrameRules;
   variations: StyleVariation[];
   imports: ImportRecord[];
   /** Save a copy of the run, named "X backup", before "Redo all with AI" replaces the brief. */
   backupBeforeRedo: boolean;
+  /** Who answers the AI steps: the app's own text model, or an agent connected over MCP (it uses the script_generator_* tools). Older saves have none, which means 'app'. */
+  aiRoute: 'app' | 'mcp';
 };
 
-export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true });
+export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ presetAliases: {}, musicSeeded: false, frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true, aiRoute: 'app' });
 
 /** A short, filename-safe id made from a name ("Soft flute" gives "soft-flute"). */
 export const slugify = (name: string): string =>
