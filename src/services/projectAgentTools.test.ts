@@ -688,9 +688,28 @@ test('the film look tools read the look, set it by id or name, refuse changes wh
   assert.equal(state.storyBible.filmLook?.primaryId, 'amber');
   const read = await executor.project_get_film_look({}) as any;
   assert.match(read.prompt, /warm amber/, 'a locked look still goes into the prompts');
+  // The scene switch is not part of the frozen text, so it can change while the look is locked, and nothing else with it (APP-150).
+  await executor.project_update_film_look({ sceneAdapt: true });
+  assert.equal(state.storyBible.filmLook?.sceneAdapt, true);
+  assert.equal(state.storyBible.filmLook?.locked, true);
+  await assert.rejects(() => executor.project_update_film_look({ sceneAdapt: false, primary: 'noir' }), /locked/);
+  assert.equal(state.storyBible.filmLook?.sceneAdapt, true);
+  await executor.project_update_film_look({ sceneAdapt: false });
+  assert.equal(state.storyBible.filmLook?.sceneAdapt, undefined);
   await executor.project_update_film_look({ locked: false, primary: 'noir' });
   assert.equal(state.storyBible.filmLook?.primaryId, 'noir');
   assert.equal(state.storyBible.filmLook?.locked, undefined);
+
+  // The secondary look's share of the blend (APP-150).
+  const blended = await executor.project_update_film_look({ secondary: 'charcoal', secondaryShare: 35 }) as any;
+  assert.equal(blended.filmLook.secondaryShare, 35);
+  assert.match(blended.prompt, /blend of 65 percent/);
+  await assert.rejects(() => executor.project_update_film_look({ secondaryShare: 5 }), /10 to 50/);
+  await assert.rejects(() => executor.project_update_film_look({ secondary: 'none', secondaryShare: 30 }), /needs a secondary/);
+  assert.equal(state.storyBible.filmLook?.secondaryShare, 35, 'a refused call changes nothing');
+  const lighter = await executor.project_update_film_look({ secondaryShare: 0 }) as any;
+  assert.equal(lighter.filmLook.secondaryShare, undefined);
+  assert.match(lighter.prompt, /lighter secondary touch/);
 
   const cleared = await executor.project_update_film_look({ clear: true }) as any;
   assert.equal(cleared.empty, true);
@@ -869,4 +888,55 @@ test('project_generate_shot_videos: autoRefine changes the filming refinement fo
   options.autoRefine = false;
   await executor.project_generate_shot_videos({ shots: [1], autoRefine: false });
   assert.equal(options.autoRefine, false);
+});
+
+test('upsertShots sets, changes and clears a shot film look override (APP-150)', () => {
+  const base = [{ shot: 1, prompt: 'p', description: 'd', characters: [], environment: null }];
+  const off = upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'off', reason: '  flashback ' } }]).shots[0];
+  assert.deepEqual(off.filmLookOverride, { mode: 'off', reason: 'flashback' });
+  const strength = upsertShots([off], [{ shot: 1, filmLookOverride: { mode: 'strength', intensity: 90 } }]).shots[0];
+  assert.deepEqual(strength.filmLookOverride, { mode: 'strength', intensity: 90 });
+  assert.equal(upsertShots([strength], [{ shot: 1, prompt: 'new' }]).shots[0].filmLookOverride?.intensity, 90, 'an edit of something else keeps the override');
+  assert.equal(upsertShots([strength], [{ shot: 1, filmLookOverride: { mode: 'project' } }]).shots[0].filmLookOverride, undefined);
+  assert.equal(upsertShots([strength], [{ shot: 1, filmLookOverride: null }]).shots[0].filmLookOverride, undefined);
+  assert.throws(() => upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'strength' } }]), /filmLookOverride needs mode/);
+  assert.throws(() => upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'dim' } }]), /filmLookOverride needs mode/);
+});
+
+test('project_check_film_look_drift measures the shot pictures and names the shots that stand out (APP-150)', async () => {
+  const stats = (warmth: number, saturation: number) => ({ luma: 80, contrast: 50, warmth, saturation, corners: 1 });
+  const byUrl: Record<string, ReturnType<typeof stats>> = {
+    'u1': stats(70, 0.55), 'u2': stats(66, 0.53), 'u3': stats(72, 0.56), 'u4': stats(68, 0.54), 'u5': stats(1, 0.05),
+  };
+  const shot = (n: number, imageUrl?: string) => ({ shot: n, prompt: '', description: '', characters: [], environment: null, imageUrl });
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '', filmLook: { primaryId: 'amber', intensity: 60 } },
+    references: [], shotPrompts: [shot(1, 'u1'), shot(2, 'u2'), shot(3, 'u3'), shot(4, 'u4'), shot(5, 'u5'), shot(6), shot(7, 'broken')],
+    sceneWall: null, projectPath: null, projectName: 'Test', activePhase: 'script', activeWorkspace: 'PROJECT',
+  };
+  const make = (measure?: (url: string) => Promise<any>) => createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined, setReferences: () => undefined, setShotPrompts: () => undefined, setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => { throw new Error('not used'); },
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    ...(measure ? { measureFrame: measure } : {}),
+  });
+  await assert.rejects(() => make().project_check_film_look_drift({}), /not available/);
+  const measure = async (url: string) => { if (!byUrl[url]) throw new Error('unreadable'); return byUrl[url]; };
+  const report = await make(measure).project_check_film_look_drift({}) as any;
+  assert.equal(report.checked, 5, 'shot 6 has no picture and shot 7 cannot be read');
+  assert.deepEqual(report.unreadable, [7]);
+  assert.deepEqual(report.findings.map((f: any) => f.shot), [5]);
+  assert.match(report.summary, /Shot 5: .*much less colourful than the rest/);
+  assert.match(report.filmLook, /Amber/);
+  assert.equal(report.stats.length, 5);
+  const few = await make(measure).project_check_film_look_drift({ shots: [1, 2] }) as any;
+  assert.equal(few.enough, false);
+  assert.match(few.summary, /at least 4 are needed/);
 });

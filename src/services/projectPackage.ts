@@ -16,6 +16,8 @@ import { cardFromDescription } from './textCard.ts';
 import { formatLockStates, parseLockStates } from './characterLocks.ts';
 import { formatRelationshipList, parseRelationshipList, unknownRelationshipNames } from './characterRelationships.ts';
 import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
+import { describeFilmLook, normalizeFilmLook } from './filmLook.ts';
+import { parseFilmLookFields, parseFilmLookOverrideText } from './filmLookPackage.ts';
 
 export type PackageFileKind = 'brief' | 'research' | 'bible' | 'script' | 'shots' | 'youtube';
 export type PackageFile = { name: string; text: string };
@@ -350,6 +352,10 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
   // §9 Project-wide look
   const look = readTracked('Look', fencedBlocks(section('9'))[0] || []);
   Object.assign(pkg.story, drop({ styleWeight: number(look.styleWeight), midjourneyParams: text(look.midjourneyParams), styleReferences: list(look.styleReferences) }));
+  // The film look (APP-150): keys of the same block, so no new numbered section is needed in the generator.
+  const filmLook = parseFilmLookFields({ filmLook: look.filmLook, filmLookSecondary: look.filmLookSecondary, filmLookSecondaryShare: look.filmLookSecondaryShare, filmLookLayers: look.filmLookLayers, filmLookIntensity: look.filmLookIntensity, filmLookLocked: look.filmLookLocked, filmLookSceneAdapt: look.filmLookSceneAdapt });
+  pkg.warnings.push(...filmLook.warnings);
+  if (filmLook.settings) pkg.story.filmLook = filmLook.settings;
 
   // §10 Creative DNA
   const dna = readTracked('Creative DNA', fencedBlocks(section('10'))[0] || []);
@@ -462,6 +468,12 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     }
     const voice = text(fields.voiceCharacterId);
     if (voice) { const name = nameOf(voice); if (name) shot.voiceCharacterName = name; }
+    const filmOverride = text(fields.filmLookOverride);
+    if (filmOverride) {
+      const parsedOverride = parseFilmLookOverrideText(filmOverride);
+      if (parsedOverride) shot.filmLookOverride = parsedOverride;
+      else if (parsedOverride === undefined) pkg.warnings.push(`Shot ${shotNumber}: filmLookOverride "${filmOverride}" was not understood. Write "off" or "strength 90", with a reason after a bar: "off | flashback".`);
+    }
     const override = text(fields.creativeDNAOverride);
     if (override) {
       const parsed = Object.fromEntries(override.split(',').map((part) => part.split(':').map((piece) => piece.trim())).filter((pair) => pair.length === 2 && pair[0] && pair[1]));
@@ -566,6 +578,8 @@ export type ProjectPackageSummary = {
   newReferences: number; updatedReferences: number;
   shots: number; scenes: number; narratedShots: number; newShots: number; updatedShots: number;
   chapters: number; sources: number; glossaryTerms: number; extraAssets: number;
+  /** The film look the file sets, in words (APP-150), and how many shots carry their own film look setting. */
+  filmLook?: string; filmLookOverrides: number;
   /** Story fields the import will replace with a different value (before and after). */
   overwrites: Array<{ field: string; before: string; after: string }>;
   replacesScript: boolean;
@@ -611,6 +625,8 @@ export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: Proje
     sources: pkg.researchSources.length,
     glossaryTerms: Array.isArray(pkg.world.glossary) ? pkg.world.glossary.length : 0,
     extraAssets: pkg.extraAssets.length,
+    filmLook: pkg.story.filmLook && typeof pkg.story.filmLook === 'object' ? describeFilmLook(pkg.story.filmLook as Parameters<typeof describeFilmLook>[0]) : undefined,
+    filmLookOverrides: pkg.shots.filter((shot) => shot.filmLookOverride).length,
     replacesScript: Boolean(script && state?.storyBible.script?.trim() && state.storyBible.script.trim() !== script),
     missingReferenceImages: pkg.references.filter((reference, index) => !reference.voiceOnly && !matched[index]?.imageUrl).length,
     missingShotImages: pkg.shots.filter((shot) => !existingShots.get(shot.shot)?.imageUrl).length,
@@ -675,6 +691,11 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
     storyBible.categorizedMoodboard = applyMoodboardNotes(storyBible.categorizedMoodboard, pkg.story.moodboardNotes as Record<string, string>, now());
   }
   if (typeof pkg.story.styleWeight === 'number') storyBible.styleWeight = Math.max(0, Math.min(1000, pkg.story.styleWeight));
+  if (pkg.story.filmLook && typeof pkg.story.filmLook === 'object') {
+    // A locked project film look is not replaced by a file.
+    if (normalizeFilmLook(state.storyBible.filmLook).locked) skipped.push('Film look: the project film look is locked, so the film look of the file was not imported.');
+    else storyBible.filmLook = normalizeFilmLook(pkg.story.filmLook as Parameters<typeof normalizeFilmLook>[0]);
+  }
   const previousScript = state.storyBible.script;
   if (typeof pkg.story.script === 'string' && previousScript?.trim() && previousScript !== pkg.story.script) {
     storyBible.scriptRevisions = [

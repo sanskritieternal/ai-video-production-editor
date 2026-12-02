@@ -781,6 +781,18 @@ just the handful of flagship fields.
 ### §6 — Project-wide branding/look
 
 - **styleWeight** — integer 0–1000 only.
+- **Film look (optional, read by the app; the generator does not write these yet).**
+  Keys of the same block, no new section: `filmLook` (the primary complete
+  look, an id like `amber` or the name shown in the editor), `filmLookSecondary`,
+  `filmLookSecondaryShare` (10–50, the percent the secondary takes of the
+  blend; needs a secondary), `filmLookLayers` (palettes, atmospheres, film,
+  tonal and optical looks, separated by `;`), `filmLookIntensity` (0–100,
+  50 is balanced), `filmLookLocked` (`yes`/`no`) and `filmLookSceneAdapt`
+  (`yes`/`no`: one extra sentence for each shot's kind of scene, read from its
+  scene heading, lighting preset or prompt words). A name the app does not
+  know is reported and left out, never guessed. A film look the project
+  already has locked is not replaced by a file.
+  `✅ filmLook: Amber` `✅ filmLookLayers: Mist; Light Leak`
 - **midjourneyParams** — a literal flag string, space-separated, no
   prose. `✅ "--v 8.2 --style raw --stylize 250"`
 - **productionFormat** — must match an existing template id/name
@@ -1294,6 +1306,7 @@ voiceoverDurationSeconds: 7.5
 keyMessage: Uttarayan marks the sun's return and the start of
   auspicious rituals
 creativeDNAOverride: { lightingIntent: golden }
+filmLookOverride: off | flashback: no film look for this shot
 ```
 
 **Filming / motion** (same `ShotPrompt`)

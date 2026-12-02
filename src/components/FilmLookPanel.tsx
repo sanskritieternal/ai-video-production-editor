@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { FILM_LOOK_BY_ID, FILM_LOOK_TYPES, FILM_LOOKS, type FilmLookType } from '../data/filmLookData';
 import {
   buildFilmLookPrompt, chooseFilmLook, chooseSecondaryFilmLook, clearFilmLook, describeFilmLook, filmLookBand, filmLookIntensity,
-  filmLookLockStatus, filmLookWarnings, normalizeFilmLook, refreshLockedFilmLook, setFilmLookIntensity, setFilmLookLocked, type FilmLookSettings,
+  filmLookLockStatus, filmLookWarnings, MAX_SECONDARY_SHARE, MIN_SECONDARY_SHARE, normalizeFilmLook, refreshLockedFilmLook, setFilmLookIntensity, setFilmLookLocked, setFilmLookSecondaryShare, type FilmLookSettings,
 } from '../services/filmLook';
 
 type Props = {
@@ -46,12 +46,30 @@ export const FilmLookPanel: React.FC<Props> = ({ settings, onChange, artStyleIsN
           Lock film look
         </label>
       </div>
+      <label className="flex items-center gap-2 text-xs font-semibold text-fg" title="Adds one sentence to each shot's film look for its kind of scene: night, dusk or day, inside or outside. The kind comes from the shot's scene heading (INT. KITCHEN - NIGHT), its lighting preset, or plain words in its prompt. Not frozen by the lock.">
+        <input type="checkbox" checked={Boolean(clean.sceneAdapt)} onChange={(event) => onChange({ ...clean, sceneAdapt: event.target.checked ? true : undefined })} />
+        Adapt the film look to each scene (night, day, inside, outside)
+      </label>
       {locked && <p className="text-xs text-fg-muted">Locked: the film look stays the same for every shot, even if a later version of the editor changes the wording of a look. Unlock it to change it. The art style is not affected by this lock.</p>}
       {locked && filmLookLockStatus(clean) === 'changed' && (
         <p className="text-xs text-fg-muted flex flex-wrap items-center gap-2" role="status">
           The look library has changed since you locked this film look. Your project still uses the text it had when you locked it.
           <button type="button" onClick={() => onChange(refreshLockedFilmLook(clean))} className="text-xs text-accent hover:underline">Refresh from library</button>
         </p>
+      )}
+
+      {clean.secondaryId && (
+        <label className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+          <span className="uppercase tracking-wider font-bold">Blend</span>
+          <input
+            type="range" min={MIN_SECONDARY_SHARE} max={MAX_SECONDARY_SHARE} step={5} value={clean.secondaryShare ?? 25} disabled={locked}
+            aria-label="Share of the secondary look"
+            onChange={(event) => onChange(setFilmLookSecondaryShare(clean, Number(event.target.value)))}
+            className="w-40"
+          />
+          <span className="whitespace-nowrap text-fg font-semibold">{clean.secondaryShare ? `${100 - clean.secondaryShare}% primary, ${clean.secondaryShare}% secondary` : 'Primary with a lighter touch of the secondary'}</span>
+          {clean.secondaryShare && !locked && <button type="button" onClick={() => onChange(setFilmLookSecondaryShare(clean, null))} className="text-xs text-accent hover:underline">Back to a lighter touch</button>}
+        </label>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
