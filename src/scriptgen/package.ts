@@ -3,6 +3,7 @@
 
 import { checkProject, summaryLine, type CheckContext } from './checker/index.ts';
 import { packageWithExtras, youtubeWanted } from './extras.ts';
+import { aliasRun } from './shots.ts';
 import { parseProjectPackage, summarizeProjectPackage, type ProjectPackageSummary } from '../services/projectPackage.ts';
 import type { Run } from './types.ts';
 
@@ -13,8 +14,8 @@ export const FILE_NAMES = ['1_Brief.md', '2_Research.md', '3_Production_Bible.md
 export const YOUTUBE_NAME = 'Extras/YouTube_Metadata.md';
 
 /** The files of the package, in the generator's names; the YouTube file is there when the brief asks for it and it is written. */
-export const packageFiles = (run: Run): PackageFile[] => {
-  const files = packageWithExtras(run);
+export const packageFiles = (run: Run, aliases?: Record<string, string>): PackageFile[] => {
+  const files = packageWithExtras(aliasRun(run, aliases));
   const texts = [files.brief, files.research, files.bible, files.script, files.shots];
   const out = FILE_NAMES.map((name, index) => ({ name: name as string, text: texts[index] ?? '' }));
   if (youtubeWanted(run) && files.youtube) out.push({ name: YOUTUBE_NAME, text: files.youtube });
@@ -43,7 +44,7 @@ export type PackageReport = {
 export const packageReport = (run: Run, ctx: CheckContext): PackageReport => {
   const result = checkProject(packageWithExtras(run), ctx);
   const tag = (level: PackageIssue['level']) => (text: string): PackageIssue => ({ level, file: fileOf(text), text });
-  const parsed = parseProjectPackage(packageFiles(run));
+  const parsed = parseProjectPackage(packageFiles(run, ctx.presetAliases));
   const read = Object.keys(parsed.files).length > 0;
   return {
     summary: summaryLine(run.name, result),

@@ -35,6 +35,19 @@ export const seedMusicIfNeeded = async (store: ScriptGenStore, now: string = new
 /** The text a shot's music cue gets when this style is chosen. */
 export const musicCueFor = (style: Pick<MusicStyle, 'words' | 'name'>): string => (style.words.trim() || style.name).replace(/\s+/g, ' ').trim();
 
+/** The style whose cue words the field holds now, or null when the text is the user's own (or empty). */
+export const musicStyleOfCue = (styles: Array<Pick<MusicStyle, 'id' | 'words' | 'name'>>, cue: string): string | null => {
+  const text = cue.replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+  return styles.find((style) => musicCueFor(style) === text)?.id ?? null;
+};
+
+/** The cue the field gets when a style is picked; null (Write my own) leaves the text as it is for the user to edit. */
+export const cueAfterPicking = (styles: Array<Pick<MusicStyle, 'id' | 'words' | 'name'>>, pickedId: string, current: string): string => {
+  const style = styles.find((entry) => entry.id === pickedId);
+  return style ? musicCueFor(style) : current;
+};
+
 /** Styles suggested for a niche first, then the rest. */
 export const musicForNiche = (styles: MusicStyle[], nicheId: string): { suggested: MusicStyle[]; others: MusicStyle[] } => ({
   suggested: styles.filter((style) => style.suitsNiches.includes(nicheId)),

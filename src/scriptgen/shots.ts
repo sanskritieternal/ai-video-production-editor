@@ -147,8 +147,17 @@ const cardPrompt = (kind: 'title' | 'chapter' | 'end', text: string, place: stri
 
 const draftOf = (shots: Shots, key: string): ShotDraft | null => shots.drafts[key] ?? null;
 
-/** The text of 5_Shots.md. */
-export const shotsToText = (run: Run): string => {
+/** The run with the Library's replaced preset ids written in (Shot presets > Replace). The same run comes back with no aliases. */
+export const aliasRun = (run: Run, aliases: Record<string, string> | undefined): Run => {
+  if (!aliases || Object.keys(aliases).length === 0) return run;
+  const shots = shotsOf(run);
+  const drafts = aliasDrafts(shots.drafts, aliases);
+  return drafts === shots.drafts ? run : withShots(run, { ...shots, drafts }, run.updatedAt);
+};
+
+/** The text of 5_Shots.md. Pass the Library's preset aliases to write the replaced ids instead of the ones the draft holds. */
+export const shotsToText = (run: Run, aliases?: Record<string, string>): string => {
+  if (aliases && Object.keys(aliases).length) run = aliasRun(run, aliases);
   const script = scriptOf(run);
   const shots = shotsOf(run);
   const plan = shotPlan(run);
