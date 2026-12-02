@@ -58,7 +58,7 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
         </div>
       </header>
       <div className="sg-page__body sg-settings">
-        <AiRouteCard />
+        <AiRouteCard library={library} />
 
         <StorageCard library={library} />
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { rulesPanel, type ChoicesPanel, type ShotAction } from '../../scriptgen/sidePanel.ts';
-import type { Niche } from '../../scriptgen/types.ts';
+import type { Niche, Run } from '../../scriptgen/types.ts';
+import { beatsPanel, type BeatStatus } from '../../scriptgen/beatsPanel.ts';
 
 const Lines: React.FC<{ title: string; lines: string[] }> = ({ title, lines }) => (lines.length === 0 ? null : (
   <>
@@ -67,6 +68,35 @@ export const NicheRulesCard: React.FC<{ niche: Niche | null | undefined; section
       {panel.rules.length === 0 ? <p className="sg-hint">This niche has no {section} rules.</p> : <ul className="sg-hint sg-side-list">{panel.rules.map((line, index) => <li key={index}>{line}</li>)}</ul>}
       <Lines title="Must (all steps)" lines={panel.must} />
       <Lines title="Never (all steps)" lines={panel.never} />
+    </section>
+  );
+};
+
+const MARK: Record<BeatStatus, string> = { under: 'under', ok: 'ok', over: 'over !' };
+
+/** Step 4: the beats of the structure with their shots, the live shot count and the niche's script-and-shots rules. */
+export const BeatsCard: React.FC<{ run: Run }> = ({ run }) => {
+  const panel = beatsPanel(run);
+  return (
+    <section className="sg-card" aria-label="Beats and shot count">
+      <h3>Beats{panel.structure ? ` (${panel.structure})` : ''}</h3>
+      <p className={panel.count.status === 'ok' ? 'sg-hint' : 'sg-warning'} role="status" aria-label="Live shot count"><strong>{panel.count.text}</strong>{panel.count.written > 0 ? ` Picture prompts written: ${panel.count.written}.` : ''}</p>
+      {panel.beats.length === 0 ? <p className="sg-hint">No structure chosen, so there are no beats.</p> : (
+        <ol className="sg-hint sg-side-list" aria-label="Beats">
+          {panel.beats.map((beat, index) => (
+            <li key={index} title={beat.note || undefined}>
+              {beat.name} <em>{beat.share}</em>: shots {beat.scripted} of {beat.planned}{beat.written > 0 ? `, ${beat.written} written` : ''} <strong data-status={beat.status}>{MARK[beat.status]}</strong>
+            </li>
+          ))}
+        </ol>
+      )}
+      {panel.niche && (
+        <>
+          {panel.niche.rules.length === 0 ? <p className="sg-hint">{panel.niche.name} has no script and shots rules.</p> : <Lines title={`Script and shots rules (${panel.niche.name})`} lines={panel.niche.rules} />}
+          <Lines title="Must" lines={panel.niche.must} />
+          <Lines title="Never" lines={panel.niche.never} />
+        </>
+      )}
     </section>
   );
 };

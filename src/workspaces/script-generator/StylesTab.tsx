@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { combineLookLine } from '../../scriptgen/beatChecks.ts';
 import { runsUsing, variationOptions } from '../../scriptgen/libraryUse.ts';
+import { keepStoredPictures, pictureOf, samplePrompt, withPicture } from '../../scriptgen/stylePictures.ts';
 import { slugify, type StyleVariation, type VisualStyle } from '../../scriptgen/types.ts';
+import { StylePicture } from './StylePicture';
 import { Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 
@@ -77,7 +79,8 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
   };
   const save = async () => {
     if (!draft) return;
-    await store.styles.saveEdit(draft);
+    // Pictures are saved on their own, so a save of the text never loses or brings back one.
+    await store.styles.saveEdit(keepStoredPictures(draft, await store.styles.get(draft.id)));
     notifyLibraryChanged();
     notify(`Saved ${draft.name}.`, { tone: 'info' });
   };
@@ -89,6 +92,21 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
     notifyLibraryChanged();
   };
 
+  /** Saves one picture straight away (the style's own, or a variation's); an empty url removes it. */
+  const savePicture = async (variationId: string, url: string) => {
+    if (!draft) return;
+    const stored = await store.styles.get(draft.id);
+    if (!stored) return;
+    await store.styles.put(withPicture(stored, variationId, url));
+    notifyLibraryChanged();
+  };
+  /** Makes one picture with the app's image model. Only called when the user presses Generate. */
+  const makePicture = async (lookLine: string): Promise<string> => {
+    const { generateImageWithNano } = await import('../../services/geminiService');
+    const item = await generateImageWithNano(samplePrompt(lookLine), { aspectRatio: '16:9', imageSize: '1K' });
+    return item.url;
+  };
+
   const options = draft ? variationOptions(draft, library.settings.variations) : [];
   const chosen = options.find((option) => option.id === previewVariation);
   const toggleVariation = (id: string) => { if (draft) patch({ variationIds: draft.variationIds.includes(id) ? draft.variationIds.filter((entry) => entry !== id) : [...draft.variationIds, id] }); };
@@ -96,7 +114,7 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
   return (
     <MasterDetail
       title="Visual styles"
-      entries={styles.map((style) => ({ id: style.id, label: `${style.id} ${style.name}`, group: style.group }))}
+      entries={styles.map((style) => ({ id: style.id, label: `${style.id} ${style.name}`, group: style.group, thumb: pictureOf(style) || undefined }))}
       selectedId={selected?.id ?? null}
       onSelect={(id) => { setSelectedId(id); setShowVariations(false); setPreviewVariation(''); }}
       onNew={() => { void create(); }}
@@ -143,6 +161,10 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
             </div>
           )}
           <div className="sg-card">
+            <h3>Sample picture</h3>
+            <StylePicture key={draft.id} label={draft.name} picture={pictureOf(selected ?? {})} canGenerate={Boolean(draft.line.trim())} onPicture={(url) => savePicture('', url)} onGenerate={() => makePicture(draft.line)} />
+          </div>
+          <div className="sg-card">
             <h3>Variations this style offers</h3>
             {library.settings.variations.length === 0 ? <p className="sg-hint">No variation types yet. Import them, or add some under Variation types.</p> : (
               <div className="sg-chips">
@@ -163,10 +185,11 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
             {options.length > 0 && (
               <div className="sg-table-wrap">
                 <table className="sg-table" aria-label="Variation options and their look lines">
-                  <thead><tr><th>Option</th><th>What it changes</th><th>Look line with it</th></tr></thead>
+                  <thead><tr><th>Option</th><th>What it changes</th><th>Look line with it</th><th>Sample picture</th></tr></thead>
                   <tbody>
                     {options.map((option) => (
-                      <tr key={option.id}><td>{option.name}</td><td>{option.changes}</td><td>{option.line}{!option.written && <span className="sg-hint"> (base line plus the variation's words)</span>}</td></tr>
+                      <tr key={option.id}><td>{option.name}</td><td>{option.changes}</td><td>{option.line}{!option.written && <span className="sg-hint"> (base line plus the variation's words)</span>}</td>
+                        <td><StylePicture key={`${draft.id}-${option.id}`} compact label={`${draft.name}, ${option.name}`} picture={pictureOf(selected ?? {}, option.id)} canGenerate={Boolean(option.line.trim())} onPicture={(url) => savePicture(option.id, url)} onGenerate={() => makePicture(option.line)} /></td></tr>
                     ))}
                   </tbody>
                 </table>

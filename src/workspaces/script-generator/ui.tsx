@@ -28,7 +28,7 @@ export const LinesBox: React.FC<{ label: string; hint?: string; value: string[];
   );
 };
 
-export type ListEntry = { id: string; label: string; sub?: string; group?: string };
+export type ListEntry = { id: string; label: string; sub?: string; group?: string; thumb?: string };
 
 /** A list on the left (with a search box and a New button) and the editor of the chosen item on the right. */
 export const MasterDetail: React.FC<{
@@ -69,6 +69,7 @@ export const MasterDetail: React.FC<{
                 {items.map((entry) => (
                   <li key={entry.id}>
                     <button type="button" className={`sg-list__item ${entry.id === selectedId ? 'is-selected' : ''}`} aria-current={entry.id === selectedId} onClick={() => onSelect(entry.id)}>
+                      {entry.thumb && <img className="sg-list__thumb" src={entry.thumb} alt="" loading="lazy" />}
                       <span className="sg-list__label">{entry.label}</span>
                       {entry.sub && <em>{entry.sub}</em>}
                     </button>
