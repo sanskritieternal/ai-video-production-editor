@@ -20,6 +20,29 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.171] - 2026-12-02
+
+Script Generator: the rest of the first mockup gaps (APP-222 to APP-225, part), shots a long chapter was missing (APP-230, part). Unit-tested (full test run passes) and seen on the dev server; not checked in the packaged app, and the project save/load and the desktop folder export were not run there.
+
+### Added
+
+- Steps 1 to 3: a side panel with the niche rules (Must and Never), the structure beats with their share ranges, the look line and the planned shots; the shot-count warning is a card with buttons (drop the YouTube extra, use a shorter structure, raise the length).
+- Generator settings: an AI route card (the text model in use and a Test the model button; the MCP agent choice is shown as not built yet) and a Storage card (Export everything, Import a backup, Export a run as folder, and a setting that saves a copy of a run before Redo all with AI).
+- Library: Used by runs on niches, structures and styles (each run opens the wizard); every style keeps its 900 variation look lines and lists them; a read-only list of what the checker looks at on the Extras tab. The built-in Library snapshot is larger (250 KB to 425 KB).
+- Projects: a Publishing view in the project hub showing the YouTube metadata of an imported run with a Copy button per field; step 6 lists the extras; step 7 shows the target and offers Open the project, Open Storyboard, Open Publishing and Back to Runs after the import.
+
+### Changed
+
+- A chapter the model writes with fewer shots than planned is asked again for the missing shots (up to three extra requests); the app no longer cuts a chapter at 40 scenes (the cap is 150). This is why a 75-shot chapter came back with 40.
+- Codes the app makes for bible items stay short (whole words, 30 characters at most).
+- An already-seeded Library keeps its old styles; only a new or empty Library gets the 900 look lines.
+
+### Not done
+
+- Step 4 beats panel and live shot count; the Music styles tab, the preset replace flow and sample pictures of the Library; a separate New project in step 7; the MCP route.
+- The app jumping to another workspace during an AI step (APP-228): cause not found.
+- Bible names that differ from the research names; unused bible entries (APP-230).
+
 ## [3.2.167] - 2026-12-02
 
 Script Generator: fixes from a first run with a real model (APP-227, APP-229, APP-230) and Fix and Fix all in step 5 (APP-221). Unit-tested and seen on the dev server with a stand-in for the model; not checked in the packaged app.
