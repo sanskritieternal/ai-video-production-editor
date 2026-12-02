@@ -70,7 +70,7 @@ export const en = {
   contact_company: "Project",
 
   footer_studio: "AI Video Production Editor",
-  footer_copyright: "© 2026 Ludwig Maximillian Kienle",
+  footer_copyright: "© 2026 Ludwig Maximilian Kienle",
   contact_phone: "Phone",
   footer_platform_title: "Platform",
   footer_platform_link: "Download newest version",
