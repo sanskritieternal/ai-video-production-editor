@@ -30,8 +30,9 @@ Promo Templates: burned-in captions no longer cover a template's own text (APP-2
 
 ### Checked and not checked
 
-- Checked: the full test suite passes (3296 tests before the last two merges, 103 promo and caption tests after them) and the typecheck passes. Real exports of Product Drop (1.6 s, 5.5 s) and App Launch (7 s) show the caption on the bottom edge, clear of the text.
-- Not checked: Local Business, Creator Intro and Free Tool Launch in a real export (measured only); text you type yourself that fills a whole text box (the measurement uses the examples); caption looks other than Dark Box; the packaged app.
+- Checked: the full test suite passes on the exact built tree (3317 tests, 3316 pass, 1 skipped, 0 fail) and the typecheck passes. Real exports of Product Drop (1.6 s, 5.5 s) and App Launch (7 s) from the source build show the caption on the bottom edge, clear of the text.
+- Checked in the packaged app (an isolated copy, a real Edge voice, the package's own ffmpeg, exports through the page's buttons, each template exported with and without captions and compared frame by frame every half second): Product Drop's captions lie between 92.8% and 97.7% of the picture height and App Launch's between 95.5% and 97.9%; the frames were looked at (Product Drop at 1.6 s, the caption below "Your new everyday bottle"; App Launch at 9.8 s, the caption below "Works without a connection"). The bad-picture check of 3.2.174 to 3.2.176 (APP-231, APP-232) was run through the package too: 15 of 15 cases as expected, the app stayed running.
+- Not checked: Local Business, Creator Intro and Free Tool Launch in a real export (measured only); text you type yourself that fills a whole text box (the measurement uses the examples); caption looks other than Dark Box; the Promo page's captions with a voice other than the Edge voice.
 - In this build without a page: the engine and the export bridge for explainer videos (whiteboard styles, scene composer, MP4 export; APP-157 slices C1 to C3a) are included but nothing in the app opens them yet.
 
 ## [3.2.176] - 2026-12-02
