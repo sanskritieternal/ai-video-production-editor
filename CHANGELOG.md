@@ -20,6 +20,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.174] - 2026-12-02
+
+### Fixed
+
+- The street in the privacy statement now reads "Gärtnerweg 15", like the imprint in the footer, and the owner's name is spelled "Maximilian" (one l) everywhere it appears: the imprint, the privacy statement, the footer copyright line in English, German and French, the team card, the landing page metadata, and the copyright lines of NOTICE, AUTHORS.md, README.md and TRADEMARK.md. The owner gave both spellings (APP-174). A test now keeps them.
+
+### Checked and not checked
+
+- Checked: the full test suite passes and the typecheck passes.
+- Not checked live: the pages were not opened in a browser or in the packaged app after this text change; it is a plain text replacement covered by the test.
+
 ## [3.2.173] - 2026-12-02
 
 ### Fixed
