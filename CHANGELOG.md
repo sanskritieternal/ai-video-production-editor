@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.182] - 2026-12-02
+
+Script Generator: sample pictures in the Library (APP-224). Unit-tested and seen on the dev server; no real picture was made, because the Gemini key saved on this PC is refused by Google.
+
+### Changed
+
+- Generate (sample picture of a visual style or variation) uses the image model chosen for the whole app when that model has a single-picture route (for example VEO Studio); otherwise the Gemini picture call as before.
+- A failed sample picture shows one plain sentence instead of raw JSON, and a refused Gemini key says where it is changed (Settings).
+
+### Not done
+
+- A real picture was not made in the packaged app (no working image key on this PC for the app default image model).
 ## [3.2.181] - 2026-12-02
 
 The film look work of APP-150 (plan 47), seven parts in one release.
