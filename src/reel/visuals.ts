@@ -100,12 +100,18 @@ export const crowdedVisuals = (placed: PlacedVisual[], minSeconds = 0.5): string
   placed.slice(0, -1).filter((item) => item.end - item.start < minSeconds)
     .map((item) => `“${item.visual.label}” is replaced after ${(item.end - item.start).toFixed(1)} s. Move one of the two to another line.`);
 
-/** A word the user can see and the planner can cue: the first key word of the line that is in the line, else its first word. */
+/**
+ * The word a visual is cued to by default: the line's strongest key word (the first of its key words that is in the line; the model lists the ones that
+ * carry the meaning, and the planner's own pick lists the longest words first), else the first word of the line.
+ */
 export const defaultCueWord = (line: ReelScriptLine): string => {
   const words = wordsOf(line.text);
   const keys = (line.keyWords.length ? line.keyWords : pickKeyWords(line.text)).map(cleanWord).filter(Boolean);
-  const hit = words.find((word) => keys.includes(cleanWord(word)));
-  return hit ?? words[0] ?? '';
+  for (const key of keys) {
+    const hit = words.find((word) => cleanWord(word) === key);
+    if (hit) return hit;
+  }
+  return words[0] ?? '';
 };
 
 export type PictureRef = { id: string; label: string };

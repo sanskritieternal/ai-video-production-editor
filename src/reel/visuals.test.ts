@@ -191,3 +191,12 @@ test('a word card shows the word in the look colour; in every shape the stage is
   const rect = stageRect(270, 480);
   assert.ok(share(data, 270, rect, [0xff, 0xd5, 0x4a]) > 0.5, 'the card is filled with the look colour');
 });
+
+test('the default cue is the strongest key word of the line, not the first key word in reading order', () => {
+  // pickKeyWords lists the longest words first: "tonight" before "Write"
+  assert.equal(cleanWord(defaultCueWord(line('Write three tasks tonight.'))), 'tonight');
+  assert.equal(cleanWord(defaultCueWord(line('A small plan fixes that quickly.'))), 'quickly');
+  // the writer's own marks keep their order: the first one listed wins
+  assert.equal(defaultCueWord({ text: 'Plan your week in minutes', role: 'body', keyWords: ['minutes', 'week'] }), 'minutes');
+  assert.equal(defaultCueWord({ text: 'Plan your week in minutes', role: 'body', keyWords: ['absent'] }), 'Plan', 'marks that are not in the line are skipped and the first word is used')
+});
