@@ -1,0 +1,396 @@
+{
+  "id": "agency-showreel",
+  "name": "Agency Showreel",
+  "category": "agency",
+  "aspect": "16:9",
+  "durationSec": 18,
+  "summary": "Your name and one line, three projects with a picture and a title each, and how to get in touch.",
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "agencyName",
+      "kind": "text",
+      "label": "Your name",
+      "example": "North & Pine Studio"
+    },
+    {
+      "id": "line",
+      "kind": "text",
+      "label": "What you do",
+      "example": "Brand, web and video for small companies"
+    },
+    {
+      "id": "work1",
+      "kind": "image",
+      "label": "Project 1 picture"
+    },
+    {
+      "id": "work1Title",
+      "kind": "text",
+      "label": "Project 1 title",
+      "example": "A new look for a bakery"
+    },
+    {
+      "id": "work2",
+      "kind": "image",
+      "label": "Project 2 picture"
+    },
+    {
+      "id": "work2Title",
+      "kind": "text",
+      "label": "Project 2 title",
+      "example": "A website for a bike shop"
+    },
+    {
+      "id": "work3",
+      "kind": "image",
+      "label": "Project 3 picture"
+    },
+    {
+      "id": "work3Title",
+      "kind": "text",
+      "label": "Project 3 title",
+      "example": "A launch film for an app"
+    },
+    {
+      "id": "contact",
+      "kind": "text",
+      "label": "How to reach you",
+      "example": "hello@example.com"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#B45309"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#111827"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 3.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 30,
+          "w": 10,
+          "h": 1.6,
+          "color": "{{brand}}",
+          "radius": 0.8,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 35,
+          "w": 72,
+          "h": 22,
+          "text": "{{agencyName}}",
+          "size": 11,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 62,
+          "w": 66,
+          "h": 16,
+          "text": "{{line}}",
+          "size": 4.4,
+          "color": "#E5E7EB",
+          "weight": 400,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 3.5,
+      "end": 6.5,
+      "background": "#1F2937",
+      "layers": [
+        {
+          "kind": "image",
+          "x": 0,
+          "y": 0,
+          "w": 62,
+          "h": 100,
+          "src": "{{work1}}",
+          "fit": "cover",
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 62,
+          "y": 0,
+          "w": 38,
+          "h": 100,
+          "color": "#1F2937",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 66,
+          "y": 36,
+          "w": 30,
+          "h": 8,
+          "text": "Project 1",
+          "size": 2.6,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 66,
+          "y": 44,
+          "w": 30,
+          "h": 26,
+          "text": "{{work1Title}}",
+          "size": 6.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 6.5,
+      "end": 9.5,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 0,
+          "y": 0,
+          "w": 62,
+          "h": 100,
+          "src": "{{work2}}",
+          "fit": "cover",
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 62,
+          "y": 0,
+          "w": 38,
+          "h": 100,
+          "color": "#1F2937",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 66,
+          "y": 36,
+          "w": 30,
+          "h": 8,
+          "text": "Project 2",
+          "size": 2.6,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 66,
+          "y": 44,
+          "w": 30,
+          "h": 26,
+          "text": "{{work2Title}}",
+          "size": 6.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 9.5,
+      "end": 12.5,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 0,
+          "y": 0,
+          "w": 62,
+          "h": 100,
+          "src": "{{work3}}",
+          "fit": "cover",
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 62,
+          "y": 0,
+          "w": 38,
+          "h": 100,
+          "color": "#1F2937",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 66,
+          "y": 36,
+          "w": 30,
+          "h": 8,
+          "text": "Project 3",
+          "size": 2.6,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 66,
+          "y": 44,
+          "w": 30,
+          "h": 26,
+          "text": "{{work3Title}}",
+          "size": 6.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 12.5,
+      "end": 18,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 26,
+          "w": 84,
+          "h": 22,
+          "text": "Let us work together",
+          "size": 11,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 54,
+          "w": 84,
+          "h": 14,
+          "text": "{{contact}}",
+          "size": 6.4,
+          "color": "#FFFFFF",
+          "weight": 600,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.8,
+            "exit": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

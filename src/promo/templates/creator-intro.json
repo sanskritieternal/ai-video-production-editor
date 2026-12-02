@@ -1,0 +1,345 @@
+{
+  "id": "creator-intro",
+  "name": "Creator Intro",
+  "category": "personal",
+  "aspect": "9:16",
+  "durationSec": 12,
+  "summary": "Your photo and name, three things you make, and a subscribe button with your handle.",
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "photo",
+      "kind": "image",
+      "label": "Your photo"
+    },
+    {
+      "id": "name",
+      "kind": "text",
+      "label": "Your name",
+      "example": "Maya Rivers"
+    },
+    {
+      "id": "role",
+      "kind": "text",
+      "label": "What you do",
+      "example": "Video creator"
+    },
+    {
+      "id": "topic1",
+      "kind": "text",
+      "label": "Topic 1",
+      "example": "Quick tutorials"
+    },
+    {
+      "id": "topic2",
+      "kind": "text",
+      "label": "Topic 2",
+      "example": "Honest reviews"
+    },
+    {
+      "id": "topic3",
+      "kind": "text",
+      "label": "Topic 3",
+      "example": "Behind the scenes"
+    },
+    {
+      "id": "handle",
+      "kind": "text",
+      "label": "Your handle",
+      "example": "@mayarivers"
+    },
+    {
+      "id": "cta",
+      "kind": "text",
+      "label": "Button words",
+      "example": "Subscribe"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#0F766E"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#111827"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 4,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 0,
+          "y": 0,
+          "w": 100,
+          "h": 62,
+          "src": "{{photo}}",
+          "fit": "cover",
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 56,
+          "w": 14,
+          "h": 1.2,
+          "color": "{{brand}}",
+          "radius": 0.6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 66,
+          "w": 84,
+          "h": 12,
+          "text": "{{name}}",
+          "size": 9,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 79,
+          "w": 84,
+          "h": 8,
+          "text": "{{role}}",
+          "size": 5,
+          "color": "#E5E7EB",
+          "weight": 400,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4,
+      "end": 8,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 12,
+          "w": 84,
+          "h": 8,
+          "text": "What you will find here",
+          "size": 4.6,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.3,
+      "end": 8,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 26,
+          "w": 84,
+          "h": 13,
+          "color": "{{brand}}",
+          "radius": 6.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 26,
+          "w": 84,
+          "h": 13,
+          "text": "{{topic1}}",
+          "size": 5.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.8,
+      "end": 8,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 44,
+          "w": 84,
+          "h": 13,
+          "color": "{{brand}}",
+          "radius": 6.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 44,
+          "w": 84,
+          "h": 13,
+          "text": "{{topic2}}",
+          "size": 5.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 5.3,
+      "end": 8,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 62,
+          "w": 84,
+          "h": 13,
+          "color": "{{brand}}",
+          "radius": 6.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 62,
+          "w": 84,
+          "h": 13,
+          "text": "{{topic3}}",
+          "size": 5.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 8,
+      "end": 12,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 26,
+          "w": 84,
+          "h": 14,
+          "text": "{{handle}}",
+          "size": 8,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 20,
+          "y": 48,
+          "w": 60,
+          "h": 12,
+          "color": "#FFFFFF",
+          "radius": 6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 20,
+          "y": 48,
+          "w": 60,
+          "h": 12,
+          "text": "{{cta}}",
+          "size": 5.4,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}
