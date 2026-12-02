@@ -41,6 +41,7 @@ Caption looks and Reel Maker, on top of the Script Generator fixes of 3.2.167. T
 
 - Checked: the full test suite passes (3153 tests, 3152 pass, 1 skipped, none fail) and the typecheck passes.
 - Checked in the 3.2.167 package (a copy of it, run in an isolated profile, 12 of 12 checks): the five caption fonts reach the Export page's picker; five real exports from the page's own queue over a real VEO Studio clip drew their Latin lines in the new fonts (the caption area is 30 to 107 times closer to the picture made with the bundled fonts than to the one made with the Windows fonts); the Voice page's Save captions gave the drawn box for Pebble; a real Reel Maker reel (free Edge voice, four of four lines timed) drew Comic Shout in Comic Neue. The Nastaliq size and Persian were looked at on real clips and left as they were.
+- Checked in this package (3.2.170, a copy of it run in an isolated profile): the same 12 of 12 checks and a real Reel Maker reel with Comic Shout drawn in Comic Neue.
 - Not checked: the Reel Maker retry beyond unit tests (the service cannot be made to drop a request on purpose); macOS; the looks that use Consolas, Trebuchet MS, Palatino Linotype or Verdana keep those Windows fonts (no stand-in comes with the app).
 
 ## [3.2.167] - 2026-12-02
