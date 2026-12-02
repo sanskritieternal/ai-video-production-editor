@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.183] - 2026-12-02
+
+Explainer videos: the work is kept as you go and can be opened again (APP-240). Unit-tested, seen in the browser pane with stand-ins, and run in the packaged app (see below). This build also carries everything merged since 3.2.180, including the film look work of 3.2.181.
+
+### Added
+
+- Explainer Videos keeps its work. A new Saved work card at the top lists what you have made (name, style, scenes, pictures, whether a voice is recorded) with Open, Delete (it asks first) and Start a new one. The narration, style, shape, speed, voice, caption look, scene plan, voice clips and every picture are saved a moment after each change, in the app's data folder, so closing the page or the app loses nothing and a picture that cost credit is not made twice. A later save sends only what is new, and a picture you replaced is deleted from disk. The work is kept on this computer, not inside the project file.
+
+### Checked and not checked
+
+- Checked: the full test suite passes on the built tree and the typecheck passes; 12 new tests on the draft shape and on a real folder (read back byte for byte, incremental saves, a missing file refused, paths that try to leave the folder, damaged or partly lost drafts, the limits).
+- Not checked: a very large draft, a real image model drawing in the new styles, saved work being part of the project file or its backup.
+
 ## [3.2.181] - 2026-12-02
 
 The film look work of APP-150 (plan 47), seven parts in one release.
