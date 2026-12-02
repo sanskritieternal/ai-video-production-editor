@@ -1,6 +1,6 @@
 // The one renderer for promo templates (APP-156, slice B1): a template, what the user typed and a time in, a picture out. The preview draws it on a
 // canvas on the page, the export draws it on a canvas in the main process (electron/studio-render.js), so there is one path and no drift.
-import type { PromoLayer, PromoScene, PromoShapeLayer, PromoTemplate, PromoTextLayer, PromoValues } from './promoTypes.ts';
+import type { PromoImageLayer, PromoLayer, PromoScene, PromoShapeLayer, PromoTemplate, PromoTextLayer, PromoValues } from './promoTypes.ts';
 
 const FIELD = /\{\{\s*([A-Za-z0-9_-]+)\s*\}\}/g;
 
@@ -44,7 +44,11 @@ export const backgroundAt = (template: PromoTemplate, t: number): string => {
   return background;
 };
 
-export type PromoFrameOptions = { template: PromoTemplate; values: PromoValues; t: number; width: number; height: number };
+/** A picture that is ready to draw (an image element on the page, a loaded image in the main process), with its size. */
+export type PromoPicture = { width: number; height: number };
+export type PromoImages = Record<string, PromoPicture | undefined>;
+
+export type PromoFrameOptions = { template: PromoTemplate; values: PromoValues; t: number; width: number; height: number; /** The pictures the user added, by field id, already decoded. */ images?: PromoImages };
 
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 
@@ -110,8 +114,33 @@ const drawText = (ctx: CanvasRenderingContext2D, layer: PromoTextLayer, values: 
   lines.forEach((line, i) => ctx.fillText(line, x, top + step * i + size * 0.92));
 };
 
+const drawImage = (ctx: CanvasRenderingContext2D, layer: PromoImageLayer, images: PromoImages, width: number, height: number) => {
+  const unit = Math.min(width, height) / 100;
+  const x = (layer.x / 100) * width;
+  const y = (layer.y / 100) * height;
+  const w = (layer.w / 100) * width;
+  const h = (layer.h / 100) * height;
+  const id = (/\{\{\s*([A-Za-z0-9_-]+)\s*\}\}/.exec(layer.src) ?? [])[1];
+  const picture = id ? images[id] : undefined;
+  ctx.save();
+  roundedRect(ctx, x, y, w, h, (layer.radius ?? 0) * unit);
+  ctx.clip();
+  if (!picture || !(picture.width > 0 && picture.height > 0)) {
+    // No picture yet: a quiet stand-in, so the preview shows where it will go.
+    ctx.fillStyle = '#3A4350';
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    return;
+  }
+  const scale = layer.fit === 'contain' ? Math.min(w / picture.width, h / picture.height) : Math.max(w / picture.width, h / picture.height);
+  const dw = picture.width * scale;
+  const dh = picture.height * scale;
+  ctx.drawImage(picture as unknown as CanvasImageSource, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore();
+};
+
 /** Draws one frame. The canvas is cleared to the background first, so the same input always gives the same picture. */
-export const drawPromoFrame = (ctx: CanvasRenderingContext2D, { template, values, t, width, height }: PromoFrameOptions): void => {
+export const drawPromoFrame = (ctx: CanvasRenderingContext2D, { template, values, t, width, height, images = {} }: PromoFrameOptions): void => {
   ctx.save();
   ctx.globalAlpha = 1;
   ctx.fillStyle = fillFields(backgroundAt(template, t), values) || '#000000';
@@ -120,6 +149,7 @@ export const drawPromoFrame = (ctx: CanvasRenderingContext2D, { template, values
     ctx.save();
     ctx.globalAlpha = alpha;
     if (layer.kind === 'shape') drawShape(ctx, layer, values, width, height);
+    else if (layer.kind === 'image') drawImage(ctx, layer, images, width, height);
     else drawText(ctx, layer, values, width, height);
     ctx.restore();
   }

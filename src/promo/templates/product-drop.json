@@ -1,0 +1,519 @@
+{
+  "id": "product-drop",
+  "name": "Product Drop",
+  "category": "ecommerce",
+  "aspect": "9:16",
+  "durationSec": 15,
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "photo",
+      "kind": "image",
+      "label": "Product photo"
+    },
+    {
+      "id": "productName",
+      "kind": "text",
+      "label": "Product name",
+      "example": "Aurora Bottle"
+    },
+    {
+      "id": "headline",
+      "kind": "text",
+      "label": "One line about it",
+      "example": "Your new everyday bottle"
+    },
+    {
+      "id": "price",
+      "kind": "price",
+      "label": "Price",
+      "example": "$29"
+    },
+    {
+      "id": "benefit1",
+      "kind": "text",
+      "label": "Benefit 1",
+      "example": "Keeps drinks cold"
+    },
+    {
+      "id": "benefit2",
+      "kind": "text",
+      "label": "Benefit 2",
+      "example": "Fits any cup holder"
+    },
+    {
+      "id": "benefit3",
+      "kind": "text",
+      "label": "Benefit 3",
+      "example": "Easy to clean"
+    },
+    {
+      "id": "quote",
+      "kind": "longtext",
+      "label": "Customer quote",
+      "example": "I take it everywhere. The best bottle I have owned."
+    },
+    {
+      "id": "quoteBy",
+      "kind": "text",
+      "label": "Who said it",
+      "example": "Maya, customer"
+    },
+    {
+      "id": "cta",
+      "kind": "text",
+      "label": "Button words",
+      "example": "Shop now"
+    },
+    {
+      "id": "link",
+      "kind": "text",
+      "label": "Web address",
+      "example": "example.com/aurora"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#C2185B"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#111827"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 3.5,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 0,
+          "y": 0,
+          "w": 100,
+          "h": 62,
+          "src": "{{photo}}",
+          "fit": "cover",
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 6,
+          "y": 54,
+          "w": 34,
+          "h": 9,
+          "color": "{{brand}}",
+          "radius": 4,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 6,
+          "y": 54,
+          "w": 34,
+          "h": 9,
+          "text": "{{price}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 6,
+          "y": 66,
+          "w": 88,
+          "h": 9,
+          "text": "{{productName}}",
+          "size": 6.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 6,
+          "y": 76,
+          "w": 88,
+          "h": 14,
+          "text": "{{headline}}",
+          "size": 4.6,
+          "color": "#E5E7EB",
+          "weight": 400,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.7,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 3.5,
+      "end": 7.5,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 12,
+          "w": 84,
+          "h": 8,
+          "text": "Why you will like it",
+          "size": 4.6,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 3.8,
+      "end": 7.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 26,
+          "w": 84,
+          "h": 13,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 26,
+          "w": 3,
+          "h": 13,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 14,
+          "y": 26,
+          "w": 76,
+          "h": 13,
+          "text": "{{benefit1}}",
+          "size": 5,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.2,
+      "end": 7.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 44,
+          "w": 84,
+          "h": 13,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 44,
+          "w": 3,
+          "h": 13,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 14,
+          "y": 44,
+          "w": 76,
+          "h": 13,
+          "text": "{{benefit2}}",
+          "size": 5,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.6,
+      "end": 7.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 62,
+          "w": 84,
+          "h": 13,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 62,
+          "w": 3,
+          "h": 13,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 14,
+          "y": 62,
+          "w": 76,
+          "h": 13,
+          "text": "{{benefit3}}",
+          "size": 5,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 7.5,
+      "end": 11,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 11,
+          "w": 16,
+          "h": 12,
+          "color": "{{brand}}",
+          "radius": 4,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 11,
+          "w": 16,
+          "h": 12,
+          "text": "“",
+          "size": 16,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 10,
+          "y": 28,
+          "w": 80,
+          "h": 30,
+          "text": "{{quote}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 10,
+          "y": 64,
+          "w": 80,
+          "h": 7,
+          "text": "{{quoteBy}}",
+          "size": 4,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.8,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 11,
+      "end": 15,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 22,
+          "w": 84,
+          "h": 16,
+          "text": "{{productName}}",
+          "size": 8,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 15,
+          "y": 50,
+          "w": 70,
+          "h": 12,
+          "color": "#FFFFFF",
+          "radius": 6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 15,
+          "y": 50,
+          "w": 70,
+          "h": 12,
+          "text": "{{cta}}",
+          "size": 5.4,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 68,
+          "w": 84,
+          "h": 8,
+          "text": "{{link}}",
+          "size": 4,
+          "color": "#FFFFFF",
+          "weight": 600,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.7,
+            "exit": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}

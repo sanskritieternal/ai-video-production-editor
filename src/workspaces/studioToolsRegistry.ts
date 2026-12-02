@@ -2,6 +2,7 @@ import type React from 'react';
 import type { MediaItem } from '../types.ts';
 import type { UIMode } from '../config/uiModes.ts';
 import { ReelIcon } from '../reel/reelIcon.ts';
+import { PromoIcon } from '../promo/promoIcon.ts';
 
 /**
  * Registration seam for the Studio Tools (Reel Maker, promo templates, explainer
@@ -62,6 +63,15 @@ export const STUDIO_TOOLS = defineStudioTools([
     group: 'CREATE',
     mcpPrefixes: [],
     load: () => import('../reel/ReelMakerWorkspace'),
+  },
+  {
+    id: 'PROMO_TEMPLATES',
+    name: 'Promo Templates',
+    description: 'Pick a template, add your brand and content, and export a promo video',
+    icon: PromoIcon,
+    group: 'CREATE',
+    mcpPrefixes: [],
+    load: () => import('../promo/PromoWorkspace'),
   },
 ] as const);
 
