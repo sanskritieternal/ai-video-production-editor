@@ -158,7 +158,8 @@ export const SCRIPT_GENERATOR_TOOLS: StudioTool[] = [
       const { store, changed } = await scriptGenHost.get();
       const run = await loadRun(store, args);
       const library = await loadLibrary(store);
-      const result = approveStep(run, str(args, 'step').toLowerCase(), library);
+      if (typeof args.step !== 'string' || !args.step.trim()) throw new Error(`step must be one of the names: ${APPROVE_TARGETS.join(', ')} (a text, not a number).`);
+      const result = approveStep(run, args.step.trim().toLowerCase(), library);
       await store.runs.put(result.run);
       changed();
       return { saved: true, runId: run.id, approved: result.run.approved, warnings: result.warnings, next: nextAction(result.run) };

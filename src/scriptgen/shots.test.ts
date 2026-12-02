@@ -234,6 +234,16 @@ test('approving and reopening: the shots follow the script, and every earlier st
   assert.ok(bibleOf(run).characters.length > 0);
 });
 
+test('the package summary counts the same errors and warnings as the two lists', async () => {
+  const { packageReport } = await import('./package.ts');
+  const { approveShots } = await import('./shots.ts');
+  const report = packageReport(approveShots(writtenRun(), ctx), ctx);
+  const m = / — (\d+) errors, (\d+) warnings/.exec(report.summary);
+  assert.ok(m, report.summary);
+  assert.equal(Number(m![1]), report.errors.length);
+  assert.equal(Number(m![2]), report.warnings.length);
+});
+
 test('step 5: the five files, the checker on all of them, and what the importer reads back', async () => {
   const { packageFiles, packageReport, approveCheck, reopenCheck, FILE_NAMES } = await import('./package.ts');
   const { approveShots } = await import('./shots.ts');
