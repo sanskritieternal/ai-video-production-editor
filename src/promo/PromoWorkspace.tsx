@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import type { MediaItem } from '../types';
-import { reelMediaItem } from '../reel/reelSession';
+import { reelMediaItem, textToLines, voiceLines } from '../reel/reelSession';
+import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
+import { PromoSoundPanel, emptySound, type PromoSound } from './PromoSoundPanel';
 import { PROMO_TEMPLATES, PROMO_TEMPLATE_PROBLEMS } from './promoTemplates';
 import { exampleValues } from './promoLoader';
 import { drawPromoFrame, type PromoImages } from './promoRender';
@@ -15,6 +17,8 @@ const PREFS_KEY = 'promo_prefs_v1';
 const readPrefs = (): PromoPrefs => { try { return pruneUnknown(parsePrefs(window.localStorage.getItem(PREFS_KEY)), PROMO_TEMPLATES); } catch { return { favourites: [], recent: [] }; } };
 
 type Picture = { name: string; bytes: Uint8Array; element: HTMLImageElement };
+
+const readBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer());
 
 const loadElement = (bytes: Uint8Array, type: string): Promise<HTMLImageElement> => new Promise((resolve, reject) => {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: type || 'image/png' }));
@@ -73,14 +77,29 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
   const [t, setT] = useState(1);
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sound, setSound] = useState<PromoSound>(emptySound);
+  const [voices, setVoices] = useState<EdgeVoice[]>([]);
+  const [voiceNote, setVoiceNote] = useState('');
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceProgress, setVoiceProgress] = useState(0);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
+  const [result, setResult] = useState<{ path: string; seconds: number; added: boolean; note?: string } | null>(null);
   const jobRef = useRef('');
 
   useEffect(() => { try { window.localStorage.setItem(PREFS_KEY, serializePrefs(prefs)); } catch { /* not remembered */ } }, [prefs]);
   const useTemplate = (id: string) => { setTemplateId(id); setPrefs((all) => markRecent(all, id)); setView('editor'); };
-  useEffect(() => { if (template) { setValues(exampleValues(template)); setPictures({}); setT(1); setResult(null); } }, [template]);
+  useEffect(() => { if (template) { setValues(exampleValues(template)); setPictures({}); setSound((all) => ({ ...emptySound(), language: all.language, voiceName: all.voiceName, captionStyleId: all.captionStyleId })); setT(1); setResult(null); } }, [template]);
+  useEffect(() => {
+    let alive = true;
+    fetchEdgeVoices().then((all) => { if (alive) { setVoices(all); setVoiceNote(''); } }).catch((e: unknown) => { if (alive) setVoiceNote(e instanceof Error ? e.message : String(e)); });
+    return () => { alive = false; };
+  }, []);
+  // The voice follows the language: the first female voice of it until the user picks another.
+  useEffect(() => {
+    const ofLanguage = voices.filter((voice) => voice.locale.toLowerCase().startsWith(`${sound.language}-`));
+    if (ofLanguage.length && !ofLanguage.some((voice) => voice.name === sound.voiceName)) setSound((all) => ({ ...all, voiceName: (ofLanguage.find((voice) => voice.gender === 'Female') ?? ofLanguage[0]).name }));
+  }, [voices, sound.language, sound.voiceName]);
   useEffect(() => () => { if (jobRef.current) void window.electron?.promo?.cancel({ jobId: jobRef.current }); }, []);
 
   // Play: the clock runs on the page; a frame is drawn for each tick, so what plays is what exports.
@@ -111,6 +130,27 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
 
+  const recordVoice = async () => {
+    setError(''); setVoiceBusy(true); setVoiceProgress(0); setResult(null);
+    try {
+      const lines = textToLines(sound.script);
+      if (!lines.length) throw new Error('Write the words to speak first.');
+      if (!sound.voiceName) throw new Error('Pick a voice first.');
+      const asked = { script: sound.script, voiceName: sound.voiceName };
+      const { speakScripted } = await import('../services/voiceScripted');
+      const spoken = await voiceLines(lines, { engine: 'edge', voice: sound.voiceName, rate: 0, pitch: 0, volume: 0 }, speakScripted, (done, total) => setVoiceProgress(done / total));
+      // The words or the voice may have been changed while it was recording: then this recording is not for what is on the page any more.
+      setSound((all) => (all.script === asked.script && all.voiceName === asked.voiceName ? { ...all, track: spoken } : all));
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setVoiceBusy(false); }
+  };
+
+  const pickMusic = async (file: File | undefined) => {
+    if (!file) { setSound((all) => ({ ...all, music: null })); return; }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    setSound((all) => ({ ...all, music: { name: file.name, bytes, mime: file.type || 'audio/mpeg' } }));
+    setResult(null);
+  };
+
   const exportVideo = async () => {
     if (!template) return;
     const bridge = window.electron?.promo;
@@ -120,8 +160,15 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
     jobRef.current = jobId;
     const stop = bridge.onProgress((data) => { if (data.jobId === jobId) setProgress(data.fraction); });
     try {
-      const done = await bridge.render({ jobId, template, values, images: Object.fromEntries(Object.entries(pictures).map(([id, picture]) => [id, picture.bytes])), suggestedName: values.productName || template.name });
-      if (done.ok && done.path) setResult({ path: done.path, seconds: done.seconds ?? template.durationSec, added: false });
+      // The sound goes along as bytes: the voice clips (read from where the voice service put them), the music file, and the caption look.
+      const track = sound.track ? { clips: sound.track.clips, words: sound.track.words, lines: sound.track.lines, totalSeconds: sound.track.totalSeconds } : null;
+      const audio = track || sound.music ? {
+        ...(track ? { track: { ...track, clips: track.clips.map((clip) => ({ ...clip, url: '' })) }, clipBytes: await Promise.all(track.clips.map((clip) => readBytes(clip.url))) } : {}),
+        ...(sound.music ? { music: { bytes: sound.music.bytes, mime: sound.music.mime, level: sound.musicLevel } } : {}),
+        ...(track && sound.captionsOn ? { captionStyleId: sound.captionStyleId } : {}),
+      } : undefined;
+      const done = await bridge.render({ jobId, template, values, images: Object.fromEntries(Object.entries(pictures).map(([id, picture]) => [id, picture.bytes])), ...(audio ? { audio } : {}), suggestedName: values.productName || template.name });
+      if (done.ok && done.path) setResult({ path: done.path, seconds: done.seconds ?? template.durationSec, added: false, note: [done.sound ? 'with sound' : '', done.captions ? 'with captions' : ''].filter(Boolean).join(' and ') });
       else if (!done.canceled) setError(done.error || 'The video could not be made.');
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { stop(); jobRef.current = ''; setBusy(false); }
   };
@@ -164,6 +211,7 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
               onPicture={(file) => { void pickPicture(field, file); setResult(null); }} />
           ))}
         </div>
+        <PromoSoundPanel sound={sound} onChange={(next) => { setSound(next); setResult(null); }} voices={voices} voiceNote={voiceNote} videoSeconds={template.durationSec} busy={voiceBusy} progress={voiceProgress} onRecord={() => void recordVoice()} onPickMusic={(file) => void pickMusic(file)} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
@@ -189,7 +237,7 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
         {error && <div className="max-w-md rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs text-fg" role="alert" data-testid="promo-error">{error}</div>}
         {result && (
           <div className="max-w-md rounded-md border border-fg/10 bg-card p-2 text-xs text-fg" data-testid="promo-result">
-            <div>Saved {result.seconds} s to <span className="break-all font-mono">{result.path}</span></div>
+            <div>Saved {result.seconds} s{result.note ? ` ${result.note}` : ''} to <span className="break-all font-mono">{result.path}</span></div>
             <button type="button" className="app-button app-secondary mt-2 text-xs" disabled={result.added} onClick={addToProject}>{result.added ? 'Added to the project' : 'Add to the project'}</button>
           </div>
         )}
