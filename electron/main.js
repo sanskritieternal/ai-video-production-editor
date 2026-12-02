@@ -906,6 +906,7 @@ ipcMain.handle('localAgents:openLogin', async (_event, payload) => localAgents.o
 // External agents (Claude Code, Codex, Claude Desktop, scripts) reach the same tools over MCP / REST.
 agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
+require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./reel-ipc').registerReelIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./promo-ipc').registerPromoIpc({ ipcMain, app, dialog, BrowserWindow });

@@ -52,7 +52,7 @@ first, then come back here when you want code pointers.
 | Node Space | Build graph-style creative pipelines and production chains. |
 | Scene Wall, Scene Map, Set Design, World Generation | Plan scenes, spaces, worlds, and set logic. |
 | Edit, Trim, Grading, Compositing, Sound | Assemble and polish the production. |
-| Review, Requests, Analysis | Run QA, collect feedback, and track director requests. |
+| Review, Requests, Analysis | Run QA, collect feedback, and track director requests. Analysis also has three prompt tools on tabs: Image to prompt (pictures to prompts, CSV), Video master prompt (one structured prompt from frames of a local video) and Video breakdown (a shot list with cut points, CSV, and Send to a project). Code: `src/analysisTools/`, `electron/analysis-tools.js`. |
 | Export | Package timelines, handoff manifests, and final outputs. |
 
 ## Export and Handoff
