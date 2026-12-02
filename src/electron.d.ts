@@ -62,6 +62,12 @@ declare global {
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
+            /** Stickman video export: scene clips from a video model laid along the narration (electron/stickman-ipc.js). */
+            stickman?: {
+                render: (payload: { jobId: string; plan: unknown; aspect: string; clips: Record<string, Uint8Array>; audio?: { track?: unknown; clipBytes?: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number }; captionStyleId?: string }; suggestedName?: string }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; sound?: boolean; missing?: number[]; canceled?: boolean; error?: string }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+                onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
+            };
             /** Saved work of the Explainer Videos page, kept in the app's data folder (electron/explainer-drafts.js). */
             explainerDrafts?: {
                 list: () => Promise<{ ok: boolean; drafts?: import('./explainer/explainerDraft').DraftSummary[]; error?: string }>;

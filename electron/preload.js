@@ -89,6 +89,15 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('promo:progress', handler);
     },
   },
+  stickman: {
+    render: (payload) => ipcRenderer.invoke('stickman:render', payload),
+    cancel: (payload) => ipcRenderer.invoke('stickman:cancel', payload),
+    onProgress: (callback) => {
+      const handler = (_event, data) => callback(data);
+      ipcRenderer.on('stickman:progress', handler);
+      return () => ipcRenderer.removeListener('stickman:progress', handler);
+    },
+  },
   explainerDrafts: {
     list: () => ipcRenderer.invoke('explainerDrafts:list'),
     save: (payload) => ipcRenderer.invoke('explainerDrafts:save', payload),

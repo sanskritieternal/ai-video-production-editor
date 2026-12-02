@@ -7,6 +7,7 @@ import {
   EMPTY_PREFS, MAX_RECENT, PROMO_CATEGORY_LABELS, cardFacts, filterTemplates, galleryChips, loopTime, markRecent, parsePrefs, posterTime, pruneUnknown, serializePrefs, toggleFavourite,
 } from './promoGallery.ts';
 import { PROMO_CATEGORIES, validatePromoTemplate } from './promoSchema.ts';
+import { loadPromoTemplates } from './promoLoader.ts';
 import type { PromoCategory, PromoTemplate } from './promoTypes.ts';
 
 const make = (id: string, category: PromoCategory, durationSec = 10): PromoTemplate => ({
@@ -85,6 +86,20 @@ test('the card line, the still moment and the loop clock', () => {
   assert.equal(loopTime(t, 16.5), 1.5);
   assert.equal(loopTime(t, -1), 14);
   assert.equal(loopTime({ durationSec: 0 }, 5), 0);
+});
+
+test('the shipped templates fill the gallery: eighteen cards, a chip for each of the six categories with three in it, and each card has a length and a shape', () => {
+  const folder = path.join(path.dirname(fileURLToPath(import.meta.url)), 'templates');
+  const raws = fs.readdirSync(folder).filter((file) => file.endsWith('.json')).map((file) => ({ source: file, data: JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8')) }));
+  const { templates, problems } = loadPromoTemplates(raws);
+  assert.deepEqual(problems, []);
+  assert.equal(templates.length, 18);
+  const chips = galleryChips(templates, EMPTY_PREFS);
+  assert.deepEqual(chips.map((chip) => chip.filter), ['all', ...PROMO_CATEGORIES], 'All, then the categories in their order, and no chip for an empty category');
+  assert.equal(chips[0].count, 18);
+  assert.deepEqual(chips.slice(1).map((chip) => chip.count), [3, 3, 3, 3, 3, 3]);
+  for (const chip of chips.slice(1)) assert.equal(filterTemplates(templates, chip.filter, EMPTY_PREFS).length, 3, chip.label);
+  for (const template of templates) assert.match(cardFacts(template), /^\d+ s, (9:16|16:9)$/, template.id);
 });
 
 test('Product Drop has a one-line summary for its card, and every shipped template has one', () => {

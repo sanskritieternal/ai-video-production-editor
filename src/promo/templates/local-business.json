@@ -26,6 +26,12 @@
       "example": "Fresh bread every morning"
     },
     {
+      "id": "findHeading",
+      "kind": "text",
+      "label": "Heading above the details",
+      "example": "Find us"
+    },
+    {
       "id": "detail1",
       "kind": "text",
       "label": "Opening hours",
@@ -131,7 +137,7 @@
           "y": 14,
           "w": 84,
           "h": 8,
-          "text": "Find us",
+          "text": "{{findHeading}}",
           "size": 4.6,
           "color": "#9CA3AF",
           "weight": 600,
