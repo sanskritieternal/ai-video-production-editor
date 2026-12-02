@@ -64,7 +64,7 @@ const sampleTimes = (template: PromoTemplate): number[] => {
 };
 
 test('every template keeps its own text clear of the strip its captions use, at every moment', () => {
-  assert.ok(templates.length >= 6, 'the six templates are loaded');
+  assert.ok(templates.length >= 18, 'the eighteen templates are loaded');
   const problems: string[] = [];
   for (const template of templates) {
     const placement = promoCaptionPlacement(template);

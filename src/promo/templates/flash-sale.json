@@ -1,0 +1,406 @@
+{
+  "id": "flash-sale",
+  "name": "Flash Sale",
+  "category": "ecommerce",
+  "aspect": "9:16",
+  "durationSec": 12,
+  "summary": "A big discount that fills the screen, the product with its new price, a discount code and a shop-now button.",
+  "captions": {
+    "position": "bottom",
+    "offset": -17
+  },
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "kicker",
+      "kind": "text",
+      "label": "Small heading",
+      "example": "Flash sale"
+    },
+    {
+      "id": "percent",
+      "kind": "text",
+      "label": "The discount",
+      "example": "40%"
+    },
+    {
+      "id": "percentLabel",
+      "kind": "text",
+      "label": "What it applies to",
+      "example": "off everything"
+    },
+    {
+      "id": "deadline",
+      "kind": "text",
+      "label": "When it ends",
+      "example": "Ends Sunday at midnight"
+    },
+    {
+      "id": "photo",
+      "kind": "image",
+      "label": "Product photo"
+    },
+    {
+      "id": "productName",
+      "kind": "text",
+      "label": "Product name",
+      "example": "Aurora Bottle"
+    },
+    {
+      "id": "newPrice",
+      "kind": "price",
+      "label": "New price",
+      "example": "$35"
+    },
+    {
+      "id": "oldPrice",
+      "kind": "text",
+      "label": "Old price",
+      "example": "Was $59"
+    },
+    {
+      "id": "codeLabel",
+      "kind": "text",
+      "label": "Above the code",
+      "example": "Use code at checkout"
+    },
+    {
+      "id": "code",
+      "kind": "text",
+      "label": "Discount code",
+      "example": "FLASH40"
+    },
+    {
+      "id": "cta",
+      "kind": "text",
+      "label": "Button words",
+      "example": "Shop now"
+    },
+    {
+      "id": "link",
+      "kind": "text",
+      "label": "Web address",
+      "example": "example.com/sale"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#DC2626"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#0B0B0F"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 3,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 0,
+          "y": 60,
+          "w": 100,
+          "h": 14,
+          "color": "#FFFFFF1F",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.2,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 12,
+          "w": 84,
+          "h": 9,
+          "text": "{{kicker}}",
+          "size": 5.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.2,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 2,
+          "y": 22,
+          "w": 96,
+          "h": 32,
+          "text": "{{percent}}",
+          "size": 30,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.25,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 57,
+          "w": 84,
+          "h": 18,
+          "text": "{{percentLabel}}",
+          "size": 7.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 78,
+          "w": 84,
+          "h": 6,
+          "text": "{{deadline}}",
+          "size": 4,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 3,
+      "end": 7,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 8,
+          "y": 7,
+          "w": 84,
+          "h": 52,
+          "src": "{{photo}}",
+          "fit": "cover",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 56,
+          "y": 52,
+          "w": 36,
+          "h": 13,
+          "color": "#FACC15",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 56,
+          "y": 52,
+          "w": 36,
+          "h": 13,
+          "text": "{{newPrice}}",
+          "size": 7.4,
+          "color": "#111827",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 67,
+          "w": 84,
+          "h": 9,
+          "text": "{{productName}}",
+          "size": 5.8,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 77,
+          "w": 84,
+          "h": 6,
+          "text": "{{oldPrice}}",
+          "size": 4.2,
+          "color": "#9CA3AF",
+          "weight": 400,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.8,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 7,
+      "end": 10,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 34,
+          "w": 84,
+          "h": 8,
+          "text": "{{codeLabel}}",
+          "size": 5,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 12,
+          "y": 45,
+          "w": 76,
+          "h": 17,
+          "color": "#FACC15",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 12,
+          "y": 45,
+          "w": 76,
+          "h": 17,
+          "text": "{{code}}",
+          "size": 9.6,
+          "color": "#111827",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 10,
+      "end": 12,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 15,
+          "y": 34,
+          "w": 70,
+          "h": 12,
+          "color": "#FFFFFF",
+          "radius": 6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.3,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 15,
+          "y": 34,
+          "w": 70,
+          "h": 12,
+          "text": "{{cta}}",
+          "size": 5.6,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.3,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 52,
+          "w": 84,
+          "h": 8,
+          "text": "{{link}}",
+          "size": 4.2,
+          "color": "#FFFFFF",
+          "weight": 600,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        }
+      ]
+    }
+  ]
+}

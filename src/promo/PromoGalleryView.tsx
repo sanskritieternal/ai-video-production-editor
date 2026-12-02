@@ -84,7 +84,7 @@ export const PromoGallery: React.FC<GalleryProps> = ({ templates, prefs, onUse, 
       {shown.length === 0 ? (
         <p className="text-sm text-fg-muted" data-testid="promo-gallery-empty">{EMPTY_TEXT[active] ?? 'No templates here yet.'}</p>
       ) : (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           {shown.map((template) => <TemplateCard key={template.id} template={template} favourite={prefs.favourites.includes(template.id)} onUse={onUse} onToggleFavourite={onToggleFavourite} />)}
         </div>
       )}

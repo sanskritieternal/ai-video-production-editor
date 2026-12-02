@@ -1,0 +1,664 @@
+{
+  "id": "collection-showcase",
+  "name": "Collection Showcase",
+  "category": "ecommerce",
+  "aspect": "16:9",
+  "durationSec": 22,
+  "summary": "A new collection with a hero picture, three products with picture, name and price, three reasons to buy and a call to action.",
+  "background": "{{light}}",
+  "fields": [
+    {
+      "id": "hero",
+      "kind": "image",
+      "label": "Main picture of the collection"
+    },
+    {
+      "id": "season",
+      "kind": "text",
+      "label": "Small heading",
+      "example": "New season"
+    },
+    {
+      "id": "collectionName",
+      "kind": "text",
+      "label": "Collection name",
+      "example": "The Summer Collection"
+    },
+    {
+      "id": "subtitle",
+      "kind": "text",
+      "label": "One line about it",
+      "example": "Light, colourful and made for every day"
+    },
+    {
+      "id": "product1Photo",
+      "kind": "image",
+      "label": "Product 1 picture"
+    },
+    {
+      "id": "product1Name",
+      "kind": "text",
+      "label": "Product 1 name",
+      "example": "Linen shirt"
+    },
+    {
+      "id": "product1Price",
+      "kind": "price",
+      "label": "Product 1 price",
+      "example": "$49"
+    },
+    {
+      "id": "product2Photo",
+      "kind": "image",
+      "label": "Product 2 picture"
+    },
+    {
+      "id": "product2Name",
+      "kind": "text",
+      "label": "Product 2 name",
+      "example": "Cotton scarf"
+    },
+    {
+      "id": "product2Price",
+      "kind": "price",
+      "label": "Product 2 price",
+      "example": "$24"
+    },
+    {
+      "id": "product3Photo",
+      "kind": "image",
+      "label": "Product 3 picture"
+    },
+    {
+      "id": "product3Name",
+      "kind": "text",
+      "label": "Product 3 name",
+      "example": "Woven tote"
+    },
+    {
+      "id": "product3Price",
+      "kind": "price",
+      "label": "Product 3 price",
+      "example": "$32"
+    },
+    {
+      "id": "perk1",
+      "kind": "text",
+      "label": "Reason to buy 1",
+      "example": "Free shipping over $40"
+    },
+    {
+      "id": "perk2",
+      "kind": "text",
+      "label": "Reason to buy 2",
+      "example": "30-day easy returns"
+    },
+    {
+      "id": "perk3",
+      "kind": "text",
+      "label": "Reason to buy 3",
+      "example": "Gift wrapping included"
+    },
+    {
+      "id": "cta",
+      "kind": "text",
+      "label": "Call to action",
+      "example": "See the whole collection today"
+    },
+    {
+      "id": "link",
+      "kind": "text",
+      "label": "Web address",
+      "example": "example.com/summer"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#15803D"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#1F2937"
+    },
+    {
+      "id": "light",
+      "kind": "color",
+      "label": "Light colour",
+      "example": "#F6F1E9"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 4,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "image",
+          "x": 52,
+          "y": 0,
+          "w": 48,
+          "h": 100,
+          "src": "{{hero}}",
+          "fit": "cover",
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 6,
+          "y": 17,
+          "w": 42,
+          "h": 7,
+          "text": "{{season}}",
+          "size": 4.2,
+          "color": "#DCFCE7",
+          "weight": 700,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 6,
+          "y": 27,
+          "w": 42,
+          "h": 36,
+          "text": "{{collectionName}}",
+          "size": 8.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.12,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 6,
+          "y": 67,
+          "w": 40,
+          "h": 14,
+          "text": "{{subtitle}}",
+          "size": 4.6,
+          "color": "#FFFFFF",
+          "weight": 400,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4,
+      "end": 15,
+      "layers": []
+    },
+    {
+      "start": 4.2,
+      "end": 15,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 6,
+          "y": 8,
+          "w": 29,
+          "h": 80,
+          "color": "#FFFFFF",
+          "radius": 2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 7.5,
+          "y": 11,
+          "w": 26,
+          "h": 46,
+          "src": "{{product1Photo}}",
+          "fit": "cover",
+          "radius": 1.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 7.5,
+          "y": 60,
+          "w": 26,
+          "h": 9,
+          "text": "{{product1Name}}",
+          "size": 4.2,
+          "color": "{{dark}}",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 7.5,
+          "y": 72,
+          "w": 13,
+          "h": 9.5,
+          "color": "{{brand}}",
+          "radius": 1.6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 7.5,
+          "y": 72,
+          "w": 13,
+          "h": 9.5,
+          "text": "{{product1Price}}",
+          "size": 4.2,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 7.2,
+      "end": 15,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 37.5,
+          "y": 8,
+          "w": 29,
+          "h": 80,
+          "color": "#FFFFFF",
+          "radius": 2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 39,
+          "y": 11,
+          "w": 26,
+          "h": 46,
+          "src": "{{product2Photo}}",
+          "fit": "cover",
+          "radius": 1.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 39,
+          "y": 60,
+          "w": 26,
+          "h": 9,
+          "text": "{{product2Name}}",
+          "size": 4.2,
+          "color": "{{dark}}",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 39,
+          "y": 72,
+          "w": 13,
+          "h": 9.5,
+          "color": "{{brand}}",
+          "radius": 1.6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 39,
+          "y": 72,
+          "w": 13,
+          "h": 9.5,
+          "text": "{{product2Price}}",
+          "size": 4.2,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 10.2,
+      "end": 15,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 69,
+          "y": 8,
+          "w": 29,
+          "h": 80,
+          "color": "#FFFFFF",
+          "radius": 2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 70.5,
+          "y": 11,
+          "w": 26,
+          "h": 46,
+          "src": "{{product3Photo}}",
+          "fit": "cover",
+          "radius": 1.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 70.5,
+          "y": 60,
+          "w": 26,
+          "h": 9,
+          "text": "{{product3Name}}",
+          "size": 4.2,
+          "color": "{{dark}}",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 70.5,
+          "y": 72,
+          "w": 13,
+          "h": 9.5,
+          "color": "{{brand}}",
+          "radius": 1.6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 70.5,
+          "y": 72,
+          "w": 13,
+          "h": 9.5,
+          "text": "{{product3Price}}",
+          "size": 4.2,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 15,
+      "end": 18.5,
+      "background": "{{dark}}",
+      "layers": []
+    },
+    {
+      "start": 15.2,
+      "end": 18.5,
+      "background": "{{dark}}",
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 6,
+          "y": 28,
+          "w": 29,
+          "h": 1.2,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 6,
+          "y": 33,
+          "w": 29,
+          "h": 36,
+          "text": "{{perk1}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 15.6,
+      "end": 18.5,
+      "background": "{{dark}}",
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 37.5,
+          "y": 28,
+          "w": 29,
+          "h": 1.2,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 37.5,
+          "y": 33,
+          "w": 29,
+          "h": 36,
+          "text": "{{perk2}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 16,
+      "end": 18.5,
+      "background": "{{dark}}",
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 69,
+          "y": 28,
+          "w": 29,
+          "h": 1.2,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 69,
+          "y": 33,
+          "w": 29,
+          "h": 36,
+          "text": "{{perk3}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 18.5,
+      "end": 22,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 22,
+          "w": 84,
+          "h": 28,
+          "text": "{{cta}}",
+          "size": 7.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 32,
+          "y": 56,
+          "w": 36,
+          "h": 12,
+          "color": "#FFFFFF",
+          "radius": 6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 32,
+          "y": 56,
+          "w": 36,
+          "h": 12,
+          "text": "{{link}}",
+          "size": 4.4,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        }
+      ]
+    }
+  ]
+}

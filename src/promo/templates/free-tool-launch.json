@@ -32,6 +32,12 @@
       "label": "Logo"
     },
     {
+      "id": "proofHeading",
+      "kind": "text",
+      "label": "Heading above the proof",
+      "example": "What people say"
+    },
+    {
       "id": "proof",
       "kind": "text",
       "label": "A line of proof (use a real one)",
@@ -235,7 +241,7 @@
           "y": 16,
           "w": 84,
           "h": 8,
-          "text": "What people say",
+          "text": "{{proofHeading}}",
           "size": 4.6,
           "color": "#9CA3AF",
           "weight": 600,
