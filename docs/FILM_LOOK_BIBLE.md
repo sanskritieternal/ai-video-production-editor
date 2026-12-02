@@ -15,7 +15,7 @@ Every film look of the editor, what it must show and what it must not turn into.
 
 ## What real pictures taught us
 
-- Looks must say what has to be **visible**. "Gentle", "subtle" and "controlled" wording drew nothing in real pictures (Bloom, Halation, Light Leak); the wording of those three now asks for the effect plainly.
+- Looks must say what has to be **visible**. "Gentle" and "controlled" wording drew nothing in real pictures of Bloom and Halation, which now ask for the effect plainly; the gentle Light Leak wording already shows, and a firmer one drew heavier leaks than wanted.
 - **Test one look per picture, with one shot in the project.** A shot is anchored on the picture of the shot before it, so a look (or its absence) can carry from one shot to the next and hide or fake the effect of the look being tested.
 - On real video clips (VEO Studio, one scene, eight seconds) Noir, Amber and Light Leak held from the first frame to the last; the clip keeps the grade of the picture it starts from.
 
@@ -145,7 +145,7 @@ Lens and post effects, layered on top. Up to three at once. Up to 3 at once.
 | Halation | `optical-halation` | visible warm halation: a glowing orange-red fringe around every bright light and bright edge, like light scattering in the film | red glow on everything, an orange cast over the whole picture |
 | Lens Flare | `optical-lens-flare` | natural lens flare from visible light sources, soft streaks and a gentle veiling glow | flare on every shot, unmotivated flare |
 | Anamorphic Flare | `optical-anamorphic-flare` | horizontal anamorphic light streaks from bright sources, oval highlights, wide cinematic feel | streaks across faces, constant streaks |
-| Light Leak | `optical-light-leak` | a visible warm orange-red light leak washing over one side edge of the frame, like light getting into the film, the subject and the middle of the frame stay clear | covering the subject, strobing, leaks on every edge |
+| Light Leak | `optical-light-leak` | soft warm light leaks washing over the frame edges, subtle analogue accident | covering the subject, strobing |
 | Soft Glow | `optical-soft-glow` | soft diffusion glow, gentle softening of highlights, dreamy skin | blur, lost detail |
 | Vignette | `optical-vignette` | gentle natural vignette, edges slightly darker, attention drawn to the centre | a heavy dark ring, random vignetting |
 | Bokeh | `optical-bokeh` | shallow depth of field with smooth round bokeh in the background lights, subject sharp | busy swirling bokeh, soft subject |

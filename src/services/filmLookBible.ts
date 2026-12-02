@@ -33,7 +33,7 @@ export const renderFilmLookBible = (): string => {
   lines.push('');
   lines.push('## What real pictures taught us');
   lines.push('');
-  lines.push('- Looks must say what has to be **visible**. "Gentle", "subtle" and "controlled" wording drew nothing in real pictures (Bloom, Halation, Light Leak); the wording of those three now asks for the effect plainly.');
+  lines.push('- Looks must say what has to be **visible**. "Gentle" and "controlled" wording drew nothing in real pictures of Bloom and Halation, which now ask for the effect plainly; the gentle Light Leak wording already shows, and a firmer one drew heavier leaks than wanted.');
   lines.push('- **Test one look per picture, with one shot in the project.** A shot is anchored on the picture of the shot before it, so a look (or its absence) can carry from one shot to the next and hide or fake the effect of the look being tested.');
   lines.push('- On real video clips (VEO Studio, one scene, eight seconds) Noir, Amber and Light Leak held from the first frame to the last; the clip keeps the grade of the picture it starts from.');
   lines.push('');
