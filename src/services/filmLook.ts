@@ -19,6 +19,8 @@ export type FilmLookSettings = {
   locked?: boolean;
   /** The finished film look text, stored when the look is locked so that a later change of the library cannot alter a locked project (APP-206). */
   lockedPrompt?: string;
+  /** Each shot's film look text gets one extra sentence for its kind of scene (night, day, inside, outside). Off unless switched on (APP-150). Not frozen by the lock. */
+  sceneAdapt?: boolean;
 };
 
 export const DEFAULT_FILM_LOOK_INTENSITY = 50;
@@ -72,6 +74,7 @@ export const normalizeFilmLook = (settings: FilmLookSettings | null | undefined)
     ...(secondary && secondary.id !== primary?.id && primary ? { secondaryId: secondary.id } : {}),
     ...(layers.length ? { layerIds: layers.slice(0, MAX_FILM_LOOK_LAYERS) } : {}),
     intensity: filmLookIntensity(settings),
+    ...(settings?.sceneAdapt === true ? { sceneAdapt: true } : {}),
   };
   if (!settings?.locked) return base;
   // A look locked before the text was stored gets it now, from the library as it is at this moment.

@@ -46,6 +46,10 @@ export const FilmLookPanel: React.FC<Props> = ({ settings, onChange, artStyleIsN
           Lock film look
         </label>
       </div>
+      <label className="flex items-center gap-2 text-xs font-semibold text-fg" title="Adds one sentence to each shot's film look for its kind of scene: night, dusk or day, inside or outside. The kind comes from the shot's scene heading (INT. KITCHEN - NIGHT), its lighting preset, or plain words in its prompt. Not frozen by the lock.">
+        <input type="checkbox" checked={Boolean(clean.sceneAdapt)} onChange={(event) => onChange({ ...clean, sceneAdapt: event.target.checked ? true : undefined })} />
+        Adapt the film look to each scene (night, day, inside, outside)
+      </label>
       {locked && <p className="text-xs text-fg-muted">Locked: the film look stays the same for every shot, even if a later version of the editor changes the wording of a look. Unlock it to change it. The art style is not affected by this lock.</p>}
       {locked && filmLookLockStatus(clean) === 'changed' && (
         <p className="text-xs text-fg-muted flex flex-wrap items-center gap-2" role="status">

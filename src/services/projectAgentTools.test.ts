@@ -688,6 +688,14 @@ test('the film look tools read the look, set it by id or name, refuse changes wh
   assert.equal(state.storyBible.filmLook?.primaryId, 'amber');
   const read = await executor.project_get_film_look({}) as any;
   assert.match(read.prompt, /warm amber/, 'a locked look still goes into the prompts');
+  // The scene switch is not part of the frozen text, so it can change while the look is locked, and nothing else with it (APP-150).
+  await executor.project_update_film_look({ sceneAdapt: true });
+  assert.equal(state.storyBible.filmLook?.sceneAdapt, true);
+  assert.equal(state.storyBible.filmLook?.locked, true);
+  await assert.rejects(() => executor.project_update_film_look({ sceneAdapt: false, primary: 'noir' }), /locked/);
+  assert.equal(state.storyBible.filmLook?.sceneAdapt, true);
+  await executor.project_update_film_look({ sceneAdapt: false });
+  assert.equal(state.storyBible.filmLook?.sceneAdapt, undefined);
   await executor.project_update_film_look({ locked: false, primary: 'noir' });
   assert.equal(state.storyBible.filmLook?.primaryId, 'noir');
   assert.equal(state.storyBible.filmLook?.locked, undefined);

@@ -5444,10 +5444,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [styleTab, setStyleTab] = useState<'art' | 'film'>('art');
     const stylePrompt = [projectStyle, directorPersonaPrompt].filter(Boolean).join(', ');
     // A shot can leave the project film look or change its strength (APP-150): its style is built with its own film look text.
-    const projectStyleForShot = (shot: ShotPrompt) => shot.filmLookOverride
-        ? joinStyleParts(buildStylePrompt(visualStyle), buildShotFilmLookPrompt(storyBible.filmLook, shot.filmLookOverride), worldLook.style)
+    // With the project's scene switch on (APP-150, part 2) every shot gets its own film look text, with a sentence for its kind of scene.
+    const shotFilmLookDiffers = (shot: ShotPrompt) => Boolean(shot.filmLookOverride) || Boolean(storyBible.filmLook?.sceneAdapt);
+    const projectStyleForShot = (shot: ShotPrompt) => shotFilmLookDiffers(shot)
+        ? joinStyleParts(buildStylePrompt(visualStyle), buildShotFilmLookPrompt(storyBible.filmLook, shot.filmLookOverride, shot), worldLook.style)
         : projectStyle;
-    const stylePromptForShot = (shot: ShotPrompt) => shot.filmLookOverride
+    const stylePromptForShot = (shot: ShotPrompt) => shotFilmLookDiffers(shot)
         ? [projectStyleForShot(shot), directorPersonaPrompt].filter(Boolean).join(', ')
         : stylePrompt;
     /**

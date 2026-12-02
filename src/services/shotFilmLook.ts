@@ -2,6 +2,7 @@
 // The project holds one film look (storyBible.filmLook). Until now every shot used it unchanged. This file turns the
 // project look plus a shot's optional override into the look that shot uses. Pure functions; no storage, no editor.
 import { buildFilmLookPrompt, filmLookBand, filmLookIntensity, isFilmLookEmpty, normalizeFilmLook, type FilmLookSettings } from './filmLook.ts';
+import { adaptFilmLookToScene, type SceneSource } from './filmLookScene.ts';
 
 export type FilmLookOverrideMode = 'off' | 'strength';
 
@@ -44,9 +45,11 @@ export const resolveShotFilmLook = (project: FilmLookSettings | null | undefined
   return normalizeFilmLook({ ...open, intensity: shot.intensity });
 };
 
-/** The film look text for one shot; empty when the shot has none. */
-export const buildShotFilmLookPrompt = (project: FilmLookSettings | null | undefined, override?: FilmLookOverride | null): string =>
-  buildFilmLookPrompt(resolveShotFilmLook(project, override));
+/** The film look text for one shot; empty when the shot has none. With the project's scene switch on, one sentence for the shot's kind of scene is added. */
+export const buildShotFilmLookPrompt = (project: FilmLookSettings | null | undefined, override?: FilmLookOverride | null, scene?: SceneSource | null): string => {
+  const text = buildFilmLookPrompt(resolveShotFilmLook(project, override));
+  return normalizeFilmLook(project).sceneAdapt ? adaptFilmLookToScene(text, scene) : text;
+};
 
 /** A short line for the shot card: what this shot does with the film look, or '' when it follows the project. */
 export const describeFilmLookOverride = (override?: FilmLookOverride | null): string => {

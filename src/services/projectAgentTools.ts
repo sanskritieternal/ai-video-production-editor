@@ -812,6 +812,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         layers: { type: 'array', items: { type: 'string' }, description: 'The layers to use, ids or names (e.g. ["Mist", "Fine Grain Cinema"]). Replaces the current layers; one per type is kept (up to three optical looks). Pass [] to clear them.' },
         intensity: num('Strength 0 to 100: 0 off, 1-20 subtle, 21-40 light, 41-60 balanced (default 50), 61-80 strong, 81-100 extreme.'),
         locked: { type: 'boolean', description: 'Lock the film look for the whole production (the art style is not affected).' },
+        sceneAdapt: { type: 'boolean', description: 'Add one sentence to the film look of each shot for its kind of scene (night, dusk or day; inside or outside), read from the scene heading, lighting preset or prompt words of the shot. Off by default. Can change while the look is locked.' },
         clear: { type: 'boolean', description: 'Remove the primary, secondary and layers.' },
       },
     },
@@ -1444,12 +1445,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     },
 
     project_update_film_look: async (args: Record<string, unknown>) => {
-      const known = ['primary', 'secondary', 'layers', 'intensity', 'locked', 'clear'];
+      const known = ['primary', 'secondary', 'layers', 'intensity', 'locked', 'clear', 'sceneAdapt'];
       if (!known.some((key) => args[key] !== undefined)) throw new Error(`Pass at least one of: ${known.join(', ')}.`);
       const prev = state().storyBible;
       const current = normalizeFilmLook(prev.filmLook);
-      if (current.locked && args.locked !== false) throw new Error('The film look is locked. Pass locked: false first to change it.');
+      // The scene switch is not part of the frozen text, so it can change while the look is locked.
+      const onlySceneSwitch = args.sceneAdapt !== undefined && known.filter((key) => key !== 'sceneAdapt').every((key) => args[key] === undefined);
+      if (current.locked && args.locked !== false && !onlySceneSwitch) throw new Error('The film look is locked. Pass locked: false first to change it.');
       const draft: FilmLookSettings = { ...current };
+      if (typeof args.sceneAdapt === 'boolean') draft.sceneAdapt = args.sceneAdapt ? true : undefined;
       if (args.locked === false) draft.locked = false;
       if (args.clear === true) { delete draft.primaryId; delete draft.secondaryId; delete draft.layerIds; }
       const lookOf = (value: unknown, label: string, type: 'complete' | 'layer') => {
