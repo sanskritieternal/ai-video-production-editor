@@ -1,0 +1,451 @@
+{
+  "id": "customer-story",
+  "name": "Customer Story",
+  "category": "saas",
+  "aspect": "9:16",
+  "durationSec": 26,
+  "summary": "A customer story in numbers: who they are, the number before and after, a quote from them and a call to action.",
+  "captions": {
+    "position": "bottom",
+    "offset": -17
+  },
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "customer",
+      "kind": "text",
+      "label": "Customer name",
+      "example": "Brightside Dental"
+    },
+    {
+      "id": "logo",
+      "kind": "image",
+      "label": "Customer logo (on white)"
+    },
+    {
+      "id": "storyLine",
+      "kind": "longtext",
+      "label": "The story in a line",
+      "example": "How Brightside cut its weekly report from hours to minutes"
+    },
+    {
+      "id": "beforeLabel",
+      "kind": "text",
+      "label": "Label: before",
+      "example": "Before"
+    },
+    {
+      "id": "beforeValue",
+      "kind": "text",
+      "label": "Before: the number (use a real one)",
+      "example": "6 hours"
+    },
+    {
+      "id": "beforeText",
+      "kind": "text",
+      "label": "Before: what it measures",
+      "example": "to build the weekly report"
+    },
+    {
+      "id": "afterLabel",
+      "kind": "text",
+      "label": "Label: after",
+      "example": "After"
+    },
+    {
+      "id": "afterValue",
+      "kind": "text",
+      "label": "After: the number (use a real one)",
+      "example": "20 min"
+    },
+    {
+      "id": "afterText",
+      "kind": "text",
+      "label": "After: what it measures",
+      "example": "with automatic reports"
+    },
+    {
+      "id": "quote",
+      "kind": "longtext",
+      "label": "What the customer said (use a real quote)",
+      "example": "I used to dread Mondays. Now the report is just there."
+    },
+    {
+      "id": "quoteBy",
+      "kind": "text",
+      "label": "Who said it",
+      "example": "Dana Lee, office manager"
+    },
+    {
+      "id": "ctaLine",
+      "kind": "text",
+      "label": "Call to action",
+      "example": "See how it works"
+    },
+    {
+      "id": "link",
+      "kind": "text",
+      "label": "Web address",
+      "example": "example.com/stories"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#047857"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#0F172A"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 4.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 30,
+          "y": 14,
+          "w": 40,
+          "h": 22.4,
+          "color": "#FFFFFF",
+          "radius": 4,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 33,
+          "y": 16.4,
+          "w": 34,
+          "h": 17.6,
+          "src": "{{logo}}",
+          "fit": "contain",
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 41,
+          "w": 84,
+          "h": 6,
+          "text": "{{customer}}",
+          "size": 4.4,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.7,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 50,
+          "w": 84,
+          "h": 30,
+          "text": "{{storyLine}}",
+          "size": 6.8,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.5,
+      "end": 10,
+      "background": "#1F2937",
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 34,
+          "y": 17,
+          "w": 32,
+          "h": 6.4,
+          "color": "#374151",
+          "radius": 3.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 34,
+          "y": 17,
+          "w": 32,
+          "h": 6.4,
+          "text": "{{beforeLabel}}",
+          "size": 3.8,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 4,
+          "y": 28,
+          "w": 92,
+          "h": 24,
+          "text": "{{beforeValue}}",
+          "size": 17,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 10,
+          "y": 56,
+          "w": 80,
+          "h": 14,
+          "text": "{{beforeText}}",
+          "size": 5,
+          "color": "#D1D5DB",
+          "weight": 400,
+          "align": "center",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 10,
+      "end": 16,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 34,
+          "y": 17,
+          "w": 32,
+          "h": 6.4,
+          "color": "#FFFFFF",
+          "radius": 3.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 34,
+          "y": 17,
+          "w": 32,
+          "h": 6.4,
+          "text": "{{afterLabel}}",
+          "size": 3.8,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 4,
+          "y": 28,
+          "w": 92,
+          "h": 24,
+          "text": "{{afterValue}}",
+          "size": 17,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 10,
+          "y": 56,
+          "w": 80,
+          "h": 14,
+          "text": "{{afterText}}",
+          "size": 5,
+          "color": "#FFFFFF",
+          "weight": 600,
+          "align": "center",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 16,
+      "end": 21.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 24,
+          "w": 1.4,
+          "h": 48,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 13,
+          "y": 24,
+          "w": 79,
+          "h": 38,
+          "text": "{{quote}}",
+          "size": 6.2,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 13,
+          "y": 65,
+          "w": 79,
+          "h": 7,
+          "text": "{{quoteBy}}",
+          "size": 4.2,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 1,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 21.5,
+      "end": 26,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 24,
+          "w": 84,
+          "h": 24,
+          "text": "{{ctaLine}}",
+          "size": 8.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 14,
+          "y": 54,
+          "w": 72,
+          "h": 10,
+          "color": "#FFFFFF",
+          "radius": 5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 14,
+          "y": 54,
+          "w": 72,
+          "h": 10,
+          "text": "{{link}}",
+          "size": 4.4,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        }
+      ]
+    }
+  ]
+}

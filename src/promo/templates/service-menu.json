@@ -1,0 +1,874 @@
+{
+  "id": "service-menu",
+  "name": "Service Menu",
+  "category": "business",
+  "aspect": "9:16",
+  "durationSec": 24,
+  "summary": "Your name and a picture, a price list of four services, three steps to book and a call to action.",
+  "captions": {
+    "position": "bottom",
+    "offset": -17
+  },
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "shopName",
+      "kind": "text",
+      "label": "Business name",
+      "example": "Corner Salon"
+    },
+    {
+      "id": "tagline",
+      "kind": "text",
+      "label": "One line about you",
+      "example": "Good hair, no appointment stress"
+    },
+    {
+      "id": "photo",
+      "kind": "image",
+      "label": "A picture of your place or your work"
+    },
+    {
+      "id": "menuHeading",
+      "kind": "text",
+      "label": "Heading: the price list",
+      "example": "Our services"
+    },
+    {
+      "id": "item1Name",
+      "kind": "text",
+      "label": "Service 1",
+      "example": "Haircut"
+    },
+    {
+      "id": "item1Price",
+      "kind": "price",
+      "label": "Service 1: price",
+      "example": "$25"
+    },
+    {
+      "id": "item2Name",
+      "kind": "text",
+      "label": "Service 2",
+      "example": "Colour and style"
+    },
+    {
+      "id": "item2Price",
+      "kind": "price",
+      "label": "Service 2: price",
+      "example": "$80"
+    },
+    {
+      "id": "item3Name",
+      "kind": "text",
+      "label": "Service 3",
+      "example": "Beard trim"
+    },
+    {
+      "id": "item3Price",
+      "kind": "price",
+      "label": "Service 3: price",
+      "example": "$15"
+    },
+    {
+      "id": "item4Name",
+      "kind": "text",
+      "label": "Service 4",
+      "example": "Kids cut"
+    },
+    {
+      "id": "item4Price",
+      "kind": "price",
+      "label": "Service 4: price",
+      "example": "$18"
+    },
+    {
+      "id": "stepsHeading",
+      "kind": "text",
+      "label": "Heading: how to book",
+      "example": "How to book"
+    },
+    {
+      "id": "step1",
+      "kind": "text",
+      "label": "Step 1",
+      "example": "Call or message us"
+    },
+    {
+      "id": "step2",
+      "kind": "text",
+      "label": "Step 2",
+      "example": "Pick a time that suits you"
+    },
+    {
+      "id": "step3",
+      "kind": "text",
+      "label": "Step 3",
+      "example": "Walk in and relax"
+    },
+    {
+      "id": "cta",
+      "kind": "text",
+      "label": "Call to action",
+      "example": "Book your visit today"
+    },
+    {
+      "id": "phone",
+      "kind": "text",
+      "label": "Phone or web address",
+      "example": "555 0177"
+    },
+    {
+      "id": "address",
+      "kind": "text",
+      "label": "Address",
+      "example": "5 Lake Road, near the bus stand"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#9D174D"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#1F1720"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 4,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 0,
+          "y": 0,
+          "w": 100,
+          "h": 50,
+          "src": "{{photo}}",
+          "fit": "cover",
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 0,
+          "y": 50,
+          "w": 100,
+          "h": 1.1,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 56,
+          "w": 84,
+          "h": 17,
+          "text": "{{shopName}}",
+          "size": 9,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.12,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 74,
+          "w": 84,
+          "h": 10,
+          "text": "{{tagline}}",
+          "size": 4.6,
+          "color": "#E5E7EB",
+          "weight": 400,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4,
+      "end": 14.5,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 13,
+          "w": 84,
+          "h": 7,
+          "text": "{{menuHeading}}",
+          "size": 5.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 21.4,
+          "w": 10,
+          "h": 1.1,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.5,
+      "end": 14.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 27,
+          "w": 84,
+          "h": 12,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 12,
+          "y": 27,
+          "w": 53,
+          "h": 12,
+          "text": "{{item1Name}}",
+          "size": 4.8,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 68,
+          "y": 29.2,
+          "w": 21,
+          "h": 7.6,
+          "color": "{{brand}}",
+          "radius": 3.8,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 68,
+          "y": 29.2,
+          "w": 21,
+          "h": 7.6,
+          "text": "{{item1Price}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 5,
+      "end": 14.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 41.5,
+          "w": 84,
+          "h": 12,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 12,
+          "y": 41.5,
+          "w": 53,
+          "h": 12,
+          "text": "{{item2Name}}",
+          "size": 4.8,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 68,
+          "y": 43.7,
+          "w": 21,
+          "h": 7.6,
+          "color": "{{brand}}",
+          "radius": 3.8,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 68,
+          "y": 43.7,
+          "w": 21,
+          "h": 7.6,
+          "text": "{{item2Price}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 5.5,
+      "end": 14.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 56,
+          "w": 84,
+          "h": 12,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 12,
+          "y": 56,
+          "w": 53,
+          "h": 12,
+          "text": "{{item3Name}}",
+          "size": 4.8,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 68,
+          "y": 58.2,
+          "w": 21,
+          "h": 7.6,
+          "color": "{{brand}}",
+          "radius": 3.8,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 68,
+          "y": 58.2,
+          "w": 21,
+          "h": 7.6,
+          "text": "{{item3Price}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 6,
+      "end": 14.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 70.5,
+          "w": 84,
+          "h": 12,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 12,
+          "y": 70.5,
+          "w": 53,
+          "h": 12,
+          "text": "{{item4Name}}",
+          "size": 4.8,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 68,
+          "y": 72.7,
+          "w": 21,
+          "h": 7.6,
+          "color": "{{brand}}",
+          "radius": 3.8,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 68,
+          "y": 72.7,
+          "w": 21,
+          "h": 7.6,
+          "text": "{{item4Price}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 14.5,
+      "end": 19.5,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 15,
+          "w": 84,
+          "h": 7,
+          "text": "{{stepsHeading}}",
+          "size": 5.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 23.4,
+          "w": 10,
+          "h": 1.1,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 14.9,
+      "end": 19.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 30,
+          "w": 84,
+          "h": 14,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 11,
+          "y": 34.75,
+          "w": 8,
+          "h": 4.5,
+          "color": "{{brand}}",
+          "radius": 50,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 11,
+          "y": 34.75,
+          "w": 8,
+          "h": 4.5,
+          "text": "1",
+          "size": 4.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 25,
+          "y": 30,
+          "w": 65,
+          "h": 14,
+          "text": "{{step1}}",
+          "size": 4.8,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 15.4,
+      "end": 19.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 48,
+          "w": 84,
+          "h": 14,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 11,
+          "y": 52.75,
+          "w": 8,
+          "h": 4.5,
+          "color": "{{brand}}",
+          "radius": 50,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 11,
+          "y": 52.75,
+          "w": 8,
+          "h": 4.5,
+          "text": "2",
+          "size": 4.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 25,
+          "y": 48,
+          "w": 65,
+          "h": 14,
+          "text": "{{step2}}",
+          "size": 4.8,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 15.9,
+      "end": 19.5,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 66,
+          "w": 84,
+          "h": 14,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 11,
+          "y": 70.75,
+          "w": 8,
+          "h": 4.5,
+          "color": "{{brand}}",
+          "radius": 50,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 11,
+          "y": 70.75,
+          "w": 8,
+          "h": 4.5,
+          "text": "3",
+          "size": 4.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 25,
+          "y": 66,
+          "w": 65,
+          "h": 14,
+          "text": "{{step3}}",
+          "size": 4.8,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 19.5,
+      "end": 24,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 24,
+          "w": 84,
+          "h": 24,
+          "text": "{{cta}}",
+          "size": 8.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 14,
+          "y": 52,
+          "w": 72,
+          "h": 10,
+          "color": "#FFFFFF",
+          "radius": 5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 14,
+          "y": 52,
+          "w": 72,
+          "h": 10,
+          "text": "{{phone}}",
+          "size": 5,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 10,
+          "y": 66,
+          "w": 80,
+          "h": 12,
+          "text": "{{address}}",
+          "size": 4.2,
+          "color": "#FFFFFF",
+          "weight": 600,
+          "align": "center",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.8,
+            "exit": 0
+          }
+        }
+      ]
+    }
+  ]
+}

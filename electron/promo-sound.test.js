@@ -106,6 +106,30 @@ test('a voice longer than the template keeps the video going on the last scene, 
   assert.ok(rms(out, result.seconds - 1.5, result.seconds - 0.5) > 0.05, 'the voice is heard to its end');
 });
 
+test('a long voice-over on a real template (Flash Sale, 12 s) holds its closing scene, button and address included, from the end of the template to the end of the voice', { timeout: 300000 }, async () => {
+  const dir = tmp();
+  const flash = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'promo', 'templates', 'flash-sale.json'), 'utf8'));
+  const values = Object.fromEntries(flash.fields.map((f) => [f.id, f.example || '']));
+  const track = voiceTrack(dir, 'Flash sale today only. Forty percent off everything in the shop. Use the code at checkout. Hurry, it ends on Sunday at midnight. Tap the button and shop now.', 4);
+  const out = path.join(dir, 'flash-long.mp4');
+  const result = await renderPromo({ template: flash, values, images: {}, audio: { track }, outPath: out, fps: 5 });
+  assert.ok(result.seconds > flash.durationSec + 8, `the voice makes the video longer than the template: ${result.seconds} s`);
+  assert.ok(Math.abs(durationOf(out) - result.seconds) < 0.5, `file ${durationOf(out)} s, wanted ${result.seconds} s`);
+  const W = 1080; const H = 1920;
+  // The closing scene is on screen from 10 s: its white button, and the brand colour behind it, are the same when the template ends, long after it and at the very end.
+  const reference = frameBytes(out, 11.4, W, H);
+  for (const t of [11.9, 14, 18, result.seconds - 0.4]) {
+    const moved = differing(reference, frameBytes(out, t, W, H), W, H, 0, H);
+    assert.ok(moved < 600, `the closing scene at ${t} s differs from the one at 11.4 s in ${moved} pixels: it faded or moved`);
+  }
+  const pixel = (t, x, y) => { const raw = frameBytes(out, t, W, H); const i = (Math.round(y * H) * W + Math.round(x * W)) * 3; return [raw[i], raw[i + 1], raw[i + 2]]; };
+  for (const t of [11.4, result.seconds - 0.4]) {
+    assert.ok(pixel(t, 0.2, 0.4).every((v) => v >= 240), `the white button is there at ${t} s`);
+    assert.ok(pixel(t, 0.5, 0.15).every((v, i) => Math.abs(v - [0xDC, 0x26, 0x26][i]) <= 14), `the brand colour is behind it at ${t} s`);
+  }
+  assert.ok(rms(out, result.seconds - 1.5, result.seconds - 0.5) > 0.05, 'the voice is heard to its end');
+});
+
 test('preparePromoAudio writes the clips and the music, and refuses what does not fit, with a reason', () => {
   const dir = tmp();
   const track = { clips: [{ index: 0, url: '', offset: 0.35, duration: 1, timing: 'estimated' }, { index: 1, url: '', offset: 1.6, duration: 1, timing: 'estimated' }], words: [], lines: [{ text: 'a' }, { text: 'b' }], totalSeconds: 3 };
