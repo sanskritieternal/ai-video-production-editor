@@ -222,10 +222,10 @@ Severity: high = breaks a decision of the owner or gives a wrong result; medium 
 
 | Row | What | Built in this round |
 |---|---|---|
-| APP-242 | A run's check reads the live Library, not the run's frozen copy | yes |
-| APP-243 | The brief's look line ignores the 900 written lines; an old Library lacks them | yes |
-| APP-244 | Wizard opens at step 4 at most; stale tooltip; niche ids in Runs; "Run all" does nothing | yes (the control made honest; "Run all" itself needs the owner) |
-| APP-245 | Status line of the group | yes |
+| APP-242 | A run's check reads the live Library, not the run's frozen copy | built and merged (PR 236) |
+| APP-243 | The brief's look line ignores the 900 written lines; an old Library lacks them | built and merged (PR 236) |
+| APP-244 | Wizard opens at step 4 at most; stale tooltip; niche ids in Runs; "Run all" does nothing | built and merged (PR 236) except "Run all" itself, which needs the owner (the control is shown disabled) |
+| APP-245 | Status line of the group | not built (small, left pending) |
 | APP-246 | One style list for the Look page and the Library; "Keep out" unread | decision needed |
 | APP-247 | Extras: the checker ignores the Library limits; no builder behind step 6 | decision needed |
 | APP-248 | Step 4: shot list, live seconds count, Redo shot and Redo all, cast, leave-out | pending |
@@ -236,3 +236,7 @@ Severity: high = breaks a decision of the owner or gives a wrong result; medium 
 | APP-253 | Step 7 preview does not count sound notes and moodboard notes | pending |
 
 The session that owns APP-221, 223, 224, 225 and 230 was not touched.
+
+## Result of the build round (2026-12-03)
+
+PR 235 (this report and the rows), PR 236 (APP-242, 243, 244: a run is checked by its own copy, the written look lines, the wizard opens on the step reached), PR 238 (APP-239 item 1, the film look section). Not built: APP-245 and the rows that need a decision (APP-246, 247, 251) or are larger (APP-248, 249, 250, 252, 253), and the parts of APP-221, 223, 224, 225, 230 that another session owns.
