@@ -9977,7 +9977,7 @@ Or add the new clips after the last one?`,
                     }}
                 />
             );
-            case 'SCRIPT_GEN_LIBRARY': return <ScriptGeneratorLibraryWorkspace />;
+            case 'SCRIPT_GEN_LIBRARY': return <ScriptGeneratorLibraryWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
             case 'SCRIPT_GEN_SETTINGS': return <ScriptGeneratorSettingsWorkspace />;
             case 'GUIDE': return <GuideWorkspace />;
             case 'PLUGINS': return (

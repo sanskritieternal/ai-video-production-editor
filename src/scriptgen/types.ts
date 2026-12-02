@@ -122,6 +122,8 @@ export type VisualStyle = Stamped & {
   watchOut: string;
   /** Ids of the variations this style offers. */
   variationIds: string[];
+  /** The full look line of each variation this style offers (variation id to line), as the style file wrote it. */
+  variationLines?: Record<string, string>;
 };
 
 // ---- extras ----------------------------------------------------------------------------------------------------------

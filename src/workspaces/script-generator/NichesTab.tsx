@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
+import { runsUsing } from '../../scriptgen/libraryUse.ts';
 import { NICHE_SECTIONS, type Niche, type NicheSectionKey } from '../../scriptgen/types.ts';
-import { Field, LinesBox, MasterDetail, OriginNote, useDraft } from './ui';
+import { Field, LinesBox, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 
 const emptyNiche = (id: string, name: string): Niche => {
@@ -12,7 +13,7 @@ const emptyNiche = (id: string, name: string): Niche => {
   };
 };
 
-export const NichesTab: React.FC<{ library: Library }> = ({ library }) => {
+export const NichesTab: React.FC<{ library: Library; onOpenRun?: (runId: string) => void }> = ({ library, onOpenRun }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = library.niches.find((niche) => niche.id === selectedId) ?? library.niches[0] ?? null;
   const [draft, patch, dirty, reset] = useDraft(selected);
@@ -94,6 +95,7 @@ export const NichesTab: React.FC<{ library: Library }> = ({ library }) => {
               onChange={(next) => patch({ sections: { ...draft.sections, [info.key]: next } })}
             />
           ))}
+          <UsedByRuns uses={runsUsing(library.runs, 'niche', draft.id)} onOpen={(id) => onOpenRun?.(id)} />
           <p className="sg-hint">
             Editing a niche changes new runs only; a run keeps the rules it started with.
             {usedBy(draft.id).length > 0 && ` Also suggested by: ${usedBy(draft.id).join(', ')}.`}

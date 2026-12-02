@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
+import { CHECK_AREAS } from '../../scriptgen/packageView.ts';
 import { limitsAgeDays } from '../../scriptgen/extraAge.ts';
 import type { ExtraDefinition, ExtraLimit, ExtraSection } from '../../scriptgen/types.ts';
 import { Field, MasterDetail, OriginNote, useDraft } from './ui';
@@ -7,8 +8,20 @@ import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibr
 
 const STALE_DAYS = 90;
 
+/** Read-only: what the built-in checker looks at in every run. It is code in the app, so it changes with the app. */
+const BuiltInChecks: React.FC = () => (
+  <section className="sg-card">
+    <h3>Built-in checks</h3>
+    <p className="sg-hint">What the check in step 5 looks at in every run. These are part of the app and cannot be edited here.</p>
+    <ul className="sg-checks">
+      {CHECK_AREAS.map((area) => <li key={area.name} className="is-ok"><strong>{area.name}:</strong> {area.looksAt}</li>)}
+    </ul>
+  </section>
+);
+
 export const ExtrasTab: React.FC<{ library: Library }> = ({ library }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showChecks, setShowChecks] = useState(false);
   const selected = library.extras.find((extra) => extra.id === selectedId) ?? library.extras[0] ?? null;
   const [draft, patch, dirty, reset] = useDraft(selected);
   const store = getScriptGenStore();
@@ -45,12 +58,13 @@ export const ExtrasTab: React.FC<{ library: Library }> = ({ library }) => {
       title="Extras"
       entries={library.extras.map((extra) => ({ id: extra.id, label: extra.name, sub: `${extra.sections.length} sections` }))}
       selectedId={selected?.id ?? null}
-      onSelect={setSelectedId}
+      onSelect={(id) => { setSelectedId(id); setShowChecks(false); }}
       onNew={() => { void create(); }}
       newLabel="New extra"
       empty="No extras yet. Add one, or import them from the old folder in Generator settings."
+      listFooter={<button type="button" className={`app-button ${showChecks ? 'app-primary' : 'app-secondary'}`} onClick={() => setShowChecks((open) => !open)}>Built-in checks ({CHECK_AREAS.length})</button>}
     >
-      {!draft ? <p className="sg-hint">Choose an extra on the left, or add a new one.</p> : (
+      {showChecks ? <BuiltInChecks /> : !draft ? <p className="sg-hint">Choose an extra on the left, or add a new one.</p> : (
         <>
           <div className="sg-editor__head">
             <h2>{draft.name}</h2>
