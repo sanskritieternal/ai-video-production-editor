@@ -63,7 +63,14 @@ export type PromoImages = Record<string, PromoPicture | undefined>;
 
 export type PromoFrameOptions = { template: PromoTemplate; values: PromoValues; t: number; width: number; height: number; /** The pictures the user added, by field id, already decoded. */ images?: PromoImages };
 
-const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
+/**
+ * The font stack of a promo's text. The canvas module the export draws with does NOT look for another font when the first one lacks a letter: with
+ * "Segoe UI" alone every Hindi letter drew as an empty box (seen 2026-12-03), so the stack names a font for Devanagari on each system: Nirmala UI on
+ * Windows, Kohinoor Devanagari and Devanagari Sangam MN on a Mac. A name that is not installed is skipped. The live preview (a browser) finds a font
+ * for any script itself, so it is not affected.
+ */
+export const PROMO_FONT = '"Segoe UI", "Nirmala UI", "Helvetica Neue", "Kohinoor Devanagari", "Devanagari Sangam MN", Arial, sans-serif';
+const FONT = PROMO_FONT;
 
 /** Greedy line breaking by the width the canvas measures; words are never cut, a line break in the text is kept. */
 export const wrapText = (ctx: Pick<CanvasRenderingContext2D, 'measureText'>, text: string, maxWidth: number): string[] => {
@@ -104,27 +111,40 @@ const drawShape = (ctx: CanvasRenderingContext2D, layer: PromoShapeLayer, values
   ctx.fill();
 };
 
-const drawText = (ctx: CanvasRenderingContext2D, layer: PromoTextLayer, values: PromoValues, width: number, height: number) => {
+const DEVANAGARI = /[ऀ-ॿ]/;
+/** The least line height (a multiple of the size) of a text that holds Devanagari letters. */
+export const HINDI_MIN_LINE_HEIGHT = 1.4;
+
+/** Where the lines of a text layer go: the same numbers the drawing uses, so a test can measure whether a text fits its box. All in pixels. */
+export type TextLayout = { lines: string[]; size: number; step: number; block: number; top: number; x: number; box: { x: number; y: number; w: number; h: number } };
+
+/** Sets the font on the canvas and breaks the layer's text into lines. Null when the text is empty. */
+export const layoutText = (ctx: Pick<CanvasRenderingContext2D, 'measureText' | 'font' | 'textAlign' | 'textBaseline'>, layer: PromoTextLayer, values: PromoValues, width: number, height: number): TextLayout | null => {
   const text = fillFields(layer.text, values);
-  if (!text.trim()) return;
+  if (!text.trim()) return null;
   const unit = Math.min(width, height) / 100;
   const size = layer.size * unit;
-  const boxX = (layer.x / 100) * width;
-  const boxY = (layer.y / 100) * height;
-  const boxW = (layer.w / 100) * width;
-  const boxH = (layer.h / 100) * height;
+  const box = { x: (layer.x / 100) * width, y: (layer.y / 100) * height, w: (layer.w / 100) * width, h: (layer.h / 100) * height };
   ctx.font = `${layer.weight ?? 700} ${size}px ${FONT}`;
-  ctx.fillStyle = fillFields(layer.color, values) || '#000000';
   ctx.textBaseline = 'alphabetic';
   const align = layer.align ?? 'left';
   ctx.textAlign = align;
-  const lines = wrapText(ctx, text, boxW);
-  const step = size * (layer.lineHeight ?? 1.2);
+  const lines = wrapText(ctx, text, box.w);
+  // Devanagari letters rise above and hang below the line (the bar over the letters, the marks above and below): at the tight line height a template
+  // sets for Latin letters the lines of a Hindi text touch, so a text with Devanagari letters gets at least HINDI_MIN_LINE_HEIGHT.
+  const step = size * (DEVANAGARI.test(text) ? Math.max(layer.lineHeight ?? 1.2, HINDI_MIN_LINE_HEIGHT) : (layer.lineHeight ?? 1.2));
   const block = step * lines.length;
   const valign = layer.valign ?? 'top';
-  const top = valign === 'middle' ? boxY + (boxH - block) / 2 : valign === 'bottom' ? boxY + boxH - block : boxY;
-  const x = align === 'center' ? boxX + boxW / 2 : align === 'right' ? boxX + boxW : boxX;
-  lines.forEach((line, i) => ctx.fillText(line, x, top + step * i + size * 0.92));
+  const top = valign === 'middle' ? box.y + (box.h - block) / 2 : valign === 'bottom' ? box.y + box.h - block : box.y;
+  const x = align === 'center' ? box.x + box.w / 2 : align === 'right' ? box.x + box.w : box.x;
+  return { lines, size, step, block, top, x, box };
+};
+
+const drawText = (ctx: CanvasRenderingContext2D, layer: PromoTextLayer, values: PromoValues, width: number, height: number) => {
+  const layout = layoutText(ctx, layer, values, width, height);
+  if (!layout) return;
+  ctx.fillStyle = fillFields(layer.color, values) || '#000000';
+  layout.lines.forEach((line, i) => ctx.fillText(line, layout.x, layout.top + layout.step * i + layout.size * 0.92));
 };
 
 const drawImage = (ctx: CanvasRenderingContext2D, layer: PromoImageLayer, images: PromoImages, width: number, height: number) => {

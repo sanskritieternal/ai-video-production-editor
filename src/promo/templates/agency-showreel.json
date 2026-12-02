@@ -25,6 +25,12 @@
       "label": "Project 1 picture"
     },
     {
+      "id": "work1Label",
+      "kind": "text",
+      "label": "Project 1 label",
+      "example": "Project 1"
+    },
+    {
       "id": "work1Title",
       "kind": "text",
       "label": "Project 1 title",
@@ -34,6 +40,12 @@
       "id": "work2",
       "kind": "image",
       "label": "Project 2 picture"
+    },
+    {
+      "id": "work2Label",
+      "kind": "text",
+      "label": "Project 2 label",
+      "example": "Project 2"
     },
     {
       "id": "work2Title",
@@ -47,10 +59,22 @@
       "label": "Project 3 picture"
     },
     {
+      "id": "work3Label",
+      "kind": "text",
+      "label": "Project 3 label",
+      "example": "Project 3"
+    },
+    {
       "id": "work3Title",
       "kind": "text",
       "label": "Project 3 title",
       "example": "A launch film for an app"
+    },
+    {
+      "id": "ctaLine",
+      "kind": "text",
+      "label": "Closing line",
+      "example": "Let us work together"
     },
     {
       "id": "contact",
@@ -169,7 +193,7 @@
           "y": 36,
           "w": 30,
           "h": 8,
-          "text": "Project 1",
+          "text": "{{work1Label}}",
           "size": 2.6,
           "color": "#9CA3AF",
           "weight": 600,
@@ -241,7 +265,7 @@
           "y": 36,
           "w": 30,
           "h": 8,
-          "text": "Project 2",
+          "text": "{{work2Label}}",
           "size": 2.6,
           "color": "#9CA3AF",
           "weight": 600,
@@ -313,7 +337,7 @@
           "y": 36,
           "w": 30,
           "h": 8,
-          "text": "Project 3",
+          "text": "{{work3Label}}",
           "size": 2.6,
           "color": "#9CA3AF",
           "weight": 600,
@@ -358,7 +382,7 @@
           "y": 26,
           "w": 84,
           "h": 22,
-          "text": "Let us work together",
+          "text": "{{ctaLine}}",
           "size": 11,
           "color": "#FFFFFF",
           "weight": 800,
