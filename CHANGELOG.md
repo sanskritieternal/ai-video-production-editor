@@ -35,6 +35,18 @@ Explainer videos: four more whiteboard styles (APP-157, slice C4). Unit-tested, 
 - Checked in the packaged app (an isolated copy, 477 files): the Explainer Videos page opens from the Create tools with all six styles, choosing Marker Board moves the caption look to its own; each of the four new styles was exported through the page's real export bridge (1920x1080, 10.2 s, real ffmpeg of the package) and the board colour came out as planned (within 4 of 255 per channel) with 33,000 to 35,000 pixels of drawn ink by the end. Full suite on the built tree: 3337 tests, 3336 pass, 0 fail, 1 skipped.
 - Not checked: a real image model keeping to each style's picture words, a picture whose background is not the plain colour asked for, the marker tray at 16:9 (small), and the page's work is not saved in the project (closing the page loses the plan and the pictures).
 
+## [3.2.179] - 2026-12-02
+
+Script Generator: two small fixes after the packaged 3.2.177 check. Unit-tested; the 3.2.177 build itself was run live with the real model (see APP-234, APP-235).
+
+### Fixed
+
+- Step 5: the summary line ("N errors, M warnings") counts the same errors and warnings as the two lists; it still counted the YouTube chapter-lines rule as an error after it became a warning.
+- MCP: script_generator_approve_step says the step must be a name (brief, research, bible, script, shots, check, extras), not a number.
+
+### Not done
+
+- Create a new project in step 7 with the real folder dialog, sample picture Generate with real credits, and the APP-228 workspace jump with the FX Export QA project were not run or not reproduced.
 ## [3.2.178] - 2026-12-02
 
 Promo Templates: burned-in captions no longer cover a template's own text (APP-233). Unit-tested and seen in real exports (real ffmpeg, a tone voice-over, the Dark Box look) from the source build.

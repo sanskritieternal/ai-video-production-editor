@@ -46,10 +46,12 @@ export const packageReport = (run: Run, ctx: CheckContext): PackageReport => {
   const tag = (level: PackageIssue['level']) => (text: string): PackageIssue => ({ level, file: fileOf(text), text });
   const parsed = parseProjectPackage(packageFiles(run, ctx.presetAliases));
   const read = Object.keys(parsed.files).length > 0;
+  const errors = result.errors.filter((text) => chapterRuleLevel(run, text) === 'error');
+  const warnings = [...result.warnings, ...result.errors.filter((text) => chapterRuleLevel(run, text) === 'warning')];
   return {
-    summary: summaryLine(run.name, result),
-    errors: result.errors.filter((text) => chapterRuleLevel(run, text) === 'error').map(tag('error')),
-    warnings: [...result.warnings, ...result.errors.filter((text) => chapterRuleLevel(run, text) === 'warning')].map(tag('warning')),
+    summary: summaryLine(run.name, { ...result, errors, warnings }),
+    errors: errors.map(tag('error')),
+    warnings: warnings.map(tag('warning')),
     imported: read ? summarizeProjectPackage(parsed) : null,
     importWarnings: parsed.warnings,
   };
