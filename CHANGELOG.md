@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.175] - 2026-12-02
+
+Script Generator: the rest of the first mockup gaps (APP-222 to APP-225, part), an MCP route for the wizard (APP-233), and fixes found by running 3.2.171 with the real Codex model (APP-221, APP-230, APP-235). Unit-tested and seen on the dev server; the same steps 1 to 7 were run in the packaged 3.2.171 with the real model (AI Fix, 75 of 75 shots, YouTube draft, Test the model, step 7 and Publishing). Not checked in the packaged app: this build itself, the new project choice in step 7, the MCP tools with a real agent, Generate for sample pictures with real credits.
+
+### Added
+
+- Step 4: a Beats card with each beat of the structure, its share range, planned and written shots, an under/ok/over mark, a live "N of M narrated shots" count and the niche rules for script and shots.
+- Library: a sample picture for each visual style and variation (Upload, Generate, Remove; Generate uses your image credits and runs only when pressed); a Music styles tab with starter styles you can edit; a Replace flow on the Shot presets tab that points an unknown preset id at an app preset (the check uses it).
+- Step 7: a choice between Update the open project and Create a new project from this package (a folder you pick; the open project is saved and left untouched). Desktop app only.
+- MCP route: four editor tools (script_generator_list_runs, _get_run, _submit_step, _approve_step) so a connected agent can do the wizard steps, and an AI route setting (App model or MCP agent) with a Waiting for your agent notice and a Test the MCP bridge button.
+- Step 4 shows a Fix or AI Fix link on its errors, like step 5; a character who never speaks gets a Fix that writes "silent" in the missing voice fields.
+
+### Changed
+
+- The bible prompts ask the model to copy research names exactly and to write voice notes and speech style for silent characters too (they blocked step 4 otherwise).
+- The built-in Library snapshot grows with the 900 variation look lines.
+
+### Not done
+
+- The YouTube extra cannot be approved for a film with one chapter (APP-234).
+- The app jumping to another workspace during an AI step with a project open (APP-228); the shot step music dropdown; the alias in package export; Fix all with the real model.
 ## [3.2.173] - 2026-12-02
 
 ### Fixed
