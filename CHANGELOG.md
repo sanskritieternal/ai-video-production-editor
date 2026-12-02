@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.178] - 2026-12-02
+
+Promo Templates: burned-in captions no longer cover a template's own text (APP-233). Unit-tested and seen in real exports (real ffmpeg, a tone voice-over, the Dark Box look) from the source build.
+
+### Fixed
+
+- The captions of an exported promo no longer cover the template's own text. They were the Reel Maker's captions, placed for a bare picture, so Product Drop's caption box lay over its one-line description; measured over all six templates with their example text, five (Product Drop, Free Tool Launch, Creator Intro, Local Business, App Launch) drew text where captions go at some moment. A template can now say where its captions go; those five put them on the bottom edge, where no template draws text, and Agency Showreel keeps the old place. The template's place is used whichever caption look you pick, middle looks such as Yellow Pop included. The Reel Maker is unchanged (APP-233).
+
+### Checked and not checked
+
+- Checked: the full test suite passes on the exact built tree (3317 tests, 3316 pass, 1 skipped, 0 fail) and the typecheck passes. Real exports of Product Drop (1.6 s, 5.5 s) and App Launch (7 s) from the source build show the caption on the bottom edge, clear of the text.
+- Checked in the packaged app (an isolated copy, a real Edge voice, the package's own ffmpeg, exports through the page's buttons, each template exported with and without captions and compared frame by frame every half second): Product Drop's captions lie between 92.8% and 97.7% of the picture height and App Launch's between 95.5% and 97.9%; the frames were looked at (Product Drop at 1.6 s, the caption below "Your new everyday bottle"; App Launch at 9.8 s, the caption below "Works without a connection"). The bad-picture check of 3.2.174 to 3.2.176 (APP-231, APP-232) was run through the package too: 15 of 15 cases as expected, the app stayed running.
+- Not checked: Local Business, Creator Intro and Free Tool Launch in a real export (measured only); text you type yourself that fills a whole text box (the measurement uses the examples); caption looks other than Dark Box; the Promo page's captions with a voice other than the Edge voice.
+- In this build without a page: the engine and the export bridge for explainer videos (whiteboard styles, scene composer, MP4 export; APP-157 slices C1 to C3a) are included but nothing in the app opens them yet.
+
 ## [3.2.177] - 2026-12-02
 
 Script Generator: follow-ups to 3.2.175 (APP-224, APP-225, APP-235). Unit-tested and seen on the dev server; Fix all, the MCP tools over the editor server and an AI step with a project open were run live in the packaged 3.2.175 with the real model. Not checked in the packaged 3.2.177 itself.
