@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.168] - 2026-12-02
+
+### Fixed
+
+- The film look effect Light Leak now shows at the default strength. Its wording said "subtle analogue accident", and with it a real picture showed a leak in only 1 of 4 pictures. It now asks for "a visible warm orange-red light leak washing over one side edge of the frame, like light getting into the film", with the subject and the middle of the frame kept clear, and avoids covering the subject, strobing and leaks on every edge (APP-219). A film look you have locked keeps the text it had when you locked it.
+
+### Checked and not checked
+
+- Checked: a new test for the wording; the full test suite passes and the typecheck passes.
+- Checked live with real VEO Studio pictures (Nano Banana Pro, one night street scene, the effect alone at the default strength, the new text set in the shot prompt in the form the editor builds it): a warm leak along the right edge in 4 of 4 pictures, subject and centre clear, against 1 of 4 with the old wording.
+- Not checked: the new text selected through the film look panel (the live test put the same text into the prompt); other scenes (a bright daytime scene); other picture models; the leak is strong on one edge in these pictures, so some people may want it gentler. Bloom was left unchanged: one extra "avoid" line tried for it made the pictures show an edge wash in 4 of 4, so it was dropped; its edge wash in about 1 of 4 pictures at the default strength remains.
+
 ## [3.2.165] - 2026-12-02
 
 ### Fixed
