@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.172] - 2026-12-02
+
+Promo Templates: a new page with six starter templates, a gallery, a live preview and MP4 export (APP-156). Unit-tested and seen in the browser pane. Checked in the packaged app (an isolated copy, real ffmpeg, no stand-ins): the gallery shows the six templates; Product Drop with a picture added exported in 19 s to a 1080 x 1920 H.264 MP4 of 15.00 s (the picture, the brand colour and the dark background read back from the video at the right places); Agency Showreel exported in 16 s to a 1920 x 1080 MP4 of 18.00 s; no partial file was left. Not checked: the other four templates exported from the package (they were rendered with real ffmpeg in node, one by one), your own photos, sound (there is none yet), the Mac build.
+
+### Added
+
+- A new page, Create > Promo Templates. It opens on a gallery of six starter templates: Product Drop, App Launch, Creator Intro, Agency Showreel, Local Business and Free Tool Launch (12 to 40 seconds, vertical or wide). Chips filter by category, a star keeps a favourite, the last eight you used are listed under Recent, and a card plays the template in a loop while the pointer is on it.
+- Use template opens a form made from the template's fields (text, long text, price, colour, picture) next to a live preview with Play and a time slider. The preview and the video are drawn by the same code, so the video matches what you saw.
+- Make the video asks where to save and writes an H.264 MP4 (1080 x 1920 or 1920 x 1080, 30 frames a second, no sound yet). It writes under a temporary name and moves the file into place when it is whole, so a cancel or a failure never replaces a good file. Add to the project puts the file in the media bin.
+- The text is checked for contrast (4.5 to 1) with the colours you chose; text that cannot be read is listed and the button stays off until you change a colour.
+- More templates can be added as JSON files in `src/promo/templates/`; a file with a mistake is left out and named in the console.
+
+### Fixed
+
+- A file that is not a picture, added to a promo, no longer leaves the export waiting for ever; the export names the field and asks for a PNG, JPEG or WebP file.
+
 ## [3.2.171] - 2026-12-02
 
 Script Generator: the rest of the first mockup gaps (APP-222 to APP-225, part), shots a long chapter was missing (APP-230, part). Unit-tested (full test run passes) and seen on the dev server; not checked in the packaged app, and the project save/load and the desktop folder export were not run there.
