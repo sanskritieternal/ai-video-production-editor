@@ -312,6 +312,8 @@ export type ShotDraft = {
   transition: string;
   /** Extra source lines (url | title | tags) or the line No factual claim. */
   sources: string;
+  /** Optional (APP-239): this shot's film look, off or strength 90 with a reason after a bar (off | flashback); empty follows the project film look. Written as filmLookOverride only when filled. */
+  filmLookOverride?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */

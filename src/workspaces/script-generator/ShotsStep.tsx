@@ -171,6 +171,8 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                         )}
                         <label className="sg-field sg-field--wide"><span className="sg-field__label">Sounds and ambience</span>
                           <input className="sg-input" aria-label={`${s.label} sounds`} disabled={locked} value={d.sfx} onChange={(event) => setDraft(s.key, { sfx: event.target.value })} /></label>
+                        <label className="sg-field"><span className="sg-field__label">Film look for this shot (optional)</span>
+                          <input className="sg-input" aria-label={`${s.label} film look`} placeholder="off | flashback, or strength 90 | night" disabled={locked} value={d.filmLookOverride ?? ''} onChange={(event) => setDraft(s.key, { filmLookOverride: event.target.value })} /></label>
                         <label className="sg-field"><span className="sg-field__label">Transition out</span>
                           <select className="sg-input" aria-label={`${s.label} transition`} disabled={locked} value={d.transition} onChange={(event) => setDraft(s.key, { transition: event.target.value })}>
                             <option value="">None</option>

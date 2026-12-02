@@ -1,0 +1,504 @@
+{
+ "__base__": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "none-at-all": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "valid-full": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "valid-by-id": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "valid-names-any-case": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "blank-block": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "placeholders": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "unknown-primary": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLook \"Sunset Dream\" is not a complete film look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "layer-given-as-primary": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLook \"Mist\" is not a complete film look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "unknown-secondary": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookSecondary \"Nope\" is not a complete film look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "secondary-without-primary": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookSecondary needs a filmLook (the primary), so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "secondary-with-unknown-primary": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLook \"Nope\" is not a complete film look, so it was left out.",
+   "3_Production_Bible.md §9a: filmLookSecondary needs a filmLook (the primary), so it was left out.",
+   "3_Production_Bible.md §9a: filmLookSecondaryShare \"30\" must be 10 to 50 and needs a secondary look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "share-without-secondary": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookSecondaryShare \"30\" must be 10 to 50 and needs a secondary look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "share-too-low": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookSecondaryShare \"5\" must be 10 to 50 and needs a secondary look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "share-too-high": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookSecondaryShare \"60\" must be 10 to 50 and needs a secondary look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "share-not-a-number": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookSecondaryShare \"a third\" must be 10 to 50 and needs a secondary look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "share-edges": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "layers-unknown-and-complete": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookLayers \"Not A Layer\" is not a film look layer (palette, atmosphere, film, tonal or optical), so it was left out.",
+   "3_Production_Bible.md §9a: filmLookLayers \"Amber\" is not a film look layer (palette, atmosphere, film, tonal or optical), so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "layers-commas": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookLayers \"Bogus\" is not a film look layer (palette, atmosphere, film, tonal or optical), so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "intensity-too-high": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookIntensity \"150\" must be a number from 0 to 100, so the default was kept.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "intensity-negative": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookIntensity \"-5\" must be a number from 0 to 100, so the default was kept.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "intensity-words": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookIntensity \"strong\" must be a number from 0 to 100, so the default was kept.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "intensity-percent": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookIntensity \"60%\" must be a number from 0 to 100, so the default was kept.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "intensity-forms-js-reads": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "intensity-hex": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "intensity-decimal": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "intensity-underscore": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookIntensity \"1_0\" must be a number from 0 to 100, so the default was kept.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "locked-forms": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "locked-numbers": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "locked-maybe": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookLocked \"maybe\" must be yes or no, so it was left out.",
+   "3_Production_Bible.md §9a: filmLookSceneAdapt \"sometimes\" must be yes or no, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "only-layers": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "only-intensity": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "all-wrong": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLook \"x\" is not a complete film look, so it was left out.",
+   "3_Production_Bible.md §9a: filmLookSecondary \"y\" is not a complete film look, so it was left out.",
+   "3_Production_Bible.md §9a: filmLookLayers \"w\" is not a film look layer (palette, atmosphere, film, tonal or optical), so it was left out.",
+   "3_Production_Bible.md §9a: filmLookIntensity \"v\" must be a number from 0 to 100, so the default was kept.",
+   "3_Production_Bible.md §9a: filmLookSecondaryShare \"z\" must be 10 to 50 and needs a secondary look, so it was left out.",
+   "3_Production_Bible.md §9a: filmLookLocked \"u\" must be yes or no, so it was left out.",
+   "3_Production_Bible.md §9a: filmLookSceneAdapt \"t\" must be yes or no, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "keys-in-first-block": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLookIntensity \"200\" must be a number from 0 to 100, so the default was kept.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "later-block-wins": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "later-block-blank-keeps-first": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §9a: filmLook \"Nope\" is not a complete film look, so it was left out.",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "other-heading": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-off": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-strength": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-strength-bare": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-strength-colon": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-strength-big": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-strength-four-digits": {
+  "errors": [],
+  "warnings": [
+   "S01-01: filmLookOverride \"strength 1000\" was not understood. Write \"off\" or \"strength 90\", with a reason after a bar: \"off | flashback\".",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-off-upper": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-project": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-follow-project": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-placeholder": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-blank": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-not-understood": {
+  "errors": [],
+  "warnings": [
+   "S01-01: filmLookOverride \"maybe\" was not understood. Write \"off\" or \"strength 90\", with a reason after a bar: \"off | flashback\".",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-half-form": {
+  "errors": [],
+  "warnings": [
+   "S01-01: filmLookOverride \"strength\" was not understood. Write \"off\" or \"strength 90\", with a reason after a bar: \"off | flashback\".",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-words-after-bar-only": {
+  "errors": [],
+  "warnings": [
+   "S01-01: filmLookOverride \"| flashback\" was not understood. Write \"off\" or \"strength 90\", with a reason after a bar: \"off | flashback\".",
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ },
+ "shot-spaced": {
+  "errors": [],
+  "warnings": [
+   "3_Production_Bible.md §7: CH-JUNO consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-BOLT consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "3_Production_Bible.md §7: CH-SPARROW consistencyLocks has commas and no semicolon, so the app reads it as ONE lock; separate the locks with semicolons (a; b; c)",
+   "structure 'Character_Story': beat 'Attempts' takes 20% of the running time; the structure asks for 30–38%"
+  ]
+ }
+}

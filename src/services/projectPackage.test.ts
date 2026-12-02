@@ -511,6 +511,44 @@ test('a package sets the project film look from keys of the look block, by id or
   assert.equal(summary.filmLookOverrides, 1);
 });
 
+// APP-239: the generator writes the keys in their own optional block, "### 9a. Film look (optional)", after the first block of section 9.
+const withFilmLookBlock = (filmBlock: string, firstBlock = 'styleReferences:\nstyleWeight:\nmidjourneyParams:') => {
+  const bible = BIBLE.replace('## 10. Director / Creative DNA', `## 9. Project-wide look\n\n\`\`\`\n${firstBlock}\n\`\`\`\n\n### 9a. Film look (optional)\n\n\`\`\`\n${filmBlock}\n\`\`\`\n\n## 10. Director / Creative DNA`);
+  return FILES.map((file) => (file.name === '3_Production_Bible.md' ? { ...file, text: bible } : file));
+};
+
+test('the generator\'s optional 9a block sets the film look exactly like keys of the first block of section 9', () => {
+  const block = 'filmLook: Amber\nfilmLookSecondary:\nfilmLookSecondaryShare:\nfilmLookLayers: Mist; Light Leak\nfilmLookIntensity: 60\nfilmLookLocked: no\nfilmLookSceneAdapt: no';
+  const separate = parseProjectPackage(withFilmLookBlock(block));
+  const together = parseProjectPackage(withFilmLook(block));
+  assert.deepEqual(separate.warnings.filter((warning) => /film|unknown|not read/i.test(warning)), []);
+  assert.deepEqual(separate.story.filmLook, together.story.filmLook);
+  const look = separate.story.filmLook as Record<string, unknown>;
+  assert.equal(look.primaryId, 'amber');
+  assert.equal(look.intensity, 60);
+  assert.equal((look.layerIds as string[]).length, 2);
+});
+
+test('a key in the 9a block wins over the same key in the first block, and a blank key there leaves the first block\'s value', () => {
+  const pkg = parseProjectPackage(withFilmLookBlock('filmLook: noir\nfilmLookIntensity:', 'styleWeight: 400\nfilmLook: amber\nfilmLookIntensity: 80'));
+  const look = pkg.story.filmLook as Record<string, unknown>;
+  assert.equal(look.primaryId, 'noir');
+  assert.equal(look.intensity, 80);
+});
+
+test('an unknown name in the 9a block is reported and left out, and an empty block changes nothing', () => {
+  const wrong = parseProjectPackage(withFilmLookBlock('filmLook: Sunset Dream\nfilmLookLayers: Mist; Not A Layer\nfilmLookIntensity: 150\nfilmLookLocked: maybe'));
+  const warnings = wrong.warnings.filter((warning) => /film/i.test(warning));
+  assert.ok(warnings.some((warning) => /filmLook "Sunset Dream" is not a complete film look/.test(warning)), warnings.join(' | '));
+  assert.ok(warnings.some((warning) => /filmLookLayers "Not A Layer"/.test(warning)));
+  assert.ok(warnings.some((warning) => /filmLookIntensity "150"/.test(warning)));
+  assert.ok(warnings.some((warning) => /filmLookLocked "maybe"/.test(warning)));
+  assert.equal((wrong.story.filmLook as Record<string, unknown>).primaryId, undefined, 'the wrong primary is not guessed');
+  const empty = parseProjectPackage(withFilmLookBlock('filmLook:\nfilmLookSecondary:\nfilmLookSecondaryShare:\nfilmLookLayers:\nfilmLookIntensity:\nfilmLookLocked:\nfilmLookSceneAdapt:'));
+  assert.equal(empty.story.filmLook, undefined);
+  assert.deepEqual(empty.warnings.filter((warning) => /film/i.test(warning)), []);
+});
+
 test('a package that names no film look leaves the project film look alone, and a locked project look is not replaced', () => {
   const none = parseProjectPackage(withFilmLook('styleWeight: 400'));
   assert.equal(none.story.filmLook, undefined);
