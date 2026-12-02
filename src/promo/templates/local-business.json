@@ -1,0 +1,314 @@
+{
+  "id": "local-business",
+  "name": "Local Business",
+  "category": "business",
+  "aspect": "9:16",
+  "durationSec": 15,
+  "summary": "Your shop name and picture, what you offer, when and where to find you, and a call to action.",
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "photo",
+      "kind": "image",
+      "label": "A picture of your place or your work"
+    },
+    {
+      "id": "shopName",
+      "kind": "text",
+      "label": "Business name",
+      "example": "Corner Bakery"
+    },
+    {
+      "id": "offer",
+      "kind": "text",
+      "label": "What you offer",
+      "example": "Fresh bread every morning"
+    },
+    {
+      "id": "detail1",
+      "kind": "text",
+      "label": "Opening hours",
+      "example": "Open 7am to 7pm, every day"
+    },
+    {
+      "id": "detail2",
+      "kind": "text",
+      "label": "Address",
+      "example": "12 Market Street"
+    },
+    {
+      "id": "cta",
+      "kind": "text",
+      "label": "Call to action",
+      "example": "Come and say hello"
+    },
+    {
+      "id": "phone",
+      "kind": "text",
+      "label": "Phone or web address",
+      "example": "555 0100"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#B91C1C"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#111827"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 4,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 0,
+          "y": 0,
+          "w": 100,
+          "h": 55,
+          "src": "{{photo}}",
+          "fit": "cover",
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 60,
+          "w": 84,
+          "h": 12,
+          "text": "{{shopName}}",
+          "size": 8.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 74,
+          "w": 84,
+          "h": 14,
+          "text": "{{offer}}",
+          "size": 5,
+          "color": "#E5E7EB",
+          "weight": 400,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.8,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4,
+      "end": 9,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 14,
+          "w": 84,
+          "h": 8,
+          "text": "Find us",
+          "size": 4.6,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.3,
+      "end": 9,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 28,
+          "w": 84,
+          "h": 17,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 28,
+          "w": 3,
+          "h": 17,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 14,
+          "y": 28,
+          "w": 76,
+          "h": 17,
+          "text": "{{detail1}}",
+          "size": 5,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.8,
+      "end": 9,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 50,
+          "w": 84,
+          "h": 17,
+          "color": "#1F2937",
+          "radius": 3,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 50,
+          "w": 3,
+          "h": 17,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 14,
+          "y": 50,
+          "w": 76,
+          "h": 17,
+          "text": "{{detail2}}",
+          "size": 5,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 9,
+      "end": 15,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 20,
+          "w": 84,
+          "h": 20,
+          "text": "{{cta}}",
+          "size": 9,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 15,
+          "y": 50,
+          "w": 70,
+          "h": 12,
+          "color": "#FFFFFF",
+          "radius": 6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 15,
+          "y": 50,
+          "w": 70,
+          "h": 12,
+          "text": "{{phone}}",
+          "size": 5.6,
+          "color": "{{brand}}",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}
