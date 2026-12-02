@@ -7,6 +7,7 @@ import {
 import { fixConfidence, fixFor } from '../../scriptgen/fixes.ts';
 import type { Research, ResearchFact, ResearchShowItem, ResearchSource, ResearchTerm, Run } from '../../scriptgen/types.ts';
 import { LinesBox, downloadText } from './ui';
+import { NicheRulesCard } from './SidePanels';
 import type { Library } from './useLibrary';
 
 /** A list of ids ("S1, S3") that is parsed when you leave the box, so a comma typed in the middle is not eaten. */
@@ -221,6 +222,7 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
             </div>
             <p className="sg-hint">Step 3 (the bible) opens once the research is approved. Steps 4 to 7 follow in order.</p>
           </section>
+          <NicheRulesCard niche={run.snapshots.niche} section="research" />
           <section className="sg-card">
             <div className="sg-editor__head"><h3>2_Research.md</h3>
               <div className="sg-actions">
