@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fitPictureSize, isPictureUrl, keepStoredPictures, pictureCount, pictureOf, samplePrompt, withPicture } from './stylePictures.ts';
+import { fitPictureSize, isPictureUrl, keepStoredPictures, pictureCount, pictureOf, samplePrompt, withPicture, friendlyImageError } from './stylePictures.ts';
 import { createMemoryBackend, createScriptGenStore } from './store.ts';
 import { backupText, makeBackup, parseBackup, restoreBackup } from './backup.ts';
 import type { VisualStyle } from './types.ts';
@@ -62,4 +62,11 @@ test('pictures travel in Export everything and Import a backup', async () => {
   const back = await other.styles.get('VS-01');
   assert.equal(back?.samplePicture, PNG);
   assert.equal(back?.variationPictures?.dusk, PNG);
+});
+
+test('an image service error becomes one plain sentence, and a wrong key says where to change it', () => {
+  const raw = JSON.stringify({ error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } });
+  assert.match(friendlyImageError(new Error(raw)), /did not accept the saved Gemini key .*Settings/);
+  assert.equal(friendlyImageError('Network down'), 'The picture could not be made: Network down');
+  assert.match(friendlyImageError(new Error(JSON.stringify({ error: { message: 'Quota exceeded' } }))), /Quota exceeded/);
 });

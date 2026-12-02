@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { combineLookLine } from '../../scriptgen/beatChecks.ts';
 import { runsUsing, variationOptions } from '../../scriptgen/libraryUse.ts';
-import { keepStoredPictures, pictureOf, samplePrompt, withPicture } from '../../scriptgen/stylePictures.ts';
+import { friendlyImageError, keepStoredPictures, pictureOf, samplePrompt, withPicture } from '../../scriptgen/stylePictures.ts';
 import { slugify, type StyleVariation, type VisualStyle } from '../../scriptgen/types.ts';
 import { StylePicture } from './StylePicture';
 import { Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
@@ -103,8 +103,10 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
   /** Makes one picture with the app's image model. Only called when the user presses Generate. */
   const makePicture = async (lookLine: string): Promise<string> => {
     const { generateImageWithNano } = await import('../../services/geminiService');
-    const item = await generateImageWithNano(samplePrompt(lookLine), { aspectRatio: '16:9', imageSize: '1K' });
-    return item.url;
+    try {
+      const item = await generateImageWithNano(samplePrompt(lookLine), { aspectRatio: '16:9', imageSize: '1K' });
+      return item.url;
+    } catch (error) { throw new Error(friendlyImageError(error)); }
   };
 
   const options = draft ? variationOptions(draft, library.settings.variations) : [];

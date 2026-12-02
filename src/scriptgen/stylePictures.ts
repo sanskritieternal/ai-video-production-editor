@@ -50,6 +50,14 @@ export const keepStoredPictures = <T extends PictureFields>(edited: T, stored: P
 /** How many pictures a style has (its own plus its variations'). */
 export const pictureCount = (style: PictureFields): number => (pictureOf(style) ? 1 : 0) + Object.values(style.variationPictures ?? {}).filter(isPictureUrl).length;
 
+/** An image service error comes back as raw JSON text; this turns it into one plain sentence (and says where a wrong key is changed). */
+export const friendlyImageError = (raw: unknown): string => {
+  const text = raw instanceof Error ? raw.message : String(raw ?? '');
+  let message = text;
+  try { const parsed = JSON.parse(text) as { error?: { message?: string; status?: string; details?: Array<{ reason?: string }> } }; if (parsed?.error?.message) message = parsed.error.message; if (parsed?.error?.details?.some((d) => d.reason === 'API_KEY_INVALID')) return `The image service did not accept the saved Gemini key (${message.replace(/\.$/, '')}). Check the key in the app's Settings, then press Generate again.`; } catch { /* plain text */ }
+  return `The picture could not be made: ${message.slice(0, 240)}`;
+};
+
 /** The words sent to the image model: the look line (the variation's own line for a variation) plus a simple scene. */
 export const samplePrompt = (lookLine: string): string => {
   const line = lookLine.trim().replace(/[.\s]+$/, '');
