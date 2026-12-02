@@ -196,7 +196,7 @@ import {
     generateVideoWithKlingMotionControl
 } from './services/replicateService';
 import { registerMediaFile } from './services/mediaSourceService';
-import { inferImportedMediaType, prepareDesktopVideoForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
+import { inferImportedMediaType, prepareDesktopVideoForEditing, prepareLocalVideoUrlForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
 import { bakeFxForExport, clipsNeedingBake } from './fx/bake';
 import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl, revokeMediaItemObjectUrls } from './utils/helpers';
 import { normalizeFilters } from './utils/colorGrading';
@@ -1141,6 +1141,19 @@ function App() {
         openSceneMap: () => setActiveWorkspace('SCENE_MAP'),
     });
     // One selection and one undo history for the 2D camera plan and the 3D set.
+    // Waveforms for every audio item, not only drag-and-drop imports: audio imported by path
+    // (Media page, MCP media_import, library) or loaded with a project otherwise showed no wave.
+    const waveformPendingRef = useRef<Set<string>>(new Set());
+    useEffect(() => {
+        mediaItems.forEach((item) => {
+            if (item.type !== 'audio' || !item.url) return;
+            if (waveformCache[item.id] || waveformPendingRef.current.has(item.id)) return;
+            waveformPendingRef.current.add(item.id);
+            generateWaveformData(item.url).then((data) => {
+                if (data.length > 0) setWaveformCache((prev) => (prev[item.id] ? prev : { ...prev, [item.id]: data }));
+            });
+        });
+    }, [mediaItems, waveformCache]);
     useEffect(() => connectSetDesignSelection(), [projectPath]);
     useEffect(() => connectSetDesignHistory(), []);
     const activeProfile = profiles.find(profile => profile.id === activeProfileId) || profiles[0] || null;
@@ -5317,6 +5330,24 @@ It may have been moved or deleted.`);
         if (!importedItem) {
             importedItem = buildMediaItemFromLibraryAsset(asset, asset.url);
             setMediaItems(prev => [...prev, importedItem!]);
+        }
+
+        if (importedItem.type === 'video' && !importedItem.sourceUrl) {
+            try {
+                const prepared = await prepareLocalVideoUrlForEditing(importedItem.url, importedItem.name);
+                if (prepared && prepared.previewUrl !== importedItem.url) {
+                    importedItem = {
+                        ...importedItem,
+                        url: prepared.previewUrl,
+                        sourceUrl: prepared.sourceUrl,
+                        proxyPreview: prepared.proxyPreview || undefined,
+                        originUrl: importedItem.originUrl || asset.url,
+                    };
+                    setMediaItems(prev => prev.map((item) => item.id === importedItem!.id ? importedItem! : item));
+                }
+            } catch (error) {
+                console.error('Failed to create proxy for path-imported video', error);
+            }
         }
 
         const wantsThreePointEdit = options.timelineIn !== undefined || options.timelineOut !== undefined || options.mode !== undefined;

@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Edit: sequence shapes 1.85:1 and 2.39:1, and a custom shape typed as a ratio. **P** (or your own key) shows the program monitor full screen. Videos added from the library or by path (.mov, .mxf and similar) get an editing copy, which keeps transparency; the export still uses the original. Audio from any source gets a waveform, with more detail for long files.
+
 ### Fixed
 
 - Importing a scanned PDF: footnotes at the foot of a page are now taken out of the text into the "Footnotes" chapter, as for a PDF with real text. Before, they stayed in the middle of the story.
