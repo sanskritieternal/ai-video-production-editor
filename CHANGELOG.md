@@ -32,6 +32,7 @@ Explainer videos: four more whiteboard styles (APP-157, slice C4). Unit-tested, 
 ### Checked and not checked
 
 - Checked: unit tests of the styles and the board markings, and a real ffmpeg export of the four new styles (board colour, ruled lines and grid survive encoding); the six boards looked at side by side.
+- Checked in the packaged app (an isolated copy, 477 files): the Explainer Videos page opens from the Create tools with all six styles, choosing Marker Board moves the caption look to its own; each of the four new styles was exported through the page's real export bridge (1920x1080, 10.2 s, real ffmpeg of the package) and the board colour came out as planned (within 4 of 255 per channel) with 33,000 to 35,000 pixels of drawn ink by the end. Full suite on the built tree: 3337 tests, 3336 pass, 0 fail, 1 skipped.
 - Not checked: a real image model keeping to each style's picture words, a picture whose background is not the plain colour asked for, the marker tray at 16:9 (small), and the page's work is not saved in the project (closing the page loses the plan and the pictures).
 
 ## [3.2.178] - 2026-12-02
