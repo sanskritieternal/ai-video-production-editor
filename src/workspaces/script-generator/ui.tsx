@@ -113,3 +113,13 @@ export const downloadText = (name: string, text: string): void => {
   document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+
+/** "Used by runs": the runs that use a Library item, each a link that opens the run. */
+export const UsedByRuns: React.FC<{ uses: Array<{ id: string; name: string }>; onOpen: (runId: string) => void }> = ({ uses, onOpen }) => (
+  <p className="sg-hint" data-testid="used-by-runs">
+    <strong>Used by runs:</strong>{' '}
+    {uses.length === 0 ? 'no run yet.' : uses.map((use, index) => (
+      <React.Fragment key={use.id}>{index > 0 && ', '}<button type="button" className="sg-link" onClick={() => onOpen(use.id)}>{use.name}</button></React.Fragment>
+    ))}
+  </p>
+);

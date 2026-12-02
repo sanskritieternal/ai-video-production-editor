@@ -442,3 +442,51 @@ test('the shot-writing prompt carries the camera rules block once, and it is sho
   assert.equal(prompt.split(CAMERA_RULES_BLOCK).length - 1, 1);
   assert.ok(CAMERA_RULES_BLOCK.length < 900);
 });
+
+// ---- publishing: the YouTube extra reaches the project and the Publishing tab -------------------------------------------------
+
+test('publishing: step 7 stores the YouTube extra in the project and the tab rows show every field with its reasons', async () => {
+  const { applyImport } = await import('./importStep.ts');
+  const { publishingRows, hasPublishing } = await import('./publishing.ts');
+  const run = await youtubeRun();
+  const state = await emptyProject();
+  assert.equal(hasPublishing((state.storyBible as { publishDetails?: never }).publishDetails), false, 'an old project has none');
+  const stored = applyImport(run, state).state.storyBible.publishDetails;
+  assert.ok(stored, 'saved with the project data');
+  assert.equal(hasPublishing(stored), true);
+  const rows = publishingRows(stored!);
+  const row = (id: string) => rows.find((entry) => entry.id === id);
+  assert.equal(row('title-1')!.label, 'Title 1 (recommended)');
+  assert.equal(row('title-2')!.label, 'Title 2');
+  assert.equal(row('reason')!.value, 'Plain and true.');
+  assert.match(row('description')!.value, /Chapters:\n00:00 Part A/);
+  assert.match(row('tags')!.value, /why kites fly, kite story/);
+  assert.equal(row('thumbnail-text')!.copy, 'Why Kites Fly');
+  assert.match(row('thumbnail-prompt')!.value, /clear space on the left/);
+  assert.equal(row('pinned')!.value, 'What was your first kite like?');
+  assert.equal(row('category')!.value, 'Film & Animation');
+  assert.equal(row('kids')!.value, 'no');
+  assert.equal(row('kids')!.note, 'A general story for all ages.');
+  assert.equal(row('ai')!.value, 'required');
+  assert.equal(row('ai')!.note, 'The characters look realistic in places.');
+  assert.match(stored!.toDecide!.join(' '), /chapter times are calculated/);
+});
+
+test('publishing: a run without the YouTube extra leaves the project as it was', async () => {
+  const { applyImport } = await import('./importStep.ts');
+  const run = await youtubeRun();
+  const without = { ...run, extras: null, brief: { ...run.brief, extras: 'none' } };
+  assert.equal(applyImport(without, await emptyProject()).state.storyBible.publishDetails, undefined);
+});
+
+test('publishing: step 6 lists the extras with their state, step 7 names the target', async () => {
+  const { extrasList, importTarget } = await import('./publishing.ts');
+  const { approveExtras } = await import('./extras.ts');
+  const run = await youtubeRun();
+  assert.deepEqual(extrasList(run), [{ id: 'youtube', name: 'YouTube', status: 'draft' }]);
+  assert.equal(extrasList(approveExtras(run, ctx))[0].status, 'approved');
+  assert.equal(extrasList({ ...run, extras: null, brief: { ...run.brief, extras: 'none' } })[0].status, 'not asked for');
+  assert.equal(extrasList({ ...run, extras: { youtube: null }, brief: { ...run.brief, extras: 'youtube' } })[0].status, 'not started');
+  assert.equal(importTarget(false).mode, 'new');
+  assert.equal(importTarget(true).mode, 'update');
+});

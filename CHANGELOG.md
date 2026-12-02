@@ -36,6 +36,52 @@ Promo Templates: a new page with six starter templates, a gallery, a live previe
 
 - A file that is not a picture, added to a promo, no longer leaves the export waiting for ever; the export names the field and asks for a PNG, JPEG or WebP file.
 
+## [3.2.171] - 2026-12-02
+
+Script Generator: the rest of the first mockup gaps (APP-222 to APP-225, part), shots a long chapter was missing (APP-230, part). Unit-tested (full test run passes) and seen on the dev server; not checked in the packaged app, and the project save/load and the desktop folder export were not run there.
+
+### Added
+
+- Steps 1 to 3: a side panel with the niche rules (Must and Never), the structure beats with their share ranges, the look line and the planned shots; the shot-count warning is a card with buttons (drop the YouTube extra, use a shorter structure, raise the length).
+- Generator settings: an AI route card (the text model in use and a Test the model button; the MCP agent choice is shown as not built yet) and a Storage card (Export everything, Import a backup, Export a run as folder, and a setting that saves a copy of a run before Redo all with AI).
+- Library: Used by runs on niches, structures and styles (each run opens the wizard); every style keeps its 900 variation look lines and lists them; a read-only list of what the checker looks at on the Extras tab. The built-in Library snapshot is larger (250 KB to 425 KB).
+- Projects: a Publishing view in the project hub showing the YouTube metadata of an imported run with a Copy button per field; step 6 lists the extras; step 7 shows the target and offers Open the project, Open Storyboard, Open Publishing and Back to Runs after the import.
+
+### Changed
+
+- A chapter the model writes with fewer shots than planned is asked again for the missing shots (up to three extra requests); the app no longer cuts a chapter at 40 scenes (the cap is 150). This is why a 75-shot chapter came back with 40.
+- Codes the app makes for bible items stay short (whole words, 30 characters at most).
+- An already-seeded Library keeps its old styles; only a new or empty Library gets the 900 look lines.
+
+### Not done
+
+- Step 4 beats panel and live shot count; the Music styles tab, the preset replace flow and sample pictures of the Library; a separate New project in step 7; the MCP route.
+- The app jumping to another workspace during an AI step (APP-228): cause not found.
+- Bible names that differ from the research names; unused bible entries (APP-230).
+## [3.2.170] - 2026-12-02
+
+Caption looks and Reel Maker, on top of the Script Generator fixes of 3.2.167. The caption and Reel Maker changes below were already in the 3.2.167 package, whose notes list the Script Generator fixes only; this is where they are recorded (APP-155, APP-226).
+
+### Added
+
+- Promo templates, first steps (APP-156): a renderer for template layers (text and shapes, with a fade) and the template schema with its checks and loader are in the code. No screen uses them yet, so nothing changes on screen.
+
+### Changed
+
+- Eight caption looks now draw their Latin text in fonts that come with the app, so they look the same on every computer: Yellow Pop, Ember and One Word in Bebas Neue (instead of Impact), Typed in Courier Prime (instead of Courier New), Soft Serif and Cinema Low in Lora (instead of Georgia), Comic Shout in Comic Neue (instead of Comic Sans) and Pen Note in Kalam (instead of Segoe Print). This applies where captions are burned in from the Export page and in Reel Maker, and the caption look tiles on the Export page show the same fonts. The new faces are not identical to the old ones (Bebas Neue is narrower than Impact, Lora is another serif than Georgia), so these looks appear a little different. Lines in Urdu, Arabic and Persian are drawn as before. Caption files saved from the Voice page keep the Windows fonts, because they are opened in other programs.
+- Caption files saved from the Voice page (ASS) now draw the rounded box of Pebble and Milk Card, and one clean box for the box looks that fade in (Dark Box, Light Box, Pen Note, Green Slate), sized by the desktop app from the look's font, as Export and Reel Maker already did. Without the desktop app a file keeps the plain box.
+
+### Fixed
+
+- Reel Maker no longer stops a whole reel when the free Edge voice service drops one request (it said "Line 1 could not be spoken ... closed the connection before sending audio"). A line that fails in a way that can pass by itself (a dropped connection, an empty answer, a timeout, a busy service) is tried again up to three times, waiting a little longer each time. A wrong key, no credit or a wrong voice name still fail at once and name the line (APP-226).
+
+### Checked and not checked
+
+- Checked: the full test suite passes (3153 tests, 3152 pass, 1 skipped, none fail) and the typecheck passes.
+- Checked in the 3.2.167 package (a copy of it, run in an isolated profile, 12 of 12 checks): the five caption fonts reach the Export page's picker; five real exports from the page's own queue over a real VEO Studio clip drew their Latin lines in the new fonts (the caption area is 30 to 107 times closer to the picture made with the bundled fonts than to the one made with the Windows fonts); the Voice page's Save captions gave the drawn box for Pebble; a real Reel Maker reel (free Edge voice, four of four lines timed) drew Comic Shout in Comic Neue. The Nastaliq size and Persian were looked at on real clips and left as they were.
+- Checked in this package (3.2.170, a copy of it run in an isolated profile): the same 12 of 12 checks and a real Reel Maker reel with Comic Shout drawn in Comic Neue.
+- Not checked: the Reel Maker retry beyond unit tests (the service cannot be made to drop a request on purpose); macOS; the looks that use Consolas, Trebuchet MS, Palatino Linotype or Verdana keep those Windows fonts (no stand-in comes with the app).
+
 ## [3.2.167] - 2026-12-02
 
 Script Generator: fixes from a first run with a real model (APP-227, APP-229, APP-230) and Fix and Fix all in step 5 (APP-221). Unit-tested and seen on the dev server with a stand-in for the model; not checked in the packaged app.

@@ -311,13 +311,18 @@ export const mergeAiPlan = (script: Script, answer: unknown): ScriptMerge => {
   return { script: { ...script, chapters, titlePreview: text(data.titlePreview, 220) || script.titlePreview, approved: false }, ignored };
 };
 
-export const buildChapterPrompt = (run: Run, script: Script, chapterIndex: number, context: ScriptAiContext): string => {
+/** The narrated shots a chapter's scenes add up to. */
+export const chapterShotTotal = (script: Script, chapterIndex: number): number => script.scenes.filter((scene) => scene.chapter === chapterIndex).reduce((sum, scene) => sum + scene.shots, 0);
+
+export const buildChapterPrompt = (run: Run, script: Script, chapterIndex: number, context: ScriptAiContext, written: ScriptScene[] = []): string => {
   const budget = budgetFor(run, script);
   const chapter = script.chapters[chapterIndex];
-  const want = budget.perChapter[chapterIndex] ?? 1;
+  const planned = budget.perChapter[chapterIndex] ?? 1;
+  const writtenShots = written.reduce((sum, scene) => sum + scene.shots, 0);
+  const want = Math.max(1, planned - writtenShots);
   const per = parseNumber(run.brief.secondsPerShot ?? '') || 8;
   const words = Math.round(per * wordsPerSecond(run.brief));
-  const previous = script.scenes.filter((scene) => scene.chapter === chapterIndex - 1).slice(-2);
+  const previous = written.length ? written.slice(-2) : script.scenes.filter((scene) => scene.chapter === chapterIndex - 1).slice(-2);
   const opening = chapterOpeningCard(run, script, chapterIndex);
   return [
     'You are writing one chapter of the screenplay for a video made with an AI production editor.',
@@ -330,7 +335,8 @@ export const buildChapterPrompt = (run: Run, script: Script, chapterIndex: numbe
     previous.length ? `The scenes just before it ended like this (continue, do not repeat): ${previous.map((s) => `${s.slugline}: ${s.action}`).join(' | ')}` : 'This is the opening of the film: start on the hook, with no greeting.',
     opening ? `The chapter opens with a ${opening === 'title' ? 'title card' : 'chapter banner'}, which the app adds; do not write it.` : '',
     '',
-    `The chapter has ${want} narrated shots. By default one scene is one narrated shot; give a scene 2 or 3 shots only when two people speak in it or one action needs two framings. The scenes' shots must add up to ${want}.`,
+    written.length ? `${writtenShots} of the chapter's ${planned} narrated shots are already written (${written.length} scenes). Write only the ${want} that are missing, as new scenes that carry on from the last one; do not repeat or rewrite the earlier scenes.` : '',
+    `${written.length ? 'The new scenes have' : 'The chapter has'} ${want} narrated shots. By default one scene is one narrated shot; give a scene 2 or 3 shots only when two people speak in it or one action needs two framings. The scenes' shots must add up to ${want}.`,
     `A shot lasts ${per} seconds, so a scene's spoken words must fit: about ${words} words per shot (${/hindi/i.test(run.brief.narrationLanguage || '') ? 'Hindi' : 'English'}).`,
     '- slugline: INT. or EXT. or INT./EXT. or I/E., then LOCATION - TIME in capitals, at most 90 characters; a new slugline for every scene even when the place has not changed.',
     '- action: one or two lines in the present tense: what is seen. No camera directions.',
@@ -376,7 +382,7 @@ export const mergeAiChapter = (run: Run, script: Script, chapterIndex: number, a
   const factIds = new Set(research.facts.map((f) => f.id));
   const names = new Map(bible.characters.map((c) => [(c.fields.name || '').toUpperCase(), (c.fields.name || '').toUpperCase()]));
   const scenes: ScriptScene[] = [];
-  (Array.isArray(data.scenes) ? data.scenes : []).slice(0, 40).forEach((raw: any, index: number) => {
+  (Array.isArray(data.scenes) ? data.scenes : []).slice(0, 150).forEach((raw: any, index: number) => {
     const slug = normalizeSlugline(text(raw?.slugline, 200));
     if (!slug) { ignored.push(`scene ${index + 1}: "${text(raw?.slugline, 40)}" is not a slugline of the form INT. LOCATION - TIME (90 characters at most), so the scene was left out`); return; }
     let environment = text(raw?.environment, 80).toUpperCase();
@@ -410,14 +416,30 @@ export const draftPlanWithAi = async (ask: AskStructured, run: Run, context: Scr
   return result;
 };
 
+/** Extra requests for the shots a long chapter is still missing after the first answer (a model often stops early on 40 or more shots). */
+export const MAX_CHAPTER_CONTINUATIONS = 3;
+
 export const draftChapterWithAi = async (ask: AskStructured, run: Run, chapterIndex: number, context: ScriptAiContext): Promise<ScriptMerge> => {
   const script = scriptOf(run);
   if (!script.chapters[chapterIndex]) throw new Error('There is no such chapter.');
   const answer = parseJson(await ask(buildChapterPrompt(run, script, chapterIndex, context), chapterJsonSchema()));
   if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the chapter was not changed. Try again, or choose another text model in Settings.');
-  const result = mergeAiChapter(run, script, chapterIndex, answer);
+  let result = mergeAiChapter(run, script, chapterIndex, answer);
   // The chapter's scenes are replaced by the answer, so an answer with nothing usable must not wipe what is there.
   if (!result.script.scenes.some((scene) => scene.chapter === chapterIndex)) throw new Error(`The model's answer had no usable scene, so the chapter was not changed.${result.ignored.length ? ` Left out: ${result.ignored.slice(0, 3).join('; ')}.` : ''}`);
+  const planned = budgetFor(run, script).perChapter[chapterIndex] ?? 1;
+  for (let pass = 0; pass < MAX_CHAPTER_CONTINUATIONS && chapterShotTotal(result.script, chapterIndex) < planned; pass += 1) {
+    const written = result.script.scenes.filter((scene) => scene.chapter === chapterIndex);
+    let more: unknown;
+    try { more = parseJson(await ask(buildChapterPrompt(run, result.script, chapterIndex, context, written), chapterJsonSchema())); } catch { break; }
+    if (!more || typeof more !== 'object') break;
+    const extra = mergeAiChapter(run, { ...result.script, scenes: result.script.scenes.filter((scene) => scene.chapter !== chapterIndex) }, chapterIndex, more);
+    const added = extra.script.scenes.filter((scene) => scene.chapter === chapterIndex);
+    if (!added.length) break;
+    const others = result.script.scenes.filter((scene) => scene.chapter !== chapterIndex);
+    const merged = [...others.filter((scene) => scene.chapter < chapterIndex), ...written, ...added, ...others.filter((scene) => scene.chapter > chapterIndex)];
+    result = { script: { ...result.script, scenes: merged, approved: false }, ignored: [...result.ignored, ...extra.ignored] };
+  }
   return result;
 };
 

@@ -249,10 +249,37 @@ const variationsByBase = (indexText: string, variations: StyleVariation[]): Map<
   return map;
 };
 
+/**
+ * The 900 written-out entries ("### VS-101 - Indian Miniature - Dawn Pastel", each with its own look line), grouped by
+ * base style. The file has 20 variation types but 900 entries: every type is written once per base style.
+ * Returns base style id to (variation id to look line).
+ */
+export const parseVariationEntries = (text: string, variations: StyleVariation[]): Map<string, Record<string, string>> => {
+  const byName = new Map(variations.map((variation) => [variation.name.toLowerCase(), variation.id]));
+  const map = new Map<string, Record<string, string>>();
+  for (const section of sectionsOf(text, '### ')) {
+    const heading = section.heading.match(/^VS-(\d+)\s*[—–-]\s*(.+)$/);
+    if (!heading) continue;
+    const number = Number(heading[1]);
+    if (number <= 100) continue;
+    const variationId = [...byName].find(([name]) => heading[2].toLowerCase().endsWith(` ${name}`))?.[1];
+    if (!variationId) continue;
+    const fenceStart = section.body.findIndex((line) => line.trim().startsWith('```'));
+    const fenceEnd = fenceStart >= 0 ? section.body.findIndex((line, index) => index > fenceStart && line.trim().startsWith('```')) : -1;
+    if (fenceStart < 0 || fenceEnd <= fenceStart) continue;
+    const line = section.body.slice(fenceStart + 1, fenceEnd).join(' ').trim();
+    const basedOn = section.body.map((row) => cellsOf(row)).find((cells) => cells && /^based on$/i.test(cells[0] || ''));
+    const base = (basedOn?.[1] || '').match(/^VS-\d+/)?.[0] || `VS-${String(Math.floor((number - 101) / 9) + 1).padStart(2, '0')}`;
+    map.set(base, { ...(map.get(base) || {}), [variationId]: line });
+  }
+  return map;
+};
+
 export const parseStyles = (masterText: string, indexText: string, variationsText: string): { styles: VisualStyle[]; variations: StyleVariation[] } => {
   const variations = parseVariations(variationsText);
   const groups = quickList(masterText);
   const owned = variationsByBase(indexText, variations);
+  const entries = parseVariationEntries(variationsText, variations);
   const styles: VisualStyle[] = [];
   for (const section of sectionsOf(masterText, '### ')) {
     const heading = section.heading.match(/^(VS-\d+)\s*[—–-]\s*(.+)$/);
@@ -279,7 +306,8 @@ export const parseStyles = (masterText: string, indexText: string, variationsTex
       details,
       suitsNiches: (details['Suits these niches'] || '').split(/[,;]/).map((part) => part.trim()).filter(Boolean),
       watchOut: details['Watch out for'] || '',
-      variationIds: owned.get(id) || [],
+      variationIds: owned.get(id) || Object.keys(entries.get(id) || {}),
+      ...(entries.has(id) ? { variationLines: entries.get(id) } : {}),
     });
   }
   return { styles, variations };
