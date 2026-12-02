@@ -16,6 +16,7 @@ const { drawPromoFrame, holdTime } = require('../src/promo/promoRender.ts');
 const { validatePromoTemplate } = require('../src/promo/promoSchema.ts');
 const { checkContrast, describeContrast } = require('../src/promo/promoContrast.ts');
 const { PROMO_SIZES } = require('../src/promo/promoTypes.ts');
+const { checkPicture } = require('./picture-check');
 const { planReelMix } = require('../src/reel/reelMix.ts');
 const { buildExportArgs, buildReelCaptions } = require('../src/reel/reelExport.ts');
 const { captionFontsDir } = require('./caption-fonts');
@@ -34,8 +35,12 @@ const loadCanvas = () => {
 /**
  * A picture the user added, decoded at once. The canvas module's loadImage never finishes for a file that is not a picture (seen 2026-12-02: a 4-byte
  * file left the export waiting for ever), so the decoder that answers immediately is used and an empty result is an error with the field's name.
+ * The same decoder crashes the whole process for a PNG, JPEG or WebP that is cut short or has a damaged header (APP-231), so the bytes are checked first
+ * (electron/picture-check.js).
  */
 const decodePicture = (id, bytes) => {
+  const checked = checkPicture(bytes);
+  if (!checked.ok) throw new Error(`The picture for "${id}" could not be read (${checked.reason}). Use a complete PNG, JPEG or WebP file.`);
   const { Image } = loadCanvas();
   const image = new Image();
   try { image.src = Buffer.from(bytes); } catch { /* handled below */ }
