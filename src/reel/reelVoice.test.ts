@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VOICE_TIMING, layoutVoiceTrack, speakReelLines, speechWindows, type SpokenClip } from './reelVoice.ts';
+import { VOICE_TIMING, isTransientVoiceError, layoutVoiceTrack, speakReelLines, speechWindows, type SpokenClip } from './reelVoice.ts';
 import { MUSIC_DEFAULTS, buildMixCommand, planReelMix, volumeExpression } from './reelMix.ts';
 import { ownScriptToLines } from './linePlanner.ts';
 
@@ -93,4 +93,40 @@ test('the ffmpeg graph delays each voice clip, loops and fades the bed, sums wit
   assert.equal(command.map, '[aout]');
   assert.equal(buildMixCommand({ totalSeconds: 5, voice: [] }), null);
   assert.doesNotMatch(buildMixCommand(planReelMix(track))!.filterComplex, /aloop/);
+});
+
+const noWait = { sleep: async () => {} };
+
+test('a line the voice service drops once is tried again and the reel goes on (seen live: Bengali and Hindi lines failed once, then spoke)', async () => {
+  const calls: number[] = [];
+  const waits: number[] = [];
+  const track = await speakReelLines(LINES, async (text, i) => {
+    calls.push(i);
+    if (i === 0 && calls.filter((c) => c === 0).length === 1) throw new Error('The Edge voice service closed the connection before sending audio.');
+    return clip(text, 1.5);
+  }, undefined, { sleep: async (ms) => { waits.push(ms); } });
+  assert.deepEqual(calls.slice(0, 2), [0, 0]);
+  assert.equal(track.clips.length, LINES.length);
+  assert.equal(waits.length, 1);
+});
+
+test('a line that keeps failing stops after three tries and names the line; waits get longer', async () => {
+  let tries = 0;
+  const waits: number[] = [];
+  await assert.rejects(() => speakReelLines(LINES, async () => { tries += 1; throw new Error('The Edge voice service returned no audio.'); }, undefined, { sleep: async (ms) => { waits.push(ms); } }), /Line 1 could not be spoken: The Edge voice service returned no audio/);
+  assert.equal(tries, 3);
+  assert.deepEqual(waits, [800, 1600]);
+});
+
+test('a refusal that will not pass (no credit, wrong key, bad voice) is not tried again', async () => {
+  for (const message of ['quota exceeded', 'Invalid API key', '"x" is not an Edge voice name']) {
+    let tries = 0;
+    await assert.rejects(() => speakReelLines(LINES, async () => { tries += 1; throw new Error(message); }, undefined, noWait), /could not be spoken/);
+    assert.equal(tries, 1, message);
+  }
+});
+
+test('which errors count as passing ones', () => {
+  for (const message of ['closed the connection before sending audio', 'returned no audio', 'Request timed out', 'socket hang up', 'HTTP 503', 'ECONNRESET', 'Too many requests']) assert.ok(isTransientVoiceError(new Error(message)), message);
+  for (const message of ['quota', 'Invalid API key', 'no text to speak']) assert.ok(!isTransientVoiceError(new Error(message)), message);
 });
