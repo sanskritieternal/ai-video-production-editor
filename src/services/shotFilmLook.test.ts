@@ -73,3 +73,13 @@ test('the workspace builds the storyboard, angle and motion-writer styles per sh
   assert.match(source, /const buildShotStylePrompt = \(shot: ShotPrompt\) =>\n\s+\[projectStyleForShot\(shot\)/);
   assert.match(source, /buildShotFilmLookPrompt\(storyBible\.filmLook, shot\.filmLookOverride\)/);
 });
+
+test('a shot whose film look differs from the shot before it does not use the previous picture as a reference, unless forced on (APP-150)', () => {
+  const source = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(source, /if \(previousShot && shot\.usePreviousShotContext !== true && usePreviousShotContext !== false\) \{\n\s+const filmLookOf = \(candidate: ShotPrompt\) => buildShotFilmLookPrompt\(storyBible\.filmLook, candidate\.filmLookOverride, candidate\);\n\s+if \(filmLookOf\(previousShot\) !== filmLookOf\(shot\)\) \{\n\s+usePreviousShotContext = false;/);
+  // The two looks that decide it: a shot with its own setting differs from one that follows the project, and two that follow it do not.
+  const project = { primaryId: 'amber', intensity: 70 };
+  const plain = buildShotFilmLookPrompt(project);
+  assert.notEqual(buildShotFilmLookPrompt(project, { mode: 'off' }), plain);
+  assert.equal(buildShotFilmLookPrompt(project, undefined, { prompt: 'a calm lake' }), buildShotFilmLookPrompt(project, undefined, { prompt: 'a calm hill' }));
+});

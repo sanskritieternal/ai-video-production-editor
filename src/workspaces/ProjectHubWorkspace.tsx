@@ -12200,6 +12200,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 }
             }
 
+            // A shot is drawn anchored on the picture of the shot before it, and that picture carries the film look it was made with. When this
+            // shot's film look differs (its own setting, or the scene sentence), the previous picture would pull the old look into it, so it is
+            // not used as a reference for this render, unless the person forced it on (APP-150).
+            if (previousShot && shot.usePreviousShotContext !== true && usePreviousShotContext !== false) {
+                const filmLookOf = (candidate: ShotPrompt) => buildShotFilmLookPrompt(storyBible.filmLook, candidate.filmLookOverride, candidate);
+                if (filmLookOf(previousShot) !== filmLookOf(shot)) {
+                    usePreviousShotContext = false;
+                    previousShotReason = 'The film look of this shot differs from the shot before it, so the previous picture is not used as a reference (it carries the old look).';
+                }
+            }
+
             let geminiContextReferences: NonNullable<ShotPrompt['contextReferences']> = [];
             if (useGeminiContextMemory && isGeminiEmbedding2Configured()) {
                 try {
