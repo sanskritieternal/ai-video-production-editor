@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FILM_LOOK_BY_ID, FILM_LOOK_CLASHES, FILM_LOOK_TYPES, FILM_LOOKS, filmLooksOfType } from '../data/filmLookData.ts';
 import {
   buildFilmLookPrompt, chooseFilmLook, chooseSecondaryFilmLook, clearFilmLook, describeFilmLook, filmLookBand, filmLookIntensity,
-  filmLookLockStatus, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, refreshLockedFilmLook, setFilmLookIntensity, setFilmLookLocked,
+  filmLookLockStatus, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, refreshLockedFilmLook, setFilmLookIntensity, setFilmLookLocked, setFilmLookSecondaryShare,
 } from './filmLook.ts';
 
 test('the library has 79 entries in six types with unique ids and the planned counts', () => {
@@ -232,4 +232,33 @@ test('Bloom and Halation say what must be visible, because the gentle wording sh
   // The avoid text keeps the effect local: no haze over the picture, no colour cast over everything.
   assert.match(bloom?.avoid || '', /overall haze/);
   assert.match(halation?.avoid || '', /whole picture/);
+});
+
+test('the secondary look can take a stated share of the blend, 10 to 50 percent (APP-150, part 3)', () => {
+  const base = { primaryId: 'amber', secondaryId: 'noir', intensity: 60 };
+  // Not set: the old wording, a lighter touch, unchanged.
+  const light = buildFilmLookPrompt(base);
+  assert.match(light, /with a lighter secondary touch of/);
+  assert.equal(normalizeFilmLook(base).secondaryShare, undefined);
+  // Set: both looks are named with their percent, and the lighter-touch wording is gone.
+  const blend = buildFilmLookPrompt({ ...base, secondaryShare: 30 });
+  assert.match(blend, /blend of 70 percent .*warm amber.* with 30 percent /);
+  assert.doesNotMatch(blend, /lighter secondary touch/);
+  // The share is rounded and limited; it needs a secondary; a bad value is dropped.
+  assert.equal(normalizeFilmLook({ ...base, secondaryShare: 3 }).secondaryShare, 10);
+  assert.equal(normalizeFilmLook({ ...base, secondaryShare: 99 }).secondaryShare, 50);
+  assert.equal(normalizeFilmLook({ ...base, secondaryShare: 33.4 }).secondaryShare, 33);
+  assert.equal(normalizeFilmLook({ ...base, secondaryShare: Number.NaN }).secondaryShare, undefined);
+  assert.equal(normalizeFilmLook({ ...base, secondaryShare: 'x' as unknown as number }).secondaryShare, undefined);
+  assert.equal(normalizeFilmLook({ primaryId: 'amber', secondaryShare: 30 }).secondaryShare, undefined);
+  // Removing the secondary drops the share.
+  assert.equal(normalizeFilmLook({ ...base, secondaryId: undefined, secondaryShare: 30 }).secondaryShare, undefined);
+  // The setter: sets, clears with null, ignores a look with no secondary, and does not touch a locked look.
+  assert.equal(setFilmLookSecondaryShare(base, 40).secondaryShare, 40);
+  assert.equal(setFilmLookSecondaryShare({ ...base, secondaryShare: 40 }, null).secondaryShare, undefined);
+  assert.equal(setFilmLookSecondaryShare({ primaryId: 'amber' }, 40).secondaryShare, undefined);
+  const locked = setFilmLookLocked({ ...base, secondaryShare: 20 }, true);
+  assert.equal(setFilmLookSecondaryShare(locked, 40).secondaryShare, 20);
+  // A locked look keeps the text with the share it had.
+  assert.match(buildFilmLookPrompt(locked), /blend of 80 percent/);
 });

@@ -11,6 +11,8 @@ export type FilmLookSettings = {
   primaryId?: string;
   /** An optional second complete look, blended in lightly. */
   secondaryId?: string;
+  /** How much of the blend the secondary look takes, 10 to 50 percent (APP-150). Not set: a lighter touch, as before. Needs a secondary. */
+  secondaryShare?: number;
   /** Layers of the other types: one per type, except optical effects (up to three, APP-206). */
   layerIds?: string[];
   /** 0 (off) to 100. Defaults to 50 (balanced). */
@@ -24,6 +26,8 @@ export type FilmLookSettings = {
 };
 
 export const DEFAULT_FILM_LOOK_INTENSITY = 50;
+export const MIN_SECONDARY_SHARE = 10;
+export const MAX_SECONDARY_SHARE = 50;
 export const MAX_FILM_LOOK_LAYERS = 5;
 /** How many layers of one type may be active at once. Optical effects stack (halation with light leak and vignette); the other types keep one. */
 export const MAX_LAYERS_PER_TYPE: Partial<Record<FilmLookType, number>> = { optical: 3 };
@@ -72,6 +76,8 @@ export const normalizeFilmLook = (settings: FilmLookSettings | null | undefined)
   const base: FilmLookSettings = {
     ...(primary ? { primaryId: primary.id } : {}),
     ...(secondary && secondary.id !== primary?.id && primary ? { secondaryId: secondary.id } : {}),
+    ...(secondary && secondary.id !== primary?.id && primary && typeof settings?.secondaryShare === 'number' && Number.isFinite(settings.secondaryShare)
+      ? { secondaryShare: Math.max(MIN_SECONDARY_SHARE, Math.min(MAX_SECONDARY_SHARE, Math.round(settings.secondaryShare))) } : {}),
     ...(layers.length ? { layerIds: layers.slice(0, MAX_FILM_LOOK_LAYERS) } : {}),
     intensity: filmLookIntensity(settings),
     ...(settings?.sceneAdapt === true ? { sceneAdapt: true } : {}),
@@ -97,9 +103,11 @@ const liveFilmLookPrompt = (clean: FilmLookSettings): string => {
   const secondary = entryOf(clean.secondaryId);
   const layers = (clean.layerIds || []).map((id) => entryOf(id)).filter((entry): entry is FilmLookEntry => Boolean(entry));
   const parts: string[] = [];
-  if (primary) parts.push(`film look, ${band.phrase} ${primary.prompt}`);
+  const share = secondary && primary && clean.secondaryShare ? clean.secondaryShare : undefined;
+  if (primary && secondary && share) parts.push(`film look, ${band.phrase} blend of ${100 - share} percent ${primary.prompt} with ${share} percent ${secondary.prompt}`);
+  else if (primary) parts.push(`film look, ${band.phrase} ${primary.prompt}`);
   else parts.push(`film look layers at ${band.label.toLowerCase()} strength`);
-  if (secondary) parts.push(`with a lighter secondary touch of ${secondary.prompt}`);
+  if (secondary && !share) parts.push(`with a lighter secondary touch of ${secondary.prompt}`);
   for (const layer of layers) parts.push(layer.prompt);
   parts.push('the same palette, tonal response, texture and grain across every shot, stable and without flicker, scene facts, subjects, period and action unchanged');
   const avoid = Array.from(new Set([primary, secondary, ...layers].flatMap((entry) => (entry ? entry.avoid.split(',').map((item) => item.trim()).filter(Boolean) : []))));
@@ -171,6 +179,14 @@ export const chooseSecondaryFilmLook = (settings: FilmLookSettings | null | unde
 export const setFilmLookIntensity = (settings: FilmLookSettings | null | undefined, intensity: number): FilmLookSettings => {
   const current = normalizeFilmLook(settings);
   return current.locked ? current : normalizeFilmLook({ ...current, intensity: clampIntensity(intensity) });
+};
+
+/** The secondary look's share of the blend, 10 to 50 percent; null goes back to a lighter touch. A locked look is not changed. */
+export const setFilmLookSecondaryShare = (settings: FilmLookSettings | null | undefined, share: number | null): FilmLookSettings => {
+  const current = normalizeFilmLook(settings);
+  if (current.locked || !current.secondaryId) return current;
+  const { secondaryShare, ...rest } = current;
+  return share === null || !Number.isFinite(share) ? normalizeFilmLook(rest) : normalizeFilmLook({ ...rest, secondaryShare: share });
 };
 
 export const setFilmLookLocked = (settings: FilmLookSettings | null | undefined, locked: boolean): FilmLookSettings => {

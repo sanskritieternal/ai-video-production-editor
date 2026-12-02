@@ -810,6 +810,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         primary: str('The primary complete look: its id or name (e.g. "amber", "Divine Gold"). "none" clears it and the secondary.'),
         secondary: str('An optional lighter second complete look, id or name. "none" clears it. Needs a primary.'),
         layers: { type: 'array', items: { type: 'string' }, description: 'The layers to use, ids or names (e.g. ["Mist", "Fine Grain Cinema"]). Replaces the current layers; one per type is kept (up to three optical looks). Pass [] to clear them.' },
+        secondaryShare: num('How much of the blend the secondary look takes, 10 to 50 percent (the primary takes the rest); 0 goes back to a lighter touch. Needs a secondary.'),
         intensity: num('Strength 0 to 100: 0 off, 1-20 subtle, 21-40 light, 41-60 balanced (default 50), 61-80 strong, 81-100 extreme.'),
         locked: { type: 'boolean', description: 'Lock the film look for the whole production (the art style is not affected).' },
         sceneAdapt: { type: 'boolean', description: 'Add one sentence to the film look of each shot for its kind of scene (night, dusk or day; inside or outside), read from the scene heading, lighting preset or prompt words of the shot. Off by default. Can change while the look is locked.' },
@@ -1445,7 +1446,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     },
 
     project_update_film_look: async (args: Record<string, unknown>) => {
-      const known = ['primary', 'secondary', 'layers', 'intensity', 'locked', 'clear', 'sceneAdapt'];
+      const known = ['primary', 'secondary', 'secondaryShare', 'layers', 'intensity', 'locked', 'clear', 'sceneAdapt'];
       if (!known.some((key) => args[key] !== undefined)) throw new Error(`Pass at least one of: ${known.join(', ')}.`);
       const prev = state().storyBible;
       const current = normalizeFilmLook(prev.filmLook);
@@ -1470,6 +1471,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         else {
           draft.secondaryId = lookOf(args.secondary, 'secondary', 'complete');
           if (!draft.primaryId) throw new Error('A secondary look needs a primary. Pass primary as well.');
+        }
+      }
+      if (args.secondaryShare !== undefined) {
+        if (args.secondaryShare === null || args.secondaryShare === 0) delete draft.secondaryShare;
+        else {
+          const share = Number(args.secondaryShare);
+          if (!Number.isFinite(share) || share < 10 || share > 50) throw new Error('secondaryShare must be 10 to 50 (the percent the secondary look takes), or 0 for a lighter touch.');
+          if (!draft.secondaryId) throw new Error('secondaryShare needs a secondary look. Pass secondary as well.');
+          draft.secondaryShare = share;
         }
       }
       if (args.layers !== undefined) {

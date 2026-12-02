@@ -700,6 +700,17 @@ test('the film look tools read the look, set it by id or name, refuse changes wh
   assert.equal(state.storyBible.filmLook?.primaryId, 'noir');
   assert.equal(state.storyBible.filmLook?.locked, undefined);
 
+  // The secondary look's share of the blend (APP-150).
+  const blended = await executor.project_update_film_look({ secondary: 'charcoal', secondaryShare: 35 }) as any;
+  assert.equal(blended.filmLook.secondaryShare, 35);
+  assert.match(blended.prompt, /blend of 65 percent/);
+  await assert.rejects(() => executor.project_update_film_look({ secondaryShare: 5 }), /10 to 50/);
+  await assert.rejects(() => executor.project_update_film_look({ secondary: 'none', secondaryShare: 30 }), /needs a secondary/);
+  assert.equal(state.storyBible.filmLook?.secondaryShare, 35, 'a refused call changes nothing');
+  const lighter = await executor.project_update_film_look({ secondaryShare: 0 }) as any;
+  assert.equal(lighter.filmLook.secondaryShare, undefined);
+  assert.match(lighter.prompt, /lighter secondary touch/);
+
   const cleared = await executor.project_update_film_look({ clear: true }) as any;
   assert.equal(cleared.empty, true);
   assert.equal(cleared.prompt, '');
