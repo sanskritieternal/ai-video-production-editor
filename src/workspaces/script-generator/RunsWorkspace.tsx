@@ -1,21 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { confirmAction } from '../../services/appDialogs';
 import { createRun } from '../../scriptgen/brief.ts';
+import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
+import { RUN_STATES, checkText, duplicateRun, filterRuns, importedText, runCheck, stepLabel, stepReached, type RunState } from '../../scriptgen/runList.ts';
 import { setCurrentRunId } from './currentRun';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 
 type Props = { onOpenWizard: () => void };
-
-const stepLabel = (approved: number[], scriptApproved = false): string => {
-  if (approved.includes(7)) return 'Imported into a project';
-  if (approved.includes(6)) return 'Extras approved, import next';
-  if (approved.includes(5)) return 'Package approved, import next';
-  if (approved.includes(4)) return 'Script and shots approved';
-  if (approved.includes(3)) return scriptApproved ? 'Script approved, shots next' : 'Bible approved, script next';
-  if (approved.includes(2)) return 'Research approved';
-  if (approved.includes(1)) return 'Brief approved, research next';
-  return 'Brief (draft)';
-};
 
 const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const library = useLibrary();
@@ -23,7 +14,14 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const [topic, setTopic] = useState('');
   const [nicheId, setNicheId] = useState('General');
   const [mode, setMode] = useState<'step-by-step' | 'run-all'>('step-by-step');
-  const runs = [...library.runs].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const [search, setSearch] = useState('');
+  const [nicheFilter, setNicheFilter] = useState('all');
+  const [stateFilter, setStateFilter] = useState<RunState | 'all'>('all');
+  const ctx = useMemo(() => contextFromLibrary(library), [library]);
+  const all = useMemo(() => [...library.runs].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [library.runs]);
+  const runs = useMemo(() => filterRuns(all, { search, niche: nicheFilter, state: stateFilter }), [all, search, nicheFilter, stateFilter]);
+  const checks = useMemo(() => new Map(runs.map((run) => [run.id, runCheck(run, ctx)])), [runs, ctx]);
+  const nicheNames = useMemo(() => [...new Set(all.map((run) => run.brief.niche || 'General'))].sort(), [all]);
 
   const start = async () => {
     if (!topic.trim()) return;
@@ -35,6 +33,12 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
     onOpenWizard();
   };
   const open = (id: string) => { setCurrentRunId(id); onOpenWizard(); };
+  const copy = async (id: string) => {
+    const original = library.runs.find((run) => run.id === id);
+    if (!original) return;
+    await getScriptGenStore().runs.put(duplicateRun(original));
+    notifyLibraryChanged();
+  };
   const remove = async (id: string, name: string) => {
     if (!await confirmAction(`Delete the run "${name}"? Its brief is deleted with it.`, { title: 'Delete run', confirmLabel: 'Delete', danger: true })) return;
     await getScriptGenStore().runs.remove(id);
@@ -46,7 +50,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
       <header className="sg-page__head">
         <div>
           <h1>Script Generator runs</h1>
-          <p className="sg-hint">One run is one film. This version covers the brief, the research, the bible, the script and the shots; the final check, the extras and the import into a project come in the next releases.</p>
+          <p className="sg-hint">One run is one film: the brief, the research, the bible, the script and the shots, the check, the extras and the import into a project. Open a run to carry on where it stopped.</p>
         </div>
         <button type="button" className="app-button app-primary" onClick={() => setCreating(true)}>New run</button>
       </header>
@@ -76,28 +80,52 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
         </section>
       )}
       <div className="sg-page__body">
-        {library.loaded && runs.length === 0 && !creating && <p className="sg-hint">No runs yet. Press New run to start one.</p>}
-        {runs.length > 0 && (
-          <div className="sg-table-wrap">
-            <table className="sg-table sg-runs">
-              <thead><tr><th>Run</th><th>Niche</th><th>Planned</th><th>Where it is</th><th>Changed</th><th aria-label="Actions" /></tr></thead>
-              <tbody>
-                {runs.map((run) => (
-                  <tr key={run.id}>
-                    <td><button type="button" className="sg-link" onClick={() => open(run.id)}>{run.name}</button></td>
-                    <td>{run.brief.niche || 'General'}</td>
-                    <td>{run.brief.lengthSeconds ? `${run.brief.lengthSeconds} s` : ''}</td>
-                    <td>{stepLabel(run.approved, Boolean(run.script?.approved))}</td>
-                    <td>{new Date(run.updatedAt).toLocaleString()}</td>
-                    <td className="sg-row-actions">
-                      <button type="button" className="app-button app-secondary" onClick={() => open(run.id)}>Open</button>
-                      <button type="button" className="app-button app-secondary" aria-label={`Delete ${run.name}`} onClick={() => { void remove(run.id, run.name); }}>Delete</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {library.loaded && all.length === 0 && !creating && <p className="sg-hint">No runs yet. Press New run to start one.</p>}
+        {all.length > 0 && (
+          <>
+            <div className="sg-grid" role="search" aria-label="Filter the runs">
+              <label className="sg-field"><span className="sg-field__label">Search</span>
+                <input className="sg-input" type="search" placeholder="Name or topic" value={search} onChange={(event) => setSearch(event.target.value)} />
+              </label>
+              <label className="sg-field"><span className="sg-field__label">Niche</span>
+                <select className="sg-input" value={nicheFilter} onChange={(event) => setNicheFilter(event.target.value)}>
+                  <option value="all">All</option>
+                  {nicheNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </label>
+              <label className="sg-field"><span className="sg-field__label">State</span>
+                <select className="sg-input" value={stateFilter} onChange={(event) => setStateFilter(event.target.value as RunState | 'all')}>
+                  <option value="all">All</option>
+                  {RUN_STATES.map((state) => <option key={state.key} value={state.key}>{state.label}</option>)}
+                </select>
+              </label>
+            </div>
+            {runs.length === 0 ? <p className="sg-hint">No run matches the filters.</p> : (
+              <div className="sg-table-wrap">
+                <table className="sg-table sg-runs">
+                  <thead><tr><th>Run</th><th>Niche</th><th>Planned</th><th>Step reached</th><th>Check</th><th>Imported</th><th>Changed</th><th aria-label="Actions" /></tr></thead>
+                  <tbody>
+                    {runs.map((run) => (
+                      <tr key={run.id}>
+                        <td><button type="button" className="sg-link" onClick={() => open(run.id)}>{run.name}</button></td>
+                        <td>{run.brief.niche || 'General'}</td>
+                        <td>{run.brief.lengthSeconds ? `${run.brief.lengthSeconds} s` : ''}</td>
+                        <td>{stepReached(run.approved) ? `${stepReached(run.approved)}. ` : ''}{stepLabel(run.approved, Boolean(run.script?.approved))}</td>
+                        <td>{checkText(checks.get(run.id) ?? null)}</td>
+                        <td>{importedText(run)}</td>
+                        <td>{new Date(run.updatedAt).toLocaleString()}</td>
+                        <td className="sg-row-actions">
+                          <button type="button" className="app-button app-secondary" onClick={() => open(run.id)}>Open</button>
+                          <button type="button" className="app-button app-secondary" aria-label={`Duplicate ${run.name}`} onClick={() => { void copy(run.id); }}>Duplicate</button>
+                          <button type="button" className="app-button app-secondary" aria-label={`Delete ${run.name}`} onClick={() => { void remove(run.id, run.name); }}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
