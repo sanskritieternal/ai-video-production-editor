@@ -6,6 +6,8 @@ import type { PictureCue, SceneText } from './scenePlan.ts';
 import { EXPLAINER_STYLES } from './styles.ts';
 
 export type DraftSettings = {
+  /** Which path the work is on: pictures drawn on a board, or video clips of a stick figure. */
+  kind: 'whiteboard' | 'stickman';
   mode: 'topic' | 'script';
   topic: string;
   topicScenes: number;
@@ -19,6 +21,8 @@ export type DraftSettings = {
   captionsOn: boolean;
   captionStyleId: string;
   routeId: string;
+  /** The video model of the stickman path. */
+  videoRouteId: string;
 };
 
 export type DraftTrack = {
@@ -43,17 +47,22 @@ export type ExplainerDraft = {
   pictures: Record<string, string>;
   /** The pictures that failed, with the provider's own message, so a retry knows what is left. */
   failed: Record<string, string>;
+  /** The stickman clips that were made: the scene's number and the file that holds the video. */
+  clips: Record<string, string>;
+  clipsFailed: Record<string, string>;
 };
 
-export const DRAFT_LIMITS = { maxDrafts: 40, maxFilesPerDraft: 160, maxFileBytes: 60 * 1024 * 1024 };
+export const DRAFT_LIMITS = { maxDrafts: 40, maxFilesPerDraft: 160, maxFileBytes: 250 * 1024 * 1024 };
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/;
-const FILE = /^(pic-\d{1,3}-\d{1,2}|clip-\d{1,3})$/;
+const FILE = /^(pic-\d{1,3}-\d{1,2}|clip-\d{1,3}|vid-\d{1,3})$/;
+const SCENE = /^\d{1,3}$/;
 const PLACE = /^\d{1,3}-\d{1,2}$/;
 export const isSafeDraftId = (id: unknown): id is string => typeof id === 'string' && ID.test(id);
 export const isSafeDraftFile = (name: unknown): name is string => typeof name === 'string' && FILE.test(name);
 export const pictureFile = (key: string) => `pic-${key}`;
 export const clipFile = (index: number) => `clip-${index}`;
+export const videoFile = (scene: string | number) => `vid-${scene}`;
 
 export const newDraftId = (): string => `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -76,6 +85,7 @@ const sanitiseSettings = (raw: unknown): DraftSettings => {
   const s = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const style = EXPLAINER_STYLES.find((entry) => entry.id === s.styleId) ?? EXPLAINER_STYLES[0];
   return {
+    kind: s.kind === 'stickman' ? 'stickman' : 'whiteboard',
     mode: s.mode === 'script' ? 'script' : 'topic',
     topic: text(s.topic, 400),
     topicScenes: Math.round(num(s.topicScenes, 5, 1, 12)),
@@ -89,6 +99,7 @@ const sanitiseSettings = (raw: unknown): DraftSettings => {
     captionsOn: s.captionsOn !== false,
     captionStyleId: text(s.captionStyleId, 80) || style.captionStyleId,
     routeId: text(s.routeId, 80),
+    videoRouteId: text(s.videoRouteId, 80),
   };
 };
 
@@ -134,16 +145,24 @@ export const sanitiseDraft = (raw: unknown): ExplainerDraft | null => {
   if (planned && d.failed && typeof d.failed === 'object') {
     for (const [key, message] of Object.entries(d.failed as Record<string, unknown>)) if (PLACE.test(key) && !pictures[key]) failed[key] = text(message, 300);
   }
+  const clips: Record<string, string> = {};
+  const clipsFailed: Record<string, string> = {};
+  if (planned && d.clips && typeof d.clips === 'object') {
+    for (const [scene, file] of Object.entries(d.clips as Record<string, unknown>)) if (SCENE.test(scene) && Number(scene) < planned.scenes.length && file === videoFile(scene)) clips[scene] = file;
+  }
+  if (planned && d.clipsFailed && typeof d.clipsFailed === 'object') {
+    for (const [scene, message] of Object.entries(d.clipsFailed as Record<string, unknown>)) if (SCENE.test(scene) && Number(scene) < planned.scenes.length && !clips[scene]) clipsFailed[scene] = text(message, 300);
+  }
   return {
     version: 1, id: d.id, name: text(d.name, 120).trim() || draftName(settings), savedAt: num(d.savedAt, 0, 0, 8.64e15), settings,
-    planned, plannedFrom: planned ? text(d.plannedFrom, 60000) : '', track: track && track.clips.length === planned!.scenes.length ? track : null, pictures, failed,
+    planned, plannedFrom: planned ? text(d.plannedFrom, 60000) : '', track: track && track.clips.length === planned!.scenes.length ? track : null, pictures, failed, clips, clipsFailed,
   };
 };
 
 /** Every file a draft refers to: the voice clips and the pictures. Anything else in its folder is not part of it. */
-export const draftFiles = (draft: ExplainerDraft): string[] => [...(draft.track ? draft.track.clips.map((_c, i) => clipFile(i)) : []), ...Object.values(draft.pictures)];
+export const draftFiles = (draft: ExplainerDraft): string[] => [...(draft.track ? draft.track.clips.map((_c, i) => clipFile(i)) : []), ...Object.values(draft.pictures), ...Object.values(draft.clips)];
 
-export type DraftSummary = { id: string; name: string; savedAt: number; styleId: string; scenes: number; pictures: number; hasVoice: boolean };
+export type DraftSummary = { id: string; name: string; savedAt: number; styleId: string; kind: 'whiteboard' | 'stickman'; scenes: number; pictures: number; clips: number; hasVoice: boolean };
 export const summariseDraft = (draft: ExplainerDraft): DraftSummary => ({
-  id: draft.id, name: draft.name, savedAt: draft.savedAt, styleId: draft.settings.styleId, scenes: draft.planned ? draft.planned.scenes.length : 0, pictures: Object.keys(draft.pictures).length, hasVoice: Boolean(draft.track),
+  id: draft.id, name: draft.name, savedAt: draft.savedAt, styleId: draft.settings.styleId, kind: draft.settings.kind, scenes: draft.planned ? draft.planned.scenes.length : 0, pictures: Object.keys(draft.pictures).length, clips: Object.keys(draft.clips).length, hasVoice: Boolean(draft.track),
 });

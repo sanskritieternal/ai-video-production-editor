@@ -99,6 +99,7 @@ const createStore = (dir, limits = DRAFT_LIMITS) => {
     // A draft whose voice clips are not all there keeps no voice (the words would not match what can be played).
     if (draft.track && draft.track.clips.some((_clip, i) => !files[`clip-${i}`])) draft.track = null;
     for (const [key, file] of Object.entries(draft.pictures)) if (!files[file]) delete draft.pictures[key];
+    for (const [scene, file] of Object.entries(draft.clips)) if (!files[file]) delete draft.clips[scene];
     return { ok: true, draft, files };
   };
 
