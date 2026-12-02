@@ -31,6 +31,7 @@ Explainer videos: the work is kept as you go and can be opened again (APP-240). 
 ### Checked and not checked
 
 - Checked: the full test suite passes on the built tree and the typecheck passes; 12 new tests on the draft shape and on a real folder (read back byte for byte, incremental saves, a missing file refused, paths that try to leave the folder, damaged or partly lost drafts, the limits).
+- Checked in the packaged app (an isolated copy, 477 files): through the REAL bridge and the real folder a draft of 2 scenes with 3 pictures and 2 voice clips was saved and listed; the bridge refused a read, a save and a remove with a path that leaves the folder; after closing and starting the packaged app again the Explainer page listed the saved work, Open brought back the style (Storybook Parchment), the script, the voice (10 s) and the caption look (Soft Serif) and the preview drew the pictures; Delete removed it from the real folder. Full suite on the built tree: 3386 tests, 3385 pass, 0 fail, 1 skipped. The draft's word times were a stand-in, so the page counted 2 pictures in its plan of the 3 stored.
 - Not checked: a very large draft, a real image model drawing in the new styles, saved work being part of the project file or its backup.
 
 ## [3.2.181] - 2026-12-02
