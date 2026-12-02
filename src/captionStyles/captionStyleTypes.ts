@@ -37,6 +37,14 @@ export type CaptionStyle = {
   bestFor: string;
   /** Font family. Must exist on the computer that renders (see captionStyleFonts). */
   font: string;
+  /**
+   * An open-licence stand-in for `font` that ships with the app (resources/fonts/captions), used wherever the renderer has the bundled fonts next
+   * to the subtitle file (the Export page and Reel Maker renders), so the look is drawn the same on a computer without the Windows font. Without
+   * the bundled fonts (the Voice page's ASS file travels to other programs) the look keeps `font`. `scale` makes the stand-in as tall as the
+   * font it replaces: libass sizes a font from its whole line height, so two faces at the same ASS size draw at different heights (measured with
+   * the real ffmpeg, cap height of the original over the stand-in).
+   */
+  bundledFont?: { family: string; scale: number };
   /** Text size as a percent of the shorter side of the picture (5.4 is the old single look). */
   size: number;
   bold: boolean;

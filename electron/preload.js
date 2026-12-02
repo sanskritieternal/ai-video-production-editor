@@ -76,6 +76,10 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('reel:progress', handler);
     },
   },
+  captionFonts: {
+    read: () => ipcRenderer.invoke('captionFonts:read'),
+    measure: (lines) => ipcRenderer.invoke('captionFonts:measure', { lines }),
+  },
   voiceHistory: {
     list: () => ipcRenderer.invoke('voiceHistory:list'),
     save: (payload) => ipcRenderer.invoke('voiceHistory:save', payload),
