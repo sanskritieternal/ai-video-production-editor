@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.165] - 2026-12-02
+
+### Fixed
+
+- The historical starter "Relic or object" no longer invites the video model to add a hand. Its note now says the object lies completely still, nobody touches it, no hand, fingers or person enters the frame, and only the camera moves (APP-214).
+
+### Checked and not checked
+
+- Checked: the full test suite passes (two known tests that read the live generator folder still fail) and the typecheck passes.
+- Checked live with real VEO Studio clips (Nano Banana Pro pictures, custom video model, one render each, no auto-refine): with the old note one clip of a bronze coin showed a hand lifting it; with a first reworded note the coin clip was clean but a dagger clip still showed a hand although its starting picture had none; with the note now in the starter, two dagger clips showed no hand and a steady push-in.
+- Not checked: the starter used through the app screen (the live test set the same note on the shot through the tool); other objects and scenes; other video models. Three objects and four clips in all, so it lowers the chance of a hand but cannot rule it out.
+
 ## [3.2.164] - 2026-12-02
 
 Script Generator: the Runs page shows the check and the import, and step 5 lists what the checker looks at (APP-220, APP-221). Unit-tested and seen live on the dev server; not checked in the packaged app.
