@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatCaptions, toAss, buildCueGroups, type TimedWord } from '../services/voiceTiming.ts';
 import {
-  ARABIC_CAPABLE_FONTS, CAPTION_STYLES, DEFAULT_CAPTION_STYLE_ID, RTL_SAMPLE, applyCaptionOverrides, checkCaptionStyle, getCaptionStyle, glowTextShadow, rtlAdvisedAgainst, rtlNote,
+  ARABIC_CAPABLE_FONTS, CAPTION_STYLES, DEFAULT_CAPTION_STYLE_ID, RTL_SAMPLE, STAND_IN_FONTS, applyCaptionOverrides, checkCaptionStyle, getCaptionStyle, glowTextShadow, rtlAdvisedAgainst, rtlNote,
 } from './captionStyles.ts';
 import {
   ARABIC_FONT, ARABIC_FONT_SCALE, URDU_FONT, arabicScriptFont, assColour, chunkGroupsByWords, drawsInBundledArabicFont, isMostlyArabicScript, isMostlyRtl, renderStyledAss,
@@ -200,7 +200,7 @@ test('the picker note says it in plain words', () => {
 const ARABIC_LINE: TimedWord[] = 'عادات الصباح تجعل يومك'.split(' ').map((text, i) => ({ text, start: i * 0.3, end: i * 0.3 + 0.28 }));
 const PERSIAN_LINE: TimedWord[] = 'چای گرم پیش از صبح'.split(' ').map((text, i) => ({ text, start: i * 0.3, end: i * 0.3 + 0.28 }));
 const HEBREW_LINE: TimedWord[] = 'שלום עולם יפה'.split(' ').map((text, i) => ({ text, start: i * 0.3, end: i * 0.3 + 0.28 }));
-const withFonts = (id: string, words: TimedWord[], arabicFonts: boolean | undefined) => formatCaptions(words, 'ass', { width: 1080, height: 1920, style: getCaptionStyle(id), arabicFonts });
+const withFonts = (id: string, words: TimedWord[], bundledFonts: boolean | undefined) => formatCaptions(words, 'ass', { width: 1080, height: 1920, style: getCaptionStyle(id), bundledFonts });
 
 test('the bundled font for a line: the Urdu hand for Urdu, Naskh for Arabic and Persian, none for Hebrew, Latin and mixed text that is mostly Latin', () => {
   assert.equal(arabicScriptFont(URDU.map((w) => w.text).join(' ')), URDU_FONT);
@@ -216,10 +216,23 @@ test('the bundled font for a line: the Urdu hand for Urdu, Naskh for Arabic and 
 test('without the option, or with Latin text, every look is written exactly as before', () => {
   for (const style of CAPTION_STYLES) {
     const plain = formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style });
-    assert.equal(formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style, arabicFonts: false }), plain, `${style.id}: false is the same as absent`);
-    assert.equal(formatCaptions(WORDS, 'ass', { width: 1080, height: 1920, style, arabicFonts: true }), formatCaptions(WORDS, 'ass', { width: 1080, height: 1920, style }), `${style.id}: Latin text is not touched`);
-    assert.equal(formatCaptions(HEBREW_LINE, 'ass', { width: 1080, height: 1920, style, arabicFonts: true }), formatCaptions(HEBREW_LINE, 'ass', { width: 1080, height: 1920, style }), `${style.id}: Hebrew is not touched`);
-    if (!drawsInBundledArabicFont(style)) assert.equal(formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style, arabicFonts: true }), plain, `${style.id}: ${style.rtl}${style.box ? ' with a box' : ''} keeps its own font`);
+    assert.equal(formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style, bundledFonts: false }), plain, `${style.id}: false is the same as absent`);
+    assert.equal(formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style, arabicFonts: false }), plain, `${style.id}: the old name still reads`);
+    // A look without a stand-in is written the same with the option on; a look with a stand-in changes only its Style line (the face and its size),
+    // never a Dialogue line, so the words, times and tags of Latin and Hebrew lines are untouched.
+    for (const [name, words] of [['Latin', WORDS], ['Hebrew', HEBREW_LINE]] as const) {
+      const withOption = formatCaptions(words, 'ass', { width: 1080, height: 1920, style, bundledFonts: true });
+      const without = formatCaptions(words, 'ass', { width: 1080, height: 1920, style });
+      if (style.bundledFont && name === 'Latin') assert.deepEqual(lines(withOption, 'Dialogue:'), lines(without, 'Dialogue:'), `${style.id}: ${name} events are not touched`);
+      else if (style.bundledFont) {
+        // The stand-in covers Latin letters only: a Hebrew line says its own face and the look's own size, and is otherwise the same.
+        const strip = (line: string) => line.replace(/\\fn[^\\}]*/g, '').replace(/\\fs\d+/g, '').replace(/\{\}/g, '');
+        assert.deepEqual(lines(withOption, 'Dialogue:').map(strip), lines(without, 'Dialogue:').map(strip), `${style.id}: ${name} words and times are not touched`);
+        const face = style.box && style.rtl !== 'good' ? 'Arial' : style.font; // a box look draws a right-to-left line in Arial (APP-211)
+        assert.match(lines(withOption, 'Dialogue:')[0], new RegExp(`\\{\\\\fn${face}\\\\fs\\d+\\}`), `${style.id}: ${name} keeps ${face} at the look's size`);
+      } else assert.equal(withOption, without, `${style.id}: ${name} is not touched`);
+    }
+    if (!drawsInBundledArabicFont(style) && !style.bundledFont) assert.equal(formatCaptions(URDU, 'ass', { width: 1080, height: 1920, style, bundledFonts: true }), plain, `${style.id}: ${style.rtl}${style.box ? ' with a box' : ''} keeps its own font`);
   }
 });
 
@@ -228,7 +241,9 @@ test('the looks whose font has no Arabic letters, except the box looks, draw Urd
   assert.deepEqual(drawn, ['cinema-low', 'comic-shout', 'ember', 'gold-serif', 'one-word', 'soft-serif', 'sunrise', 'typed', 'yellow-pop']);
   for (const style of CAPTION_STYLES.filter((s) => s.rtl !== 'good' && s.box)) assert.ok(!drawsInBundledArabicFont(style), `${style.id} has a box`);
   const size = Number(/Style: Default,[^,]+,(\d+),/.exec(lines(withFonts('yellow-pop', WORDS, true), 'Style:')[0])![1]);
-  assert.equal(size, 91);
+  assert.equal(size, Math.round(91 * STAND_IN_FONTS.impact.scale), 'Yellow Pop draws its Latin lines in Bebas Neue at a size that makes it as tall as Impact');
+  // The Urdu size is the look's own nominal size (91 at 1080x1920) times the font's factor, not the stand-in's size: the Arabic fonts do not grow with Bebas Neue.
+  assert.ok(lines(withFonts('yellow-pop', URDU, true), 'Dialogue:')[0].includes(`\\fn${URDU_FONT}\\fs${Math.round(91 * ARABIC_FONT_SCALE[URDU_FONT])}`));
   const urdu = lines(withFonts('sunrise', URDU, true), 'Dialogue:')[0];
   assert.ok(urdu.includes(`{\\fn${URDU_FONT}\\fs${Math.round(Number(/Style: Default,[^,]+,(\d+),/.exec(lines(withFonts('sunrise', URDU, true), 'Style:')[0])![1]) * ARABIC_FONT_SCALE[URDU_FONT])}}`), urdu);
   const arabic = lines(withFonts('sunrise', ARABIC_LINE, true), 'Dialogue:')[0];
@@ -244,6 +259,74 @@ test('a word that pops resets to the style, so the reset puts the bundled font b
   assert.deepEqual(events.map((event) => event.split(',').slice(1, 3).join(',')), plain.map((event) => event.split(',').slice(1, 3).join(',')));
   const shown = (list: string[]) => list.map((event) => event.split(',,').slice(1).join(',,').replace(/\{[^}]*\}/g, '')).join(' ');
   assert.equal(shown(events), shown(plain));
+});
+
+// ---- Latin stand-ins for the Windows fonts (APP-155) ----------------------------------------------------------------------------------
+
+const STAND_INS: Record<string, { family: string; replaces: string }> = {
+  'yellow-pop': { family: 'Bebas Neue', replaces: 'Impact' }, ember: { family: 'Bebas Neue', replaces: 'Impact' }, 'one-word': { family: 'Bebas Neue', replaces: 'Impact' },
+  typed: { family: 'Courier Prime', replaces: 'Courier New' },
+  'soft-serif': { family: 'Lora', replaces: 'Georgia' }, 'cinema-low': { family: 'Lora', replaces: 'Georgia' },
+  'comic-shout': { family: 'Comic Neue', replaces: 'Comic Sans MS' },
+  'pen-note': { family: 'Kalam', replaces: 'Segoe Print' },
+};
+
+test('exactly the looks that use Impact, Courier New, Georgia, Comic Sans or Segoe Print name a bundled stand-in, and it is the one that fits', () => {
+  const named = CAPTION_STYLES.filter((style) => style.bundledFont).map((style) => style.id).sort();
+  assert.deepEqual(named, Object.keys(STAND_INS).sort());
+  for (const [id, expected] of Object.entries(STAND_INS)) {
+    const style = getCaptionStyle(id);
+    assert.equal(style.font, expected.replaces, `${id} keeps its Windows font as the fallback`);
+    assert.equal(style.bundledFont!.family, expected.family, id);
+  }
+  // No look that uses one of those five fonts is left without a stand-in.
+  for (const style of CAPTION_STYLES.filter((s) => ['Impact', 'Courier New', 'Georgia', 'Comic Sans MS', 'Segoe Print'].includes(s.font))) assert.ok(style.bundledFont, `${style.id} has a stand-in`);
+});
+
+test('with the bundled fonts a look with a stand-in names it in its Style line at the scaled size; outline, shadow and padding do not change; without them the look keeps its Windows font', () => {
+  for (const [id, expected] of Object.entries(STAND_INS)) {
+    const style = getCaptionStyle(id);
+    const fields = (text: string) => lines(text, 'Style:')[0].replace('Style: Default,', '').split(',');
+    const without = fields(withFonts(id, WORDS, undefined));
+    const withOption = fields(withFonts(id, WORDS, true));
+    assert.equal(without[0], expected.replaces, `${id}: without the fonts it is the Windows font`);
+    assert.equal(withOption[0], expected.family, `${id}: with the fonts it is the stand-in`);
+    assert.equal(Number(withOption[1]), Math.round(Number(without[1]) * style.bundledFont!.scale), `${id}: the size is scaled so the stand-in is as tall`);
+    // Outline (index 16), shadow (17) and the margins (19-21) stay exactly as they were: only the face and its size change.
+    assert.deepEqual(withOption.slice(2, 16), without.slice(2, 16), `${id}: colours, bold, italic and spacing`);
+    assert.deepEqual(withOption.slice(16), without.slice(16), `${id}: outline, shadow, alignment and margins`);
+  }
+});
+
+test('a right-to-left line in Pen Note keeps Arial at the look\'s own size when the stand-in makes the Style line bigger', () => {
+  const style = getCaptionStyle('pen-note');
+  const baseSize = Number(/Style: Default,[^,]+,(\d+),/.exec(lines(withFonts('pen-note', WORDS, undefined), 'Style:')[0])![1]);
+  const plainUrdu = lines(withFonts('pen-note', URDU, undefined), 'Dialogue:')[0];
+  const urdu = lines(withFonts('pen-note', URDU, true), 'Dialogue:')[0];
+  assert.ok(plainUrdu.includes('{\\fnArial}'), plainUrdu);
+  assert.ok(urdu.includes(`{\\fnArial\\fs${baseSize}}`), urdu);
+  assert.ok(!drawsInBundledArabicFont(style), 'a box look does not use the bundled Arabic fonts (APP-211)');
+});
+
+test('the old option name still turns the stand-ins on', () => {
+  const viaOld = formatCaptions(WORDS, 'ass', { width: 1080, height: 1920, style: getCaptionStyle('typed'), arabicFonts: true });
+  assert.equal(viaOld, withFonts('typed', WORDS, true));
+});
+
+test('a bundled font that is not in the manifest, or a scale out of range, is refused by the look check', () => {
+  const style = getCaptionStyle('typed');
+  assert.deepEqual(checkCaptionStyle({ ...style, bundledFont: { family: 'Papyrus', scale: 1 } }), ['Papyrus is not one of the bundled stand-in fonts']);
+  assert.deepEqual(checkCaptionStyle({ ...style, bundledFont: { family: 'Courier Prime', scale: 3 } }), ['bundledFont scale must be 0.8 to 1.6']);
+});
+
+test('a rounded or faded box line is measured in the font it is drawn in: the stand-in with the bundled fonts, the Windows font without', () => {
+  const asked: string[] = [];
+  const measureLine = (_text: string, font: { family: string }) => { asked.push(font.family); return { width: 500, baseline: 70, ascent: 60, descent: 20 }; };
+  formatCaptions(WORDS, 'ass', { width: 1080, height: 1920, style: getCaptionStyle('pen-note'), bundledFonts: true, measureLine });
+  formatCaptions(WORDS, 'ass', { width: 1080, height: 1920, style: getCaptionStyle('pen-note'), measureLine });
+  assert.ok(asked.length >= 2);
+  assert.deepEqual([...new Set(asked.slice(0, asked.length / 2))], ['Kalam']);
+  assert.deepEqual([...new Set(asked.slice(asked.length / 2))], ['Segoe Print']);
 });
 
 test('the picker says a look is drawn in a bundled font only where the render has the fonts and the look is not a box look', () => {

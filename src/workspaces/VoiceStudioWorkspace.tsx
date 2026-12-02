@@ -31,6 +31,8 @@ import { CAPTION_FORMATS, CAPTION_SHAPES, captionsAtTimes, captionsForClip, capt
 import CaptionStylePicker from '../captionStyles/CaptionStylePicker';
 import { CAPTION_STYLES, applyCaptionOverrides } from '../captionStyles/captionStyles';
 import type { CaptionStyleOverrides } from '../captionStyles/captionStyleTypes';
+import type { StyledAssOptions } from '../captionStyles/captionStylesAss';
+import { withLineMeasures } from '../captionStyles/measuredCaptions';
 import { describeScriptTools, extraSentCharacters, parseDirectives, parseScriptText, shownTimings, type ScriptNote } from '../services/voiceScript';
 import { MAX_PIECE_CHOICES, forgetSpokenLines, lineStore, loadMaxPiece, loadRememberLines, measureSpeakerLevels, pendingVoiceCalls, planVoiceLine, saveMaxPiece, saveRememberLines, speakScripted, type SpeakStats } from '../services/voiceScripted';
 import VoiceLineMemoryRow from '../components/VoiceLineMemoryRow';
@@ -793,18 +795,20 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
   useEffect(() => { try { window.localStorage.setItem('voice_caption_overrides_v1', JSON.stringify(captionOverrides)); } catch { /* storage blocked */ } }, [captionOverrides]);
   const captionStyle = (() => { const picked = CAPTION_STYLES.find((style) => style.id === captionStyleId); return picked ? applyCaptionOverrides(picked, captionOverrides) : undefined; })();
   const assLook = { width: CAPTION_SHAPES[captionShape].width, height: CAPTION_SHAPES[captionShape].height, ...(captionStyle ? { style: captionStyle } : {}) };
-  const saveCaptions = (clip: Clip, format: CaptionFormat) => {
+  // The file's rounded boxes are sized from lines measured in the look's font by the main process (desktop app); see measuredCaptions.ts.
+  const withMeasures = <F,>(make: (look: typeof assLook & { measureLine?: StyledAssOptions['measureLine'] }) => F): Promise<F> => withLineMeasures((measureLine) => make(measureLine ? { ...assLook, measureLine } : assLook));
+  const saveCaptions = async (clip: Clip, format: CaptionFormat) => {
     if (!clip.item) return;
-    const file = captionsForClip({ text: clip.text, item: clip.item, speaker: clip.speaker }, format, assLook);
+    const file = await withMeasures((look) => captionsForClip({ text: clip.text, item: clip.item!, speaker: clip.speaker }, format, look));
     if (!file.words) { notify('This clip has no text to caption.', { tone: 'info' }); return; }
     downloadTextFile(file.filename, file.content, file.mimeType);
     notify(`${file.filename} saved, ${describeTimingSource(file.source)}.`, { tone: file.source === 'estimated' ? 'warning' : file.source === 'sound' ? 'info' : 'success' });
   };
-  const saveAllCaptions = (format: CaptionFormat) => {
+  const saveAllCaptions = async (format: CaptionFormat) => {
     // Oldest first, one after another like "All to Timeline".
     const ordered = inReadingOrder(finished).map((clip) => ({ text: clip.text, item: clip.item!, speaker: clip.speaker }));
     if (!ordered.length) return;
-    const file = captionsForClips(ordered, format, 'voice-clips', 0, assLook);
+    const file = await withMeasures((look) => captionsForClips(ordered, format, 'voice-clips', 0, look));
     if (!file.words) { notify('The clips have no text to caption.', { tone: 'info' }); return; }
     downloadTextFile(file.filename, file.content, file.mimeType);
     notify(`${file.filename} saved for ${ordered.length} clip${ordered.length === 1 ? '' : 's'}${file.source === 'estimated' ? ', with at least one clip estimated from its text' : file.source === 'sound' ? ', with at least one clip placed by the speech in its sound' : ''}.`, { tone: file.source === 'estimated' ? 'warning' : file.source === 'sound' ? 'info' : 'success' });
@@ -1165,13 +1169,13 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     return { entries, found, missing };
   };
   /** Subtitles of the dub, as SRT or WebVTT: the text of each voiced line at the time the original was said (times of the original clip). */
-  const saveDubSubtitles = (format: CaptionFormat) => {
+  const saveDubSubtitles = async (format: CaptionFormat) => {
     if (!dub) return;
     const { entries, found, missing } = matchDubLines();
     if (!entries.length) { notify('No line of the text box has a voice clip yet. Press Speak first.', { tone: 'info' }); return; }
     // Times of the original clip, so no origin; a line that is sped up to fit has its words earlier by the same factor.
     const plan = planDubPlacements(entries, 0, { mode: dubFit, allSlots: dub.slots });
-    const file = captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start, speed: plan[index].speed, sourceIn: entries[index].sourceIn })), format, 'dub-subtitles', assLook);
+    const file = await withMeasures((look) => captionsAtTimes(found.map((clip, index) => ({ text: clip.text, item: clip.item!, speaker: entries[index].speaker, start: entries[index].slot.start, speed: plan[index].speed, sourceIn: entries[index].sourceIn })), format, 'dub-subtitles', look));
     downloadTextFile(file.filename, file.content, file.mimeType);
     notify(`${file.filename} saved: ${entries.length} line${entries.length === 1 ? '' : 's'}, at the times of the original clip, ${describeTimingSource(file.source)}${missing ? `; ${missing} without a voice clip yet are left out` : ''}.`, { tone: file.source === 'estimated' || missing ? 'warning' : 'success' });
   };
