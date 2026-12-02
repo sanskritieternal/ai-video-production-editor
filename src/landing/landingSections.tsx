@@ -468,9 +468,9 @@ export const ContactCard: React.FC<{ lang?: Language }> = ({ lang }) => {
 export const TeamGrid: React.FC = () => (
   <div className="team-grid">
     <article className="team-card">
-      <img src="/assets/team/ludwig.png" alt="Ludwig Maximillian Kienle" />
+      <img src="/assets/team/ludwig.png" alt="Ludwig Maximilian Kienle" />
       <div>
-        <div className="team-name">Ludwig Maximillian Kienle</div>
+        <div className="team-name">Ludwig Maximilian Kienle</div>
         <div className="team-role">Founder · Creative Director</div>
       </div>
       <p className="team-bio">Focused on cinematic AI production, brand storytelling and high-quality visual campaigns.</p>
