@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.174] - 2026-12-02
+
+Promo Templates: a voice-over, captions and music (APP-156, step 6 of the plan). Unit-tested with the real ffmpeg and seen in the browser pane. Checked in the packaged app (an isolated copy, a real Edge voice, real ffmpeg): the Sound section lists the real voices; a three-line voice-over was recorded (9.1 s in the 15 s Product Drop); the export with captions and a music file took 31 s and the one without captions 17 s, both 1080 x 1920, 15.00 s, one audio track; the sound is louder while the voice speaks (0.056) than the music alone after it (0.021); the captions changed 11,799 pixels in the bottom 40% of a frame, and the frame was looked at. Not checked: listening, the other templates with sound, a non-Latin voice-over. Known limit: the caption box sits at the bottom of the picture and can cover a template's own text there (seen in Product Drop: it covers part of the one-line description); shorten the lines, pick another look, or leave captions off (APP-233).
+
+### Added
+
+- A Sound section on the promo page (optional, closed until you open it). Write the words to speak, one line per row, pick a language and one of the free Edge voices, and press Record the voice; it says how the voice fits the video ("The voice is 8.3 s in a 15 s video"), or, when the voice runs longer than the template, by how much and that the last scene stays on screen until the voice ends.
+- Burned-in captions timed by the voice, in any of the 35 caption looks (Dark Box first). Captions need a voice-over; without one they are left out.
+- A music file with a level: it is looped, lowered under the voice, and fades in and out. Music alone also works. Voice, captions and music are made by the same code as the Reel Maker's, so a promo sounds and reads like a reel.
+- The exported video is as long as the template, or as long as the voice when the voice runs on; then the template's last scene holds, so nothing fades out and pops back.
+
+### Fixed
+
+- A recording that finishes after you changed the words or the voice is dropped, so the page never keeps a recording that is not for what it shows.
+- A picture file that is not a picture, given to a promo or used as a depth guide, no longer hangs or crashes the editor: it is checked first and refused with a message that names the file (APP-231).
+
 ## [3.2.173] - 2026-12-02
 
 ### Fixed
