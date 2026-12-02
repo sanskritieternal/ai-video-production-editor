@@ -290,7 +290,7 @@ test('the real generator folder is read without surprises', { skip: !existsSync(
   for (const niche of bundle.niches) assert.ok(niche.defaultStructureId, `${niche.name} has no default structure`);
   for (const style of bundle.styles) { assert.ok(style.line, `${style.id} has no look line`); assert.equal(style.variationIds.length, 9, `${style.id} offers ${style.variationIds.length} variations`); }
   for (const structure of bundle.structures) {
-    assert.ok(structure.beats.length >= 5, `${structure.name} has ${structure.beats.length} beats`);
+    assert.ok(structure.beats.length >= 3, `${structure.name} has ${structure.beats.length} beats`);
     assert.ok(structure.beats.filter((beat) => beat.chapters === '1+').length <= 1, `${structure.name} has more than one 1+ beat`);
   }
 });

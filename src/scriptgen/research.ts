@@ -202,7 +202,7 @@ export const mergeAiResearch = (answer: unknown): ResearchMerge => {
     const type = SOURCE_TYPES.find((entry) => entry === text(raw?.type, 40).toLowerCase()) ?? 'reference';
     const id = nextId('S', research.sources.map((s) => s.id));
     idOfNumber.set(index + 1, id);
-    research.sources.push({ id, url, title, type, why: text(raw?.why, 300), tags: text(raw?.tags, 100).toLowerCase(), checked: false });
+    research.sources.push({ id, url, title, type, why: text(raw?.why, 300), tags: normalizeTags(text(raw?.tags, 100)), checked: false });
   });
 
   const rawFacts = Array.isArray(data.facts) ? (data.facts as Array<Record<string, unknown>>).slice(0, 60) : [];
@@ -261,6 +261,9 @@ export const draftResearchWithAi = async (ask: AskStructured, brief: Brief, nich
 };
 
 // ---- the run ---------------------------------------------------------------------------------------------------------------
+
+/** "Solar calendar, Tamil Nadu" becomes "solar-calendar, tamil-nadu": lowercase, a hyphen where a tag has a space (the checker asks for this). */
+export const normalizeTags = (tags: string): string => tags.split(',').map((tag) => tag.trim().toLowerCase().replace(/\s+/g, '-')).filter(Boolean).join(', ');
 
 export const researchOf = (run: Run): Research => run.research ?? emptyResearch();
 
