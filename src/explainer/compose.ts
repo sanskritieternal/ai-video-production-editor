@@ -131,7 +131,7 @@ export const createExplainerComposer = (options: ExplainerOptions) => {
     ctx.globalAlpha = alpha;
     let penTarget: { x: number; y: number } | null = null;
     scene.pictures.forEach((picture, k) => {
-      const entry = drawnFor(pictureKey(scene.index, k));
+      const entry = drawnFor(pictureKey(scene.index, picture.cue ?? k));
       if (!entry || t < picture.appearAt) { if (entry) entry.painter.advance(0); return; }
       const seconds = drawingSeconds(scene, k, entry.seconds);
       const u = clamp01((t - picture.appearAt) / seconds);
@@ -168,7 +168,10 @@ export const checkPlan = (plan: unknown): string[] => {
     if (!scene || !num(scene.start) || !num(scene.end) || scene.end < scene.start || scene.start < before) { problems.push(`scene ${i + 1} has wrong times`); return; }
     before = scene.start;
     if (!Array.isArray(scene.pictures) || scene.pictures.length > 3) { problems.push(`scene ${i + 1} must have 0 to 3 pictures`); return; }
-    scene.pictures.forEach((p: any, k: number) => { if (!p || !num(p.appearAt) || p.appearAt < scene.start - 0.001 || p.appearAt > scene.end + 0.001) problems.push(`picture ${k + 1} of scene ${i + 1} appears outside its scene`); });
+    scene.pictures.forEach((p: any, k: number) => {
+      if (!p || !num(p.appearAt) || p.appearAt < scene.start - 0.001 || p.appearAt > scene.end + 0.001) problems.push(`picture ${k + 1} of scene ${i + 1} appears outside its scene`);
+      else if (p.cue !== undefined && !(Number.isInteger(p.cue) && p.cue >= 0 && p.cue < 10)) problems.push(`picture ${k + 1} of scene ${i + 1} has a wrong place`);
+    });
     if (scene.index !== i) problems.push(`scene ${i + 1} has the wrong number`);
   });
   if (!problems.length && plan[plan.length - 1].end > 60 * 30) problems.push('the video would be longer than 30 minutes');
