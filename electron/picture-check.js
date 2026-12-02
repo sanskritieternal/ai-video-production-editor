@@ -8,13 +8,17 @@
  * (an access violation on Windows, a segmentation fault elsewhere) for a PNG, JPEG or WebP that is cut short, such as an interrupted download, and for
  * some whose header tables are damaged. In the app that is the main process, so one bad file closes the editor. The checks follow the structure of
  * each format; they are not a decode:
- *   PNG   the signature, a 13-byte IHDR first, every chunk inside the file, the check values of the critical chunks (IHDR, PLTE, IDAT, IEND),
- *         at least one IDAT, and an IEND. A wrong check value on a note chunk (text, time, colour profile) is ignored, as decoders do.
+ *   PNG   the signature, a 13-byte IHDR first with a bit depth and colour type PNG allows, every chunk inside the file with a four-letter name and
+ *         a correct check value, at least one IDAT, an IEND, and the values of the common note chunks (sRGB, sBIT, gAMA, cHRM, pHYs, tIME, PLTE,
+ *         bKGD, tRNS, hIST) in range. A picture with a wrong check value, even on a note chunk, is refused: a damaged note chunk crashed the decoder.
  *   JPEG  every header segment inside the file and consistent: quantisation tables of the right length, Huffman tables that are valid prefix codes,
  *         a baseline or progressive frame header with a size, and a scan header that fits the frame and uses tables that exist; then a scan, and
  *         the end marker after it. Damage inside the picture data itself is not checked (the decoder copes with it; a fuzz run never crashed there).
- *   WebP  the RIFF header, the declared size inside the file, every chunk inside it, a picture chunk with its signature, and a canvas size (VP8X)
+ *   WebP  the RIFF header, the declared size inside the file, chunks that tile the RIFF payload exactly, a picture chunk with its signature (the
+ *         VP8 frame tag, the VP8L version bits), the VP8X reserved flags zero, every feature the flags announce present, and a canvas size (VP8X)
  *         that equals the size of the picture inside.
+ * All three: a size of zero, over 32767 on a side or over 268,435,456 pixels is refused. The first version of this check missed the header fields
+ * named above (APP-232): each crashed the decoder, while damage inside the compressed data never did in the fuzz runs.
  * Anything else (GIF, BMP, TIFF, AVIF, a video, text) is refused: the app's own pictures are PNG, JPEG and WebP. Pure of Electron, so it runs under
  * node's test runner.
  */
@@ -41,31 +45,90 @@ const CUT = { ok: false, reason: 'it is cut short' };
 const DAMAGED = { ok: false, reason: 'its picture data is damaged' };
 const BAD_HEADER = { ok: false, reason: 'its header is damaged' };
 
+/**
+ * The largest side and the largest number of pixels a picture may have here. A header that asks for more cannot be a picture this app can use, and a
+ * width such as 0x07000000 in a damaged PNG header crashes the decoder (APP-232).
+ */
+const MAX_SIDE = 32767;
+const MAX_PIXELS = 268435456;
+const sizeProblem = (width, height) => {
+  if (!(width > 0 && height > 0)) return { ok: false, reason: 'its size is zero' };
+  if (width > MAX_SIDE || height > MAX_SIDE || width * height > MAX_PIXELS) return { ok: false, reason: 'its size is too large' };
+  return null;
+};
+
+const PNG_CHANNELS = { 0: 1, 2: 3, 3: 3, 4: 2, 6: 4 };
+const PNG_DEPTHS = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
+const PNG_ONCE = new Set(['PLTE', 'sRGB', 'sBIT', 'gAMA', 'cHRM', 'pHYs', 'tIME', 'bKGD', 'tRNS', 'hIST', 'iCCP']);
+
 const checkPng = (bytes) => {
   let position = 8;
   let width = 0;
   let height = 0;
+  let depth = 0;
+  let colour = 0;
+  let palette = 0; // entries in the palette
   let sawHeader = false;
   let sawData = false;
+  const seen = new Set();
   for (;;) {
     if (position + 12 > bytes.length) return CUT;
     const length = bytes.readUInt32BE(position);
     if (position + 12 + length > bytes.length) return CUT;
     const type = bytes.toString('latin1', position + 4, position + 8);
-    // A capital first letter marks a critical chunk. Only those must carry a correct check value.
-    if (type.charCodeAt(0) >= 65 && type.charCodeAt(0) <= 90) {
-      if (crc32(bytes, position + 4, position + 8 + length) !== bytes.readUInt32BE(position + 8 + length)) return DAMAGED;
-    }
+    const data = position + 8;
+    // A chunk name is four letters, the third a capital (the reserved bit); every chunk carries a check value over its name and data. (An earlier
+    // version skipped the check value of note chunks, and damaged note chunks crashed the decoder: a chunk name with a non-letter byte, an sRGB
+    // value above 3, an sBIT value above the bit depth.)
+    if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type)) return BAD_HEADER;
+    if (crc32(bytes, position + 4, data + length) !== bytes.readUInt32BE(data + length)) return DAMAGED;
     if (!sawHeader) {
       if (type !== 'IHDR' || length !== 13) return { ok: false, reason: 'it does not start like a PNG picture' };
-      width = bytes.readUInt32BE(position + 8);
-      height = bytes.readUInt32BE(position + 12);
-      if (!(width > 0 && height > 0)) return { ok: false, reason: 'its size is zero' };
+      width = bytes.readUInt32BE(data);
+      height = bytes.readUInt32BE(data + 4);
+      depth = bytes[data + 8];
+      colour = bytes[data + 9];
+      const problem = sizeProblem(width, height);
+      if (problem) return problem;
+      // Bit depth and colour type must be a pair PNG allows; compression and filter method 0; interlace 0 or 1.
+      if (!(PNG_DEPTHS[colour] || []).includes(depth) || bytes[data + 10] !== 0 || bytes[data + 11] !== 0 || bytes[data + 12] > 1) return BAD_HEADER;
       sawHeader = true;
-    } else if (type === 'IDAT') {
-      sawData = true;
-    } else if (type === 'IEND') {
-      return sawData ? { ok: true, kind: 'png', width, height } : { ok: false, reason: 'it holds no picture data' };
+    } else {
+      if (type === 'IHDR') return BAD_HEADER;
+      if (PNG_ONCE.has(type)) { if (seen.has(type)) return BAD_HEADER; seen.add(type); }
+      const at = (offset) => bytes[data + offset];
+      if (type === 'IDAT') {
+        sawData = true;
+      } else if (type === 'IEND') {
+        if (length !== 0) return BAD_HEADER;
+        if (!sawData) return { ok: false, reason: 'it holds no picture data' };
+        if (colour === 3 && !palette) return BAD_HEADER;
+        return { ok: true, kind: 'png', width, height };
+      } else if (type === 'PLTE') {
+        if (sawData || colour === 0 || colour === 4 || length < 3 || length > 768 || length % 3 !== 0 || (colour === 3 && length / 3 > (1 << depth))) return BAD_HEADER;
+        palette = length / 3;
+      } else if (type === 'sRGB') {
+        if (length !== 1 || at(0) > 3) return BAD_HEADER; // the rendering intent is 0 to 3
+      } else if (type === 'sBIT') {
+        if (length !== PNG_CHANNELS[colour]) return BAD_HEADER;
+        for (let i = 0; i < length; i += 1) if (at(i) < 1 || at(i) > (colour === 3 ? 8 : depth)) return BAD_HEADER;
+      } else if (type === 'gAMA') {
+        if (length !== 4) return BAD_HEADER;
+      } else if (type === 'cHRM') {
+        if (length !== 32) return BAD_HEADER;
+      } else if (type === 'pHYs') {
+        if (length !== 9 || at(8) > 1) return BAD_HEADER;
+      } else if (type === 'tIME') {
+        if (length !== 7 || at(2) < 1 || at(2) > 12 || at(3) < 1 || at(3) > 31 || at(4) > 23 || at(5) > 59 || at(6) > 60) return BAD_HEADER;
+      } else if (type === 'bKGD') {
+        if (length !== (colour === 3 ? 1 : (colour === 0 || colour === 4) ? 2 : 6) || (colour === 3 && at(0) >= palette)) return BAD_HEADER;
+      } else if (type === 'tRNS') {
+        if (colour === 4 || colour === 6 || length !== (colour === 0 ? 2 : colour === 2 ? 6 : length) || (colour === 3 && (length < 1 || length > palette))) return BAD_HEADER;
+      } else if (type === 'hIST') {
+        if (colour !== 3 || length !== palette * 2) return BAD_HEADER;
+      } else if (type.charCodeAt(0) <= 90) {
+        return BAD_HEADER; // a critical chunk this check does not know cannot be decoded
+      }
     }
     position += 12 + length;
   }
@@ -138,7 +201,8 @@ const checkJpeg = (bytes) => {
       width = bytes.readUInt16BE(body + 3);
       const count = bytes[body + 5];
       if (precision !== 8) return { ok: false, reason: 'this kind of JPEG is not supported' };
-      if (!(width > 0 && height > 0)) return { ok: false, reason: 'its size is zero' };
+      const problem = sizeProblem(width, height);
+      if (problem) return problem;
       if (count < 1 || count > 4 || length !== 8 + 3 * count) return BAD_HEADER;
       frameComponents = new Map();
       for (let i = 0; i < count; i += 1) {
@@ -180,9 +244,14 @@ const webpBitstreamSize = (bytes, type, start, length) => {
   if (type === 'VP8L') {
     if (length < 5 || bytes[start] !== 0x2f) return null;
     const bits = bytes.readUInt32LE(start + 1);
+    if (bits >>> 29 !== 0) return null; // the 3-bit version after the size and the alpha bit must be 0
     return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
   }
   if (length < 10 || bytes[start + 3] !== 0x9d || bytes[start + 4] !== 0x01 || bytes[start + 5] !== 0x2a) return null;
+  // The frame tag (3 bytes): bit 0 is 0 for a key frame, bits 1 to 3 the version (0 to 3), bit 4 "shown", bits 5 to 23 the size of the first partition,
+  // which must fit in the chunk after the 10-byte header. A tag the decoder library rejects crashes the canvas module's wrapper instead (APP-232).
+  const tag = bytes[start] | (bytes[start + 1] << 8) | (bytes[start + 2] << 16);
+  if ((tag & 1) !== 0 || ((tag >> 1) & 7) > 3 || ((tag >> 4) & 1) !== 1 || (tag >>> 5) > length - 10) return null;
   return { width: bytes.readUInt16LE(start + 6) & 0x3fff, height: bytes.readUInt16LE(start + 8) & 0x3fff };
 };
 
@@ -201,18 +270,22 @@ const checkWebp = (bytes) => {
   const present = new Set();
   let size = null;
   let sawPicture = false;
+  let lastEnd = position;
   while (position + 8 <= end) {
     const type = bytes.toString('latin1', position, position + 4);
     const length = bytes.readUInt32LE(position + 4);
     const start = position + 8;
     if (start + length > end) return CUT;
     present.add(type);
+    lastEnd = start + length;
     if (type === 'VP8X') {
       if (length < 10) return BAD_HEADER;
       flags = bytes[start];
       if (flags & 0xc1) return BAD_HEADER; // the reserved bits must be zero (a file that sets them crashes the decoder)
       animated = Boolean(flags & 0x02);
       canvas = { width: bytes.readUIntLE(start + 4, 3) + 1, height: bytes.readUIntLE(start + 7, 3) + 1 };
+      const problem = sizeProblem(canvas.width, canvas.height);
+      if (problem) return problem;
     } else if (type === 'VP8 ' || type === 'VP8L') {
       sawPicture = true;
       if (!size) {
@@ -225,6 +298,9 @@ const checkWebp = (bytes) => {
     position = start + length + (length & 1);
   }
   if (!sawPicture) return { ok: false, reason: 'it holds no picture data' };
+  // The chunks tile the RIFF payload exactly (the last one may be followed by one pad byte). A chunk whose length field is too small leaves stray bytes
+  // and hands the decoder a cut-short stream, which crashes it (APP-232).
+  if (lastEnd !== end && lastEnd + 1 !== end) return BAD_HEADER;
   // Every feature the extended header announces must have its chunk (a file that says "animated" with no frames crashes the decoder).
   if (flags & 0x02 && !(present.has('ANIM') && present.has('ANMF'))) return BAD_HEADER;
   if (flags & 0x20 && !present.has('ICCP')) return BAD_HEADER;
