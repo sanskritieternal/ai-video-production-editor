@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.180] - 2026-12-02
+
+Explainer videos: four more whiteboard styles (APP-157, slice C4). Unit-tested, a real ffmpeg export of each style, and the six boards looked at with the same drawing on them; no real image model has drawn in any of them yet.
+
+### Added
+
+- Four more styles for explainer videos, so there are six: Lined Notebook (ruled cream paper with a red margin line and a blue ballpoint pen), Storybook Parchment (old paper that is darker towards its edges, brown ink), Blueprint Plans (blueprint blue with a fine grid and a white drafting pencil) and Marker Board (a white board with a tray and two markers, a black marker with a red cap). Each has its own picture words, pen and starting caption look; the page lists them from the data.
+- In the release before this one the engine for explainer videos had no page; this build also carries the page itself (Create > Explainer Videos): narration from a topic or your own script, scene plan, free Edge voice, pictures from an image model, preview and MP4 export.
+
+### Checked and not checked
+
+- Checked: unit tests of the styles and the board markings, and a real ffmpeg export of the four new styles (board colour, ruled lines and grid survive encoding); the six boards looked at side by side.
+- Not checked: a real image model keeping to each style's picture words, a picture whose background is not the plain colour asked for, the marker tray at 16:9 (small), and the page's work is not saved in the project (closing the page loses the plan and the pictures).
+
 ## [3.2.178] - 2026-12-02
 
 Promo Templates: burned-in captions no longer cover a template's own text (APP-233). Unit-tested and seen in real exports (real ffmpeg, a tone voice-over, the Dark Box look) from the source build.
