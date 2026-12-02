@@ -8,7 +8,7 @@ import {
   BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_MAIN_KEYS, DNA_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS, type BibleFieldDef,
 } from '../../scriptgen/bibleFields.ts';
 import { bibleTextOf } from '../../scriptgen/shots.ts';
-import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
+import { contextForRun } from '../../scriptgen/checker/index.ts';
 import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Run } from '../../scriptgen/types.ts';
 import { NicheRulesCard } from './SidePanels';
 import { downloadText } from './ui';
@@ -53,7 +53,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
   const [selectedCharacter, setSelectedCharacter] = useState('');
   const agent = useAgentRoute(library.settings, run, commit);
   const availability = agent.availability(getPipelineTextAvailability());
-  const ctx = useMemo(() => contextFromLibrary(library), [library]);
+  const ctx = useMemo(() => contextForRun(run, library), [run.snapshots, library]); // eslint-disable-line react-hooks/exhaustive-deps
   const issues = useMemo(() => bibleIssues(run, ctx), [run, ctx]);
   const errors = issues.filter((issue) => issue.level === 'error');
   const warnings = issues.filter((issue) => issue.level === 'warning');

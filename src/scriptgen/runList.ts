@@ -18,6 +18,23 @@ export const stepLabel = (approved: number[], scriptApproved = false): string =>
   return 'Brief (draft)';
 };
 
+/**
+ * The step the wizard opens a run on: where the user last worked (the saved step), but never beyond the next step that is open.
+ * Steps 6 and 7 are both open once the package (step 5) is approved. A run with nothing saved opens on the next open step.
+ */
+export const openingStep = (approved: number[], savedStep: number): number => {
+  const next = approved.includes(6) ? 7 : approved.includes(5) ? 6 : approved.includes(4) ? 5 : approved.includes(3) ? 4 : approved.includes(2) ? 3 : approved.includes(1) ? 2 : 1;
+  const furthest = approved.includes(5) ? 7 : next;
+  return Math.min(furthest, Math.max(1, Number.isFinite(savedStep) && savedStep > 0 ? Math.trunc(savedStep) : next));
+};
+
+/** The name of a niche as the Library shows it ("Nature, Earth and Environment"), or the id when the Library no longer has it ("General" for none). */
+export const nicheName = (niches: Array<{ id: string; name: string }>, id: string | undefined): string => {
+  const wanted = (id || '').trim();
+  if (!wanted) return 'General';
+  return niches.find((niche) => niche.id.toLowerCase() === wanted.toLowerCase())?.name ?? wanted;
+};
+
 /** The highest step approved (0 when none). */
 export const stepReached = (approved: number[]): number => approved.reduce((top, step) => Math.max(top, step), 0);
 

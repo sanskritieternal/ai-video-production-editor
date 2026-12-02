@@ -1,6 +1,6 @@
 // The checker for a generated project. The same rules as check_project.py (see qa-reports/6_SCRIPT_GENERATOR_CHECKER.md), reading the
 // structures and niche names from the Library instead of the generator folder.
-import type { Niche, ScriptGenSettings, Structure } from '../types.ts';
+import type { Niche, RunSnapshots, ScriptGenSettings, Structure } from '../types.ts';
 import type { CheckContext } from './core.ts';
 
 export { checkProject } from './core.ts';
@@ -13,6 +13,26 @@ export const contextFromLibrary = (library: { niches: Pick<Niche, 'id'>[]; struc
   frameMinSeconds: library.settings.frameRules.minSeconds,
   presetAliases: library.settings.presetAliases ?? {},
 });
+
+/**
+ * The context for checking one run. A run keeps its own copy of the niche, structure and frame rules from the moment its brief is
+ * approved (mockups 02, 06 and 11), so the check judges it by that copy: editing or deleting a structure in the Library later must
+ * not change the errors of a run that already used it. Where the run holds no copy (an old run) the Library's items are used.
+ */
+export const contextForRun = (
+  run: { snapshots?: Pick<RunSnapshots, 'niche' | 'structure' | 'frameRules'> | null },
+  library: Parameters<typeof contextFromLibrary>[0],
+): CheckContext => {
+  const base = contextFromLibrary(library);
+  const copy = run.snapshots;
+  if (!copy) return base;
+  const nicheIds = copy.niche && !base.nicheIds.includes(copy.niche.id) ? [...base.nicheIds, copy.niche.id] : base.nicheIds;
+  const structures = copy.structure
+    ? [...base.structures.filter((structure) => structure.id !== copy.structure!.id), { id: copy.structure.id, beats: copy.structure.beats }]
+    : base.structures;
+  const minSeconds = Number(copy.frameRules?.minSeconds);
+  return { ...base, nicheIds, structures, frameMinSeconds: Number.isFinite(minSeconds) && minSeconds > 0 ? minSeconds : base.frameMinSeconds };
+};
 
 /** The one-line summary the Python checker printed for a project. */
 export const summaryLine = (name: string, result: { shots: number; scenes: number; errors: unknown[]; warnings: unknown[] }): string =>
