@@ -50,6 +50,12 @@ export const keepStoredPictures = <T extends PictureFields>(edited: T, stored: P
 /** How many pictures a style has (its own plus its variations'). */
 export const pictureCount = (style: PictureFields): number => (pictureOf(style) ? 1 : 0) + Object.values(style.variationPictures ?? {}).filter(isPictureUrl).length;
 
+/** The picture route that follows the app's image model: the route whose id is the model id, or null when the model has no single-picture route here (then the Gemini picture call is used). */
+export const routeForImageModel = (modelId: string, routeIds: string[]): string | null => {
+  const wanted = String(modelId || '').trim().toLowerCase();
+  return routeIds.find((id) => id.toLowerCase() === wanted) ?? null;
+};
+
 /** An image service error comes back as raw JSON text; this turns it into one plain sentence (and says where a wrong key is changed). */
 export const friendlyImageError = (raw: unknown): string => {
   const text = raw instanceof Error ? raw.message : String(raw ?? '');

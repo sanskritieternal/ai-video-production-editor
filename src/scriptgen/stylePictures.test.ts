@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fitPictureSize, isPictureUrl, keepStoredPictures, pictureCount, pictureOf, samplePrompt, withPicture, friendlyImageError } from './stylePictures.ts';
+import { fitPictureSize, isPictureUrl, keepStoredPictures, pictureCount, pictureOf, samplePrompt, withPicture, friendlyImageError, routeForImageModel } from './stylePictures.ts';
 import { createMemoryBackend, createScriptGenStore } from './store.ts';
 import { backupText, makeBackup, parseBackup, restoreBackup } from './backup.ts';
 import type { VisualStyle } from './types.ts';
@@ -69,4 +69,12 @@ test('an image service error becomes one plain sentence, and a wrong key says wh
   assert.match(friendlyImageError(new Error(raw)), /did not accept the saved Gemini key .*Settings/);
   assert.equal(friendlyImageError('Network down'), 'The picture could not be made: Network down');
   assert.match(friendlyImageError(new Error(JSON.stringify({ error: { message: 'Quota exceeded' } }))), /Quota exceeded/);
+});
+
+test('the sample picture follows the app image model when it has a route, and falls back to the Gemini call when it has none', () => {
+  const routes = ['veo-studio-image', 'nano-banana-2', 'imagen-4'];
+  assert.equal(routeForImageModel('veo-studio-image', routes), 'veo-studio-image');
+  assert.equal(routeForImageModel('IMAGEN-4', routes), 'imagen-4');
+  assert.equal(routeForImageModel('gemini-pro', routes), null);
+  assert.equal(routeForImageModel('', routes), null);
 });

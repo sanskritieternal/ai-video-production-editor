@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { combineLookLine } from '../../scriptgen/beatChecks.ts';
 import { runsUsing, variationOptions } from '../../scriptgen/libraryUse.ts';
-import { friendlyImageError, keepStoredPictures, pictureOf, samplePrompt, withPicture } from '../../scriptgen/stylePictures.ts';
+import { friendlyImageError, keepStoredPictures, pictureOf, routeForImageModel, samplePrompt, withPicture } from '../../scriptgen/stylePictures.ts';
 import { slugify, type StyleVariation, type VisualStyle } from '../../scriptgen/types.ts';
 import { StylePicture } from './StylePicture';
 import { Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
@@ -104,6 +104,17 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
   const makePicture = async (lookLine: string): Promise<string> => {
     const { generateImageWithNano } = await import('../../services/geminiService');
     try {
+      // The picture follows the image model chosen for the whole app when it has a single-picture route (for example VEO Studio); otherwise the Gemini picture call is used.
+      const { getDefaultImageModel } = await import('../../services/aiProviderDefaults.ts');
+      const { BULK_ROUTES, getBulkRoute } = await import('../../services/bulkQueueRoutes.ts');
+      const routeId = routeForImageModel(getDefaultImageModel(), BULK_ROUTES.filter((entry) => entry.kind === 'image').map((entry) => entry.id));
+      const route = routeId ? getBulkRoute(routeId) : undefined;
+      if (route) {
+        const reason = route.unavailableReason();
+        if (reason) throw new Error(reason);
+        const made = await route.generate({ prompt: samplePrompt(lookLine), aspectRatio: '16:9', seconds: 0 });
+        return made.url;
+      }
       const item = await generateImageWithNano(samplePrompt(lookLine), { aspectRatio: '16:9', imageSize: '1K' });
       return item.url;
     } catch (error) { throw new Error(friendlyImageError(error)); }
