@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -913,6 +913,7 @@ require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserW
 require('./explainer-drafts').register({ ipcMain, app });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
 require('./site-reader').register({ ipcMain });
+require('./site-capture').register({ ipcMain, BrowserWindow, session });
 require('./voice-history').register({ ipcMain, app });
 
 // Jeff: the Midjourney browser agent (see midjourney-agent.js)

@@ -4,7 +4,7 @@
  * Pure code (no DOM, no network): the caller passes the HTML in.
  */
 
-export type SiteFactKind = 'title' | 'description' | 'keyword' | 'heading' | 'feature';
+export type SiteFactKind = 'title' | 'description' | 'keyword' | 'heading' | 'feature' | 'own';
 
 export type SiteFact = {
   id: string;
@@ -165,6 +165,19 @@ export const checkSiteUrl = (input: string): { ok: true; url: string } | { ok: f
   }
   return { ok: true, url: url.toString() };
 };
+
+/**
+ * A fact the user typed themselves (a site that blocks reading, or something true that the page does not say). It starts ticked, and a new reading
+ * of a website keeps it (see keepOwnFacts).
+ */
+export const ownFact = (text: string): SiteFact | null => {
+  const clean = cut(text.replace(/\s+/g, ' ').trim());
+  if (clean.length < 3) return null;
+  return { id: factId(), kind: 'own', text: clean, kept: true };
+};
+
+/** The facts the user typed, which a new reading of a website must not throw away. */
+export const keepOwnFacts = (facts: SiteFact[]): SiteFact[] => facts.filter((fact) => fact.kind === 'own');
 
 /** The facts the user kept (ticked), as plain lines for the prompt. */
 export const factsForPrompt = (facts: SiteFact[]): string[] => facts.filter((fact) => fact.kept).map((fact) => fact.text.trim()).filter(Boolean);

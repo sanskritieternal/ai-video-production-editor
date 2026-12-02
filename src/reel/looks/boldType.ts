@@ -1,4 +1,5 @@
 import { DEFAULT_FONTS, clamp01, currentLine, easeBack, isKey, layoutWords, revealShift, spanOf, unitOf, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
+import { pushDown } from './stage.ts';
 
 /** Bold typography: a dark picture, one line of big words at a time, each word popping in on the moment it is said. */
 
@@ -29,7 +30,7 @@ export const drawBoldType = (ctx: Ctx, input: ReelFrameInput): void => {
     const words = line.text.split(/\s+/).filter(Boolean).map((word) => (rtl ? word : word.toUpperCase()));
     const lineHeight = Math.round(fontPx * 1.08);
     const probe = layoutWords(ctx, words, spanOf(width, height) * 0.84, width / 2, 0, lineHeight, rtl, fontPx * 0.22);
-    const top = height * 0.5 - probe.height / 2;
+    const top = pushDown(input, height * 0.5, probe.height) - probe.height / 2;
     const { placed } = layoutWords(ctx, words, spanOf(width, height) * 0.84, width / 2, top, lineHeight, rtl, fontPx * 0.22);
     const starts = wordStarts(line);
     // What is on screen stays centred while the line fills (a word slides over when the next one arrives).

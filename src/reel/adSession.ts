@@ -28,7 +28,7 @@ export const makeAdScript = async (input: AdScriptInput, askText: (prompt: strin
   const lines = parseReelScriptReply(await askText(buildAdScriptPrompt(input)));
   if (!lines.length) throw new Error('The model did not return a script that could be read. Try again.');
   const allowed = [...input.facts, input.offer ?? '', input.productName, input.audience ?? '', input.cta ?? ''].filter((text) => text.trim());
-  return { lines, claims: unsupportedClaims(lines, allowed) };
+  return { lines, claims: unsupportedClaims(lines, allowed, input.language) };
 };
 
 /** One plain sentence per claim for the screen. */

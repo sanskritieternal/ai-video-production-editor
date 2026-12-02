@@ -3,6 +3,7 @@ import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles';
 import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
 import { drawReelFrame } from './looks/drawReelFrame';
+import type { StageVisual } from './looks/stage';
 import { DATA_LOOKS } from './looks/dataLooks';
 import { DEFAULT_CAPTION_STYLE } from './reelExport';
 import { describeClaim, makeAdScript, readSite } from './adSession';
@@ -13,11 +14,14 @@ import { runVariants, type VariantResult } from './variantRun';
 import { PRESENTER_CORNERS, PRESENTER_MODES, PRESENTER_NOTICE, PRESENTER_SHAPES, PRESENTER_SIZES, checkPresenter, getPresenterMode, presenterBox, type PresenterCorner, type PresenterMode, type PresenterShape, type PresenterSize } from './presenter';
 import { bytesToBase64, makePresenterVideo } from './presenterFlow';
 import { estimateWordTimings } from '../services/voiceTiming';
-import { factsForPrompt, type SiteFact, type SiteRead } from './siteFacts';
-import { unsupportedClaims } from './adScript';
-import { buildRenderPayload, estimatePreview, linesToText, makeScriptLines, reelMediaItem, reelTitle, textToLines, voiceLines } from './reelSession';
+import { factsForPrompt, keepOwnFacts, ownFact, type SiteFact, type SiteRead } from './siteFacts';
+import { thinFactsNote, unsupportedClaims } from './adScript';
+import { buildRenderPayload, estimatePreview, estimateTrack, linesToText, makeScriptLines, reelMediaItem, renderButtonLabel, reelTitle, textToLines, voiceLines } from './reelSession';
+import { PicturesPanel, SitePictures } from './PicturesPanel';
+import { pictureRefs, prunedOverrides, visualsForRender, type ReelPicture } from './pictures';
+import { placeVisuals, planVisuals, type CueOverride, type ReelAnimation } from './visuals';
 import { REEL_LANGUAGES, REEL_LENGTHS, getReelLanguage, REEL_FORMATS, type ReelFormatId, type ReelLanguageId, type ReelLookId, type ReelScriptLine } from './reelTypes';
-import type { ReelVoiceTrack } from './reelVoice';
+import { syncedLines, type ReelVoiceTrack } from './reelVoice';
 import { makeMusicBed, writeMusicBrief, type MusicBrief } from './reelMusic';
 import type { MediaItem } from '../types';
 
@@ -34,12 +38,12 @@ const LOOKS: Array<{ id: ReelLookId; name: string; blurb: string }> = [
 
 const SAMPLE_LINES = [{ index: 0, text: 'Small steps add up', role: 'hook' as const, keyWords: ['steps'], start: 0, end: 1.6 }];
 
-const FrameCanvas: React.FC<{ look: ReelLookId; lines: ReturnType<typeof estimatePreview>['lines']; t: number; rtl: boolean; width: number; height: number; label: string; brand?: string; className?: string }> = ({ look, lines, t, rtl, width, height, label, brand, className = 'w-full' }) => {
+const FrameCanvas: React.FC<{ look: ReelLookId; lines: ReturnType<typeof estimatePreview>['lines']; t: number; rtl: boolean; width: number; height: number; label: string; brand?: string; className?: string; visuals?: StageVisual[] }> = ({ look, lines, t, rtl, width, height, label, brand, className = 'w-full', visuals }) => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
-    if (ctx) drawReelFrame(ctx, { width, height, look, lines, t, rtl, brand });
-  }, [look, lines, t, rtl, width, height, brand]);
+    if (ctx) drawReelFrame(ctx, { width, height, look, lines, t, rtl, brand, visuals });
+  }, [look, lines, t, rtl, width, height, brand, visuals]);
   return <canvas ref={ref} width={width} height={height} className={`h-auto rounded-md ${className}`} role="img" aria-label={label} />;
 };
 
@@ -89,6 +93,11 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [audience, setAudience] = useState('');
   const [offer, setOffer] = useState('');
   const [look, setLook] = useState<ReelLookId>('paper-notes');
+  const [animation, setAnimation] = useState<ReelAnimation>('synced');
+  const [pictures, setPictures] = useState<ReelPicture[]>([]);
+  const [wordCards, setWordCards] = useState(false);
+  const [cueOverrides, setCueOverrides] = useState<Record<string, CueOverride>>({});
+  const [images, setImages] = useState<Record<string, HTMLImageElement>>({});
   const [format, setFormat] = useState<ReelFormatId>('9:16');
   const [brand, setBrand] = useState('');
   const [lines, setLines] = useState<ReelScriptLine[]>([]);
@@ -106,6 +115,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [track, setTrack] = useState<(ReelVoiceTrack & { items: MediaItem[] }) | null>(null);
   const [busy, setBusy] = useState<null | 'script' | 'site' | 'voice' | 'render' | 'batch' | 'variants' | 'versions' | 'presenter'>(null);
   const [progress, setProgress] = useState(0);
+  const [renderStarted, setRenderStarted] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
   const [previewT, setPreviewT] = useState(1);
@@ -125,7 +135,23 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   useEffect(() => setCaptionStyleId(DEFAULT_CAPTION_STYLE[look]), [look]);
   useEffect(() => () => { if (jobRef.current) void window.electron?.reel?.cancel({ jobId: jobRef.current }); }, []);
 
-  const preview = useMemo(() => (track ? { lines: track.lines, totalSeconds: track.totalSeconds } : estimatePreview(lines, language)), [track, lines, language]);
+  // The timeline everything is placed on: the recorded voice, or an estimate of it until there is one. In Synced mode every word shows on its own time.
+  const timeline = useMemo(() => track ?? (lines.length ? estimateTrack(lines, language) : null), [track, lines, language]);
+  const preview = useMemo(() => (timeline ? { lines: animation === 'synced' ? syncedLines(timeline) : timeline.lines, totalSeconds: timeline.totalSeconds } : estimatePreview(lines, language)), [timeline, animation, lines, language]);
+  const visuals = useMemo(() => (mode === 'catalogue' ? [] : planVisuals(lines, pictureRefs(pictures), { wordCards, overrides: prunedOverrides(cueOverrides, pictures) })), [mode, lines, pictures, wordCards, cueOverrides]);
+  const placed = useMemo(() => (timeline && visuals.length ? placeVisuals(visuals, timeline, animation) : []), [timeline, visuals, animation]);
+  useEffect(() => {
+    let alive = true;
+    for (const picture of pictures) {
+      if (images[picture.id]) continue;
+      const image = new Image();
+      image.onload = () => { if (alive) setImages((all) => ({ ...all, [picture.id]: image })); };
+      image.src = picture.url;
+    }
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pictures]);
+  const stage = useMemo<StageVisual[]>(() => placed.flatMap((item): StageVisual[] => (item.visual.kind === 'word' ? [{ kind: 'word', text: item.visual.label, start: item.start, end: item.end }] : images[item.visual.id] ? [{ kind: 'picture', image: images[item.visual.id], start: item.start, end: item.end }] : [])), [placed, images]);
   useEffect(() => { setPreviewT((t) => Math.min(t, Math.max(0, preview.totalSeconds - 0.1))); }, [preview.totalSeconds]);
 
   // A presenter video belongs to the voice, picture and provider it was made for: changing any of them clears it.
@@ -171,10 +197,12 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const changeLines = (next: ReelScriptLine[]) => { setLines(next); setLinesText(linesToText(next)); setTrack(null); setResult(null); };
 
   const fetchSite = async () => {
-    setError(''); setBusy('site');
+    // A new reading replaces the list: the facts of the page read before are dropped at once, so a page that cannot be read does not leave another
+    // site's facts behind to be written into this ad (seen live on 2026-12-03: blender.org refused, and the ad was written from rust-lang.org's facts). Facts typed by hand stay.
+    setError(''); setBusy('site'); setSite(null); setFacts((all) => keepOwnFacts(all));
     try {
       const read = await readSite(siteUrl, fetchPage);
-      setSite(read); setFacts(read.facts);
+      setSite(read); setFacts((all) => [...read.facts, ...keepOwnFacts(all)]);
       if (!productName.trim()) setProductName(read.siteName || read.facts.find((f) => f.kind === 'title')?.text.split(/\s[-|–—]\s/)[0] || '');
       if (read.language && REEL_LANGUAGES.some((l) => l.id === read.language)) setLanguage(read.language as ReelLanguageId);
     } catch (e) { fail(e); } finally { setBusy(null); }
@@ -217,6 +245,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
             const payload = await buildRenderPayload({
               jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, format, brand: brand || undefined, outDir: folder.folder,
               suggestedName: productFileName(product, taken), music: music ? { bytes: music.bytes, mime: music.mime, level: musicLevel } : null,
+              animation,
             }, readBytes);
             const done = await bridge.render(payload);
             if (!done.ok || !done.path) throw new Error(done.canceled ? 'Stopped.' : done.error || 'The video could not be made.');
@@ -231,7 +260,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   // The other versions belong to the script they were written for: editing the script clears them.
   useEffect(() => { setVariants([]); setVResults({}); setVNote(''); setVConfirm(false); }, [lines]);
   const variantAllowed = useMemo(() => [...lines.map((line) => line.text), topic, scriptText, cta, ...(mode === 'site' ? [...factsForPrompt(facts), offer, productName, audience] : [])], [lines, topic, scriptText, cta, mode, facts, offer, productName, audience]);
-  const variantFlags = useMemo(() => Object.fromEntries(variants.map((variant) => [variant.number, variantClaims(variant, variantAllowed)])), [variants, variantAllowed]);
+  const variantFlags = useMemo(() => Object.fromEntries(variants.map((variant) => [variant.number, variantClaims(variant, variantAllowed, language)])), [variants, variantAllowed, language]);
   // A version the claim check flags is shown with the reason and is never made.
   const chosenVariants = variants.filter((variant) => vSelected[variant.number] !== false && !(variantFlags[variant.number] ?? []).length);
   const canVersions = splitScriptParts(lines) !== null && mode !== 'catalogue';
@@ -277,6 +306,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
             const payload = await buildRenderPayload({
               jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, format, brand: brand || undefined, outDir: folder.folder,
               suggestedName: variantFileName(base, variant), music: music ? { bytes: music.bytes, mime: music.mime, level: musicLevel } : null,
+              animation, visuals: visualsForRender(visuals, pictures),
             }, readBytes);
             const done = await bridge.render(payload);
             if (!done.ok || !done.path) throw new Error(done.canceled ? 'Stopped.' : done.error || 'The video could not be made.');
@@ -291,7 +321,10 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const editFact = (id: string, patch: Partial<SiteFact>) => setFacts((all) => all.map((f) => (f.id === id ? { ...f, ...patch } : f)));
 
   // Checked live against the current lines, so editing a flagged line (or ticking the fact) clears the warning.
-  const claims = useMemo(() => (mode === 'site' ? unsupportedClaims(lines, [...factsForPrompt(facts), offer, productName, audience, cta]) : []), [mode, lines, facts, offer, productName, audience, cta]);
+  const claims = useMemo(() => (mode === 'site' ? unsupportedClaims(lines, [...factsForPrompt(facts), offer, productName, audience, cta], language) : []), [mode, lines, facts, offer, productName, audience, cta, language]);
+  const thinNote = useMemo(() => (mode === 'site' ? thinFactsNote(factsForPrompt(facts), offer, lengthSec, language) : null), [mode, facts, offer, lengthSec, language]);
+  const [ownText, setOwnText] = useState('');
+  const addOwnFact = () => { const made = ownFact(ownText); if (!made) return; setFacts((all) => [...all, made]); setOwnText(''); };
 
   const writeAd = async () => {
     setError(''); setBusy('script');
@@ -324,15 +357,16 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     const bridge = window.electron?.reel;
     if (!track) return;
     if (!bridge) { setError('Exporting the video needs the desktop app.'); return; }
-    setError(''); setBusy('render'); setProgress(0); setResult(null);
+    setError(''); setBusy('render'); setProgress(0); setRenderStarted(false); setResult(null);
     const jobId = `reel-${Date.now().toString(36)}`;
     jobRef.current = jobId;
-    const stop = bridge.onProgress((data) => { if (data.jobId === jobId) setProgress(data.fraction); });
+    const stop = bridge.onProgress((data) => { if (data.jobId === jobId) { setRenderStarted(true); setProgress(data.fraction); } });
     try {
       const payload = await buildRenderPayload({
         jobId, track, look, rtl, captionStyleId: captionsOn ? captionStyleId : null, format, brand: brand || undefined, suggestedName: reelTitle(mode === 'site' ? productName : topic, lines),
         music: music ? { bytes: music.bytes, mime: music.mime, level: musicLevel } : null,
         presenter: presenterVideo && presenterOn ? { bytes: presenterVideo.bytes, size: presenterSize, corner: presenterCorner, shape: presenterShape } : null,
+        animation, visuals: visualsForRender(visuals, pictures),
       }, readBytes);
       const done = await bridge.render(payload);
       if (done.ok && done.path) setResult({ path: done.path, seconds: done.seconds ?? track.totalSeconds, added: false });
@@ -427,18 +461,22 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
               <button type="button" className="app-button app-secondary" disabled={!siteUrl.trim() || busy !== null} onClick={() => void fetchSite()} data-testid="reel-site-fetch">{busy === 'site' ? 'Reading…' : 'Fetch and fill'}</button>
             </div>
             <p>Only the page's own words are read. Untick or edit anything that is wrong; the ad can use only what stays ticked, plus your offer below.</p>
-            {site && (
+            {(site || facts.length > 0) && (
               <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-md border border-fg/10 p-2" aria-label="Facts from the website" data-testid="reel-facts">
                 {facts.map((fact) => (
                   <li key={fact.id} className="flex items-start gap-2">
                     <input type="checkbox" className="mt-1" checked={fact.kept} onChange={(e) => editFact(fact.id, { kept: e.target.checked })} aria-label={`Use: ${fact.text}`} />
-                    <span className="w-[4.5rem] shrink-0 pt-1 text-[10px] uppercase tracking-wide">{fact.kind}</span>
+                    <span className="w-[4.5rem] shrink-0 pt-1 text-[10px] uppercase tracking-wide">{fact.kind === 'own' ? 'yours' : fact.kind}</span>
                     <input className="app-input min-w-0 flex-1 text-xs" value={fact.text} onChange={(e) => editFact(fact.id, { text: e.target.value })} aria-label={`${fact.kind} text`} />
                     <button type="button" className="px-1 text-fg-muted hover:text-fg" onClick={() => setFacts((all) => all.filter((f) => f.id !== fact.id))} aria-label="Delete this fact">×</button>
                   </li>
                 ))}
               </ul>
             )}
+            <div className="flex gap-2">
+              <input className="app-input min-w-0 flex-1" value={ownText} onChange={(e) => setOwnText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addOwnFact(); } }} placeholder="Or type a fact about the product yourself" aria-label="Add your own fact" data-testid="reel-own-fact" />
+              <button type="button" className="app-button app-secondary" disabled={ownText.trim().length < 3} onClick={addOwnFact} data-testid="reel-add-fact">Add</button>
+            </div>
             <label className="flex flex-col gap-1">Product name
               <input className="app-input" value={productName} onChange={(e) => setProductName(e.target.value)} data-testid="reel-product" />
             </label>
@@ -448,7 +486,9 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
             <label className="flex flex-col gap-1">Offer (optional; the only place a price, discount or deadline can come from)
               <input className="app-input" value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="20% off until Friday" data-testid="reel-offer" />
             </label>
+            {thinNote && <p className="text-amber-600 dark:text-amber-400" data-testid="reel-thin-facts">{thinNote}</p>}
             <p className="text-[10.5px]">Pictures and logos on a website belong to its owner. Use them only if you have the right to.</p>
+            <SitePictures siteUrl={site?.url ?? siteUrl} pictures={pictures} setPictures={setPictures} disabled={busy !== null} />
           </div>
         ) : mode === 'topic' ? (
           <label className="flex flex-col gap-1 text-xs text-fg-muted">What is the reel about?
@@ -505,6 +545,16 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
             ))}
           </div>
         </fieldset>
+
+        {mode !== 'catalogue' && (
+          <PicturesPanel lines={lines} animation={animation} setAnimation={(value) => { setAnimation(value); setResult(null); }} pictures={pictures} setPictures={(next) => { setPictures(next); setResult(null); }} wordCards={wordCards} setWordCards={setWordCards} placed={placed} overrides={cueOverrides} setOverrides={setCueOverrides} voiced={!!track} disabled={busy !== null} />
+        )}
+        {mode === 'catalogue' && (
+          <fieldset className="flex flex-col gap-1 text-xs text-fg-muted" data-testid="reel-animation-catalogue">
+            <legend className="mb-0.5">Animation</legend>
+            {(['synced', 'classic'] as const).map((id) => <label key={id} className="flex items-center gap-2"><input type="radio" name="reel-animation-catalogue" checked={animation === id} onChange={() => setAnimation(id)} /> {id === 'synced' ? 'Synced to the voice' : 'Classic layouts'}</label>)}
+          </fieldset>
+        )}
 
         <div className="flex flex-col gap-2 text-xs text-fg-muted">
           <label className="flex flex-col gap-1">Shape of the video
@@ -674,7 +724,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
 
         <section className="flex flex-col items-center gap-2" aria-label="Preview">
           <div className={`relative w-full ${format === '16:9' ? 'max-w-[480px]' : format === '1:1' ? 'max-w-[360px]' : 'max-w-[270px]'}`}>
-            <FrameCanvas look={look} lines={preview.lines} t={previewT} rtl={rtl} width={format === '16:9' ? 480 : format === '1:1' ? 360 : 270} height={format === '16:9' ? 270 : format === '1:1' ? 360 : 480} brand={brand || undefined} label="Reel preview" />
+            <FrameCanvas look={look} lines={preview.lines} t={previewT} rtl={rtl} width={format === '16:9' ? 480 : format === '1:1' ? 360 : 270} height={format === '16:9' ? 270 : format === '1:1' ? 360 : 480} brand={brand || undefined} label="Reel preview" visuals={stage} />
             {presenterFile && presenterOn && (() => {
               const box = presenterBox(format, presenterSize, presenterCorner, presenterShape);
               const frame = REEL_FORMATS[format];
@@ -687,7 +737,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="app-button app-primary" disabled={!track || busy !== null} onClick={() => void render()} data-testid="reel-make">
-            {busy === 'render' ? `Making the video… ${Math.round(progress * 100)}%` : 'Make the video'}
+            {busy === 'render' ? renderButtonLabel(renderStarted, progress) : 'Make the video'}
           </button>
           {busy === 'render' && <button type="button" className="app-button app-secondary" onClick={() => void window.electron?.reel?.cancel({ jobId: jobRef.current })}>Cancel</button>}
           {!track && lines.length > 0 && <span className="text-[11px] text-fg-muted">Record the voice first.</span>}

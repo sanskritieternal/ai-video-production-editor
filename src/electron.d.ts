@@ -23,6 +23,7 @@ declare global {
                 render: (payload: {
                     jobId: string; track: unknown; clipBytes: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number };
                     look: string; rtl: boolean; captionStyleId: string | null; suggestedName: string; format?: string; brand?: string; outDir?: string;
+                    animation?: 'synced' | 'classic'; visuals?: Array<{ id: string; kind: 'picture' | 'word'; label: string; line: number; word: string; bytes?: Uint8Array }>;
                     presenter?: { bytes: Uint8Array; mime?: string; size?: string; corner?: string; shape?: string };
                 }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; canceled?: boolean; error?: string }>;
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
@@ -30,6 +31,8 @@ declare global {
                 /** The voice clips laid into one audio file (WAV), the file the presenter provider is sent. */
                 /** One public https web page's HTML, read by the main process (the website tab); refuses private addresses. */
                 readPage: (payload: { url: string }) => Promise<{ ok: boolean; text?: string; finalUrl?: string; error?: string }>;
+                /** Photographs a public https page in a hidden, empty browser window (electron/site-capture.js): up to 4 JPEG pictures, top and down the page. */
+                captureSite: (payload: { url: string }) => Promise<{ ok: boolean; finalUrl?: string; pictures?: Array<{ name: string; mime: string; base64: string; width: number; height: number }>; error?: string }>;
                 presenterAudio: (payload: { track: unknown; clipBytes: Uint8Array[] }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; seconds?: number; error?: string }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
