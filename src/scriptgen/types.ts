@@ -403,7 +403,23 @@ export type ImportRecord = {
   warnings: string[];
 };
 
+/** A music style: words that go into a shot's music cue (Library > Music styles). The generator folder has no list, so this is made in the app. */
+export type MusicStyle = Stamped & {
+  /** The group ("Indian traditional"). */
+  group: string;
+  /** The text written into the music cue when the style is chosen. */
+  words: string;
+  /** Mood tags ("calm", "warm"). */
+  moods: string[];
+  /** Niche ids this style is suggested for. */
+  suitsNiches: string[];
+};
+
 export type ScriptGenSettings = {
+  /** An id a shot holds that the app does not have (golden_hour) to the real app preset id that stands in for it. */
+  presetAliases: Record<string, string>;
+  /** True once the starter music styles were written, so deleting them all later is not undone. */
+  musicSeeded: boolean;
   frameRules: FrameRules;
   variations: StyleVariation[];
   imports: ImportRecord[];
@@ -411,7 +427,7 @@ export type ScriptGenSettings = {
   backupBeforeRedo: boolean;
 };
 
-export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true });
+export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ presetAliases: {}, musicSeeded: false, frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true });
 
 /** A short, filename-safe id made from a name ("Soft flute" gives "soft-flute"). */
 export const slugify = (name: string): string =>

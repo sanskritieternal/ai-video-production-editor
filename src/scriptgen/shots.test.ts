@@ -490,3 +490,13 @@ test('publishing: step 6 lists the extras with their state, step 7 names the tar
   assert.equal(importTarget(false).mode, 'new');
   assert.equal(importTarget(true).mode, 'update');
 });
+
+test('a replaced preset id is rewritten before the check, so its warning goes away and the check wording is not touched', () => {
+  const run = writtenRun();
+  const before = shotsIssues(run, ctx).filter((issue) => /lightingPresetId 'golden_hour'/.test(issue.text));
+  assert.ok(before.length > 0, 'the unknown lighting id is flagged without an alias');
+  assert.match(before[0].text, /is not in PRESET_IDS\.md/);
+  assert.equal(shotsIssues(run, { ...ctx, presetAliases: { golden_hour: 'golden' } }).filter((issue) => /golden_hour/.test(issue.text)).length, 0);
+  assert.equal(Object.values(shotsOf(run).drafts)[0].lighting, 'golden_hour', 'the run itself is not changed');
+  assert.ok(shotsIssues(run, { ...ctx, presetAliases: { golden_hour: 'not-a-real-id' } }).some((issue) => /golden_hour/.test(issue.text)), 'an alias to an id the list does not have is ignored');
+});

@@ -10,6 +10,7 @@ import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, resolvePresetId, type PresetOption,
 } from '../data/shotPresetIds.ts';
 import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
+import { aliasDrafts } from './presetAliases.ts';
 import { researchOf, researchToText } from './research.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import type { Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
@@ -260,7 +261,9 @@ export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
     if (groups.length > scene.shots) issues.push({ level: 'warning', text: `Scene ${index + 1}: ${groups.length} speakers or turns need ${groups.length} shots (one speaker to a shot) but the script gives it ${scene.shots}; the shot list has ${groups.length}.` });
   });
   for (const s of plan) if (s.text && !speakerCode(run, s.speaker).id) issues.push({ level: 'error', text: `${s.label}: the speaker "${s.speaker}" is not a character in the bible, so the shot has no voice.` });
-  const result = checkProject(packageOf(run), ctx);
+  // Replaced preset ids (Library > Shot presets > Replace) are rewritten first, so the check only sees ids the app has.
+  const checked = ctx.presetAliases && Object.keys(ctx.presetAliases).length ? withShots(run, { ...shotsOf(run), drafts: aliasDrafts(shotsOf(run).drafts, ctx.presetAliases) }, run.updatedAt) : run;
+  const result = checkProject(packageOf(checked), ctx);
   const keep = (text: string): boolean => {
     if (/^(1_Brief|2_Research)\.md/.test(text)) return false;
     if (/^3_Production_Bible\.md/.test(text)) return BIBLE_NEWS.test(text);
