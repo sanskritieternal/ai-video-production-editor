@@ -4,6 +4,7 @@ import { describePipelineTextSelection, getPipelineTextAvailability } from '../.
 import {
   CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, approveResearch, draftResearchWithAi, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
 } from '../../scriptgen/research.ts';
+import { fixConfidence, fixFor } from '../../scriptgen/fixes.ts';
 import type { Research, ResearchFact, ResearchShowItem, ResearchSource, ResearchTerm, Run } from '../../scriptgen/types.ts';
 import { LinesBox, downloadText } from './ui';
 import type { Library } from './useLibrary';
@@ -63,6 +64,11 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
     }
   };
 
+  const fixRating = (text: string) => {
+    const fix = fixFor(text);
+    if (!fix || fix.kind !== 'confidence' || run.approved.includes(2)) return null;
+    return <> <button type="button" className="sg-link" onClick={() => commit(fixConfidence(run, fix.target).run, true)}>Fix: rate it medium</button></>;
+  };
   const approve = () => { if (!errors.length) { commit(approveResearch(run), true); setMessage({ tone: 'info', text: 'The research is approved.' }); } };
   const reopen = () => { commit(reopenResearch(run), true); setMessage(null); };
   const copy = async () => {
@@ -209,7 +215,7 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
           <section className="sg-card">
             <h3>Check</h3>
             {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
-            {warnings.length > 0 && <ul className="sg-warnings">{warnings.map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            {warnings.length > 0 && <ul className="sg-warnings">{warnings.map((issue, index) => <li key={index}>{issue.text}{fixRating(issue.text)}</li>)}</ul>}
             <div className="sg-actions">
               <button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the research'}</button>
             </div>

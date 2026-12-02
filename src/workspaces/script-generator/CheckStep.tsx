@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { notify } from '../../services/appDialogs';
+import { getPipelineTextAvailability } from '../../services/pipelineTextService';
+import { applyFix, fixAll, fixFor, fixesFor, type IssueFix } from '../../scriptgen/fixes.ts';
 import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
 import { approveCheck, packageFiles, packageReport, reopenCheck } from '../../scriptgen/package.ts';
 import type { Run } from '../../scriptgen/types.ts';
@@ -16,6 +18,11 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
   const locked = run.approved.includes(5);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const imported = report.imported;
+  const [fixing, setFixing] = useState<string | null>(null);
+  const availability = getPipelineTextAvailability();
+  const allTexts = useMemo(() => [...report.errors, ...report.warnings].map((issue) => issue.text), [report]);
+  const fixList = useMemo(() => fixesFor(allTexts), [allTexts]);
+  const ask = async () => (await import('../../services/geminiService')).askStructuredJson;
 
   const approve = () => {
     try { commit(approveCheck(run, ctx), true); setMessage({ tone: 'info', text: 'The package is approved. Step 6, the extras, is next; step 7 then imports the package into the open project.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
@@ -27,6 +34,26 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
       const result = await exportPackage(run.name, files, bridge);
       if (result) { setMessage({ tone: 'info', text: `Wrote ${result.written.length} files into ${result.folder}.` }); notify(`Wrote the package into ${result.folder}.`, { tone: 'info' }); }
     } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); }
+  };
+  const fixKey = (fix: IssueFix) => `${fix.kind}:${fix.target}`;
+  const canFix = (fix: IssueFix) => !locked && !fixing && (!fix.ai || availability.available);
+  const fixOne = async (fix: IssueFix) => {
+    setFixing(fixKey(fix)); setMessage(null);
+    try { const result = await applyFix(fix.ai ? await ask() : null, run, fix); commit(result.run, true); setMessage({ tone: 'info', text: result.note }); }
+    catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setFixing(null); }
+  };
+  const fixEverything = async () => {
+    setFixing('all'); setMessage(null);
+    try {
+      const result = await fixAll(fixList.some((fix) => fix.ai) ? await ask() : null, run, allTexts, (done, total) => setMessage({ tone: 'info', text: `Fixing ${done} of ${total}…` }));
+      commit(result.run, true);
+      setMessage(result.failure ? { tone: 'error', text: `${result.notes.length ? `Done so far: ${result.notes.length} repairs. ` : ''}Stopped: ${result.failure}` } : { tone: 'info', text: `${result.notes.length} repairs done. Read the lists again, then approve.` });
+    } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setFixing(null); }
+  };
+  const fixButton = (text: string) => {
+    const fix = fixFor(text);
+    if (!fix) return null;
+    return <> <button type="button" className="sg-link" disabled={!canFix(fix)} title={fix.ai && !availability.available ? availability.reason : ''} onClick={() => { void fixOne(fix); }}>{fixing === fixKey(fix) ? 'Fixing…' : fix.ai ? 'AI Fix' : 'Fix'}</button></>;
   };
   const goTo = (file: string) => {
     const step = stepOfFile(file);
@@ -46,16 +73,17 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
             <p className="sg-hint">This runs the generator's own checker on all five files together, then reads them the way the app's package importer does. Errors have to be fixed in the step they belong to.</p>
           </section>
           <section className="sg-card">
-            <h3>Errors ({report.errors.length})</h3>
+            <div className="sg-editor__head"><h3>Errors ({report.errors.length})</h3>
+              {fixList.length > 0 && <button type="button" className="app-button app-secondary" disabled={locked || Boolean(fixing)} title={fixList.some((fix) => fix.ai) && !availability.available ? availability.reason : `${fixList.length} repairs: ${fixList.filter((fix) => fix.ai).length} ask the model`} onClick={() => { void fixEverything(); }}>{fixing === 'all' ? 'Fixing…' : `Fix all (${fixList.length})`}</button>}</div>
             {report.errors.length === 0 ? <p className="sg-hint">No errors.</p> : (
-              <ul className="sg-warnings sg-errors">{report.errors.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {plainIssueText(issue.text)}{goTo(issue.file)}</li>)}</ul>
+              <ul className="sg-warnings sg-errors">{report.errors.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {plainIssueText(issue.text)}{goTo(issue.file)}{fixButton(issue.text)}</li>)}</ul>
             )}
             {report.errors.length > 60 && <p className="sg-hint">… and {report.errors.length - 60} more.</p>}
           </section>
           <section className="sg-card">
             <h3>Warnings ({report.warnings.length})</h3>
             {report.warnings.length === 0 ? <p className="sg-hint">No warnings.</p> : (
-              <ul className="sg-warnings">{report.warnings.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {plainIssueText(issue.text)}{goTo(issue.file)}</li>)}</ul>
+              <ul className="sg-warnings">{report.warnings.slice(0, 60).map((issue, index) => <li key={index}><strong>{issue.file}</strong>: {plainIssueText(issue.text)}{goTo(issue.file)}{fixButton(issue.text)}</li>)}</ul>
             )}
             {report.warnings.length > 60 && <p className="sg-hint">… and {report.warnings.length - 60} more.</p>}
           </section>

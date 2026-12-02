@@ -36,7 +36,7 @@ test('two pages opening together fill the Library once', async () => {
   assert.equal((await store.getSettings()).imports.length, 1);
 });
 
-test('a Library that was emptied by hand is not refilled, and one that already has items is left alone', async () => {
+test('a Library that was emptied by hand is not refilled, and one with items made by hand gets the built-in ones next to them', async () => {
   const store = createScriptGenStore(createMemoryBackend());
   await seedLibraryIfEmpty(store, async () => seed);
   for (const niche of await store.niches.list()) await store.niches.remove(niche.id);
@@ -44,7 +44,9 @@ test('a Library that was emptied by hand is not refilled, and one that already h
   assert.equal((await store.niches.list()).length, 0);
 
   const other = createScriptGenStore(createMemoryBackend());
-  await other.niches.put(seed.niches[0]);
+  await other.niches.put({ ...seed.niches[0], id: 'my-own-niche', name: 'My own niche', origin: 'manual', edited: true });
+  assert.equal(await seedLibraryIfEmpty(other, async () => seed), true);
+  assert.ok((await other.niches.list()).some((niche) => niche.id === 'my-own-niche' && niche.name === 'My own niche'));
+  assert.ok((await other.structures.list()).length >= seed.structures.length);
   assert.equal(await seedLibraryIfEmpty(other, async () => seed), false);
-  assert.equal((await other.niches.list()).length, 1);
 });
