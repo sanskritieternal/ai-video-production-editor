@@ -17,7 +17,7 @@ import { formatLockStates, parseLockStates } from './characterLocks.ts';
 import { formatRelationshipList, parseRelationshipList, unknownRelationshipNames } from './characterRelationships.ts';
 import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
 import { describeFilmLook, normalizeFilmLook } from './filmLook.ts';
-import { parseFilmLookFields, parseFilmLookOverrideText } from './filmLookPackage.ts';
+import { FILM_LOOK_PACKAGE_KEYS, parseFilmLookFields, parseFilmLookOverrideText } from './filmLookPackage.ts';
 
 export type PackageFileKind = 'brief' | 'research' | 'bible' | 'script' | 'shots' | 'youtube';
 export type PackageFile = { name: string; text: string };
@@ -350,10 +350,14 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
   }
 
   // §9 Project-wide look
-  const look = readTracked('Look', fencedBlocks(section('9'))[0] || []);
+  const lookBlocks = fencedBlocks(section('9'));
+  const look = readTracked('Look', lookBlocks[0] || []);
+  // The optional "9a. Film look" block of the generator follows the first block; its keys count like keys of the first block (a value there wins).
+  const filmBlocks = lookBlocks.slice(1).map((block) => readTracked('Film look', block));
+  const filmValue = (key: string): string | undefined => { for (const block of [...filmBlocks].reverse()) if (block[key]) return block[key]; return look[key]; };
   Object.assign(pkg.story, drop({ styleWeight: number(look.styleWeight), midjourneyParams: text(look.midjourneyParams), styleReferences: list(look.styleReferences) }));
-  // The film look (APP-150): keys of the same block, so no new numbered section is needed in the generator.
-  const filmLook = parseFilmLookFields({ filmLook: look.filmLook, filmLookSecondary: look.filmLookSecondary, filmLookSecondaryShare: look.filmLookSecondaryShare, filmLookLayers: look.filmLookLayers, filmLookIntensity: look.filmLookIntensity, filmLookLocked: look.filmLookLocked, filmLookSceneAdapt: look.filmLookSceneAdapt });
+  // The film look (APP-150): keys of the look block, in the first block or in the generator's optional "9a. Film look" block after it (APP-239), so no new numbered section is needed.
+  const filmLook = parseFilmLookFields(Object.fromEntries(FILM_LOOK_PACKAGE_KEYS.map((key) => [key, filmValue(key)])));
   pkg.warnings.push(...filmLook.warnings);
   if (filmLook.settings) pkg.story.filmLook = filmLook.settings;
 
