@@ -92,7 +92,7 @@ export const buildTurnaroundPrompt = (input: { name: string; description?: strin
     'use the base reference image as strict identity anchor',
     `full body ${view.hint}, standing in a relaxed neutral pose, whole silhouette visible`,
     'keep face, hair, outfit, colours, proportions and materials exactly as in the input image, same lighting',
-    'single still image, no text',
+    'single still image, no text, no lettering, no caption, no title, no name label, no border or frame',
   ]);
 };
 
@@ -103,7 +103,7 @@ export const buildExpressionPrompt = (input: { name: string; description?: strin
   'use the base reference image as strict identity anchor',
   `tight close-up portrait: the head fills the frame from forehead to chin, with only a sliver of the shoulders, showing a clearly ${input.expression.trim().toLowerCase() || 'neutral'} expression${EXPRESSION_DETAIL[input.expression.trim().toLowerCase()] ? `: ${EXPRESSION_DETAIL[input.expression.trim().toLowerCase()]}` : ''}`,
   'keep facial structure, hair, skin and outfit exactly as in the input image, same lighting',
-  'single still image, no text',
+  'single still image, no text, no lettering, no caption, no title, no name label, no border or frame',
 ]);
 
 export const buildPosePrompt = (input: { name: string; description?: string; style?: string; pose: string }): string => join([
@@ -113,7 +113,7 @@ export const buildPosePrompt = (input: { name: string; description?: string; sty
   'use the base reference image as strict identity anchor',
   `full body, the whole figure visible from head to feet: ${POSE_DETAIL[input.pose.trim().toLowerCase()] || `in a ${input.pose.trim().toLowerCase() || 'neutral standing'} pose`}`,
   'keep face, hair, outfit, colours, proportions and materials exactly as in the input image, same lighting',
-  'single still image, no text',
+  'single still image, no text, no lettering, no caption, no title, no name label, no border or frame',
 ]);
 
 export const buildSwatchPrompt = (input: { material: string; style?: string }): string => join([
@@ -132,7 +132,7 @@ export const buildScaleReferencePrompt = (input: { name: string; description?: s
     ? `full body standing next to a plain measuring marker, true proportions: ${input.note.trim()}`
     : 'full body standing next to a plain measuring marker and a standard door, true human proportions',
   'keep face, outfit, colours and proportions exactly as in the input image',
-  'single still image, no text except the marker lines',
+  'single still image, no text, caption, title or name label except the marker lines, no border or frame',
 ]);
 
 /** Material words found in the character's description and outfit prompts, for a first list of swatches. */

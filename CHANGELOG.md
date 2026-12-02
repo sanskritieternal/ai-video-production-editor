@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.184] - 2026-12-03
+
+### Fixed
+
+- **Character sheet, Look tab:** when a Generate button fails, its message now shows beside that button. Before, every message appeared under the "Turnarounds" heading at the top of the tab, so pressing "Generate swatches" with no materials typed looked like it did nothing (the message "Type the materials first, for example: leather, linen, brass." was off screen). Each of the five buttons (turnaround, expressions, poses, swatches, scale picture) has its own message line (APP-103).
+- **Character sheet pictures no longer ask for a name or border:** one pose picture came back with the character's name printed on it and a gold frame. The turnaround, expression and pose prompts now end with "no text, no lettering, no caption, no title, no name label, no border or frame", and the scale picture prompt allows only the marker lines (APP-103).
+
+### Checked and not checked
+
+- Checked: new tests for the prompts and for the message lines; the full test suite passes and the typecheck passes.
+- Checked live in the built editor (3.2.184 build on your profile, project image model VEO Studio Nano Banana Pro, a character with a base picture): the Look tab buttons made and saved 3 turnaround pictures, 4 expressions (Neutral, Happy, Sad and one more), 3 poses, 2 swatches from typed materials ("leather, wool": flat squares, no person) and the scale picture (a full-body figure next to a ruler and a door). After the wording change the regenerated poses came back without a printed name or frame. With the project image model set to Draw Things (not running) the message beside the button says Draw Things is not reachable and how to turn its server on; with Seedream and no Replicate token it says "Replicate API Token is missing. Please add it in settings."; the buttons recovered both times, and the model was put back.
+- Not checked: the sheet buttons with a real image model other than VEO Studio (no key is saved; you said to wait until you have one); the pose wording on more than one character (the name came back in 1 of 3 poses before the change, and the three after it were clean, so a small sample); the sheet in Light and Dark theme.
+
 ## [3.2.183] - 2026-12-02
 
 Explainer videos: the work is kept as you go and can be opened again (APP-240). Unit-tested, seen in the browser pane with stand-ins, and run in the packaged app (see below). This build also carries everything merged since 3.2.180, including the film look work of 3.2.181.

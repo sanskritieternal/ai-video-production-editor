@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -126,4 +127,27 @@ test('poses are saved with the project and loaded back, like expressions', async
   assert.match(service, /\.\.\.\(ref\.poseSet \? \{ poseSet: ref\.poseSet\.map\(/);
   const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.match(hub, /spec\.kind === 'pose' \? buildPosePrompt\(\{ \.\.\.base, pose: spec\.label \}\)/);
+});
+
+test('every sheet picture says no name, lettering, caption or border, because a pose picture came back with the character name printed on it (APP-103)', () => {
+  const prompts = [
+    buildTurnaroundPrompt({ name: 'Mira', view: 'front' }),
+    buildExpressionPrompt({ name: 'Mira', expression: 'happy' }),
+    buildPosePrompt({ name: 'Mira', pose: 'sitting' }),
+  ];
+  for (const prompt of prompts) {
+    assert.match(prompt, /no text, no lettering, no caption, no title, no name label, no border or frame/);
+    assert.match(prompt, /Subject: Mira/);
+  }
+  assert.match(buildScaleReferencePrompt({ name: 'Mira' }), /no text, caption, title or name label except the marker lines, no border or frame/);
+});
+
+test('a failed sheet button shows its message beside that button, not only at the top of the tab (APP-103)', () => {
+  const source = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(source, /setSheetError\(error instanceof Error \? error\.message : String\(error\)\); setSheetErrorKey\(busyKey\)/);
+  for (const key of ['turnaround', 'expression', 'pose', 'swatch', 'scale']) {
+    assert.ok(source.includes(`sheetError && sheetErrorKey === '${key}'`), `a message line for ${key}`);
+  }
+  // The old line that showed any message under the Turnarounds heading is gone.
+  assert.ok(!source.includes('{sheetError && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}'));
 });
