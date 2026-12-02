@@ -130,7 +130,7 @@ export const PicturesPanel: React.FC<{
                         </select>
                       </label>
                     )}
-                    <span data-testid={`reel-picture-when-${picture.id}`} data-start={cue.start} data-word-time={cue.wordTime}>{voiced ? describePlacement(cue, animation) : `${describePlacement(cue, animation)} (estimated until the voice is recorded)`}</span>
+                    <span data-testid={`reel-picture-when-${picture.id}`} data-start={cue.start} data-word-time={cue.wordTime}>{voiced ? describePlacement(cue, animation) : `${describePlacement(cue, animation, false)} (estimated until the voice is recorded)`}</span>
                   </div>
                 )}
                 {picture.on && !cue && lines.length > 0 && <p className="pl-1 text-amber-600 dark:text-amber-400">Not placed: a reel can show one picture per line, and every line already has one.</p>}

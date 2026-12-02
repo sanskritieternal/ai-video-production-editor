@@ -70,6 +70,7 @@ test('the line timing source follows the clip: a clip with no word times from th
   const placed = placeVisuals([{ id: 'x', kind: 'picture', label: 'x', line: 1, word: 'cold' }], track, 'synced')[0];
   assert.equal(placed.cue.source, 'estimated');
   assert.match(describePlacement(placed, 'synced'), /estimated/);
+  assert.doesNotMatch(describePlacement(placed, 'synced', false), /estimated/, 'before the voice is recorded the panel adds its own note');
 });
 
 test('two visuals closer than half a second are reported', () => {

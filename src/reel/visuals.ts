@@ -153,8 +153,8 @@ export const planVisuals = (lines: ReelScriptLine[], pictures: PictureRef[], opt
 };
 
 /** One plain sentence for the list: when this visual will appear. */
-export const describePlacement = (placed: PlacedVisual, animation: ReelAnimation): string => {
+export const describePlacement = (placed: PlacedVisual, animation: ReelAnimation, voiced = true): string => {
   const at = `${placed.start.toFixed(1)} s`;
   if (animation === 'classic') return `With line ${placed.cue.line + 1}, at ${at}`;
-  return `On “${placed.visual.word || '(first word)'}” in line ${placed.cue.line + 1}, at ${at}${placed.cue.source === 'estimated' ? ' (estimated: the voice gave no word times for this line)' : ''}`;
+  return `On “${placed.visual.word || '(first word)'}” in line ${placed.cue.line + 1}, at ${at}${voiced && placed.cue.source === 'estimated' ? ' (estimated: the voice gave no word times for this line)' : ''}`;
 };

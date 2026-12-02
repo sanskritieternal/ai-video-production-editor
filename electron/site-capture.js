@@ -96,16 +96,23 @@ const captureSite = async (raw, { createWindow, lookupHost = lookup, wait = slee
     const finalUrl = wc.getURL ? wc.getURL() : url.toString();
     // The page may have moved to another host while loading (redirects are checked by the request policy as they are made); say where it ended.
     await wait(SETTLE_MS);
-    // No scrollbar in the pictures (seen live 2026-12-03: the first photograph of python.org had the page's scrollbar down its right edge).
-    if (typeof wc.insertCSS === 'function') { try { await wc.insertCSS('html{scrollbar-width:none !important} ::-webkit-scrollbar{display:none !important}'); } catch { /* a page that refuses it is photographed as it is */ } }
     const pageHeight = Number(await wc.executeJavaScript('Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)', true)) || VIEW.height;
+    // The page's own scrollbar is part of a photograph of the window (seen live 2026-12-03: a bar down the right edge of the python.org and obsidian.md pictures,
+    // and hiding it with injected CSS did not work). Its width is measured on the page and cut off the right edge of every picture.
+    const [innerWidth, clientWidth] = ((await wc.executeJavaScript('[window.innerWidth, document.documentElement.clientWidth]', true)) || []).map(Number);
+    const barWidth = innerWidth > 0 && clientWidth > 0 && innerWidth - clientWidth > 0 && innerWidth - clientWidth < 40 ? innerWidth - clientWidth : 0;
     const host = (() => { try { return new URL(finalUrl).hostname.replace(/^www\./, ''); } catch { return url.hostname; } })();
     const pictures = [];
     for (const y of scrollPositions(pageHeight)) {
       await wc.executeJavaScript(`window.scrollTo(0, ${Math.max(0, Math.round(y))}); true`, true);
       await wait(y === 0 ? 200 : SCROLL_MS);
-      const image = await wc.capturePage();
+      let image = await wc.capturePage();
       if (!image || (typeof image.isEmpty === 'function' && image.isEmpty())) continue;
+      if (barWidth > 0 && typeof image.crop === 'function' && typeof image.getSize === 'function') {
+        const size = image.getSize();
+        const cut = Math.round(barWidth * (size.width / innerWidth));
+        if (cut > 0 && cut < size.width / 4) image = image.crop({ x: 0, y: 0, width: size.width - cut, height: size.height });
+      }
       pictures.push(toPicture(image, pictures.length === 0 ? `${host} (top of the page)` : `${host} (down the page, ${pictures.length})`));
     }
     if (!pictures.length) return { ok: false, error: 'The page showed nothing that could be photographed.' };

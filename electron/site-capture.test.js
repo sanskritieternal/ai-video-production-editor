@@ -7,7 +7,7 @@ const PUBLIC = async () => [{ address: '93.184.216.34', family: 4 }];
 const noWait = async () => {};
 
 /** A stand-in for the hidden browser window: records what is asked of it, and answers with a page of the given height. */
-const fakeWindow = ({ pageHeight = 800, fail = null, never = false, blank = false } = {}) => {
+const fakeWindow = ({ pageHeight = 800, fail = null, never = false, blank = false, scrollbar = 0 } = {}) => {
   const log = { scrolls: [], captures: 0, destroyed: false, loaded: [] };
   const webContents = new EventEmitter();
   webContents.loadURL = async (url) => {
@@ -16,15 +16,16 @@ const fakeWindow = ({ pageHeight = 800, fail = null, never = false, blank = fals
     setImmediate(() => (fail ? webContents.emit('did-fail-load', {}, -105, fail, url, true) : webContents.emit('did-finish-load')));
   };
   webContents.getURL = () => log.loaded[0];
-  log.css = [];
-  webContents.insertCSS = async (css) => { log.css.push(css); };
   webContents.executeJavaScript = async (code) => {
     if (/scrollHeight/.test(code)) return pageHeight;
+    if (/innerWidth/.test(code)) return [VIEW.width, VIEW.width - scrollbar];
     const match = /scrollTo\(0, (\d+)\)/.exec(code);
     if (match) log.scrolls.push(Number(match[1]));
     return true;
   };
-  webContents.capturePage = async () => { log.captures += 1; return { isEmpty: () => blank, getSize: () => ({ width: VIEW.width, height: VIEW.height }), toJPEG: (quality) => Buffer.from(`jpeg-${quality}-${log.captures}`) }; };
+  const makeImage = (width) => ({ isEmpty: () => blank, getSize: () => ({ width, height: VIEW.height }), toJPEG: (quality) => Buffer.from(`jpeg-${quality}-${width}`), crop: (rect) => { log.crops.push(rect); return makeImage(rect.width); } });
+  log.crops = [];
+  webContents.capturePage = async () => { log.captures += 1; return makeImage(Math.round(VIEW.width * 1.25)); };
   return { webContents, destroy: () => { log.destroyed = true; }, log };
 };
 
@@ -35,7 +36,12 @@ test('a short page gives one picture, a tall page up to four, each at a scroll p
   assert.equal(one.pictures.length, 1);
   assert.deepEqual(short.log.scrolls, [0]);
   assert.equal(short.log.destroyed, true, 'the window is destroyed');
-  assert.match(short.log.css.join(' '), /scrollbar/, 'the page scrollbar is hidden before it is photographed');
+  assert.deepEqual(short.log.crops, [], 'a page with no scrollbar is photographed whole');
+  const barred = fakeWindow({ pageHeight: 700, scrollbar: 15 });
+  const cropped = await captureSite('https://example.org/', { createWindow: () => barred, lookupHost: PUBLIC, wait: noWait });
+  assert.equal(barred.log.crops.length, 1, 'the page scrollbar is cut off the right edge');
+  assert.deepEqual(barred.log.crops[0], { x: 0, y: 0, width: Math.round(VIEW.width * 1.25) - Math.round(15 * 1.25), height: VIEW.height }, 'its width times the display scale');
+  assert.equal(cropped.pictures[0].width, Math.round(VIEW.width * 1.25) - Math.round(15 * 1.25));
 
   const tall = fakeWindow({ pageHeight: 6000 });
   const four = await captureSite('https://www.example.org/pricing', { createWindow: () => tall, lookupHost: PUBLIC, wait: noWait });
@@ -45,7 +51,7 @@ test('a short page gives one picture, a tall page up to four, each at a scroll p
   assert.deepEqual(four.pictures.map((p) => p.mime), Array(4).fill('image/jpeg'));
   assert.match(four.pictures[0].name, /^example\.org \(top of the page\)$/);
   assert.match(four.pictures[1].name, /down the page, 1/);
-  assert.equal(four.pictures[0].width, VIEW.width);
+  assert.equal(four.pictures[0].width, Math.round(VIEW.width * 1.25), "the size of the photograph, a high-density display being 1.25 times the view");
   assert.ok(Buffer.isBuffer(four.pictures[0].bytes));
 });
 
