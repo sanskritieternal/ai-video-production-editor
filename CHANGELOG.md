@@ -20,6 +20,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.172] - 2026-12-02
+
+Promo Templates: a new page with six starter templates, a gallery, a live preview and MP4 export (APP-156). Unit-tested, and the page was seen in the browser pane; the packaged-app check is added after the build.
+
+### Added
+
+- A new page, Create > Promo Templates. It opens on a gallery of six starter templates: Product Drop, App Launch, Creator Intro, Agency Showreel, Local Business and Free Tool Launch (12 to 40 seconds, vertical or wide). Chips filter by category, a star keeps a favourite, the last eight you used are listed under Recent, and a card plays the template in a loop while the pointer is on it.
+- Use template opens a form made from the template's fields (text, long text, price, colour, picture) next to a live preview with Play and a time slider. The preview and the video are drawn by the same code, so the video matches what you saw.
+- Make the video asks where to save and writes an H.264 MP4 (1080 x 1920 or 1920 x 1080, 30 frames a second, no sound yet). It writes under a temporary name and moves the file into place when it is whole, so a cancel or a failure never replaces a good file. Add to the project puts the file in the media bin.
+- The text is checked for contrast (4.5 to 1) with the colours you chose; text that cannot be read is listed and the button stays off until you change a colour.
+- More templates can be added as JSON files in `src/promo/templates/`; a file with a mistake is left out and named in the console.
+
+### Fixed
+
+- A file that is not a picture, added to a promo, no longer leaves the export waiting for ever; the export names the field and asks for a PNG, JPEG or WebP file.
+
 ## [3.2.167] - 2026-12-02
 
 Script Generator: fixes from a first run with a real model (APP-227, APP-229, APP-230) and Fix and Fix all in step 5 (APP-221). Unit-tested and seen on the dev server with a stand-in for the model; not checked in the packaged app.
