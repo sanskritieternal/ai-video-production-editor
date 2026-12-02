@@ -45,8 +45,10 @@ test('every starter template exports with its Hindi text: the right length and s
     assert.ok(info.includes(vertical ? '1080x1920' : '1920x1080'), `${template.id}: size`);
     const w = vertical ? 270 : 480;
     const h = vertical ? 480 : 270;
-    // The last half second of the first scene: its words are fully on screen, and the Hindi ones are not the English ones.
-    const t = Math.min(template.scenes[0].end - 0.6, template.durationSec - 0.6);
+    // A frame of the video that lies inside the first scene, late in it: its words are fully on screen, and the Hindi ones are not the English ones. The time
+    // is one the video has a frame at (ffmpeg gives the first frame at or after the time it is asked for, and at one frame a second that could be the next scene).
+    const t = Math.max(1, Math.floor((template.scenes[0].end - 0.6) * fps) / fps);
+    assert.ok(t < template.scenes[0].end - 0.3, `${template.id}: the first scene is long enough to look at`);
     const en = frameAt(enOut, t, w, h);
     const hi = frameAt(hiOut, t, w, h);
     assert.ok(en.length === w * h * 3 && hi.length === w * h * 3, `${template.id}: frames were read`);
