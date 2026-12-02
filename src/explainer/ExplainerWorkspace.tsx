@@ -12,10 +12,18 @@ import type { DrawSpeed, Pixels } from './drawOn';
 import { buildTopicScriptPrompt, cleanScriptReply, scriptProblem } from './explainerScript';
 import { costNote, makePictures, makePlan, pictureTally, picturesToMake, planScript, sceneLines, voiceMatchesScript, type PictureResults, type PlannedScript } from './explainerSession';
 import { EXPLAINER_STYLES, getExplainerStyle } from './styles';
+import { clipFile, draftHasWork, draftName, newDraftId, pictureFile, type DraftSummary, type ExplainerDraft } from './explainerDraft';
 
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 const readBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer());
 const WORKING_EDGE = 900;
+const AUTOSAVE_MS = 1500;
+
+/** The bytes and the type of what an address holds (a voice clip, to be kept). */
+const readClip = async (url: string): Promise<{ bytes: Uint8Array; mime: string }> => {
+  const blob = await (await fetch(url)).blob();
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type || 'audio/mpeg' };
+};
 
 /** A picture's bytes as pixels (at most 900 px along the long edge), for the preview. */
 const decodePixels = (bytes: Uint8Array): Promise<Pixels> => new Promise((resolve, reject) => {
@@ -76,6 +84,16 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const [notice, setNotice] = useState('');
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [draftId, setDraftId] = useState('');
+  const [drafts, setDrafts] = useState<DraftSummary[]>([]);
+  const [savedAt, setSavedAt] = useState(0);
+  const [saveNote, setSaveNote] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState('');
+  const draftIdRef = useRef('');
+  /** What is already on disk for the open draft, so a save sends only what is new: the picture bytes and the voice track last saved. */
+  const savedRef = useRef<{ pictures: Map<string, Uint8Array>; track: unknown; sig: string }>({ pictures: new Map(), track: null, sig: '' });
+  const clipDataRef = useRef<{ track: unknown; clips: Array<{ bytes: Uint8Array; mime: string }> }>({ track: null, clips: [] });
+  const keepCaptionRef = useRef(false);
   const stopRef = useRef({ aborted: false });
   const jobRef = useRef('');
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -98,7 +116,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   useEffect(() => {
     if (languageVoices.length && !languageVoices.some((voice) => voice.name === voiceName)) setVoiceName((languageVoices.find((voice) => voice.gender === 'Female') ?? languageVoices[0]).name);
   }, [languageVoices, voiceName]);
-  useEffect(() => { setCaptionStyleId(style.captionStyleId); }, [style]);
+  useEffect(() => { if (keepCaptionRef.current) { keepCaptionRef.current = false; return; } setCaptionStyleId(style.captionStyleId); }, [style]);
   // The pictures are drawn in the style's words (white board or chalk): another style needs new ones.
   const chooseStyle = (id: string) => {
     if (id === styleId) return;
@@ -136,6 +154,92 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [playing, composer, seconds]);
+
+  const bridge = typeof window !== 'undefined' ? window.electron?.explainerDrafts : undefined;
+  const refreshDrafts = async () => { const listed = await bridge?.list().catch(() => null); if (listed?.ok && listed.drafts) setDrafts(listed.drafts); };
+  useEffect(() => { void refreshDrafts(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** The page as a draft, with the picture and voice bytes that are not on disk yet. */
+  const collectDraft = async (): Promise<{ draft: ExplainerDraft; files: Record<string, Uint8Array>; sig: string }> => {
+    const settings = { mode, topic, topicScenes, script, language, styleId, aspect, speed, sceneCount, voiceName, captionsOn, captionStyleId, routeId };
+    const pictures: Record<string, string> = {}; const failed: Record<string, string> = {}; const files: Record<string, Uint8Array> = {};
+    for (const [key, entry] of Object.entries(results)) {
+      if (entry.state === 'done') { pictures[key] = pictureFile(key); if (savedRef.current.pictures.get(key) !== entry.bytes) files[pictureFile(key)] = entry.bytes; } else failed[key] = entry.error;
+    }
+    let savedTrack: ExplainerDraft['track'] = null;
+    if (track && planned && track.clips.length === planned.scenes.length) {
+      if (clipDataRef.current.track !== track) clipDataRef.current = { track, clips: await Promise.all(track.clips.map((clip) => readClip(clip.url))) };
+      savedTrack = { clips: track.clips.map((clip, i) => ({ index: i, url: '', offset: clip.offset, duration: clip.duration, timing: clip.timing })), words: track.words, lines: track.lines, totalSeconds: track.totalSeconds, clipMimes: clipDataRef.current.clips.map((clip) => clip.mime) };
+      if (savedRef.current.track !== track) clipDataRef.current.clips.forEach((clip, i) => { files[clipFile(i)] = clip.bytes; });
+    }
+    const id = draftIdRef.current || newDraftId();
+    const draft: ExplainerDraft = { version: 1, id, name: draftName(settings), savedAt: 0, settings, planned, plannedFrom, track: savedTrack, pictures, failed };
+    const sig = JSON.stringify({ ...draft, id: '' }) + Object.keys(pictures).map((key) => `${key}:${(results[key] as { bytes: Uint8Array }).bytes.length}`).join(',');
+    return { draft, files, sig };
+  };
+
+  const saveNow = async () => {
+    if (!bridge || !draftHasWork({ topic, script }, planned)) return;
+    try {
+      const { draft, files, sig } = await collectDraft();
+      if (sig === savedRef.current.sig && draftIdRef.current === draft.id) return;
+      const saved = await bridge.save({ draft, files });
+      if (!saved.ok) { setSaveNote(saved.error || 'The work could not be saved.'); return; }
+      draftIdRef.current = draft.id; setDraftId(draft.id); setSavedAt(saved.savedAt ?? Date.now()); setSaveNote('');
+      savedRef.current = { pictures: new Map(Object.entries(results).filter(([, entry]) => entry.state === 'done').map(([key, entry]) => [key, (entry as { bytes: Uint8Array }).bytes])), track, sig };
+      void refreshDrafts();
+    } catch (e) { setSaveNote(e instanceof Error ? e.message : String(e)); }
+  };
+  // The work is kept as it changes: a moment after the last change, not on every keystroke.
+  useEffect(() => {
+    if (!bridge) return undefined;
+    const timer = window.setTimeout(() => { void saveNow(); }, AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const startNew = () => {
+    draftIdRef.current = ''; setDraftId(''); setSavedAt(0); setSaveNote(''); setConfirmDelete('');
+    savedRef.current = { pictures: new Map(), track: null, sig: '' }; clipDataRef.current = { track: null, clips: [] };
+    setMode('topic'); setTopic(''); setScript(''); setPlanned(null); setPlannedFrom(''); setSceneCount(0); resetWork(); setError('');
+  };
+
+  const openDraft = async (id: string) => {
+    if (!bridge) return;
+    setError(''); setConfirmDelete('');
+    const loaded = await bridge.read({ id });
+    if (!loaded.ok || !loaded.draft || !loaded.files) { setError(loaded.error || 'That saved work could not be opened.'); void refreshDrafts(); return; }
+    const { draft, files } = loaded;
+    const settings = draft.settings;
+    if (settings.styleId !== styleId) keepCaptionRef.current = true;
+    setMode(settings.mode); setTopic(settings.topic); setTopicScenes(settings.topicScenes); setScript(settings.script); setLanguage(settings.language as ReelLanguageId);
+    setStyleId(settings.styleId); setAspect(settings.aspect); setSpeed(settings.speed); setSceneCount(settings.sceneCount); setVoiceName(settings.voiceName);
+    setCaptionsOn(settings.captionsOn); setCaptionStyleId(settings.captionStyleId);
+    if (settings.routeId && routes.some((entry) => entry.id === settings.routeId)) setRouteId(settings.routeId);
+    setPlanned(draft.planned); setPlannedFrom(draft.plannedFrom);
+    const restored: PictureResults = {};
+    for (const [key, file] of Object.entries(draft.pictures)) if (files[file]) restored[key] = { state: 'done', bytes: new Uint8Array(files[file]) };
+    for (const [key, message] of Object.entries(draft.failed)) restored[key] = { state: 'failed', error: message };
+    setResults(restored); setPixels({}); setWorking({}); setResult(null); setT(0); setPlaying(false); setNotice('');
+    let restoredTrack: (ReelVoiceTrack & { items: MediaItem[] }) | null = null;
+    if (draft.track) {
+      const saved = draft.track;
+      const clips = saved.clips.map((clip, i) => ({ ...clip, url: URL.createObjectURL(new Blob([new Uint8Array(files[clipFile(i)]) as BlobPart], { type: saved.clipMimes[i] })) }));
+      restoredTrack = { clips, words: saved.words as ReelVoiceTrack['words'], lines: saved.lines as ReelVoiceTrack['lines'], totalSeconds: saved.totalSeconds, items: [] };
+    }
+    setTrack(restoredTrack);
+    draftIdRef.current = draft.id; setDraftId(draft.id); setSavedAt(0);
+    // What is on disk now is what was just read, so the next save sends nothing that did not change.
+    savedRef.current = { pictures: new Map(Object.entries(restored).filter(([, entry]) => entry.state === 'done').map(([key, entry]) => [key, (entry as { bytes: Uint8Array }).bytes])), track: restoredTrack, sig: '' };
+    clipDataRef.current = restoredTrack && draft.track ? { track: restoredTrack, clips: restoredTrack.clips.map((_clip, i) => ({ bytes: new Uint8Array(files[clipFile(i)]), mime: draft.track!.clipMimes[i] })) } : { track: null, clips: [] };
+  };
+
+  const removeDraft = async (id: string) => {
+    if (confirmDelete !== id) { setConfirmDelete(id); return; }
+    setConfirmDelete('');
+    await bridge?.remove({ id });
+    if (id === draftIdRef.current) startNew();
+    void refreshDrafts();
+  };
 
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
   const resetWork = () => { setTrack(null); setResults({}); setPixels({}); setResult(null); setT(0); setPlaying(false); setNotice(''); };
@@ -232,6 +336,29 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
           <h2 className="text-base font-semibold text-fg">Explainer Videos</h2>
           <p className="text-xs text-fg-muted">A narrated whiteboard video: the scenes are drawn on, stroke by stroke, to your voice.</p>
         </header>
+
+        <Card title="Saved work" testId="explainer-saved">
+          {!bridge ? <p className="text-xs text-fg-muted">Saving your work needs the desktop app.</p> : (
+            <>
+              <div className="flex items-center gap-2 text-xs text-fg-muted">
+                <span data-testid="explainer-save-status">{saveNote ? saveNote : savedAt ? `Saved ${new Date(savedAt).toLocaleTimeString()}` : draftId ? 'Opened' : 'Your work is kept as you go.'}</span>
+                <button type="button" className="app-button app-secondary ml-auto text-xs" disabled={busy !== null} onClick={startNew} data-testid="explainer-new">Start a new one</button>
+              </div>
+              {drafts.length > 0 && (
+                <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto text-xs" data-testid="explainer-drafts">
+                  {drafts.map((entry) => (
+                    <li key={entry.id} className={`flex items-center gap-2 rounded border px-2 py-1 ${entry.id === draftId ? 'border-fg/40' : 'border-fg/10'}`} data-testid={`explainer-draft-${entry.id}`}>
+                      <span className="min-w-0 flex-1 truncate text-fg" title={entry.name}>{entry.name}</span>
+                      <span className="shrink-0 text-fg-muted">{getExplainerStyle(entry.styleId).name} · {entry.scenes} {entry.scenes === 1 ? 'scene' : 'scenes'} · {entry.pictures} {entry.pictures === 1 ? 'picture' : 'pictures'}{entry.hasVoice ? ' · voice' : ''}</span>
+                      <button type="button" className="app-button app-secondary text-xs" disabled={busy !== null || entry.id === draftId} onClick={() => void openDraft(entry.id)} data-testid={`explainer-open-${entry.id}`}>Open</button>
+                      <button type="button" className="app-button app-secondary text-xs" disabled={busy !== null} onClick={() => void removeDraft(entry.id)} data-testid={`explainer-delete-${entry.id}`}>{confirmDelete === entry.id ? 'Sure?' : 'Delete'}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </Card>
 
         <Card title="1. The narration" testId="explainer-source">
           <div className="flex gap-2">

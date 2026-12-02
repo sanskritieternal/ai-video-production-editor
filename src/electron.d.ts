@@ -51,6 +51,13 @@ declare global {
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };
+            /** Saved work of the Explainer Videos page, kept in the app's data folder (electron/explainer-drafts.js). */
+            explainerDrafts?: {
+                list: () => Promise<{ ok: boolean; drafts?: import('./explainer/explainerDraft').DraftSummary[]; error?: string }>;
+                save: (payload: { draft: import('./explainer/explainerDraft').ExplainerDraft; files: Record<string, Uint8Array> }) => Promise<{ ok: boolean; summary?: import('./explainer/explainerDraft').DraftSummary; dropped?: string[]; savedAt?: number; error?: string }>;
+                read: (payload: { id: string }) => Promise<{ ok: boolean; draft?: import('./explainer/explainerDraft').ExplainerDraft; files?: Record<string, Uint8Array>; error?: string }>;
+                remove: (payload: { id: string }) => Promise<{ ok: boolean }>;
+            };
             /** Voice history: the audio of every voice-over made, kept in the app's data folder (electron/voice-history.js). */
             voiceHistory?: {
                 list: () => Promise<{ ok: boolean; entries?: import('./services/voiceHistory').VoiceHistoryEntry[]; totalBytes?: number; limits?: { maxEntries: number; maxBytes: number }; error?: string }>;

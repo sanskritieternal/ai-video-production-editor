@@ -910,6 +910,7 @@ require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./reel-ipc').registerReelIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./promo-ipc').registerPromoIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserWindow });
+require('./explainer-drafts').register({ ipcMain, app });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
 require('./site-reader').register({ ipcMain });
 require('./voice-history').register({ ipcMain, app });
