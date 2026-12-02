@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.178] - 2026-12-02
+
+Promo Templates: burned-in captions no longer cover a template's own text (APP-233). Unit-tested and seen in real exports (real ffmpeg, a tone voice-over, the Dark Box look) from the source build.
+
+### Fixed
+
+- The captions of an exported promo no longer cover the template's own text. They were the Reel Maker's captions, placed for a bare picture, so Product Drop's caption box lay over its one-line description; measured over all six templates with their example text, five (Product Drop, Free Tool Launch, Creator Intro, Local Business, App Launch) drew text where captions go at some moment. A template can now say where its captions go; those five put them on the bottom edge, where no template draws text, and Agency Showreel keeps the old place. The template's place is used whichever caption look you pick, middle looks such as Yellow Pop included. The Reel Maker is unchanged (APP-233).
+
+### Checked and not checked
+
+- Checked: the full test suite passes (3296 tests before the last two merges, 103 promo and caption tests after them) and the typecheck passes. Real exports of Product Drop (1.6 s, 5.5 s) and App Launch (7 s) show the caption on the bottom edge, clear of the text.
+- Not checked: Local Business, Creator Intro and Free Tool Launch in a real export (measured only); text you type yourself that fills a whole text box (the measurement uses the examples); caption looks other than Dark Box; the packaged app.
+- In this build without a page: the engine and the export bridge for explainer videos (whiteboard styles, scene composer, MP4 export; APP-157 slices C1 to C3a) are included but nothing in the app opens them yet.
+
 ## [3.2.176] - 2026-12-02
 
 ### Fixed
