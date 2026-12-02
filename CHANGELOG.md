@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.177] - 2026-12-02
+
+Script Generator: follow-ups to 3.2.175 (APP-224, APP-225, APP-235). Unit-tested and seen on the dev server; Fix all, the MCP tools over the editor server and an AI step with a project open were run live in the packaged 3.2.175 with the real model. Not checked in the packaged 3.2.177 itself.
+
+### Added
+
+- Step 4: a Music style dropdown for the first shot of each scene (the Library styles, or write your own); the shot, lighting, camera and lens dropdowns show the id an alias replaced.
+- Step 7: shows whether the open project has the Scene Wall on, before and after the import.
+
+### Changed
+
+- A preset alias from the Library is applied in the files too: Download all, Export as folder, the settings export, the step 7 preview and import and the MCP shots text write the replaced id.
+- The YouTube rule "description needs at least three chapter lines" is a warning, not an error, for a film with fewer than three chapters, so a one-chapter film can approve its extras and its package.
+
+### Not done
+
+- Create a new project in step 7 with the real folder dialog, the MCP tools with a real agent session, and sample picture Generate with real credits were not run in the packaged app.
+- The app jumping to another workspace during an AI step when the FX Export QA project is reopened after an unclean close (APP-228): not reproduced with a scratch project.
 ## [3.2.175] - 2026-12-02
 
 Script Generator: the rest of the first mockup gaps (APP-222 to APP-225, part), an MCP route for the wizard (APP-234), and fixes found by running 3.2.171 with the real Codex model (APP-221, APP-230, APP-236). Unit-tested and seen on the dev server; the same steps 1 to 7 were run in the packaged 3.2.171 with the real model (AI Fix, 75 of 75 shots, YouTube draft, Test the model, step 7 and Publishing). Not checked in the packaged app: this build itself, the new project choice in step 7, the MCP tools with a real agent, Generate for sample pictures with real credits.
