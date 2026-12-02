@@ -36,6 +36,7 @@ export const BRIEF_FIELDS: BriefField[] = [
   { key: 'narratorSetup', label: 'Narrator setup', kind: 'select', options: ['one narrator', 'narrator plus speaking characters', 'characters only'], help: 'Who speaks.' },
   { key: 'narratorVoice', label: 'Narrator voice', kind: 'select', options: NARRATOR_VOICES, help: 'man, woman, boy or girl.' },
   { key: 'visualStyle', label: 'Look', kind: 'style', required: true, help: 'One named look, plus a few words on palette and light. Pick a style from the Library or write your own.' },
+  { key: 'filmLook', label: 'Film look', kind: 'text', help: 'Optional. Leave empty for none, or name the look you want, for example warm Amber with a little mist, strength 60. The bible step writes it as the film look block (section 9a); the app adds it to every picture.' },
   { key: 'tone', label: 'Tone', kind: 'text', required: true, help: 'Three words at most.' },
   { key: 'mustInclude', label: 'Must include', kind: 'long', help: 'Things the film has to contain.' },
   { key: 'mustAvoid', label: 'Must avoid', kind: 'long', help: 'Things the film must not contain.' },

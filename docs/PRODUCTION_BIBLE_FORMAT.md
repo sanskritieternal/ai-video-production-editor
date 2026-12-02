@@ -781,8 +781,14 @@ just the handful of flagship fields.
 ### §6 — Project-wide branding/look
 
 - **styleWeight** — integer 0–1000 only.
-- **Film look (optional, read by the app; the generator does not write these yet).**
-  Keys of the same block, no new section: `filmLook` (the primary complete
+- **Film look (optional, read by the app; the generator writes it when the brief asks for one).**
+  Keys of the project-wide look, no new numbered section. They may sit in the
+  same fenced block as `styleWeight`, or in their own block right after it: the
+  generator writes `### 9a. Film look (optional)` (its own numbering calls the
+  project-wide look section 9; this document's §6 is the same part, so "6a") with
+  a fenced block of the seven keys, and only when the brief asks for a film look.
+  The importer reads every fenced block of the section; a filled key of the later
+  block wins, a blank one keeps the earlier value. Keys: `filmLook` (the primary complete
   look, an id like `amber` or the name shown in the editor), `filmLookSecondary`,
   `filmLookSecondaryShare` (10–50, the percent the secondary takes of the
   blend; needs a secondary), `filmLookLayers` (palettes, atmospheres, film,
@@ -791,7 +797,10 @@ just the handful of flagship fields.
   (`yes`/`no`: one extra sentence for each shot's kind of scene, read from its
   scene heading, lighting preset or prompt words). A name the app does not
   know is reported and left out, never guessed. A film look the project
-  already has locked is not replaced by a file.
+  already has locked is not replaced by a file. The generator's checker (and the
+  app's copy of it) reports the same findings as warnings before the import, worded as
+  the importer words them. On a shot the optional key `filmLookOverride`
+  (`off | flashback` or `strength 90 | night`; blank follows the project) is read the same way.
   `✅ filmLook: Amber` `✅ filmLookLayers: Mist; Light Leak`
 - **midjourneyParams** — a literal flag string, space-separated, no
   prose. `✅ "--v 8.2 --style raw --stylize 250"`

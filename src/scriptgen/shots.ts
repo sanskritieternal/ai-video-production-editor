@@ -211,6 +211,7 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
       '# Filming',
       field('motionPrompt', card ? (s.kind === 'end' ? 'Locked camera, no movement, the picture holds still.' : 'Locked camera, no movement, the text stays still and fully visible.') : draft.motionPrompt),
       field('cameraMovementPreset', card ? 'none' : draft.movement || 'none'),
+      ...(!card && (draft.filmLookOverride ?? '').trim() ? [field('filmLookOverride', (draft.filmLookOverride ?? '').trim())] : []),
       field('voiceoverText', s.text), field('voiceCharacterId', s.text ? voice.id : ''), field('speakerType', s.text ? voice.type : ''),
       field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
       '# 14. Sources cited by this shot', ...[...sourceLines, ...extraSources], '',

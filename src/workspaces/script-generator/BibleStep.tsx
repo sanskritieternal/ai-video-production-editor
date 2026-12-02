@@ -5,7 +5,7 @@ import {
   approveBible, bibleIssues, bibleOf, bibleToText, codeFor, draftBibleSection, extrasOf, narratorCharacter, reopenBible, withBible, type BibleSection,
 } from '../../scriptgen/bible.ts';
 import {
-  BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_MAIN_KEYS, DNA_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS, type BibleFieldDef,
+  BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_MAIN_KEYS, DNA_FIELDS, FILM_LOOK_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS, type BibleFieldDef,
 } from '../../scriptgen/bibleFields.ts';
 import { bibleTextOf } from '../../scriptgen/shots.ts';
 import { contextForRun } from '../../scriptgen/checker/index.ts';
@@ -165,6 +165,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
                     <input className="sg-input" disabled={locked} value={bible.moodboard[key] ?? ''} onChange={(event) => setIn('moodboard', key, event.target.value)} /></label>
                 ))}</div></details>
               <details><summary>Project-wide look</summary><FieldInputs defs={LOOK_FIELDS} values={bible.look} disabled={locked} prefix="look" onChange={(k, v) => setIn('look', k, v)} /></details>
+              <details><summary>Film look (optional, section 9a)</summary><p className="sg-hint">Written to the bible only when one of these is filled. The app adds the film look to every picture; the names are the ones in the project's Film look panel.</p><FieldInputs defs={FILM_LOOK_FIELDS} values={bible.look} disabled={locked} prefix="filmlook" onChange={(k, v) => setIn('look', k, v)} /></details>
             </section>
           )}
 
