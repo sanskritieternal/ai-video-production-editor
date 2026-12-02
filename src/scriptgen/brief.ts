@@ -160,9 +160,16 @@ export const briefIssues = (brief: Brief, library: BriefLibrary): BriefIssue[] =
   return issues;
 };
 
-/** The look line written into the brief: the style's line with the chosen variation's words added. */
-export const lookLineFor = (style: Pick<VisualStyle, 'line'> | null, variation: Pick<StyleVariation, 'words'> | null): string =>
-  style ? combineLookLine(style.line, variation?.words ?? '') : '';
+/**
+ * The look line written into the brief. With a variation chosen, the style file's own written line for that style and variation
+ * when it has one (the same line the Library shows as "Look line as it would be used"); otherwise the style's line with the
+ * variation's words added.
+ */
+export const lookLineFor = (style: Pick<VisualStyle, 'line' | 'variationLines'> | null, variation: Pick<StyleVariation, 'id' | 'words'> | null): string => {
+  if (!style) return '';
+  const written = variation ? style.variationLines?.[variation.id]?.trim() : '';
+  return written || combineLookLine(style.line, variation?.words ?? '');
+};
 
 export type RunLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; frameRules: FrameRules };
 

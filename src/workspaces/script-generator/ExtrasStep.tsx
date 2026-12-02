@@ -3,7 +3,7 @@ import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { bibleOf } from '../../scriptgen/bible.ts';
 import { limitsAgeDays } from '../../scriptgen/extraAge.ts';
-import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
+import { contextForRun } from '../../scriptgen/checker/index.ts';
 import {
   approveExtras, chapterLines, descriptionOf, draftYoutubeWithAi, emptyYoutube, extrasIssues, youtubeHasText, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
 } from '../../scriptgen/extras.ts';
@@ -27,7 +27,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const agent = useAgentRoute(library.settings, run, commit);
   const availability = agent.availability(getPipelineTextAvailability());
-  const ctx = useMemo(() => contextFromLibrary(library), [library]);
+  const ctx = useMemo(() => contextForRun(run, library), [run.snapshots, library]); // eslint-disable-line react-hooks/exhaustive-deps
   const issues = useMemo(() => (wanted ? extrasIssues(run, ctx) : []), [run, ctx, wanted]);
   const errors = issues.filter((i) => i.level === 'error');
   const warnings = issues.filter((i) => i.level === 'warning');

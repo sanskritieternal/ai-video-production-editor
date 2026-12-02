@@ -18,7 +18,7 @@ import ImportStep, { type ProjectArea } from './ImportStep';
 import type { ProjectLink } from './projectLink';
 import ResearchStep from './ResearchStep';
 import { BACKUP_SUFFIX } from '../../scriptgen/backup.ts';
-import { duplicateRun } from '../../scriptgen/runList.ts';
+import { duplicateRun, openingStep } from '../../scriptgen/runList.ts';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
 
@@ -49,7 +49,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
 
   // Open the run when the Library has loaded it, and again when another run is chosen (not when this page saves its own run).
   useEffect(() => {
-    if (saved && (!draft || draft.id !== saved.id)) { setDraft(saved); setMessage(null); setViewStep(saved.approved.includes(3) ? Math.min(4, Math.max(1, saved.step)) : saved.approved.includes(2) ? Math.min(3, Math.max(1, saved.step)) : saved.approved.includes(1) ? Math.min(2, Math.max(1, saved.step)) : 1); }
+    if (saved && (!draft || draft.id !== saved.id)) { setDraft(saved); setMessage(null); setViewStep(openingStep(saved.approved, saved.step)); }
     if (!runId) setDraft(null);
   }, [saved, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -228,7 +228,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
           return (
             <li key={name} className={`sg-step ${shown ? 'is-active' : ''} ${done ? 'is-done' : ''} ${open ? '' : 'is-off'}`} aria-current={shown ? 'step' : undefined}>
               <button type="button" className="sg-step__button" disabled={!open} onClick={() => setViewStep(number)}
-                title={open ? '' : number === 2 ? 'Approve the brief first' : 'Comes in a later release'}>
+                title={open ? '' : number === 2 ? 'Approve the brief first' : number >= 6 ? 'Approve the package (step 5) first' : `Approve step ${number - 1} first`}>
                 <span>{number}</span> {name}{done ? ' ✓' : ''}
               </button>
             </li>
