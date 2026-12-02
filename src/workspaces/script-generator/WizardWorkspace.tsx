@@ -20,6 +20,7 @@ import ResearchStep from './ResearchStep';
 import { BACKUP_SUFFIX } from '../../scriptgen/backup.ts';
 import { duplicateRun } from '../../scriptgen/runList.ts';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
+import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null; /** Opens the Project page on one of its tabs (step 7, after the import). */ onOpenProject?: (area: ProjectArea) => void };
 
@@ -67,6 +68,8 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
     if (immediate) void flush(); else timer.current = setTimeout(() => { void flush(); }, 500);
   };
 
+  const agent = useAgentRoute(library.settings, draft, commit);
+
   const issues: BriefIssue[] = useMemo(() => (draft ? briefIssues(draft.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules }) : []), [draft, library.niches, library.structures, library.settings.frameRules]);
   const errors = issues.filter((issue) => issue.level === 'error');
   const text = draft ? briefToText(draft.brief, draft.defaulted) : '';
@@ -99,6 +102,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
   };
 
   const askAi = async (mode: AiMode) => {
+    if (agent.intercept(() => { void askAi(mode); })) return;
     if (mode === 'redo' && !await confirmAction('Ask the model to rewrite every field it may fill (promise, audience, length, format, voice, tone, lists and look)? Your own values will be replaced.', { title: 'Redo the brief with AI', confirmLabel: 'Redo all' })) return;
     setBusy(mode); setMessage(null);
     try {
@@ -132,7 +136,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
     try { await navigator.clipboard.writeText(text); notify('Copied the brief text.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); }
   };
 
-  const availability = getPipelineTextAvailability();
+  const availability = agent.availability(getPipelineTextAvailability());
   const locked = approved;
   const fieldIssues = (key: string) => issues.filter((issue) => issue.field === key);
   const selectedStyle = library.styles.find((entry) => entry.id === draft.styleId) ?? null;
@@ -231,6 +235,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
           );
         })}
       </ol>
+      {viewStep === 1 && agent.notice}
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} commit={commit} project={project} onOpenProject={onOpenProject} onOpenRuns={() => { void flush().then(onOpenRuns); }} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} onGoToStep={setViewStep} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (
       <div className="sg-wizard">

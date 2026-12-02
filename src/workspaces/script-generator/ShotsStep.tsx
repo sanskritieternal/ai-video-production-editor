@@ -11,6 +11,7 @@ import type { Run, ShotDraft, Shots } from '../../scriptgen/types.ts';
 import { BeatsCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
+import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
 
@@ -30,7 +31,8 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
   const locked = shotsApproved(run);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
-  const availability = getPipelineTextAvailability();
+  const agent = useAgentRoute(library.settings, run, commit);
+  const availability = agent.availability(getPipelineTextAvailability());
   const ctx = useMemo(() => contextFromLibrary(library), [library]);
   const plan = useMemo(() => shotPlan(run), [run]);
   const issues = useMemo(() => shotsIssues(run, ctx), [run, ctx]);
@@ -47,6 +49,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
   const setDraft = (key: string, patch: Partial<ShotDraft>) => update({ ...shots, drafts: { ...shots.drafts, [key]: { ...(shots.drafts[key] ?? emptyDraft()), ...patch } } });
 
   const ask = async (chapter: number) => {
+    if (agent.intercept(() => { void ask(chapter); })) return;
     const has = chapterShots(run, chapter).some((s) => isWritten(run, s.key));
     if (has && !await confirmAction(`Draft the shots of chapter ${chapter + 1} again? What is written for its shots is replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(String(chapter)); setMessage(null);
@@ -70,6 +73,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
 
   return (
     <>
+      {agent.notice}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <div className="sg-wizard">
         <div className="sg-wizard__form">

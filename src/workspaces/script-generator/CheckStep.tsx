@@ -8,6 +8,7 @@ import type { Run } from '../../scriptgen/types.ts';
 import { CHECK_AREAS, HAND_STEPS, STEP_NAMES, exportPackage, folderBridge, plainIssueText, stepOfFile } from '../../scriptgen/packageView.ts';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
+import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void; onGoToStep?: (step: number) => void };
 
@@ -19,7 +20,8 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const imported = report.imported;
   const [fixing, setFixing] = useState<string | null>(null);
-  const availability = getPipelineTextAvailability();
+  const agent = useAgentRoute(library.settings, run, commit);
+  const availability = agent.availability(getPipelineTextAvailability());
   const allTexts = useMemo(() => [...report.errors, ...report.warnings].map((issue) => issue.text), [report]);
   const fixList = useMemo(() => fixesFor(allTexts), [allTexts]);
   const ask = async () => (await import('../../services/geminiService')).askStructuredJson;
@@ -38,11 +40,13 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
   const fixKey = (fix: IssueFix) => `${fix.kind}:${fix.target}`;
   const canFix = (fix: IssueFix) => !locked && !fixing && (!fix.ai || availability.available);
   const fixOne = async (fix: IssueFix) => {
+    if (fix.ai && agent.intercept(() => { void fixOne(fix); })) return;
     setFixing(fixKey(fix)); setMessage(null);
     try { const result = await applyFix(fix.ai ? await ask() : null, run, fix); commit(result.run, true); setMessage({ tone: 'info', text: result.note }); }
     catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setFixing(null); }
   };
   const fixEverything = async () => {
+    if (fixList.some((fix) => fix.ai) && agent.intercept(() => { void fixEverything(); })) return;
     setFixing('all'); setMessage(null);
     try {
       const result = await fixAll(fixList.some((fix) => fix.ai) ? await ask() : null, run, allTexts, (done, total) => setMessage({ tone: 'info', text: `Fixing ${done} of ${total}…` }));
@@ -63,6 +67,7 @@ export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep })
 
   return (
     <>
+      {agent.notice}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <div className="sg-wizard">
         <div className="sg-wizard__form">
