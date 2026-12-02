@@ -67,13 +67,35 @@ export const layoutVoiceTrack = (lines: ReelScriptLine[], spoken: SpokenClip[]):
 
 export type SpeakProgress = (done: number, total: number) => void;
 
+export type SpeakRetry = { tries?: number; waitMs?: number; sleep?: (ms: number) => Promise<void> };
+
+/** A refusal that can pass by itself: a dropped connection, an empty answer, a timeout, a busy service. A wrong key, no credit or a bad voice name will not. */
+export const isTransientVoiceError = (error: unknown): boolean => /connection|no audio|timed? ?out|network|socket|reset|econn|etimedout|rate limit|too many|429|502|503|504|busy|unavailable/i.test(error instanceof Error ? error.message : String(error));
+
+/**
+ * The free Edge voice service now and then drops one request (seen live on 2026-12-02: the same Bengali and Hindi lines failed once and then spoke on
+ * the next try), and one dropped line would end the whole reel. A transient refusal is tried again after a short wait; anything else fails at once.
+ */
+const speakWithRetry = async (speak: SpeakLine, text: string, index: number, retry: SpeakRetry): Promise<SpokenClip> => {
+  const tries = Math.max(1, retry.tries ?? 3);
+  const sleep = retry.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await speak(text, index);
+    } catch (error) {
+      if (attempt >= tries || !isTransientVoiceError(error)) throw error;
+      await sleep((retry.waitMs ?? 800) * attempt);
+    }
+  }
+};
+
 /** Speaks every line (one at a time, so a failure names its line) and lays the clips out. */
-export const speakReelLines = async (lines: ReelScriptLine[], speak: SpeakLine, onProgress?: SpeakProgress): Promise<ReelVoiceTrack> => {
+export const speakReelLines = async (lines: ReelScriptLine[], speak: SpeakLine, onProgress?: SpeakProgress, retry: SpeakRetry = {}): Promise<ReelVoiceTrack> => {
   const spoken: SpokenClip[] = [];
   for (let i = 0; i < lines.length; i += 1) {
     onProgress?.(i, lines.length);
     try {
-      spoken.push(await speak(lines[i].text, i));
+      spoken.push(await speakWithRetry(speak, lines[i].text, i, retry));
     } catch (error) {
       throw new Error(`Line ${i + 1} could not be spoken: ${error instanceof Error ? error.message : String(error)}`);
     }
