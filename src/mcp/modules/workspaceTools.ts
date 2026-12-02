@@ -40,6 +40,7 @@ export const WORKSPACE_TOOL_PREFIXES: Partial<Record<Workspace, string[]>> = {
   REQUESTS: ['requests_'],
   EXPORT: ['export_'],
   SCRIPTFLOW: ['scriptflow_'],
+  SCRIPT_GEN_WIZARD: ['script_generator_'],
   VOICE: ['voice_'],
   BULK_QUEUE: ['bulk_queue_'],
 };

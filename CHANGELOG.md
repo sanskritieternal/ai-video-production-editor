@@ -20,6 +20,54 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.175] - 2026-12-02
+
+Script Generator: the rest of the first mockup gaps (APP-222 to APP-225, part), an MCP route for the wizard (APP-234), and fixes found by running 3.2.171 with the real Codex model (APP-221, APP-230, APP-236). Unit-tested and seen on the dev server; the same steps 1 to 7 were run in the packaged 3.2.171 with the real model (AI Fix, 75 of 75 shots, YouTube draft, Test the model, step 7 and Publishing). Not checked in the packaged app: this build itself, the new project choice in step 7, the MCP tools with a real agent, Generate for sample pictures with real credits.
+
+### Added
+
+- Step 4: a Beats card with each beat of the structure, its share range, planned and written shots, an under/ok/over mark, a live "N of M narrated shots" count and the niche rules for script and shots.
+- Library: a sample picture for each visual style and variation (Upload, Generate, Remove; Generate uses your image credits and runs only when pressed); a Music styles tab with starter styles you can edit; a Replace flow on the Shot presets tab that points an unknown preset id at an app preset (the check uses it).
+- Step 7: a choice between Update the open project and Create a new project from this package (a folder you pick; the open project is saved and left untouched). Desktop app only.
+- MCP route: four editor tools (script_generator_list_runs, _get_run, _submit_step, _approve_step) so a connected agent can do the wizard steps, and an AI route setting (App model or MCP agent) with a Waiting for your agent notice and a Test the MCP bridge button.
+- Step 4 shows a Fix or AI Fix link on its errors, like step 5; a character who never speaks gets a Fix that writes "silent" in the missing voice fields.
+
+### Changed
+
+- The bible prompts ask the model to copy research names exactly and to write voice notes and speech style for silent characters too (they blocked step 4 otherwise).
+- The built-in Library snapshot grows with the 900 variation look lines.
+
+### Not done
+
+- The YouTube extra cannot be approved for a film with one chapter (APP-235).
+- The app jumping to another workspace during an AI step with a project open (APP-228); the shot step music dropdown; the alias in package export; Fix all with the real model.
+## [3.2.174] - 2026-12-02
+
+Promo Templates: a voice-over, captions and music (APP-156, step 6 of the plan). Unit-tested with the real ffmpeg and seen in the browser pane. Checked in the packaged app (an isolated copy, a real Edge voice, real ffmpeg): the Sound section lists the real voices; a three-line voice-over was recorded (9.1 s in the 15 s Product Drop); the export with captions and a music file took 31 s and the one without captions 17 s, both 1080 x 1920, 15.00 s, one audio track; the sound is louder while the voice speaks (0.056) than the music alone after it (0.021); the captions changed 11,799 pixels in the bottom 40% of a frame, and the frame was looked at. Not checked: listening, the other templates with sound, a non-Latin voice-over. Known limit: the caption box sits at the bottom of the picture and can cover a template's own text there (seen in Product Drop: it covers part of the one-line description); shorten the lines, pick another look, or leave captions off (APP-233).
+
+### Added
+
+- A Sound section on the promo page (optional, closed until you open it). Write the words to speak, one line per row, pick a language and one of the free Edge voices, and press Record the voice; it says how the voice fits the video ("The voice is 8.3 s in a 15 s video"), or, when the voice runs longer than the template, by how much and that the last scene stays on screen until the voice ends.
+- Burned-in captions timed by the voice, in any of the 35 caption looks (Dark Box first). Captions need a voice-over; without one they are left out.
+- A music file with a level: it is looped, lowered under the voice, and fades in and out. Music alone also works. Voice, captions and music are made by the same code as the Reel Maker's, so a promo sounds and reads like a reel.
+- The exported video is as long as the template, or as long as the voice when the voice runs on; then the template's last scene holds, so nothing fades out and pops back.
+
+### Fixed
+
+- A recording that finishes after you changed the words or the voice is dropped, so the page never keeps a recording that is not for what it shows.
+- A picture file that is not a picture, given to a promo or used as a depth guide, no longer hangs or crashes the editor: it is checked first and refused with a message that names the file (APP-231).
+
+## [3.2.173] - 2026-12-02
+
+### Fixed
+
+- The film look effect Light Leak now shows at the default strength. Its wording said "subtle analogue accident", and with it a real picture showed a leak in only 1 of 4 pictures. It now asks for "a visible warm orange-red light leak washing over one side edge of the frame, like light getting into the film", with the subject and the middle of the frame kept clear, and avoids covering the subject, strobing and leaks on every edge (APP-219). A film look you have locked keeps the text it had when you locked it.
+
+### Checked and not checked
+
+- Checked: a new test for the wording; the full test suite passes and the typecheck passes.
+- Checked live with real VEO Studio pictures (Nano Banana Pro, one night street scene, the effect alone at the default strength, the new text set in the shot prompt in the form the editor builds it): a warm leak along the right edge in 4 of 4 pictures, subject and centre clear, against 1 of 4 with the old wording.
+- Not checked: the new text selected through the film look panel (the live test put the same text into the prompt); other scenes (a bright daytime scene); other picture models; the leak is strong on one edge in these pictures, so some people may want it gentler. Bloom was left unchanged: one extra "avoid" line tried for it made the pictures show an edge wash in 4 of 4, so it was dropped; its edge wash in about 1 of 4 pictures at the default strength remains.
 ## [3.2.172] - 2026-12-02
 
 Promo Templates: a new page with six starter templates, a gallery, a live preview and MP4 export (APP-156). Unit-tested and seen in the browser pane. Checked in the packaged app (an isolated copy, real ffmpeg, no stand-ins): the gallery shows the six templates; Product Drop with a picture added exported in 19 s to a 1080 x 1920 H.264 MP4 of 15.00 s (the picture, the brand colour and the dark background read back from the video at the right places); Agency Showreel exported in 16 s to a 1920 x 1080 MP4 of 18.00 s; no partial file was left. Not checked: the other four templates exported from the package (they were rendered with real ffmpeg in node, one by one), your own photos, sound (there is none yet), the Mac build.

@@ -9,6 +9,7 @@ import type { Research, ResearchFact, ResearchShowItem, ResearchSource, Research
 import { LinesBox, downloadText } from './ui';
 import { NicheRulesCard } from './SidePanels';
 import type { Library } from './useLibrary';
+import { useAgentRoute } from './AgentRouteNotice';
 
 /** A list of ids ("S1, S3") that is parsed when you leave the box, so a comma typed in the middle is not eaten. */
 export const IdsInput: React.FC<{ label: string; value: string[]; disabled: boolean; onChange: (ids: string[]) => void }> = ({ label, value, disabled, onChange }) => {
@@ -34,7 +35,8 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
   const locked = run.approved.includes(2);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
-  const availability = getPipelineTextAvailability();
+  const agent = useAgentRoute(library.settings, run, commit);
+  const availability = agent.availability(getPipelineTextAvailability());
   const issues = useMemo(() => researchIssues(research, run.brief), [research, run.brief]);
   const errors = issues.filter((issue) => issue.level === 'error');
   const warnings = issues.filter((issue) => issue.level === 'warning');
@@ -48,6 +50,7 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
   const allIds = [...research.sources.map((s) => s.id), ...research.facts.map((f) => f.id)];
 
   const draft = async () => {
+    if (agent.intercept(() => { void draft(); })) return;
     const hasWork = research.sources.length + research.facts.length > 0;
     if (hasWork && !await confirmAction('Draft the research again? Everything in this step is replaced, and every source starts unchecked.', { title: 'Draft the research with AI', confirmLabel: 'Replace it' })) return;
     setBusy(true); setMessage(null);
@@ -78,6 +81,7 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
 
   return (
     <>
+      {agent.notice}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <div className="sg-wizard">
         <div className="sg-wizard__form">

@@ -13,6 +13,7 @@ import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Run } from '..
 import { NicheRulesCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
+import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
 type Tab = 'world' | 'direction' | 'places' | 'characters' | 'props';
@@ -50,7 +51,8 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
   const [busy, setBusy] = useState<BibleSection | ''>('');
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const [selectedCharacter, setSelectedCharacter] = useState('');
-  const availability = getPipelineTextAvailability();
+  const agent = useAgentRoute(library.settings, run, commit);
+  const availability = agent.availability(getPipelineTextAvailability());
   const ctx = useMemo(() => contextFromLibrary(library), [library]);
   const issues = useMemo(() => bibleIssues(run, ctx), [run, ctx]);
   const errors = issues.filter((issue) => issue.level === 'error');
@@ -63,6 +65,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
   const namesTaken = () => new Set([...bible.characters.map((c) => (c.fields.name || '').toLowerCase()), ...bible.places.map((p) => p.name.toLowerCase()), ...bible.props.map((p) => p.name.toLowerCase())]);
 
   const ask = async (section: BibleSection) => {
+    if (agent.intercept(() => { void ask(section); })) return;
     const hasWork = section === 'world' ? Boolean(bible.universe.universeName || bible.dna.directorMode) : section === 'places' ? bible.places.length > 0 : section === 'characters' ? bible.characters.some((c) => c.id !== 'CH-NARRATOR') : bible.props.length > 0;
     if (hasWork && !await confirmAction(`Draft this part again? What is written in ${section === 'world' ? 'World and Direction' : section} is replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(section); setMessage(null);
@@ -117,6 +120,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
 
   return (
     <>
+      {agent.notice}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <div className="sg-wizard">
         <div className="sg-wizard__form">

@@ -1,11 +1,12 @@
 // Step 5, the Fix and Fix all buttons: a repair for the kinds of checker messages that a real model leaves behind.
 // Two kinds need no model (tags with spaces, a "high" rating that rests on one weak source); two ask the text model for one
 // rewritten shot prompt (a prompt over 40 words, an unseen figure with no limit phrase). Plain functions (they run under node's test runner).
+import { bibleOf, withBible } from './bible.ts';
 import { normalizeTags, researchOf, withResearch } from './research.ts';
 import { isWritten, shotPlan, shotsOf, withShots, type AskStructured } from './shots.ts';
 import type { Run } from './types.ts';
 
-export type FixKind = 'tags' | 'confidence' | 'prompt-length' | 'limit-phrase';
+export type FixKind = 'tags' | 'confidence' | 'prompt-length' | 'limit-phrase' | 'sheet';
 export type IssueFix = { kind: FixKind; /** Shot label (S14-01) or fact id (F15); empty for the tags fix, which covers every source. */ target: string; /** The model is asked. */ ai: boolean };
 
 /** Which repair, if any, goes with one checker message. */
@@ -15,6 +16,8 @@ export const fixFor = (text: string): IssueFix | null => {
   m = /(?:^|\s)(S\d+-\d+): prompt says '[^']+' with no limit phrase/.exec(text);
   if (m) return { kind: 'limit-phrase', target: m[1], ai: true };
   if (/tag '[^']*' should be lowercase with no spaces/.test(text)) return { kind: 'tags', target: '', ai: false };
+  m = /§7: (CH-[A-Z0-9-]+) appears in \d+ shots but its sheet is missing: (?:voiceNotes|speechStyle)/.exec(text);
+  if (m) return { kind: 'sheet', target: m[1], ai: false };
   m = /^(F\d+) is rated high but rests on one source that is not primary/.exec(text.replace(/^2_Research\.md:?\s*/, ''));
   if (m) return { kind: 'confidence', target: m[1], ai: false };
   return null;
@@ -40,6 +43,19 @@ export const fixConfidence = (run: Run, factId: string, now: string = new Date()
   const fact = research.facts.find((entry) => entry.id === factId);
   if (!fact || fact.confidence !== 'high') return { run, changed: false };
   return { run: withResearch(run, { ...research, facts: research.facts.map((entry) => (entry.id === factId ? { ...entry, confidence: 'medium' } : entry)) }, now), changed: true };
+};
+
+/** A character in two or more shots needs a whole sheet; for the voice lines of a silent one the app writes that it is silent. */
+export const fixSheet = (run: Run, characterId: string, now: string = new Date().toISOString()): { run: Run; changed: boolean } => {
+  const bible = bibleOf(run);
+  const character = bible.characters.find((entry) => entry.id === characterId);
+  if (!character) return { run, changed: false };
+  const fields = { ...character.fields };
+  let changed = false;
+  if (!(fields.voiceNotes ?? '').trim()) { fields.voiceNotes = 'Silent; never speaks.'; changed = true; }
+  if (!(fields.speechStyle ?? '').trim()) { fields.speechStyle = 'silent, gestures only'; changed = true; }
+  if (!changed) return { run, changed };
+  return { run: withBible(run, { ...bible, characters: bible.characters.map((entry) => (entry.id === characterId ? { ...entry, fields } : entry)) }, now), changed };
 };
 
 // ---- the repairs that ask the model --------------------------------------------------------------------------------------------------
@@ -93,6 +109,7 @@ export type FixResult = { run: Run; note: string };
 /** One repair for one checker message. */
 export const applyFix = async (ask: AskStructured | null, run: Run, fix: IssueFix): Promise<FixResult> => {
   if (fix.kind === 'tags') { const r = fixTags(run); return { run: r.run, note: r.changed ? `Tags written with hyphens in ${r.changed} sources.` : 'No tag to change.' }; }
+  if (fix.kind === 'sheet') { const r = fixSheet(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target}: voice notes and speech style say it is silent.` : `${fix.target} was left as it is.` }; }
   if (fix.kind === 'confidence') { const r = fixConfidence(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target} is now rated medium.` : `${fix.target} was left as it is.` }; }
   if (!ask) throw new Error('The text model is not ready, so the prompt cannot be repaired.');
   return { run: await fixShotPrompt(ask, run, fix.target, fix.kind), note: `Repaired the prompt of ${fix.target}.` };
