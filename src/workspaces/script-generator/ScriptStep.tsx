@@ -7,6 +7,7 @@ import {
 } from '../../scriptgen/script.ts';
 import type { Run, Script, ScriptLine, ScriptScene } from '../../scriptgen/types.ts';
 import { IdsInput } from './ResearchStep';
+import { BeatsCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 
@@ -176,6 +177,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
           ))}
         </div>
         <aside className="sg-wizard__side">
+          <BeatsCard run={run} />
           <section className="sg-card">
             <h3>Check</h3>
             {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.slice(0, 30).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}

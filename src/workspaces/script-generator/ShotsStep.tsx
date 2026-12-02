@@ -8,6 +8,7 @@ import {
   TRANSITION_IDS, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, reopenShots, shotPlan, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
 } from '../../scriptgen/shots.ts';
 import type { Run, ShotDraft, Shots } from '../../scriptgen/types.ts';
+import { BeatsCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 
@@ -158,6 +159,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
           })}
         </div>
         <aside className="sg-wizard__side">
+          <BeatsCard run={run} />
           <section className="sg-card">
             <h3>Check</h3>
             {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.slice(0, 30).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
