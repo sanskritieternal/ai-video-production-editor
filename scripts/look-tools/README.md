@@ -7,6 +7,7 @@ Helper scripts used to make the look pictures (plans 24 and 25) and to test whet
 | `generate-pictures.mjs` | One picture per added look, from the subject tables in plans 24 and 25 plus the look's own prompt | Yes |
 | `make-tiles.mjs` | Crops the pictures to 480×300 JPEG tiles in `src/assets/styles/looks/` | No |
 | `render-test.mjs` | Renders chosen looks as the only shot of a scratch project, to compare them on one neutral scene | Yes |
+| `film-look-test-set.mjs` | Renders chosen film looks on the fixed scenes of `docs/FILM_LOOK_BIBLE.md` (the style test set), each as the only shot of the open scratch project | Yes |
 | `cdp.mjs` | Small DevTools-protocol client for checking a packaged editor | No |
 | `lookData.mjs`, `common.mjs` | Shared reading of the look list and the editor connection (tested in `lookData.test.mjs`) | No |
 
