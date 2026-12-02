@@ -98,7 +98,7 @@ export const GENRE_STARTERS: GenreStarter[] = [
 
   s('historical', 'city-dawn', 'City at dawn', 'extreme_wide', 'pull-back-reveal', '24mm', 'A wide pull-back over a settlement as the day starts.'),
   s('historical', 'royal-entrance', 'Royal entrance', 'wide', 'dolly-in', '28mm', 'A centred, steady push toward a doorway or throne.'),
-  s('historical', 'artifact', 'Relic or object', 'insert', 'dolly-in', 'macro-100', 'A gentle push onto an old object resting still, held on its shape and surface. No hands, no people; nothing moves but the camera.'),
+  s('historical', 'artifact', 'Relic or object', 'insert', 'dolly-in', 'macro-100', 'A slow push in onto an old object, held on its shape and surface. The object lies completely still and nobody touches it: no hand, no fingers, no person enters the frame. Only the camera moves.'),
 
   s('scifi', 'station-reveal', 'Station reveal', 'extreme_wide', 'orbit-reveal', '24mm', 'Circles a ship or station and shows more of it as it goes.'),
   s('scifi', 'cockpit', 'Cockpit tension', 'closeup', 'dolly-in', '35mm', 'A slow push on a pilot or console under strain.'),
