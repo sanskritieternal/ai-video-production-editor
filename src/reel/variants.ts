@@ -133,10 +133,10 @@ export const shortfallNote = (variants: ScriptVariant[], count: VariantCount): s
  * Numbers and loaded words in the NEW lines (hook and call to action) that the allowed text does not contain. The body is the
  * user's own and was checked with the script. `allowed` is the script's text and, for an ad, the facts and offer.
  */
-export const variantClaims = (variant: ScriptVariant, allowed: string[]): UnsupportedClaim[] => {
+export const variantClaims = (variant: ScriptVariant, allowed: string[], language?: string): UnsupportedClaim[] => {
   if (variant.number === 1) return [];
   const last = variant.lines.length - 1;
-  const pickOut = (index: number, role: 'hook' | 'cta') => unsupportedClaims([variant.lines[index]], allowed).map((claim) => ({ ...claim, line: index, role }));
+  const pickOut = (index: number, role: 'hook' | 'cta') => unsupportedClaims([variant.lines[index]], allowed, language).map((claim) => ({ ...claim, line: index, role }));
   const found = pickOut(0, 'hook');
   if (variant.lines[last]?.role === 'cta') found.push(...pickOut(last, 'cta'));
   return found;
@@ -181,6 +181,6 @@ export const plannedCost = (lines: ReelScriptLine[], count: VariantCount): Varia
 
 /** A file name for one version: "<base> - V2 - first words of the hook". */
 export const variantFileName = (base: string, variant: ScriptVariant): string => {
-  const words = variant.hook.replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 4).join(' ');
+  const words = variant.hook.replace(/[^\p{L}\p{M}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 4).join(' ');
   return `${base} - ${variant.label}${words ? ` - ${words}` : ''}`.slice(0, 90);
 };

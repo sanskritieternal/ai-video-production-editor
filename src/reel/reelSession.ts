@@ -4,7 +4,8 @@ import { estimateWordTimings } from '../services/voiceTiming.ts';
 import { ownScriptToLines, planLines, splitScriptIntoLines, pickKeyWords } from './linePlanner.ts';
 import { buildReelScriptPrompt, parseReelScriptReply } from './scriptPrompt.ts';
 import { getReelLanguage, type ReelLanguageId, type ReelLineRole, type ReelScriptLine, type ReelTimedLine } from './reelTypes.ts';
-import { speakReelLines, type ReelVoiceTrack, type SpeakProgress } from './reelVoice.ts';
+import { layoutVoiceTrack, speakReelLines, type ReelVoiceTrack, type SpeakProgress } from './reelVoice.ts';
+import type { ReelAnimation } from './visuals.ts';
 
 /**
  * What the Reel Maker screen does, apart from drawing: write or split the script, speak it, estimate a preview before there is a voice,
@@ -54,6 +55,15 @@ export const estimatePreview = (lines: ReelScriptLine[], language: ReelLanguageI
   return { lines: timed, totalSeconds };
 };
 
+/**
+ * A voice track with no voice: every line gets a clip of an estimated length and the words are spread over it, laid out exactly as a real recording is.
+ * The preview uses it to show where pictures will appear before the voice is recorded; the real times replace it once the voice exists.
+ */
+export const estimateTrack = (lines: ReelScriptLine[], language: ReelLanguageId): ReelVoiceTrack => {
+  const pace = getReelLanguage(language).wordsPerSecond * 0.9;
+  return layoutVoiceTrack(lines, lines.map((line) => ({ url: '', duration: Math.max(0.6, line.text.split(/\s+/).filter(Boolean).length / pace) })));
+};
+
 /** Speaks every line with the chosen voice. `speak` is the app's speakScripted. */
 export const voiceLines = (
   lines: ReelScriptLine[],
@@ -85,6 +95,10 @@ export type RenderPayloadInput = {
   music?: { bytes: Uint8Array; mime?: string; level?: number } | null;
   /** The finished presenter video (see presenterFlow.ts) and where it sits on the picture. */
   presenter?: { bytes: Uint8Array; size?: string; corner?: string; shape?: string } | null;
+  /** 'synced' (words and visuals on the voice's own times) or 'classic' (fixed layouts). Sent with the visuals; left out, the render is Classic. */
+  animation?: ReelAnimation;
+  /** Pictures (with their bytes) and word cards, each cued to a line and a word (visuals.ts). */
+  visuals?: Array<{ id: string; kind: 'picture' | 'word'; label: string; line: number; word: string; bytes?: Uint8Array }>;
 };
 
 /** Fetches the bytes of every voice clip (blob:, data: or file addresses) and packages the job for electron/reel-ipc.js. */
@@ -95,8 +109,17 @@ export const buildRenderPayload = async (input: RenderPayloadInput, fetchBytes: 
   return {
     jobId: input.jobId, track, clipBytes, look: input.look, rtl: input.rtl, captionStyleId: input.captionStyleId,
     suggestedName: input.suggestedName, ...(input.format ? { format: input.format } : {}), ...(input.brand ? { brand: input.brand } : {}), ...(input.outDir ? { outDir: input.outDir } : {}), ...(input.music ? { music: input.music } : {}), ...(input.presenter ? { presenter: input.presenter } : {}),
+    ...(input.animation ? { animation: input.animation } : {}), ...(input.visuals && input.visuals.length ? { visuals: input.visuals } : {}),
   };
 };
+
+/**
+ * What the "Make the video" button says while a single reel is being made. The main process first asks where to save (a native window that can sit
+ * behind this one), and only then starts drawing: until the first progress arrives the button must not claim "0%" (seen 2026-12-03 in a packaged
+ * test: the button said "Making the video… 0%" for as long as the save window was open, and no video program was running).
+ */
+export const renderButtonLabel = (started: boolean, fraction: number): string =>
+  (started ? `Making the video… ${Math.round(fraction * 100)}%` : 'Choose where to save the video… (a window may be open behind this one)');
 
 /** The finished file as a media item for the project's bin. */
 export const reelMediaItem = (path: string, seconds: number, name: string): MediaItem => ({
@@ -112,6 +135,6 @@ export const reelMediaItem = (path: string, seconds: number, name: string): Medi
 
 /** A name for the file from the topic or the first line. */
 export const reelTitle = (topic: string | undefined, lines: ReelScriptLine[]): string => {
-  const base = (topic?.trim() || lines[0]?.text || 'Reel').replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim();
+  const base = (topic?.trim() || lines[0]?.text || 'Reel').replace(/[^\p{L}\p{M}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim();
   return (base.split(' ').slice(0, 6).join(' ') || 'Reel').slice(0, 60);
 };
