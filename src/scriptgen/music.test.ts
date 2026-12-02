@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { backupText, makeBackup, parseBackup, restoreBackup } from './backup.ts';
-import { STARTER_MUSIC, musicCueFor, musicForNiche, musicProblems, newMusicStyle, seedMusicIfNeeded, starterMusicItems, tagsOf } from './music.ts';
+import { STARTER_MUSIC, cueAfterPicking, musicStyleOfCue, musicCueFor, musicForNiche, musicProblems, newMusicStyle, seedMusicIfNeeded, starterMusicItems, tagsOf } from './music.ts';
 import { createMemoryBackend, createScriptGenStore } from './store.ts';
 
 test('the starter styles are written once; deleting them all later is not undone', async () => {
@@ -70,4 +70,16 @@ test('an existing settings row from before these fields still reads, with empty 
   const settings = await createScriptGenStore(backend).getSettings();
   assert.deepEqual(settings.presetAliases, {});
   assert.equal(settings.musicSeeded, false);
+});
+
+test('the shot step picks a style by its cue words and leaves the own text alone', () => {
+  const styles = starterMusicItems('2026-12-02T00:00:00.000Z');
+  const flute = styles[0];
+  assert.equal(musicStyleOfCue(styles, ''), null);
+  assert.equal(musicStyleOfCue(styles, musicCueFor(flute)), flute.id);
+  assert.equal(musicStyleOfCue(styles, `${flute.words}, louder`), null, 'edited words are their own');
+  assert.equal(musicStyleOfCue(styles, 'my own drums'), null);
+  assert.equal(cueAfterPicking(styles, flute.id, 'old'), musicCueFor(flute));
+  assert.equal(cueAfterPicking(styles, '', 'my own drums'), 'my own drums', 'Write my own keeps the text');
+  assert.equal(cueAfterPicking(styles, 'deleted-style', 'old'), 'old');
 });

@@ -47,8 +47,8 @@ test('a picture is fitted into its cell in its own shape and centred', () => {
 
 /** A plan of two scenes: the first with two pictures (the second appears at 2.5 s), the second with one. */
 const PLAN: PlannedScene[] = [
-  { index: 0, text: 'one', firstWord: 0, wordCount: 5, start: 0.4, end: 5.5, pictures: [{ prompt: 'a', anchorWord: 0, appearAt: 0.4 }, { prompt: 'b', anchorWord: 3, appearAt: 2.5 }] },
-  { index: 1, text: 'two', firstWord: 5, wordCount: 4, start: 5.5, end: 9, pictures: [{ prompt: 'c', anchorWord: 0, appearAt: 5.5 }] },
+  { index: 0, text: 'one', firstWord: 0, wordCount: 5, start: 0.4, end: 5.5, pictures: [{ prompt: 'a', cue: 0, anchorWord: 0, appearAt: 0.4 }, { prompt: 'b', cue: 1, anchorWord: 3, appearAt: 2.5 }] },
+  { index: 1, text: 'two', firstWord: 5, wordCount: 4, start: 5.5, end: 9, pictures: [{ prompt: 'c', cue: 0, anchorWord: 0, appearAt: 5.5 }] },
 ];
 
 const line = (colour: string, thickness: number) => {
@@ -132,7 +132,7 @@ test('a plan from outside is checked: scene times, picture times and counts; a g
   assert.match(checkPlan([{ ...PLAN[0], start: NaN }]).join(), /wrong times/);
   assert.match(checkPlan([PLAN[1], { ...PLAN[0], start: 0 }]).join(), /wrong times/, 'scenes must be in time order');
   assert.match(checkPlan([{ ...PLAN[0], pictures: [1, 2, 3, 4] }]).join(), /0 to 3 pictures/);
-  assert.match(checkPlan([{ ...PLAN[0], pictures: [{ prompt: 'a', anchorWord: 0, appearAt: 99 }] }]).join(), /outside its scene/);
+  assert.match(checkPlan([{ ...PLAN[0], pictures: [{ prompt: 'a', cue: 0, anchorWord: 0, appearAt: 99 }] }]).join(), /outside its scene/);
   assert.match(checkPlan([{ ...PLAN[0], index: 3 }]).join(), /wrong number/);
   assert.match(checkPlan(Array.from({ length: 41 }, (_, i) => ({ ...PLAN[0], index: i, start: i, end: i + 1, pictures: [] }))).join(), /more than 40/);
   assert.match(checkPlan([{ ...PLAN[0], end: 60 * 31, pictures: [] }]).join(), /longer than 30 minutes/);

@@ -4,6 +4,8 @@ import { describePipelineTextSelection, getPipelineTextAvailability } from '../.
 import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
 import { CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption } from '../../data/shotPresetIds';
 import { applyFix, fixFor, type IssueFix } from '../../scriptgen/fixes.ts';
+import { cueAfterPicking, musicStyleOfCue } from '../../scriptgen/music.ts';
+import { aliasDraft } from '../../scriptgen/presetAliases.ts';
 import { frameApplies, scriptOf } from '../../scriptgen/script.ts';
 import {
   TRANSITION_IDS, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, reopenShots, shotPlan, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
@@ -39,7 +41,8 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
   const issues = useMemo(() => shotsIssues(run, ctx), [run, ctx]);
   const errors = issues.filter((issue) => issue.level === 'error');
   const warnings = issues.filter((issue) => issue.level === 'warning');
-  const text = useMemo(() => shotsToText(run), [run]);
+  const aliases = library.settings.presetAliases;
+  const text = useMemo(() => shotsToText(run, aliases), [run, aliases]);
   const framed = frameApplies(run);
   const niche = run.snapshots.niche ?? library.niches.find((entry) => entry.id.toLowerCase() === run.brief.niche.trim().toLowerCase()) ?? null;
   const written = plan.filter((s) => s.kind === 'narrated' && isWritten(run, s.key)).length;
@@ -119,6 +122,8 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                   <button type="button" className="app-button app-secondary" disabled={aiDisabled} title={availability.available ? '' : availability.reason} onClick={() => { void ask(chapterIndex); }}>{busy === String(chapterIndex) ? 'Asking…' : 'Draft these shots with AI'}</button></div>
                 {list.map((s) => {
                   const d = shots.drafts[s.key] ?? emptyDraft();
+                  // A preset id the Library replaced is shown (and written to the files) as its replacement.
+                  const shown = aliasDraft(d, aliases);
                   const words = promptWords(d.prompt);
                   if (s.kind !== 'narrated') {
                     return (
@@ -145,10 +150,10 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                           <input className="sg-input" aria-label={`${s.label} key message`} disabled={locked} value={d.keyMessage} onChange={(event) => setDraft(s.key, { keyMessage: event.target.value })} /></label>
                         <label className="sg-field"><span className="sg-field__label">Camera angle (words)</span>
                           <input className="sg-input" aria-label={`${s.label} camera angle`} disabled={locked} value={d.cameraAngle} onChange={(event) => setDraft(s.key, { cameraAngle: event.target.value })} /></label>
-                        <Choose label={`${s.label} shot type`} value={d.shotType} options={SHOT_TYPE_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { shotType: value })} />
-                        <Choose label={`${s.label} lighting`} value={d.lighting} options={LIGHTING_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { lighting: value })} />
-                        <Choose label={`${s.label} camera`} value={d.camera} options={CAMERA_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { camera: value })} />
-                        <Choose label={`${s.label} lens`} value={d.lens} options={LENS_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { lens: value })} />
+                        <Choose label={`${s.label} shot type`} value={shown.shotType} options={SHOT_TYPE_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { shotType: value })} />
+                        <Choose label={`${s.label} lighting`} value={shown.lighting} options={LIGHTING_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { lighting: value })} />
+                        <Choose label={`${s.label} camera`} value={shown.camera} options={CAMERA_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { camera: value })} />
+                        <Choose label={`${s.label} lens`} value={shown.lens} options={LENS_PRESET_OPTIONS} disabled={locked} onChange={(value) => setDraft(s.key, { lens: value })} />
                         <label className="sg-field"><span className="sg-field__label">Yaw (−180 to 180)</span>
                           <input className="sg-input sg-num" type="number" min={-180} max={180} aria-label={`${s.label} yaw`} disabled={locked} value={d.yaw} onChange={(event) => setDraft(s.key, { yaw: Number(event.target.value) || 0 })} /></label>
                         <label className="sg-field"><span className="sg-field__label">Pitch (−60 to 60)</span>
@@ -158,6 +163,10 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                           <input className="sg-input" aria-label={`${s.label} motion`} disabled={locked} value={d.motionPrompt} onChange={(event) => setDraft(s.key, { motionPrompt: event.target.value })} /></label>
                         {s.key.endsWith('.1') && (
                           <label className="sg-field sg-field--wide"><span className="sg-field__label">Music cue for the scene</span>
+                            <select className="sg-input" aria-label={`${s.label} music style`} disabled={locked} value={musicStyleOfCue(library.music, d.music) ?? ''} onChange={(event) => setDraft(s.key, { music: cueAfterPicking(library.music, event.target.value, d.music) })}>
+                              <option value="">Write my own</option>
+                              {library.music.map((style) => <option key={style.id} value={style.id}>{style.name}</option>)}
+                            </select>
                             <input className="sg-input" aria-label={`${s.label} music`} disabled={locked} value={d.music} onChange={(event) => setDraft(s.key, { music: event.target.value })} /></label>
                         )}
                         <label className="sg-field sg-field--wide"><span className="sg-field__label">Sounds and ambience</span>

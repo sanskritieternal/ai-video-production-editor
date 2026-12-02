@@ -19,8 +19,8 @@ export type ImportPreview = {
 };
 
 /** Read the run's package the way the importer does and say what it would change in the open project. */
-export const previewImport = (run: Run, state: ProjectPackageState): ImportPreview => {
-  const pkg = parseProjectPackage(packageFiles(run));
+export const previewImport = (run: Run, state: ProjectPackageState, aliases?: Record<string, string>): ImportPreview => {
+  const pkg = parseProjectPackage(packageFiles(run, aliases));
   return {
     pkg,
     summary: summarizeProjectPackage(pkg, state),
@@ -32,9 +32,9 @@ export const previewImport = (run: Run, state: ProjectPackageState): ImportPrevi
 export const importReady = (run: Run): boolean => [1, 2, 3, 4, 5].every((step) => run.approved.includes(step));
 
 /** Merge the package into the project state (shots and references are matched by number and name, so pictures already made survive). */
-export const applyImport = (run: Run, state: ProjectPackageState) => {
+export const applyImport = (run: Run, state: ProjectPackageState, aliases?: Record<string, string>) => {
   if (!importReady(run)) throw new Error('Approve steps 1 to 5 first.');
-  const pkg = parseProjectPackage(packageFiles(run));
+  const pkg = parseProjectPackage(packageFiles(run, aliases));
   if (Object.keys(pkg.files).length === 0) throw new Error(`Nothing was recognised in the package. ${pkg.warnings.join(' ')}`.trim());
   return { ...applyProjectPackage(state, pkg), pkg };
 };
