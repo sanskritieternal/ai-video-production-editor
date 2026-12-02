@@ -22,7 +22,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [3.2.172] - 2026-12-02
 
-Promo Templates: a new page with six starter templates, a gallery, a live preview and MP4 export (APP-156). Unit-tested, and the page was seen in the browser pane; the packaged-app check is added after the build.
+Promo Templates: a new page with six starter templates, a gallery, a live preview and MP4 export (APP-156). Unit-tested and seen in the browser pane. Checked in the packaged app (an isolated copy, real ffmpeg, no stand-ins): the gallery shows the six templates; Product Drop with a picture added exported in 19 s to a 1080 x 1920 H.264 MP4 of 15.00 s (the picture, the brand colour and the dark background read back from the video at the right places); Agency Showreel exported in 16 s to a 1920 x 1080 MP4 of 18.00 s; no partial file was left. Not checked: the other four templates exported from the package (they were rendered with real ffmpeg in node, one by one), your own photos, sound (there is none yet), the Mac build.
 
 ### Added
 
