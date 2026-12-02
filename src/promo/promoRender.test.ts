@@ -132,3 +132,33 @@ test('words are never cut, a line break is kept, and a long text wraps inside th
   assert.deepEqual(wrapText(ctx as unknown as CanvasRenderingContext2D, 'a\nb', 500), ['a', 'b']);
   assert.deepEqual(wrapText(ctx as unknown as CanvasRenderingContext2D, 'supercalifragilistic', 20), ['supercalifragilistic']);
 });
+
+const PHOTO_TEMPLATE: PromoTemplate = {
+  id: 'photo', name: 'Photo', category: 'ecommerce', aspect: '9:16', durationSec: 2, background: '#102030',
+  fields: [{ id: 'photo', kind: 'image', label: 'Photo' }],
+  scenes: [{ start: 0, end: 2, layers: [{ kind: 'image', x: 10, y: 10, w: 80, h: 40, src: '{{photo}}', fit: 'cover', radius: 4 }] }],
+};
+const solid = (w: number, h: number, colour: string) => { const c = createCanvas(w, h); const x = c.getContext('2d'); x.fillStyle = colour; x.fillRect(0, 0, w, h); return c; };
+const photoFrame = (template: PromoTemplate, images: Record<string, { width: number; height: number }>) => {
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  drawPromoFrame(ctx as unknown as CanvasRenderingContext2D, { template, values: {}, t: 1, width: W, height: H, images });
+  return ctx.getImageData(0, 0, W, H).data;
+};
+
+test('a picture the user added fills its box, cropped to fit, with the corners rounded', () => {
+  const data = photoFrame(PHOTO_TEMPLATE, { photo: solid(400, 100, '#F57C00') as unknown as { width: number; height: number } });
+  assert.ok(near(pixel(data, W / 2, Math.round(H * 0.3)), [0xF5, 0x7C, 0x00]), 'the middle of the box is the picture');
+  assert.ok(near(pixel(data, Math.round(W * 0.11), Math.round(H * 0.31)), [0xF5, 0x7C, 0x00]), 'a wide picture still fills the box (cover)');
+  assert.ok(near(pixel(data, Math.round(W * 0.1) + 1, Math.round(H * 0.1) + 1), [0x10, 0x20, 0x30]), 'the corner is rounded off');
+  assert.ok(near(pixel(data, 5, 5), [0x10, 0x20, 0x30]), 'outside the box is the background');
+});
+
+test('contain shows the whole picture with the background on the sides; no picture yet shows a grey stand-in', () => {
+  const contain: PromoTemplate = { ...PHOTO_TEMPLATE, scenes: [{ start: 0, end: 2, layers: [{ kind: 'image', x: 10, y: 10, w: 80, h: 40, src: '{{photo}}', fit: 'contain' }] }] };
+  const data = photoFrame(contain, { photo: solid(100, 400, '#F57C00') as unknown as { width: number; height: number } });
+  assert.ok(near(pixel(data, W / 2, Math.round(H * 0.3)), [0xF5, 0x7C, 0x00]), 'the tall picture sits in the middle');
+  assert.ok(near(pixel(data, Math.round(W * 0.14), Math.round(H * 0.3)), [0x10, 0x20, 0x30]), 'the sides show the background');
+  const empty = photoFrame(PHOTO_TEMPLATE, {});
+  assert.ok(near(pixel(empty, W / 2, Math.round(H * 0.3)), [0x3A, 0x43, 0x50]), 'the stand-in');
+});

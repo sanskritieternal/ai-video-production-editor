@@ -39,6 +39,12 @@ declare global {
                 /** Measures lines of caption text in a look's font, for the rounded boxes of a caption file made in the page (the Voice page). */
                 measure: (lines: Array<{ text: string; family: string; bold: boolean; italic: boolean; size: number }>) => Promise<{ ok: boolean; metrics?: Array<{ width: number; baseline: number; ascent: number; descent: number } | null>; error?: string }>;
             };
+            /** Promo templates: the template, what the user typed and the pictures go to the main process, which renders the MP4 (electron/promo-ipc.js). */
+            promo?: {
+                render: (payload: { jobId: string; template: unknown; values: Record<string, string>; images: Record<string, Uint8Array>; suggestedName: string }) => Promise<{ ok: boolean; path?: string; seconds?: number; canceled?: boolean; error?: string }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+                onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
+            };
             /** Voice history: the audio of every voice-over made, kept in the app's data folder (electron/voice-history.js). */
             voiceHistory?: {
                 list: () => Promise<{ ok: boolean; entries?: import('./services/voiceHistory').VoiceHistoryEntry[]; totalBytes?: number; limits?: { maxEntries: number; maxBytes: number }; error?: string }>;
