@@ -4,13 +4,14 @@ import { applyImport, approveImport, importReady, previewImport, reopenImport } 
 import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, type ImportTargetId } from '../../scriptgen/importTarget.ts';
 import type { ProjectPackageState } from '../../services/projectPackage';
 import type { StoryBible } from '../../types';
+import { sceneWallCheck } from '../../scriptgen/sceneWallCheck.ts';
 import type { Run } from '../../scriptgen/types.ts';
 import type { ProjectLink } from './projectLink';
 
 export type ProjectArea = 'script' | 'storyboard' | 'publishing';
-type Props = { run: Run; commit: (next: Run, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
+type Props = { run: Run; aliases?: Record<string, string>; commit: (next: Run, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
 
-export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProject, onOpenRuns }) => {
+export const ImportStep: React.FC<Props> = ({ run, aliases, commit, project, onOpenProject, onOpenRuns }) => {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const done = run.approved.includes(7);
@@ -28,6 +29,8 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProjec
   const preview = useMemo(() => (ready && state ? previewImport(run, state) : null), [run, state?.storyBible, state?.references, state?.shotPrompts, state?.sceneWall, ready]);
   const s = preview?.summary;
   const record = run.projectImport;
+  // Read from the open project as it is now, so after an import it shows the project the package went into. Nothing is switched on here.
+  const wall = project ? sceneWallCheck(project.state) : null;
   const projectName = typedName ?? defaultProjectName(s?.title, run.topic);
   const check = checkNewProject(projectName, folder);
   const targetName = choice === 'new' ? check.name || 'the new project' : project?.name ?? 'the project';
@@ -85,6 +88,7 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProjec
                 <button type="button" className="sg-link" onClick={() => { commit(reopenImport(run), true); setMessage(null); }}>Reopen it</button> to import again (the project keeps what was imported; a second import merges into it).
               </p>
             )}
+            {done && record && wall && <p className={wall.on ? 'sg-notice' : 'sg-warning'} role="status">{wall.text}</p>}
             {done && record && (
               <div className="sg-actions" aria-label="After the import">
                 <button type="button" className="app-button app-primary" disabled={!onOpenProject} onClick={() => onOpenProject?.('script')}>Open the project</button>
@@ -146,7 +150,7 @@ export const ImportStep: React.FC<Props> = ({ run, commit, project, onOpenProjec
                 )}
               </fieldset>
             )}
-            {choice === 'update' && <p className="sg-hint">{project ? <>Open project: <strong>{project.name}</strong>{preview?.projectHasContent ? ' (it already has content; you will be asked before anything is merged)' : ' (empty)'}</> : 'No project is open.'}</p>}
+            {choice === 'update' && <p className="sg-hint">{project ? <>Open project: <strong>{project.name}</strong>{preview?.projectHasContent ? ' (it already has content; you will be asked before anything is merged)' : ' (empty)'}. {wall?.text}</> : 'No project is open.'}</p>}
             <div className="sg-actions">
               <button type="button" className="app-button app-primary" disabled={!ready || !preview || !choice || busy || done} title={done ? 'Already imported; reopen the step to import again' : ''} onClick={() => { void doImport(); }}>
                 {busy ? 'Importing…' : done ? 'Imported' : choice === 'new' ? 'Create the project and import' : `Import into ${project?.name ?? 'the project'}`}

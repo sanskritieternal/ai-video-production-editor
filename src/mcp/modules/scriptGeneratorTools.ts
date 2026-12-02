@@ -55,13 +55,13 @@ const RULES = [
 ];
 
 /** The text a person reads before approving the step. */
-const textOf = (run: Run, target: string): string => {
+const textOf = (run: Run, target: string, aliases?: Record<string, string>): string => {
   switch (target) {
     case 'brief': return briefToText(run.brief, run.defaulted);
     case 'research': return researchToText(researchOf(run), run.name);
     case 'bible': return bibleTextOf(run);
     case 'script': return scriptToText(run);
-    case 'shots': return shotsToText(run);
+    case 'shots': return shotsToText(run, aliases);
     case 'extras': return run.extras?.youtube ? youtubeToText(run) : '';
     default: return '';
   }
@@ -104,7 +104,7 @@ export const SCRIPT_GENERATOR_TOOLS: StudioTool[] = [
       const wanted = typeof args.step === 'string' && args.step.trim() ? parseStepId(args.step) : null;
       if (!wanted && next.action !== 'draft') {
         const target = next.action === 'approve' ? next.target : '';
-        return { ...base, ...(target ? { text: textOf(run, target), approveWith: { target } } : {}) };
+        return { ...base, ...(target ? { text: textOf(run, target, library.settings.presetAliases), approveWith: { target } } : {}) };
       }
       const ref = wanted ?? parseStepId((next as { step: string }).step);
       try {

@@ -70,6 +70,11 @@ export type PromoScene = {
   layers: PromoLayer[];
 };
 
+export type PromoCaptionPosition = 'top' | 'middle' | 'bottom';
+
+/** `offset` is in percent of the picture's height and moves a bottom or top caption towards the centre (more than 0) or the edge (less than 0). */
+export type PromoCaptionPlacement = { position: PromoCaptionPosition; offset?: number };
+
 export type PromoTemplate = {
   id: string;
   name: string;
@@ -78,6 +83,11 @@ export type PromoTemplate = {
   durationSec: number;
   /** One line for the gallery card: what the video shows. */
   summary?: string;
+  /**
+   * Where burned-in captions may go, when the template keeps text where the Reel Maker's captions would sit (APP-233). Left out, captions sit where the
+   * Reel Maker puts them: on the bottom edge, in a vertical picture a fifth of the height up. src/promo/promoCaptions.ts checks the numbers.
+   */
+  captions?: PromoCaptionPlacement;
   background: string;
   fields: PromoField[];
   scenes: PromoScene[];

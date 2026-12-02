@@ -1,6 +1,9 @@
 // Promo templates (APP-156, slice B2): what a template file must look like. A template is a JSON file in src/promo/templates/; this checks one and says,
 // for every mistake, where it is ("scenes[1].layers[0].x") and what is wrong, so a person adding a template without code can fix it in one go.
 import type { PromoAspect, PromoCategory, PromoFieldKind, PromoTemplate } from './promoTypes.ts';
+import { captionEdgePercent, MIN_CAPTION_EDGE_PERCENT } from './promoCaptions.ts';
+
+const CAPTION_POSITIONS = ['top', 'middle', 'bottom'];
 
 export const PROMO_CATEGORIES: PromoCategory[] = ['agency', 'business', 'ecommerce', 'apps', 'personal', 'saas'];
 export const PROMO_ASPECTS: PromoAspect[] = ['9:16', '16:9'];
@@ -92,6 +95,20 @@ const checkLayer = (check: Check, path: string, layer: unknown, sceneLength: num
   if (layer.lineHeight !== undefined) checkNumber(check, `${path}.lineHeight`, layer.lineHeight, 0.8, 3, 'lineHeight');
 };
 
+/** `captions` says where burned-in captions go: a position and, for the top or the bottom, how far to move it from the Reel Maker's place. */
+const checkCaptions = (check: Check, path: string, value: unknown, aspect: unknown) => {
+  if (!isObject(value)) return add(check, path, 'captions must be an object such as { "position": "bottom", "offset": -17 }');
+  if (!CAPTION_POSITIONS.includes(value.position as string)) return add(check, `${path}.position`, `position must be one of ${CAPTION_POSITIONS.join(', ')}`);
+  if (value.offset === undefined) return;
+  if (!isNumber(value.offset)) return add(check, `${path}.offset`, 'offset must be a number: percent of the picture height, more than 0 moves the captions towards the centre');
+  if (value.position === 'middle') return add(check, `${path}.offset`, 'a caption in the middle has no edge to move from, so it takes no offset');
+  checkNumber(check, `${path}.offset`, value.offset, -20, 40, 'offset');
+  if (PROMO_ASPECTS.includes(aspect as PromoAspect)) {
+    const edge = captionEdgePercent(aspect as PromoAspect, { position: value.position as 'top' | 'bottom', offset: value.offset });
+    if (edge < MIN_CAPTION_EDGE_PERCENT) add(check, `${path}.offset`, `this puts the captions ${edge.toFixed(1)}% from the edge of the picture; keep them at least ${MIN_CAPTION_EDGE_PERCENT}% away`);
+  }
+};
+
 /** Checks one template. Every mistake is reported, not only the first. */
 export const validatePromoTemplate = (data: unknown): { ok: true; template: PromoTemplate; problems: [] } | { ok: false; problems: PromoProblem[] } => {
   const check: Check = { problems: [], fields: new Map() };
@@ -102,6 +119,7 @@ export const validatePromoTemplate = (data: unknown): { ok: true; template: Prom
   if (!PROMO_ASPECTS.includes(data.aspect as PromoAspect)) add(check, 'aspect', `aspect must be one of ${PROMO_ASPECTS.join(', ')}`);
   checkNumber(check, 'durationSec', data.durationSec, 1, PROMO_MAX_SECONDS, 'durationSec');
   if (data.summary !== undefined && (typeof data.summary !== 'string' || data.summary.length > 140)) add(check, 'summary', 'summary is one line of text, at most 140 characters');
+  if (data.captions !== undefined) checkCaptions(check, 'captions', data.captions, data.aspect);
 
   if (!Array.isArray(data.fields)) add(check, 'fields', 'fields must be a list (it may be empty)');
   else data.fields.forEach((field, i) => {

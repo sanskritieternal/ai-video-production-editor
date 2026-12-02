@@ -98,6 +98,11 @@ export const packageWithExtras = (run: Run): ProjectFiles => ({ ...packageOf(run
 
 export type ExtraIssue = { level: 'error' | 'warning'; text: string };
 
+const CHAPTER_RULE = /^Extras\/YouTube_Metadata\.md: description needs at least three chapter lines/;
+
+/** YouTube shows chapters only from three lines on; a film with fewer chapters cannot have them, so that checker error is only a warning (the generator's wording is shared with the Python checker, so the app changes the level, not the text). */
+export const chapterRuleLevel = (run: Run, text: string): 'error' | 'warning' => (CHAPTER_RULE.test(text) && chapterLines(run).length < 3 ? 'warning' : 'error');
+
 export const extrasIssues = (run: Run, ctx: CheckContext): ExtraIssue[] => {
   const issues: ExtraIssue[] = [];
   const y = youtubeOf(run);
@@ -105,7 +110,7 @@ export const extrasIssues = (run: Run, ctx: CheckContext): ExtraIssue[] => {
   if (!run.extras?.youtube) return [{ level: 'error', text: 'The YouTube metadata is not written yet. Draft it with AI or fill the form.' }];
   const result = checkProject({ ...packageOf(run), youtube: youtubeToText(run) }, ctx);
   const mine = (text: string): boolean => text.startsWith('Extras/YouTube_Metadata.md');
-  for (const text of result.errors) if (mine(text)) issues.push({ level: 'error', text });
+  for (const text of result.errors) if (mine(text)) issues.push({ level: chapterRuleLevel(run, text), text });
   for (const text of result.warnings) if (mine(text)) issues.push({ level: 'warning', text });
   if (filled < 3) issues.push({ level: 'error', text: 'Write all three titles.' });
   if (filled === 3 && ![1, 2, 3].includes(y.recommended)) issues.push({ level: 'error', text: 'Choose which of the three titles you recommend.' });

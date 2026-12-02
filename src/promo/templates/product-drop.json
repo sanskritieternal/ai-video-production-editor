@@ -5,6 +5,7 @@
   "aspect": "9:16",
   "durationSec": 15,
   "summary": "Hero photo with a price tag, three benefits, a customer quote and a shop-now button.",
+  "captions": { "position": "bottom", "offset": -17 },
   "background": "{{dark}}",
   "fields": [
     {

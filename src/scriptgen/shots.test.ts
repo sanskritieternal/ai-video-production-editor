@@ -500,3 +500,21 @@ test('a replaced preset id is rewritten before the check, so its warning goes aw
   assert.equal(Object.values(shotsOf(run).drafts)[0].lighting, 'golden_hour', 'the run itself is not changed');
   assert.ok(shotsIssues(run, { ...ctx, presetAliases: { golden_hour: 'not-a-real-id' } }).some((issue) => /golden_hour/.test(issue.text)), 'an alias to an id the list does not have is ignored');
 });
+
+test('the package files and the shots text write the replaced preset id; without an alias nothing changes', async () => {
+  const { packageFiles } = await import('./package.ts');
+  const run = writtenRun();
+  const plain = shotsToText(run);
+  assert.match(plain, /lightingPresetId: golden_hour/);
+  const aliases = { golden_hour: 'golden' };
+  const aliased = shotsToText(run, aliases);
+  assert.match(aliased, /lightingPresetId: golden\b/);
+  assert.doesNotMatch(aliased, /golden_hour/);
+  assert.equal(shotsToText(run, {}), plain, 'no alias, same text');
+  assert.equal(shotsToText(run, { other_id: 'studio' }), plain, 'an alias that matches nothing, same text');
+  const shotsFile = (files: Array<{ name: string; text: string }>) => files.find((file) => file.name === '5_Shots.md')!.text;
+  assert.equal(shotsFile(packageFiles(run)), plain);
+  assert.equal(shotsFile(packageFiles(run, aliases)), aliased);
+  assert.equal(packageFiles(run, aliases).filter((file) => file.name !== '5_Shots.md').map((file) => file.text).join(), packageFiles(run).filter((file) => file.name !== '5_Shots.md').map((file) => file.text).join(), 'only the shots file changes');
+  assert.equal(Object.values(shotsOf(run).drafts)[0].lighting, 'golden_hour', 'the run itself is not changed');
+});

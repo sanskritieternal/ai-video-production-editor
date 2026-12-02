@@ -5,6 +5,7 @@
   "aspect": "9:16",
   "durationSec": 20,
   "summary": "The app name, its screen in a phone, three features, a rating and a download button.",
+  "captions": { "position": "bottom", "offset": -18 },
   "background": "{{dark}}",
   "fields": [
     {
