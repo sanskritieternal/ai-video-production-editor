@@ -67,12 +67,12 @@ export const filterRuns = (runs: Run[], filter: RunFilter): Run[] => {
 };
 
 /** A copy of a run with its own id and name. The copy keeps every step, but it was never imported anywhere. */
-export const duplicateRun = (run: Run, now: Date = new Date()): Run => {
+export const duplicateRun = (run: Run, now: Date = new Date(), suffix = 'copy'): Run => {
   const stamp = now.toISOString();
   return {
     ...JSON.parse(JSON.stringify(run)) as Run,
     id: newId(now),
-    name: `${run.name} copy`.slice(0, 70),
+    name: `${run.name.slice(0, 69 - suffix.length)} ${suffix}`,
     createdAt: stamp,
     updatedAt: stamp,
     approved: run.approved.filter((step) => step !== 7),

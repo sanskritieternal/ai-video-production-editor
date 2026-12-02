@@ -401,9 +401,11 @@ export type ScriptGenSettings = {
   frameRules: FrameRules;
   variations: StyleVariation[];
   imports: ImportRecord[];
+  /** Save a copy of the run, named "X backup", before "Redo all with AI" replaces the brief. */
+  backupBeforeRedo: boolean;
 };
 
-export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [] });
+export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true });
 
 /** A short, filename-safe id made from a name ("Soft flute" gives "soft-flute"). */
 export const slugify = (name: string): string =>

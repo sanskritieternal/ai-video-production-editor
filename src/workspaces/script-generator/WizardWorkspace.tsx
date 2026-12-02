@@ -15,7 +15,9 @@ import ExtrasStep from './ExtrasStep';
 import ImportStep from './ImportStep';
 import type { ProjectLink } from './projectLink';
 import ResearchStep from './ResearchStep';
-import { getScriptGenStore, useLibrary } from './useLibrary';
+import { BACKUP_SUFFIX } from '../../scriptgen/backup.ts';
+import { duplicateRun } from '../../scriptgen/runList.ts';
+import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 
 type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null };
 
@@ -98,6 +100,12 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project }
     if (mode === 'redo' && !await confirmAction('Ask the model to rewrite every field it may fill (promise, audience, length, format, voice, tone, lists and look)? Your own values will be replaced.', { title: 'Redo the brief with AI', confirmLabel: 'Redo all' })) return;
     setBusy(mode); setMessage(null);
     try {
+      if (mode === 'redo' && library.settings.backupBeforeRedo) {
+        const backup = duplicateRun(draft, new Date(), BACKUP_SUFFIX);
+        await getScriptGenStore().runs.put(backup);
+        notifyLibraryChanged();
+        notify(`Saved a copy of this run as "${backup.name}".`, { tone: 'info' });
+      }
       const { askStructuredJson } = await import('../../services/geminiService');
       const niche = library.niches.find((entry) => entry.id.toLowerCase() === draft.brief.niche.trim().toLowerCase()) ?? null;
       const structure = library.structures.find((entry) => entry.id.toLowerCase() === (draft.brief.structure || niche?.defaultStructureId || '').toLowerCase()) ?? null;
