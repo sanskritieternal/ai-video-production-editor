@@ -21,7 +21,7 @@ const loaded = loadPromoTemplates(raws);
 const templates = loaded.templates as PromoTemplate[];
 const hindi = JSON.parse(fs.readFileSync(path.join(here, 'promoHindiExamples.json'), 'utf8')) as Record<string, Record<string, string>>;
 
-const DEVANAGARI = /[ऀ-ॿ]/;
+const DEVANAGARI = /[\u0900-\u097F]/;
 const isWord = (kind: string) => kind !== 'color' && kind !== 'image';
 const hindiValues = (template: PromoTemplate): PromoValues => ({ ...exampleValues(template), ...hindi[template.id] });
 

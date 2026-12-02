@@ -111,7 +111,7 @@ const drawShape = (ctx: CanvasRenderingContext2D, layer: PromoShapeLayer, values
   ctx.fill();
 };
 
-const DEVANAGARI = /[ऀ-ॿ]/;
+const DEVANAGARI = /[\u0900-\u097F]/;
 /** The least line height (a multiple of the size) of a text that holds Devanagari letters. */
 export const HINDI_MIN_LINE_HEIGHT = 1.4;
 
