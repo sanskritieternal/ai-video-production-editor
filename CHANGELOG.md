@@ -20,7 +20,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.180] - 2026-12-02
+## [3.2.181] - 2026-12-02
 
 The film look work of APP-150 (plan 47), seven parts in one release.
 
