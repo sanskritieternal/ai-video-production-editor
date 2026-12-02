@@ -41,7 +41,7 @@ declare global {
             };
             /** Promo templates: the template, what the user typed and the pictures go to the main process, which renders the MP4 (electron/promo-ipc.js). */
             promo?: {
-                render: (payload: { jobId: string; template: unknown; values: Record<string, string>; images: Record<string, Uint8Array>; suggestedName: string }) => Promise<{ ok: boolean; path?: string; seconds?: number; canceled?: boolean; error?: string }>;
+                render: (payload: { jobId: string; template: unknown; values: Record<string, string>; images: Record<string, Uint8Array>; audio?: { track?: unknown; clipBytes?: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number }; captionStyleId?: string }; suggestedName: string }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; sound?: boolean; canceled?: boolean; error?: string }>;
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };

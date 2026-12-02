@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createCanvas } from '@napi-rs/canvas';
-import { activeLayers, backgroundAt, drawPromoFrame, fillFields, layerAlpha, wrapText } from './promoRender.ts';
+import { activeLayers, backgroundAt, drawPromoFrame, fillFields, holdTime, layerAlpha, wrapText } from './promoRender.ts';
 import type { PromoTemplate } from './promoTypes.ts';
 
 /**
@@ -161,4 +161,12 @@ test('contain shows the whole picture with the background on the sides; no pictu
   assert.ok(near(pixel(data, Math.round(W * 0.14), Math.round(H * 0.3)), [0x10, 0x20, 0x30]), 'the sides show the background');
   const empty = photoFrame(PHOTO_TEMPLATE, {});
   assert.ok(near(pixel(empty, W / 2, Math.round(H * 0.3)), [0x3A, 0x43, 0x50]), 'the stand-in');
+});
+
+test('a video that runs on past its template freezes before the last scene fades out, so nothing fades and pops back', () => {
+  const faded: PromoTemplate = { ...TEMPLATE, scenes: [{ start: 0, end: 6, layers: [{ kind: 'shape', x: 0, y: 0, w: 10, h: 10, color: '#fff', animation: { type: 'fade', enter: 0.5, exit: 1.5 } }] }] };
+  assert.ok(Math.abs(holdTime(faded) - 4.499) < 0.01, 'the fade-out of 1.5 s would start at 4.5 s');
+  assert.ok(layerAlpha(faded.scenes[0].layers[0], faded.scenes[0], holdTime(faded)) >= 0.999, 'the layer is fully visible at the hold');
+  assert.ok(Math.abs(holdTime(TEMPLATE) - 5.999) < 0.01, 'no exit fade in the last scene: the end');
+  assert.equal(holdTime({ durationSec: 4, scenes: [] }), 3.999);
 });
