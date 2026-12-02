@@ -28,6 +28,7 @@ import { cleanLockStates, formatLockStates, parseLockStates } from './characterL
 import { appendChanges, describeChange, lockChangeEntries, makeChange, parseChangeNote } from './characterHistory.ts';
 import { formatRelationshipList, normalizeRelationshipKind, parseRelationshipList, type CharacterRelationship } from './characterRelationships.ts';
 import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, resolveFilmLookId, type FilmLookSettings } from './filmLook.ts';
+import { normalizeFilmLookOverride } from './shotFilmLook.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
 export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
@@ -332,6 +333,14 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
       const overridePatch = cleanCreativeDNAFields(input.creativeDNAOverride as Record<string, unknown>);
       if (Object.keys(overridePatch).length) next.creativeDNAOverride = { ...current.creativeDNAOverride, ...overridePatch };
     }
+    // This shot leaves the project film look or uses it at another strength, with a reason (APP-150). null or mode 'project' goes back to the project look.
+    if (input.filmLookOverride === null || (input.filmLookOverride && typeof input.filmLookOverride === 'object' && (input.filmLookOverride as Record<string, unknown>).mode === 'project')) {
+      next.filmLookOverride = undefined;
+    } else if (input.filmLookOverride !== undefined) {
+      const override = normalizeFilmLookOverride(input.filmLookOverride);
+      if (!override) throw new Error('filmLookOverride needs mode "off", or mode "strength" with intensity 1 to 100, or mode "project" (or null) to follow the project film look.');
+      next.filmLookOverride = override;
+    }
     if (input.environment === null || typeof input.environment === 'string') next.environment = (input.environment as string | null) || null;
     if (!next.description && next.prompt) next.description = next.prompt;
     if (!next.prompt && next.description) next.prompt = next.description;
@@ -567,6 +576,7 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
     voiceChangerEnabled: shot.voiceChangerEnabled,
     directorPersonaOverride: shot.directorPersonaOverride,
     creativeDNAOverride: shot.creativeDNAOverride,
+    filmLookOverride: shot.filmLookOverride,
     analysisNotes: shot.analysisNotes?.length ? shot.analysisNotes : undefined,
     visualTriggers: shot.visualTriggers?.length ? shot.visualTriggers : undefined,
   }) : {}),
@@ -688,6 +698,15 @@ const SHOT_SCHEMA = {
         editRhythm: str('invisible, motivated, music_led or trailer.'),
         lightingIntent: str('natural, contrast, golden, neon or studio.'),
         notes: str('Free-text exception note.'),
+      },
+    },
+    filmLookOverride: {
+      type: 'object',
+      description: "This shot's own film look setting (the project's film look is set with project_update_film_look): {mode:'off', reason} gives the shot no film look; {mode:'strength', intensity:1-100, reason} uses the project film look at another strength; {mode:'project'} (or null) follows the project look again. The reason is a short note for the shot list.",
+      properties: {
+        mode: str("'off', 'strength' or 'project'."),
+        intensity: { type: 'number', description: 'Strength 1 to 100, only with mode strength.' },
+        reason: str('Why this shot differs, for example "flashback: no look".'),
       },
     },
     analysisNotes: strList('Short findings to append (not replace) — one per entry, not a paragraph.'),

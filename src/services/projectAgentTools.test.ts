@@ -870,3 +870,16 @@ test('project_generate_shot_videos: autoRefine changes the filming refinement fo
   await executor.project_generate_shot_videos({ shots: [1], autoRefine: false });
   assert.equal(options.autoRefine, false);
 });
+
+test('upsertShots sets, changes and clears a shot film look override (APP-150)', () => {
+  const base = [{ shot: 1, prompt: 'p', description: 'd', characters: [], environment: null }];
+  const off = upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'off', reason: '  flashback ' } }]).shots[0];
+  assert.deepEqual(off.filmLookOverride, { mode: 'off', reason: 'flashback' });
+  const strength = upsertShots([off], [{ shot: 1, filmLookOverride: { mode: 'strength', intensity: 90 } }]).shots[0];
+  assert.deepEqual(strength.filmLookOverride, { mode: 'strength', intensity: 90 });
+  assert.equal(upsertShots([strength], [{ shot: 1, prompt: 'new' }]).shots[0].filmLookOverride?.intensity, 90, 'an edit of something else keeps the override');
+  assert.equal(upsertShots([strength], [{ shot: 1, filmLookOverride: { mode: 'project' } }]).shots[0].filmLookOverride, undefined);
+  assert.equal(upsertShots([strength], [{ shot: 1, filmLookOverride: null }]).shots[0].filmLookOverride, undefined);
+  assert.throws(() => upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'strength' } }]), /filmLookOverride needs mode/);
+  assert.throws(() => upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'dim' } }]), /filmLookOverride needs mode/);
+});

@@ -179,6 +179,7 @@ import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSign
 import { characterMotionLinesForShot, characterReferenceNoteLines, characterRuleLinesForShot } from '../services/characterPromptNotes';
 import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty, normalizeFilmLook } from '../services/filmLook';
+import { buildShotFilmLookPrompt, describeFilmLookOverride, normalizeFilmLookOverride, projectFilmLookStrength } from '../services/shotFilmLook';
 import SketchCanvas from '../components/SketchCanvas';
 import LiveConversation from '../components/LiveConversation';
 import { STORY_PROJECT_FEATURES, type StoryProjectFeature } from '../sdk/storyProjectDefaults';
@@ -5442,6 +5443,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const styleLock = useMemo(() => resolveStyleLock(visualStyle, worldLook.style), [visualStyle, worldLook.style]);
     const [styleTab, setStyleTab] = useState<'art' | 'film'>('art');
     const stylePrompt = [projectStyle, directorPersonaPrompt].filter(Boolean).join(', ');
+    // A shot can leave the project film look or change its strength (APP-150): its style is built with its own film look text.
+    const projectStyleForShot = (shot: ShotPrompt) => shot.filmLookOverride
+        ? joinStyleParts(buildStylePrompt(visualStyle), buildShotFilmLookPrompt(storyBible.filmLook, shot.filmLookOverride), worldLook.style)
+        : projectStyle;
+    const stylePromptForShot = (shot: ShotPrompt) => shot.filmLookOverride
+        ? [projectStyleForShot(shot), directorPersonaPrompt].filter(Boolean).join(', ')
+        : stylePrompt;
     /**
      * The style sentence for a picture of one character or one object: the look and the palette, without the Moodboard's
      * lighting and composition notes. Those describe a scene ("close cosy details in the bell room"), and with them a
@@ -7488,7 +7496,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return buildDirectorPersonaPrompt(directorPersonas, personaId, directorPersonaPromptOverride);
     };
     const buildShotStylePrompt = (shot: ShotPrompt) =>
-        [projectStyle, getShotPersonaPrompt(shot)].filter(Boolean).join(', ');
+        [projectStyleForShot(shot), getShotPersonaPrompt(shot)].filter(Boolean).join(', ');
     const applyPersonaToPrompt = (prompt: string, shot: ShotPrompt) => {
         const personaPrompt = getShotPersonaPrompt(shot);
         if (!personaPrompt) return prompt;
@@ -12403,7 +12411,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 && isGeminiEmbedding2Configured();
 
             const buildStoryboardPrompt = (promptCore: string) => [
-                stylePrompt,
+                stylePromptForShot(shot),
                 promptCore,
                 shotTypePrompt,
                 lightingPrompt,
@@ -12874,7 +12882,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ? 'Use the input image as the base. Preserve subject identity, wardrobe, lighting, background, and props. Only change the camera angle and framing.'
                 : 'Use the input image as the base. Match the new camera angle while keeping the main subject recognizable. You may adapt background and framing as needed.';
             const anglePrompt = [
-                stylePrompt,
+                stylePromptForShot(shot),
                 shot.prompt,
                 cameraLensPrompt,
                 aspectRatioHint,
@@ -20357,6 +20365,52 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 </select>
                                                                             </div>
                                                                             <div className="col-span-2">
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Film look</label>
+                                                                                <select
+                                                                                    aria-label={`Film look for shot ${shot.shot}`}
+                                                                                    value={shot.filmLookOverride?.mode || ''}
+                                                                                    onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
+                                                                                        ...s,
+                                                                                        filmLookOverride: e.target.value === '' ? undefined : normalizeFilmLookOverride({
+                                                                                            mode: e.target.value,
+                                                                                            intensity: s.filmLookOverride?.intensity ?? projectFilmLookStrength(storyBible.filmLook),
+                                                                                            reason: s.filmLookOverride?.reason,
+                                                                                        }),
+                                                                                    } : s))}
+                                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                >
+                                                                                    <option value="">Project film look{isFilmLookEmpty(storyBible.filmLook) ? ' (none set)' : ''}</option>
+                                                                                    <option value="off">Off for this shot</option>
+                                                                                    <option value="strength" disabled={isFilmLookEmpty(storyBible.filmLook)}>Other strength</option>
+                                                                                </select>
+                                                                                {shot.filmLookOverride?.mode === 'strength' && (
+                                                                                    <label className="flex items-center gap-2 mt-1 text-[11px] text-fg-subtle">
+                                                                                        Strength {shot.filmLookOverride.intensity}
+                                                                                        <input
+                                                                                            type="range"
+                                                                                            min={1}
+                                                                                            max={100}
+                                                                                            aria-label={`Film look strength for shot ${shot.shot}`}
+                                                                                            value={shot.filmLookOverride.intensity ?? 50}
+                                                                                            onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, filmLookOverride: normalizeFilmLookOverride({ ...s.filmLookOverride, mode: 'strength', intensity: Number(e.target.value) }) } : s))}
+                                                                                            className="flex-1"
+                                                                                        />
+                                                                                    </label>
+                                                                                )}
+                                                                                {shot.filmLookOverride && (
+                                                                                    <input
+                                                                                        type="text"
+                                                                                        maxLength={160}
+                                                                                        aria-label={`Why shot ${shot.shot} differs in film look`}
+                                                                                        placeholder="Why? (for example: flashback, no look)"
+                                                                                        value={shot.filmLookOverride.reason || ''}
+                                                                                        onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot && s.filmLookOverride ? { ...s, filmLookOverride: { ...s.filmLookOverride, reason: e.target.value.slice(0, 160) } } : s))}
+                                                                                        className="w-full mt-1 bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                    />
+                                                                                )}
+                                                                                {shot.filmLookOverride && <p className="text-[10px] text-fg-subtle mt-1">{describeFilmLookOverride(shot.filmLookOverride)}</p>}
+                                                                            </div>
+<div className="col-span-2">
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Voice Source</label>
                                                                                 <select
                                                                                     aria-label={`Voice source for shot ${shot.shot}`}
