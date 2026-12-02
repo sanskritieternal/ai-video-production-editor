@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.174] - 2026-12-02
+
+Promo Templates: a voice-over, captions and music (APP-156, step 6 of the plan). Unit-tested with the real ffmpeg and seen in the browser pane; the check in the packaged app is added after the build.
+
+### Added
+
+- A Sound section on the promo page (optional, closed until you open it). Write the words to speak, one line per row, pick a language and one of the free Edge voices, and press Record the voice; it says how the voice fits the video ("The voice is 8.3 s in a 15 s video"), or, when the voice runs longer than the template, by how much and that the last scene stays on screen until the voice ends.
+- Burned-in captions timed by the voice, in any of the 35 caption looks (Dark Box first). Captions need a voice-over; without one they are left out.
+- A music file with a level: it is looped, lowered under the voice, and fades in and out. Music alone also works. Voice, captions and music are made by the same code as the Reel Maker's, so a promo sounds and reads like a reel.
+- The exported video is as long as the template, or as long as the voice when the voice runs on; then the template's last scene holds, so nothing fades out and pops back.
+
+### Fixed
+
+- A recording that finishes after you changed the words or the voice is dropped, so the page never keeps a recording that is not for what it shows.
+
 ## [3.2.172] - 2026-12-02
 
 Promo Templates: a new page with six starter templates, a gallery, a live preview and MP4 export (APP-156). Unit-tested and seen in the browser pane. Checked in the packaged app (an isolated copy, real ffmpeg, no stand-ins): the gallery shows the six templates; Product Drop with a picture added exported in 19 s to a 1080 x 1920 H.264 MP4 of 15.00 s (the picture, the brand colour and the dark background read back from the video at the right places); Agency Showreel exported in 16 s to a 1920 x 1080 MP4 of 18.00 s; no partial file was left. Not checked: the other four templates exported from the package (they were rendered with real ffmpeg in node, one by one), your own photos, sound (there is none yet), the Mac build.
