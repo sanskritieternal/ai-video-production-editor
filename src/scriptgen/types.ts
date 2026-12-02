@@ -124,6 +124,10 @@ export type VisualStyle = Stamped & {
   variationIds: string[];
   /** The full look line of each variation this style offers (variation id to line), as the style file wrote it. */
   variationLines?: Record<string, string>;
+  /** A small sample picture of the style (a data URL, long side at most 640 px), if one was added. */
+  samplePicture?: string;
+  /** Sample pictures of the style's variations (variation id to data URL). */
+  variationPictures?: Record<string, string>;
 };
 
 // ---- extras ----------------------------------------------------------------------------------------------------------
