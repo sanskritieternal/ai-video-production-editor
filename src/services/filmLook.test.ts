@@ -214,6 +214,14 @@ test('a project locked before the text was stored gets it when it is read, and u
   assert.equal(normalizeFilmLook({ primaryId: 'amber', intensity: 0, locked: true }).lockedPrompt, undefined);
 });
 
+test('Light Leak asks for a visible leak on one edge, because "subtle" drew nothing in most pictures at the default strength (APP-219)', () => {
+  const leak = FILM_LOOK_BY_ID.get('optical-light-leak');
+  assert.match(leak?.prompt || '', /visible/);
+  assert.match(leak?.prompt || '', /one side edge/);
+  assert.doesNotMatch(leak?.prompt || '', /subtle/);
+  assert.match(leak?.avoid || '', /covering the subject/);
+});
+
 test('Bloom and Halation say what must be visible, because the gentle wording showed nothing in a real picture (APP-215)', () => {
   const bloom = FILM_LOOK_BY_ID.get('optical-bloom');
   const halation = FILM_LOOK_BY_ID.get('optical-halation');
