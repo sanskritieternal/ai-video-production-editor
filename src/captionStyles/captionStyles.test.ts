@@ -71,10 +71,15 @@ test('golden: Yellow Pop is upper case, centred, three words at a time, with a p
   assert.match(events[3], /,IS\{\\r\}$|\}IS\{\\r\}$/);
 });
 
-test('golden: Dark Box is an opaque box (border style 3) with a fade', () => {
+test('golden: Dark Box is an opaque box (border style 3); with no way to measure the line it has no fade, because a per-letter box fades into stripes', () => {
   const out = ass('dark-box', 1920, 1080);
   assert.deepEqual(lines(out, 'Style:'), ['Style: Default,Segoe UI,54,&H00FFD17F,&H00FFFFFF,&H00141414,&H00141414,-1,0,0,0,100,100,0,0,3,12,0,2,77,77,70,-1']);
-  assert.match(lines(out, 'Dialogue:')[0], /\{\\fad\(140,140\)\}\{\\kf40\}Hello/);
+  assert.match(lines(out, 'Dialogue:')[0], /,Default,,0,0,0,,\{\\kf40\}Hello/, 'the line cuts in: no fade tag');
+  assert.ok(!out.includes('fad('));
+});
+
+test('a look without a box keeps its fade whether or not the line can be measured', () => {
+  assert.match(lines(ass('studio-plain', 1920, 1080), 'Dialogue:')[0], /\{\\fad\(140,140\)\}/);
 });
 
 test('Rise slides up from below the resting place, and the resting place is the bottom margin', () => {
