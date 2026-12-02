@@ -7,6 +7,7 @@ import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAss
 import { migrateCharacterVoices, sanitizeProfile } from './characterVoice.ts';
 import { baselineForSavedPaths, type ShotTracking } from './shotIdentity.ts';
 import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPassthrough, readFileVersion, recalledPassthrough, rememberPassthrough, runMigrations, type SchemaStatus } from './projectSchema.ts';
+import type { PrevisState } from '../previs/types.ts';
 import type {
   ElectronProjectApi,
   AngleMetadata,
@@ -63,6 +64,7 @@ type ProjectSnapshot = {
   designCanvas?: DesignCanvasState | null;
   setDesign?: SetDesignState | null;
   sceneMap?: SceneMapState | null;
+  previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
 };
@@ -163,6 +165,7 @@ type ProjectFile = {
   designCanvas?: DesignCanvasState | null;
   setDesign?: SetDesignState | null;
   sceneMap?: SceneMapState | null;
+  previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
 };
@@ -194,6 +197,7 @@ type ProjectLoadResult = {
   designCanvas?: DesignCanvasState | null;
   setDesign?: SetDesignState | null;
   sceneMap?: SceneMapState | null;
+  previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
 };
@@ -1510,6 +1514,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     designCanvas: snapshot.designCanvas,
     setDesign: snapshot.setDesign,
     sceneMap: snapshot.sceneMap,
+    previs: snapshot.previs,
     sceneWall: snapshot.sceneWall,
     worldGen: snapshot.worldGen,
   };
@@ -1746,6 +1751,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     designCanvas,
     setDesign,
     sceneMap: project.sceneMap,
+    previs: project.previs,
     sceneWall: project.sceneWall,
     worldGen: project.worldGen,
     recovery: recovery || null,

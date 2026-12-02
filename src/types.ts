@@ -18,6 +18,7 @@ export type Workspace =
   | 'NODES'
   | 'SET_DESIGN'
   | 'SCENE_MAP'
+  | 'PREVIS'
   | 'SCENE_WALL'
   | 'WORLD_GEN'
   | 'UPSCALE'
