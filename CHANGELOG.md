@@ -34,6 +34,7 @@ Promo Templates: a voice-over, captions and music (APP-156, step 6 of the plan).
 ### Fixed
 
 - A recording that finishes after you changed the words or the voice is dropped, so the page never keeps a recording that is not for what it shows.
+- A picture file that is not a picture, given to a promo or used as a depth guide, no longer hangs or crashes the editor: it is checked first and refused with a message that names the file (APP-231).
 
 ## [3.2.172] - 2026-12-02
 
