@@ -20,6 +20,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.183] - 2026-12-02
+
+Explainer videos: the work is kept as you go and can be opened again (APP-240). Unit-tested, seen in the browser pane with stand-ins, and run in the packaged app (see below). This build also carries everything merged since 3.2.180, including the film look work of 3.2.181.
+
+### Added
+
+- Explainer Videos keeps its work. A new Saved work card at the top lists what you have made (name, style, scenes, pictures, whether a voice is recorded) with Open, Delete (it asks first) and Start a new one. The narration, style, shape, speed, voice, caption look, scene plan, voice clips and every picture are saved a moment after each change, in the app's data folder, so closing the page or the app loses nothing and a picture that cost credit is not made twice. A later save sends only what is new, and a picture you replaced is deleted from disk. The work is kept on this computer, not inside the project file.
+
+### Checked and not checked
+
+- Checked: the full test suite passes on the built tree and the typecheck passes; 12 new tests on the draft shape and on a real folder (read back byte for byte, incremental saves, a missing file refused, paths that try to leave the folder, damaged or partly lost drafts, the limits).
+- Checked in the packaged app (an isolated copy, 477 files): through the REAL bridge and the real folder a draft of 2 scenes with 3 pictures and 2 voice clips was saved and listed; the bridge refused a read, a save and a remove with a path that leaves the folder; after closing and starting the packaged app again the Explainer page listed the saved work, Open brought back the style (Storybook Parchment), the script, the voice (10 s) and the caption look (Soft Serif) and the preview drew the pictures; Delete removed it from the real folder. Full suite on the built tree: 3386 tests, 3385 pass, 0 fail, 1 skipped. The draft's word times were a stand-in, so the page counted 2 pictures in its plan of the 3 stored.
+- Not checked: a very large draft, a real image model drawing in the new styles, saved work being part of the project file or its backup.
+
 ## [3.2.182] - 2026-12-02
 
 Script Generator: sample pictures in the Library (APP-224). Unit-tested and seen on the dev server; no real picture was made, because the Gemini key saved on this PC is refused by Google.
