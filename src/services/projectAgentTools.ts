@@ -29,6 +29,7 @@ import { appendChanges, describeChange, lockChangeEntries, makeChange, parseChan
 import { formatRelationshipList, normalizeRelationshipKind, parseRelationshipList, type CharacterRelationship } from './characterRelationships.ts';
 import { buildFilmLookPrompt, describeFilmLook, filmLookLibrary, filmLookWarnings, isFilmLookEmpty, normalizeFilmLook, resolveFilmLookId, type FilmLookSettings } from './filmLook.ts';
 import { normalizeFilmLookOverride } from './shotFilmLook.ts';
+import { describeDriftReport, findLookDrift, type FrameStats } from './filmLookDrift.ts';
 
 export type ProjectAgentPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing';
 export const PROJECT_AGENT_PHASES: ProjectAgentPhase[] = ['script', 'worldbuilding', 'director', 'concept', 'scene_wall', 'storyboard', 'filming', 'review', 'marketing'];
@@ -597,6 +598,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_update_creative_dna: 'Setting the director DNA',
   project_get_film_look: 'Reading the film look',
   project_update_film_look: 'Setting the film look',
+  project_check_film_look_drift: 'Checking the pictures for look drift',
   project_upsert_research_sources: 'Saving research sources',
   project_list_research_sources: 'Reading research sources',
   project_upsert_extra_assets: 'Writing marketing deliverables',
@@ -990,6 +992,11 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     parameters: { type: 'object', properties: { shot: num('Shot number.'), referenceId: str('Reference id.'), referenceName: str('Reference name.') } },
   },
   {
+    name: 'project_check_film_look_drift',
+    description: 'A hint, not a block: measures the colour cast and colour strength of the shot pictures and says which shots stand out from the middle of the others (for example one black-and-white picture among colour ones, or one much warmer). It compares the shots of the project with each other, so it needs at least 4 pictures; pictures of very different scenes can differ for honest reasons. Pass shots to limit it.',
+    parameters: { type: 'object', properties: { shots: { type: 'array', items: { type: 'number' }, description: 'Shot numbers to check. Leave out for every shot with a picture.' } } },
+  },
+  {
     name: 'project_open_phase',
     description: `Show a Project Space phase in the editor so the user sees your work: ${PROJECT_AGENT_PHASES.join(', ')}.`,
     parameters: { type: 'object', properties: { phase: str('Phase to open.') }, required: ['phase'] },
@@ -1266,6 +1273,8 @@ export type ProjectAgentContext = {
   knownLookIds?: () => Promise<string[]>;
   /** Image URL → base64 JPEG (downscaled), for project_view_image. */
   loadImage: (url: string, maxSize: number) => Promise<{ base64: string; mimeType: string }>;
+  /** Measures a picture's colour numbers, for project_check_film_look_drift. Needs a browser; absent in tests and in the plain server. */
+  measureFrame?: (url: string) => Promise<FrameStats>;
   /** Read a text file from disk, for project_import_package. Absent where there is no file access (browser). */
   readTextFile?: (filePath: string) => Promise<string>;
   /** List the files directly inside a folder, for project_import_package. */
@@ -1766,6 +1775,29 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       if (!url) throw new Error(`${label} has no image yet.`);
       const image = await ctx.loadImage(url, 1024);
       return { __mcpContent: [{ type: 'text', text: label }, { type: 'image', data: image.base64, mimeType: image.mimeType }] };
+    },
+
+    project_check_film_look_drift: async (args: Record<string, unknown>) => {
+      if (!ctx.measureFrame) throw new Error('Measuring pictures is not available in this editor.');
+      const wanted = Array.isArray(args.shots) ? shotNumbers(args.shots) : undefined;
+      const shots = state().shotPrompts.filter((entry) => entry.imageUrl && (!wanted || wanted.includes(entry.shot)));
+      const frames: Array<{ shot: number; stats: FrameStats }> = [];
+      const unreadable: number[] = [];
+      for (const entry of shots) {
+        try { frames.push({ shot: entry.shot, stats: await ctx.measureFrame(entry.imageUrl as string) }); } catch { unreadable.push(entry.shot); }
+      }
+      const report = findLookDrift(frames);
+      const round = (value: number) => Math.round(value * 100) / 100;
+      return {
+        ok: true,
+        summary: describeDriftReport(report),
+        checked: report.checked,
+        enough: report.enough,
+        findings: report.findings,
+        unreadable,
+        filmLook: describeFilmLook(state().storyBible.filmLook),
+        stats: frames.map((frame) => ({ shot: frame.shot, warmth: round(frame.stats.warmth), saturation: round(frame.stats.saturation), luma: round(frame.stats.luma), contrast: round(frame.stats.contrast), corners: round(frame.stats.corners) })),
+      };
     },
 
     project_open_phase: async (args: Record<string, unknown>) => {

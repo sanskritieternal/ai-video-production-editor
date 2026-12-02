@@ -902,3 +902,41 @@ test('upsertShots sets, changes and clears a shot film look override (APP-150)',
   assert.throws(() => upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'strength' } }]), /filmLookOverride needs mode/);
   assert.throws(() => upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'dim' } }]), /filmLookOverride needs mode/);
 });
+
+test('project_check_film_look_drift measures the shot pictures and names the shots that stand out (APP-150)', async () => {
+  const stats = (warmth: number, saturation: number) => ({ luma: 80, contrast: 50, warmth, saturation, corners: 1 });
+  const byUrl: Record<string, ReturnType<typeof stats>> = {
+    'u1': stats(70, 0.55), 'u2': stats(66, 0.53), 'u3': stats(72, 0.56), 'u4': stats(68, 0.54), 'u5': stats(1, 0.05),
+  };
+  const shot = (n: number, imageUrl?: string) => ({ shot: n, prompt: '', description: '', characters: [], environment: null, imageUrl });
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '', filmLook: { primaryId: 'amber', intensity: 60 } },
+    references: [], shotPrompts: [shot(1, 'u1'), shot(2, 'u2'), shot(3, 'u3'), shot(4, 'u4'), shot(5, 'u5'), shot(6), shot(7, 'broken')],
+    sceneWall: null, projectPath: null, projectName: 'Test', activePhase: 'script', activeWorkspace: 'PROJECT',
+  };
+  const make = (measure?: (url: string) => Promise<any>) => createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined, setReferences: () => undefined, setShotPrompts: () => undefined, setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => { throw new Error('not used'); },
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    ...(measure ? { measureFrame: measure } : {}),
+  });
+  await assert.rejects(() => make().project_check_film_look_drift({}), /not available/);
+  const measure = async (url: string) => { if (!byUrl[url]) throw new Error('unreadable'); return byUrl[url]; };
+  const report = await make(measure).project_check_film_look_drift({}) as any;
+  assert.equal(report.checked, 5, 'shot 6 has no picture and shot 7 cannot be read');
+  assert.deepEqual(report.unreadable, [7]);
+  assert.deepEqual(report.findings.map((f: any) => f.shot), [5]);
+  assert.match(report.summary, /Shot 5: .*much less colourful than the rest/);
+  assert.match(report.filmLook, /Amber/);
+  assert.equal(report.stats.length, 5);
+  const few = await make(measure).project_check_film_look_drift({ shots: [1, 2] }) as any;
+  assert.equal(few.enough, false);
+  assert.match(few.summary, /at least 4 are needed/);
+});

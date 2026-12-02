@@ -174,6 +174,7 @@ import { STYLE_PRESETS as RICH_STYLE_PRESETS } from '../data/styleData';
 import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../data/lightingData';
 import { FilmLookPanel } from '../components/FilmLookPanel';
+import { FilmLookDriftCheck } from '../components/FilmLookDriftCheck';
 import { appendChanges, CHANGE_SCOPES, describeChange, lockChangeEntries, makeChange, pictureVersionEntry, type ChangeScope } from '../services/characterHistory';
 import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
 import { characterMotionLinesForShot, characterReferenceNoteLines, characterRuleLinesForShot } from '../services/characterPromptNotes';
@@ -16314,6 +16315,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onChange={(next) => updateBible({ filmLook: next })}
                                                     artStyleIsNotPhotographic={Boolean(styleLock)}
                                                 />
+                                            )}
+                                            {styleTab === 'film' && !isFilmLookEmpty(storyBible.filmLook) && (
+                                                <FilmLookDriftCheck shots={shotPrompts.map((s) => ({ shot: s.shot, imageUrl: s.imageUrl }))} />
                                             )}
                                             <div className={styleTab === 'art' ? '' : 'hidden'}>
                                                 <div className="flex justify-between items-center mb-1">

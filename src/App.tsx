@@ -92,6 +92,7 @@ import { getExportState } from './workspaces/export-pro/exportStore';
 import { useSceneMapBridge } from './shotdesigner/useSceneMapBridge';
 import { connectSetDesignHistory, connectSetDesignSelection } from './shotdesigner/setDesignSelectionSync';
 import { createProjectAgentExecutor, describeAgentTool, loadImageAsJpeg, PROJECT_AGENT_TOOL_DECLARATIONS, type ProjectAgentState } from './services/projectAgentTools';
+import { measureImageFrame } from './services/filmLookDriftBrowser';
 import { onStudioConnectActivity } from './services/studioConnectService';
 import LiveConversation from './components/LiveConversation';
 import DesignSystemSheet from './components/DesignSystemSheet';
@@ -8153,6 +8154,7 @@ It may have been moved or deleted.`);
             await nextPaint();
         },
         loadImage: loadImageAsJpeg,
+        measureFrame: measureImageFrame,
         readTextFile: window.electron?.project?.readFile
             ? async (filePath) => new TextDecoder('utf-8').decode(await window.electron!.project!.readFile!({ filePath }))
             : undefined,
