@@ -1,4 +1,5 @@
-import { getCaptionStyle } from '../captionStyles/captionStyles.ts';
+import { applyCaptionPlacement, getCaptionStyle } from '../captionStyles/captionStyles.ts';
+import type { CaptionPosition } from '../captionStyles/captionStyleTypes.ts';
 import { formatCaptions } from '../services/voiceTiming.ts';
 import { buildMixCommand, type ReelMixPlan } from './reelMix.ts';
 import { DATA_LOOKS } from './looks/dataLooks.ts';
@@ -71,7 +72,7 @@ export const buildExportArgs = (options: ReelExportOptions): string[] => {
 };
 
 /** The ASS file for the reel's captions, timed by the voice's word times. null when captions are off. */
-export const buildReelCaptions = (track: ReelVoiceTrack, styleId: string | null, width: number, height: number, bundledFonts = false, measureLine?: StyledAssOptions['measureLine']): string | null => {
+export const buildReelCaptions = (track: ReelVoiceTrack, styleId: string | null, width: number, height: number, bundledFonts = false, measureLine?: StyledAssOptions['measureLine'], placement?: { position: CaptionPosition; offset?: number } | null): string | null => {
   if (!styleId || !track.words.length) return null;
-  return formatCaptions(track.words, 'ass', { width, height, style: getCaptionStyle(styleId), title: 'Reel captions', bundledFonts, measureLine });
+  return formatCaptions(track.words, 'ass', { width, height, style: applyCaptionPlacement(getCaptionStyle(styleId), placement), title: 'Reel captions', bundledFonts, measureLine });
 };
