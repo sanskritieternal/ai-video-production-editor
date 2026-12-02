@@ -2,7 +2,7 @@
 // run backup made before "Redo all with AI". Plain functions only (they run under node's test runner).
 
 import type { ScriptGenStore } from './store.ts';
-import type { ExtraDefinition, Niche, Run, ScriptGenSettings, Stamped, Structure, VisualStyle } from './types.ts';
+import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Stamped, Structure, VisualStyle } from './types.ts';
 
 export const BACKUP_KIND = 'script-generator-backup';
 
@@ -15,6 +15,8 @@ export type BackupFile = {
   structures: Structure[];
   styles: VisualStyle[];
   extras: ExtraDefinition[];
+  /** Added later; a backup made before it has none. */
+  music?: MusicStyle[];
   runs: Run[];
 };
 
@@ -27,6 +29,7 @@ export const makeBackup = async (store: ScriptGenStore, now: Date = new Date()):
   structures: await store.structures.list(),
   styles: await store.styles.list(),
   extras: await store.extras.list(),
+  music: await store.music.list(),
   runs: await store.runs.list(),
 });
 
@@ -54,12 +57,13 @@ export const parseBackup = (text: string): BackupFile => {
     structures: list<Structure>(data.structures),
     styles: list<VisualStyle>(data.styles),
     extras: list<ExtraDefinition>(data.extras),
+    music: list<MusicStyle>(data.music),
     runs: list<Run>(data.runs),
   };
 };
 
 export type RestoreResult = {
-  restored: { niches: number; structures: number; styles: number; extras: number; runs: number; variations: number };
+  restored: { niches: number; structures: number; styles: number; extras: number; music: number; runs: number; variations: number };
   /** Names of items left as they are because they were edited in the app and differ from the backup. */
   kept: string[];
 };
@@ -71,7 +75,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
  * unless `overwrite` is set. An item that is already the same is not counted.
  */
 export const restoreBackup = async (store: ScriptGenStore, backup: BackupFile, options: { overwrite?: boolean } = {}): Promise<RestoreResult> => {
-  const restored = { niches: 0, structures: 0, styles: 0, extras: 0, runs: 0, variations: 0 };
+  const restored = { niches: 0, structures: 0, styles: 0, extras: 0, music: 0, runs: 0, variations: 0 };
   const kept: string[] = [];
   const apply = async <T extends Stamped>(items: T[], repo: { get: (id: string) => Promise<T | null>; put: (item: T) => Promise<void> }, key: keyof typeof restored, isRun = false) => {
     for (const item of items) {
@@ -86,6 +90,7 @@ export const restoreBackup = async (store: ScriptGenStore, backup: BackupFile, o
   await apply(backup.structures, store.structures, 'structures');
   await apply(backup.styles, store.styles, 'styles');
   await apply(backup.extras, store.extras, 'extras');
+  await apply(backup.music ?? [], store.music, 'music');
   await apply(backup.runs, store.runs, 'runs', true);
   if (backup.settings) {
     const settings = await store.getSettings();
@@ -95,6 +100,11 @@ export const restoreBackup = async (store: ScriptGenStore, backup: BackupFile, o
       settings.variations = [...settings.variations.filter((existing) => existing.id !== variation.id), variation];
       restored.variations += 1;
     }
+    for (const [from, to] of Object.entries(backup.settings.presetAliases ?? {})) {
+      if (typeof to !== 'string' || (settings.presetAliases?.[from] && !options.overwrite)) continue;
+      settings.presetAliases = { ...(settings.presetAliases ?? {}), [from]: to };
+    }
+    if (backup.music?.length) settings.musicSeeded = true;
     if (options.overwrite) {
       if (backup.settings.frameRules) settings.frameRules = backup.settings.frameRules;
       if (typeof backup.settings.backupBeforeRedo === 'boolean') settings.backupBeforeRedo = backup.settings.backupBeforeRedo;
@@ -106,8 +116,8 @@ export const restoreBackup = async (store: ScriptGenStore, backup: BackupFile, o
 
 export const restoreSummary = (result: RestoreResult): string => {
   const r = result.restored;
-  const total = r.niches + r.structures + r.styles + r.extras + r.runs + r.variations;
-  const parts = [`${r.niches} niches`, `${r.structures} structures`, `${r.styles} styles`, `${r.extras} extras`, `${r.runs} runs`, `${r.variations} variations`];
+  const total = r.niches + r.structures + r.styles + r.extras + r.music + r.runs + r.variations;
+  const parts = [`${r.niches} niches`, `${r.structures} structures`, `${r.styles} styles`, `${r.extras} extras`, `${r.music} music styles`, `${r.runs} runs`, `${r.variations} variations`];
   const left = result.kept.length ? ` ${result.kept.length} you had edited were left alone: ${result.kept.slice(0, 5).join(', ')}${result.kept.length > 5 ? '…' : ''}.` : '';
   return `Restored ${total} item(s): ${parts.join(', ')}.${left}`;
 };

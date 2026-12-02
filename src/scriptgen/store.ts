@@ -1,10 +1,10 @@
 // The Script Generator's own memory: niches, structures, styles and extras, kept on this computer. Where the pieces are
 // written is passed in (the app uses one browser database, the tests a Map), so all of this runs under node's test runner.
 
-import type { ExtraDefinition, Niche, Run, ScriptGenSettings, Stamped, Structure, VisualStyle } from './types.ts';
+import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Stamped, Structure, VisualStyle } from './types.ts';
 import { EMPTY_SETTINGS, slugify } from './types.ts';
 
-export type Collection = 'niches' | 'structures' | 'styles' | 'extras' | 'runs' | 'settings';
+export type Collection = 'niches' | 'structures' | 'styles' | 'extras' | 'music' | 'runs' | 'settings';
 
 export type StoreBackend = {
   getAll: (collection: Collection) => Promise<Array<{ key: string; value: unknown }>>;
@@ -64,6 +64,7 @@ export type ScriptGenStore = {
   structures: Repo<Structure>;
   styles: Repo<VisualStyle>;
   extras: Repo<ExtraDefinition>;
+  music: Repo<MusicStyle>;
   runs: Repo<Run>;
   getSettings: () => Promise<ScriptGenSettings>;
   saveSettings: (settings: ScriptGenSettings) => Promise<void>;
@@ -76,6 +77,7 @@ export const createScriptGenStore = (backend: StoreBackend, now: () => string = 
   structures: makeRepo<Structure>(backend, 'structures', now),
   styles: makeRepo<VisualStyle>(backend, 'styles', now),
   extras: makeRepo<ExtraDefinition>(backend, 'extras', now),
+  music: makeRepo<MusicStyle>(backend, 'music', now),
   runs: makeRepo<Run>(backend, 'runs', now),
   getSettings: async () => {
     const row = (await backend.getAll('settings')).find((entry) => entry.key === SETTINGS_KEY);

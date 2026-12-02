@@ -1,0 +1,55 @@
+// Music styles: a list the user edits in Library > Music styles. A style holds the words that go into a shot's music cue.
+// The old generator folder has no such list, so the app starts with a short set of its own that can be changed or deleted.
+import type { ScriptGenStore } from './store.ts';
+import type { MusicStyle } from './types.ts';
+
+type Starter = { id: string; name: string; group: string; words: string; moods: string[] };
+
+// Written for a background bed under a voice: instrumental, steady, no singing (the same rule the reel music assistant uses).
+export const STARTER_MUSIC: Starter[] = [
+  { id: 'soft-flute', name: 'Soft flute', group: 'Calm and warm', words: 'soft bamboo flute, slow, warm, no vocals', moods: ['calm', 'warm', 'reverent'] },
+  { id: 'warm-piano', name: 'Warm piano', group: 'Calm and warm', words: 'gentle solo piano, slow, intimate, no vocals', moods: ['calm', 'reflective', 'tender'] },
+  { id: 'ambient-pad', name: 'Ambient pad', group: 'Calm and warm', words: 'slow ambient synth pad, wide and quiet, no beat, no vocals', moods: ['calm', 'dreamy', 'quiet'] },
+  { id: 'epic-orchestral', name: 'Epic orchestral', group: 'Big and dramatic', words: 'rising orchestral strings and low drums, slow build, grand, no vocals', moods: ['epic', 'heroic', 'tense'] },
+  { id: 'dark-drone', name: 'Dark drone', group: 'Big and dramatic', words: 'low dark drone, sparse pulses, uneasy, no melody, no vocals', moods: ['dark', 'tense', 'mystery'] },
+  { id: 'lofi-beat', name: 'Lo-fi beat', group: 'Light and modern', words: 'soft lo-fi beat, mellow keys, steady, relaxed, no vocals', moods: ['relaxed', 'modern', 'steady'] },
+  { id: 'light-acoustic', name: 'Light acoustic guitar', group: 'Light and modern', words: 'light acoustic guitar, steady and friendly, medium tempo, no vocals', moods: ['friendly', 'bright', 'hopeful'] },
+  { id: 'sitar-tabla', name: 'Sitar and tabla', group: 'Indian traditional', words: 'slow sitar with soft tabla, warm, unhurried, no vocals', moods: ['warm', 'reverent', 'earthy'] },
+];
+
+/** The starter styles as items made in the app. */
+export const starterMusicItems = (now: string): MusicStyle[] => STARTER_MUSIC.map((entry) => ({
+  id: entry.id, name: entry.name, origin: 'user', edited: false, createdAt: now, updatedAt: now,
+  group: entry.group, words: entry.words, moods: entry.moods, suitsNiches: [],
+}));
+
+/** Writes the starter styles once (when the music list was never filled). Returns true when it wrote anything. */
+export const seedMusicIfNeeded = async (store: ScriptGenStore, now: string = new Date().toISOString()): Promise<boolean> => {
+  const settings = await store.getSettings();
+  if (settings.musicSeeded) return false;
+  if ((await store.music.list()).length === 0) for (const item of starterMusicItems(now)) await store.music.put(item);
+  await store.saveSettings({ ...(await store.getSettings()), musicSeeded: true });
+  return true;
+};
+
+/** The text a shot's music cue gets when this style is chosen. */
+export const musicCueFor = (style: Pick<MusicStyle, 'words' | 'name'>): string => (style.words.trim() || style.name).replace(/\s+/g, ' ').trim();
+
+/** Styles suggested for a niche first, then the rest. */
+export const musicForNiche = (styles: MusicStyle[], nicheId: string): { suggested: MusicStyle[]; others: MusicStyle[] } => ({
+  suggested: styles.filter((style) => style.suitsNiches.includes(nicheId)),
+  others: styles.filter((style) => !style.suitsNiches.includes(nicheId)),
+});
+
+/** Splits a comma or line separated text into clean tags (no empty ones, no repeats). */
+export const tagsOf = (text: string): string[] => [...new Set(text.split(/[,\n]/).map((tag) => tag.trim()).filter(Boolean))];
+
+/** Plain sentences about what is wrong with a style, or an empty list. */
+export const musicProblems = (style: Pick<MusicStyle, 'name' | 'words'>): string[] => [
+  ...(style.name.trim() ? [] : ['Give the style a name.']),
+  ...(style.words.trim() ? [] : ['Write the words for the music cue.']),
+];
+
+export const newMusicStyle = (id: string, name: string, now: string): MusicStyle => ({
+  id, name, origin: 'user', edited: false, createdAt: now, updatedAt: now, group: '', words: '', moods: [], suitsNiches: [],
+});
