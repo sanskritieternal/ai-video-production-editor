@@ -7,6 +7,12 @@ import { exampleValues } from './promoLoader';
 import { drawPromoFrame, type PromoImages } from './promoRender';
 import { checkContrast, describeContrast } from './promoContrast';
 import { PROMO_SIZES, type PromoField, type PromoTemplate, type PromoValues } from './promoTypes';
+import { PromoGallery } from './PromoGalleryView';
+import { markRecent, parsePrefs, pruneUnknown, serializePrefs, toggleFavourite, type PromoPrefs } from './promoGallery';
+
+const PREFS_KEY = 'promo_prefs_v1';
+/** Favourites and recent templates are kept in the browser storage of the app; a blocked or full storage just means they are not remembered. */
+const readPrefs = (): PromoPrefs => { try { return pruneUnknown(parsePrefs(window.localStorage.getItem(PREFS_KEY)), PROMO_TEMPLATES); } catch { return { favourites: [], recent: [] }; } };
 
 type Picture = { name: string; bytes: Uint8Array; element: HTMLImageElement };
 
@@ -58,6 +64,8 @@ const FieldInput: React.FC<{ field: PromoField; value: string; picture?: Picture
 };
 
 const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
+  const [view, setView] = useState<'gallery' | 'editor'>('gallery');
+  const [prefs, setPrefs] = useState<PromoPrefs>(readPrefs);
   const [templateId, setTemplateId] = useState(PROMO_TEMPLATES[0]?.id ?? '');
   const template = useMemo(() => PROMO_TEMPLATES.find((entry) => entry.id === templateId), [templateId]);
   const [values, setValues] = useState<PromoValues>(() => (PROMO_TEMPLATES[0] ? exampleValues(PROMO_TEMPLATES[0]) : {}));
@@ -70,6 +78,8 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
   const [result, setResult] = useState<{ path: string; seconds: number; added: boolean } | null>(null);
   const jobRef = useRef('');
 
+  useEffect(() => { try { window.localStorage.setItem(PREFS_KEY, serializePrefs(prefs)); } catch { /* not remembered */ } }, [prefs]);
+  const useTemplate = (id: string) => { setTemplateId(id); setPrefs((all) => markRecent(all, id)); setView('editor'); };
   useEffect(() => { if (template) { setValues(exampleValues(template)); setPictures({}); setT(1); setResult(null); } }, [template]);
   useEffect(() => () => { if (jobRef.current) void window.electron?.promo?.cancel({ jobId: jobRef.current }); }, []);
 
@@ -123,6 +133,14 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
     setResult({ ...result, added: true });
   };
 
+  if (view === 'gallery') {
+    return (
+      <div className="h-full min-h-0 overflow-y-auto p-4" data-testid="promo-templates">
+        <PromoGallery templates={PROMO_TEMPLATES} prefs={prefs} onUse={useTemplate} onToggleFavourite={(id) => setPrefs((all) => toggleFavourite(all, id))} problems={PROMO_TEMPLATE_PROBLEMS.length} />
+      </div>
+    );
+  }
+
   if (!template) {
     return (
       <div className="p-4 text-sm text-fg-muted" data-testid="promo-empty">
@@ -135,17 +153,10 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4 lg:flex-row" data-testid="promo-templates">
       <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[26rem] lg:shrink-0">
-        <header>
-          <h2 className="text-base font-semibold text-fg">Promo Templates</h2>
-          <p className="text-xs text-fg-muted">Pick a template, add your content and brand, watch it, then make the video.</p>
+        <header className="flex items-center gap-2">
+          <button type="button" className="app-button app-secondary text-xs" onClick={() => { setPlaying(false); setView('gallery'); }} data-testid="promo-back">&larr; All templates</button>
+          <h2 className="min-w-0 truncate text-base font-semibold text-fg">{template.name}</h2>
         </header>
-        {PROMO_TEMPLATES.length > 1 && (
-          <label className="flex flex-col gap-1 text-xs text-fg-muted">Template
-            <select className="app-select" value={templateId} onChange={(e) => setTemplateId(e.target.value)} data-testid="promo-template">
-              {PROMO_TEMPLATES.map((entry) => <option key={entry.id} value={entry.id}>{entry.name} ({entry.durationSec} s, {entry.aspect})</option>)}
-            </select>
-          </label>
-        )}
         <div className="flex flex-col gap-2 rounded-md border border-fg/10 bg-card p-3" data-testid="promo-form">
           {template.fields.map((field) => (
             <FieldInput key={field.id} field={field} value={values[field.id] ?? ''} picture={pictures[field.id]}
