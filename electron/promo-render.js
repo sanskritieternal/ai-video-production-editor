@@ -1,18 +1,25 @@
 /**
- * Promo export (APP-156): a template, what the user typed and the pictures they added to an MP4 file.
+ * Promo export (APP-156): a template, what the user typed and the pictures they added to an MP4 file, with an optional voice-over, captions and music.
  *
- *   renderPromo({ template, values, images?, outPath, fps?, onProgress?, signal?, ffmpegPath? }) -> Promise<{ path, frames, seconds }>
+ *   renderPromo({ template, values, images?, audio?, outPath, fps?, onProgress?, signal?, ffmpegPath? }) -> Promise<{ path, frames, seconds, captions, sound }>
  *
- * `images` maps an image field's id to the bytes of the picture. The frames come from src/promo/promoRender.ts, the same drawing code the preview
- * uses, and go through the shared renderer (electron/studio-render.js). Music, voice and captions come with a later step of plan 36.
+ * `images` maps an image field's id to the bytes of the picture. `audio` is { track, music?, captionStyleId? }: `track` is a voice track
+ * (src/reel/reelVoice.ts) whose clips are absolute file paths, `music` is { url, level }, `captionStyleId` turns the burned-in captions on.
+ * The frames come from src/promo/promoRender.ts, the same drawing code the preview uses; the sound, the mix and the captions are the Reel Maker's
+ * (src/reel/reelMix.ts, src/reel/reelExport.ts), so a promo sounds and reads like a reel. When the voice runs longer than the template, the last
+ * frame is held until the voice ends.
  */
 
 const path = require('path');
-const { renderStudioVideo } = require('./studio-render');
-const { drawPromoFrame } = require('../src/promo/promoRender.ts');
+const { renderStudioVideo, CAPTION_FONTS_NAME } = require('./studio-render');
+const { drawPromoFrame, holdTime } = require('../src/promo/promoRender.ts');
 const { validatePromoTemplate } = require('../src/promo/promoSchema.ts');
 const { checkContrast, describeContrast } = require('../src/promo/promoContrast.ts');
 const { PROMO_SIZES } = require('../src/promo/promoTypes.ts');
+const { planReelMix } = require('../src/reel/reelMix.ts');
+const { buildExportArgs, buildReelCaptions } = require('../src/reel/reelExport.ts');
+const { captionFontsDir } = require('./caption-fonts');
+const { captionLineMeasurer } = require('./caption-measure');
 
 const PROMO_FPS = 30;
 
@@ -46,7 +53,10 @@ const checkPromoRequest = ({ template, values, outPath }) => {
   return checked.template;
 };
 
-const renderPromo = async ({ template, values = {}, images = {}, outPath, fps = PROMO_FPS, onProgress, signal, ffmpegPath }) => {
+/** The voice track as it is when nothing is spoken: no clips, no words, the template's own length. */
+const silentTrack = (seconds) => ({ clips: [], words: [], lines: [], totalSeconds: seconds });
+
+const renderPromo = async ({ template, values = {}, images = {}, audio, outPath, fps = PROMO_FPS, onProgress, signal, ffmpegPath }) => {
   const checked = checkPromoRequest({ template, values, outPath });
   const { width, height } = PROMO_SIZES[checked.aspect];
   const pictures = {};
@@ -54,16 +64,28 @@ const renderPromo = async ({ template, values = {}, images = {}, outPath, fps = 
     if (!bytes || !bytes.length) continue;
     pictures[id] = decodePicture(id, bytes);
   }
-  const ffmpegArgs = [
-    '-y', '-v', 'error', '-nostdin', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${width}x${height}`, '-r', String(fps), '-i', 'pipe:0',
-    '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(fps),
-    '-t', String(checked.durationSec), '-movflags', '+faststart', outPath,
-  ];
+
+  // The video is as long as the template, or as long as the voice when the voice runs on; the last frame is held for the difference.
+  const voice = audio && audio.track && Array.isArray(audio.track.clips) && audio.track.clips.length ? audio.track : null;
+  const totalSeconds = Math.max(checked.durationSec, voice ? Math.ceil(voice.totalSeconds * 1000) / 1000 : 0);
+  const track = voice ? { ...voice, totalSeconds } : silentTrack(totalSeconds);
+  const mix = planReelMix(track, audio && audio.music ? audio.music : null);
+  const captionStyleId = audio && audio.captionStyleId && voice ? audio.captionStyleId : null;
+
+  // The bundled fonts sit next to the subtitle file in the render's work folder, so a caption look's own font is found on any computer.
+  const installedFonts = captionStyleId ? captionFontsDir() : null;
+  const captionsText = captionStyleId ? buildReelCaptions(track, captionStyleId, width, height, Boolean(installedFonts), captionLineMeasurer()) : null;
+  const captionsFile = captionsText ? 'captions.ass' : undefined;
+  const ffmpegArgs = buildExportArgs({ outPath, width, height, fps, totalSeconds, captionsFile, mix, fontsDir: captionsText && installedFonts ? CAPTION_FONTS_NAME : null });
+
+  // A video that runs on past the template is frozen on the template's settled last scene from the point where its fade-outs would start.
+  const holdAt = totalSeconds > checked.durationSec + 0.001 ? holdTime(checked) : Infinity;
   const result = await renderStudioVideo({
-    width, height, fps, totalSeconds: checked.durationSec, ffmpegArgs, onProgress, signal, ffmpegPath,
-    drawFrame: (ctx, _index, t) => drawPromoFrame(ctx, { template: checked, values, t, width, height, images: pictures }),
+    width, height, fps, totalSeconds, ffmpegArgs, onProgress, signal, ffmpegPath,
+    captions: captionsText ? { name: captionsFile, text: captionsText, fontsFrom: installedFonts || undefined } : undefined,
+    drawFrame: (ctx, _index, t) => drawPromoFrame(ctx, { template: checked, values, t: Math.min(t, holdAt, checked.durationSec - 0.001), width, height, images: pictures }),
   });
-  return { ...result, seconds: checked.durationSec };
+  return { ...result, seconds: totalSeconds, captions: Boolean(captionsText), sound: Boolean(mix.voice.length || mix.music) };
 };
 
-module.exports = { renderPromo, checkPromoRequest, PROMO_FPS };
+module.exports = { renderPromo, checkPromoRequest, decodePicture, PROMO_FPS };
