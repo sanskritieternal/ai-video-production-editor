@@ -64,7 +64,7 @@ test('the looks that draw Urdu and Arabic in a bundled font really do: the pictu
       for (const lang of ['urdu', 'arabic']) {
         const base = { width: W, height: H, style, title: 't' };
         const without = frame(dir, formatCaptions(words(TEXT[lang]), 'ass', base));
-        const withFonts = frame(dir, formatCaptions(words(TEXT[lang]), 'ass', { ...base, arabicFonts: true }));
+        const withFonts = frame(dir, formatCaptions(words(TEXT[lang]), 'ass', { ...base, bundledFonts: true }));
         assert.ok(!without.equals(withFonts), `${style.id} ${lang}: the bundled font changes the picture`);
       }
     }
@@ -81,12 +81,15 @@ test('the looks that keep their own font are drawn exactly the same with the opt
     for (const style of keep.filter((s) => ['clean-white', 'dark-box', 'pen-note', 'terminal', 'tube-light'].includes(s.id))) {
       const base = { width: W, height: H, style, title: 't' };
       const without = frame(dir, formatCaptions(words(TEXT.urdu), 'ass', base));
-      const withFonts = frame(dir, formatCaptions(words(TEXT.urdu), 'ass', { ...base, arabicFonts: true }));
+      const withFonts = frame(dir, formatCaptions(words(TEXT.urdu), 'ass', { ...base, bundledFonts: true }));
       assert.ok(without.equals(withFonts), `${style.id}: unchanged`);
     }
-    const yellowPop = CAPTION_STYLES.find((s) => s.id === 'yellow-pop');
-    const base = { width: W, height: H, style: yellowPop, title: 't' };
-    assert.ok(frame(dir, formatCaptions(words(TEXT.latin), 'ass', base)).equals(frame(dir, formatCaptions(words(TEXT.latin), 'ass', { ...base, arabicFonts: true }))), 'a Latin line is unchanged');
+    // Sunrise draws Urdu in a bundled font but has no Latin stand-in, so its Latin line is the same with the option; a look with a stand-in
+    // (Yellow Pop) changes its Latin line by design (see caption-standin-fonts.test.js).
+    const sunrise = CAPTION_STYLES.find((s) => s.id === 'sunrise');
+    assert.ok(!sunrise.bundledFont);
+    const base = { width: W, height: H, style: sunrise, title: 't' };
+    assert.ok(frame(dir, formatCaptions(words(TEXT.latin), 'ass', base)).equals(frame(dir, formatCaptions(words(TEXT.latin), 'ass', { ...base, bundledFonts: true }))), 'a Latin line is unchanged');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -99,7 +102,7 @@ test('with the bundled fonts the words still come in reading order: the first wo
     for (const base of CAPTION_STYLES.filter((s) => drawsInBundledArabicFont(s) && s.highlightMode === 'word-colour')) {
       const style = { ...base, highlight: '#00FF00', primary: '#FF0000', outline: '#000000', outlineWidth: 0, box: undefined, shadow: 0, wordsPerLine: 8, animation: 'none' };
       for (const lang of ['latin', 'urdu', 'arabic']) {
-        const px = frame(dir, formatCaptions(words(TEXT[lang]), 'ass', { width: W, height: H, style, title: 't', arabicFonts: true }));
+        const px = frame(dir, formatCaptions(words(TEXT[lang]), 'ass', { width: W, height: H, style, title: 't', bundledFonts: true }));
         const { first, rest } = sides(px, green, red);
         if (lang === 'latin') assert.ok(first < rest, `${base.id} latin (${first} vs ${rest})`);
         else assert.ok(first > rest, `${base.id} ${lang}: first word at the right (${first} vs ${rest})`);
@@ -118,7 +121,7 @@ test('a look that pops the word being said keeps the bundled font on the words a
     const base = CAPTION_STYLES.find((s) => s.id === 'yellow-pop');
     const style = { ...base, highlight: '#00FF00', primary: '#FF0000', outline: '#000000', outlineWidth: 0, shadow: 0, wordsPerLine: 8, animation: 'none', uppercase: false };
     for (const lang of ['urdu', 'arabic']) {
-      const ass = formatCaptions(words(TEXT[lang]), 'ass', { width: W, height: H, style, title: 't', arabicFonts: true });
+      const ass = formatCaptions(words(TEXT[lang]), 'ass', { width: W, height: H, style, title: 't', bundledFonts: true });
       // the second word is the one being said, so the first word has been said and the rest are still to come, and only the active word is green
       const px = frame(dir, ass, 1.3);
       const { first, rest } = sides(px, green, red);

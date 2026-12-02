@@ -526,7 +526,7 @@ export const EffectsFields: React.FC<FieldEnv> = ({ settings, dispatch, hasElect
                             noneTitle="None"
                             noneNote="The plain text lines"
                             noneHint="No caption look: subtitle clips are drawn as plain text lines, as before"
-                            arabicFonts
+                            bundledFonts
                         />
                     </div>
                 </details>

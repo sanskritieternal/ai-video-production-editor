@@ -19,8 +19,41 @@ type Props = {
   noneTitle?: string;
   noneNote?: string;
   noneHint?: string;
-  /** The render will have the bundled Arabic fonts (Export page, Reel Maker), so Urdu and Arabic are drawn in them where a look needs it. */
-  arabicFonts?: boolean;
+  /**
+   * The render will have the bundled fonts (Export page, Reel Maker): Urdu and Arabic are drawn in the bundled Arabic fonts where a look needs
+   * it, and the looks with a stand-in (Impact, Georgia, Comic Sans, Segoe Print, Courier New) are drawn in it, so their tiles show it too.
+   */
+  bundledFonts?: boolean;
+};
+
+let standInFontsLoaded: Promise<boolean> | null = null;
+/** Registers the bundled Latin stand-in fonts as web fonts, once (desktop app only: the page asks the main process for the files). True when they are ready. */
+const loadStandInFonts = (): Promise<boolean> => {
+  if (standInFontsLoaded) return standInFontsLoaded;
+  const bridge = typeof window !== 'undefined' ? window.electron?.captionFonts : undefined;
+  if (!bridge || typeof FontFace === 'undefined') return Promise.resolve(false);
+  standInFontsLoaded = bridge.read().then(async (answer) => {
+    if (!answer?.ok || !answer.fonts?.length) return false;
+    for (const font of answer.fonts) {
+      const weight = /Bold/i.test(font.file) ? '700' : /Variable/i.test(font.file) ? '400 700' : '400';
+      const face = new FontFace(font.family, new Uint8Array(font.bytes).buffer, { weight });
+      await face.load();
+      document.fonts.add(face);
+    }
+    return true;
+  }).catch(() => false);
+  return standInFontsLoaded;
+};
+
+const useStandInFonts = (enabled: boolean): boolean => {
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    if (!enabled) return undefined;
+    let live = true;
+    void loadStandInFonts().then((ok) => { if (live) setReady(ok); });
+    return () => { live = false; };
+  }, [enabled]);
+  return enabled && ready;
 };
 
 /** CSS that looks like the burned-in outline: a ring of text shadows. */
@@ -32,7 +65,7 @@ const outlineShadow = (style: CaptionStyle, px: number): string => {
   return parts.join(',') || 'none';
 };
 
-export const CaptionLookSample: React.FC<{ style: CaptionStyle; text: string; scale?: number }> = ({ style, text, scale = 1 }) => {
+export const CaptionLookSample: React.FC<{ style: CaptionStyle; text: string; scale?: number; standIn?: boolean }> = ({ style, text, scale = 1, standIn = false }) => {
   const rtl = isMostlyRtl(text);
   const px = Math.round(style.size * 3.2 * scale);
   const words = text.split(/\s+/).filter(Boolean).slice(0, Math.max(1, style.wordsPerLine));
@@ -41,7 +74,7 @@ export const CaptionLookSample: React.FC<{ style: CaptionStyle; text: string; sc
     <span
       dir={rtl ? 'rtl' : undefined}
       style={{
-        fontFamily: `'${style.font}', sans-serif`,
+        fontFamily: `'${standIn && style.bundledFont ? style.bundledFont.family : style.font}', sans-serif`,
         fontSize: px,
         fontWeight: style.bold ? 700 : 400,
         fontStyle: style.italic ? 'italic' : 'normal',
@@ -88,7 +121,8 @@ const POSITIONS: Array<{ id: CaptionStyle['position']; label: string }> = [
   { id: 'bottom', label: 'Bottom' },
 ];
 
-export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides, onOverridesChange, sample = 'Hello there', noneTitle = 'Original', noneNote = 'The look before the library', noneHint = 'The single look used before the library: Arial, white, yellow word highlight', arabicFonts = false }) => {
+export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides, onOverridesChange, sample = 'Hello there', noneTitle = 'Original', noneNote = 'The look before the library', noneHint = 'The single look used before the library: Arial, white, yellow word highlight', bundledFonts = false }) => {
+  const standInsReady = useStandInFonts(bundledFonts);
   // Urdu, Arabic and Persian: the tiles show an Urdu sample and say what each look does with those letters.
   const [rtlMode, setRtlMode] = React.useState(() => isMostlyRtl(sample));
   const shownSample = rtlMode && !isMostlyRtl(sample) ? RTL_SAMPLE : sample;
@@ -119,16 +153,16 @@ export const CaptionStylePicker: React.FC<Props> = ({ value, onChange, overrides
             role="radio"
             aria-checked={value === style.id}
             onClick={() => onChange(style.id)}
-            className={`flex min-h-[72px] flex-col items-center justify-between gap-1 overflow-hidden rounded-lg border p-2 text-center ${value === style.id ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'} ${rtlMode && rtlAdvisedAgainst(style, arabicFonts) ? 'opacity-60' : ''}`}
+            className={`flex min-h-[72px] flex-col items-center justify-between gap-1 overflow-hidden rounded-lg border p-2 text-center ${value === style.id ? 'border-accent bg-accent/10' : 'border-fg/10 bg-card hover:bg-fg/5'} ${rtlMode && rtlAdvisedAgainst(style, bundledFonts) ? 'opacity-60' : ''}`}
             title={`${style.name}: ${style.bestFor}`}
             data-testid={`caption-style-${style.id}`}
           >
             <span className="flex w-full flex-1 items-center justify-center overflow-hidden rounded bg-[#1d3557] px-1 py-2">
-              <CaptionLookSample style={style} text={shownSample} scale={0.5} />
+              <CaptionLookSample style={style} text={shownSample} scale={0.5} standIn={standInsReady} />
             </span>
             <span className="text-[11px] font-semibold text-fg">{style.name}</span>
             <span className="text-[10.5px] leading-tight text-fg-muted">{style.bestFor}</span>
-            {rtlMode && <span className={`text-[10px] leading-tight ${style.rtl === 'good' || (arabicFonts && drawsInBundledArabicFont(style)) ? 'text-success' : style.rtl === 'fallback' ? 'text-warn' : 'text-danger'}`} data-testid={`caption-style-rtl-${style.id}`}>{rtlNote(style, arabicFonts)}</span>}
+            {rtlMode && <span className={`text-[10px] leading-tight ${style.rtl === 'good' || (bundledFonts && drawsInBundledArabicFont(style)) ? 'text-success' : style.rtl === 'fallback' ? 'text-warn' : 'text-danger'}`} data-testid={`caption-style-rtl-${style.id}`}>{rtlNote(style, bundledFonts)}</span>}
           </button>
         ))}
       </div>

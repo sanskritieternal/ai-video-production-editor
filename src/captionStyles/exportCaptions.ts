@@ -81,7 +81,7 @@ export const exportCaptionGroups = (clips: SubtitleClipLike[], range?: CaptionRa
 export const buildExportAss = (clips: SubtitleClipLike[], style: CaptionStyle, options: StyledAssOptions & { range?: CaptionRange | null } = {}): string | null => {
   const groups = exportCaptionGroups(clips, options.range);
   if (!groups.length) return null;
-  return renderStyledAss(groups, { width: options.width, height: options.height, title: options.title ?? 'Export captions', speakerLabels: false, arabicFonts: options.arabicFonts, measureLine: options.measureLine }, style);
+  return renderStyledAss(groups, { width: options.width, height: options.height, title: options.title ?? 'Export captions', speakerLabels: false, bundledFonts: options.bundledFonts ?? options.arabicFonts, measureLine: options.measureLine }, style);
 };
 
 /** How many subtitle clips the export would burn in, for the page's note ("3 of the subtitle clips are outside the exported range"). */
