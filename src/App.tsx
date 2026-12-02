@@ -9877,6 +9877,12 @@ Or add the new clips after the last one?`,
                     setTargetAudience={(val) => setStoryBible(prev => ({ ...prev, targetAudience: val }))}
                     audienceAnalysis={storyBible.audienceAnalysis ?? null}
                     setAudienceAnalysis={(val) => setStoryBible(prev => ({ ...prev, audienceAnalysis: val ?? undefined }))}
+                    onOpenBulkQueue={() => setActiveWorkspace('BULK_QUEUE')}
+                    onOpenSettings={() => setShowSettings(true)}
+                    projectLink={{
+                        storyBible, setStoryBible, references, setReferences, shotPrompts, setShotPrompts,
+                        sceneWall: sceneWallState, setSceneWall: (next) => setSceneWallState(next),
+                    }}
                 />
             );
             case 'AI_ASSISTANT': return (
