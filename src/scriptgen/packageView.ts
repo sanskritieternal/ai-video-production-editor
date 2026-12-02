@@ -34,7 +34,7 @@ export const CHECK_AREAS: Array<{ name: string; looksAt: string }> = [
 
 /** What the user still does in the app after the import (the old generator's push report). */
 export const HAND_STEPS: string[] = [
-  'Switch the Scene Wall on in the project before the import.',
+  'Switch the Scene Wall on in the project. Step 7 shows whether it is on in the open project.',
   'After the import, look at the look picture on the Look page and make it if you want one.',
 ];
 
