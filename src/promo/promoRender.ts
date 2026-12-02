@@ -23,6 +23,19 @@ export const layerAlpha = (layer: PromoLayer, scene: Pick<PromoScene, 'start' | 
   return Math.min(inAlpha, outAlpha);
 };
 
+/**
+ * The moment a video that runs longer than its template (a long voice-over) is frozen at: the last moment of the template when its last scene is fully
+ * visible, so the layers that fade out at the very end stay on screen instead of fading and popping back.
+ */
+export const holdTime = (template: Pick<PromoTemplate, 'durationSec' | 'scenes'>): number => {
+  let longestExit = 0;
+  for (const scene of template.scenes) {
+    if (scene.end < template.durationSec - 0.001) continue;
+    for (const layer of scene.layers) if (layer.animation && layer.animation.type === 'fade') longestExit = Math.max(longestExit, layer.animation.exit ?? 0);
+  }
+  return Math.max(0, template.durationSec - Math.min(longestExit, template.durationSec) - 0.001);
+};
+
 export type ActiveLayer = { layer: PromoLayer; alpha: number };
 
 /** The layers on screen at time t, bottom to top, with how visible each is. Scenes may overlap; the later scene draws over the earlier one. */
