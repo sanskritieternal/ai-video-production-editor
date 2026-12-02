@@ -97,3 +97,19 @@ test('a template with mistakes is refused with its reasons, and a picture that i
   await assert.rejects(renderPromo({ template: TEMPLATE, values: VALUES, images: { photo: new Uint8Array([1, 2, 3, 4]) }, outPath: path.join(dir, 'x.mp4'), fps: 5 }), /picture for "photo" could not be read/);
   await assert.rejects(renderPromo({ template: TEMPLATE, values: VALUES, outPath: 'relative.mp4' }), /absolute output path/);
 });
+
+test('every starter template renders to an MP4 of its own length and shape, with the stand-in pictures', { timeout: 300000 }, async () => {
+  const folder = path.join(__dirname, '..', 'src', 'promo', 'templates');
+  const dir = tmp();
+  for (const name of fs.readdirSync(folder).filter((n) => n.endsWith('.json'))) {
+    const template = JSON.parse(fs.readFileSync(path.join(folder, name), 'utf8'));
+    const values = Object.fromEntries(template.fields.map((f) => [f.id, f.example || '']));
+    const out = path.join(dir, `${template.id}.mp4`);
+    const result = await renderPromo({ template, values, images: {}, outPath: out, fps: 4 });
+    assert.equal(result.frames, template.durationSec * 4, template.id);
+    assert.ok(Math.abs(durationOf(out) - template.durationSec) < 0.6, `${template.id}: length ${durationOf(out)}`);
+    const info = spawnSync(FFMPEG, ['-i', out], { encoding: 'utf8' }).stderr;
+    const wanted = template.aspect === '9:16' ? '1080x1920' : '1920x1080';
+    assert.ok(info.includes(wanted), `${template.id}: size ${wanted}`);
+  }
+});

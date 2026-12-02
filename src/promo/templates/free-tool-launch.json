@@ -1,0 +1,571 @@
+{
+  "id": "free-tool-launch",
+  "name": "Free Tool Launch",
+  "category": "saas",
+  "aspect": "9:16",
+  "durationSec": 40,
+  "summary": "The problem, a free tool for it, its logo, a line of proof, three features on screen, a big number and a comment-to-get-it call to action.",
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "toolName",
+      "kind": "text",
+      "label": "Tool name",
+      "example": "QuickTrim"
+    },
+    {
+      "id": "pain",
+      "kind": "text",
+      "label": "The problem",
+      "example": "Tired of paying for a tool you use once a week?"
+    },
+    {
+      "id": "alt",
+      "kind": "text",
+      "label": "The free answer",
+      "example": "There is a free way to do it"
+    },
+    {
+      "id": "logo",
+      "kind": "image",
+      "label": "Logo"
+    },
+    {
+      "id": "proof",
+      "kind": "text",
+      "label": "A line of proof (use a real one)",
+      "example": "Add a real quote or result from someone who used it"
+    },
+    {
+      "id": "proofBy",
+      "kind": "text",
+      "label": "Who said it",
+      "example": "A real user"
+    },
+    {
+      "id": "screen1",
+      "kind": "image",
+      "label": "Screen 1"
+    },
+    {
+      "id": "feature1",
+      "kind": "text",
+      "label": "Feature 1",
+      "example": "Paste your link"
+    },
+    {
+      "id": "screen2",
+      "kind": "image",
+      "label": "Screen 2"
+    },
+    {
+      "id": "feature2",
+      "kind": "text",
+      "label": "Feature 2",
+      "example": "Pick what you want"
+    },
+    {
+      "id": "screen3",
+      "kind": "image",
+      "label": "Screen 3"
+    },
+    {
+      "id": "feature3",
+      "kind": "text",
+      "label": "Feature 3",
+      "example": "Download and go"
+    },
+    {
+      "id": "bigNumber",
+      "kind": "text",
+      "label": "A big number (use a real one)",
+      "example": "3 steps"
+    },
+    {
+      "id": "bigLabel",
+      "kind": "text",
+      "label": "What the number is",
+      "example": "from start to finished"
+    },
+    {
+      "id": "cta",
+      "kind": "text",
+      "label": "Call to action",
+      "example": "Comment \"link\" and I will send it"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#6D28D9"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#111827"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 5,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 22,
+          "w": 84,
+          "h": 40,
+          "text": "{{pain}}",
+          "size": 8.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 5,
+      "end": 9,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 28,
+          "w": 12,
+          "h": 1.2,
+          "color": "{{brand}}",
+          "radius": 0.6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 31,
+          "w": 84,
+          "h": 34,
+          "text": "{{alt}}",
+          "size": 8.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 9,
+      "end": 13,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 25,
+          "y": 24,
+          "w": 50,
+          "h": 30,
+          "color": "#FFFFFF",
+          "radius": 6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 30,
+          "y": 27,
+          "w": 40,
+          "h": 24,
+          "src": "{{logo}}",
+          "fit": "contain",
+          "animation": {
+            "type": "fade",
+            "enter": 0.8,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 60,
+          "w": 84,
+          "h": 12,
+          "text": "{{toolName}}",
+          "size": 9,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 1.0,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 13,
+      "end": 18,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 16,
+          "w": 84,
+          "h": 8,
+          "text": "What people say",
+          "size": 4.6,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "center",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 28,
+          "w": 84,
+          "h": 38,
+          "color": "#1F2937",
+          "radius": 4,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 8,
+          "y": 28,
+          "w": 3,
+          "h": 38,
+          "color": "{{brand}}",
+          "radius": 0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 15,
+          "y": 30,
+          "w": 74,
+          "h": 28,
+          "text": "{{proof}}",
+          "size": 5.4,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.7,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 15,
+          "y": 58,
+          "w": 74,
+          "h": 7,
+          "text": "{{proofBy}}",
+          "size": 3.8,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 1.0,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 18,
+      "end": 22,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 24,
+          "y": 8,
+          "w": 52,
+          "h": 60,
+          "color": "#2A3342",
+          "radius": 7,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 26,
+          "y": 10.2,
+          "w": 48,
+          "h": 55.6,
+          "src": "{{screen1}}",
+          "fit": "cover",
+          "radius": 5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 73,
+          "w": 84,
+          "h": 16,
+          "text": "{{feature1}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 22,
+      "end": 26,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 24,
+          "y": 8,
+          "w": 52,
+          "h": 60,
+          "color": "#2A3342",
+          "radius": 7,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 26,
+          "y": 10.2,
+          "w": 48,
+          "h": 55.6,
+          "src": "{{screen2}}",
+          "fit": "cover",
+          "radius": 5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 73,
+          "w": 84,
+          "h": 16,
+          "text": "{{feature2}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 26,
+      "end": 30,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 24,
+          "y": 8,
+          "w": 52,
+          "h": 60,
+          "color": "#2A3342",
+          "radius": 7,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "image",
+          "x": 26,
+          "y": 10.2,
+          "w": 48,
+          "h": 55.6,
+          "src": "{{screen3}}",
+          "fit": "cover",
+          "radius": 5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 73,
+          "w": 84,
+          "h": 16,
+          "text": "{{feature3}}",
+          "size": 6,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 30,
+      "end": 34,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 24,
+          "w": 84,
+          "h": 22,
+          "text": "{{bigNumber}}",
+          "size": 18,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.0,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 50,
+          "w": 84,
+          "h": 14,
+          "text": "{{bigLabel}}",
+          "size": 5.4,
+          "color": "#E5E7EB",
+          "weight": 400,
+          "align": "center",
+          "valign": "top",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 34,
+      "end": 40,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 22,
+          "w": 84,
+          "h": 14,
+          "text": "{{toolName}}",
+          "size": 9,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.05,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 40,
+          "w": 84,
+          "h": 24,
+          "text": "{{cta}}",
+          "size": 6.2,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.7,
+            "exit": 0.0
+          }
+        }
+      ]
+    }
+  ]
+}
