@@ -2,7 +2,7 @@
 
 ## Original Author and Maintainer
 
-- Ludwig Maximillian Kienle
+- Ludwig Maximilian Kienle
   - GitHub: [LudwigKienle](https://github.com/LudwigKienle)
   - Official repository: <https://github.com/LudwigKienle/ai-video-production-editor>
 

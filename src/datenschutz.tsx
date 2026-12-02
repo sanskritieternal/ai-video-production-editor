@@ -27,7 +27,7 @@ const DatenschutzPage: React.FC = () => {
           <h2>Grundlagen</h2>
         </div>
         <div className="docs-card">
-          <p>Verantwortlich: Ludwig Maximillian Kienle, Gaertnerweg 15, 89081 Ulm, Deutschland.</p>
+          <p>Verantwortlich: Ludwig Maximilian Kienle, Gärtnerweg 15, 89081 Ulm, Deutschland.</p>
           <p>Kontakt: luikienle@gmail.com, +49 152 36760377.</p>
           <p>
             Wir verarbeiten Daten nur im erforderlichen Umfang zur Bereitstellung der Website,
