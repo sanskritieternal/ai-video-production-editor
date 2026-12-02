@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvas } from '@napi-rs/canvas';
 import { SCENE_FADE, TAIL_SECONDS, boardBoxes, checkPlan, createExplainerComposer, explainerSeconds, fitBox, pictureCells, pictureKey, EXPLAINER_SIZES, type Box, type ExplainerAspect } from './compose.ts';
-import { getExplainerStyle } from './styles.ts';
+import { EXPLAINER_STYLES, getExplainerStyle } from './styles.ts';
 import type { PlannedScene } from './scenePlan.ts';
 import type { Pixels } from './drawOn.ts';
 
@@ -136,4 +136,62 @@ test('a plan from outside is checked: scene times, picture times and counts; a g
   assert.match(checkPlan([{ ...PLAN[0], index: 3 }]).join(), /wrong number/);
   assert.match(checkPlan(Array.from({ length: 41 }, (_, i) => ({ ...PLAN[0], index: i, start: i, end: i + 1, pictures: [] }))).join(), /more than 40/);
   assert.match(checkPlan([{ ...PLAN[0], end: 60 * 31, pictures: [] }]).join(), /longer than 30 minutes/);
+});
+
+/** The board alone (no pictures) at time 0, as RGBA, with a way to read a pixel. */
+const boardOnly = (styleId: string, aspect: ExplainerAspect = '16:9') => {
+  const { width, height } = EXPLAINER_SIZES[aspect];
+  const w = Math.round(width / 2); const h = Math.round(height / 2);
+  const composer = createExplainerComposer({ plan: PLAN, style: getExplainerStyle(styleId), aspect, width: w, height: h, pictures: {}, makeCanvas: (a, b) => createCanvas(a, b) });
+  const canvas = createCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+  composer.drawFrame(ctx, 0);
+  const data = ctx.getImageData(0, 0, w, h).data;
+  const px = (x: number, y: number) => { const i = (Math.round(y) * w + Math.round(x)) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+  return { composer, px, w, h, data };
+};
+const near = (a: number[], b: number[], tolerance = 14) => a.every((v, i) => Math.abs(v - b[i]) <= tolerance);
+const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+test('the plain boards have nothing printed on them; a notebook has ruled lines and a margin; old paper is darker at its edges; a blueprint has a grid; a marker board has its tray', () => {
+  for (const id of ['doodle-explainer', 'chalkboard']) {
+    const { composer, px } = boardOnly(id);
+    const { x, y, w, h } = composer.board;
+    for (const [fx, fy] of [[0.3, 0.2], [0.5, 0.5], [0.7, 0.8], [0.2, 0.6], [0.9, 0.3]]) assert.ok(near(px(x + w * fx, y + h * fy), hex(getExplainerStyle(id).boardColour), 6), `${id} at ${fx},${fy}`);
+  }
+  // notebook: several rows along a vertical strip are the line colour, and the margin column is the accent colour
+  const note = boardOnly('lined-notebook');
+  const nb = note.composer.board; const style = getExplainerStyle('lined-notebook');
+  const stripX = nb.x + nb.w * 0.5;
+  let ruled = 0; for (let y = nb.y + 4; y < nb.y + nb.h - 4; y += 1) if (near(note.px(stripX, y), hex(style.lineColour), 22)) ruled += 1;
+  assert.ok(ruled >= 20, `ruled lines across the page: ${ruled} rows`);
+  let margin = 0; for (let x = nb.x + 2; x < nb.x + nb.w * 0.3; x += 1) if (near(note.px(x, nb.y + nb.h * 0.5), hex(style.accentColour), 26)) margin += 1;
+  assert.ok(margin >= 1 && margin <= 8, `one margin line: ${margin} columns`);
+  // parchment: the middle is lighter than a place near the corner
+  const old = boardOnly('storybook-parchment'); const ob = old.composer.board;
+  const lum = (p: number[]) => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+  assert.ok(lum(old.px(ob.x + ob.w * 0.5, ob.y + ob.h * 0.5)) > lum(old.px(ob.x + ob.w * 0.04, ob.y + ob.h * 0.06)) + 25, 'lighter in the middle');
+  // blueprint: along a horizontal line through the board the colour changes at the grid lines and returns to the base between them
+  const bp = boardOnly('blueprint-plans'); const bb = bp.composer.board; const base = hex(getExplainerStyle('blueprint-plans').boardColour);
+  let onLine = 0; let between = 0;
+  for (let x = bb.x + 6; x < bb.x + bb.w - 6; x += 1) { const p = bp.px(x, bb.y + bb.h * 0.55 + 3); if (near(p, base, 10)) between += 1; else onLine += 1; }
+  assert.ok(onLine >= 20 && between > onLine * 3, `a grid: ${onLine} px on lines, ${between} between`);
+  // marker board: the tray colour sits under the middle of the board's bottom edge, and not under the other boards
+  const mb = boardOnly('marker-board'); const mbb = mb.composer.board; const mstyle = getExplainerStyle('marker-board');
+  let tray = 0; for (let y = mbb.y + mbb.h - 2; y < mbb.y + mbb.h + 24 && y < mb.h; y += 1) if (near(mb.px(mbb.x + mbb.w * 0.5, y), hex(mstyle.rimColour), 18)) tray += 1;
+  assert.ok(tray >= 4, `a tray under the board: ${tray} rows`);
+  const plain = boardOnly('doodle-explainer'); const pb = plain.composer.board;
+  let none = 0; for (let y = pb.y + pb.h + 4; y < pb.y + pb.h + 24 && y < plain.h; y += 1) if (near(plain.px(pb.x + pb.w * 0.5, y), hex(getExplainerStyle('marker-board').rimColour), 8)) none += 1;
+  assert.equal(none, 0, 'no tray on a plain board');
+});
+
+test('every style draws its board in both shapes without error, and the boards differ from one another', () => {
+  const sums: number[] = [];
+  for (const style of EXPLAINER_STYLES) {
+    for (const aspect of ['16:9', '9:16'] as ExplainerAspect[]) assert.doesNotThrow(() => boardOnly(style.id, aspect), `${style.id} ${aspect}`);
+    const { data } = boardOnly(style.id);
+    let sum = 0; for (let i = 0; i < data.length; i += 16) sum = (sum * 31 + data[i] + data[i + 1] * 7 + data[i + 2] * 13) % 1000003;
+    sums.push(sum);
+  }
+  assert.equal(new Set(sums).size, EXPLAINER_STYLES.length, 'six different boards');
 });
