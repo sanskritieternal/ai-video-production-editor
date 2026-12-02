@@ -1,0 +1,602 @@
+{
+  "id": "podcast-episode",
+  "name": "Podcast Episode",
+  "category": "personal",
+  "aspect": "16:9",
+  "durationSec": 18,
+  "summary": "One episode announced: cover art, episode number and title, the guest with a photo, three topics, a pull quote and where to listen.",
+  "background": "{{dark}}",
+  "fields": [
+    {
+      "id": "showName",
+      "kind": "text",
+      "label": "Show name",
+      "example": "The Slow Lane"
+    },
+    {
+      "id": "episodeLabel",
+      "kind": "text",
+      "label": "Episode number",
+      "example": "Episode 24"
+    },
+    {
+      "id": "title",
+      "kind": "text",
+      "label": "Episode title",
+      "example": "Why small teams ship faster"
+    },
+    {
+      "id": "cover",
+      "kind": "image",
+      "label": "Cover art (a square picture)"
+    },
+    {
+      "id": "guestPhoto",
+      "kind": "image",
+      "label": "Guest photo (a square picture)"
+    },
+    {
+      "id": "guestName",
+      "kind": "text",
+      "label": "Guest name",
+      "example": "Priya Nair"
+    },
+    {
+      "id": "guestRole",
+      "kind": "text",
+      "label": "Guest: who they are",
+      "example": "Founder, Tiny Tools"
+    },
+    {
+      "id": "topicsHeading",
+      "kind": "text",
+      "label": "Heading: the topics",
+      "example": "In this episode"
+    },
+    {
+      "id": "topic1",
+      "kind": "text",
+      "label": "Topic 1",
+      "example": "Say no to big plans"
+    },
+    {
+      "id": "topic2",
+      "kind": "text",
+      "label": "Topic 2",
+      "example": "Make meetings shorter"
+    },
+    {
+      "id": "topic3",
+      "kind": "text",
+      "label": "Topic 3",
+      "example": "Ship on Fridays"
+    },
+    {
+      "id": "quote",
+      "kind": "longtext",
+      "label": "A line from the episode",
+      "example": "The best feature is the one you never had to build."
+    },
+    {
+      "id": "quoteBy",
+      "kind": "text",
+      "label": "Who said it",
+      "example": "Priya Nair"
+    },
+    {
+      "id": "listenLine",
+      "kind": "text",
+      "label": "Where to listen",
+      "example": "Listen on all podcast apps"
+    },
+    {
+      "id": "handle",
+      "kind": "text",
+      "label": "Your handle or web address",
+      "example": "@theslowlane"
+    },
+    {
+      "id": "brand",
+      "kind": "color",
+      "label": "Brand colour",
+      "example": "#DB2777"
+    },
+    {
+      "id": "dark",
+      "kind": "color",
+      "label": "Dark colour",
+      "example": "#111827"
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "end": 4.5,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 6,
+          "y": 15,
+          "w": 39.4,
+          "h": 70,
+          "src": "{{cover}}",
+          "fit": "cover",
+          "radius": 2.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 52,
+          "y": 17,
+          "w": 42,
+          "h": 7,
+          "text": "{{showName}}",
+          "size": 4.4,
+          "color": "#9CA3AF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 52,
+          "y": 26.5,
+          "w": 20,
+          "h": 7.5,
+          "color": "{{brand}}",
+          "radius": 3.75,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 52,
+          "y": 26.5,
+          "w": 20,
+          "h": 7.5,
+          "text": "{{episodeLabel}}",
+          "size": 3.6,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.6,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 52,
+          "y": 39,
+          "w": 42,
+          "h": 40,
+          "text": "{{title}}",
+          "size": 8,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "left",
+          "valign": "top",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.8,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 4.5,
+      "end": 11,
+      "layers": [
+        {
+          "kind": "image",
+          "x": 8,
+          "y": 18,
+          "w": 19.13,
+          "h": 34,
+          "src": "{{guestPhoto}}",
+          "fit": "cover",
+          "radius": 50,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 5,
+          "y": 59,
+          "w": 25,
+          "h": 8,
+          "text": "{{guestName}}",
+          "size": 5,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.7,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 5,
+          "y": 68,
+          "w": 25,
+          "h": 12,
+          "text": "{{guestRole}}",
+          "size": 3.6,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "center",
+          "valign": "top",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 44,
+          "y": 11,
+          "w": 50,
+          "h": 7,
+          "text": "{{topicsHeading}}",
+          "size": 4.4,
+          "color": "#9CA3AF",
+          "weight": 600,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 5.2,
+      "end": 11,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 44,
+          "y": 22,
+          "w": 50,
+          "h": 17,
+          "color": "#1F2937",
+          "radius": 2.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 46,
+          "y": 27,
+          "w": 3.94,
+          "h": 7,
+          "color": "{{brand}}",
+          "radius": 50,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 46,
+          "y": 27,
+          "w": 3.94,
+          "h": 7,
+          "text": "1",
+          "size": 4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 54,
+          "y": 22,
+          "w": 38,
+          "h": 17,
+          "text": "{{topic1}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 6.4,
+      "end": 11,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 44,
+          "y": 43,
+          "w": 50,
+          "h": 17,
+          "color": "#1F2937",
+          "radius": 2.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 46,
+          "y": 48,
+          "w": 3.94,
+          "h": 7,
+          "color": "{{brand}}",
+          "radius": 50,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 46,
+          "y": 48,
+          "w": 3.94,
+          "h": 7,
+          "text": "2",
+          "size": 4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 54,
+          "y": 43,
+          "w": 38,
+          "h": 17,
+          "text": "{{topic2}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 7.6,
+      "end": 11,
+      "layers": [
+        {
+          "kind": "shape",
+          "x": 44,
+          "y": 64,
+          "w": 50,
+          "h": 17,
+          "color": "#1F2937",
+          "radius": 2.5,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 46,
+          "y": 69,
+          "w": 3.94,
+          "h": 7,
+          "color": "{{brand}}",
+          "radius": 50,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 46,
+          "y": 69,
+          "w": 3.94,
+          "h": 7,
+          "text": "3",
+          "size": 4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 54,
+          "y": 64,
+          "w": 38,
+          "h": 17,
+          "text": "{{topic3}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 700,
+          "align": "left",
+          "valign": "middle",
+          "lineHeight": 1.2,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 11,
+      "end": 14.5,
+      "background": "{{brand}}",
+      "layers": [
+        {
+          "kind": "text",
+          "x": 10,
+          "y": 20,
+          "w": 80,
+          "h": 42,
+          "text": "{{quote}}",
+          "size": 6.8,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.25,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0.3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 10,
+          "y": 66,
+          "w": 80,
+          "h": 7,
+          "text": "{{quoteBy}}",
+          "size": 4,
+          "color": "#FFFFFF",
+          "weight": 600,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.9,
+            "exit": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "start": 14.5,
+      "end": 18,
+      "layers": [
+        {
+          "kind": "text",
+          "x": 8,
+          "y": 24,
+          "w": 84,
+          "h": 24,
+          "text": "{{listenLine}}",
+          "size": 7,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1.15,
+          "animation": {
+            "type": "fade",
+            "enter": 0.4,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "shape",
+          "x": 32,
+          "y": 54,
+          "w": 36,
+          "h": 12,
+          "color": "{{brand}}",
+          "radius": 6,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 32,
+          "y": 54,
+          "w": 36,
+          "h": 12,
+          "text": "{{handle}}",
+          "size": 4.4,
+          "color": "#FFFFFF",
+          "weight": 800,
+          "align": "center",
+          "valign": "middle",
+          "lineHeight": 1,
+          "animation": {
+            "type": "fade",
+            "enter": 0.5,
+            "exit": 0
+          }
+        }
+      ]
+    }
+  ]
+}

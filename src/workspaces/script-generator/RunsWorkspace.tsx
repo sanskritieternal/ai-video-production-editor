@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { confirmAction } from '../../services/appDialogs';
 import { createRun } from '../../scriptgen/brief.ts';
-import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
-import { RUN_STATES, checkText, duplicateRun, filterRuns, importedText, runCheck, stepLabel, stepReached, type RunState } from '../../scriptgen/runList.ts';
+import { contextForRun } from '../../scriptgen/checker/index.ts';
+import { RUN_STATES, checkText, duplicateRun, filterRuns, importedText, nicheName, runCheck, stepLabel, stepReached, type RunState } from '../../scriptgen/runList.ts';
 import { setCurrentRunId } from './currentRun';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 
@@ -17,10 +17,9 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
   const [search, setSearch] = useState('');
   const [nicheFilter, setNicheFilter] = useState('all');
   const [stateFilter, setStateFilter] = useState<RunState | 'all'>('all');
-  const ctx = useMemo(() => contextFromLibrary(library), [library]);
   const all = useMemo(() => [...library.runs].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [library.runs]);
   const runs = useMemo(() => filterRuns(all, { search, niche: nicheFilter, state: stateFilter }), [all, search, nicheFilter, stateFilter]);
-  const checks = useMemo(() => new Map(runs.map((run) => [run.id, runCheck(run, ctx)])), [runs, ctx]);
+  const checks = useMemo(() => new Map(runs.map((run) => [run.id, runCheck(run, contextForRun(run, library))])), [runs, library]);
   const nicheNames = useMemo(() => [...new Set(all.map((run) => run.brief.niche || 'General'))].sort(), [all]);
 
   const start = async () => {
@@ -70,7 +69,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
             </label>
             <fieldset className="sg-field"><legend className="sg-field__label">Approval</legend>
               <label className="sg-chip"><input type="radio" name="approval" checked={mode === 'step-by-step'} onChange={() => setMode('step-by-step')} /> Stop after each step</label>
-              <label className="sg-chip"><input type="radio" name="approval" checked={mode === 'run-all'} onChange={() => setMode('run-all')} /> Run all, no stops</label>
+              <label className="sg-chip" title="Not built yet: every step still waits for your approval, because the research step needs you to open and tick each source."><input type="radio" name="approval" checked={false} disabled readOnly /> Run all, no stops (not built yet: each step waits for your approval)</label>
             </fieldset>
           </div>
           <div className="sg-actions">
@@ -90,7 +89,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
               <label className="sg-field"><span className="sg-field__label">Niche</span>
                 <select className="sg-input" value={nicheFilter} onChange={(event) => setNicheFilter(event.target.value)}>
                   <option value="all">All</option>
-                  {nicheNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                  {nicheNames.map((name) => <option key={name} value={name}>{nicheName(library.niches, name)}</option>)}
                 </select>
               </label>
               <label className="sg-field"><span className="sg-field__label">State</span>
@@ -108,7 +107,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
                     {runs.map((run) => (
                       <tr key={run.id}>
                         <td><button type="button" className="sg-link" onClick={() => open(run.id)}>{run.name}</button></td>
-                        <td>{run.brief.niche || 'General'}</td>
+                        <td>{nicheName(library.niches, run.brief.niche)}</td>
                         <td>{run.brief.lengthSeconds ? `${run.brief.lengthSeconds} s` : ''}</td>
                         <td>{stepReached(run.approved) ? `${stepReached(run.approved)}. ` : ''}{stepLabel(run.approved, Boolean(run.script?.approved))}</td>
                         <td>{checkText(checks.get(run.id) ?? null)}</td>
