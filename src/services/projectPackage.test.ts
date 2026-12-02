@@ -478,3 +478,71 @@ test('relationships in a character block are imported, and a bad entry or an unk
   // A character without the field has none.
   assert.equal(state.references.find((ref) => ref.name === 'Narrator')!.relationships, undefined);
 });
+
+// The film look in a package (APP-150, part 6): keys of the project-wide look block (section 9) and a key of a shot.
+const withFilmLook = (look: string, shotLine = '') => {
+  const bible = BIBLE.replace('## 10. Director / Creative DNA', `## 9. Project-wide look\n\n\`\`\`\n${look}\n\`\`\`\n\n## 10. Director / Creative DNA`);
+  const shots = shotLine ? SHOTS.replace('shot: 1\n', `shot: 1\n${shotLine}\n`) : SHOTS;
+  return FILES.map((file) => (file.name === '3_Production_Bible.md' ? { ...file, text: bible } : file.name === '5_Shots.md' ? { ...file, text: shots } : file));
+};
+
+test('a package sets the project film look from keys of the look block, by id or by name, and a shot override from its own key', () => {
+  const pkg = parseProjectPackage(withFilmLook(
+    'filmLook: Amber\nfilmLookSecondary: noir\nfilmLookSecondaryShare: 30\nfilmLookLayers: Mist; Light Leak\nfilmLookIntensity: 70\nfilmLookSceneAdapt: yes',
+    'filmLookOverride: off | flashback',
+  ));
+  assert.deepEqual(pkg.warnings.filter((warning) => /film/i.test(warning)), []);
+  const look = pkg.story.filmLook as Record<string, unknown>;
+  assert.equal(look.primaryId, 'amber');
+  assert.equal(look.secondaryId, 'noir');
+  assert.equal(look.secondaryShare, 30);
+  assert.equal(look.intensity, 70);
+  assert.equal(look.sceneAdapt, true);
+  assert.equal((look.layerIds as string[]).length, 2);
+  assert.deepEqual(pkg.shots[0].filmLookOverride, { mode: 'off', reason: 'flashback' });
+  assert.equal(pkg.shots[1].filmLookOverride, undefined);
+  const state = emptyState();
+  const applied = applyProjectPackage(state, pkg).state;
+  assert.equal(applied.storyBible.filmLook?.primaryId, 'amber');
+  assert.equal(applied.storyBible.filmLook?.secondaryShare, 30);
+  assert.deepEqual(applied.shotPrompts.find((shot) => shot.shot === 1)?.filmLookOverride, { mode: 'off', reason: 'flashback' });
+  const summary = summarizeProjectPackage(pkg, state);
+  assert.match(String(summary.filmLook), /Amber/);
+  assert.equal(summary.filmLookOverrides, 1);
+});
+
+test('a package that names no film look leaves the project film look alone, and a locked project look is not replaced', () => {
+  const none = parseProjectPackage(withFilmLook('styleWeight: 400'));
+  assert.equal(none.story.filmLook, undefined);
+  const keep = emptyState();
+  keep.storyBible = { ...keep.storyBible, filmLook: { primaryId: 'noir', intensity: 50 } };
+  assert.equal(applyProjectPackage(keep, none).state.storyBible.filmLook?.primaryId, 'noir');
+  const incoming = parseProjectPackage(withFilmLook('filmLook: amber'));
+  const locked = emptyState();
+  locked.storyBible = { ...locked.storyBible, filmLook: { primaryId: 'noir', intensity: 50, locked: true, lockedPrompt: 'film look, noir text' } };
+  const result = applyProjectPackage(locked, incoming);
+  assert.equal(result.state.storyBible.filmLook?.primaryId, 'noir');
+  assert.ok(result.report.skipped.some((line) => /project film look is locked/.test(line)));
+  assert.equal(applyProjectPackage(emptyState(), incoming).state.storyBible.filmLook?.primaryId, 'amber');
+});
+
+test('bad film look names, numbers and override text are reported and left out, never guessed', () => {
+  const pkg = parseProjectPackage(withFilmLook(
+    'filmLook: Sparkly\nfilmLookSecondary: noir\nfilmLookLayers: Mist; Confetti\nfilmLookIntensity: 400\nfilmLookLocked: maybe',
+    'filmLookOverride: dim it a bit',
+  ));
+  const warnings = pkg.warnings.filter((warning) => /film|Shot 1/i.test(warning)).join('\n');
+  assert.match(warnings, /filmLook "Sparkly" is not a complete film look/);
+  assert.match(warnings, /filmLookSecondary needs a filmLook/);
+  assert.match(warnings, /filmLookLayers "Confetti" is not a film look layer/);
+  assert.match(warnings, /filmLookIntensity "400" must be a number from 0 to 100/);
+  assert.match(warnings, /filmLookLocked "maybe" must be yes or no/);
+  assert.match(warnings, /Shot 1: filmLookOverride "dim it a bit" was not understood/);
+  // The one good layer is kept, so there is still a film look (Mist alone).
+  assert.equal((pkg.story.filmLook as Record<string, unknown>).primaryId, undefined);
+  assert.equal(((pkg.story.filmLook as Record<string, unknown>).layerIds as string[]).length, 1);
+  assert.equal(pkg.shots[0].filmLookOverride, undefined);
+  // Strength override and following the project.
+  assert.deepEqual(parseProjectPackage(withFilmLook('styleWeight: 1', 'filmLookOverride: strength 90')).shots[0].filmLookOverride, { mode: 'strength', intensity: 90 });
+  assert.equal(parseProjectPackage(withFilmLook('styleWeight: 1', 'filmLookOverride: project')).shots[0].filmLookOverride, undefined);
+});
