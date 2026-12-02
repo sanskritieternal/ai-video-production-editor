@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.179] - 2026-12-02
+
+Script Generator: two small fixes after the packaged 3.2.177 check. Unit-tested; the 3.2.177 build itself was run live with the real model (see APP-234, APP-235).
+
+### Fixed
+
+- Step 5: the summary line ("N errors, M warnings") counts the same errors and warnings as the two lists; it still counted the YouTube chapter-lines rule as an error after it became a warning.
+- MCP: script_generator_approve_step says the step must be a name (brief, research, bible, script, shots, check, extras), not a number.
+
+### Not done
+
+- Create a new project in step 7 with the real folder dialog, sample picture Generate with real credits, and the APP-228 workspace jump with the FX Export QA project were not run or not reproduced.
 ## [3.2.177] - 2026-12-02
 
 Script Generator: follow-ups to 3.2.175 (APP-224, APP-225, APP-235). Unit-tested and seen on the dev server; Fix all, the MCP tools over the editor server and an AI step with a project open were run live in the packaged 3.2.175 with the real model. Not checked in the packaged 3.2.177 itself.
