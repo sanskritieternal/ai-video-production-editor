@@ -10,6 +10,7 @@ import {
 import { bibleTextOf } from '../../scriptgen/shots.ts';
 import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
 import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Run } from '../../scriptgen/types.ts';
+import { NicheRulesCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 
@@ -246,6 +247,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
             <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the bible'}</button></div>
             <p className="sg-hint">The chapter ranges, marketing rows and the registry's first-appearance column are filled in with the script and shots (step 4).</p>
           </section>
+          <NicheRulesCard niche={run.snapshots.niche} section="bible" />
           <section className="sg-card">
             <div className="sg-editor__head"><h3>3_Production_Bible.md</h3><div className="sg-actions">
               <button type="button" className="app-button app-secondary" onClick={() => { void copy(); }}>Copy</button>

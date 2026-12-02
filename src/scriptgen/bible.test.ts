@@ -123,6 +123,8 @@ test('reference codes come from names, are upper case, and stay unique', () => {
   assert.equal(codeFor('CH', 'Juno', ['CH-JUNO']), 'CH-JUNO-2');
   assert.equal(codeFor('PROP', "Juno's Handbell", []), 'PROP-JUNO-S-HANDBELL');
   assert.equal(codeFor('DV', 'बेल', []), 'DV-ITEM');
+  assert.equal(codeFor('PROP', "Kites from Bhanu Shah's collection", []), 'PROP-KITES-FROM-BHANU-SHAH-S');
+  assert.ok(codeFor('PROP', 'x'.repeat(80), []).length <= 35);
 });
 
 test('the prompts carry the brief, the niche bible rules, the research and the allowed values', () => {

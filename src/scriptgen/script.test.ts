@@ -4,7 +4,7 @@ import { approveBible, defaultBible, reopenBible, withBible } from './bible.ts';
 import { approveBrief, createRun, reopenBrief, type RunLibrary } from './brief.ts';
 import { approveResearch, reopenResearch, withResearch } from './research.ts';
 import {
-  approveScript, budgetFor, buildChapterPrompt, buildPlanPrompt, cardShotCount, chapterBeatIndexes, chapterJsonSchema, defaultGrowth, draftChapterWithAi, draftPlanWithAi, frameApplies,
+  approveScript, budgetFor, buildChapterPrompt, buildPlanPrompt, cardShotCount, chapterBeatIndexes, chapterJsonSchema, defaultGrowth, chapterShotTotal, draftChapterWithAi, draftPlanWithAi, frameApplies,
   mergeAiChapter, mergeAiPlan, normalizeSlugline, planJsonSchema, reopenScript, sceneCards, scriptIssues, scriptOf, scriptToText, startScript, withChapters, withScript,
 } from './script.ts';
 import { DEFAULT_FRAME_RULES, type Beat, type Niche, type Run, type Script, type Structure } from './types.ts';
@@ -210,11 +210,36 @@ test('one round trip drafts a plan or a chapter; an answer with nothing usable n
   await assert.rejects(() => draftPlanWithAi(async () => 'nope', run, { niche }), /did not return JSON/);
   await assert.rejects(() => draftPlanWithAi(async () => '{}', run, { niche }), /changed nothing/);
   const ok = await draftChapterWithAi(async () => JSON.stringify({ scenes: [{ slugline: 'EXT. ROOFTOP - DAWN', action: 'a', environment: 'ENV-ROOFTOP', shots: 1, lines: [{ speaker: 'NARRATOR (V.O.)', text: 'hi' }] }] }), run, 0, { niche });
-  assert.equal(ok.script.scenes.length, 1);
+  assert.ok(ok.script.scenes.length >= 1);
   const withScenes = withScript(run, ok.script);
   await assert.rejects(() => draftChapterWithAi(async () => JSON.stringify({ scenes: [{ slugline: 'bad', action: 'a' }] }), withScenes, 0, { niche }), /no usable scene/);
   await assert.rejects(() => draftChapterWithAi(async () => '{}', withScenes, 9, { niche }), /no such chapter/);
-  assert.equal(scriptOf(withScenes).scenes.length, 1, 'the run is untouched');
+  assert.equal(scriptOf(withScenes).scenes.length, ok.script.scenes.length, 'the run is untouched');
+});
+
+test('a chapter that comes back short is asked for the missing shots, and the app no longer cuts a long answer at 40 scenes', async () => {
+  let run = readyRun('600');
+  run = withScript(run, startScript(run));
+  const planned = budgetFor(run, scriptOf(run)).perChapter[0];
+  assert.ok(planned >= 4, `planned ${planned}`);
+  const sceneJson = (n: number) => ({ slugline: `EXT. ROOFTOP - DAY ${n}`.replace(/ \d+$/, ''), action: `a${n}`, environment: 'ENV-ROOFTOP', shots: 1, lines: [{ speaker: 'NARRATOR (V.O.)', text: `line ${n}` }] });
+  const prompts: string[] = [];
+  const ask = async (prompt: string) => {
+    prompts.push(prompt);
+    const have = prompts.length === 1 ? 0 : Math.floor(planned / 2);
+    const give = prompts.length === 1 ? Math.floor(planned / 2) : planned - have;
+    return JSON.stringify({ scenes: Array.from({ length: give }, (_, i) => sceneJson(have + i + 1)) });
+  };
+  const done = await draftChapterWithAi(ask, run, 0, { niche });
+  assert.equal(prompts.length, 2, 'one first request and one for the missing shots');
+  assert.match(prompts[1], new RegExp(`${Math.floor(planned / 2)} of the chapter's ${planned} narrated shots are already written`));
+  assert.equal(chapterShotTotal(done.script, 0), planned);
+  assert.equal(done.script.scenes.filter((scene) => scene.chapter === 0)[0].action, 'a1', 'the first scenes stay first');
+  const long = await draftChapterWithAi(async () => JSON.stringify({ scenes: Array.from({ length: 75 }, (_, i) => sceneJson(i + 1)) }), run, 0, { niche });
+  assert.equal(long.script.scenes.filter((scene) => scene.chapter === 0).length, 75, 'no cut at 40 scenes');
+  let calls = 0;
+  const stuck = await draftChapterWithAi(async () => { calls += 1; if (calls > 1) throw new Error('down'); return JSON.stringify({ scenes: [sceneJson(1)] }); }, run, 0, { niche });
+  assert.equal(stuck.script.scenes.filter((scene) => scene.chapter === 0).length, 1, 'a failed extra request keeps what was written');
 });
 
 test('the script is approved only after the brief, the research and the bible, and reopening any of them reopens the script', () => {
