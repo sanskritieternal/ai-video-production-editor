@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createIdbBackend } from '../../scriptgen/idbBackend.ts';
+import { seedMusicIfNeeded } from '../../scriptgen/music.ts';
 import { seedLibraryIfEmpty } from '../../scriptgen/seed.ts';
 import { createMemoryBackend, createScriptGenStore, type ScriptGenStore } from '../../scriptgen/store.ts';
-import { EMPTY_SETTINGS, type ExtraDefinition, type Niche, type Run, type ScriptGenSettings, type Structure, type VisualStyle } from '../../scriptgen/types.ts';
+import { EMPTY_SETTINGS, type ExtraDefinition, type MusicStyle, type Niche, type Run, type ScriptGenSettings, type Structure, type VisualStyle } from '../../scriptgen/types.ts';
 
 let store: ScriptGenStore | null = null;
 
@@ -27,19 +28,21 @@ export type Library = {
   structures: Structure[];
   styles: VisualStyle[];
   extras: ExtraDefinition[];
+  music: MusicStyle[];
   runs: Run[];
   settings: ScriptGenSettings;
   reload: () => void;
 };
 
 export const useLibrary = (): Library => {
-  const [state, setState] = useState<Omit<Library, 'reload'>>({ loaded: false, error: '', niches: [], structures: [], styles: [], extras: [], runs: [], settings: EMPTY_SETTINGS() });
+  const [state, setState] = useState<Omit<Library, 'reload'>>({ loaded: false, error: '', niches: [], structures: [], styles: [], extras: [], music: [], runs: [], settings: EMPTY_SETTINGS() });
   const load = useCallback(async () => {
     try {
       const current = getScriptGenStore();
       try { await seedLibraryIfEmpty(current); } catch { /* an empty Library is still usable; the old folder can be imported by hand */ }
-      const [niches, structures, styles, extras, runs, settings] = await Promise.all([current.niches.list(), current.structures.list(), current.styles.list(), current.extras.list(), current.runs.list(), current.getSettings()]);
-      setState({ loaded: true, error: '', niches, structures, styles, extras, runs, settings });
+      try { await seedMusicIfNeeded(current); } catch { /* the music list can be filled by hand */ }
+      const [niches, structures, styles, extras, music, runs, settings] = await Promise.all([current.niches.list(), current.structures.list(), current.styles.list(), current.extras.list(), current.music.list(), current.runs.list(), current.getSettings()]);
+      setState({ loaded: true, error: '', niches, structures, styles, extras, music, runs, settings });
     } catch (error) {
       setState((previous) => ({ ...previous, loaded: true, error: error instanceof Error ? error.message : String(error) }));
     }

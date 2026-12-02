@@ -2,9 +2,9 @@
 import type { Collection, StoreBackend } from './store.ts';
 
 const DATABASE = 'ai-video-script-generator';
-// Version 1 held the Library; version 2 adds the runs.
-const VERSION = 2;
-const STORES: Collection[] = ['niches', 'structures', 'styles', 'extras', 'runs', 'settings'];
+// Version 1 held the Library; version 2 adds the runs; version 3 adds the music styles. An upgrade only adds missing stores, so nothing kept is touched.
+const VERSION = 3;
+const STORES: Collection[] = ['niches', 'structures', 'styles', 'extras', 'music', 'runs', 'settings'];
 
 const asRequest = <T>(request: IDBRequest<T>): Promise<T> => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);

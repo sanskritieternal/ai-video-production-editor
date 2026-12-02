@@ -7,8 +7,10 @@ import {
 } from '../../scriptgen/script.ts';
 import type { Run, Script, ScriptLine, ScriptScene } from '../../scriptgen/types.ts';
 import { IdsInput } from './ResearchStep';
+import { BeatsCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
+import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
 
@@ -18,7 +20,8 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
   const locked = script.approved;
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
-  const availability = getPipelineTextAvailability();
+  const agent = useAgentRoute(library.settings, run, commit);
+  const availability = agent.availability(getPipelineTextAvailability());
   const budget = useMemo(() => budgetFor(run, script), [run, script]);
   const issues = useMemo(() => scriptIssues(run), [run]);
   const errors = issues.filter((issue) => issue.level === 'error');
@@ -49,6 +52,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
   };
 
   const ask = async (kind: 'plan' | number) => {
+    if (agent.intercept(() => { void ask(kind); })) return;
     const hasWork = kind === 'plan' ? script.chapters.some((c) => c.title) : script.scenes.some((s) => s.chapter === kind);
     if (hasWork && !await confirmAction(kind === 'plan' ? 'Draft the chapter plan again? The chapter titles, summaries and previews are replaced; your scenes stay.' : `Draft chapter ${kind + 1} again? Its scenes are replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(String(kind)); setMessage(null);
@@ -69,6 +73,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
 
   return (
     <>
+      {agent.notice}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <div className="sg-wizard">
         <div className="sg-wizard__form">
@@ -176,6 +181,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
           ))}
         </div>
         <aside className="sg-wizard__side">
+          <BeatsCard run={run} />
           <section className="sg-card">
             <h3>Check</h3>
             {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.slice(0, 30).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}

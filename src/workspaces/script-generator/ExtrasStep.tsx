@@ -12,6 +12,7 @@ import { shotPlan } from '../../scriptgen/shots.ts';
 import type { Run, YoutubeExtra } from '../../scriptgen/types.ts';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
+import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
 
@@ -24,7 +25,8 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
   const bible = bibleOf(run);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
-  const availability = getPipelineTextAvailability();
+  const agent = useAgentRoute(library.settings, run, commit);
+  const availability = agent.availability(getPipelineTextAvailability());
   const ctx = useMemo(() => contextFromLibrary(library), [library]);
   const issues = useMemo(() => (wanted ? extrasIssues(run, ctx) : []), [run, ctx, wanted]);
   const errors = issues.filter((i) => i.level === 'error');
@@ -45,6 +47,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
     commit(withYoutube(run, { ...base, thumbnailShot: d.shot, thumbnailRefs: d.refs }), true);
   };
   const ask = async () => {
+    if (agent.intercept(() => { void ask(); })) return;
     if (youtubeHasText(run.extras?.youtube) && !await confirmAction('Draft the YouTube metadata again? What is written is replaced by the model\'s answer.', { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
     setBusy(true); setMessage(null);
     try {
@@ -60,6 +63,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
 
   return (
     <>
+      {agent.notice}
       {message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       <div className="sg-wizard">
         <div className="sg-wizard__form">
