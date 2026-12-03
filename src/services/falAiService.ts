@@ -1,4 +1,5 @@
 import { MediaItem } from '../types';
+import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage } from '../utils/usageTracker';
 import { getFalVideoCatalogEntry, pickCatalogAspect, pickCatalogDuration } from './falVideoCatalog';
@@ -262,7 +263,7 @@ const runFalInner = async (model: string, input: Record<string, any>) => {
 
     if (!response.ok) {
         const errorText = await response.text().catch(() => '');
-        throw new Error(`FAL API Error (${response.status}): ${errorText || response.statusText}`);
+        throw new Error(`FAL API Error (${response.status}): ${errorText || response.statusText}${providerKeyHint('fal.ai', token, response.status)}`);
     }
 
     return response.json();
@@ -313,7 +314,7 @@ const runFalQueueInner = async (
 
             if (!response.ok) {
                 const errorText = await response.text().catch(() => '');
-                throw new Error(`FAL Queue Error (${response.status}): ${errorText || response.statusText}`);
+                throw new Error(`FAL Queue Error (${response.status}): ${errorText || response.statusText}${providerKeyHint('fal.ai', token, response.status)}`);
             }
             return response.json().catch(() => ({}));
         })()) as FalQueueStatus

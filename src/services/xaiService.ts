@@ -1,4 +1,5 @@
 import { MediaItem } from '../types';
+import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage } from '../utils/usageTracker';
 import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
@@ -70,7 +71,7 @@ const xaiFetch = async (
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     const message = body || response.statusText;
-    throw new Error(`xAI API error (${response.status}): ${message}`);
+    throw new Error(`xAI API error (${response.status}): ${message}${providerKeyHint('xAI', key, response.status)}`);
   }
   const json = await response.json().catch(() => null);
   return json;

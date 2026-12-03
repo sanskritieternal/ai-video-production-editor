@@ -1,4 +1,5 @@
 import { MediaItem } from '../types';
+import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
 import { registerBlobUrl } from '../utils/blobRegistry';
 import { recordUsage } from '../utils/usageTracker';
@@ -56,7 +57,7 @@ export const fetchElevenLabsVoices = async (): Promise<ElevenLabsVoice[]> => {
 
   if (!response.ok) {
     const body = await response.text().catch(() => '');
-    throw new Error(`ElevenLabs Voice List Error (${response.status}): ${body || response.statusText}`);
+    throw new Error(`ElevenLabs Voice List Error (${response.status}): ${body || response.statusText}${providerKeyHint('ElevenLabs', key, response.status)}`);
   }
 
   const data = await response.json();
@@ -148,7 +149,7 @@ const generateSpeechWithElevenLabsInner = async (
 
   if (!response.ok) {
     const body = await response.text().catch(() => '');
-    throw new Error(`ElevenLabs API Error (${response.status}): ${body || response.statusText}`);
+    throw new Error(`ElevenLabs API Error (${response.status}): ${body || response.statusText}${providerKeyHint('ElevenLabs', key, response.status)}`);
   }
 
   const audioBlob = await response.blob();
