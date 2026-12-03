@@ -1,0 +1,282 @@
+/**
+ * Custom model endpoints (plan 49, APP-277, phase 3): a model API the user adds
+ * in the app, with its own base URL, key and model ids. Several can exist, each
+ * with its own key. They join the shared registry as providers and text models,
+ * so they appear on the Models page and in every text picker like built-in ones.
+ *
+ * Only the OpenAI chat protocol is built (POST {baseUrl}/chat/completions with a
+ * Bearer key), which covers OpenAI-compatible servers, gateways and most hosted
+ * providers. Keys stay in this browser profile, in their own slot, never in a
+ * project file.
+ */
+import { MODEL_CAPABILITY_RECORDS, type ModelCapabilityRecord } from './modelCapabilityRegistry.ts';
+import { listModelProviders, setExtraProviders, type ModelProviderRecord } from './modelProviderRegistry.ts';
+import { buildHostedTextRecord, hostedTextAlias } from './hostedTextModels.ts';
+
+export const CUSTOM_ENDPOINTS_STORAGE_KEY = 'custom_endpoints_v1';
+export const CUSTOM_ENDPOINT_PREFIX = 'ep-';
+
+export type CustomEndpointModel = { id: string; label: string };
+export type CustomEndpoint = {
+  /** `ep-<slug>`: also the provider id. */
+  id: string;
+  label: string;
+  /** API root with the version path, no trailing slash, for example https://api.example.com/v1 */
+  baseUrl: string;
+  models: CustomEndpointModel[];
+};
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+const defaultStorage = (): StorageLike | null => {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+};
+
+export const PROVIDER_MODELS_STORAGE_KEY = 'provider_extra_models_v1';
+
+export const customEndpointKeyStorage = (endpointId: string) => `custom_endpoint_key_${endpointId}`;
+
+export const slugifyEndpointLabel = (label: string): string =>
+  `${CUSTOM_ENDPOINT_PREFIX}${label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'endpoint'}`;
+
+/** localhost, loopback and private (LAN) addresses: reached by the desktop's local bridge, plain http allowed. */
+export const isLocalHostName = (host: string): boolean => {
+  const value = host.toLowerCase().replace(/^\[|\]$/g, '');
+  if (value === 'localhost' || value.endsWith('.localhost') || value.endsWith('.local') || value === '::1') return true;
+  const parts = value.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  const [a, b] = parts;
+  return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
+};
+
+export type EndpointValidation =
+  | { ok: true; baseUrl: string; host: string; local: boolean }
+  | { ok: false; error: string };
+
+export const validateEndpointBaseUrl = (raw: string): EndpointValidation => {
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return { ok: false, error: 'Enter the full API address, for example https://api.example.com/v1' };
+  }
+  if (url.username || url.password) return { ok: false, error: 'Do not put a user name or password in the address. Use the key field.' };
+  if (url.search || url.hash) return { ok: false, error: 'The address must not have a ? or # part.' };
+  const host = url.hostname;
+  const local = isLocalHostName(host);
+  if (local) {
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return { ok: false, error: 'Use http:// or https://.' };
+  } else {
+    if (url.protocol !== 'https:') return { ok: false, error: 'An address on the internet must start with https://.' };
+    if (url.port) return { ok: false, error: 'Addresses with a port number are only allowed for local servers.' };
+    if (/^[\d.]+$/.test(host) || host.includes(':')) return { ok: false, error: 'Use a host name, not an IP address.' };
+  }
+  const baseUrl = `${url.origin}${url.pathname}`.replace(/\/+$/, '');
+  return { ok: true, baseUrl, host, local };
+};
+
+export const readEndpoints = (storage: StorageLike | null = defaultStorage()): CustomEndpoint[] => {
+  try {
+    const parsed = JSON.parse(storage?.getItem(CUSTOM_ENDPOINTS_STORAGE_KEY) || '[]');
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const result: CustomEndpoint[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item.id !== 'string' || !item.id.startsWith(CUSTOM_ENDPOINT_PREFIX) || seen.has(item.id)) continue;
+      if (typeof item.label !== 'string' || typeof item.baseUrl !== 'string') continue;
+      seen.add(item.id);
+      const models = Array.isArray(item.models)
+        ? item.models.filter((model: any) => model && typeof model.id === 'string' && model.id.trim()).map((model: any) => ({ id: String(model.id).trim(), label: String(model.label || model.id).trim() }))
+        : [];
+      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models });
+    }
+    return result;
+  } catch {
+    return [];
+  }
+};
+
+const writeEndpoints = (endpoints: readonly CustomEndpoint[], storage: StorageLike | null) => {
+  try { storage?.setItem(CUSTOM_ENDPOINTS_STORAGE_KEY, JSON.stringify(endpoints)); } catch { /* storage blocked: kept for this session only */ }
+};
+
+export const buildEndpointProvider = (endpoint: CustomEndpoint): ModelProviderRecord => ({
+  id: endpoint.id,
+  label: endpoint.label,
+  kind: 'custom',
+  media: ['text'],
+  keyStorage: customEndpointKeyStorage(endpoint.id),
+  baseUrl: endpoint.baseUrl,
+  protocol: 'openai-compatible',
+  status: 'integrated',
+  notes: 'Custom endpoint added in Models.',
+});
+
+export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityRecord[] =>
+  endpoint.models.map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, {
+    availability: { kind: 'custom-configuration', providerSetting: endpoint.id },
+    notes: `Custom endpoint ${endpoint.label}. Not run with a real key yet.`,
+  }));
+
+const registryListeners = new Set<() => void>();
+export const subscribeCustomEndpoints = (listener: () => void): (() => void) => {
+  registryListeners.add(listener);
+  return () => { registryListeners.delete(listener); };
+};
+
+/** Text models the user added to a built-in hosted provider (for example from its "Fetch models" list), by provider id. */
+export const readProviderModels = (storage: StorageLike | null = defaultStorage()): Record<string, CustomEndpointModel[]> => {
+  try {
+    const parsed = JSON.parse(storage?.getItem(PROVIDER_MODELS_STORAGE_KEY) || '{}');
+    const result: Record<string, CustomEndpointModel[]> = {};
+    for (const [providerId, list] of Object.entries(parsed && typeof parsed === 'object' ? parsed : {})) {
+      if (!Array.isArray(list)) continue;
+      const models = list.filter((model: any) => model && typeof model.id === 'string' && model.id.trim()).map((model: any) => ({ id: String(model.id).trim(), label: String(model.label || model.id).trim() }));
+      if (models.length) result[providerId] = models;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+};
+
+export const saveProviderModels = (providerId: string, models: readonly CustomEndpointModel[], storage: StorageLike | null = defaultStorage()): void => {
+  const all = readProviderModels(storage);
+  const merged = [...new Map([...(all[providerId] || []), ...models].map((model) => [model.id, { id: model.id, label: model.label || model.id }] as const)).values()];
+  all[providerId] = merged;
+  try { storage?.setItem(PROVIDER_MODELS_STORAGE_KEY, JSON.stringify(all)); } catch { /* blocked */ }
+  registerCustomEndpoints(storage);
+};
+
+export const removeProviderModel = (providerId: string, modelId: string, storage: StorageLike | null = defaultStorage()): void => {
+  const all = readProviderModels(storage);
+  all[providerId] = (all[providerId] || []).filter((model) => model.id !== modelId);
+  if (!all[providerId].length) delete all[providerId];
+  try { storage?.setItem(PROVIDER_MODELS_STORAGE_KEY, JSON.stringify(all)); } catch { /* blocked */ }
+  registerCustomEndpoints(storage);
+};
+
+let addedProviderModelKeys = new Set<string>();
+
+/** Puts the saved endpoints and added models into the shared registry. Replaces what an earlier call added. */
+export const registerCustomEndpoints = (storage: StorageLike | null = defaultStorage()): CustomEndpoint[] => {
+  const endpoints = readEndpoints(storage);
+  setExtraProviders(endpoints.map(buildEndpointProvider));
+  const records = MODEL_CAPABILITY_RECORDS as ModelCapabilityRecord[];
+  for (let index = records.length - 1; index >= 0; index -= 1) {
+    if (records[index].key.startsWith(CUSTOM_ENDPOINT_PREFIX) || addedProviderModelKeys.has(records[index].key)) records.splice(index, 1);
+  }
+  addedProviderModelKeys = new Set();
+  for (const endpoint of endpoints) records.push(...buildEndpointRecords(endpoint));
+  const known = new Set(records.map((record) => record.key));
+  for (const [providerId, models] of Object.entries(readProviderModels(storage))) {
+    if (providerId.startsWith(CUSTOM_ENDPOINT_PREFIX) || !listModelProviders().some((provider) => provider.id === providerId && provider.protocol)) continue;
+    for (const model of models) {
+      const record = buildHostedTextRecord(providerId, model, { notes: 'Added by you from the model list of the provider. Not run with a real key yet.' });
+      if (known.has(record.key)) continue;
+      known.add(record.key);
+      addedProviderModelKeys.add(record.key);
+      records.push(record);
+    }
+  }
+  registryListeners.forEach((listener) => listener());
+  return endpoints;
+};
+
+export type SaveEndpointInput = { id?: string; label: string; baseUrl: string; models: readonly CustomEndpointModel[]; apiKey?: string };
+export type SaveEndpointResult = { ok: true; endpoint: CustomEndpoint; host: string; local: boolean } | { ok: false; error: string };
+
+/** Adds or updates an endpoint. A blank `apiKey` keeps the saved one; the caller must still get the host approved on the desktop. */
+export const saveEndpoint = (input: SaveEndpointInput, storage: StorageLike | null = defaultStorage()): SaveEndpointResult => {
+  const label = input.label.trim();
+  if (!label || label.length > 40) return { ok: false, error: 'Give the endpoint a name of 1 to 40 characters.' };
+  const checked = validateEndpointBaseUrl(input.baseUrl);
+  if (checked.ok === false) return { ok: false, error: checked.error };
+  const models = [...new Map(input.models.map((model) => [model.id.trim(), { id: model.id.trim(), label: (model.label || model.id).trim() }] as const).filter(([id]) => id)).values()];
+  const existing = readEndpoints(storage);
+  let id = input.id;
+  if (!id) {
+    const base = slugifyEndpointLabel(label);
+    id = base;
+    for (let n = 2; existing.some((item) => item.id === id); n += 1) id = `${base}-${n}`;
+  }
+  const endpoint: CustomEndpoint = { id, label, baseUrl: checked.baseUrl, models };
+  const next = existing.some((item) => item.id === id) ? existing.map((item) => (item.id === id ? endpoint : item)) : [...existing, endpoint];
+  writeEndpoints(next, storage);
+  if (input.apiKey?.trim()) { try { storage?.setItem(customEndpointKeyStorage(id), input.apiKey.trim()); } catch { /* blocked */ } }
+  registerCustomEndpoints(storage);
+  return { ok: true, endpoint, host: checked.host, local: checked.local };
+};
+
+export const deleteEndpoint = (id: string, storage: StorageLike | null = defaultStorage()): void => {
+  writeEndpoints(readEndpoints(storage).filter((item) => item.id !== id), storage);
+  try { storage?.removeItem(customEndpointKeyStorage(id)); } catch { /* blocked */ }
+  registerCustomEndpoints(storage);
+};
+
+export type TextTarget = { providerId: string; label: string; baseUrl: string; apiKey: string; local: boolean };
+
+/** Where to send a text request for a provider: its API root and saved key. Undefined when it has no OpenAI-compatible API. */
+export const resolveTextTarget = (providerId: string, storage: StorageLike | null = defaultStorage()): TextTarget | undefined => {
+  const provider = listModelProviders().find((item) => item.id === providerId);
+  if (!provider || provider.protocol !== 'openai-compatible' || !provider.baseUrl) return undefined;
+  const apiKey = (provider.keyStorage && storage?.getItem(provider.keyStorage)) || '';
+  const checked = validateEndpointBaseUrl(provider.baseUrl);
+  return { providerId, label: provider.label, baseUrl: provider.baseUrl.replace(/\/+$/, ''), apiKey: apiKey.trim(), local: checked.ok ? checked.local : false };
+};
+
+/** Model ids from an OpenAI-style `GET /models` answer (`data[].id`), or a plain `models[]` list. */
+export const parseModelList = (json: unknown): CustomEndpointModel[] => {
+  const root = json as { data?: unknown; models?: unknown } | null;
+  const list = Array.isArray(root?.data) ? root!.data : Array.isArray(root?.models) ? root!.models : Array.isArray(json) ? json : [];
+  const seen = new Set<string>();
+  const result: CustomEndpointModel[] = [];
+  for (const item of list as unknown[]) {
+    const id = typeof item === 'string' ? item : typeof (item as any)?.id === 'string' ? (item as any).id : typeof (item as any)?.name === 'string' ? (item as any).name : '';
+    const clean = id.trim();
+    if (clean && !seen.has(clean)) { seen.add(clean); result.push({ id: clean, label: clean }); }
+  }
+  return result;
+};
+
+export type EndpointProbe = { ok: true; models: CustomEndpointModel[] } | { ok: false; error: string };
+
+/** Asks the API for its model list. The only call the Models page makes to a provider; it sends no prompt. */
+export const fetchEndpointModels = async (
+  target: Pick<TextTarget, 'baseUrl' | 'apiKey'>,
+  fetchFn: typeof fetch = (input, init) => fetch(input, init),
+): Promise<EndpointProbe> => {
+  try {
+    const response = await fetchFn(`${target.baseUrl}/models`, { headers: target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : {}, credentials: 'omit' });
+    const text = await response.text();
+    if (!response.ok) {
+      let message = '';
+      try { const parsed = JSON.parse(text); message = parsed?.error?.message || parsed?.error || parsed?.message || ''; } catch { /* not JSON */ }
+      return { ok: false, error: `HTTP ${response.status}${message ? `: ${typeof message === 'string' ? message : JSON.stringify(message)}` : ''}` };
+    }
+    let json: unknown = null;
+    try { json = JSON.parse(text); } catch { return { ok: false, error: 'The address answered, but not with a model list. Check that it is the API root (for example ending in /v1).' }; }
+    const models = parseModelList(json);
+    return models.length ? { ok: true, models } : { ok: false, error: 'The address answered, but the model list was empty.' };
+  } catch (error: any) {
+    return { ok: false, error: String(error?.message || error) };
+  }
+};
+
+export { hostedTextAlias };
+
+/**
+ * On the desktop, a host that is not on the built-in list must be approved by the user in a native
+ * dialog before the editor will send requests (and a key) to it. In a plain browser there is no
+ * such bridge and the browser's own rules apply. Resolves true when requests may go ahead.
+ */
+export const ensureEndpointHostAllowed = async (host: string, label: string): Promise<{ ok: boolean; error?: string }> => {
+  const bridge = typeof window === 'undefined' ? undefined : window.electron?.networkProxy;
+  if (!bridge?.approveHost) return { ok: true };
+  const result = await bridge.approveHost({ host, label });
+  return result.ok ? { ok: true } : { ok: false, error: result.error || 'Not allowed.' };
+};

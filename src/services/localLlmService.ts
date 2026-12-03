@@ -1,4 +1,5 @@
 import type { GoogleGenAI } from '@google/genai';
+import { resolveTextTarget } from './customEndpoints.ts';
 
 /**
  * Local LLMs (Ollama, LM Studio, any OpenAI-compatible server).
@@ -20,6 +21,8 @@ export type LocalLlmConfig = {
   model: string;
   /** 'local' answers text features locally; 'gemini' only uses the local model when no Gemini key is set. */
   textProvider: 'gemini' | 'local';
+  /** A hosted provider or custom endpoint from the Models page (for example `deepseek` or `ep-my-gateway`). Empty means the server above. */
+  remoteProviderId?: string;
 };
 
 export const LOCAL_LLM_DEFAULT_URLS: Record<LocalLlmProvider, string> = {
@@ -49,6 +52,7 @@ export const getLocalLlmConfig = (): LocalLlmConfig => {
       ...parsed,
       provider: ['ollama', 'lmstudio', 'openai-compatible'].includes(parsed?.provider) ? parsed.provider : DEFAULT_CONFIG.provider,
       textProvider: parsed?.textProvider === 'local' ? 'local' : 'gemini',
+      remoteProviderId: typeof parsed?.remoteProviderId === 'string' ? parsed.remoteProviderId : undefined,
     };
   } catch {
     return { ...DEFAULT_CONFIG };
@@ -56,7 +60,9 @@ export const getLocalLlmConfig = (): LocalLlmConfig => {
 };
 
 export const setLocalLlmConfig = (patch: Partial<LocalLlmConfig>): LocalLlmConfig => {
-  const next = { ...getLocalLlmConfig(), ...patch };
+  // Choosing a local server or model in Local AI leaves any hosted provider picked on the Models page.
+  const leavesRemote = !('remoteProviderId' in patch) && ('provider' in patch || 'baseUrl' in patch || 'model' in patch);
+  const next = { ...getLocalLlmConfig(), ...patch, ...(leavesRemote ? { remoteProviderId: undefined } : {}) };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
@@ -96,7 +102,7 @@ export type LocalHttpResult = { ok: boolean; status: number; text: string; base6
 
 /** JSON request to a local server; returns the raw text so callers can report server errors verbatim. */
 export const localHttp = async (url: string, init: { method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number } = {}): Promise<LocalHttpResult> => {
-  const bridge = localAiBridge();
+  const bridge = /^https:\/\//i.test(url) ? undefined : localAiBridge();
   if (bridge) {
     const result = await bridge.request({ url, method: init.method || (init.body === undefined ? 'GET' : 'POST'), headers: init.headers, body: init.body, timeoutMs: init.timeoutMs });
     if (result.error && !result.status) throw new Error(result.error);
@@ -128,7 +134,7 @@ export const localHttp = async (url: string, init: { method?: string; headers?: 
   }
 };
 
-const localJson = async (url: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}) => {
+const localJson = async (url: string, init: { method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number } = {}) => {
   const result = await localHttp(url, init);
   let data: any = null;
   try {
@@ -482,15 +488,20 @@ export const generateContentWithLocalLlm = async (params: { model?: string; cont
   if (!isLocalLlmReady(config)) throw new Error('No local model selected. Choose one in Local AI.');
   const expectJson = String(params.config?.responseMimeType || '').toLowerCase() === 'application/json';
   const body = buildChatCompletionRequest(params, config.model, config.provider);
-  const url = `${trimUrl(config.baseUrl)}/v1/chat/completions`;
+  // A hosted provider or custom endpoint chosen on the Models page: its own API root and key, over HTTPS.
+  const remote = config.remoteProviderId ? resolveTextTarget(config.remoteProviderId) : undefined;
+  if (config.remoteProviderId && !remote) throw new Error(`The provider ${config.remoteProviderId} is not available any more. Pick another text model in Models.`);
+  if (remote && !remote.apiKey && !remote.local) throw new Error(`Add an API key for ${remote.label} in Models. The Studio did not switch this request to another provider.`);
+  const headers = remote?.apiKey ? { Authorization: `Bearer ${remote.apiKey}` } : undefined;
+  const url = remote ? `${remote.baseUrl}/chat/completions` : `${trimUrl(config.baseUrl)}/v1/chat/completions`;
   try {
-    return toGeminiResponse(await localJson(url, { body, timeoutMs: 600000 }), expectJson);
+    return toGeminiResponse(await localJson(url, { headers, body, timeoutMs: 600000 }), expectJson);
   } catch (error: any) {
     // Older servers reject json_schema or tools; retry once without them.
     const message = String(error?.message || error);
     if (body.response_format && /response_format|json_schema|schema/i.test(message)) {
       delete body.response_format;
-      return toGeminiResponse(await localJson(url, { body, timeoutMs: 600000 }), expectJson);
+      return toGeminiResponse(await localJson(url, { headers, body, timeoutMs: 600000 }), expectJson);
     }
     if (/does not support tools|tool/i.test(message) && body.tools) {
       throw new Error(`The local model ${config.model} cannot call tools. Pick a model with tool support (for example qwen3.5 or gpt-oss) for the assistant.`);

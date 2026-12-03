@@ -153,6 +153,10 @@ declare global {
             };
             networkProxy?: {
                 config: () => Promise<{ origin: string; token: string }>;
+                approvedHosts: () => Promise<{ hosts: string[] }>;
+                /** Asks the user in a native dialog; resolves ok only if they allow it. */
+                approveHost: (payload: { host: string; label?: string }) => Promise<{ ok: boolean; host?: string; alreadyAllowed?: boolean; error?: string }>;
+                removeHost: (payload: { host: string }) => Promise<{ ok: boolean; hosts: string[] }>;
             };
             fx?: {
                 bakeDir: (payload: { folderPath: string; name: string; extension?: string }) => Promise<{ ok: boolean; dir?: string; path?: string; url?: string; error?: string }>;

@@ -1,8 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { ModelMediaKind } from '../services/modelCapabilityRegistry';
 import { getModelRoutes, getModelProvider, listModelProviders, normalizeProviderId } from '../services/modelProviderRegistry';
 import { groupModelItems, listModels, setModelEnabled, type ModelListItem } from '../services/modelPrefs';
 import { useModelPrefs } from './ModelPicker';
+import { ProviderConnections } from './ProviderConnections';
+import { getProvidersWithSavedKey } from '../services/modelProviderRegistry';
+import { registerCustomEndpoints, resolveTextTarget, subscribeCustomEndpoints } from '../services/customEndpoints';
+import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
 
 type MediaTab = 'all' | 'text' | 'image' | 'video' | 'audio' | 'other';
 
@@ -31,8 +35,13 @@ type ModelsPanelProps = {
  * from every picker. Reads the shared registry, so a model added there (in code
  * or as a custom endpoint) shows up here without any change to this page.
  */
-export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders, defaults, onMakeDefault, canMakeDefault }) => {
+export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: configuredFromSettings, defaults, onMakeDefault, canMakeDefault }) => {
   const prefs = useModelPrefs();
+  const [rev, setRev] = useState(0);
+  useEffect(() => { registerCustomEndpoints(); return subscribeCustomEndpoints(() => setRev((value) => value + 1)); }, []);
+  // Settings knows the keys typed in this dialog; keys saved on this page (hosted providers, endpoints) are read from storage.
+  const configuredProviders = useMemo(() => new Set([...configuredFromSettings, ...getProvidersWithSavedKey()]), [configuredFromSettings, rev]);
+  const [textInUse, setTextInUse] = useState(() => getLocalLlmConfig());
   const [tab, setTab] = useState<MediaTab>('all');
   const [query, setQuery] = useState('');
   const [providerFilter, setProviderFilter] = useState('');
@@ -59,6 +68,17 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders, d
   const groups = groupModelItems(visible);
   const offCount = all.filter((item) => !item.enabled).length;
   const providers = listModelProviders();
+
+  const modelIdOf = (item: ModelListItem) => {
+    const alias = item.record.aliases.settings?.[0] || '';
+    return alias.startsWith(`${item.providerId}/`) ? alias.slice(item.providerId.length + 1) : alias;
+  };
+  const useForText = (item: ModelListItem) => {
+    const target = resolveTextTarget(item.providerId);
+    if (!target) return;
+    setLocalLlmConfig({ provider: 'openai-compatible', baseUrl: target.baseUrl, model: modelIdOf(item), textProvider: 'local', remoteProviderId: item.providerId });
+    setTextInUse(getLocalLlmConfig());
+  };
 
   const renderRow = (item: ModelListItem) => {
     const { record } = item;
@@ -95,6 +115,11 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders, d
             <input type="checkbox" checked={item.enabled} onChange={(event) => setModelEnabled(record.key, event.target.checked)} aria-label={`Show ${item.label} in pickers`} />
             <span>Show in pickers</span>
           </label>
+          {media === 'text' && item.enabled && resolveTextTarget(item.providerId) && (
+            textInUse.textProvider === 'local' && textInUse.remoteProviderId === item.providerId && textInUse.model === modelIdOf(item)
+              ? <span className="model-capability-status">Used for text and planning</span>
+              : <button type="button" className="btn-secondary" onClick={() => useForText(item)}>Use for text and planning</button>
+          )}
           {canDefault && !isDefault && (
             <button type="button" className="btn-secondary" onClick={() => onMakeDefault!(media as 'image' | 'video', settingsId!, normalizeProviderId(record.availability.providerSetting || record.provider))}>Make default</button>
           )}
@@ -109,6 +134,10 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders, d
         Every model the Studio knows, in one list. “Show in pickers” hides a model from the model dropdowns (it never deletes it, and a project that already uses it keeps working).
         Configuration means a route can be tried; only “Live output verified” means the output was seen working.
       </p>
+      <details className="models-panel__providers" data-testid="connect-providers">
+        <summary>Connect providers and add endpoints <small>keys, model lists, custom endpoints</small></summary>
+        <ProviderConnections onChanged={() => setRev((value) => value + 1)} />
+      </details>
       <details className="models-panel__providers">
         <summary>Providers <small>{providers.length} registered</small></summary>
         <div className="model-capability-panel__list">

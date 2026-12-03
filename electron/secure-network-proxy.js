@@ -23,6 +23,11 @@ const EXACT_HOSTS = new Set([
   'api.github.com', 'raw.githubusercontent.com', 'github.com',
   'storage.googleapis.com', 'flow-content.google',
   'dl.polyhaven.org',
+  // Hosted model APIs added for the shared model registry (plan 49, APP-277).
+  'api.openai.com', 'api.anthropic.com', 'openrouter.ai', 'api.deepseek.com',
+  'api.moonshot.ai', 'api.moonshot.cn', 'open.bigmodel.cn', 'api.z.ai',
+  'dashscope.aliyuncs.com', 'dashscope-intl.aliyuncs.com', 'api.mistral.ai',
+  'api.deepgram.com', 'api.minimax.io', 'api.minimaxi.com',
 ]);
 const HOST_SUFFIXES = [
   '.replicate.delivery', '.fal.media', '.googleapis.com',
@@ -34,7 +39,29 @@ const HOST_SUFFIXES = [
   '.x.ai', '.fal.ai', '.replicate.com',
 ];
 
-const isAllowedHost = (host) => EXACT_HOSTS.has(host) || HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
+// Hosts the user approved for their own custom endpoints. Only the main process fills this
+// set, after a native confirmation dialog; the page cannot add to it by itself.
+const approvedHosts = new Set();
+const normalizeApprovedHost = (host) => {
+  const value = String(host || '').trim().toLowerCase();
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(value) || isIP(value)) return '';
+  return value;
+};
+const setApprovedHosts = (hosts) => {
+  approvedHosts.clear();
+  for (const host of Array.isArray(hosts) ? hosts : []) {
+    const clean = normalizeApprovedHost(host);
+    if (clean) approvedHosts.add(clean);
+  }
+};
+const addApprovedHost = (host) => {
+  const clean = normalizeApprovedHost(host);
+  if (clean) approvedHosts.add(clean);
+  return clean;
+};
+const listApprovedHosts = () => [...approvedHosts].sort();
+
+const isAllowedHost = (host) => EXACT_HOSTS.has(host) || HOST_SUFFIXES.some((suffix) => host.endsWith(suffix)) || approvedHosts.has(host);
 const isPublicAddress = (address) => {
   if (!address || !isIP(address)) return false;
   const parsed = ipaddr.parse(address);
@@ -201,4 +228,4 @@ const startSecureNetworkProxy = async () => {
   };
 };
 
-module.exports = { startSecureNetworkProxy, handleRemoteRequest, validateTarget, isAllowedHost, isPublicAddress, createPublicLookup };
+module.exports = { startSecureNetworkProxy, handleRemoteRequest, validateTarget, isAllowedHost, isPublicAddress, createPublicLookup, setApprovedHosts, addApprovedHost, listApprovedHosts, normalizeApprovedHost };

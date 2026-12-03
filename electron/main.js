@@ -103,7 +103,7 @@ const localAgents = require('./local-agents');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
-const { startSecureNetworkProxy } = require('./secure-network-proxy');
+const { startSecureNetworkProxy, setApprovedHosts, addApprovedHost, listApprovedHosts, isAllowedHost, normalizeApprovedHost } = require('./secure-network-proxy');
 const { safeExternalUrl, isStudioNavigation } = require('./navigation-guard');
 let secureNetworkProxy = null;
 
@@ -1101,8 +1101,65 @@ ipcMain.handle('networkProxy:config', (event) => {
   return { origin: secureNetworkProxy.origin, token: secureNetworkProxy.token };
 });
 
+// Custom endpoints (plan 49, APP-277): a model API on a host that is not in the built-in list needs
+// the user's approval. The question is asked here, in a native dialog, so the page cannot approve
+// a host for itself. The approved hosts are saved and only HTTPS and public addresses ever pass.
+const approvedHostsPath = () => path.join(app.getPath('userData'), 'approved-api-hosts.json');
+const loadApprovedHosts = () => {
+  try {
+    const parsed = JSON.parse(fsSync.readFileSync(approvedHostsPath(), 'utf8'));
+    setApprovedHosts(Array.isArray(parsed?.hosts) ? parsed.hosts : []);
+  } catch {
+    setApprovedHosts([]);
+  }
+};
+const saveApprovedHosts = () => {
+  try {
+    fsSync.writeFileSync(approvedHostsPath(), JSON.stringify({ version: 1, hosts: listApprovedHosts() }, null, 2), 'utf8');
+  } catch (error) {
+    console.warn('[network] could not save approved hosts', error);
+  }
+};
+const fromStudioFrame = (event) => Boolean(studioWindow && event.sender === studioWindow.webContents && event.senderFrame === studioWindow.webContents.mainFrame);
+
+ipcMain.handle('networkProxy:approvedHosts', (event) => {
+  if (!fromStudioFrame(event)) throw new Error('Desktop request bridge is unavailable to this frame.');
+  return { hosts: listApprovedHosts() };
+});
+
+ipcMain.handle('networkProxy:approveHost', async (event, payload) => {
+  if (!fromStudioFrame(event)) throw new Error('Desktop request bridge is unavailable to this frame.');
+  const host = normalizeApprovedHost(payload?.host);
+  if (!host) return { ok: false, error: 'That is not a valid host name. Use a name like api.example.com, without https:// or a path.' };
+  if (isAllowedHost(host)) return { ok: true, host, alreadyAllowed: true };
+  const label = String(payload?.label || '').replace(/[ -]+/g, ' ').slice(0, 60);
+  const answer = await dialog.showMessageBox(studioWindow, {
+    type: 'question',
+    buttons: ['Allow', 'Cancel'],
+    defaultId: 1,
+    cancelId: 1,
+    title: 'Allow a model API host',
+    message: `Allow the editor to send requests, including your API key, to ${host}?`,
+    detail: `${label ? 'Endpoint: ' + label + ' - ' : ''}Only HTTPS requests to public addresses are allowed. The host stays allowed until you remove it in Models.`,
+  });
+  if (answer.response !== 0) return { ok: false, error: 'Not allowed.' };
+  addApprovedHost(host);
+  saveApprovedHosts();
+  return { ok: true, host };
+});
+
+ipcMain.handle('networkProxy:removeHost', (event, payload) => {
+  if (!fromStudioFrame(event)) throw new Error('Desktop request bridge is unavailable to this frame.');
+  const host = normalizeApprovedHost(payload?.host);
+  const next = listApprovedHosts().filter((item) => item !== host);
+  setApprovedHosts(next);
+  saveApprovedHosts();
+  return { ok: true, hosts: listApprovedHosts() };
+});
+
 app.whenReady().then(async () => {
   writeDiagnostics(`app ready (version ${app.getVersion()}, electron ${process.versions.electron}, platform ${process.platform})`);
+  loadApprovedHosts();
   secureNetworkProxy = await startSecureNetworkProxy();
   createWindow();
   studioMcp.start().catch((error) => console.warn('[studio-mcp] could not start', error));
