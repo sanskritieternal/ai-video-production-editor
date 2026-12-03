@@ -40,7 +40,17 @@ The three tools were then run once each on the **real Claude Code route, with no
 
 15 of 15 scripted checks passed: every read had all four shots read, the title card with an empty size and angle and the menu saying "No camera shot", the three filmed shots each still with a size and an angle, and no words invented on them; the CSV has an empty size and angle for the card ([real-card-shots.csv](analysis-tools-live-2026-12-03/real-card-shots.csv)); the shots file read back through the real importer (4 shots) and the card block has no `shotTypePresetId` while the other three have one. Screenshot: [real-card-read.png](analysis-tools-live-2026-12-03/real-card-read.png).
 
-**What this does not show.** The size of a filmed shot still moves between Wide Shot and Medium Long Shot from one read to the next (one still frame is a rough guide; the menu is editable). The clip has one title card: a black frame, a logo card or a clip with several cards was not tried. Other clips were not tried.
+**What this does not show.** The size of a filmed shot still moves between Wide Shot and Medium Long Shot from one read to the next (one still frame is a rough guide; the menu is editable). The clip has one title card; a black frame and a logo card were tried afterwards (the second follow-up below); a clip with several cards and other clips were not.
+
+## Second follow-up (same day): the open items that could be checked
+
+A fresh build of the merged tree (main at `0d6f8bd` plus the title card change), the isolated editor again (own profile, connection file and port 39527, closed by pid afterwards), the real Claude Code route.
+
+**The 20-request confirmation, on screen.** 22 pictures (copies of one banner under different names) were added to Image to prompt. The cost note said "22 pictures in 22 requests to Claude Code" and that more than 20 requests asks for a confirmation. "Read 22 pictures" opened a dialog with the same numbers and two buttons, Cancel and "Start the run". Cancel: nothing started (all 22 still queued, no Stop button). "Start the run" and an immediate Stop: 2 pictures were read and the other 20 were marked stopped. 4 of 4 checks. One wording nit, not changed: the dialog repeats the cost note's sentence "so you will be asked to confirm before it starts" inside the dialog that is the confirmation. [real-confirm-20-requests.png](analysis-tools-live-2026-12-03/real-confirm-20-requests.png).
+
+**A black frame and a logo card.** A new 11 s test clip made with ffmpeg: 3 s of the colour street shot, 2 s of black, 3 s of a white card with a blue square and an orange square and no words (a logo mark), 3 s of the sepia street shot. The cut finder found the four shots at 3.0, 5.0 and 8.0 s. Two reads, one request each (9 to 10 s): both times the black frame and the logo card came back with no size and no angle (the menu says "No camera shot"), described as "Plain black frame." and "Flat graphic of an orange square inside a blue square on a white background."; the two filmed shots kept a size and an angle (Medium Shot twice in the first read, Medium Long Shot twice in the second); no words invented. 11 of 11 checks. [real-black-frame-logo-card.png](analysis-tools-live-2026-12-03/real-black-frame-logo-card.png).
+
+**The look's tile.** After the master prompt tool saved "Look from multishot", the open project's Worldbuilding page, tab Look, shows it first in the Library (151 looks: 150 built in and this one) with the "Yours" badge and its thumbnail, a 200×113 JPEG of the clip's middle frame. Only viewed: nothing was added to the scratch project. [real-look-tile.png](analysis-tools-live-2026-12-03/real-look-tile.png).
 
 ## First round: what was checked, and with what (scripted model stand-in)
 
@@ -94,8 +104,7 @@ Driven through the page over the remote-debugging port (clicks, the file input a
 
 ## Not checked
 
-- Done since the first round: a real model on the Claude Code route (the update at the top). Still not checked: the Gemini route with a real key (no quota, APP-111) and the local vision route; pictures of real, recognisable people (the no-names rule was seen working only on pictures of generated people); the 12-frame and 40-shot caps with a real long video; the 20-request confirmation (the image tool can reach it with more than 20 pictures; unit-tested, not seen on screen); the browser-only picture check (the web build); light theme; a phone-size window.
-- The look in the Look page of Worldbuilding (its tile in the Library): the entry was seen in both stores the page reads, not on that page.
+- Done since the first round: a real model on the Claude Code route (the update at the top). Still not checked: the Gemini route with a real key (no quota, APP-111) and the local vision route; pictures of real, recognisable people (the no-names rule was seen working only on pictures of generated people); the 12-frame and 40-shot caps with a real long video; the browser-only picture check (the web build); light theme; a phone-size window.
 - The packaged app: this was a source build. The new IPC channels and the preload bridge ship in the same files as the rest of the app (they are bundled by `scripts/build-main.js`); `electron/packaged-requires.test.js` passes.
 - Real videos longer than 15 s, with sound or another codec; a video the cut finder reads slowly.
 
