@@ -246,7 +246,7 @@ const VideoBreakdownTool: React.FC<Props> = ({ projectLink, onOpenSettings }) =>
                     <td className="p-2">{shot.duration}s</td>
                     <td className="p-2">
                       <select className="w-full rounded border border-line bg-panel/60 px-1 py-1 text-xs text-fg" value={shot.sizeId || ''} onChange={(event) => patchShot(shot.index, { sizeId: event.target.value || undefined })} aria-label={`Shot size of shot ${shot.index}`}>
-                        <option value="">{shot.reading === 'failed' ? 'Failed' : shot.reading === 'past-cap' ? 'Not read (past the cap)' : '—'}</option>
+                        <option value="">{shot.reading === 'failed' ? 'Failed' : shot.reading === 'past-cap' ? 'Not read (past the cap)' : shot.reading === 'read' ? 'No camera shot' : '—'}</option>
                         {SHOT_SIZE_CHOICES.map((id) => <option key={id} value={id}>{shotSizeLabel(id)}</option>)}
                       </select>
                     </td>

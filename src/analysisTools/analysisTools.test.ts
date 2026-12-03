@@ -405,6 +405,34 @@ test('the shot request names the shots and the answer is matched back, even with
   assert.throws(() => parseShotReadings('[]', [1]), /no usable entry/);
 });
 
+test('a title card is answered with no size and no angle, and stays without a size into the shots file', () => {
+  const shots = cutsToShots([3, 6], 9).shots;
+  const instruction = buildShotBatchInstruction(shots.map((shot) => ({ number: shot.index, start: shot.start, end: shot.end })));
+  assert.match(instruction, /A title card, a flat graphic, a plain colour, a logo card or a black frame was not filmed with a camera/);
+  assert.match(instruction, /give "" \(an empty string\) as both "size" and "angle"/);
+  assert.match(instruction, /still read the words on a card into "text"/);
+  assert.match(instruction, /or an empty string when there is no camera shot/);
+  // Each way a model may say "no camera": an empty string, none, n/a, a dash. A filmed shot keeps its size and angle.
+  const readings = parseShotReadings('[{"n":1,"size":"medium_long","angle":"eye level","text":"","description":"a woman on a wet street"},{"n":2,"size":"","angle":"","text":"GRAND OPENING","description":"a plain navy title card"},{"n":3,"size":"none","angle":"n/a","text":"","description":"a black frame"}]', shots.map((shot) => shot.index));
+  assert.equal(readings[0].sizeId, 'medium_long');
+  assert.equal(readings[0].angle, 'eye level');
+  assert.equal(readings[1].sizeId, undefined);
+  assert.equal(readings[1].angle, undefined);
+  assert.equal(readings[1].onScreenText, 'GRAND OPENING');
+  assert.equal(readings[2].sizeId, undefined);
+  assert.equal(readings[2].angle, undefined);
+  const merged = applyReadings(shots, readings);
+  assert.deepEqual(merged.map((shot) => shot.reading), ['read', 'read', 'read']);
+  const pkg = parseProjectPackage([{ name: '5_Shots.md', text: buildShotsFile(merged, { name: 'card.mp4', durationSeconds: 9 }) }]);
+  assert.equal(pkg.shots.length, 3);
+  assert.equal(pkg.shots[0].shotTypePresetId, 'medium_long');
+  assert.equal(pkg.shots[1].shotTypePresetId, undefined);
+  assert.equal(pkg.shots[1].prompt, 'a plain navy title card');
+  assert.match(String(pkg.shots[1].description), /ON-SCREEN TEXT: GRAND OPENING/);
+  assert.doesNotMatch(String(pkg.shots[1].description), /\| (MLS|MS|WS|CU|ECU)/);
+  assert.equal(pkg.shots[2].shotTypePresetId, undefined);
+});
+
 test('shots go to the model in batches and never past the cap', () => {
   const shots = cutsToShots(Array.from({ length: 99 }, (_, i) => (i + 1) * 2), 200).shots;
   const batches = batchShots(shots);
