@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { confirmAction } from '../services/appDialogs';
 import { listModelProviders, type ModelProviderRecord } from '../services/modelProviderRegistry';
 import {
   deleteEndpoint,
@@ -198,7 +199,7 @@ export const ProviderConnections: React.FC<Props> = ({ onChanged }) => {
             <div className="model-capability-row__meta"><span>{endpoint.models.map((model) => model.id).join(', ') || 'No models'}</span></div>
             {provider && <ProviderRow provider={provider} onChanged={changed} />}
             <div className="models-panel__actions">
-              <button type="button" className="btn-secondary" onClick={() => { if (window.confirm(`Remove ${endpoint.label} and its saved key?`)) { deleteEndpoint(endpoint.id); changed(); } }}>Remove endpoint</button>
+              <button type="button" className="btn-secondary" onClick={async () => { if (await confirmAction(`Remove ${endpoint.label} and its saved key?`, { confirmLabel: 'Remove endpoint', danger: true })) { deleteEndpoint(endpoint.id); changed(); } }}>Remove endpoint</button>
             </div>
           </div>
         );
