@@ -6,11 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- A Models list in Settings with every provider and model the editor knows, what each needs, and a switch that hides a model from the model dropdowns.
-- Connect hosted text providers with a key (OpenAI, Anthropic Claude, OpenRouter, DeepSeek, Kimi, GLM, Qwen, Mistral, Grok, MiniMax), fetch their model lists, and use one as the text model for scripts and planning.
-- Add your own endpoints (any OpenAI-compatible API) with their own keys; on the desktop a new internet host needs your approval in a dialog.
-- Deepgram Nova-3 as a subtitle transcription choice (needs a Deepgram key).
-- Add a newer version of a model (a text model, or a fal video model copied from an older one) in Models, hide the older one and move your saved choices to the new one.
+- Nothing recorded yet.
 
 ### Changed
 
@@ -23,6 +19,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Removed
 
 - Nothing recorded yet.
+
+## [3.2.201] - 2026-12-04
+
+### Added
+
+- **One list of every model and provider (Settings, Models).** Every provider and model the editor knows is listed in one place with what each needs (a key, a local setup), whether its output was ever seen working, and a "Show in pickers" switch. A switched-off model is hidden from the model dropdowns of Settings, Make Image, Make Video, Avatar, World, Nodes and Project Hub; it is never deleted and a project that already uses it keeps working. A picker always keeps the model that is chosen now (plan 49, APP-277).
+- **Connect hosted text providers with a key.** OpenAI, Anthropic Claude (through Anthropic's OpenAI-compatible endpoint), OpenRouter (Llama, Gemini, Claude, GPT, DeepSeek, Qwen, Kimi, GLM, Mistral, Grok and more with one key), DeepSeek, Kimi, GLM, Qwen, Mistral, Grok and MiniMax. "Fetch models" asks the provider which models your key can use and "Add selected" keeps them; "Use for text and planning" makes one the text model for scripts and planning. Keys stay on this computer and are never saved in a project. The model names that ship with the editor were written from the providers' documentation and have not been run with a real key.
+- **Add your own endpoints.** Any server that speaks the OpenAI chat protocol: a gateway, a hosted provider or a server on your own network, each with its own name, address, key and model list. On the desktop, the first time you use a new internet host a dialog asks you to allow it; only HTTPS to public addresses is ever allowed, and the page cannot allow a host by itself.
+- **Add or update a model.** When a provider releases a newer version, add it in Models: a text model works at once, and a fal video model is a copy of an older one with new endpoint paths (it needs a restart and appears in Project Hub filming and the Bulk queue). "Newer version…" hides the older model and moves your saved choices (default models, the text model, Image and Video choices) to the new one; Undo reverses it. New image, voice and music models still need code.
+- **Deepgram Nova-3 as a subtitle transcription choice** (Settings, Subtitle transcription; needs a Deepgram key). Word times and speakers. Not run with a real key yet.
+- **Whisper and Kokoro (on this computer) are listed** with the other models.
+
+### Changed
+
+- **Maker names in Project Hub and Nodes now point at the real service.** Seedream, Qwen, Seedance 1.5, Wan 2.2, Kling 2.5/2.6 and GPT Image 1.5 call Replicate models, Nano Banana is the Gemini image model, and each of the 26 Node model names calls the Gemini, Replicate or fal service; the Models list now says which key each needs instead of asking for a key that does not exist (APP-278).
+
+### Not done
+
+- Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI and MAGI are listed as planned and cannot be used yet (APP-280). Robbyant and Experimental Labs are listed as planned; it is not clear which models are meant (APP-279). No provider was run with a real key for this release.
 
 ## [3.2.197] - 2026-12-03
 
