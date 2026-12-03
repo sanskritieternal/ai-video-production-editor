@@ -19,3 +19,4 @@ Every bug, issue, improvement or suggestion that turns up, or changes status, go
 - Push, open a pull request, merge, push tags, or close the user's running editor only when the user says so.
 - Report what was checked live and what was only unit-tested; do not call something fixed that was not seen working.
 - Reports of tests live in `qa-reports/`, plans in `future-improvements/`.
+- When you add or change a saved field of Project work (a key of `ShotPrompt`, `ReferenceItem`, `StoryBible`, the world types or the outfit and age types in `src/types.ts`), decide in the same pull request what the Script Generator does with it, in `src/scriptgen/fieldGuide.ts`: `written` (and write it, and read it back in the importer), `planned` (with a tracker item) or `skipped` (with the reason). The build fails until you do.

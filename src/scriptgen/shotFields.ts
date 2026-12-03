@@ -1,0 +1,81 @@
+// The per-shot choices of slice 1 of plan 48 (APP-268): the ids the app accepts for camera feel, the second movement, the continuity context, the
+// director persona, the per-shot Creative DNA and the voice source, and the plain reading of what a model or a person wrote. Plain functions only.
+
+import { DNA } from './checker/core.ts';
+import { DIRECTOR_PERSONA_IDS, FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES } from './shotIds.ts';
+
+export { DIRECTOR_PERSONA_IDS, FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES };
+
+const slug = (value: string): string => value.trim().toLowerCase().replace(/[\s_]+/g, '-');
+
+/** A camera-feel id from what was written (`Rack Focus`, `rack_focus`, `rack-subject`); empty for Auto or "none"; undefined when it is not one of the ids. */
+export const readFeelId = (ids: string[], raw: unknown): string | undefined => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const id = slug(raw);
+  if (id === 'none' || id === 'auto') return '';
+  return ids.includes(id) ? id : undefined;
+};
+
+/** The continuity context of a shot: '' = Auto, `on` = Force On, `off` = Force Off; undefined when it is none of them. */
+export const readContinuity = (raw: unknown): '' | 'on' | 'off' | undefined => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const v = raw.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+  if (v === 'auto') return '';
+  if (v === 'on' || v === 'force on' || v === 'true') return 'on';
+  if (v === 'off' || v === 'force off' || v === 'false') return 'off';
+  return undefined;
+};
+
+/** How the continuity context is written in 5_Shots.md ("Continuity context: Force On"); empty for Auto, so nothing is written. */
+export const continuityText = (value: '' | 'on' | 'off' | undefined): string => (value === 'on' ? 'Force On' : value === 'off' ? 'Force Off' : '');
+
+export const readPersona = (raw: unknown): string | undefined => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const id = slug(raw);
+  if (id === 'none') return '';
+  return DIRECTOR_PERSONA_IDS.includes(id) ? id : undefined;
+};
+
+export const readVoiceSource = (raw: unknown): '' | (typeof VOICE_SOURCES)[number] | undefined => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const id = raw.trim().toLowerCase();
+  return (VOICE_SOURCES as readonly string[]).includes(id) ? (id as (typeof VOICE_SOURCES)[number]) : undefined;
+};
+
+/** Seconds of a transition from a number or text such as "1.5 s", kept between 0.2 and 5; empty when there is none, undefined when it is not a number. */
+export const readTransitionSeconds = (raw: unknown): string | undefined => {
+  if (raw === undefined || raw === null || raw === '') return '';
+  const n = typeof raw === 'number' ? raw : Number.parseFloat(String(raw).replace(',', '.'));
+  if (!Number.isFinite(n)) return undefined;
+  const clamped = Math.min(5, Math.max(0.2, Math.round(n * 10) / 10));
+  return String(clamped);
+};
+
+export type DnaRead = { text: string; dropped: string[] };
+
+/** A per-shot Creative DNA override as `field: value` pairs (`directorMode: kinetic, pacingMode: urgent`): only fields and values the app knows are kept. */
+export const readDna = (raw: unknown): DnaRead => {
+  const dropped: string[] = [];
+  const kept: string[] = [];
+  const source = typeof raw === 'string' ? raw : '';
+  for (const part of source.split(/[,;\n]/)) {
+    const bits = part.split(':').map((s) => s.trim());
+    if (bits.length !== 2 || !bits[0] || !bits[1]) { if (part.trim()) dropped.push(part.trim()); continue; }
+    const [key, value] = bits;
+    if (key === 'notes') { kept.push(`${key}: ${value}`); continue; }
+    if (DNA[key]?.has(value)) kept.push(`${key}: ${value}`); else dropped.push(`${key}: ${value}`);
+  }
+  return { text: kept.join(', '), dropped };
+};
+
+/** The words of the model's prompt about these fields, with the ids it may use. */
+export const SHOT_FIELDS_PROMPT = [
+  'Optional choices; most shots leave every one of them empty. Only fill one when the shot clearly needs it.',
+  `- focus, one of: ${FOCUS_IDS.join(', ')}. stability, one of: ${STABILITY_IDS.join(', ')}. pace (how fast the camera moves), one of: ${PACE_IDS.join(', ')}.`,
+  '- movement2: a second movement that follows the first in the same shot ("then ..."), a movement id, only when the shot really has two moves.',
+  '- continuity: "on" when this shot continues the action of the one before it in the same place and the same light; "off" for a hard cut to somewhere new; empty otherwise.',
+  `- persona: a director persona id (${DIRECTOR_PERSONA_IDS.filter((id) => id !== 'none' && id !== 'custom').join(', ')}) only when this one shot needs another director's feel; usually empty.`,
+  `- dna: Creative DNA for this shot only, as "field: value" pairs separated by commas, from: ${Object.entries(DNA).map(([k, v]) => `${k} (${[...v].join('|')})`).join('; ')}. Usually empty.`,
+  '- triggers: two to five short phrases (comma separated) for what the picture must show; usually empty.',
+  '- transitionSeconds: the length of the transition in seconds (0.2 to 5); empty means 1.',
+].join('\n');

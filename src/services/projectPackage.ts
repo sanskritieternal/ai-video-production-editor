@@ -467,9 +467,17 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       visualTriggers: list(fields.visualTriggers),
       analysisNotes: text(fields.analysisNotes) ? [text(fields.analysisNotes)!] : undefined,
     }));
-    // "Continuity context: Auto" is the app's own default and needs no import; any other value has no place here.
+    // "Continuity context: Auto" is the app's own default and needs no import. Force On and Force Off set the shot's usePreviousShotContext.
     const continuity = (fields['Continuity context'] || '').trim();
-    if (continuity && !/^auto$/i.test(continuity)) pkg.warnings.push(`Shot ${shotNumber}: the app has no place for "Continuity context: ${continuity}", so it was not imported.`);
+    if (/^force on$/i.test(continuity)) shot.usePreviousShotContext = true;
+    else if (/^force off$/i.test(continuity)) shot.usePreviousShotContext = false;
+    else if (continuity && !/^auto$/i.test(continuity)) pkg.warnings.push(`Shot ${shotNumber}: "Continuity context: ${continuity}" is not Auto, Force On or Force Off, so it was not imported.`);
+    // Who speaks the shot's line: the project's choice unless the shot says otherwise.
+    const voiceSource = (fields.voiceSource || '').trim().toLowerCase();
+    if (voiceSource) {
+      if (['auto', 'model', 'provider', 'none'].includes(voiceSource)) shot.voiceSource = voiceSource;
+      else pkg.warnings.push(`Shot ${shotNumber}: voiceSource "${voiceSource}" is not auto, model, provider or none, so it was not imported.`);
+    }
     const environment = text(fields.environment);
     if (environment) { const name = nameOf(environment); if (name) shot.environment = name; }
     for (const field of ['characters', 'products'] as const) {
