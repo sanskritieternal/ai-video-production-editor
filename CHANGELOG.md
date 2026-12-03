@@ -20,69 +20,55 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.199] - 2026-12-03
-
-### Added
-
-- **The Look page offers the Script Generator styles as one more group.** On the World page, Look tab, below the app's own Library of looks, a new group **Script Generator styles** lists the styles of the Script Generator Library (the 100 built-in ones and the ones you made or edited there), in the Library's order, with their sample pictures when they have a small one. The search box above filters this group too. Picking one copies it into the project as a look of its own (the style's look line as its text, its "Keep out of the picture" line as "Never show", its small sample picture as the tile), so the project keeps it even if the Library changes later; picking it again selects or clears that copy. The limit of looks per project still applies (APP-246, first step).
-- **What this does not do yet.** The two lists are not merged: the app's own looks and the Script Generator styles stay separate lists, and only the Look page shows the new group (the style picker of the image page and the project agent still read the app's own list). A style's variations are not offered here. The "Keep out of the picture" line of a built-in style is still empty in all 100 seeded styles.
-
-### Changed
-
-- **Run all opens the step it was refused at.** When the app refuses an approval during Run all, the page opens that step and the message says "Step N is open: read what it names, fix it, then press Run all again" (it used to leave you on the page you were on with only the app's short message, for example "The shots still have errors."). Unit-tested; not checked live.
-
-### Checked and not checked
-
-- Checked: new tests for the conversion (a stable id, the look line, the avoid line, a small picture kept and a big one left off), and for the search (name, group, summary or look line; the Library order; a style with no look line left out); the full test suite and the typecheck.
-- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): the Look tab of the World page showed "Script Generator styles 100" under the app's Library; picking "Tanjore Gold" added it to "Your looks" (1) and marked it as picked (its tile is plain: no style had a sample picture).
-- Not checked live: a style with a sample picture on its tile, and the picked style in a picture prompt.
-
-## [3.2.198] - 2026-12-03
-
-### Added
-
-- **Script Generator: "Run all" now works.** On the New run form the choice "Run all (stops at the research sources for you to tick)" is no longer greyed out, and a run set to it (or switched to it in the brief's Approval field) shows a **Run all the steps** button under the step tabs. The app's own model then goes through the steps one after another: it drafts each step that is empty (the brief, the research, the four parts of the bible, the chapter plan, each chapter, the shots of each chapter, the YouTube extra and the extras the brief asks for) and approves each step that is ready, with the same checks as your own Approve button. Every step is saved as it finishes (APP-244).
-- **Where Run all stops, and what it tells you.** At the research step it stops and says how many sources have a link you have not opened and ticked yet (each one has to be opened and ticked by you), and takes you to step 2; press Run all again after you tick them. It also stops when the app refuses an approval (an error is left in the step: it shows the app's own message), when the model fails or its answer does not fill a step after two tries, when you press **Stop** (after the step it is on), and before step 7, the import into a project, which you do yourself. It does nothing while the run is set to the agent route in Generator settings, or while no text model is connected, and says why.
-
-### Checked and not checked
-
-- Checked: new tests for the Run all loop (drafts and approves in order and stops at step 7; stops at the research sources and carries on after they are ticked; stops with the refusal or the model failure; stops on Stop, when a draft changes nothing, and after the step limit); the full test suite and the typecheck.
-- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): a real Run all on a new run set to Run all. It drafted and approved the brief, drafted the research and stopped with "Step 2 has 7 sources with a link that you have not opened and ticked yet" and step 2 open; after the 7 boxes were ticked it approved the research, drafted the four parts of the bible and approved them; Stop finished the step it was on (about 90 seconds) and reported "Stopped. Everything done so far is saved"; a later Run all drafted the chapter, the shots (about 140 seconds for the shots) and stopped with the app's own refusal "The shots still have errors." (the model had written two spoken lines with a speaker label inside; Check read S11-01 and S42-01); after those were fixed by hand Run all approved the shots, the check and the extras and stopped with "Steps 1 to 6 are done. Step 7 puts the package into a project". About 16 requests to Claude Code in all.
-- Not checked live: a model failure in the middle (a quota or sign-in error), the "did not fill it in after two tries" stop, the agent-route and no-model messages, and the 80-step limit (all unit-tested).
-
 ## [3.2.197] - 2026-12-03
-
-### Added
-
-- **Script Generator Library: Duplicate for styles and extras.** A style or an extra can be copied ("Name copy", then "Name copy 2"), as structures, niches and music already could. The copy is yours (not the built-in one) and keeps the text, the pictures of a style and the sections of an extra.
-- **Library, Shot presets: a "Used in runs" column.** Each preset id shows the runs whose shots hold it and how many shots, for example "04 Juno (3 shots), Kites (1 shot)", or "no run".
-
-### Changed
-
-- **Structures: "Also suggested for" is now a row of niche names to click.** Before it was a text box that held niche ids under the label "niche names", so a name typed by hand never linked. Every niche shows by name; clicking adds or removes it; an older entry typed as a name is matched to its niche; an entry that matches no niche stays visible, marked "not in the Library".
-- **Structures: a structure whose live checks fail cannot be saved.** The Save button is off while a check is marked ! (no beats, shares that cannot add to 100%, two beats marked 1+, a minimum above a maximum), says why, and a warning sits under the checks. The importer warns as before.
-- **Frame rules say what is read.** The generator reads only "Applies to films of"; the wording of the four cards and "Shots one card takes" are kept with the Library but nothing reads them yet, and the page now says so.
-
-### Checked and not checked
-
-- Checked: new tests for the niche chips (by name, by id, a typed name, an unknown entry), the save checks, the copy name and the preset uses; the full test suite and the typecheck.
-- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): 26 niche chips with the listed ones marked, a chip switched on and Save enabled; a first beat's minimum share set to 99 turned Save off with the reasons and the warning under the checks; Duplicate of a style ("Indian Miniature copy") and of the YouTube extra ("YouTube metadata copy"); the "Used in runs" column ("no run", and on the Lighting tab "Why the moon changes shape (10 shots)" for practical).
-- Not checked live: an entry that matches no niche (shown "not in the Library"), a typed niche name linking to its niche.
-- Not built in this round (still in APP-252): the music dropdown in the app's own shot editor, the niche's music suggestions in the shot step, bible rules per section and "add rule" on the niche page, "Import from D:" on each tab, the group dropdown, "Mine only" and the "Offered by" column of styles.
-
-## [3.2.196] - 2026-12-03
 
 ### Added
 
 - **Script Generator step 3 (the bible) shows how complete it is.** A "Completeness N of 8 done" card lists the eight parts (Basics, Moodboard, World, Look, Direction, Places, Characters, Props) with a mark each and what the unfinished ones lack; a click on a part opens its tab. It is only a guide: the Check card still decides whether the bible can be approved (APP-249).
 - **Colour drift check.** When a character's consistency locks fix a colour ("red scarf") and the description, the reference prompt or the design notes name another colour for the same thing ("blue scarf"), the Check card shows a warning that names both. It does not stop the approval; "gold" and "golden", "gray" and "grey", "scarlet" and "red" count as the same colour.
 - **Draft one character again.** Each character (not the narrator) has a "Draft this character again" button. The model writes only that character, keeping its name and code and its ElevenLabs fields; every other character and the narrator stay exactly as they are, and an answer with nothing usable changes nothing.
+- **Script Generator Library: Duplicate for styles and extras.** A style or an extra can be copied ("Name copy", then "Name copy 2"), as structures, niches and music already could. The copy is yours (not the built-in one) and keeps the text, the pictures of a style and the sections of an extra.
+- **Library, Shot presets: a "Used in runs" column.** Each preset id shows the runs whose shots hold it and how many shots, for example "04 Juno (3 shots), Kites (1 shot)", or "no run".
+- **Script Generator: "Run all" now works.** On the New run form the choice "Run all (stops at the research sources for you to tick)" is no longer greyed out, and a run set to it (or switched to it in the brief's Approval field) shows a **Run all the steps** button under the step tabs. The app's own model then goes through the steps one after another: it drafts each step that is empty (the brief, the research, the four parts of the bible, the chapter plan, each chapter, the shots of each chapter, the YouTube extra and the extras the brief asks for) and approves each step that is ready, with the same checks as your own Approve button. Every step is saved as it finishes (APP-244).
+- **Where Run all stops, and what it tells you.** At the research step it stops and says how many sources have a link you have not opened and ticked yet (each one has to be opened and ticked by you), and takes you to step 2; press Run all again after you tick them. It also stops when the app refuses an approval (an error is left in the step: it shows the app's own message), when the model fails or its answer does not fill a step after two tries, when you press **Stop** (after the step it is on), and before step 7, the import into a project, which you do yourself. It does nothing while the run is set to the agent route in Generator settings, or while no text model is connected, and says why.
+- **The Look page offers the Script Generator styles as one more group.** On the World page, Look tab, below the app's own Library of looks, a new group **Script Generator styles** lists the styles of the Script Generator Library (the 100 built-in ones and the ones you made or edited there), in the Library's order, with their sample pictures when they have a small one. The search box above filters this group too. Picking one copies it into the project as a look of its own (the style's look line as its text, its "Keep out of the picture" line as "Never show", its small sample picture as the tile), so the project keeps it even if the Library changes later; picking it again selects or clears that copy. The limit of looks per project still applies (APP-246, first step).
+- **What this does not do yet.** The two lists are not merged: the app's own looks and the Script Generator styles stay separate lists, and only the Look page shows the new group (the style picker of the image page and the project agent still read the app's own list). A style's variations are not offered here. The "Keep out of the picture" line of a built-in style is still empty in all 100 seeded styles.
+
+### Changed
+
+- **Structures: "Also suggested for" is now a row of niche names to click.** Before it was a text box that held niche ids under the label "niche names", so a name typed by hand never linked. Every niche shows by name; clicking adds or removes it; an older entry typed as a name is matched to its niche; an entry that matches no niche stays visible, marked "not in the Library".
+- **Structures: a structure whose live checks fail cannot be saved.** The Save button is off while a check is marked ! (no beats, shares that cannot add to 100%, two beats marked 1+, a minimum above a maximum), says why, and a warning sits under the checks. The importer warns as before.
+- **Frame rules say what is read.** The generator reads only "Applies to films of"; the wording of the four cards and "Shots one card takes" are kept with the Library but nothing reads them yet, and the page now says so.
+- **Run all opens the step it was refused at.** When the app refuses an approval during Run all, the page opens that step and the message says "Step N is open: read what it names, fix it, then press Run all again" (it used to leave you on the page you were on with only the app's short message, for example "The shots still have errors."). Unit-tested; not checked live.
 
 ### Checked and not checked
 
 - Checked: new tests for the completeness list (full, unfinished, no props, no places), the colour pairs and the drift check (a drift, and three cases that stay quiet), and the one-character redo (only that character changes; a bad answer, an unknown code and the narrator change nothing); the full test suite and the typecheck.
 - Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): the "Completeness 8 of 8 done" card on step 3 with its eight marks; the colour drift warning (locks "red scarf", description "blue scarf" gave the warning naming both); "Draft this character again" with the real model (about 20 seconds: the name and code stayed, the new description agreed with the locks, the warning went, the narrator was untouched).
 - Not checked live: the redo when the model returns nothing usable.
+- Checked: new tests for the niche chips (by name, by id, a typed name, an unknown entry), the save checks, the copy name and the preset uses; the full test suite and the typecheck.
+- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): 26 niche chips with the listed ones marked, a chip switched on and Save enabled; a first beat's minimum share set to 99 turned Save off with the reasons and the warning under the checks; Duplicate of a style ("Indian Miniature copy") and of the YouTube extra ("YouTube metadata copy"); the "Used in runs" column ("no run", and on the Lighting tab "Why the moon changes shape (10 shots)" for practical).
+- Not checked live: an entry that matches no niche (shown "not in the Library"), a typed niche name linking to its niche.
+- Not built in this round (still in APP-252): the music dropdown in the app's own shot editor, the niche's music suggestions in the shot step, bible rules per section and "add rule" on the niche page, "Import from D:" on each tab, the group dropdown, "Mine only" and the "Offered by" column of styles.
+- Checked: new tests for the Run all loop (drafts and approves in order and stops at step 7; stops at the research sources and carries on after they are ticked; stops with the refusal or the model failure; stops on Stop, when a draft changes nothing, and after the step limit); the full test suite and the typecheck.
+- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): a real Run all on a new run set to Run all. It drafted and approved the brief, drafted the research and stopped with "Step 2 has 7 sources with a link that you have not opened and ticked yet" and step 2 open; after the 7 boxes were ticked it approved the research, drafted the four parts of the bible and approved them; Stop finished the step it was on (about 90 seconds) and reported "Stopped. Everything done so far is saved"; a later Run all drafted the chapter, the shots (about 140 seconds for the shots) and stopped with the app's own refusal "The shots still have errors." (the model had written two spoken lines with a speaker label inside; Check read S11-01 and S42-01); after those were fixed by hand Run all approved the shots, the check and the extras and stopped with "Steps 1 to 6 are done. Step 7 puts the package into a project". About 16 requests to Claude Code in all.
+- Not checked live: a model failure in the middle (a quota or sign-in error), the "did not fill it in after two tries" stop, the agent-route and no-model messages, and the 80-step limit (all unit-tested).
+- Checked: new tests for the conversion (a stable id, the look line, the avoid line, a small picture kept and a big one left off), and for the search (name, group, summary or look line; the Library order; a style with no look line left out); the full test suite and the typecheck.
+- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): the Look tab of the World page showed "Script Generator styles 100" under the app's Library; picking "Tanjore Gold" added it to "Your looks" (1) and marked it as picked (its tile is plain: no style had a sample picture).
+- Not checked live: a style with a sample picture on its tile, and the picked style in a picture prompt.
+
+## [3.2.196] - 2026-12-03
+
+### Changed
+
+- **The import says what it used to do quietly.** (1) A camera-feel id (focus, stability, pace), a second movement or a director persona that the editor does not know is now named in the import warnings, with the ids that are allowed; the editor still keeps the value as written and ignores it, as before. A persona that the package defines in section 10 is accepted. (2) One wrong Creative DNA value (or a name that is not a Creative DNA field) no longer makes the whole shot fail after the import: the wrong pair is named and left out, and the shot and its other values import. (3) The message for a table in section 7 no longer says that outfits are not imported; it says that the table is not read and that outfits go in each character's block as the `outfits:` line.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass.
+- Checked live in a packaged build of this code (isolated editor with its own profile): a package whose first shot had a wrong focus id, a wrong second movement, an unknown persona and a Creative DNA value `cameraBehavior: sleepy` gave the four warnings in the import preview and again after the import; nothing was skipped, all 8 shots were imported, and shot 1 had only the right Creative DNA value (`pacingMode: urgent`); the three ids were stored as written, as before.
+- Not checked: the message for a section 7 table in the running editor (only in tests); a persona that the project already had before the import.
+- Not changed: the three-outfit limit is still the generator's rule, not the import's.
 
 ## [3.2.195] - 2026-12-03
 
@@ -94,6 +80,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Checked: a new test that counts the cues, the SFX, the transitions and the filled moodboard lines (an empty line is not counted, a package with none says 0); the typecheck and the full test suite.
 - Not checked live: the two new lines on the real Step 7 page (see the tracker row APP-253 for the live check, if one was made).
+
+## [3.2.194] - 2026-12-03
+
+### Changed
+
+- **The AI no longer writes one person as two characters.** In the first real draft of the wardrobe fields (Codex CLI), a story about one girl across a festival day came back with "Meera at dawn" and "Meera in her festival dress" as two characters, because the research listed her in two sets of clothes. The research prompt now says to list a person once, with a short plain name, and the bible prompt says to write one character with outfits and age variants. The documents `SCENE_TEMPLATE.md` (now lists all 14 transitions) and `BIBLE_TEMPLATE.md` (the region and place type values are lowercase in a package) were corrected.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass.
+- Checked with the real text model (Codex CLI), from source: the same costume-change brief before and after. Before, two characters with the same two outfits each; after, one character "Meera" with two outfits ("Work clothes", "Festival dress"), neutral base mode, and outfit choices on 10 of 12 shots, no error in step 4. A fantasy-world brief and an explainer brief were also drafted end to end (14 model calls each, no failures, 0 import warnings); the explainer left the World lists empty as intended.
+- Packaged build: only the new prompt text was confirmed inside it (the packaged app was not run for this release; the draft functions are the same code).
+- Not checked: the Check step on a real run in the app screen (only through the draft functions), and the format quirks listed in the generator sync report (a wrong shot id is not reported by the import; a bad Creative DNA value skips the shot; a stale "Outfits are not imported yet" message; the three-outfit limit is the generator's rule, not the import's).
 
 ## [3.2.193] - 2026-12-03
 
@@ -239,7 +238,6 @@ Everything merged since 3.2.184, and the Claymation look wording listed under 3.
 
 - Checked: each change by unit tests in its own pull request (the Reel Maker part adds tests that render real frames with ffmpeg and read them back); the Reel Maker part live in a source build with real Edge voices and a real model (frames read back: a picture appears 0.08 to 0.13 s after the voice's word in English and Hindi), and its leftover checks in the earlier packaged copy (report qa-reports/reel-maker-rest-2026-12-03.md); the analysis tools and the generator changes live in source builds. On the built tree the full test suite passes (3588 tests, 3587 passed, 1 skipped, 0 failed) and the typecheck is clean. A copy of this package was run in an isolated profile (real Edge voices, real network): the Reel Maker photographed python.org (4 pictures in 5 s) and refused an http:// address; Synced reels showed their pictures 0.06 to 0.13 s after the voice's word (English and Hindi) and Classic reels 0.30 to 1.33 s before it; the Promo gallery lists 18 templates; the Explainer page has the Stickman choice; the Analysis page has its four tabs. (This paragraph was added after the package was built, so the version inside the app does not show it.)
 - Not checked: a real presenter video (Aurora or OmniHuman, paid) and a real Lyria music piece (paid); listening to the Hindi, Bengali and Urdu voices; a real video model drawing the stickman clips, and the stickman export from the page in the real app; the Reel Maker site pictures on a site that blocks automated browsers.
-
 
 ## [3.2.185] - 2026-12-03
 
@@ -1545,7 +1543,6 @@ Tag `v3.2.97`.
 - **Not checked.** The packaged app with this fix: it was found there, and the tool's own test runs the same handler, but nothing was rebuilt for it.
 - **Not built.** Nothing else about dub placement was changed.
 
-
 ## [3.2.96] - 2026-11-25
 
 Tag `v3.2.96`.
@@ -2669,7 +2666,6 @@ Tag `v3.2.29`.
 Tag `v3.2.28`.
 
 ### Added
-
 
 - **Voice source.** The Filming page has a "Voice" choice for the project, and each shot can set its own under its voiceover text: Automatic (as before), Video model speaks, Recorded voiceover, or No voice. With "Recorded voiceover" and "No voice", a model that makes its own sound is told not to add speech.
 - **More video models speak the shot's line.** Besides VEO Studio and Veo, the line is now sent to Kling v3 and O3 and LTX 2.3 Pro when their audio switch is on, to Seedance 2.0 and 2.5 (image and text), Grok Imagine, Gemini Omni, and catalogue models that have an audio switch. Models that take a recorded voiceover as input are unchanged.
