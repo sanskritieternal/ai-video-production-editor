@@ -43,3 +43,20 @@ test('without a snippet the reason says where the result came from, and a title 
   assert.equal(none.research.sources[2].title, 'moonfacts.org');
   assert.match(none.research.sources[2].why, /Found by a web search \(moonfacts\.org\)/);
 });
+
+import { researchIssues } from './research.ts';
+import { createRun } from './brief.ts';
+import { lib } from './testRun.ts';
+
+test('a disputed point must name its source, and the source must exist (APP-250)', () => {
+  const brief = createRun('Why the moon changes shape', 'Sanatan', 'step-by-step', lib).brief;
+  const research: Research = { ...base(), question: 'q', facts: [{ id: 'F1', fact: 'f', sources: ['S1'], confidence: 'medium', notes: '' }], doNotClaim: ['x'] };
+  research.sources[1].checked = true;
+  const warn = (disputed: string[]) => researchIssues({ ...research, disputed }, brief).filter((i) => /Disputed point/.test(i.text)).map((i) => i.text);
+  assert.deepEqual(warn(['Some say the Moon is older (S1); others say it formed later (https://example.com/x).']), []);
+  assert.deepEqual(warn(['A view with a link https://example.com/y only.']), [], 'a link is a source too');
+  assert.match(warn(['Scholars differ on the date.'])[0], /Disputed point 1 \("Scholars differ on the date\."\) does not name a source/);
+  assert.match(warn(['Experts differ (S9).'])[0], /names S9, which is not in the sources/);
+  assert.deepEqual(warn(['', '   ']), [], 'empty lines are not points');
+  assert.equal(researchIssues({ ...research, disputed: ['Scholars differ.'] }, brief).filter((i) => /Disputed point/.test(i.text))[0].level, 'warning', 'it warns and does not stop the approval');
+});
