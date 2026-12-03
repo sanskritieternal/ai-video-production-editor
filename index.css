@@ -8297,6 +8297,8 @@ body[data-theme="light"] :is(
 .sg-status { flex: 0 0 auto; list-style: none; margin: 0; padding: 0.45rem 0.2rem 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; border-top: 1px solid var(--app-border-strong); font-size: var(--fs-xs); line-height: 1.5; color: var(--app-muted); }
 .sg-status__label { margin-right: 0.4rem; font-weight: 650; color: var(--app-text); }
 .sg-status__warn { color: #c2410c; }
+.sg-limit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.6rem 1rem; }
+.sg-num--limit { width: 6.5rem; }
 @media (min-width: 700px) { .sg-status { padding-right: 9.5rem; } } /* keeps the text clear of the floating AI Tools button in the corner */
 .sg-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .sg-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.55rem; border: 1px solid var(--app-border-strong); border-radius: 999px; font-size: var(--fs-xs); }

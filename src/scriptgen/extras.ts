@@ -5,10 +5,11 @@
 import { bibleOf, sourcesForBible } from './bible.ts';
 import { checkProject, type CheckContext, type ProjectFiles } from './checker/index.ts';
 import { parseNumber } from './brief.ts';
+import { numberWord, staleLimitsText } from './extraLimits.ts';
 import { researchOf } from './research.ts';
 import { scriptOf } from './script.ts';
 import { marketingRows, packageOf, shotPlan, thumbnailShotOf } from './shots.ts';
-import type { Niche, Run, YoutubeExtra } from './types.ts';
+import { DEFAULT_YOUTUBE_LIMITS, type Niche, type Run, type YoutubeExtra, type YoutubeLimits } from './types.ts';
 
 /** The brief asks for it, or you started writing it. */
 export const youtubeWanted = (run: Run): boolean => (run.brief.extras ?? '').toLowerCase().includes('youtube') || Boolean(run.extras?.youtube);
@@ -98,28 +99,30 @@ export const packageWithExtras = (run: Run): ProjectFiles => ({ ...packageOf(run
 
 export type ExtraIssue = { level: 'error' | 'warning'; text: string };
 
-const CHAPTER_RULE = /^Extras\/YouTube_Metadata\.md: description needs at least three chapter lines/;
+const CHAPTER_RULE = /^Extras\/YouTube_Metadata\.md: description needs at least \w+ chapter lines/;
 
-/** YouTube shows chapters only from three lines on; a film with fewer chapters cannot have them, so that checker error is only a warning (the generator's wording is shared with the Python checker, so the app changes the level, not the text). */
-export const chapterRuleLevel = (run: Run, text: string): 'error' | 'warning' => (CHAPTER_RULE.test(text) && chapterLines(run).length < 3 ? 'warning' : 'error');
+/** YouTube shows chapters only from three lines on (the Library's number); a film with fewer chapters cannot have them, so that checker error is only a warning (the generator's wording is shared with the Python checker, so the app changes the level, not the text). */
+export const chapterRuleLevel = (run: Run, text: string, minLines: number = DEFAULT_YOUTUBE_LIMITS.chaptersMin): 'error' | 'warning' => (CHAPTER_RULE.test(text) && chapterLines(run).length < minLines ? 'warning' : 'error');
 
-export const extrasIssues = (run: Run, ctx: CheckContext): ExtraIssue[] => {
+export const extrasIssues = (run: Run, ctx: CheckContext, today: Date = new Date()): ExtraIssue[] => {
   const issues: ExtraIssue[] = [];
   const y = youtubeOf(run);
   const filled = y.titles.filter((t) => t.trim()).length;
   if (!run.extras?.youtube) return [{ level: 'error', text: 'The YouTube metadata is not written yet. Draft it with AI or fill the form.' }];
   const result = checkProject({ ...packageOf(run), youtube: youtubeToText(run) }, ctx);
   const mine = (text: string): boolean => text.startsWith('Extras/YouTube_Metadata.md');
-  for (const text of result.errors) if (mine(text)) issues.push({ level: chapterRuleLevel(run, text), text });
+  for (const text of result.errors) if (mine(text)) issues.push({ level: chapterRuleLevel(run, text, ctx.youtubeLimits?.chaptersMin), text });
   for (const text of result.warnings) if (mine(text)) issues.push({ level: 'warning', text });
   if (filled < 3) issues.push({ level: 'error', text: 'Write all three titles.' });
   if (filled === 3 && ![1, 2, 3].includes(y.recommended)) issues.push({ level: 'error', text: 'Choose which of the three titles you recommend.' });
+  const stale = staleLimitsText(ctx.youtubeLimitsCheckedOn ?? '', today);
+  if (stale) issues.push({ level: 'warning', text: stale });
   return issues;
 };
 
 // ---- asking the model -------------------------------------------------------------------------------------------------------
 
-export type ExtrasAiContext = { niche: Pick<Niche, 'name' | 'sections'> | null };
+export type ExtrasAiContext = { niche: Pick<Niche, 'name' | 'sections'> | null; /** The numbers the check will apply (the Library's YouTube extra); without them the generator's own. */ limits?: YoutubeLimits };
 
 const str = { type: 'STRING' };
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'OBJECT', properties, required });
@@ -131,6 +134,7 @@ export const buildYoutubePrompt = (run: Run, context: ExtrasAiContext): string =
   const script = scriptOf(run);
   const plan = shotPlan(run);
   const chapters = chapterLines(run);
+  const limits = context.limits ?? DEFAULT_YOUTUBE_LIMITS;
   const candidates = plan.filter((s) => s.kind === 'narrated').slice(0, 40).map((s) => `shot ${s.number}: ${script.scenes[s.sceneIndex].action.slice(0, 80)} [${script.scenes[s.sceneIndex].characters.join(', ') || 'no characters'}]`);
   return [
     'You are writing the YouTube upload material for a finished short film. Return only the JSON asked for. Write single lines of plain text.',
@@ -144,9 +148,9 @@ export const buildYoutubePrompt = (run: Run, context: ExtrasAiContext): string =
     `Codes you may name as thumbnail references: ${[...bible.characters.filter((c) => c.id !== 'CH-NARRATOR').map((c) => c.id), ...bible.props.map((p) => p.id)].join(', ') || '(none)'}`,
     `Shots the thumbnail may be based on: ${candidates.join(' | ')}`,
     '',
-    '- titles: exactly three options in the narration language; one may add a short English phrase for search; 70 characters or fewer, never over 100; promise only what the film delivers. recommended: 1, 2 or 3; reason: one line.',
+    `- titles: exactly three options in the narration language; one may add a short English phrase for search; ${limits.titleWarn} characters or fewer, never over ${limits.titleMax}; promise only what the film delivers. recommended: 1, 2 or 3; reason: one line.`,
     '- intro: two lines that say what the viewer will learn (search words first). covers: three to five short lines on what the film covers. caution: a caution the script itself gives, in its words, or an empty string.',
-    '- hashtags: three to five, each starting with #, no spaces. tags: ten to fifteen, most specific first (topic, named people and texts, then the niche).',
+    `- hashtags: ${numberWord(3)} to ${numberWord(limits.hashtagsWarnOver)}, each starting with #, no spaces. tags: ${numberWord(limits.tagsAimMin)} to ${numberWord(limits.tagsAimMax)}, most specific first (topic, named people and texts, then the niche).`,
     '- thumbnailShot: the shot number; thumbnailRefs: the codes to use; thumbnailText: two to four words; thumbnailPrompt: an image prompt that leaves room for the text and ends with the look of the film.',
     '- pinnedComment: one question that invites viewers to answer from their own experience; no link, no fact.',
     '- videoLanguage, category (a YouTube category), madeForKids (yes or no) with madeForKidsReason, aiDisclosure (required, not required or decide at upload) with aiDisclosureReason. byHand: anything the user must choose or confirm.',
@@ -165,7 +169,7 @@ const list = (value: unknown, max: number, each = 200): string[] => (Array.isArr
 export type YoutubeMerge = { youtube: YoutubeExtra; ignored: string[] };
 
 /** Reads the model's answer: three titles or none, hashtags in form, only codes and shots that exist, yes/no and the disclosure from their lists. */
-export const mergeAiYoutube = (run: Run, answer: unknown): YoutubeMerge => {
+export const mergeAiYoutube = (run: Run, answer: unknown, limits: YoutubeLimits = DEFAULT_YOUTUBE_LIMITS): YoutubeMerge => {
   const data = (answer && typeof answer === 'object' ? answer : {}) as Record<string, any>;
   const prev = youtubeOf(run);
   const bible = bibleOf(run);
@@ -180,8 +184,8 @@ export const mergeAiYoutube = (run: Run, answer: unknown): YoutubeMerge => {
   const covers = list(data.covers, 6, 120); if (covers.length) next.covers = covers;
   next.caution = text(data.caution, 400);
   const hashtags = list(data.hashtags, 8, 40).map((h) => (h.startsWith('#') ? h : `#${h}`).replace(/\s+/g, ''));
-  if (hashtags.length) next.hashtags = [...new Set(hashtags)].slice(0, 5);
-  const tags = list(data.tags, 20, 60).map((t) => t.replace(/^#/, '').toLowerCase());
+  if (hashtags.length) next.hashtags = [...new Set(hashtags)].slice(0, Math.max(1, limits.hashtagsWarnOver));
+  const tags = list(data.tags, Math.max(20, limits.tagsAimMax), 60).map((t) => t.replace(/^#/, '').toLowerCase());
   if (tags.length) next.tags = [...new Set(tags)];
   const shots = new Set(shotPlan(run).map((s) => s.number));
   const shot = Math.round(Number(data.thumbnailShot));
@@ -215,7 +219,7 @@ const parseJson = (reply: string): unknown => {
 export const draftYoutubeWithAi = async (ask: AskStructured, run: Run, context: ExtrasAiContext): Promise<YoutubeMerge> => {
   const answer = parseJson(await ask(buildYoutubePrompt(run, context), youtubeJsonSchema()));
   if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the YouTube metadata was not changed. Try again, or choose another text model in Settings.');
-  const result = mergeAiYoutube(run, answer);
+  const result = mergeAiYoutube(run, answer, context.limits);
   if (JSON.stringify(result.youtube) === JSON.stringify(youtubeOf(run))) throw new Error('The answer changed nothing, so the YouTube metadata was not changed.');
   return result;
 };

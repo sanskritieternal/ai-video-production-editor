@@ -3,13 +3,14 @@ import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { bibleOf } from '../../scriptgen/bible.ts';
 import { limitsAgeDays } from '../../scriptgen/extraAge.ts';
+import { commas, LIMITS_STALE_DAYS, numberWord, youtubeDefinitionOf } from '../../scriptgen/extraLimits.ts';
 import { contextForRun } from '../../scriptgen/checker/index.ts';
 import {
   approveExtras, chapterLines, descriptionOf, draftYoutubeWithAi, emptyYoutube, extrasIssues, youtubeHasText, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
 } from '../../scriptgen/extras.ts';
 import { extrasList } from '../../scriptgen/publishing.ts';
 import { shotPlan } from '../../scriptgen/shots.ts';
-import type { Run, YoutubeExtra } from '../../scriptgen/types.ts';
+import { DEFAULT_YOUTUBE_LIMITS, type Run, type YoutubeExtra } from '../../scriptgen/types.ts';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
@@ -35,7 +36,8 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
   const description = useMemo(() => descriptionOf(run, y), [run, y]);
   const text = useMemo(() => (run.extras?.youtube ? youtubeToText(run) : ''), [run]);
   const niche = run.snapshots.niche ?? library.niches.find((entry) => entry.id.toLowerCase() === run.brief.niche.trim().toLowerCase()) ?? null;
-  const definition = library.extras.find((entry) => /youtube/i.test(entry.id) || /youtube/i.test(entry.name));
+  const definition = youtubeDefinitionOf(library.extras);
+  const limits = ctx.youtubeLimits ?? DEFAULT_YOUTUBE_LIMITS;
   const age = definition ? limitsAgeDays(definition.checkedOn, new Date()) : null;
   const shots = shotPlan(run).filter((s) => s.kind === 'narrated');
   const codes = [...bible.characters.filter((c) => c.id !== 'CH-NARRATOR').map((c) => ({ id: c.id, name: c.fields.name || c.id })), ...bible.props.map((p) => ({ id: p.id, name: p.name }))];
@@ -52,7 +54,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
     setBusy(true); setMessage(null);
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
-      const result = await draftYoutubeWithAi(askStructuredJson, run, { niche });
+      const result = await draftYoutubeWithAi(askStructuredJson, run, { niche, limits });
       commit(withYoutube(run, result.youtube), true);
       setMessage({ tone: 'info', text: `Drafted the YouTube metadata. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setBusy(false); }
@@ -72,7 +74,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
               {wanted && <button type="button" className="app-button app-secondary" disabled={aiDisabled} title={availability.available ? '' : availability.reason} onClick={() => { void ask(); }}>{busy ? 'Asking…' : 'Draft YouTube metadata with AI'}</button>}</div>
             <p className="sg-hint">AI: {describePipelineTextSelection()}{availability.available ? '' : ` (not ready: ${availability.reason})`}. An extra is built from the finished project and never changes steps 1 to 5. The brief says extras: {run.brief.extras || 'none'}.</p>
             {locked && <p className="sg-notice" role="status">The extras are approved. <button type="button" className="sg-link" onClick={() => { commit(reopenExtras(run), true); setMessage(null); }}>Reopen them</button> to change them.</p>}
-            {definition && <p className="sg-hint">YouTube's limits in the Library were checked on {definition.checkedOn || 'an unknown date'}{age !== null && age > 90 ? ` (${age} days ago; check them again)` : ''}. The checker uses the limits of the generator: titles 100 characters, description 5,000, tags 500, chapters at least 10 seconds.</p>}
+            {definition && <p className="sg-hint">YouTube's limits in the Library were checked on {definition.checkedOn || 'an unknown date'}{age !== null && age > LIMITS_STALE_DAYS ? ` (${age} days ago; check them again)` : ''}. The check uses the numbers set there: titles {limits.titleMax} characters ({limits.titleWarn} to be safe), description {commas(limits.descriptionMax)}, tags {limits.tagsMax}, chapters at least {limits.chapterMinSeconds} seconds.</p>}
             <ul className="sg-hint" aria-label="List of extras" style={{ listStyle: 'none', padding: 0 }}>
               {extrasList(run).map((item) => (
                 <li key={item.id} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' }}>
@@ -95,7 +97,7 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
                   <div key={index} className="sg-line">
                     <label className="sg-chip"><input type="radio" name="recommended" aria-label={`Recommend title ${index + 1}`} disabled={locked} checked={y.recommended === index + 1} onChange={() => update({ recommended: index + 1 })} /> {index + 1}</label>
                     <input className="sg-input" aria-label={`Title ${index + 1}`} disabled={locked} value={title} onChange={(event) => update({ titles: y.titles.map((t, i) => (i === index ? event.target.value : t)) })} />
-                    <span className="sg-hint">{Array.from(title).length} / 100</span>
+                    <span className="sg-hint">{Array.from(title).length} / {limits.titleMax}</span>
                   </div>
                 ))}
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">Why the recommended one</span>
@@ -111,15 +113,15 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
                   <textarea className="sg-input sg-textarea" rows={2} aria-label="Caution" disabled={locked} value={y.caution} onChange={(event) => update({ caution: event.target.value })} /></label>
                 <label className="sg-field sg-field--wide"><span className="sg-field__label">AI line</span>
                   <input className="sg-input" aria-label="AI line" disabled={locked} value={y.aiLine} onChange={(event) => update({ aiLine: event.target.value })} /></label>
-                <label className="sg-field sg-field--wide"><span className="sg-field__label">Hashtags (three to five, separated by spaces)</span>
+                <label className="sg-field sg-field--wide"><span className="sg-field__label">Hashtags ({numberWord(3)} to {numberWord(limits.hashtagsWarnOver)}, separated by spaces)</span>
                   <input className="sg-input" aria-label="Hashtags" disabled={locked} value={y.hashtags.join(' ')} onChange={(event) => update({ hashtags: event.target.value.split(/\s+/).filter(Boolean).map((h) => (h.startsWith('#') ? h : `#${h}`)) })} /></label>
                 <p className="sg-hint">Chapters (calculated from the shots, {chapters.length} of them) and the sources (the opened ones in the bible) are added by the app:</p>
                 <pre className="sg-pre" aria-label="Description text">{description}</pre>
-                <p className="sg-hint">{Array.from(description).length} of 5,000 characters.</p>
+                <p className="sg-hint">{Array.from(description).length} of {commas(limits.descriptionMax)} characters.</p>
               </section>
               <section className="sg-card">
                 <h3>Tags</h3>
-                <label className="sg-field sg-field--wide"><span className="sg-field__label">Ten to fifteen, comma-separated, most specific first</span>
+                <label className="sg-field sg-field--wide"><span className="sg-field__label">{numberWord(limits.tagsAimMin)} to {numberWord(limits.tagsAimMax)}, comma-separated, most specific first</span>
                   <textarea className="sg-input sg-textarea" rows={2} aria-label="Tags" disabled={locked} value={y.tags.join(', ')} onChange={(event) => update({ tags: event.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></label>
                 <p className="sg-hint">{y.tags.length} tags.</p>
               </section>

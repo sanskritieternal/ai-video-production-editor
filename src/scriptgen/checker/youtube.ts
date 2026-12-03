@@ -1,12 +1,15 @@
-// The YouTube metadata extra (check_youtube in check_project.py). The limits are the ones that file hard-codes; tying them to the
-// Library's extra definition comes with the extras step.
+// The YouTube metadata extra (check_youtube in check_project.py). The limits are numbers (types.ts YoutubeLimits): the defaults are the ones
+// that file hard-codes, so the two checkers agree until the Library's YouTube extra changes a number (APP-247). The words of a message are
+// the generator's own; only the numbers in them follow the limits.
+import { DEFAULT_YOUTUBE_LIMITS, type YoutubeLimits } from '../types.ts';
+import { commas, numberWord } from '../extraLimits.ts';
 import { plen, pyRe, splitLines, utf8Length } from './py.ts';
 import { get, section, tableRows, type Dict, type Shot } from './text.ts';
 
 const F = 'Extras/YouTube_Metadata.md';
 const titleCase = (name: string): string => name.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
 
-export const checkYoutube = (text: string | undefined, brief: Dict, bible: string, shots: Shot[], perScene: Map<number, number>, E: string[], W: string[]): void => {
+export const checkYoutube = (text: string | undefined, brief: Dict, bible: string, shots: Shot[], perScene: Map<number, number>, E: string[], W: string[], limits: YoutubeLimits = DEFAULT_YOUTUBE_LIMITS): void => {
   if (text === undefined) return;
   const parts = text.split(/^## +/m);
   const sec = new Map<string, string>();
@@ -33,12 +36,12 @@ export const checkYoutube = (text: string | undefined, brief: Dict, bible: strin
   if (titlesB && titles.length !== 3) E.push(`${F}: needs exactly three titles, found ${titles.length}`);
   titles.forEach((ti, index) => {
     const n = plen(ti);
-    if (n > 100) E.push(`${F}: title ${index + 1} is ${n} characters; YouTube allows 100`);
-    else if (n > 70) W.push(`${F}: title ${index + 1} is ${n} characters; over 70 is usually cut off`);
+    if (n > limits.titleMax) E.push(`${F}: title ${index + 1} is ${n} characters; YouTube allows ${limits.titleMax}`);
+    else if (n > limits.titleWarn) W.push(`${F}: title ${index + 1} is ${n} characters; over ${limits.titleWarn} is usually cut off`);
   });
   // description
-  if (plen(desc) > 5000) E.push(`${F}: description is ${plen(desc)} characters; YouTube allows 5,000`);
-  else if (utf8Length(desc) > 5000) W.push(`${F}: description is ${utf8Length(desc)} bytes; the YouTube API counts 5,000 bytes, so it may be refused`);
+  if (plen(desc) > limits.descriptionMax) E.push(`${F}: description is ${plen(desc)} characters; YouTube allows ${commas(limits.descriptionMax)}`);
+  else if (utf8Length(desc) > limits.descriptionMax) W.push(`${F}: description is ${utf8Length(desc)} bytes; the YouTube API counts ${commas(limits.descriptionMax)} bytes, so it may be refused`);
   // chapters
   const got = [...desc.matchAll(pyRe('(?m)^(\\d{1,3}):(\\d\\d)\\s+(\\S.*)$', 'g'))].map((m) => [Number(m[1]) * 60 + Number(m[2]), m[3].trim()] as [number, string]);
   const spsParsed = Number(get(brief, 'secondsPerShot') || '0');
@@ -55,14 +58,14 @@ export const checkYoutube = (text: string | undefined, brief: Dict, bible: strin
   }
   const total = [...perScene.values()].reduce((sum, x) => sum + x, 0);
   if (desc) {
-    if (got.length < 3) E.push(`${F}: description needs at least three chapter lines (MM:SS Title); found ${got.length}`);
+    if (got.length < limits.chaptersMin) E.push(`${F}: description needs at least ${numberWord(limits.chaptersMin)} chapter lines (MM:SS Title); found ${got.length}`);
     else {
       const secs = got.map((g) => g[0]);
       if (secs[0] !== 0) E.push(`${F}: the first chapter must be 00:00`);
       const sorted = [...secs].sort((a, b) => a - b);
       if (secs.some((v, i) => v !== sorted[i]) || new Set(secs).size !== secs.length) E.push(`${F}: chapter times must rise`);
       const ends = [...secs.slice(1), total];
-      secs.forEach((a, i) => { if (ends[i] - a < 10) E.push(`${F}: the chapter at ${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')} is shorter than 10 seconds`); });
+      secs.forEach((a, i) => { if (ends[i] - a < limits.chapterMinSeconds) E.push(`${F}: the chapter at ${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')} is shorter than ${limits.chapterMinSeconds} seconds`); });
       if (want.length && sps && (secs.length !== want.length || secs.some((v, i) => v !== want[i]))) {
         const show = want.map((w) => `${String(Math.floor(Math.trunc(w) / 60)).padStart(2, '0')}:${String(Math.trunc(w) % 60).padStart(2, '0')}`).join(', ');
         E.push(`${F}: chapter times do not match bible §13 and the shots; expected ${show}`);
@@ -75,13 +78,13 @@ export const checkYoutube = (text: string | undefined, brief: Dict, bible: strin
   for (const u of desc.match(urlRe()) ?? []) if (!known.has(u.replace(/[.,]+$/, ''))) E.push(`${F}: link not in bible §14: ${u}`);
   // hashtags
   const tagsH = desc.match(pyRe('(?<!\\S)#\\S+', 'g')) ?? [];
-  if (tagsH.length > 60) E.push(`${F}: ${tagsH.length} hashtags; over 60 and YouTube ignores all of them`);
-  else if (tagsH.length > 5) W.push(`${F}: ${tagsH.length} hashtags; three to five is enough`);
+  if (tagsH.length > limits.hashtagsIgnoredOver) E.push(`${F}: ${tagsH.length} hashtags; over ${limits.hashtagsIgnoredOver} and YouTube ignores all of them`);
+  else if (tagsH.length > limits.hashtagsWarnOver) W.push(`${F}: ${tagsH.length} hashtags; ${limits.hashtagsWarnOver === 5 ? 'three to five' : `${limits.hashtagsWarnOver} at most`} is enough`);
   // tags
   const tags = tagsB.replace(/\n/g, ',').split(',').map((x) => x.trim()).filter(Boolean);
   const cost = tags.reduce((sum, x) => sum + plen(x) + (x.includes(' ') ? 2 : 0), 0) + Math.max(tags.length - 1, 0);
-  if (cost > 500) E.push(`${F}: tags use ${cost} characters; YouTube allows 500`);
-  if (tags.length && !(tags.length >= 10 && tags.length <= 15)) W.push(`${F}: ${tags.length} tags; ten to fifteen is the aim`);
+  if (cost > limits.tagsMax) E.push(`${F}: tags use ${cost} characters; YouTube allows ${limits.tagsMax}`);
+  if (tags.length && !(tags.length >= limits.tagsAimMin && tags.length <= limits.tagsAimMax)) W.push(`${F}: ${tags.length} tags; ${numberWord(limits.tagsAimMin)} to ${numberWord(limits.tagsAimMax)} is the aim`);
   // thumbnail + settings
   const kv = new Map<string, string>();
   for (const l of splitLines(`${thumb}\n${settings}`)) {
