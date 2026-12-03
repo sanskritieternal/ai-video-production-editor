@@ -32,6 +32,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Checked live in a packaged build of this code (built before the version was renumbered from 3.2.189 to 3.2.190; isolated editor): three page changes made with the editor tool `workspace_open` (wizard, Runs, Export) each gave a line naming the editor tool call; a sidebar click gave "a manual page switch"; the wizard's own Go to Runs button gave "a button on a page, or a path that is not named". Lines appear in `diagnostics.log` as renderer console warnings.
 - Not checked: the project agent, Studio Agent, project-open and Activity drawer lines (the same code path, not triggered in the live check); and the wizard jump itself, which is still not reproduced.
 
+## [3.2.189] - 2026-12-03
+
+Stickman videos: the figure stays the same plain stick figure from clip to clip, and the scene ideas ask for the action only (APP-266, APP-267). Unit-tested; see "Checked and not checked" for what was seen live. This build was packaged and tagged (v3.2.189, local) from a tree whose package.json said 3.2.189; the merge into main keeps the later version number of main.
+
+### Changed
+
+- The stickman clip prompt describes the figure strictly: every person, a second one too, is the same plain stick figure (a white circle head with a thick black outline, no hair, no ponytail, no face, no clothes, a body and limbs of single thick black lines) on a plain white ground with at most a thin ground line, no furniture or scenery, never a realistic or cartoon person. In a real run with VEO Studio the figure had long hair in one clip and was drawn as two realistic children in another; with the stricter words the figures came out as the same plain stick figure.
+- Plan the scenes on the Stickman kind now asks the text model for what the stick figure does in each scene, as one short action sentence, with no rooms, furniture, scenery, clothes, colours or props unless the story needs one object. Before, the ideas were written as pictures to draw, so a bed and an alarm clock named in an idea came back in the clip. The whiteboard planning is unchanged. Changing the kind with a plan on the page says to press Plan again.
+
+### Checked and not checked
+
+- Checked: the typecheck passes and the new tests pass (scenePlan, explainerSession, stickman); the figure wording was run live with real VEO Studio clips in the packaged 3.2.186 (qa-reports/stickman-veo-live-2026-12-03.md).
+- Checked in the packaged 3.2.189 (the QA copy, your own profile, real text model and real VEO Studio): Plan the scenes on Stickman gave one action sentence per scene ("A stick figure jolts awake, springs up, and runs.", "A stick figure trips and drops an outlined bag that spills open.", "Two stick figures crouch and gather things, then stand, laugh, and walk side by side."), no bed or alarm clock; the 3 clips (1920x1080, 5.88 s) and the 16.6 s export show the same plain circle-headed stick figure in every scene, two plain figures in scene 3 (qa-reports/stickman-veo-live-run4-3.2.189.png). Rough edges seen: a motion-blurred leg and a ground line that breaks up in scene 1, and the spilled things in scene 2 drawn as scattered shapes and letters.
+- Not checked: other video models, the tall 9:16 shape, more than 3 scenes, a different script.
+
 ## [3.2.188] - 2026-12-03
 
 Everything merged since the 3.2.186 package that no earlier section describes (the Quick Scan fix of 3.2.187 is described below): the Script Generator status line, extras builder and extras on the Publishing tab, the bundled Hindi font in the promo templates and in every caption look, a fix to step 7's import, and a fix in the video breakdown of the Analysis page. Built from main `de68d39`. Tag `v3.2.188`.
