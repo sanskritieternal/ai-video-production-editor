@@ -11,7 +11,7 @@ import { DIRECTOR_PERSONA_IDS } from '../../scriptgen/shotIds.ts';
 import { aliasDraft } from '../../scriptgen/presetAliases.ts';
 import { frameApplies, scriptOf } from '../../scriptgen/script.ts';
 import {
-  TRANSITION_IDS, wardrobeOfScene, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, reopenShots, shotPlan, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
+  TRANSITION_IDS, wardrobeOfScene, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, redoShotWithAi, reopenShots, shotCast, shotPlan, shotTotals, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
 } from '../../scriptgen/shots.ts';
 import type { Run, ShotDraft, Shots } from '../../scriptgen/types.ts';
 import { BeatsCard } from './SidePanels';
@@ -55,8 +55,42 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
   const narrated = plan.filter((s) => s.kind === 'narrated').length;
   const thumb = thumbnailShotOf(run);
 
+  const totals = useMemo(() => shotTotals(run), [run]);
   const update = (next: Shots) => commit(withShots(run, next));
   const setDraft = (key: string, patch: Partial<ShotDraft>) => update({ ...shots, drafts: { ...shots.drafts, [key]: { ...(shots.drafts[key] ?? emptyDraft()), ...patch } } });
+
+  const redoOne = async (key: string, label: string) => {
+    if (agent.intercept(() => { void redoOne(key, label); })) return;
+    if (!await confirmAction(`Write ${label} again? What is written for this shot is replaced by the model's answer; the other shots stay.`, { title: 'Redo one shot', confirmLabel: 'Replace it' })) return;
+    setBusy(`shot:${key}`); setMessage(null);
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      const result = await redoShotWithAi(askStructuredJson, run, key, { niche });
+      commit(withShots(run, result.shots), true);
+      setMessage({ tone: 'info', text: `Wrote ${label} again. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
+    } catch (error) {
+      setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally { setBusy(''); }
+  };
+  const redoAll = async () => {
+    if (agent.intercept(() => { void redoAll(); })) return;
+    if (!await confirmAction('Write every shot of every chapter again? All that is written for the shots is replaced by the model\'s answers, one chapter at a time.', { title: 'Redo all shots', confirmLabel: 'Replace them all' })) return;
+    setMessage(null);
+    let current = run;
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      for (let chapter = 0; chapter < script.chapters.length; chapter += 1) {
+        if (!chapterShots(current, chapter).length) continue;
+        setBusy(String(chapter));
+        const result = await draftShotsWithAi(askStructuredJson, current, chapter, { niche });
+        current = withShots(current, result.shots);
+        commit(current, true);
+      }
+      setMessage({ tone: 'info', text: 'Wrote the shots of every chapter again. Read them before you approve.' });
+    } catch (error) {
+      setMessage({ tone: 'error', text: `${error instanceof Error ? error.message : String(error)} The chapters done before this one were saved.` });
+    } finally { setBusy(''); }
+  };
 
   const ask = async (chapter: number) => {
     if (agent.intercept(() => { void ask(chapter); })) return;
@@ -119,6 +153,12 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
             </div>
           </section>
 
+          <section className="sg-card" aria-label="Seconds count">
+            <div className="sg-editor__head"><h3>{totals.seconds} s in {totals.narrated + totals.cards} shots</h3>
+              <button type="button" className="app-button app-secondary" disabled={locked || Boolean(busy) || !availability.available || totals.narrated === 0} title={availability.available ? 'Writes every chapter\'s shots again, one chapter at a time' : availability.reason} onClick={() => { void redoAll(); }}>Redo all shots with AI</button></div>
+            <p className="sg-hint">{totals.narrated} narrated shots and {totals.cards} cards. {totals.planned ? (totals.seconds === totals.planned ? `That is the ${totals.planned} s the brief asked for.` : `The brief asked for ${totals.planned} s: ${totals.seconds > totals.planned ? `${totals.seconds - totals.planned} s over` : `${totals.planned - totals.seconds} s short`}.`) : ''}</p>
+          </section>
+
           {script.chapters.map((chapter, chapterIndex) => {
             const list = plan.filter((s) => s.chapter === chapterIndex);
             if (!list.length) return null;
@@ -145,8 +185,10 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                   }
                   return (
                     <div key={s.key} className="sg-card sg-scene">
-                      <strong>{s.label} (shot {s.number}, {s.seconds} s)</strong>
+                      <div className="sg-editor__head"><strong>{s.label} (shot {s.number}, {s.seconds} s)</strong>
+                        <button type="button" className="app-button app-secondary" disabled={locked || Boolean(busy) || !availability.available} title={availability.available ? 'Writes this one shot again; the others stay' : availability.reason} onClick={() => { void redoOne(s.key, s.label); }}>{busy === `shot:${s.key}` ? 'Writing...' : 'Redo shot'}</button></div>
                       <p className="sg-hint">{s.text ? <>Spoken by {s.speaker}: “{s.text}”</> : 'Silent shot.'}</p>
+                      {(() => { const cast = shotCast(run, s); return <p className="sg-hint">In frame: {cast.inFrame.length ? cast.inFrame.join(', ') : 'nobody'}. Voice: {cast.voice || 'none (silent)'}.</p>; })()}
                       <label className="sg-field sg-field--wide"><span className="sg-field__label">Picture prompt ({words} of 40 words; repeat the locked look of everyone in frame)</span>
                         <textarea className="sg-input sg-textarea" rows={3} aria-label={`${s.label} prompt`} disabled={locked} value={d.prompt} onChange={(event) => setDraft(s.key, { prompt: event.target.value })} /></label>
                       <label className="sg-field sg-field--wide"><span className="sg-field__label">Action (what is seen in this shot)</span>

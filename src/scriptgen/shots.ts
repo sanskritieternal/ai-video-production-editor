@@ -311,11 +311,12 @@ const ids = (options: PresetOption[]): string => options.map((o) => o.id).join('
 /** The narrated shots of one chapter, in order. */
 export const chapterShots = (run: Run, chapterIndex: number): PlanShot[] => shotPlan(run).filter((s) => s.kind === 'narrated' && s.chapter === chapterIndex);
 
-export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsAiContext): string => {
+export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsAiContext, onlyKeys?: string[]): string => {
   const script = scriptOf(run);
   const bible = bibleOf(run);
   const chapter = script.chapters[chapterIndex];
-  const list = chapterShots(run, chapterIndex);
+  // `onlyKeys` asks for some shots of the chapter only (Redo shot); the rest of the prompt is the same, so the answer follows the same rules.
+  const list = chapterShots(run, chapterIndex).filter((s) => !onlyKeys || onlyKeys.includes(s.key));
   const seconds = per(run.brief);
   const lines = list.map((s) => {
     const scene = script.scenes[s.sceneIndex];
@@ -474,6 +475,37 @@ export const draftShotsWithAi = async (ask: AskStructured, run: Run, chapterInde
   const wrote = chapterShots(run, chapterIndex).some((s) => result.shots.drafts[s.key]?.prompt && result.shots.drafts[s.key] !== shotsOf(run).drafts[s.key]);
   if (!wrote) throw new Error(`The model's answer had no usable shot, so nothing was changed.${result.ignored.length ? ` Left out: ${result.ignored.slice(0, 3).join('; ')}.` : ''}`);
   return result;
+};
+
+/**
+ * Asks the model for one shot again (APP-248). Only that shot changes: the chapter's other shots are left as they are even if the model
+ * answers for them, and an answer with nothing usable changes nothing.
+ */
+export const redoShotWithAi = async (ask: AskStructured, run: Run, key: string, context: ShotsAiContext): Promise<ShotsMerge> => {
+  const shot = shotPlan(run).find((s) => s.kind === 'narrated' && s.key === key);
+  if (!shot) throw new Error('That is not a narrated shot of the film.');
+  const answer = parseJson(await ask(buildShotsPrompt(run, shot.chapter, context, [key]), shotsJsonSchema()));
+  if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the shot was not changed. Try again, or choose another text model in Settings.');
+  const only = { ...(answer as Record<string, unknown>), shots: (Array.isArray((answer as { shots?: unknown }).shots) ? (answer as { shots: Array<{ key?: unknown }> }).shots : []).filter((entry) => entry && entry.key === key) };
+  const result = mergeAiShots(run, shot.chapter, only);
+  if (!result.shots.drafts[key]?.prompt || result.shots.drafts[key] === shotsOf(run).drafts[key]) throw new Error(`The model's answer had no usable ${shot.label}, so nothing was changed.${result.ignored.length ? ` Left out: ${result.ignored.slice(0, 3).join('; ')}.` : ''}`);
+  return result;
+};
+
+export type ShotTotals = { seconds: number; planned: number; narrated: number; cards: number };
+
+/** The live count of step 4: the seconds of every shot and card in the list, against the length the brief asked for. */
+export const shotTotals = (run: Run): ShotTotals => {
+  const plan = shotPlan(run);
+  return { seconds: plan.reduce((sum, s) => sum + s.seconds, 0), planned: parseNumber(run.brief.lengthSeconds ?? '') || 0, narrated: plan.filter((s) => s.kind === 'narrated').length, cards: plan.filter((s) => s.kind !== 'narrated').length };
+};
+
+/** Who is in a narrated shot and who speaks it, for the line under the shot: the scene's characters and props by name, and the voice. */
+export const shotCast = (run: Run, shot: PlanShot): { inFrame: string[]; voice: string } => {
+  const scene = scriptOf(run).scenes[shot.sceneIndex];
+  const bible = bibleOf(run);
+  const inFrame = (scene?.characters ?? []).map((code) => bible.characters.find((c) => c.id === code)?.fields.name || bible.props.find((p) => p.id === code)?.name || code);
+  return { inFrame, voice: shot.text ? shot.speaker : '' };
 };
 
 // ---- the run ------------------------------------------------------------------------------------------------------------------------

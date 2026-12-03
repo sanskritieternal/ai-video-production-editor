@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.199] - 2026-12-03
+
+### Added
+
+- **Script Generator step 4 (shots): a live seconds count, Redo shot, Redo all shots, and who is in frame.** A card above the chapters says "N s in M shots" with the narrated shots and the cards, and compares it with the length the brief asked for ("120 s over" or "30 s short"). Each narrated shot has a **Redo shot** button: the model writes only that shot again (the other shots of the chapter stay even if the model answers for them), and an answer with nothing usable changes nothing. **Redo all shots with AI** writes every chapter's shots again, one chapter at a time, after one confirmation; the chapters done before a failure are kept. Each shot also says who is in frame and who speaks it (APP-248).
+
+### Checked and not checked
+
+- Checked: new tests for Redo shot (one shot asked, one shot changed, a model answer for another shot ignored, a bad answer, an answer for another key and a card change nothing), the seconds total and the cast line; the full test suite and the typecheck.
+- Not checked live: the card, Redo shot and Redo all on the real step 4 page with a model.
+- Not built (still APP-248): the "Leave out" field of a shot, and an editor for the cast and voice of a shot (they are shown, not edited).
+
 ## [3.2.197] - 2026-12-03
 
 ### Added
