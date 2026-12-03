@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.191] - 2026-12-03
+
+### Added
+
+- **The Script Generator now writes more of what a shot can hold.** Each shot can carry a second camera movement ("then ..."), the three camera-feel choices (focus, stability, pace), the continuity context (Auto, Force On, Force Off), a director persona for that shot, a Creative DNA override for that shot, visual triggers, who speaks the line (the project's choice, the video model, a voice provider or nobody) and the length of the transition. Step 4 has a "More choices for this shot" section for them, the AI draft fills them with the app's own ids (anything else is left out and listed), the Check step reports an unknown id, and the import puts them into Project work. They are written to `5_Shots.md` only when filled, so a shot that leaves them out reads as before.
+- **A field guide keeps the generator in step with Project work.** `src/scriptgen/fieldGuide.ts` lists every saved field of shots, characters, props, places, the story bible, the world and outfits, and says whether the generator writes it, plans to, or skips it and why. The build fails when a field is added to the app without a decision, and a test checks that every written shot field is read back by the import. Plan 48 lists what is still missing (outfits, age variants, the World page and others).
+
+### Changed
+
+- **The import reads "Continuity context: Force On / Force Off" and a shot's voice source.** Before, Force On and Force Off were dropped with a warning and the voice source was not read. `project_list_shots` shows both.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass (the TypeScript checker still agrees with the Python checker on all 834 deliberate breakages).
+- Checked live in a packaged build of this code (isolated editor with its own profile): a package with the new fields imported with no warning; shot 1 then showed the second movement, focus, stability, pace, persona, Creative DNA, visual triggers, voice source and a 2.5 s transition, and another shot showed Force Off; in the Script Generator wizard the step 4 section showed all ten values of a seeded run and an edit of the focus was saved.
+- Not checked: a real AI draft of these fields (no model was asked), the Check step on a real run in the app (only in tests), and the generator's own markdown rules in the separate generator folder, which are not updated.
+
 ## [3.2.190] - 2026-12-03
 
 ### Changed
