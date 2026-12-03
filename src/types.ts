@@ -1301,6 +1301,8 @@ export type StoryBible = {
   voiceSource?: 'auto' | 'model' | 'provider' | 'none';
   /** Title, description, tags, thumbnail, pinned comment and upload settings for the finished film. */
   publishDetails?: import('./services/publishDetails').PublishDetails;
+  /** The finished extras of the Script Generator's builder (Instagram caption and the like), kept for the Publishing tab. */
+  extraDocuments?: import('./services/extraDocuments').ExtraDocument[];
   /** A new project asked to be asked who speaks the narration when the first clip is made. Cleared once answered. */
   voiceChoicePending?: boolean;
   /** The one voice used to record every narrated line, so the film has a single narrator. */

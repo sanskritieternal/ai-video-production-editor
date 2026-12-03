@@ -35,7 +35,13 @@ const BUNDLED_FILES = {
   lora: ['Lora-Variable.ttf'],
   'comic neue': ['ComicNeue-Bold.ttf'],
   kalam: ['Kalam-Regular.ttf'],
+  'noto sans devanagari': ['NotoSansDevanagari-Variable.ttf'],
 };
+// Devanagari letters are shaped: conjuncts join, vowel signs move before or around the letter. opentype.js adds up the letters' own widths and does not
+// shape, which is far off for Hindi, so this family is measured by the canvas module, which shapes the line the way libass does (APP-262; measured with the
+// real ffmpeg on five Hindi lines at two sizes, regular and bold: the width is within 0.6 percent of the ink). The canvas module is given the font file
+// from the same fonts folder (this family only), and a computer where that fails measures nothing, so the look keeps its square box.
+const SHAPED_FAMILIES = { 'noto sans devanagari': 'Noto Sans Devanagari' };
 const bundledFolder = () => { try { return require('./caption-fonts').captionFontsDir(); } catch { return null; } };
 
 const captionLineMeasurer = ({ platform = process.platform, dirs = null, exists = fs.existsSync, load = (file) => loadOpentype().loadSync(file), bundledDir } = {}) => {
@@ -43,6 +49,16 @@ const captionLineMeasurer = ({ platform = process.platform, dirs = null, exists 
   const folders = dirs || DIRS[platform] || [];
   const standInDir = bundledDir === undefined ? bundledFolder() : bundledDir;
   const cache = new Map();
+  const shapedContexts = new Map();
+  const shapedContext = (shapedFamily) => {
+    if (shapedContexts.has(shapedFamily)) return shapedContexts.get(shapedFamily);
+    let ctx = null;
+    try {
+      if (standInDir && require('./promo-fonts').registerPromoFonts({ dir: standInDir, families: [shapedFamily] }).includes(shapedFamily)) ctx = require('@napi-rs/canvas').createCanvas(10, 10).getContext('2d');
+    } catch { /* not measured: the look keeps its square box */ }
+    shapedContexts.set(shapedFamily, ctx);
+    return ctx;
+  };
   const fontFor = (family, bold, italic) => {
     const name = String(family || '').trim().toLowerCase();
     const standIn = BUNDLED_FILES[name];
@@ -79,7 +95,16 @@ const captionLineMeasurer = ({ platform = process.platform, dirs = null, exists 
       if (!(lineHeight > 0)) return null;
       const em = size * font.unitsPerEm / lineHeight;
       const unit = em / font.unitsPerEm;
-      const width = font.getAdvanceWidth(String(text), em, { kerning: true });
+      const shapedFamily = SHAPED_FAMILIES[String(family || '').trim().toLowerCase()];
+      let width;
+      if (shapedFamily) {
+        const ctx = shapedContext(shapedFamily);
+        if (!ctx) return null;
+        ctx.font = `400 ${em}px "${shapedFamily}"`;
+        width = ctx.measureText(String(text)).width;
+      } else {
+        width = font.getAdvanceWidth(String(text), em, { kerning: true });
+      }
       if (!Number.isFinite(width) || width <= 0) return null;
       const typoAscent = os2.sTypoAscender || hhea.ascender;
       const typoDescent = -(os2.sTypoDescender || hhea.descender);

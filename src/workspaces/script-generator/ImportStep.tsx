@@ -5,13 +5,13 @@ import { checkNewProject, defaultProjectName, resolveTarget, targetOptions, type
 import type { ProjectPackageState } from '../../services/projectPackage';
 import type { StoryBible } from '../../types';
 import { sceneWallCheck } from '../../scriptgen/sceneWallCheck.ts';
-import type { Run } from '../../scriptgen/types.ts';
+import type { ExtraDefinition, Run } from '../../scriptgen/types.ts';
 import type { ProjectLink } from './projectLink';
 
 export type ProjectArea = 'script' | 'storyboard' | 'publishing';
-type Props = { run: Run; aliases?: Record<string, string>; commit: (next: Run, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
+type Props = { run: Run; aliases?: Record<string, string>; /** The Library's extras: the finished extras of the builder go to the project's Publishing tab. */ extras?: readonly ExtraDefinition[]; commit: (next: Run, immediate?: boolean) => void; project?: ProjectLink | null; onOpenProject?: (area: ProjectArea) => void; onOpenRuns?: () => void };
 
-export const ImportStep: React.FC<Props> = ({ run, aliases, commit, project, onOpenProject, onOpenRuns }) => {
+export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, project, onOpenProject, onOpenRuns }) => {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const done = run.approved.includes(7);
@@ -26,7 +26,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, commit, project, onO
   // A new project starts empty, so its preview is taken against an empty state; the open project's follows the open project.
   const emptyState = useMemo<ProjectPackageState>(() => ({ storyBible: { title: '' } as StoryBible, references: [], shotPrompts: [], sceneWall: null }), []);
   const state = choice === 'new' ? emptyState : openState;
-  const preview = useMemo(() => (ready && state ? previewImport(run, state) : null), [run, state?.storyBible, state?.references, state?.shotPrompts, state?.sceneWall, ready]);
+  const preview = useMemo(() => (ready && state ? previewImport(run, state, aliases, extras) : null), [run, aliases, extras, state?.storyBible, state?.references, state?.shotPrompts, state?.sceneWall, ready]);
   const s = preview?.summary;
   const record = run.projectImport;
   // Read from the open project as it is now, so after an import it shows the project the package went into. Nothing is switched on here.
@@ -62,7 +62,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, commit, project, onO
         if (!made) { setMessage({ tone: 'error', text: 'The new project was not created, so nothing was imported. The open project is unchanged.' }); return; }
         into = made; intoName = check.name;
       }
-      const result = applyImport(run, into);
+      const result = applyImport(run, into, aliases, extras);
       project.apply(result.state);
       const counts = { shots: preview.summary.shots, scenes: preview.summary.scenes, references: preview.summary.newReferences + preview.summary.updatedReferences, scriptWords: preview.summary.scriptWords };
       commit(approveImport(run, { at: new Date().toISOString(), projectName: intoName, ...counts }), true);
@@ -81,7 +81,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, commit, project, onO
         <div className="sg-wizard__form">
           <section className="sg-card" aria-label="Import">
             <div className="sg-editor__head"><h2>Step 7: Import into the project</h2></div>
-            <p className="sg-hint">Writes the approved package (brief, research, bible, script, shots{run.extras?.youtube ? ' and the YouTube extras' : ''}) into the open project or into a new project. It reads the files the way the "Script package folder" import does; nothing is saved to disk first.</p>
+            <p className="sg-hint">Writes the approved package (brief, research, bible, script, shots{run.extras?.youtube ? ' and the YouTube extras' : ''}{preview && preview.summary.extras.length ? ` and the finished extras (${preview.summary.extras.join(', ')})` : ''}) into the open project or into a new project. It reads the files the way the "Script package folder" import does; nothing is saved to disk first.</p>
             {done && record && (
               <p className="sg-notice" role="status">
                 Imported {new Date(record.at).toLocaleString()} into "{record.projectName}": {record.shots} shots in {record.scenes} scenes, {record.references} references, {record.scriptWords} words of script.{' '}
@@ -113,6 +113,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, commit, project, onO
                 {s.sources > 0 && <li>{s.sources} research sources, {s.glossaryTerms} glossary terms</li>}
                 {s.filmLook && <li>Film look: {s.filmLook}{s.filmLookOverrides > 0 ? `; ${s.filmLookOverrides} shot${s.filmLookOverrides === 1 ? '' : 's'} with their own film look setting` : ''}</li>}
                 {preview.pkg.story.publishDetails ? <li>YouTube extra: title options, description, tags, settings. It goes to the project's Publishing tab.</li> : null}
+                {s.extras.length > 0 && <li>Finished extras: {s.extras.join(', ')}. They go to the project's Publishing tab (an extra imported before is replaced).</li>}
                 {(s.missingReferenceImages > 0 || s.missingShotImages > 0) && <li>{s.missingReferenceImages} reference pictures and {s.missingShotImages} shot frames do not exist yet; they are made in the project.</li>}
               </ul>
               {s.overwrites.length > 0 && (

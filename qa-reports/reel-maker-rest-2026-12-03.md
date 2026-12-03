@@ -103,6 +103,23 @@ What existed: the looks spread the words of a line over its time by letter count
 
 Full `npm test` on the branch (before the last merge of main): 3468 tests, 3467 passed, 1 skipped, 0 failed. `npx tsc -p tsconfig.build.json --noEmit` is clean after the merge. New tests: `src/reel/visuals.test.ts`, `pictures.test.ts`, `adClaims.test.ts`, `electron/reel-visuals.test.js` (including real ffmpeg renders), `electron/site-capture.test.js` (fake window).
 
+## Packaged check of 3.2.186 (added 2026-12-03, after the package was built)
+
+The "not checked: the packaged app" lines above are now checked. Package: `release-3.2.186` (tag `v3.2.186`, release commit `2032bfe` on main `c63c0a3`, asar sha256 `f7737e3c…d0c5`, 477 files). A robocopy copy was run in an isolated profile (own user-data folder, own connect file, port 39563), real Edge voices, real network, the package's own ffmpeg; the copy and the profile were deleted afterwards.
+
+- Version: the user agent says `ai-video-production-editor/3.2.186`.
+- Site pictures: python.org photographed through the window in 5 s, 4 pictures of 1582 x 1007, unticked at first, no scrollbar in the picture; `http://example.org` refused with "Only https addresses can be read."
+- Synced and Classic, 3 coloured test pictures cued on a word, frames read every 0.05 s (stage pixel at 20 fps):
+
+| | English (Natasha, 18.7 s) | Hindi (Swara, 20.4 s) |
+|---|---|---|
+| Synced: first frame with the picture, after the voice's word | +0.06, +0.09, +0.10 s | +0.08, +0.13, +0.12 s |
+| Classic: relative to the cue word | -1.33, -0.56, -0.30 s | -0.92, -1.32, -1.03 s |
+| Render (1080x1920) | 30 s synced, 44 s classic | 42 s synced, 55 s classic |
+
+- Other pages of the package: the Promo gallery lists 18 templates; the Explainer page has the Stickman choice next to Whiteboard; the Analysis page (Pro mode, Review group) has Viewer reaction, Image to prompt, Video master prompt and Video breakdown.
+- Not checked in the package: site pictures on a site that blocks automated browsers; a real Stickman clip; the analysis tools with a real model.
+
 ## Still needs you (paid)
 
 - One real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), and how lip-sync looks on a real face.

@@ -10,6 +10,7 @@
  */
 import { getGoogleModelProvider } from './googleModelProvider.ts';
 import { getLocalLlmConfig, isLocalLlmReady, localHttp } from './localLlmService.ts';
+import { getPictureCheckProvider } from './pictureCheckProvider.ts';
 import { getPipelineTextAvailability, getResolvedPipelineTextSelection } from './pipelineTextService.ts';
 import type { NeurocinematicsAnalysisResult } from '../types';
 
@@ -23,6 +24,8 @@ export type AnalysisRouteState = {
   hasReplicateKey: boolean;
   googleViaReplicate: boolean;
   local: { ready: boolean; model: string; textProvider: 'gemini' | 'local'; vision: LocalVision };
+  /** Settings, Local agents, Picture checks. When it is Claude Code, pictures go to the user's Claude Code sign-in and no Gemini key is needed. */
+  pictureCheck?: { viaClaude: boolean; hasBridge: boolean };
   text: { providerId: 'gemini-api' | 'local-server' | 'codex-agent' | 'gemini-cli-agent' | 'claude-code-agent'; modelId?: string; available: boolean; reason: string };
 };
 
@@ -108,6 +111,10 @@ export const readAnalysisRouteState = (): AnalysisRouteState => {
       textProvider: local.textProvider,
       vision: recallLocalVision(local.baseUrl, local.model) ?? guessLocalVision(local.model),
     },
+    pictureCheck: {
+      viaClaude: getPictureCheckProvider() === 'claude-code',
+      hasBridge: typeof window !== 'undefined' && typeof (window as unknown as { electron?: { localAgents?: { generateText?: unknown } } }).electron?.localAgents?.generateText === 'function',
+    },
     text: { providerId: selection.providerId, modelId: selection.modelId, available: availability.available, reason: availability.reason },
   };
 };
@@ -131,6 +138,12 @@ export const planAnalysisRoute = (pass: AnalysisPass, state: AnalysisRouteState,
       : blocked(pass, 'The Audio Pass sends the sound file, and only Gemini accepts audio here. Add a Gemini API key in Settings.');
   }
   if (pass === 'quick') {
+    // The Picture checks setting wins, as it does for Check frames: Claude Code reads the frames, with no Gemini key and no fallback.
+    if (state.pictureCheck?.viaClaude) {
+      return state.pictureCheck.hasBridge
+        ? { pass, ready: true, provider: 'claude-code', label: 'Claude Code', model: 'claude-code', reason: '' }
+        : blocked(pass, 'Picture checks is set to Claude Code, which works in the desktop app only. Choose Gemini under Settings, Local agents, Picture checks.');
+    }
     // Image requests skip the text-provider choice and go to the local model when it is
     // the text provider, or when there is no Gemini key (see shouldUseLocalLlm).
     const useLocal = state.local.ready && (state.local.textProvider === 'local' || !state.hasGeminiKey);

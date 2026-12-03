@@ -16,7 +16,7 @@ Not good enough yet:
 
 Not checked: other video models (Gemini Omni Flash, fal), the tall 9:16 shape, a script of more than three scenes, a failed clip against the real service.
 
-## Second and third run: the figure fix (APP-265)
+## Second and third run: the figure fix (APP-266)
 
 The clip prompt prefix now describes the figure strictly (see src/explainer/stickman.ts). It was tested live in the packaged 3.2.186 (which has the OLD prefix) by putting the same words at the start of each scene's idea box, which makes the same final prompt; the packaged prefix itself was not run.
 

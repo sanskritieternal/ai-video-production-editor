@@ -25,8 +25,8 @@ export type StyledAssOptions = {
   /**
    * The bundled fonts (resources/fonts/captions) are next to the subtitle file, as the Export page and Reel Maker renders put them. Then:
    * lines in Urdu, Arabic or Persian are drawn in the bundled Arabic fonts when the look's own font has no Arabic letters (`rtl` is not
-   * `good`), and a look that names a `bundledFont` draws its Latin lines in that stand-in instead of the Windows font, so both look the same
-   * on every computer. Absent or false: the look's own font is used and the renderer picks a substitute face for Arabic letters (the old
+   * `good`), a Hindi (Devanagari) line is drawn in the bundled Noto Sans Devanagari in every look (APP-262), and a look that names a `bundledFont`
+   * draws its Latin lines in that stand-in instead of the Windows font, so all of them look the same on every computer. Absent or false: the look's own font is used and the renderer picks a substitute face for Arabic letters (the old
    * behaviour, and what a file that travels to other programs needs).
    */
   bundledFonts?: boolean;
@@ -128,6 +128,27 @@ export const arabicScriptFont = (text: string): string | null => {
   return URDU_ONLY_LETTERS.test(String(text)) ? URDU_FONT : ARABIC_FONT;
 };
 
+/**
+ * The bundled font for Hindi, Marathi and other Devanagari lines (APP-262; family name as in resources/fonts/captions/manifest.json). Without it libass
+ * draws a Devanagari line in whatever font the computer falls back to (Nirmala UI on Windows), so a Hindi caption looks different on every computer and,
+ * on one with no Devanagari font, comes out as boxes. Asked for by name it is found in the fonts folder next to the subtitle file.
+ */
+export const DEVANAGARI_FONT = 'Noto Sans Devanagari';
+/**
+ * At the same ASS size the bundled font draws about 0.63 times as wide and as tall as Nirmala UI (measured with the real ffmpeg, 2026-12-03: ink 415 x 61 px
+ * against 656 x 97 px at size 110, because libass sets the size from the font's whole line height and this font's line is tall). The line is drawn at this
+ * many times the look's size so a Hindi caption is as big as it was in the system's font. 1.6 is what the ratio gives; across the 35 looks the Hindi
+ * ink then came out 4 percent narrower than the system's font drew it on average (0.85 to 1.08 per look), so 1.65 is used (about 1.0 on average).
+ */
+export const DEVANAGARI_FONT_SCALE = 1.65;
+
+/** True when the line's letters are mostly Devanagari (Hindi, Marathi, Nepali, Sanskrit): digits and punctuation do not count either way. */
+export const isMostlyDevanagari = (text: string): boolean => {
+  const devanagari = (String(text).match(/\p{Script=Devanagari}/gu) ?? []).length;
+  const other = (String(text).match(/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Bengali}]/gu) ?? []).length;
+  return devanagari > 0 && devanagari >= other;
+};
+
 const assText = (text: string) => String(text).replace(/\{/g, '(').replace(/\}/g, ')').replace(/\\/g, '/').replace(/\s+/g, ' ').trim();
 const assField = (text: string) => String(text).replace(/[,\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -176,6 +197,10 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   // font it replaces. Outlines, shadows, padding and the Arabic fonts keep the look's own nominal size (baseFontSize), so only the face changes.
   const bundled = (options.bundledFonts ?? options.arabicFonts) && style.bundledFont ? style.bundledFont : null;
   const fontSize = bundled ? Math.max(8, Math.round(baseFontSize * bundled.scale)) : baseFontSize;
+  // With the bundled fonts a Hindi (Devanagari) line is drawn in Noto Sans Devanagari, in every look, at the size that makes it as big as the system's
+  // font drew it. Outlines, shadows and padding keep the look's own nominal size (baseFontSize).
+  const bundledFontsOn = Boolean(options.bundledFonts ?? options.arabicFonts);
+  const devanagariSize = Math.max(8, Math.round(baseFontSize * DEVANAGARI_FONT_SCALE));
   const outlinePx = Math.round(baseFontSize * (style.outlineWidth / 100));
   const shadowPx = Math.round(baseFontSize * (style.shadow / 100));
   const boxPx = style.box ? Math.round(baseFontSize * (style.box.padding / 100)) : 0;
@@ -226,14 +251,17 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   /** The box event for one line of text, or null when the line keeps the square box. */
   const roundedBoxEvent = (start: number, end: number, plain: string, lead: string): string | null => {
     if (!rounded || !style.box || !plain || isMostlyRtl(plain)) return null;
-    const metrics = options.measureLine!(plain, { family: bundled ? bundled.family : style.font, bold: style.bold, italic: Boolean(style.italic), size: fontSize });
+    // A Devanagari line is drawn in the bundled Devanagari font at its own size (see fontTag), so that is what is measured.
+    const devanagari = bundledFontsOn && isMostlyDevanagari(plain);
+    const lineSize = devanagari ? devanagariSize : fontSize;
+    const metrics = options.measureLine!(plain, { family: devanagari ? DEVANAGARI_FONT : bundled ? bundled.family : style.font, bold: style.bold, italic: Boolean(style.italic), size: lineSize });
     if (!metrics || !(metrics.width > 0) || !Number.isFinite(metrics.baseline)) return null;
     // A line wider than the picture's text area wraps in libass; the box was measured for one line, so it keeps the square box.
     if (metrics.width > (width - 2 * marginSide) * 0.98) return null;
-    const lineTop = style.position === 'top' ? anchorY : style.position === 'middle' ? anchorY - fontSize / 2 : anchorY - fontSize;
+    const lineTop = style.position === 'top' ? anchorY : style.position === 'middle' ? anchorY - lineSize / 2 : anchorY - lineSize;
     const baseline = lineTop + metrics.baseline;
     const top = style.roundedBox ? baseline - metrics.ascent - padY : lineTop - boxPx;
-    const bottom = style.roundedBox ? baseline + metrics.descent + padY : lineTop + fontSize + boxPx;
+    const bottom = style.roundedBox ? baseline + metrics.descent + padY : lineTop + lineSize + boxPx;
     const boxW = metrics.width + 2 * (style.roundedBox ? padX : boxPx);
     const boxH = bottom - top;
     const x0 = Math.round(anchorX - boxW / 2);
@@ -263,6 +291,9 @@ export const renderStyledAss = (groups: Group[], options: StyledAssOptions, styl
   const fontTag = (text: string) => {
     const family = useArabicFonts ? arabicScriptFont(text) : null;
     if (family) return `\\fn${family}\\fs${Math.round(baseFontSize * (ARABIC_FONT_SCALE[family] ?? 1))}`;
+    // A Hindi (Devanagari) line, in every look: the bundled font, the whole line in one face so a box has a clean edge, at the size that makes it as big
+    // as the system's font drew it (APP-262).
+    if (bundledFontsOn && isMostlyDevanagari(text)) return `\\fn${DEVANAGARI_FONT}\\fs${devanagariSize}`;
     // With a stand-in the Style line holds its face and its scaled size, so a line that is not drawn in it says its own face and the look's own
     // size (a size tag only where the two sizes differ, so a look without a stand-in is written as before).
     const keepSize = bundled && fontSize !== baseFontSize ? `\\fs${baseFontSize}` : '';
