@@ -1,0 +1,19 @@
+{
+  "about": "Open-licence font bundled for the promo templates (APP-156): the canvas module the promo export draws with does not look for another font when the first one lacks a letter, so a Hindi text drew as empty boxes on any computer without a Devanagari font of the kind the font stack names. Downloaded 2026-12-03 from github.com/google/fonts (main) on the user's word to bundle it; the size and the git blob SHA-1 match the repository listing (GitHub API), the file has the TrueType header, the licence text is SIL OFL 1.1. The variable font was renamed without square brackets (glob-safe); its contents are unchanged. The canvas draws the default instance (weight 400, width 100) and makes the heavier weights by thickening it, so the letters have the same widths at every weight and the preview loads it the same way (src/promo/promoFonts.ts).",
+  "fonts": [
+    {
+      "file": "NotoSansDevanagari-Variable.ttf",
+      "family": "Noto Sans Devanagari",
+      "size": 641944,
+      "sha256": "14ec4af41f27482216d1c2229f417ff9b1425e1babb014e57d1d40d03229853e",
+      "gitBlobSha1": "163f04bddc5a96fc523e4080466cac5c588f6594",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/notosansdevanagari-OFL.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)",
+      "source": "https://github.com/google/fonts/tree/main/ofl/notosansdevanagari/NotoSansDevanagari[wdth,wght].ttf",
+      "upstreamFile": "NotoSansDevanagari[wdth,wght].ttf",
+      "covers": "Devanagari (Hindi, Marathi, Nepali, Sanskrit), digits and common punctuation",
+      "usedFor": "Hindi (Devanagari) text in the promo templates, in the export and in the preview"
+    }
+  ]
+}
