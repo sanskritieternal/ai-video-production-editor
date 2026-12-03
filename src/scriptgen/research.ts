@@ -3,6 +3,7 @@
 
 import { plannedShots, type Brief } from './brief.ts';
 import type { Niche, Research, ResearchFact, ResearchShowItem, ResearchSource, ResearchTerm, Run } from './types.ts';
+import type { ResearchHit } from '../types.ts';
 
 export const SOURCE_TYPES = ['primary', 'reference', 'journalism', 'official', 'original'];
 export const CONFIDENCE_LEVELS = ['high', 'medium', 'canon'];
@@ -264,6 +265,29 @@ export const draftResearchWithAi = async (ask: AskStructured, brief: Brief, nich
 
 /** "Solar calendar, Tamil Nadu" becomes "solar-calendar, tamil-nadu": lowercase, a hyphen where a tag has a space (the checker asks for this). */
 export const normalizeTags = (tags: string): string => tags.split(',').map((tag) => tag.trim().toLowerCase().replace(/\s+/g, '-')).filter(Boolean).join(', ');
+
+/** The host of a link without "www.", or an empty string when it is not a link. */
+const hostOf = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./i, '').toLowerCase(); } catch { return ''; } };
+
+/** The link written one way, so the same page is not added twice (host in lower case, no #part, no closing slash). */
+export const sameLinkKey = (url: string): string => { try { const u = new URL(url.trim()); return `${u.hostname.replace(/^www\./i, '').toLowerCase()}${u.pathname.replace(/\/+$/, '')}${u.search}`; } catch { return url.trim().toLowerCase(); } };
+
+/** official for a government or university site, reference for the rest; the person can change it in the table. */
+export const sourceTypeOfUrl = (url: string): string => (/(^|\.)(gov|edu|ac)(\.[a-z]{2})?$/.test(hostOf(url)) || /\.(gov|edu)\./.test(hostOf(url)) ? 'official' : 'reference');
+
+/**
+ * A web search result as a source of the research (APP-250): a new row with its link and title and the search snippet as the reason it is trusted
+ * (to be read and corrected), never ticked as opened. The same page is not added twice.
+ */
+export const addSourceFromHit = (research: Research, hit: Pick<ResearchHit, 'url' | 'title' | 'snippet' | 'source'>): { research: Research; added: boolean } => {
+  const url = (hit.url || '').trim();
+  if (!isRealLookingUrl(url)) return { research, added: false };
+  if (research.sources.some((source) => source.url.trim() && sameLinkKey(source.url) === sameLinkKey(url))) return { research, added: false };
+  const id = nextId('S', [...research.sources.map((source) => source.id), ...research.facts.map((fact) => fact.id)]);
+  const why = (hit.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 240) || (hit.source ? `Found by a web search (${hit.source}).` : 'Found by a web search; say why it can be trusted.');
+  const source: ResearchSource = { id, url, title: (hit.title || hostOf(url)).replace(/<[^>]+>/g, '').trim().slice(0, 160), type: sourceTypeOfUrl(url), why, tags: '', checked: false };
+  return { research: { ...research, sources: [...research.sources, source] }, added: true };
+};
 
 export const researchOf = (run: Run): Research => run.research ?? emptyResearch();
 

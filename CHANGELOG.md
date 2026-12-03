@@ -29,11 +29,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Script Generator Library, Visual styles: a group dropdown, "Mine only" and a real "Offered by" column.** Under the search box the list of styles can be cut to one group and to the styles that are yours (made by you, or a built-in one you edited). On the Variation types page the "Offered by" column names the styles that offer each variation ("3 styles: Ink Wash, Oil Glow ..."), where it showed the variation's own id (APP-252).
 - **The niche's music styles reach the shots.** The shot prompt now lists the music styles the Library suggests for the run's niche (up to four) as a starting point for each scene's music cue; nothing is added when none is suggested for the niche. It is used by Redo shot, Redo all, Draft the shots of a chapter and Run all (APP-252).
 
+- **Script Generator step 2 (research): a "Search the web" card.** It searches with Brave Search (the key you add in Settings, API keys; without it the card says so) for the box's words, or for the research question or the topic when the box is empty. Each result shows its title, link and snippet with **Open** and **Add as source**. An added result becomes the next source (S1, S2 ...) with its link, a clean title, the snippet as the reason it is trusted and a type (official for a government or university site, reference otherwise); it is never ticked as opened, so you still open the link and tick it yourself. The same page is not added twice, however its link is written (APP-250).
+
 ### Checked and not checked
 
 - Checked: new tests for Redo shot (one shot asked, one shot changed, a model answer for another shot ignored, a bad answer, an answer for another key and a card change nothing), the seconds total and the cast line; the full test suite and the typecheck.
 - Not checked live: the card, Redo shot and Redo all on the real step 4 page with a model.
 - Also tested: the group and "Mine only" filter, "Offered by" and the music line of the shot prompt. Not checked live: the new controls on the real Library page and a real shot answer using the music line.
+- Also tested (search): adding a result, a clean title and reason, no duplicates by link, a link that is not usable, the type of a link. Not checked live: the search itself (it needs a Brave Search key, which is not saved on this PC) and the card on the real page.
+- Not built (still APP-250): importing notes from the Research page of the project, and a source for each disputed point.
 - Not built (still APP-248): the "Leave out" field of a shot, and an editor for the cast and voice of a shot (they are shown, not edited).
 
 ## [3.2.197] - 2026-12-03
