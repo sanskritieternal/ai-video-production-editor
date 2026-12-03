@@ -15,3 +15,12 @@ Not good enough yet:
 - Some clips show a smudged hand or head at the edge of a motion (scene 2).
 
 Not checked: other video models (Gemini Omni Flash, fal), the tall 9:16 shape, a script of more than three scenes, a failed clip against the real service.
+
+## Second and third run: the figure fix (APP-265)
+
+The clip prompt prefix now describes the figure strictly (see src/explainer/stickman.ts). It was tested live in the packaged 3.2.186 (which has the OLD prefix) by putting the same words at the start of each scene's idea box, which makes the same final prompt; the packaged prefix itself was not run.
+
+- Run 2 (3 clips, `stickman-veo-live-run2-3.2.186.png`): scenes 1 and 2 are the same plain round-headed figure, no hair, and the ground is a thin line. Scene 1 still has a bed and an alarm clock because the planned idea names them. Scene 3 ("two stick figures") became two realistic children, one with a ponytail.
+- Run 3 (scene 3 only, `stickman-veo-live-run3-scene3.png`) with "every person, also a second one, is this same plain stick figure ... never a realistic or cartoon person, no hair, no ponytail": both figures are plain circle-headed stick figures. One draws with a skirt-like shape, so it is close, not perfect. This line is now in the prefix.
+- Still true: the scene ideas are written by the text model as pictures to draw ("Draw a startled stickman sitting up in bed beside a ringing alarm clock"), so props in an idea come back as props in the clip. Not changed here.
+- Run 1 cost 3 clips, run 2 three, run 3 one (plus 3 clips lost when the editor was restarted mid-run).
