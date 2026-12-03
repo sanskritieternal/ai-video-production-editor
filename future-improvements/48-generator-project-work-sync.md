@@ -3,7 +3,7 @@
 Priority: High for the goal "the imported project needs no hand-filling before pictures are made".
 Size: Large. Six slices, each its own release.
 Status: plan written 2026-12-03 from the source of `origin/main` (3.2.182 era). Nothing built. Decisions taken by the owner on 2026-12-03: fill wardrobe/outfits, camera feel and continuity, persona/DNA overrides and transition length; audit every page; everything text-based filled; the AI drafts and the owner reviews in the wizard; future app fields must stay in step with the generator.
-Related: tracker APP-267 to APP-273, [src/scriptgen](../src/scriptgen), the importer `src/services/projectPackage.ts`.
+Related: tracker APP-269 to APP-273, [src/scriptgen](../src/scriptgen), the importer `src/services/projectPackage.ts`.
 
 ## What was checked (code only, not live)
 Three read-only audits compared the saved project data of Script, World, Concept and Casting, Brand Kit, Moodboard, Research, Storyboard, Filming, Review, Marketing and Publishing with what the generator writes and the importer reads. Screens were not opened (screen capture is blank on this PC), so labels come from the code.

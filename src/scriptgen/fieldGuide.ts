@@ -1,4 +1,4 @@
-// The field guide: every saved field of Project work, and what the Script Generator does with it (APP-267, plan 48).
+// The field guide: every saved field of Project work, and what the Script Generator does with it (APP-269, plan 48).
 //
 // Each table below has one entry for every key of an app type. The type of the table is `Record<keyof AppType, Entry>`, so the build
 // (`npx tsc -p tsconfig.build.json --noEmit`) fails when someone adds a field to the app type without deciding here what the generator does
@@ -48,7 +48,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   voiceChangerEnabled: W('5_Shots.md'), voiceSource: W('5_Shots.md'),
   keyMessage: W('5_Shots.md'), textCardMode: W('5_Shots.md "CARD" line'),
   musicCue: W('5_Shots.md "Sound" lines'), sfxCue: W('5_Shots.md "Sound" lines'), plannedTransition: W('5_Shots.md "transitionOut"'),
-  outfitSelections: P('APP-269'),
+  outfitSelections: P('APP-271'),
   contextReferences: S('set-in-app'), burstFrame: S('set-in-app'), relightSettings: S('set-in-app'), relightModel: S('set-in-app'), angleKeepEverything: S('set-in-app'),
   motionControlMode: S('set-in-app'), motionControlOrientation: S('set-in-app'), motionControlKeepSound: S('set-in-app'), multiFrameShotNumbers: S('set-in-app'),
   imageUrl: S('media'), imageVersions: S('media'), selectedVersionIndex: S('media'), startFrameUrl: S('media'), endFrameUrl: S('media'), sketchUrl: S('media'),
@@ -69,9 +69,9 @@ export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
   voiceNotes: W('3_Production_Bible.md'), speechStyle: W('3_Production_Bible.md'), gestureNotes: W('3_Production_Bible.md'), doDontRules: W('3_Production_Bible.md'),
   backstory: W('3_Production_Bible.md'), characterGoals: W('3_Production_Bible.md'), characterArc: W('3_Production_Bible.md'), relationships: W('3_Production_Bible.md'),
   designNotes: W('3_Production_Bible.md'), baseAge: W('3_Production_Bible.md'),
-  outfits: P('APP-269'), ageVariants: P('APP-269'),
-  characterBackground: P('APP-270'), baseReferenceMode: P('APP-270'), characterPerspective: P('APP-270'), environmentCoverageZones: P('APP-270'),
-  leaveOut: P('APP-270'), useNotesInPrompts: P('APP-270'), scaleReferenceNote: P('APP-270'),
+  outfits: P('APP-271'), ageVariants: P('APP-271'),
+  characterBackground: P('APP-272'), baseReferenceMode: P('APP-272'), characterPerspective: P('APP-272'), environmentCoverageZones: P('APP-272'),
+  leaveOut: P('APP-272'), useNotesInPrompts: P('APP-272'), scaleReferenceNote: P('APP-272'),
   voiceType: S('set-in-app'), voiceOnly: S('set-in-app'), voiceProfile: S('set-in-app'), elevenLabsVoiceId: S('set-in-app'), elevenLabsModelId: S('set-in-app'),
   elevenLabsOutputFormat: S('set-in-app'), anglePresetIds: S('set-in-app'), customAnglePresets: S('set-in-app'), cameraYaw: S('set-in-app'), cameraPitch: S('set-in-app'),
   worldProvider: S('set-in-app'), worldModelId: S('set-in-app'), worldId: S('set-in-app'), blockoutEngine: S('set-in-app'), multiAngleMeta: S('set-in-app'),
@@ -88,8 +88,8 @@ export const STORY_GUIDE: Record<keyof StoryBible, Entry> = {
   creativeDNA: W('3_Production_Bible.md'), filmLook: W('3_Production_Bible.md'), categorizedMoodboard: W('3_Production_Bible.md'), worldbuilding: W('3_Production_Bible.md'),
   extraAssets: W('3_Production_Bible.md'), researchSources: W('2_Research.md and the bible'), styleReferences: W('3_Production_Bible.md'), styleWeight: W('3_Production_Bible.md'),
   midjourneyParams: W('3_Production_Bible.md'), publishDetails: W('Extras/YouTube_Metadata.md'), extraDocuments: W('Extras/'),
-  plotBeats: P('APP-272'), targetAudience: P('APP-272'), audienceAnalysis: P('APP-272'), projectType: P('APP-272'), projectGroup: P('APP-272'), projectSubgroup: P('APP-272'),
-  directorPersonas: P('APP-272'), directorPersonaPresets: P('APP-272'), commercialSubject: P('APP-272'),
+  plotBeats: P('APP-274'), targetAudience: P('APP-274'), audienceAnalysis: P('APP-274'), projectType: P('APP-274'), projectGroup: P('APP-274'), projectSubgroup: P('APP-274'),
+  directorPersonas: P('APP-274'), directorPersonaPresets: P('APP-274'), commercialSubject: P('APP-274'),
   customCamera: S('set-in-app'), voiceSource: S('set-in-app'), narratorVoice: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
   productionGuidelines: S('set-in-app'), brandKitId: S('app-level'), pipelineTextOverride: S('app-level'), posterUrl: S('media'),
   scriptRevisions: S('runtime'), voiceChoicePending: S('runtime'), directorStoryboardSnapshots: S('runtime'), researchReports: S('runtime'),
@@ -101,11 +101,11 @@ export const WORLD_GUIDE: Record<keyof WorldbuildingState, Entry> = {
   coreConflict: W('3_Production_Bible.md'), magicSystem: W('3_Production_Bible.md'), technologyLevel: W('3_Production_Bible.md'), rules: W('3_Production_Bible.md'),
   history: W('3_Production_Bible.md'), mapLegend: W('3_Production_Bible.md'), factionsSummary: W('3_Production_Bible.md'), lookNotes: W('3_Production_Bible.md'),
   glossary: W('3_Production_Bible.md'),
-  subGenre: P('APP-271'), mapRegions: P('APP-271'), factions: P('APP-271'), environments: P('APP-271'), lookStyleIds: P('APP-271'), customLooks: P('APP-271'),
+  subGenre: P('APP-273'), mapRegions: P('APP-273'), factions: P('APP-273'), environments: P('APP-273'), lookStyleIds: P('APP-273'), customLooks: P('APP-273'),
   templateId: S('set-in-app'),
 };
 
-const p271 = P('APP-271');
+const p271 = P('APP-273');
 export const MAP_REGION_GUIDE: Record<keyof WorldbuildingMapRegion, Entry> = { id: p271, name: p271, kind: p271, summary: p271, climate: p271, terrain: p271, x: p271, y: p271, color: p271, notes: p271, factionIds: p271 };
 export const FACTION_GUIDE: Record<keyof WorldbuildingFaction, Entry> = {
   id: p271, name: p271, archetype: p271, influence: p271, leader: p271, baseRegionId: p271, color: p271, agenda: p271, beliefs: p271, allies: p271, rivals: p271, notes: p271,
@@ -118,7 +118,7 @@ export const GLOSSARY_GUIDE: Record<keyof WorldbuildingGlossaryEntry, Entry> = {
 };
 export const CUSTOM_LOOK_GUIDE: Record<keyof WorldbuildingCustomLook, Entry> = { id: p271, label: p271, prompt: p271, avoid: p271, imageUrl: S('media') };
 
-const p269 = P('APP-269');
+const p269 = P('APP-271');
 export const OUTFIT_GUIDE: Record<keyof CharacterOutfit, Entry> = {
   id: p269, name: p269, description: p269, prompt: p269, garmentPieces: p269, clothingReferenceUrls: S('media'), imageUrl: S('media'), multiAngleUrls: S('media'),
   multiAngleMeta: S('media'), cameraYaw: S('set-in-app'), cameraPitch: S('set-in-app'), isGenerating: S('runtime'), isGeneratingAngles: S('runtime'),

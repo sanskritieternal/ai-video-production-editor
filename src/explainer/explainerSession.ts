@@ -13,10 +13,10 @@ const ESTIMATED_WORDS_PER_SECOND = 2.6;
 export type PlannedScript = { scenes: SceneText[]; cues: PictureCue[][] };
 
 /** Cuts the script into scenes and asks the model what to draw in each. A reply that cannot be read leaves a scene to its fallback picture. */
-export const planScript = async (script: string, language: string, ask: (prompt: string) => Promise<string>, options: SplitOptions = {}): Promise<PlannedScript> => {
+export const planScript = async (script: string, language: string, ask: (prompt: string) => Promise<string>, options: SplitOptions = {}, kind: 'whiteboard' | 'stickman' = 'whiteboard'): Promise<PlannedScript> => {
   const scenes = splitScenes(script, options);
   if (scenes.length === 0) throw new Error('There is nothing to plan: the narration is empty.');
-  const reply = await ask(buildCuesPrompt(scenes, language));
+  const reply = await ask(buildCuesPrompt(scenes, language, undefined, kind));
   const parsed = parseCuesReply(reply, scenes.length);
   return { scenes, cues: parsed.map((cues, i) => (cues.length ? cues : [fallbackCue(scenes[i])])) };
 };
