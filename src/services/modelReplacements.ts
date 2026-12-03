@@ -1,5 +1,5 @@
 /**
- * "This model has a newer version" (plan 49, APP-279).
+ * "This model has a newer version" (plan 49, APP-280).
  *
  * When Claude Opus 5.5 becomes 5.6, or Seedance 2.5 becomes 3, the old model is not deleted: projects that
  * saved it must still open and run. Instead the old model is marked as replaced, hidden from the pickers,

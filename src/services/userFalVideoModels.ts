@@ -1,5 +1,5 @@
 /**
- * Fal video models the user adds in the Models page (plan 49, APP-279), for the day a new version arrives
+ * Fal video models the user adds in the Models page (plan 49, APP-280), for the day a new version arrives
  * (Seedance 2.5 to Seedance 3, a new Kling, and so on).
  *
  * fal video models are catalog data, not code: an entry names the endpoint paths and the input fields the

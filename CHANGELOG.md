@@ -24,7 +24,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- **One list of every model and provider (Settings, Models).** Every provider and model the editor knows is listed in one place with what each needs (a key, a local setup), whether its output was ever seen working, and a "Show in pickers" switch. A switched-off model is hidden from the model dropdowns of Settings, Make Image, Make Video, Avatar, World, Nodes and Project Hub; it is never deleted and a project that already uses it keeps working. A picker always keeps the model that is chosen now (plan 49, APP-279).
+- **One list of every model and provider (Settings, Models).** Every provider and model the editor knows is listed in one place with what each needs (a key, a local setup), whether its output was ever seen working, and a "Show in pickers" switch. A switched-off model is hidden from the model dropdowns of Settings, Make Image, Make Video, Avatar, World, Nodes and Project Hub; it is never deleted and a project that already uses it keeps working. A picker always keeps the model that is chosen now (plan 49, APP-280).
 - **Connect hosted text providers with a key.** OpenAI, Anthropic Claude (through Anthropic's OpenAI-compatible endpoint), OpenRouter (Llama, Gemini, Claude, GPT, DeepSeek, Qwen, Kimi, GLM, Mistral, Grok and more with one key), DeepSeek, Kimi, GLM, Qwen, Mistral, Grok and MiniMax. "Fetch models" asks the provider which models your key can use and "Add selected" keeps them; "Use for text and planning" makes one the text model for scripts and planning. Keys stay on this computer and are never saved in a project. The model names that ship with the editor were written from the providers' documentation and have not been run with a real key.
 - **Add your own endpoints.** Any server that speaks the OpenAI chat protocol: a gateway, a hosted provider or a server on your own network, each with its own name, address, key and model list. On the desktop, the first time you use a new internet host a dialog asks you to allow it; only HTTPS to public addresses is ever allowed, and the page cannot allow a host by itself.
 - **Add or update a model.** When a provider releases a newer version, add it in Models: a text model works at once, and a fal video model is a copy of an older one with new endpoint paths (it needs a restart and appears in Project Hub filming and the Bulk queue). "Newer version…" hides the older model and moves your saved choices (default models, the text model, Image and Video choices) to the new one; Undo reverses it. New image, voice and music models still need code.
@@ -33,11 +33,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- **Maker names in Project Hub and Nodes now point at the real service.** Seedream, Qwen, Seedance 1.5, Wan 2.2, Kling 2.5/2.6 and GPT Image 1.5 call Replicate models, Nano Banana is the Gemini image model, and each of the 26 Node model names calls the Gemini, Replicate or fal service; the Models list now says which key each needs instead of asking for a key that does not exist (APP-280).
+- **Maker names in Project Hub and Nodes now point at the real service.** Seedream, Qwen, Seedance 1.5, Wan 2.2, Kling 2.5/2.6 and GPT Image 1.5 call Replicate models, Nano Banana is the Gemini image model, and each of the 26 Node model names calls the Gemini, Replicate or fal service; the Models list now says which key each needs instead of asking for a key that does not exist (APP-281).
 
 ### Not done
 
-- Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI and MAGI are listed as planned and cannot be used yet (APP-282). Robbyant and Experimental Labs are listed as planned; it is not clear which models are meant (APP-281). No provider was run with a real key for this release.
+- Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI and MAGI are listed as planned and cannot be used yet (APP-283). Robbyant and Experimental Labs are listed as planned; it is not clear which models are meant (APP-282). No provider was run with a real key for this release.
+
+## [3.2.200] - 2026-12-04
+
+### Added
+
+- Settings: a "Test key" button under the Gemini, Replicate, ElevenLabs and xAI key fields. It tests the key as typed, so it can be checked before pressing Save, and says whether the provider accepts it, has no credit, rejects it or could not be reached. The result names the provider and the key's last four characters and never shows the key. For Gemini it also sends a one-word request to see an empty prepaid balance (APP-278). Checked in the browser pane with stubbed provider answers.
 
 ## [3.2.198] - 2026-12-03
 

@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { checkApiKey, keyCheckProviderForRow, type KeyCheckResult } from '../services/apiKeyCheck';
 import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, SparklesIcon, InfoIcon } from './icons';
 import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentControlMode, Workspace } from '../types';
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
@@ -71,6 +72,15 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
 }) => {
     const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
     const toggleRevealed = (id: string) => setRevealedKeys((current) => ({ ...current, [id]: !current[id] }));
+    const [keyChecks, setKeyChecks] = useState<Record<string, { busy?: boolean; result?: KeyCheckResult }>>({});
+    const clearKeyCheck = (id: string) => setKeyChecks((current) => (current[id] ? { ...current, [id]: {} } : current));
+    const runKeyCheck = async (id: string, value: string) => {
+        const provider = keyCheckProviderForRow(id);
+        if (!provider) return;
+        setKeyChecks((current) => ({ ...current, [id]: { busy: true } }));
+        const result = await checkApiKey(provider, value);
+        setKeyChecks((current) => ({ ...current, [id]: { result } }));
+    };
     const [googleKey, setGoogleKey] = useState('');
     const [googleProvider, setGoogleProvider] = useState<GoogleModelProvider>('gemini');
     const [aiDefaults, setAiDefaults] = useState<AiProviderDefaults>(() => ({ ...getAiProviderDefaults(), text: getLocalLlmConfig().textProvider }));
@@ -518,7 +528,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                     <input
                         type={revealedKeys[row.id] ? 'text' : 'password'}
                         value={row.value}
-                        onChange={(e) => { row.setValue(e.target.value); row.setSaved(false); }}
+                        onChange={(e) => { row.setValue(e.target.value); row.setSaved(false); clearKeyCheck(row.id); }}
                         placeholder={row.placeholder}
                         aria-label={`${row.label} API key`}
                         autoComplete="off"
@@ -536,6 +546,28 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                         {revealedKeys[row.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
                 </label>
+                {keyCheckProviderForRow(row.id) && (
+                    <div className="settings-provider__test">
+                        <button
+                            type="button"
+                            className="edit-text-btn edit-text-btn--outline"
+                            disabled={!has || Boolean(keyChecks[row.id]?.busy)}
+                            onClick={() => { void runKeyCheck(row.id, row.value); }}
+                            data-automation-id={`settings.key.${row.id}.test`}
+                        >
+                            {keyChecks[row.id]?.busy ? 'Testing…' : 'Test key'}
+                        </button>
+                        {keyChecks[row.id]?.result && (
+                            <span
+                                className={`settings-provider__test-result settings-provider__test-result--${keyChecks[row.id]!.result!.status}`}
+                                role="status"
+                                data-automation-id={`settings.key.${row.id}.test-result`}
+                            >
+                                {keyChecks[row.id]!.result!.message}
+                            </span>
+                        )}
+                    </div>
+                )}
                 <p className="pk-hint">{row.usedFor}</p>
                 {row.id === 'higgsfield' && (
                     <div className="pk-field settings-provider__extra">

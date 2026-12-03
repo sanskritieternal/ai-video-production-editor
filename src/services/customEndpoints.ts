@@ -1,5 +1,5 @@
 /**
- * Custom model endpoints (plan 49, APP-279, phase 3): a model API the user adds
+ * Custom model endpoints (plan 49, APP-280, phase 3): a model API the user adds
  * in the app, with its own base URL, key and model ids. Several can exist, each
  * with its own key. They join the shared registry as providers and text models,
  * so they appear on the Models page and in every text picker like built-in ones.

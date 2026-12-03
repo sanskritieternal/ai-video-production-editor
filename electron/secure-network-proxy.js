@@ -23,7 +23,7 @@ const EXACT_HOSTS = new Set([
   'api.github.com', 'raw.githubusercontent.com', 'github.com',
   'storage.googleapis.com', 'flow-content.google',
   'dl.polyhaven.org',
-  // Hosted model APIs added for the shared model registry (plan 49, APP-279).
+  // Hosted model APIs added for the shared model registry (plan 49, APP-280).
   'api.openai.com', 'api.anthropic.com', 'openrouter.ai', 'api.deepseek.com',
   'api.moonshot.ai', 'api.moonshot.cn', 'open.bigmodel.cn', 'api.z.ai',
   'dashscope.aliyuncs.com', 'dashscope-intl.aliyuncs.com', 'api.mistral.ai',

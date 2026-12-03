@@ -1,6 +1,6 @@
 /**
  * Which registered models the user has switched off, and the pure listing the
- * shared picker and the Models page both use (plan 49, APP-279, phase 2).
+ * shared picker and the Models page both use (plan 49, APP-280, phase 2).
  *
  * Switching a model off only hides it from pickers. It never deletes it, never
  * changes a saved project, and a picker always keeps the model that is

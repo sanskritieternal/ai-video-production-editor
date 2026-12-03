@@ -1078,7 +1078,7 @@ const initialEdges: Edge[] = [
 
 /**
  * The Node workspace chooses models by name. Each name below was traced to the generator it calls in NodeWorkspace's
- * run functions (APP-280): the Gemini service (Imagen, Gemini 3 Pro, Nano Banana, Veo), the Replicate service (most of the
+ * run functions (APP-281): the Gemini service (Imagen, Gemini 3 Pro, Nano Banana, Veo), the Replicate service (most of the
  * rest) or the fal service (the two named FAL). The registry uses this to say which key a node model needs.
  */
 const NODE_SERVICE_BY_NAME: Record<string, string> = {

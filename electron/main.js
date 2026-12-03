@@ -1101,7 +1101,7 @@ ipcMain.handle('networkProxy:config', (event) => {
   return { origin: secureNetworkProxy.origin, token: secureNetworkProxy.token };
 });
 
-// Custom endpoints (plan 49, APP-279): a model API on a host that is not in the built-in list needs
+// Custom endpoints (plan 49, APP-280): a model API on a host that is not in the built-in list needs
 // the user's approval. The question is asked here, in a native dialog, so the page cannot approve
 // a host for itself. The approved hosts are saved and only HTTPS and public addresses ever pass.
 const approvedHostsPath = () => path.join(app.getPath('userData'), 'approved-api-hosts.json');
