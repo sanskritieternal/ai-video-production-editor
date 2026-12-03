@@ -28,3 +28,20 @@ test('searching the styles reads name, group, summary and look line, keeps the L
   assert.deepEqual(searchStyles(list, 'wet streets').map((s) => s.id), ['VS-02']);
   assert.deepEqual(searchStyles(list, 'zzz'), []);
 });
+
+import { LIBRARY_STYLE_GROUP, placeholderPicture, presetFromStyle, presetsFromStyles } from './styleLooks.ts';
+
+test('a Library style is a preset of the image page picker, with the same id as its look on the World page (APP-246)', () => {
+  const preset = presetFromStyle(style({ avoid: 'neon' }));
+  assert.deepEqual({ ...preset, image: preset!.image.slice(0, 19) }, { id: 'sg-vs-07', label: 'Chalk Board', prompt: 'white chalk drawing on a dark slate board, dusty smudges', avoid: 'neon', group: LIBRARY_STYLE_GROUP, image: 'data:image/svg+xml;' });
+  assert.equal(presetFromStyle(style({ line: '   ' })), null, 'a style with no look line is not a preset');
+  const small = 'data:image/jpeg;base64,' + 'A'.repeat(500);
+  assert.equal(presetFromStyle(style({ samplePicture: small }))!.image, small, 'its sample picture is the tile when it has one');
+});
+
+test('the presets come in the Library order and the placeholder tile carries the first letters', () => {
+  const list = presetsFromStyles([style({ id: 'VS-10', name: 'Ten' }), style({ id: 'VS-02', name: 'Two' }), style({ id: 'VS-03', name: 'Empty', line: '' })]);
+  assert.deepEqual(list.map((preset) => preset.id), ['sg-vs-02', 'sg-vs-10']);
+  assert.match(decodeURIComponent(placeholderPicture('Chalk Board')), />CB</);
+  assert.match(decodeURIComponent(placeholderPicture('!!!')), />S</);
+});

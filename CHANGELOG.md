@@ -31,12 +31,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - **Script Generator step 2 (research): a "Search the web" card.** It searches with Brave Search (the key you add in Settings, API keys; without it the card says so) for the box's words, or for the research question or the topic when the box is empty. Each result shows its title, link and snippet with **Open** and **Add as source**. An added result becomes the next source (S1, S2 ...) with its link, a clean title, the snippet as the reason it is trusted and a type (official for a government or university site, reference otherwise); it is never ticked as opened, so you still open the link and tick it yourself. The same page is not added twice, however its link is written (APP-250).
 
+- **The image page's style picker offers the Script Generator styles too (APP-246, second step).** "Select Cinematic Style" on the image page shows a **Script Generator** group after the app's own looks: every Library style that has a look line, with its sample picture or a soft lettered tile. A style picked there puts its look line into the picture prompt, like an app look; it has the same id as the copy the World page makes, so both pages mean the same style. The two lists are still not merged.
+
 ### Checked and not checked
 
 - Checked: new tests for Redo shot (one shot asked, one shot changed, a model answer for another shot ignored, a bad answer, an answer for another key and a card change nothing), the seconds total and the cast line; the full test suite and the typecheck.
 - Not checked live: the card, Redo shot and Redo all on the real step 4 page with a model.
 - Also tested: the group and "Mine only" filter, "Offered by" and the music line of the shot prompt. Not checked live: the new controls on the real Library page and a real shot answer using the music line.
 - Also tested (search): adding a result, a clean title and reason, no duplicates by link, a link that is not usable, the type of a link. Not checked live: the search itself (it needs a Brave Search key, which is not saved on this PC) and the card on the real page.
+- Also tested (style picker): a Library style as a preset (its id, look line, avoid line, picture or placeholder), the Library order, a style with no look line left out. Not checked live: the new group in the picker and a picture made with a Library style.
 - Not built (still APP-250): importing notes from the Research page of the project, and a source for each disputed point.
 - Not built (still APP-248): the "Leave out" field of a shot, and an editor for the cast and voice of a shot (they are shown, not edited).
 
