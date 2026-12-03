@@ -1132,7 +1132,7 @@ ipcMain.handle('networkProxy:approveHost', async (event, payload) => {
   const host = normalizeApprovedHost(payload?.host);
   if (!host) return { ok: false, error: 'That is not a valid host name. Use a name like api.example.com, without https:// or a path.' };
   if (isAllowedHost(host)) return { ok: true, host, alreadyAllowed: true };
-  const label = String(payload?.label || '').replace(/[ -]+/g, ' ').slice(0, 60);
+  const label = String(payload?.label || '').replace(/[\u0000-\u001f]+/g, ' ').slice(0, 60);
   const answer = await dialog.showMessageBox(studioWindow, {
     type: 'question',
     buttons: ['Allow', 'Cancel'],
