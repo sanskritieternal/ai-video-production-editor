@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
+import { createRequire } from 'node:module';
+import { createCanvas } from '@napi-rs/canvas';
 import { captionBand, promoCaptionPlacement } from './promoCaptions.ts';
 import { checkContrast } from './promoContrast.ts';
 import { exampleValues, loadPromoTemplates } from './promoLoader.ts';
@@ -13,6 +14,12 @@ import { PROMO_SIZES, type PromoTemplate, type PromoTextLayer, type PromoValues 
 // APP-156: every template must take Hindi text as well as English. The Hindi example values live in promoHindiExamples.json (by template id and field id);
 // these tests draw them with the real canvas and measure whether they fit: a line wider than its box, a text taller than its box, two texts that overlap
 // and a text that reaches the strip burned-in captions use are all failures. The same measures are taken for the English examples.
+
+// The Hindi text is drawn with the font the app bundles (resources/fonts/promo), registered with the canvas module the way the export does, so the
+// measures below are the same on every computer whatever fonts it has.
+const require = createRequire(import.meta.url);
+const { promoFontsDir, registerPromoFonts } = require('../../electron/promo-fonts.js') as { promoFontsDir: (o?: { resourcesPath?: string }) => string | null; registerPromoFonts: (o?: { dir?: string | null }) => string[] };
+const bundledFonts = registerPromoFonts({ dir: promoFontsDir({ resourcesPath: '' }) });
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const templateFolder = path.join(here, 'templates');
@@ -54,10 +61,11 @@ test('with the Hindi text the 4.5:1 rule still holds on every template', () => {
   for (const template of templates) assert.deepEqual(checkContrast(template, hindiValues(template)), [], template.id);
 });
 
-const SYSTEM_DEVANAGARI = ['Nirmala UI', 'Kohinoor Devanagari', 'Devanagari Sangam MN', 'Noto Sans Devanagari'];
-const hasDevanagariFont = GlobalFonts.families.some((entry) => SYSTEM_DEVANAGARI.includes(entry.family));
+test('the bundled Devanagari font is registered with the canvas module, so these tests need no font of the computer', () => {
+  assert.deepEqual(bundledFonts, ['Noto Sans Devanagari']);
+});
 
-test('Hindi letters draw as letters: two different words of the same length do not draw alike (an empty box is the same box for every letter)', { skip: hasDevanagariFont ? false : 'no Devanagari font is installed on this computer' }, () => {
+test('Hindi letters draw as letters: two different words of the same length do not draw alike (an empty box is the same box for every letter)', () => {
   const draw = (text: string): Buffer => {
     const canvas = createCanvas(600, 160);
     const ctx = canvas.getContext('2d');
@@ -137,7 +145,7 @@ test('with the English examples every text fits its box, stays on the picture, c
   assert.deepEqual(problems, []);
 });
 
-test('with the Hindi examples every text fits its box, stays on the picture, clear of the caption strip and of the other texts', { skip: hasDevanagariFont ? false : 'no Devanagari font is installed on this computer' }, () => {
+test('with the Hindi examples every text fits its box, stays on the picture, clear of the caption strip and of the other texts', () => {
   const problems = templates.flatMap((template) => problemsOf(template, hindiValues(template)));
   assert.deepEqual(problems, []);
 });

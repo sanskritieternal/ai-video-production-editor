@@ -218,7 +218,7 @@ const BUILT_IN_STYLE_PRESETS: StylePreset[] = [
   {
     id: 'claymation',
     label: 'Claymation',
-    prompt: 'stop motion claymation, plasticine texture, handmade look, studio lighting, aardman style',
+    prompt: 'stop-motion clay animation in the style of Aardman: everything is modelled from soft coloured plasticine, with visible thumbprints and fingerprint marks, slightly lumpy rounded forms, a matte clay finish and soft studio lighting, a handmade miniature set',
     image: '',
   },
   {

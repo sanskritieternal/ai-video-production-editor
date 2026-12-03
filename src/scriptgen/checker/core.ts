@@ -4,7 +4,7 @@ import { parseLockStates } from '../../services/characterLocks.ts';
 import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption,
 } from '../../data/shotPresetIds.ts';
-import type { Beat } from '../types.ts';
+import type { Beat, YoutubeLimits } from '../types.ts';
 import { checkAppQa } from './appQa.ts';
 import { checkStructure } from './structure.ts';
 import { checkYoutube } from './youtube.ts';
@@ -26,6 +26,10 @@ export type CheckContext = {
   frameMinSeconds: number;
   /** Used before the check by the shot step (it rewrites preset ids in the shots); the check itself does not read it. */
   presetAliases?: Record<string, string>;
+  /** The numbers the YouTube check reads (the Library's YouTube extra, APP-247). Without them the generator's own numbers apply. */
+  youtubeLimits?: YoutubeLimits;
+  /** When the Library's YouTube limits were last checked (YYYY-MM-DD), for the reminder that step 6 shows. The check itself does not read it. */
+  youtubeLimitsCheckedOn?: string;
 };
 
 export type CheckResult = { errors: string[]; warnings: string[]; shots: number; scenes: number };
@@ -434,7 +438,7 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
   }
   checkStructure(brief, bible, shots, E, W, ctx);
   checkAppQa(brief, chars, shots, speakersByScene, W);
-  checkYoutube(files.youtube === undefined ? undefined : files.youtube.replace(/\r\n?/g, '\n'), brief, bible, shots, sceneSecs, E, W);
+  checkYoutube(files.youtube === undefined ? undefined : files.youtube.replace(/\r\n?/g, '\n'), brief, bible, shots, sceneSecs, E, W, ctx.youtubeLimits);
   return { errors: E, warnings: W, shots: shots.length, scenes: scenes.length };
 };
 

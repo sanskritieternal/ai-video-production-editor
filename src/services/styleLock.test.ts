@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -255,4 +256,16 @@ test('the style lock names the look without the word "family" (it drew a family 
   const lock = { medium: 'polished 3D family animation' };
   assert.equal(styleLockLead(lock), 'Art style: polished 3D animation.');
   assert.ok(!/family/i.test(styleLockTrail(lock)));
+});
+
+test('the Claymation look says plasticine, thumbprints and a matte clay finish, because the short wording drew shiny metal props (APP-050)', () => {
+  // The style data imports pictures that only the bundler loads, so the entry is read from the file text.
+  const source = readFileSync(new URL('../data/styleData.ts', import.meta.url), 'utf8');
+  const entry = /id: 'claymation',\s*label: 'Claymation',\s*prompt: '([^']+)'/.exec(source);
+  assert.ok(entry, 'the look exists');
+  const prompt = entry[1];
+  for (const word of ['plasticine', 'thumbprints', 'matte clay finish', 'Aardman']) assert.ok(prompt.includes(word), word);
+  assert.match(prompt, /everything is modelled from soft coloured plasticine/);
+  // It is not a photo-or-painting lock either way, as before: the medium lock does not change.
+  assert.equal(resolveStyleLock(prompt), null);
 });

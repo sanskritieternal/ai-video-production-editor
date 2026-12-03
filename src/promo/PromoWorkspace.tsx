@@ -7,6 +7,7 @@ import { PromoSoundPanel, emptySound, type PromoSound } from './PromoSoundPanel'
 import { PROMO_TEMPLATES, PROMO_TEMPLATE_PROBLEMS } from './promoTemplates';
 import { exampleValues } from './promoLoader';
 import { drawPromoFrame, type PromoImages } from './promoRender';
+import { usePromoFonts } from './promoFonts';
 import { checkContrast, describeContrast } from './promoContrast';
 import { PROMO_SIZES, type PromoField, type PromoTemplate, type PromoValues } from './promoTypes';
 import { PromoGallery } from './PromoGalleryView';
@@ -36,10 +37,11 @@ const PromoPreview: React.FC<{ template: PromoTemplate; values: PromoValues; pic
   const size = PROMO_SIZES[template.aspect];
   const width = PREVIEW_WIDTH;
   const height = Math.round((width * size.height) / size.width);
+  const fontsReady = usePromoFonts();
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (ctx) drawPromoFrame(ctx, { template, values, t, width, height, images: pictures });
-  }, [template, values, pictures, t, width, height]);
+  }, [template, values, pictures, t, width, height, fontsReady]);
   return <canvas ref={ref} width={width} height={height} className="h-auto max-w-full rounded-md" role="img" aria-label="Preview of the promo" data-testid="promo-preview" />;
 };
 

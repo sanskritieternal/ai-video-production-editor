@@ -32,8 +32,8 @@ export const scriptGenHost = createServiceLoader<Host>(async () => {
 });
 
 const loadLibrary = async (store: ScriptGenStore): Promise<AgentLibrary> => {
-  const [niches, structures, styles, settings] = await Promise.all([store.niches.list(), store.structures.list(), store.styles.list(), store.getSettings()]);
-  return { niches, structures, styles, settings };
+  const [niches, structures, styles, extras, settings] = await Promise.all([store.niches.list(), store.structures.list(), store.styles.list(), store.extras.list(), store.getSettings()]);
+  return { niches, structures, styles, extras, settings };
 };
 
 const loadRun = async (store: ScriptGenStore, args: Record<string, unknown>): Promise<Run> => {

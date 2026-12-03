@@ -4,7 +4,45 @@ Build checked: the source of branch `claude/app158-analysis-5f683c` (version 3.2
 
 Plan: [future-improvements/38-analysis-tools.md](../future-improvements/38-analysis-tools.md) (see Built). Tracker: APP-158.
 
-## What was checked, and with what
+## Update: the real-model run (same day, after the Claude Code sign-in)
+
+The open item below ("Needs you": sign in to Claude Code) was done on 2026-12-03. Checked first, not taken on trust: at 08:55 `claude auth status` still said `loggedIn: false` for both installed copies (2.1.332 under `.local\bin`, 2.1.114 under npm) and a one-line `claude -p` request still failed with the OAuth error; the sign-in file was written at 09:04, and then `claude auth status` said `loggedIn: true` (claude.ai account) and `claude -p` answered. Only that command and the sign-in file's time were looked at; no credential was read.
+
+The three tools were then run once each on the **real Claude Code route, with no stand-in**: Settings, Local agents, Picture checks = Claude Code, no Gemini key. Same isolated source build as the first round (own profile, own connection file, own port 39527, pid 33876), but started without the Claude desktop app's environment variables, as it would be from a normal shell, and closed by pid afterwards. The owner's editor was not touched. 13 model requests went to the sign-in in all (6 + 6 + 1), plus the one-line test.
+
+| Tool | Input | Requests | Time | Scripted checks |
+|---|---|---|---|---|
+| Image to prompt | 6 pictures: 1 PNG banner, 4 JPEG, 1 WebP | 6 | 39 s | 7 of 7 |
+| Video master prompt | the 15 s clip, 5 frames | 6 (8 pictures) | 49 s | 11 of 11 |
+| Video breakdown | the same clip, 4 shots | 1 (4 pictures) | 15 s | 9 of 10 (the tenth is a test set-up mismatch, see below) |
+
+**What the real model did**
+
+- **Image to prompt:** 6 of 6 pictures got a prompt of 68 to 96 words, plain text with no preamble, no markdown and no quotes, and each fits its own picture: the caption banner with the yellow highlight, the woman reading by a window, the man crossing a wet street at night, two people in a rowing boat, the black and white man in a fedora with the BAR and HOTEL signs, the man with the umbrella in the WebP. The cost note named Claude Code and "6 pictures in 6 requests" first. The CSV model column says "Claude Code". [real-image-prompts.csv](analysis-tools-live-2026-12-03/real-image-prompts.csv), [real-image-to-prompt-table.png](analysis-tools-live-2026-12-03/real-image-to-prompt-table.png).
+- **Video master prompt:** all five frames were described in the labelled lines and the merge came back as all seven sections, each under 300 characters. Style: "Moody cinematic photographic look, shifting between saturated warm-and-cool colour (teal and orange…) and high-contrast black-and-white, or sepia-amber monochrome…", which is right for a clip graded three ways. Pacing says "this is a guess from still frames, not a confirmed cut rate"; the guess ("one shot every two to three seconds") is a little fast for a clip that cuts every three to four seconds, which is why the breakdown tool measures the cuts. No name warning (there are no real people in the clip). Copy by section, "Send to the video queue" (one queued row, nothing run) and "Make a look from this" (camera, lighting and style lines only, the Avoid list, a thumbnail) all worked on the real text. [real-master-prompt.txt](analysis-tools-live-2026-12-03/real-master-prompt.txt), [real-video-master-prompt.png](analysis-tools-live-2026-12-03/real-video-master-prompt.png).
+- **Video breakdown:** the free cut finder gave the four shots (cuts at 4.0, 8.0 and 11.0 s); one request read all four: every shot read, every size from the app's own list, "GRAND OPENING" read from the title card and no words invented on the other three, four different descriptions. [real-breakdown-shots.csv](analysis-tools-live-2026-12-03/real-breakdown-shots.csv), [real-5_Shots.md](analysis-tools-live-2026-12-03/real-5_Shots.md), [real-video-breakdown-table.png](analysis-tools-live-2026-12-03/real-video-breakdown-table.png).
+- **A weak point found, fixed the same day (see the follow-up below):** the model answered "Medium Long Shot" for all four shots, the 3 s title card included, which has no camera at all (the shots file then labelled it MLS). Tracker APP-261.
+- **Send to a project:** the scratch project of this isolated profile already held the eight shots of the first round (the test project folder is fixed), so the four real shots went in after its last shot. The confirmation said "shot 9 on, scene 3; no shot you have is replaced", and the project then had shots 9 to 12, each with its size. My script expected exactly 4 shots in the project and so failed that one check (it saw 12): a set-up mismatch, not a defect, and it shows the append rule on a project that already has shots. That is the 9 of 10.
+
+## Follow-up: the title card size (APP-261), same day
+
+**The change.** The shot request now says that a title card, a flat graphic, a plain colour, a logo card or a black frame was not filmed with a camera and gets an empty string as both size and angle, while the words on a card are still read into the text; anything filmed or rendered as a scene always gets a size. The reply reader also treats `none`, `n/a` and a dash as "no angle". In the table a shot that was read but has no size shows "No camera shot" in the size menu (an unread shot still shows a dash). Files: `src/analysisTools/shotTable.ts`, `src/analysisTools/VideoBreakdownTool.tsx`.
+
+**Unit test.** One new test (40 in `src/analysisTools`): the instruction carries the rule; answers of an empty string, `none` and `n/a` come out with no size and no angle while a filmed shot keeps both; the shots file built from them reads back through the real importer with no `shotTypePresetId` on the card, no size word in its prompt and no size code in its description line. The full `npm test` and `npx tsc -p tsconfig.build.json --noEmit` were run on the merged tree.
+
+**Live, real Claude Code route, no stand-in.** A fresh source build (renderer and main rebuilt), the isolated editor again (own profile, connection file and port 39527), the same 15 s clip, the shots read three times (one request each, 10 to 12 s):
+
+| Read | Shot 1 | Shot 2 | Shot 3, the title card | Shot 4 |
+|---|---|---|---|---|
+| 1 | Wide Shot, eye level | Wide Shot, eye level | **no size, no angle**, "GRAND OPENING" | Medium Long Shot, eye level |
+| 2 | Medium Long Shot, eye level | Medium Long Shot, eye level | **no size, no angle**, "GRAND OPENING" | Medium Long Shot, eye level |
+| 3 | Medium Long Shot, eye level | Medium Long Shot, eye level | **no size, no angle**, "GRAND OPENING" | Medium Long Shot, eye level |
+
+15 of 15 scripted checks passed: every read had all four shots read, the title card with an empty size and angle and the menu saying "No camera shot", the three filmed shots each still with a size and an angle, and no words invented on them; the CSV has an empty size and angle for the card ([real-card-shots.csv](analysis-tools-live-2026-12-03/real-card-shots.csv)); the shots file read back through the real importer (4 shots) and the card block has no `shotTypePresetId` while the other three have one. Screenshot: [real-card-read.png](analysis-tools-live-2026-12-03/real-card-read.png).
+
+**What this does not show.** The size of a filmed shot still moves between Wide Shot and Medium Long Shot from one read to the next (one still frame is a rough guide; the menu is editable). The clip has one title card: a black frame, a logo card or a clip with several cards was not tried. Other clips were not tried.
+
+## First round: what was checked, and with what (scripted model stand-in)
 
 | Tool | Media | Model |
 |---|---|---|
@@ -12,11 +50,11 @@ Plan: [future-improvements/38-analysis-tools.md](../future-improvements/38-analy
 | Video master prompt | a real 15 s, 1920×1080, 24 fps clip: four shots joined with ffmpeg from three real VEO Studio clips (colour, black and white, sepia, 4 s each) and a 3 s title card that says "GRAND OPENING" | scripted stand-in |
 | Video breakdown | the same clip | scripted stand-in |
 
-**The model replies were a stand-in, not a real model.** The Claude Code route was the intended check, and it could not answer: the Claude Code command line on this PC answers every request with `Failed to authenticate: OAuth session expired and could not be refreshed` (tried directly, outside the editor, with a one-line request). No Gemini key is set in the isolated profile and the owner's key has no quota (APP-111); no local vision model is installed. So the page ran on Settings, Picture checks = Gemini with a fake key, and `window.fetch` was replaced inside the page so that the Gemini request is answered by a script (the technique in the owner's notes on testing the editor). Everything up to that request is the real code: the real `analyzeImage` / `analyzeImages`, the real Google client, the real runner, the real ffmpeg and picture checks in the main process, the real Bulk queue, Look library and package importer. The replies were written by me after looking at each real picture and frame, so they are realistic, but they show only that the page reads the answers it asks for. **Whether a real model follows the instruction (a 40 to 90 word prompt, the seven labelled lines, a JSON list, no names) was not checked.**
+**The model replies were a stand-in, not a real model.** The Claude Code route was the intended check, and it could not answer: the Claude Code command line on this PC answers every request with `Failed to authenticate: OAuth session expired and could not be refreshed` (tried directly, outside the editor, with a one-line request). No Gemini key is set in the isolated profile and the owner's key has no quota (APP-111); no local vision model is installed. So the page ran on Settings, Picture checks = Gemini with a fake key, and `window.fetch` was replaced inside the page so that the Gemini request is answered by a script (the technique in the owner's notes on testing the editor). Everything up to that request is the real code: the real `analyzeImage` / `analyzeImages`, the real Google client, the real runner, the real ffmpeg and picture checks in the main process, the real Bulk queue, Look library and package importer. The replies were written by me after looking at each real picture and frame, so they are realistic, but they show only that the page reads the answers it asks for. **Whether a real model follows the instruction (a 40 to 90 word prompt, the seven labelled lines, a JSON list, no names) was not checked in this round; the update at the top did that.**
 
 The one real-route run: with Picture checks set to Claude Code (signed out as above), six pictures were started. Two requests went out (two at a time) and failed with the app's sign-in sentence ("Claude Code is not signed in or its sign-in was refused. Run `claude` in a terminal once and sign in…"); the run then stopped by itself with that reason as the notice, and the other four pictures were marked "stopped": [image-claude-code-signed-out.png](analysis-tools-live-2026-12-03/image-claude-code-signed-out.png). Before that was built, each picture was retried three times (the first live run showed it).
 
-## Results (the final build)
+## First round: results (the final build, scripted stand-in)
 
 Driven through the page over the remote-debugging port (clicks, the file input and a real drag-and-drop of a file), with the REST tool API reading the Bulk queue and the project back. 50 checks, all passed on the final build: image 23 of 23, master prompt 13 of 13, breakdown 14 of 14 (the scripts are not committed; the table below is the list).
 
@@ -56,11 +94,11 @@ Driven through the page over the remote-debugging port (clicks, the file input a
 
 ## Not checked
 
-- A real model on any route (see above): prompt quality, whether the instruction keeps the output to a style description with no names, the 12-frame and 40-shot caps with a real long video, the 20-request confirmation (the image tool can reach it with more than 20 pictures; unit-tested, not seen on screen), the browser-only picture check (the web build), light theme, a phone-size window.
+- Done since the first round: a real model on the Claude Code route (the update at the top). Still not checked: the Gemini route with a real key (no quota, APP-111) and the local vision route; pictures of real, recognisable people (the no-names rule was seen working only on pictures of generated people); the 12-frame and 40-shot caps with a real long video; the 20-request confirmation (the image tool can reach it with more than 20 pictures; unit-tested, not seen on screen); the browser-only picture check (the web build); light theme; a phone-size window.
 - The look in the Look page of Worldbuilding (its tile in the Library): the entry was seen in both stores the page reads, not on that page.
 - The packaged app: this was a source build. The new IPC channels and the preload bridge ship in the same files as the rest of the app (they are bundled by `scripts/build-main.js`); `electron/packaged-requires.test.js` passes.
 - Real videos longer than 15 s, with sound or another codec; a video the cut finder reads slowly.
 
 ## Needs you
 
-- Claude Code on this PC is signed out for headless use (`Failed to authenticate: OAuth session expired`). Run `claude` in a terminal once and sign in (this also affects Check frames and the continuity review when Picture checks is set to Claude Code, APP-115). Then a first real run of the three tools is worth doing and is the one open check above.
+- Nothing blocks this. Optional: one run on your own material (a folder of your pictures, a clip of yours) to judge the prompts for your taste, and the legal and terms check that has to come before any YouTube link (not built).

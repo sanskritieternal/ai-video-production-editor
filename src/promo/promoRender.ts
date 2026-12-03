@@ -65,11 +65,13 @@ export type PromoFrameOptions = { template: PromoTemplate; values: PromoValues; 
 
 /**
  * The font stack of a promo's text. The canvas module the export draws with does NOT look for another font when the first one lacks a letter: with
- * "Segoe UI" alone every Hindi letter drew as an empty box (seen 2026-12-03), so the stack names a font for Devanagari on each system: Nirmala UI on
- * Windows, Kohinoor Devanagari and Devanagari Sangam MN on a Mac. A name that is not installed is skipped. The live preview (a browser) finds a font
- * for any script itself, so it is not affected.
+ * "Segoe UI" alone every Hindi letter drew as an empty box (seen 2026-12-03), so the stack names a font for Devanagari. First "Noto Sans Devanagari",
+ * the open-licence font the app bundles (resources/fonts/promo; the export registers it with the canvas module, the preview loads it as a FontFace,
+ * src/promo/promoFonts.ts), so Hindi looks the same on every computer and in the preview and the export; then the fonts of the system as a fallback
+ * should the bundled file be missing: Nirmala UI on Windows, Kohinoor Devanagari and Devanagari Sangam MN on a Mac. A name that is not installed is
+ * skipped. Latin letters still come from the first font that has them (Segoe UI, Helvetica Neue, Arial).
  */
-export const PROMO_FONT = '"Segoe UI", "Nirmala UI", "Helvetica Neue", "Kohinoor Devanagari", "Devanagari Sangam MN", Arial, sans-serif';
+export const PROMO_FONT = '"Segoe UI", "Noto Sans Devanagari", "Nirmala UI", "Helvetica Neue", "Kohinoor Devanagari", "Devanagari Sangam MN", Arial, sans-serif';
 const FONT = PROMO_FONT;
 
 /** Greedy line breaking by the width the canvas measures; words are never cut, a line break in the text is kept. */

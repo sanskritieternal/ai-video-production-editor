@@ -85,8 +85,8 @@ export const shotSizeLabel = (id: string | undefined): string => SHOT_TYPE_PRESE
 export const buildShotBatchInstruction = (batch: ReadonlyArray<{ number: number; start: number; end: number }>): string => [
   `The ${batch.length} attached pictures are the middle frame of ${batch.length} shots of one video, in this order: ${batch.map((shot, i) => `picture ${i + 1} = shot ${shot.number} (${formatTimecode(shot.start)} to ${formatTimecode(shot.end)})`).join('; ')}.`,
   'Answer with a JSON array only, one object per picture, in the same order, no markdown:',
-  '[{"n": <the shot number>, "size": "<one of: ' + SHOT_SIZE_CHOICES.join(', ') + '>", "angle": "<eye level, low, high, overhead or dutch>", "text": "<words that are clearly readable on screen, copied as shown, or an empty string>", "description": "<one short line: what kind of subject and setting, and the look>"}]',
-  'Rules: take the size from how large the main subject is in the frame. Put words in "text" only when you can read them; never guess a word. Describe people by age range and clothing, never by name; do not name real people, living artists, studios or brands in "description". Describe the style and the kind of shot, not an exact scene to copy.',
+  '[{"n": <the shot number>, "size": "<one of: ' + SHOT_SIZE_CHOICES.join(', ') + ', or an empty string when there is no camera shot (see the rules)>", "angle": "<eye level, low, high, overhead or dutch, or an empty string when there is no camera shot>", "text": "<words that are clearly readable on screen, copied as shown, or an empty string>", "description": "<one short line: what kind of subject and setting, and the look>"}]',
+  'Rules: take the size from how large the main subject is in the frame. A title card, a flat graphic, a plain colour, a logo card or a black frame was not filmed with a camera: for those give "" (an empty string) as both "size" and "angle", never a size, and still read the words on a card into "text". Anything that was filmed or rendered as a scene always gets a size. Put words in "text" only when you can read them; never guess a word. Describe people by age range and clothing, never by name; do not name real people, living artists, studios or brands in "description". Describe the style and the kind of shot, not an exact scene to copy.',
 ].join('\n');
 
 /** The first JSON array in a reply, or throws. */
@@ -118,7 +118,9 @@ export const parseShotReadings = (reply: string, askedNumbers: ReadonlyArray<num
     if (n === undefined || readings.some((reading) => reading.n === n)) return;
     const text = String(record.text ?? record.onScreenText ?? '').replace(/\s+/g, ' ').trim();
     const description = String(record.description ?? '').replace(/\s+/g, ' ').trim();
-    const angle = String(record.angle ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const rawAngle = String(record.angle ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+    // A frame with no camera (a title card) is answered with "" or "none"; neither is an angle.
+    const angle = /^(none|n\/a|na|no angle|not applicable|no camera|-|—)$/.test(rawAngle) ? '' : rawAngle;
     readings.push({
       n,
       sizeId: normalizeShotSize(record.size),
