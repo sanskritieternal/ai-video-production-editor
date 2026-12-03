@@ -24,3 +24,13 @@ The clip prompt prefix now describes the figure strictly (see src/explainer/stic
 - Run 3 (scene 3 only, `stickman-veo-live-run3-scene3.png`) with "every person, also a second one, is this same plain stick figure ... never a realistic or cartoon person, no hair, no ponytail": both figures are plain circle-headed stick figures. One draws with a skirt-like shape, so it is close, not perfect. This line is now in the prefix.
 - Still true: the scene ideas are written by the text model as pictures to draw ("Draw a startled stickman sitting up in bed beside a ringing alarm clock"), so props in an idea come back as props in the clip. Not changed here.
 - Run 1 cost 3 clips, run 2 three, run 3 one (plus 3 clips lost when the editor was restarted mid-run).
+
+## Fifth run: keeping the figure steady (APP-268), worktree build on the owner's profile
+
+The worktree build of feat/stickman-action-ideas (electron on the built tree, STUDIO_PACKAGED_TEST=1, the owner's profile so the VEO Studio connection and text key were there), real text model, real VEO Studio. Tick box on (default), route VEO Studio (Custom video).
+
+- Plan the scenes gave action-only ideas again ("The stick figure jolts awake, jumps up and sprints after a simple outline of a bus." ...).
+- Make the clips ran one at a time: 3 of 3 in under 10 minutes (about the same as running them two at a time).
+- Continuity measured in the page: mean pixel difference between the last frame of clip 1 and the first frame of clip 2 is 1.07 (0 to 255 scale, 192x108), between clip 2 and 3 is 0.22; unrelated pairs of frames are about 21 (clip 1 first vs last 20.9, clip 1 last vs clip 3 first 21.96). So every later clip really started from the last picture of the one before.
+- The export (16.6 s) is in `stickman-veo-live-run5-chained.png`: the same plain stick figure in every scene, carried across the cuts.
+- Cost of the chain: what is in the last frame comes along. The bus of scene 1 is still blurring past at the start of scene 2, and scene 3 starts from the pile of spilled shapes of scene 2 and draws the two figures over it. So the tick box makes the figure steady but the scenes less separate. It can be turned off per work, and it only exists on VEO Studio.

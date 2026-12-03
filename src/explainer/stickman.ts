@@ -84,10 +84,18 @@ export const clipCostNote = (requests: ClipRequest[], label: string): string => 
 export type ClipResult = { state: 'done'; bytes: Uint8Array } | { state: 'failed'; error: string };
 export type ClipResults = Record<string, ClipResult>;
 
+/** A picture a clip starts from: the last frame of the clip before it, so the figure and the ground carry on. */
+export type StartImage = { base64: string; mimeType: string };
+
 export type MakeClipsInput = {
   requests: ClipRequest[];
   /** The video model: gives the address of the clip it made. */
-  generate: (request: { prompt: string; aspectRatio: StickmanAspect; seconds: number }) => Promise<{ url: string }>;
+  generate: (request: { prompt: string; aspectRatio: StickmanAspect; seconds: number; startImage?: StartImage }) => Promise<{ url: string }>;
+  /**
+   * Keeps the figure steady: when given, the clips are made one at a time, in scene order, and each starts from the last frame of the nearest earlier clip that is made
+   * (the first one, or one with no earlier clip, starts from the words alone). A frame that cannot be taken only means that clip starts from the words alone.
+   */
+  frameOf?: (bytes: Uint8Array) => Promise<StartImage | null>;
   fetchBytes: (url: string) => Promise<Uint8Array>;
   /** What is already made: those are kept and not asked for again, so a retry asks only for the failed ones. */
   existing?: ClipResults;
@@ -101,6 +109,14 @@ export type MakeClipsInput = {
 export const makeClips = async (input: MakeClipsInput): Promise<ClipResults> => {
   const results: ClipResults = { ...(input.existing ?? {}) };
   const todo = input.requests.filter((request) => results[request.key]?.state !== 'done');
+  if (input.frameOf) todo.sort((a, b) => a.scene - b.scene);
+  const startFor = async (request: ClipRequest): Promise<StartImage | undefined> => {
+    if (!input.frameOf) return undefined;
+    const before = input.requests.filter((other) => other.scene < request.scene && results[other.key]?.state === 'done').sort((a, b) => b.scene - a.scene)[0];
+    const made = before ? results[before.key] : undefined;
+    if (!made || made.state !== 'done') return undefined;
+    try { return (await input.frameOf(made.bytes)) ?? undefined; } catch { return undefined; }
+  };
   let next = 0;
   const worker = async () => {
     for (;;) {
@@ -110,7 +126,8 @@ export const makeClips = async (input: MakeClipsInput): Promise<ClipResults> => 
       const request = todo[index];
       input.onUpdate?.(request.key, null);
       try {
-        const made = await input.generate({ prompt: request.prompt, aspectRatio: request.aspectRatio, seconds: request.seconds });
+        const startImage = await startFor(request);
+        const made = await input.generate({ prompt: request.prompt, aspectRatio: request.aspectRatio, seconds: request.seconds, ...(startImage ? { startImage } : {}) });
         const bytes = await input.fetchBytes(made.url);
         if (!bytes.length) throw new Error('The clip came back empty.');
         results[request.key] = { state: 'done', bytes };
@@ -120,7 +137,7 @@ export const makeClips = async (input: MakeClipsInput): Promise<ClipResults> => 
       input.onUpdate?.(request.key, results[request.key]);
     }
   };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(3, input.concurrency ?? 2)) }, worker));
+  await Promise.all(Array.from({ length: input.frameOf ? 1 : Math.max(1, Math.min(3, input.concurrency ?? 2)) }, worker));
   return results;
 };
 

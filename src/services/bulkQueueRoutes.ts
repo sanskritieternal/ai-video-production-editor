@@ -16,7 +16,9 @@ export type BulkRoute = {
   aspectRatios: () => string[];
   /** Video lengths the route accepts; empty for images. */
   durations: () => number[];
-  generate: (row: Pick<BulkRow, 'prompt' | 'aspectRatio' | 'seconds'>, onProgress?: (message: string) => void) => Promise<MediaItem>;
+  /** True when the route can start a clip from a picture (the last frame of the clip before it, in the explainer's stickman path). */
+  takesStartImage?: () => boolean;
+  generate: (row: Pick<BulkRow, 'prompt' | 'aspectRatio' | 'seconds'> & { startImage?: { base64: string; mimeType: string } }, onProgress?: (message: string) => void) => Promise<MediaItem>;
 };
 
 const nearest = (options: number[], wanted: number) =>
@@ -36,6 +38,7 @@ const customVideo: BulkRoute = {
   unavailableReason: () => (isCustomVideoAdapterReady() ? null : 'Connect VEO Studio or another endpoint in Settings → AI providers → Custom self-hosted video API.'),
   aspectRatios: () => (getCustomVideoAdapterConfig().protocol === 'veo-studio' ? ['16:9', '9:16'] : ['16:9', '9:16', '1:1']),
   durations: () => getCustomVideoDurationConfig().options,
+  takesStartImage: () => getCustomVideoAdapterConfig().protocol === 'veo-studio',
   generate: async (row, onProgress) => {
     const adapter = await import('./customVideoAdapter.ts');
     const config = adapter.getCustomVideoAdapterConfig();
@@ -45,6 +48,7 @@ const customVideo: BulkRoute = {
       prompt: row.prompt,
       durationSeconds: nearest(durations.options, row.seconds),
       aspectRatio: pickAspect(customVideo.aspectRatios(), row.aspectRatio),
+      ...(row.startImage && config.protocol === 'veo-studio' ? { imageBase64: row.startImage.base64, imageMimeType: row.startImage.mimeType } : {}),
     }, { onProgress });
   },
 };

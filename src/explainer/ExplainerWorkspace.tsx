@@ -13,6 +13,7 @@ import { buildTopicScriptPrompt, cleanScriptReply, scriptProblem } from './expla
 import { costNote, makePictures, makePlan, pictureTally, picturesToMake, planScript, sceneLines, voiceMatchesScript, type PictureResults, type PlannedScript } from './explainerSession';
 import { EXPLAINER_STYLES, getExplainerStyle } from './styles';
 import { clipFile, draftHasWork, draftName, newDraftId, pictureFile, videoFile, type DraftSummary, type ExplainerDraft } from './explainerDraft';
+import { lastFrameOf } from './clipFrame';
 import { clipCostNote, clipTally, clipsToMake, getStickmanStyle, makeClips, stickmanProblems, STICKMAN_STYLES, type ClipResults } from './stickman';
 import { StickmanClipsCard, StickmanScenes } from './StickmanPanels';
 
@@ -75,6 +76,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const [routeId, setRouteId] = useState(routes[0]?.id ?? '');
   const videoRoutes = useMemo(() => routesFor('video'), []);
   const [videoRouteId, setVideoRouteId] = useState(videoRoutes[0]?.id ?? '');
+  const [keepFigure, setKeepFigure] = useState(true);
   const [clipResults, setClipResults] = useState<ClipResults>({});
   const [clipWorking, setClipWorking] = useState<Record<string, boolean>>({});
 
@@ -117,6 +119,8 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const seconds = plan ? explainerSeconds(plan) : 0;
   const videoRoute = videoRoutes.find((entry) => entry.id === videoRouteId);
   const videoRouteProblem = videoRoute ? videoRoute.unavailableReason() : 'There is no video model to use.';
+  const canChain = Boolean(videoRoute?.takesStartImage?.());
+  const chained = canChain && keepFigure;
   const clipRequests = useMemo(() => (plan && videoRoute ? clipsToMake(plan, stickStyle, aspect, videoRoute.durations(), seconds) : []), [plan, videoRoute, stickStyle, aspect, seconds]);
   const clipCount = useMemo(() => clipTally(clipRequests, clipResults), [clipRequests, clipResults]);
   const clipPlanProblems = useMemo(() => (plan ? stickmanProblems(plan) : []), [plan]);
@@ -176,7 +180,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
 
   /** The page as a draft, with the picture and voice bytes that are not on disk yet. */
   const collectDraft = async (): Promise<{ draft: ExplainerDraft; files: Record<string, Uint8Array>; sig: string }> => {
-    const settings = { kind, mode, topic, topicScenes, script, language, styleId, aspect, speed, sceneCount, voiceName, captionsOn, captionStyleId, routeId, videoRouteId };
+    const settings = { kind, mode, topic, topicScenes, script, language, styleId, aspect, speed, sceneCount, voiceName, captionsOn, captionStyleId, routeId, videoRouteId, keepFigure };
     const pictures: Record<string, string> = {}; const failed: Record<string, string> = {}; const files: Record<string, Uint8Array> = {};
     for (const [key, entry] of Object.entries(results)) {
       if (entry.state === 'done') { pictures[key] = pictureFile(key); if (savedRef.current.pictures.get(key) !== entry.bytes) files[pictureFile(key)] = entry.bytes; } else failed[key] = entry.error;
@@ -236,6 +240,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     setCaptionsOn(settings.captionsOn); setCaptionStyleId(settings.captionStyleId);
     if (settings.routeId && routes.some((entry) => entry.id === settings.routeId)) setRouteId(settings.routeId);
     if (settings.videoRouteId && videoRoutes.some((entry) => entry.id === settings.videoRouteId)) setVideoRouteId(settings.videoRouteId);
+    setKeepFigure(settings.keepFigure !== false);
     setPlanned(draft.planned); setPlannedFrom(draft.plannedFrom);
     const restored: PictureResults = {};
     for (const [key, file] of Object.entries(draft.pictures)) if (files[file]) restored[key] = { state: 'done', bytes: new Uint8Array(files[file]) };
@@ -284,7 +289,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     if (problem) { setError(problem); return; }
     setBusy('plan');
     try {
-      setPlanned(await planScript(script, languageName, askText, sceneCount > 0 ? { sceneCount } : {}));
+      setPlanned(await planScript(script, languageName, askText, sceneCount > 0 ? { sceneCount } : {}, stickman ? 'stickman' : 'whiteboard'));
       setPlannedFrom(script); resetWork();
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
@@ -333,7 +338,8 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     try {
       const made = await makeClips({
         requests: clipRequests, existing: clipResults, signal: stopRef.current, concurrency: 2,
-        generate: ({ prompt, aspectRatio, seconds: length }) => videoRoute.generate({ prompt, aspectRatio, seconds: length }),
+        ...(chained ? { frameOf: (bytes: Uint8Array) => lastFrameOf(bytes) } : {}),
+        generate: ({ prompt, aspectRatio, seconds: length, startImage }) => videoRoute.generate({ prompt, aspectRatio, seconds: length, ...(startImage ? { startImage } : {}) }),
         fetchBytes: readBytes,
         onUpdate: (key, entry) => { setClipWorking((all) => ({ ...all, [key]: entry === null })); if (entry) setClipResults((all) => ({ ...all, [key]: entry })); },
       });
@@ -439,7 +445,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
         <Card title="2. The look" testId="explainer-look">
           <div className="flex gap-2" role="radiogroup" aria-label="Kind of video">
             {([['whiteboard', 'Whiteboard (pictures drawn on)'], ['stickman', 'Stickman (video clips)']] as const).map(([id, label]) => (
-              <button key={id} type="button" role="radio" aria-checked={kind === id} disabled={busy !== null} onClick={() => { setKind(id); setResult(null); }} data-testid={`explainer-kind-${id}`}
+              <button key={id} type="button" role="radio" aria-checked={kind === id} disabled={busy !== null} onClick={() => { setKind(id); setResult(null); if (planned && id !== kind) setNotice('The scene ideas were written for the other kind. Press Plan again to write them for this one.'); }} data-testid={`explainer-kind-${id}`}
                 className={`flex-1 rounded-md border p-2 text-xs ${kind === id ? 'border-accent bg-accent/10 text-fg' : 'border-fg/10 text-fg-muted'}`}>{label}</button>
             ))}
           </div>
@@ -520,7 +526,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
         {stickman ? (
           <Card title="5. The clips" testId="explainer-clips">
             <StickmanClipsCard
-              routes={videoRoutes.map((entry) => ({ id: entry.id, label: entry.label }))} routeId={videoRouteId} onRoute={setVideoRouteId} routeProblem={clipPlanProblems[0] ?? videoRouteProblem}
+              routes={videoRoutes.map((entry) => ({ id: entry.id, label: entry.label }))} routeId={videoRouteId} onRoute={setVideoRouteId} routeProblem={clipPlanProblems[0] ?? videoRouteProblem} canChain={canChain} keepFigure={keepFigure} onKeepFigure={setKeepFigure}
               cost={plan && track ? clipCostNote(clipRequests.filter((request) => clipResults[request.key]?.state !== 'done'), videoRoute?.label ?? 'the video model') : 'Record the voice first: it decides how long each clip must be.'}
               tally={clipCount} failures={Object.entries(clipResults).filter(([, entry]) => entry.state === 'failed').map(([scene, entry]) => ({ scene: Number(scene), message: (entry as { error: string }).error }))}
               busy={busy === 'clips'} canMake={canClips} onMake={() => void makeClipsNow()} onStop={() => { stopRef.current.aborted = true; }} />

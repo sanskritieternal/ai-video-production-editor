@@ -120,13 +120,23 @@ export const splitScenes = (script: string, options: SplitOptions = {}): SceneTe
 };
 
 /** The request to the text model: for each scene, up to three simple things to draw and the word where each should appear. */
-export const buildCuesPrompt = (scenes: SceneText[], language: string, perScene = MAX_PICTURES_PER_SCENE): string => {
+export const buildCuesPrompt = (scenes: SceneText[], language: string, perScene = MAX_PICTURES_PER_SCENE, kind: 'whiteboard' | 'stickman' = 'whiteboard'): string => {
   if (!scenes.length) throw new Error('There are no scenes to draw.');
   const per = Math.max(1, Math.min(MAX_PICTURES_PER_SCENE, perScene));
+  // The stickman path makes one video clip per scene from the first idea, so it asks for one action only, with no room, furniture or props to be drawn into the clip.
+  const intro = kind === 'stickman'
+    ? [
+      `Below is the narration of a stickman video in ${language}, cut into numbered scenes. A video model makes one short clip for each scene: a plain stick figure acting on a blank white screen.`,
+      'For every scene give exactly 1 thing: what the stick figure does while the scene is spoken, as one short action sentence (for example "the stick figure runs along a line, trips and falls"). Name the people and the movement only.',
+      'Do not name rooms, furniture, scenery, clothes, colours or props, unless the story cannot be told without one object; then name just that one object, as a simple outline. If a scene has two people, say "two stick figures".',
+    ]
+    : [
+      `Below is the narration of an explainer video in ${language}, cut into numbered scenes. Each scene is shown as drawings that appear while it is spoken.`,
+      `For every scene give 1 to ${per} things to draw. Each is one simple, concrete picture (an object, a person doing something, a diagram) that fits the words around it.`,
+    ];
   return [
-    `Below is the narration of an explainer video in ${language}, cut into numbered scenes. Each scene is shown as drawings that appear while it is spoken.`,
-    `For every scene give 1 to ${per} things to draw. Each is one simple, concrete picture (an object, a person doing something, a diagram) that fits the words around it.`,
-    'Write each "prompt" in English as a short drawing instruction, with no words, letters or numbers to be written in the picture, no brand, logo or real person, and no artist or film named.',
+    ...intro,
+    'Write each "prompt" in English as a short ' + (kind === 'stickman' ? 'action' : 'drawing') + ' instruction, with no words, letters or numbers to be written in the picture, no brand, logo or real person, and no artist or film named.',
     'Each "anchor" is the exact word, or a short run of words, copied from that scene\'s narration, at which the picture should appear; the first picture of a scene may use its first word. Put the anchors in the order they are spoken.',
     ...scenes.map((scene) => `Scene ${scene.index + 1}: ${scene.text}`),
     `Reply with JSON only, no text around it: {"scenes":[{"pictures":[{"prompt":"...","anchor":"..."}]}]} with exactly ${scenes.length} entries in "scenes", in order.`,
