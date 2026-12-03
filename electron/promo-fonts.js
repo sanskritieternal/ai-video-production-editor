@@ -5,8 +5,9 @@
  *
  *   promoFontsDir({ resourcesPath? })        -> the folder holding the font and its manifest, or null when it is not there
  *   verifyPromoFonts(dir)                    -> a list of problems (empty when every file is there, the right size and the right SHA-256)
- *   registerPromoFonts({ canvasApi?, dir? }) -> registers each bundled font with the canvas module (once per process); returns the family names it
- *                                               registered, or [] when the folder is missing, a file is damaged or the canvas module cannot be loaded
+ *   registerPromoFonts({ canvasApi?, dir?, families? }) -> registers each bundled font (or only the listed families) with the canvas module (once per
+ *                                               process); returns the family names it registered, or [] when the folder is missing, a file is damaged
+ *                                               or the canvas module cannot be loaded
  *
  * In the packaged app the folder sits next to app.asar (electron-builder extraResources: resources/fonts -> <resources>/fonts), because the canvas
  * module reads the file by its path and cannot open one inside an asar archive. In a source checkout it is the folder in the repository.
@@ -37,7 +38,8 @@ const verifyPromoFonts = (dir) => verifyCaptionFonts(dir);
 // The families registered through each font registry (the canvas module's GlobalFonts object), so a registry is given a file once.
 const registeredBy = new WeakMap();
 
-const registerPromoFonts = ({ canvasApi, dir = promoFontsDir() } = {}) => {
+// `families` limits it to those families of the manifest (the caption fonts folder holds more than the canvas module should be given).
+const registerPromoFonts = ({ canvasApi, dir = promoFontsDir(), families } = {}) => {
   if (!dir) return [];
   let api = canvasApi;
   if (!api) {
@@ -51,6 +53,7 @@ const registerPromoFonts = ({ canvasApi, dir = promoFontsDir() } = {}) => {
   if (!seen) { seen = new Set(); registeredBy.set(GlobalFonts, seen); }
   const done = [];
   for (const font of manifest.fonts || []) {
+    if (Array.isArray(families) && !families.includes(font.family)) continue;
     try {
       // A family the canvas module already has (registered here before, or the system has one by that name) is left alone.
       if (seen.has(font.family) || (typeof GlobalFonts.has === 'function' && GlobalFonts.has(font.family))) { done.push(font.family); continue; }

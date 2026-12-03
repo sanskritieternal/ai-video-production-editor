@@ -14,9 +14,9 @@ const { promoFontsDir } = require('./promo-fonts');
  * Noto Sans Devanagari in the captions fonts folder (APP-156): the same file the promo templates draw their Hindi text with, copied next to the caption
  * fonts so the ass filter (libass), given that folder as fontsdir, can draw a Hindi caption in it by name. Checked with the real ffmpeg: the copy is
  * the same file as the promo's, and libass finds it in the folder (a line asked for in this family looks different with the folder than without it).
- * Not claimed here: that libass picks it by itself for a Hindi line in a look whose own font has no Devanagari letters. Measured 2026-12-03 on a
- * computer that has Devanagari fonts, the picture is the same with and without the copy (libass falls back to the system's font), so that needs the
- * line to ask for the family, as the Arabic lines do (captionStylesAss.ts).
+ * libass does not pick the font by itself for a Hindi line in a look whose own font has no Devanagari letters: measured 2026-12-03 on a computer that has
+ * Devanagari fonts, the picture was the same with and without the copy (libass fell back to the system's font). So since APP-262 a Hindi line asks for the
+ * family by name, as the Arabic lines do (captionStylesAss.ts); that is checked, look by look, in caption-devanagari-lines.test.js.
  */
 
 const FFMPEG = resolveFfmpegPath();
