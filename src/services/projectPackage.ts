@@ -17,7 +17,9 @@ import { cardFromDescription } from './textCard.ts';
 import { formatLockStates, parseLockStates } from './characterLocks.ts';
 import { formatRelationshipList, parseRelationshipList, unknownRelationshipNames } from './characterRelationships.ts';
 import { parseAgeVariants, parseOutfitPicks, parseOutfits } from './characterWardrobe.ts';
-import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
+import { CAMERA_MOVEMENT_PRESETS, describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
+import { FOCUS_OPTIONS, PACE_OPTIONS, STABILITY_OPTIONS } from '../data/cameraFeel.ts';
+import { DIRECTOR_PERSONA_IDS } from '../data/directorPersonaIds.ts';
 import { describeFilmLook, normalizeFilmLook } from './filmLook.ts';
 import { FILM_LOOK_PACKAGE_KEYS, parseFilmLookFields, parseFilmLookOverrideText } from './filmLookPackage.ts';
 
@@ -403,7 +405,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       pkg.warnings.push(`${ref.name}: the relationship to "${missing}" names no character of this bible.`);
     }
   }
-  if (readTables(section('7')).some((rows) => rows.length)) pkg.warnings.push('Outfits are not imported yet; add them in the Concept step.');
+  if (readTables(section('7')).some((rows) => rows.length)) pkg.warnings.push('Section 7 has a table, which the import does not read. Outfits go in each character\'s block as one line: outfits: Name = what is worn | when: note; Name 2 = ... (at most 3 in a generator package).');
 
   // §8 Props & products
   for (const rows of readTables(section('8'))) {
@@ -565,7 +567,16 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     }
     const override = text(fields.creativeDNAOverride);
     if (override) {
-      const parsed = Object.fromEntries(override.split(',').map((part) => part.split(':').map((piece) => piece.trim())).filter((pair) => pair.length === 2 && pair[0] && pair[1]));
+      const pairs = override.split(',').map((part) => part.split(':').map((piece) => piece.trim())).filter((pair) => pair.length === 2 && pair[0] && pair[1]);
+      // A pair the app does not accept is said here and left out; before, one wrong value made the whole shot fail after the import (APP-276).
+      const parsed: Record<string, string> = {};
+      for (const [key, value] of pairs) {
+        try {
+          if (key in cleanCreativeDNAFields({ [key]: value })) parsed[key] = value;
+          else pkg.warnings.push(`Shot ${shotNumber}: creativeDNAOverride "${key}: ${value}" was left out (${key} is not a Creative DNA field).`);
+        }
+        catch (error) { pkg.warnings.push(`Shot ${shotNumber}: creativeDNAOverride "${key}: ${value}" was left out (${(error as Error).message.replace(/\.$/, '')}).`); }
+      }
       if (Object.keys(parsed).length) shot.creativeDNAOverride = parsed;
     }
     // Sources cited by this shot join the project's research sources.
@@ -661,6 +672,20 @@ export const parseProjectPackage = (files: PackageFile[]): ParsedProjectPackage 
     if (sluglines && scenes && sluglines !== scenes) pkg.warnings.push(`The script has ${sluglines} scene headings but the shots cover ${scenes} scenes; scene numbers may not line up.`);
   }
   if (pkg.shots.length && !pkg.references.length) pkg.warnings.push('Shots were found but no bible, so shots are not linked to characters or places.');
+  // Ids the editor keeps as written and ignores when it does not know them: said here, so a wrong one is not lost silently (APP-276).
+  const movementIds = new Set(CAMERA_MOVEMENT_PRESETS.map((preset) => preset.id));
+  const packagePersonas = new Set(((pkg.story.directorPersonas as Array<{ id: string }> | undefined) || []).map((persona) => persona.id.toLowerCase()));
+  for (const shot of pkg.shots) {
+    const say = (field: string, value: string, hint: string) => pkg.warnings.push(`Shot ${shot.shot}: ${field} "${value}" is not ${hint}, so the editor will ignore it.`);
+    for (const [field, options] of [['focusStyle', FOCUS_OPTIONS], ['cameraStability', STABILITY_OPTIONS], ['cameraPace', PACE_OPTIONS]] as const) {
+      const value = shot[field];
+      if (typeof value === 'string' && value && !options.some((option) => option.id === value)) say(field, value, `one of ${options.filter((option) => option.id !== 'none').map((option) => option.id).join(', ')}`);
+    }
+    const second = shot.cameraMovementPreset2;
+    if (typeof second === 'string' && second && !movementIds.has(second) && !/^custom-movement-\S+$/.test(second)) say('cameraMovementPreset2', second, 'a camera movement id of the app (see project_list_presets)');
+    const persona = shot.directorPersonaOverride;
+    if (typeof persona === 'string' && persona && !DIRECTOR_PERSONA_IDS.includes(persona) && !packagePersonas.has(persona.toLowerCase())) say('directorPersonaOverride', persona, `one of ${DIRECTOR_PERSONA_IDS.filter((id) => id !== 'none').join(', ')} or a persona of this package (a persona the project already has also works)`);
+  }
   if (!byKind.size) pkg.warnings.push('No project files were recognised.');
   return pkg;
 };
