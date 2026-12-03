@@ -584,3 +584,36 @@ test('bad film look names, numbers and override text are reported and left out, 
   assert.deepEqual(parseProjectPackage(withFilmLook('styleWeight: 1', 'filmLookOverride: strength 90')).shots[0].filmLookOverride, { mode: 'strength', intensity: 90 });
   assert.equal(parseProjectPackage(withFilmLook('styleWeight: 1', 'filmLookOverride: project')).shots[0].filmLookOverride, undefined);
 });
+
+test('the import summary counts the sound notes and the moodboard notes the import applies (APP-253)', () => {
+  const shots = [
+    '### Shot S01-01 — Scene 1\n\nshot: 1\nprompt: x\n\nSound — Music cue: Calm acoustic strings, slow tempo; 16 s\nSound — SFX / ambience: Light wind throughout\ntransitionOut.type: CROSS_FADE\ntransitionOut.duration: 1\n',
+    '### Shot S01-02 — Scene 1\n\nshot: 2\nprompt: y\n\nSound — SFX / ambience: A door closes\n',
+    '### Shot S01-03 — Scene 1\n\nshot: 3\nprompt: z\n',
+  ].join('\n');
+  const bible = `# Production Bible — T
+
+## 3. Project basics
+
+\`\`\`
+title: T
+\`\`\`
+
+Moodboard (UI only):
+
+\`\`\`
+Color Palette: Muted sage, ochre
+Lighting: Soft daylight
+Hair & Makeup:
+\`\`\`
+`;
+  const pkg = parseProjectPackage([{ name: '3_Production_Bible.md', text: bible }, { name: '5_Shots.md', text: shots }]);
+  const summary = summarizeProjectPackage(pkg);
+  assert.equal(summary.musicCues, 1);
+  assert.equal(summary.sfxCues, 2);
+  assert.equal(summary.plannedTransitions, 1);
+  assert.equal(summary.moodboardNotes, 2, 'the two filled moodboard lines are counted, the empty one is not');
+  // A package with none of them says zero, not undefined.
+  const bare = summarizeProjectPackage(parseProjectPackage([{ name: '5_Shots.md', text: '### Shot S01-01 — Scene 1\n\nshot: 1\nprompt: x\n' }]));
+  assert.deepEqual([bare.musicCues, bare.sfxCues, bare.plannedTransitions, bare.moodboardNotes], [0, 0, 0, 0]);
+});

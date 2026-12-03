@@ -20,6 +20,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.195] - 2026-12-03
+
+### Changed
+
+- **Script Generator step 7 now counts the sound notes and the moodboard notes.** The preview "What it will do to the project" lists, besides shots, references and script, the sound notes the import writes on the shots (music cues, SFX or ambience cues, planned transitions, for example "Sound notes: 9 music cues, 15 SFX, 3 transitions") and the moodboard notes of the bible ("Moodboard notes: 14"). The import already applied them; the preview did not say so (APP-253).
+
+### Checked and not checked
+
+- Checked: a new test that counts the cues, the SFX, the transitions and the filled moodboard lines (an empty line is not counted, a package with none says 0); the typecheck and the full test suite.
+- Not checked live: the two new lines on the real Step 7 page (see the tracker row APP-253 for the live check, if one was made).
+
 ## [3.2.193] - 2026-12-03
 
 ### Added

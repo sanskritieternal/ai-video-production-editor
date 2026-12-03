@@ -111,6 +111,8 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, proj
                 {s.chapters > 0 && <li>{s.chapters} chapters</li>}
                 {s.extraAssets > 0 && <li>{s.extraAssets} extra asset{s.extraAssets === 1 ? '' : 's'} (thumbnails, posters; the pictures are made later)</li>}
                 {s.sources > 0 && <li>{s.sources} research sources, {s.glossaryTerms} glossary terms</li>}
+                {(s.musicCues > 0 || s.sfxCues > 0 || s.plannedTransitions > 0) && <li>Sound notes: {s.musicCues} music cue{s.musicCues === 1 ? '' : 's'}, {s.sfxCues} SFX, {s.plannedTransitions} transition{s.plannedTransitions === 1 ? '' : 's'} (written on the shots)</li>}
+                {s.moodboardNotes > 0 && <li>Moodboard notes: {s.moodboardNotes} (they become notes on the Moodboard)</li>}
                 {s.filmLook && <li>Film look: {s.filmLook}{s.filmLookOverrides > 0 ? `; ${s.filmLookOverrides} shot${s.filmLookOverrides === 1 ? '' : 's'} with their own film look setting` : ''}</li>}
                 {preview.pkg.story.publishDetails ? <li>YouTube extra: title options, description, tags, settings. It goes to the project's Publishing tab.</li> : null}
                 {s.extras.length > 0 && <li>Finished extras: {s.extras.join(', ')}. They go to the project's Publishing tab (an extra imported before is replaced).</li>}
