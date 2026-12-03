@@ -27,10 +27,15 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **The Look page offers the Script Generator styles as one more group.** On the World page, Look tab, below the app's own Library of looks, a new group **Script Generator styles** lists the styles of the Script Generator Library (the 100 built-in ones and the ones you made or edited there), in the Library's order, with their sample pictures when they have a small one. The search box above filters this group too. Picking one copies it into the project as a look of its own (the style's look line as its text, its "Keep out of the picture" line as "Never show", its small sample picture as the tile), so the project keeps it even if the Library changes later; picking it again selects or clears that copy. The limit of looks per project still applies (APP-246, first step).
 - **What this does not do yet.** The two lists are not merged: the app's own looks and the Script Generator styles stay separate lists, and only the Look page shows the new group (the style picker of the image page and the project agent still read the app's own list). A style's variations are not offered here. The "Keep out of the picture" line of a built-in style is still empty in all 100 seeded styles.
 
+### Changed
+
+- **Run all opens the step it was refused at.** When the app refuses an approval during Run all, the page opens that step and the message says "Step N is open: read what it names, fix it, then press Run all again" (it used to leave you on the page you were on with only the app's short message, for example "The shots still have errors."). Unit-tested; not checked live.
+
 ### Checked and not checked
 
 - Checked: new tests for the conversion (a stable id, the look line, the avoid line, a small picture kept and a big one left off), and for the search (name, group, summary or look line; the Library order; a style with no look line left out); the full test suite and the typecheck.
-- Not checked live: the new group on the real Look page.
+- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): the Look tab of the World page showed "Script Generator styles 100" under the app's Library; picking "Tanjore Gold" added it to "Your looks" (1) and marked it as picked (its tile is plain: no style had a sample picture).
+- Not checked live: a style with a sample picture on its tile, and the picked style in a picture prompt.
 
 ## [3.2.198] - 2026-12-03
 
@@ -42,7 +47,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Checked and not checked
 
 - Checked: new tests for the Run all loop (drafts and approves in order and stops at step 7; stops at the research sources and carries on after they are ticked; stops with the refusal or the model failure; stops on Stop, when a draft changes nothing, and after the step limit); the full test suite and the typecheck.
-- Not checked live: a real Run all with a model on a real run, and the button on the real page. Nothing here was run against a model.
+- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): a real Run all on a new run set to Run all. It drafted and approved the brief, drafted the research and stopped with "Step 2 has 7 sources with a link that you have not opened and ticked yet" and step 2 open; after the 7 boxes were ticked it approved the research, drafted the four parts of the bible and approved them; Stop finished the step it was on (about 90 seconds) and reported "Stopped. Everything done so far is saved"; a later Run all drafted the chapter, the shots (about 140 seconds for the shots) and stopped with the app's own refusal "The shots still have errors." (the model had written two spoken lines with a speaker label inside; Check read S11-01 and S42-01); after those were fixed by hand Run all approved the shots, the check and the extras and stopped with "Steps 1 to 6 are done. Step 7 puts the package into a project". About 16 requests to Claude Code in all.
+- Not checked live: a model failure in the middle (a quota or sign-in error), the "did not fill it in after two tries" stop, the agent-route and no-model messages, and the 80-step limit (all unit-tested).
 
 ## [3.2.197] - 2026-12-03
 
@@ -60,7 +66,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Checked and not checked
 
 - Checked: new tests for the niche chips (by name, by id, a typed name, an unknown entry), the save checks, the copy name and the preset uses; the full test suite and the typecheck.
-- Not checked live: the five changes on the real Library pages.
+- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): 26 niche chips with the listed ones marked, a chip switched on and Save enabled; a first beat's minimum share set to 99 turned Save off with the reasons and the warning under the checks; Duplicate of a style ("Indian Miniature copy") and of the YouTube extra ("YouTube metadata copy"); the "Used in runs" column ("no run", and on the Lighting tab "Why the moon changes shape (10 shots)" for practical).
+- Not checked live: an entry that matches no niche (shown "not in the Library"), a typed niche name linking to its niche.
 - Not built in this round (still in APP-252): the music dropdown in the app's own shot editor, the niche's music suggestions in the shot step, bible rules per section and "add rule" on the niche page, "Import from D:" on each tab, the group dropdown, "Mine only" and the "Offered by" column of styles.
 
 ## [3.2.196] - 2026-12-03
@@ -74,7 +81,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Checked and not checked
 
 - Checked: new tests for the completeness list (full, unfinished, no props, no places), the colour pairs and the drift check (a drift, and three cases that stay quiet), and the one-character redo (only that character changes; a bad answer, an unknown code and the narrator change nothing); the full test suite and the typecheck.
-- Not checked live: the three additions on the real step 3 page, and the redo with a real model.
+- Checked live in a packaged build of the code of 3.2.199 (isolated editor, its own profile, Claude Code as the text model, 2026-12-03): the "Completeness 8 of 8 done" card on step 3 with its eight marks; the colour drift warning (locks "red scarf", description "blue scarf" gave the warning naming both); "Draft this character again" with the real model (about 20 seconds: the name and code stayed, the new description agreed with the locks, the warning went, the narrator was untouched).
+- Not checked live: the redo when the model returns nothing usable.
 
 ## [3.2.195] - 2026-12-03
 

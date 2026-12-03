@@ -8,7 +8,7 @@ import type { NextAction } from './agentRoute.ts';
 import type { Run } from './types.ts';
 
 export type RunAllStopKind = 'done' | 'research-tick' | 'refused' | 'failed' | 'cancelled' | 'stuck';
-export type RunAllResult = { run: Run; stop: { kind: RunAllStopKind; text: string }; log: string[] };
+export type RunAllResult = { run: Run; stop: { kind: RunAllStopKind; text: string; /** For a refused approval: the step that was refused (brief, research, bible, script, shots, check, extras). */ target?: string }; log: string[] };
 
 export type RunAllDeps = {
   /** What is next for the run (agentRoute.nextAction). */
@@ -31,7 +31,7 @@ export const runAll = async (start: Run, deps: RunAllDeps, maxSteps = 80): Promi
   let run = start;
   const log: string[] = [];
   const drafted = new Map<string, number>();
-  const stop = (kind: RunAllStopKind, text: string): RunAllResult => ({ run, stop: { kind, text }, log });
+  const stop = (kind: RunAllStopKind, text: string, target?: string): RunAllResult => ({ run, stop: { kind, text, ...(target ? { target } : {}) }, log });
   for (let i = 0; i < maxSteps; i += 1) {
     if (deps.cancelled?.()) return stop('cancelled', 'Stopped. Everything done so far is saved; press Run all to carry on.');
     const next = deps.next(run);
@@ -42,7 +42,7 @@ export const runAll = async (start: Run, deps: RunAllDeps, maxSteps = 80): Promi
         if (open > 0) return stop('research-tick', `Step 2 has ${open} source${open === 1 ? '' : 's'} with a link that you have not opened and ticked yet. Open each link, tick it, then press Run all again.`);
       }
       deps.progress?.(`Approving ${next.target}…`);
-      try { run = deps.approve(run, next.target); } catch (error) { return stop('refused', message(error)); }
+      try { run = deps.approve(run, next.target); } catch (error) { return stop('refused', message(error), next.target); }
       log.push(`approved ${next.target}`);
       await deps.save(run);
       continue;

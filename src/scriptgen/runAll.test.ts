@@ -57,6 +57,7 @@ test('Run all stops at the research sources and says how many are not ticked, th
 test('Run all stops with the refusal when the app will not approve a step, and when the model fails', async () => {
   const refused = await runAll(fake(), deps({ approve: (run, target) => { if (target === 'research') throw new Error('The research still has errors, so it was not approved: a fact has no source'); return { ...(run as Fake), done: [...(run as Fake).done, `a:${target}`] } as unknown as Run; } }));
   assert.equal(refused.stop.kind, 'refused');
+  assert.equal(refused.stop.target, 'research', 'the refused step is named, so the page can open it');
   assert.match(refused.stop.text, /research still has errors/);
   assert.deepEqual(refused.log, ['drafted brief', 'approved brief', 'drafted research']);
   const failed = await runAll(fake(), deps({ draft: async (run, step) => { if (step === 'research') throw new Error('Quota used up.'); return { ...(run as Fake), done: [...(run as Fake).done, `d:${step}`] } as unknown as Run; } }));

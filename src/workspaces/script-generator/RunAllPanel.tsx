@@ -6,6 +6,9 @@ import { describePipelineTextSelection, getPipelineTextAvailability } from '../.
 import type { Run } from '../../scriptgen/types.ts';
 import type { Library } from './useLibrary';
 
+/** The wizard step a refused approval belongs to, so the page can open it. */
+const STEP_OF: Record<string, number> = { brief: 1, research: 2, bible: 3, script: 4, shots: 4, check: 5, extras: 6 };
+
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void; onShowStep: (step: number) => void };
 
 /**
@@ -15,7 +18,7 @@ type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boole
 export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep }) => {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
-  const [result, setResult] = useState<{ kind: RunAllStopKind; text: string } | null>(null);
+  const [result, setResult] = useState<{ kind: RunAllStopKind; text: string; target?: string } | null>(null);
   const stopped = useRef(false);
   const availability = getPipelineTextAvailability();
   const agentRoute = routeFor(library.settings) === 'mcp';
@@ -36,8 +39,10 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
         progress: setProgress,
       });
       commit(done.run, true);
-      setResult(done.stop);
+      const step = done.stop.target ? STEP_OF[done.stop.target] : undefined;
+      setResult(done.stop.kind === 'refused' && step ? { ...done.stop, text: `${done.stop.text} Step ${step} is open: read what it names, fix it, then press Run all again.` } : done.stop);
       if (done.stop.kind === 'research-tick') onShowStep(2);
+      else if (done.stop.kind === 'refused' && step) onShowStep(step);
     } catch (error) {
       setResult({ kind: 'failed', text: error instanceof Error ? error.message : String(error) });
     } finally {
