@@ -20,7 +20,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.189] - 2026-12-03
+## [3.2.190] - 2026-12-03
 
 ### Changed
 
@@ -29,7 +29,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Checked and not checked
 
 - Checked: the typecheck and the full test suite pass.
-- Checked live in the packaged 3.2.189 build (isolated editor): three page changes made with the editor tool `workspace_open` (wizard, Runs, Export) each gave a line naming the editor tool call; a sidebar click gave "a manual page switch"; the wizard's own Go to Runs button gave "a button on a page, or a path that is not named". Lines appear in `diagnostics.log` as renderer console warnings.
+- Checked live in a packaged build of this code (built before the version was renumbered from 3.2.189 to 3.2.190; isolated editor): three page changes made with the editor tool `workspace_open` (wizard, Runs, Export) each gave a line naming the editor tool call; a sidebar click gave "a manual page switch"; the wizard's own Go to Runs button gave "a button on a page, or a path that is not named". Lines appear in `diagnostics.log` as renderer console warnings.
 - Not checked: the project agent, Studio Agent, project-open and Activity drawer lines (the same code path, not triggered in the live check); and the wizard jump itself, which is still not reproduced.
 
 ## [3.2.188] - 2026-12-03
