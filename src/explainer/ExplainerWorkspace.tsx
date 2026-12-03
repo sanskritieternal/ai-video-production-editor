@@ -12,7 +12,9 @@ import type { DrawSpeed, Pixels } from './drawOn';
 import { buildTopicScriptPrompt, cleanScriptReply, scriptProblem } from './explainerScript';
 import { costNote, makePictures, makePlan, pictureTally, picturesToMake, planScript, sceneLines, voiceMatchesScript, type PictureResults, type PlannedScript } from './explainerSession';
 import { EXPLAINER_STYLES, getExplainerStyle } from './styles';
-import { clipFile, draftHasWork, draftName, newDraftId, pictureFile, type DraftSummary, type ExplainerDraft } from './explainerDraft';
+import { clipFile, draftHasWork, draftName, newDraftId, pictureFile, videoFile, type DraftSummary, type ExplainerDraft } from './explainerDraft';
+import { clipCostNote, clipTally, clipsToMake, getStickmanStyle, makeClips, stickmanProblems, STICKMAN_STYLES, type ClipResults } from './stickman';
+import { StickmanClipsCard, StickmanScenes } from './StickmanPanels';
 
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
 const readBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer());
@@ -54,6 +56,7 @@ const Card: React.FC<{ title: string; children: React.ReactNode; testId?: string
 );
 
 const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
+  const [kind, setKind] = useState<'whiteboard' | 'stickman'>('whiteboard');
   const [mode, setMode] = useState<'topic' | 'script'>('topic');
   const [topic, setTopic] = useState('');
   const [topicScenes, setTopicScenes] = useState(5);
@@ -70,6 +73,10 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const [captionStyleId, setCaptionStyleId] = useState(EXPLAINER_STYLES[0].captionStyleId);
   const routes = useMemo(() => routesFor('image'), []);
   const [routeId, setRouteId] = useState(routes[0]?.id ?? '');
+  const videoRoutes = useMemo(() => routesFor('video'), []);
+  const [videoRouteId, setVideoRouteId] = useState(videoRoutes[0]?.id ?? '');
+  const [clipResults, setClipResults] = useState<ClipResults>({});
+  const [clipWorking, setClipWorking] = useState<Record<string, boolean>>({});
 
   const [planned, setPlanned] = useState<PlannedScript | null>(null);
   const [plannedFrom, setPlannedFrom] = useState('');
@@ -77,7 +84,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const [results, setResults] = useState<PictureResults>({});
   const [working, setWorking] = useState<Record<string, boolean>>({});
   const [pixels, setPixels] = useState<Record<string, Pixels>>({});
-  const [busy, setBusy] = useState<null | 'script' | 'plan' | 'voice' | 'pictures' | 'render'>(null);
+  const [busy, setBusy] = useState<null | 'script' | 'plan' | 'voice' | 'pictures' | 'clips' | 'render'>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ path: string; seconds: number; added: boolean; note: string } | null>(null);
@@ -91,7 +98,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const [confirmDelete, setConfirmDelete] = useState('');
   const draftIdRef = useRef('');
   /** What is already on disk for the open draft, so a save sends only what is new: the picture bytes and the voice track last saved. */
-  const savedRef = useRef<{ pictures: Map<string, Uint8Array>; track: unknown; sig: string }>({ pictures: new Map(), track: null, sig: '' });
+  const savedRef = useRef<{ pictures: Map<string, Uint8Array>; clips: Map<string, Uint8Array>; track: unknown; sig: string }>({ pictures: new Map(), clips: new Map(), track: null, sig: '' });
   const clipDataRef = useRef<{ track: unknown; clips: Array<{ bytes: Uint8Array; mime: string }> }>({ track: null, clips: [] });
   const keepCaptionRef = useRef(false);
   const stopRef = useRef({ aborted: false });
@@ -99,12 +106,20 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const style = getExplainerStyle(styleId);
+  const stickStyle = getStickmanStyle(STICKMAN_STYLES[0].id);
+  const stickman = kind === 'stickman';
+  const lookCaptionId = stickman ? stickStyle.captionStyleId : style.captionStyleId;
   const route = routes.find((entry) => entry.id === routeId);
   const routeProblem = route ? route.unavailableReason() : 'There is no image model to use.';
   const languageName = getReelLanguage(language).name;
   const plan = useMemo(() => (planned ? makePlan(planned, track) : null), [planned, track]);
   const tally = useMemo(() => (plan ? pictureTally(plan, results) : { total: 0, done: 0, failed: 0, missing: 0 }), [plan, results]);
   const seconds = plan ? explainerSeconds(plan) : 0;
+  const videoRoute = videoRoutes.find((entry) => entry.id === videoRouteId);
+  const videoRouteProblem = videoRoute ? videoRoute.unavailableReason() : 'There is no video model to use.';
+  const clipRequests = useMemo(() => (plan && videoRoute ? clipsToMake(plan, stickStyle, aspect, videoRoute.durations(), seconds) : []), [plan, videoRoute, stickStyle, aspect, seconds]);
+  const clipCount = useMemo(() => clipTally(clipRequests, clipResults), [clipRequests, clipResults]);
+  const clipPlanProblems = useMemo(() => (plan ? stickmanProblems(plan) : []), [plan]);
   const languageVoices = useMemo(() => voices.filter((voice) => voice.locale.toLowerCase().startsWith(`${language}-`)), [voices, language]);
   const stale = Boolean(planned) && plannedFrom !== script;
 
@@ -116,14 +131,14 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   useEffect(() => {
     if (languageVoices.length && !languageVoices.some((voice) => voice.name === voiceName)) setVoiceName((languageVoices.find((voice) => voice.gender === 'Female') ?? languageVoices[0]).name);
   }, [languageVoices, voiceName]);
-  useEffect(() => { if (keepCaptionRef.current) { keepCaptionRef.current = false; return; } setCaptionStyleId(style.captionStyleId); }, [style]);
+  useEffect(() => { if (keepCaptionRef.current) { keepCaptionRef.current = false; return; } setCaptionStyleId(lookCaptionId); }, [lookCaptionId]);
   // The pictures are drawn in the style's words (white board or chalk): another style needs new ones.
   const chooseStyle = (id: string) => {
     if (id === styleId) return;
     setStyleId(id); setResult(null);
     if (Object.keys(results).length) { setResults({}); setPixels({}); setNotice('The pictures were drawn for the other style, so they were cleared. Make them again for this one.'); }
   };
-  useEffect(() => () => { stopRef.current.aborted = true; if (jobRef.current) void window.electron?.explainer?.cancel({ jobId: jobRef.current }); }, []);
+  useEffect(() => () => { stopRef.current.aborted = true; if (jobRef.current) { void window.electron?.explainer?.cancel({ jobId: jobRef.current }); void window.electron?.stickman?.cancel({ jobId: jobRef.current }); } }, []);
 
   // A made picture is decoded once for the preview.
   useEffect(() => {
@@ -161,10 +176,14 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
 
   /** The page as a draft, with the picture and voice bytes that are not on disk yet. */
   const collectDraft = async (): Promise<{ draft: ExplainerDraft; files: Record<string, Uint8Array>; sig: string }> => {
-    const settings = { mode, topic, topicScenes, script, language, styleId, aspect, speed, sceneCount, voiceName, captionsOn, captionStyleId, routeId };
+    const settings = { kind, mode, topic, topicScenes, script, language, styleId, aspect, speed, sceneCount, voiceName, captionsOn, captionStyleId, routeId, videoRouteId };
     const pictures: Record<string, string> = {}; const failed: Record<string, string> = {}; const files: Record<string, Uint8Array> = {};
     for (const [key, entry] of Object.entries(results)) {
       if (entry.state === 'done') { pictures[key] = pictureFile(key); if (savedRef.current.pictures.get(key) !== entry.bytes) files[pictureFile(key)] = entry.bytes; } else failed[key] = entry.error;
+    }
+    const clips: Record<string, string> = {}; const clipsFailed: Record<string, string> = {};
+    for (const [scene, entry] of Object.entries(clipResults)) {
+      if (entry.state === 'done') { clips[scene] = videoFile(scene); if (savedRef.current.clips.get(scene) !== entry.bytes) files[videoFile(scene)] = entry.bytes; } else clipsFailed[scene] = entry.error;
     }
     let savedTrack: ExplainerDraft['track'] = null;
     if (track && planned && track.clips.length === planned.scenes.length) {
@@ -173,8 +192,8 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
       if (savedRef.current.track !== track) clipDataRef.current.clips.forEach((clip, i) => { files[clipFile(i)] = clip.bytes; });
     }
     const id = draftIdRef.current || newDraftId();
-    const draft: ExplainerDraft = { version: 1, id, name: draftName(settings), savedAt: 0, settings, planned, plannedFrom, track: savedTrack, pictures, failed };
-    const sig = JSON.stringify({ ...draft, id: '' }) + Object.keys(pictures).map((key) => `${key}:${(results[key] as { bytes: Uint8Array }).bytes.length}`).join(',');
+    const draft: ExplainerDraft = { version: 1, id, name: draftName(settings), savedAt: 0, settings, planned, plannedFrom, track: savedTrack, pictures, failed, clips, clipsFailed };
+    const sig = JSON.stringify({ ...draft, id: '' }) + Object.keys(pictures).map((key) => `${key}:${(results[key] as { bytes: Uint8Array }).bytes.length}`).join(',') + Object.keys(clips).map((scene) => `v${scene}:${(clipResults[scene] as { bytes: Uint8Array }).bytes.length}`).join(',');
     return { draft, files, sig };
   };
 
@@ -186,7 +205,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
       const saved = await bridge.save({ draft, files });
       if (!saved.ok) { setSaveNote(saved.error || 'The work could not be saved.'); return; }
       draftIdRef.current = draft.id; setDraftId(draft.id); setSavedAt(saved.savedAt ?? Date.now()); setSaveNote('');
-      savedRef.current = { pictures: new Map(Object.entries(results).filter(([, entry]) => entry.state === 'done').map(([key, entry]) => [key, (entry as { bytes: Uint8Array }).bytes])), track, sig };
+      savedRef.current = { pictures: new Map(Object.entries(results).filter(([, entry]) => entry.state === 'done').map(([key, entry]) => [key, (entry as { bytes: Uint8Array }).bytes])), clips: new Map(Object.entries(clipResults).filter(([, entry]) => entry.state === 'done').map(([scene, entry]) => [scene, (entry as { bytes: Uint8Array }).bytes])), track, sig };
       void refreshDrafts();
     } catch (e) { setSaveNote(e instanceof Error ? e.message : String(e)); }
   };
@@ -199,7 +218,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
 
   const startNew = () => {
     draftIdRef.current = ''; setDraftId(''); setSavedAt(0); setSaveNote(''); setConfirmDelete('');
-    savedRef.current = { pictures: new Map(), track: null, sig: '' }; clipDataRef.current = { track: null, clips: [] };
+    savedRef.current = { pictures: new Map(), clips: new Map(), track: null, sig: '' }; clipDataRef.current = { track: null, clips: [] };
     setMode('topic'); setTopic(''); setScript(''); setPlanned(null); setPlannedFrom(''); setSceneCount(0); resetWork(); setError('');
   };
 
@@ -210,16 +229,21 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     if (!loaded.ok || !loaded.draft || !loaded.files) { setError(loaded.error || 'That saved work could not be opened.'); void refreshDrafts(); return; }
     const { draft, files } = loaded;
     const settings = draft.settings;
-    if (settings.styleId !== styleId) keepCaptionRef.current = true;
+    if ((settings.kind === 'stickman' ? stickStyle.captionStyleId : getExplainerStyle(settings.styleId).captionStyleId) !== lookCaptionId) keepCaptionRef.current = true;
+    setKind(settings.kind);
     setMode(settings.mode); setTopic(settings.topic); setTopicScenes(settings.topicScenes); setScript(settings.script); setLanguage(settings.language as ReelLanguageId);
     setStyleId(settings.styleId); setAspect(settings.aspect); setSpeed(settings.speed); setSceneCount(settings.sceneCount); setVoiceName(settings.voiceName);
     setCaptionsOn(settings.captionsOn); setCaptionStyleId(settings.captionStyleId);
     if (settings.routeId && routes.some((entry) => entry.id === settings.routeId)) setRouteId(settings.routeId);
+    if (settings.videoRouteId && videoRoutes.some((entry) => entry.id === settings.videoRouteId)) setVideoRouteId(settings.videoRouteId);
     setPlanned(draft.planned); setPlannedFrom(draft.plannedFrom);
     const restored: PictureResults = {};
     for (const [key, file] of Object.entries(draft.pictures)) if (files[file]) restored[key] = { state: 'done', bytes: new Uint8Array(files[file]) };
     for (const [key, message] of Object.entries(draft.failed)) restored[key] = { state: 'failed', error: message };
-    setResults(restored); setPixels({}); setWorking({}); setResult(null); setT(0); setPlaying(false); setNotice('');
+    const restoredClips: ClipResults = {};
+    for (const [scene, file] of Object.entries(draft.clips)) if (files[file]) restoredClips[scene] = { state: 'done', bytes: new Uint8Array(files[file]) };
+    for (const [scene, message] of Object.entries(draft.clipsFailed)) restoredClips[scene] = { state: 'failed', error: message };
+    setResults(restored); setClipResults(restoredClips); setClipWorking({}); setPixels({}); setWorking({}); setResult(null); setT(0); setPlaying(false); setNotice('');
     let restoredTrack: (ReelVoiceTrack & { items: MediaItem[] }) | null = null;
     if (draft.track) {
       const saved = draft.track;
@@ -229,7 +253,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     setTrack(restoredTrack);
     draftIdRef.current = draft.id; setDraftId(draft.id); setSavedAt(0);
     // What is on disk now is what was just read, so the next save sends nothing that did not change.
-    savedRef.current = { pictures: new Map(Object.entries(restored).filter(([, entry]) => entry.state === 'done').map(([key, entry]) => [key, (entry as { bytes: Uint8Array }).bytes])), track: restoredTrack, sig: '' };
+    savedRef.current = { pictures: new Map(Object.entries(restored).filter(([, entry]) => entry.state === 'done').map(([key, entry]) => [key, (entry as { bytes: Uint8Array }).bytes])), clips: new Map(Object.entries(restoredClips).filter(([, entry]) => entry.state === 'done').map(([scene, entry]) => [scene, (entry as { bytes: Uint8Array }).bytes])), track: restoredTrack, sig: '' };
     clipDataRef.current = restoredTrack && draft.track ? { track: restoredTrack, clips: restoredTrack.clips.map((_clip, i) => ({ bytes: new Uint8Array(files[clipFile(i)]), mime: draft.track!.clipMimes[i] })) } : { track: null, clips: [] };
   };
 
@@ -242,7 +266,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   };
 
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
-  const resetWork = () => { setTrack(null); setResults({}); setPixels({}); setResult(null); setT(0); setPlaying(false); setNotice(''); };
+  const resetWork = () => { setTrack(null); setResults({}); setClipResults({}); setClipWorking({}); setPixels({}); setResult(null); setT(0); setPlaying(false); setNotice(''); };
 
   const writeScript = async () => {
     setError(''); setBusy('script');
@@ -270,6 +294,8 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     // The picture made from the old words no longer fits them.
     setResults((all) => { const next = { ...all }; delete next[pictureKey(scene, cue)]; return next; });
     setPixels((all) => { const next = { ...all }; delete next[pictureKey(scene, cue)]; return next; });
+    // On the stickman path the scene's first idea is what its clip shows.
+    if (cue === 0) setClipResults((all) => { const next = { ...all }; delete next[String(scene)]; return next; });
     setResult(null);
   };
 
@@ -300,20 +326,38 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     } catch (e) { fail(e); } finally { setBusy(null); setWorking({}); }
   };
 
+  const makeClipsNow = async () => {
+    if (!plan || !videoRoute || videoRouteProblem || !clipRequests.length) return;
+    setError(''); setNotice(''); setBusy('clips'); setResult(null);
+    stopRef.current = { aborted: false };
+    try {
+      const made = await makeClips({
+        requests: clipRequests, existing: clipResults, signal: stopRef.current, concurrency: 2,
+        generate: ({ prompt, aspectRatio, seconds: length }) => videoRoute.generate({ prompt, aspectRatio, seconds: length }),
+        fetchBytes: readBytes,
+        onUpdate: (key, entry) => { setClipWorking((all) => ({ ...all, [key]: entry === null })); if (entry) setClipResults((all) => ({ ...all, [key]: entry })); },
+      });
+      setClipResults(made);
+    } catch (e) { fail(e); } finally { setBusy(null); setClipWorking({}); }
+  };
+
   const exportVideo = async () => {
-    const bridge = window.electron?.explainer;
+    const bridge = stickman ? window.electron?.stickman : window.electron?.explainer;
     if (!plan || !track) return;
     if (!bridge) { setError('Making the video needs the desktop app.'); return; }
     setError(''); setResult(null); setProgress(0); setBusy('render'); setPlaying(false);
     const jobId = `explainer-${Date.now()}`;
     jobRef.current = jobId;
-    const stop = bridge.onProgress((data) => { if (data.jobId === jobId) setProgress(data.fraction); });
+    const stop = bridge.onProgress((data: { jobId: string; fraction: number }) => { if (data.jobId === jobId) setProgress(data.fraction); });
     try {
       const pictures = Object.fromEntries(Object.entries(results).filter(([, entry]) => entry.state === 'done').map(([key, entry]) => [key, (entry as { bytes: Uint8Array }).bytes]));
+      const videos = Object.fromEntries(Object.entries(clipResults).filter(([, entry]) => entry.state === 'done').map(([scene, entry]) => [scene, (entry as { bytes: Uint8Array }).bytes]));
       const clipBytes = await Promise.all(track.clips.map((clip) => readBytes(clip.url)));
       const audio = { track: { clips: track.clips.map((clip) => ({ ...clip, url: '' })), words: track.words, lines: track.lines, totalSeconds: track.totalSeconds }, clipBytes, ...(captionsOn ? { captionStyleId } : {}) };
       const name = (planned?.scenes[0]?.text ?? 'Explainer').split(/\s+/).slice(0, 6).join(' ');
-      const done = await bridge.render({ jobId, plan, styleId, aspect, speed, pictures, audio, suggestedName: name });
+      const done = stickman
+        ? await (bridge as NonNullable<typeof window.electron>['stickman'] & object).render({ jobId, plan, aspect, clips: videos, audio, suggestedName: name })
+        : await (bridge as NonNullable<typeof window.electron>['explainer'] & object).render({ jobId, plan, styleId, aspect, speed, pictures, audio, suggestedName: name });
       if (done.ok && done.path) setResult({ path: done.path, seconds: done.seconds ?? seconds, added: false, note: [done.sound ? 'with the voice' : '', done.captions ? 'and captions' : ''].filter(Boolean).join(' ') });
       else if (!done.canceled) setError(done.error || 'The video could not be made.');
     } catch (e) { fail(e); } finally { stop(); jobRef.current = ''; setBusy(null); }
@@ -327,14 +371,15 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
 
   const canVoice = Boolean(planned) && !stale && busy === null && Boolean(voiceName);
   const canPictures = Boolean(plan) && Boolean(track) && !stale && busy === null && !routeProblem && tally.total > 0 && tally.done < tally.total;
-  const canRender = Boolean(plan) && Boolean(track) && !stale && busy === null;
+  const canClips = Boolean(plan) && Boolean(track) && !stale && busy === null && !videoRouteProblem && clipPlanProblems.length === 0 && clipCount.total > 0 && clipCount.done < clipCount.total;
+  const canRender = Boolean(plan) && Boolean(track) && !stale && busy === null && (!stickman || clipCount.done > 0);
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4 lg:flex-row" data-testid="explainer-videos">
       <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[28rem] lg:shrink-0">
         <header>
           <h2 className="text-base font-semibold text-fg">Explainer Videos</h2>
-          <p className="text-xs text-fg-muted">A narrated whiteboard video: the scenes are drawn on, stroke by stroke, to your voice.</p>
+          <p className="text-xs text-fg-muted">{stickman ? 'A narrated stickman video: a video model makes a short clip for each scene, laid along your voice.' : 'A narrated whiteboard video: the scenes are drawn on, stroke by stroke, to your voice.'}</p>
         </header>
 
         <Card title="Saved work" testId="explainer-saved">
@@ -349,7 +394,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
                   {drafts.map((entry) => (
                     <li key={entry.id} className={`flex items-center gap-2 rounded border px-2 py-1 ${entry.id === draftId ? 'border-fg/40' : 'border-fg/10'}`} data-testid={`explainer-draft-${entry.id}`}>
                       <span className="min-w-0 flex-1 truncate text-fg" title={entry.name}>{entry.name}</span>
-                      <span className="shrink-0 text-fg-muted">{getExplainerStyle(entry.styleId).name} · {entry.scenes} {entry.scenes === 1 ? 'scene' : 'scenes'} · {entry.pictures} {entry.pictures === 1 ? 'picture' : 'pictures'}{entry.hasVoice ? ' · voice' : ''}</span>
+                      <span className="shrink-0 text-fg-muted">{entry.kind === 'stickman' ? stickStyle.name : getExplainerStyle(entry.styleId).name} · {entry.scenes} {entry.scenes === 1 ? 'scene' : 'scenes'} · {entry.kind === 'stickman' ? `${entry.clips} ${entry.clips === 1 ? 'clip' : 'clips'}` : `${entry.pictures} ${entry.pictures === 1 ? 'picture' : 'pictures'}`}{entry.hasVoice ? ' · voice' : ''}</span>
                       <button type="button" className="app-button app-secondary text-xs" disabled={busy !== null || entry.id === draftId} onClick={() => void openDraft(entry.id)} data-testid={`explainer-open-${entry.id}`}>Open</button>
                       <button type="button" className="app-button app-secondary text-xs" disabled={busy !== null} onClick={() => void removeDraft(entry.id)} data-testid={`explainer-delete-${entry.id}`}>{confirmDelete === entry.id ? 'Sure?' : 'Delete'}</button>
                     </li>
@@ -392,7 +437,20 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
         </Card>
 
         <Card title="2. The look" testId="explainer-look">
-          <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Style">
+          <div className="flex gap-2" role="radiogroup" aria-label="Kind of video">
+            {([['whiteboard', 'Whiteboard (pictures drawn on)'], ['stickman', 'Stickman (video clips)']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={kind === id} disabled={busy !== null} onClick={() => { setKind(id); setResult(null); }} data-testid={`explainer-kind-${id}`}
+                className={`flex-1 rounded-md border p-2 text-xs ${kind === id ? 'border-accent bg-accent/10 text-fg' : 'border-fg/10 text-fg-muted'}`}>{label}</button>
+            ))}
+          </div>
+          {stickman && (
+            <div className="rounded-md border border-accent bg-accent/10 p-2 text-xs" data-testid="stickman-style">
+              <span className="mr-2 inline-block h-3 w-5 rounded-sm border align-middle" style={{ background: stickStyle.background }} />
+              <strong className="text-fg">{stickStyle.name}</strong>
+              <span className="block text-fg-muted">{stickStyle.bestFor}</span>
+            </div>
+          )}
+          <div className={`flex flex-col gap-1.5 ${stickman ? 'hidden' : ''}`} role="radiogroup" aria-label="Style">
             {EXPLAINER_STYLES.map((entry) => (
               <button key={entry.id} type="button" role="radio" aria-checked={styleId === entry.id} onClick={() => chooseStyle(entry.id)} data-testid={`explainer-style-${entry.id}`}
                 className={`rounded-md border p-2 text-left text-xs ${styleId === entry.id ? 'border-accent bg-accent/10' : 'border-fg/10'}`}>
@@ -404,11 +462,11 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs text-fg-muted">
             <label className="flex flex-col gap-1">Shape
-              <select className="app-select" value={aspect} onChange={(e) => { setAspect(e.target.value as ExplainerAspect); setResult(null); }} data-testid="explainer-aspect">
+              <select className="app-select" value={aspect} onChange={(e) => { setAspect(e.target.value as ExplainerAspect); setResult(null); if (stickman && Object.keys(clipResults).length) { setClipResults({}); setNotice('The clips were made for the other shape, so they were cleared. Make them again.'); } }} data-testid="explainer-aspect">
                 <option value="16:9">Wide 16:9 (YouTube)</option><option value="9:16">Tall 9:16 (Reels, Shorts)</option>
               </select>
             </label>
-            <label className="flex flex-col gap-1">Drawing speed
+            <label className={`flex flex-col gap-1 ${stickman ? 'hidden' : ''}`}>Drawing speed
               <select className="app-select" value={speed} onChange={(e) => { setSpeed(e.target.value as DrawSpeed); setResult(null); }} data-testid="explainer-speed">
                 {SPEEDS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
               </select>
@@ -433,7 +491,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
                   <div className="font-medium text-fg">Scene {i + 1} <span className="font-normal text-fg-muted">({scene.wordCount} words)</span></div>
                   <div className="line-clamp-2 text-fg-muted">{scene.text}</div>
                   {planned.cues[i].map((cue, k) => (
-                    <label key={k} className="mt-1 flex flex-col gap-0.5 text-fg-muted">Picture {k + 1}{cue.anchor ? ` (at "${cue.anchor}")` : ''}
+                    <label key={k} className="mt-1 flex flex-col gap-0.5 text-fg-muted">{stickman ? (k === 0 ? 'What the stickman does' : `Picture idea ${k + 1} (not used)`) : `Picture ${k + 1}`}{!stickman && cue.anchor ? ` (at "${cue.anchor}")` : ''}
                       <input className="app-input" value={cue.prompt} onChange={(e) => editCue(i, k, e.target.value)} data-testid={`explainer-cue-${i}-${k}`} />
                     </label>
                   ))}
@@ -454,11 +512,20 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
             <button type="button" className="app-button app-secondary text-xs" disabled={!canVoice} onClick={() => void recordVoice()} data-testid="explainer-record">
               {busy === 'voice' ? `Recording the voice… ${Math.round(progress * 100)}%` : track ? 'Record the voice again' : 'Record the voice'}
             </button>
-            {track && <span data-testid="explainer-voice-fit">The voice is {Math.round(track.totalSeconds * 10) / 10} s for {planned?.scenes.length} scenes. The pictures appear on their words.</span>}
+            {track && <span data-testid="explainer-voice-fit">The voice is {Math.round(track.totalSeconds * 10) / 10} s for {planned?.scenes.length} scenes. {stickman ? 'Each scene\'s clip lasts until the next scene\'s first word.' : 'The pictures appear on their words.'}</span>}
             {!planned && <span>Plan the scenes first.</span>}
           </div>
         </Card>
 
+        {stickman ? (
+          <Card title="5. The clips" testId="explainer-clips">
+            <StickmanClipsCard
+              routes={videoRoutes.map((entry) => ({ id: entry.id, label: entry.label }))} routeId={videoRouteId} onRoute={setVideoRouteId} routeProblem={clipPlanProblems[0] ?? videoRouteProblem}
+              cost={plan && track ? clipCostNote(clipRequests.filter((request) => clipResults[request.key]?.state !== 'done'), videoRoute?.label ?? 'the video model') : 'Record the voice first: it decides how long each clip must be.'}
+              tally={clipCount} failures={Object.entries(clipResults).filter(([, entry]) => entry.state === 'failed').map(([scene, entry]) => ({ scene: Number(scene), message: (entry as { error: string }).error }))}
+              busy={busy === 'clips'} canMake={canClips} onMake={() => void makeClipsNow()} onStop={() => { stopRef.current.aborted = true; }} />
+          </Card>
+        ) : (
         <Card title="5. The pictures" testId="explainer-pictures">
           <div className="flex flex-col gap-2 text-xs text-fg-muted">
             <label className="flex flex-col gap-1">Image model
@@ -478,6 +545,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
             {plan && Object.entries(results).filter(([, entry]) => entry.state === 'failed').map(([key, entry]) => <span key={key} className="text-red-500" role="note">Picture {key}: {(entry as { error: string }).error}</span>)}
           </div>
         </Card>
+        )}
 
         <Card title="6. Captions">
           <label className="flex items-center gap-2 text-xs text-fg-muted"><input type="checkbox" checked={captionsOn} onChange={(e) => { setCaptionsOn(e.target.checked); setResult(null); }} data-testid="explainer-captions" /> Burn in captions</label>
@@ -490,7 +558,10 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
-        {composer ? (
+        {stickman ? (
+          plan ? <StickmanScenes plan={plan} results={clipResults} working={clipWorking} wide={aspect === '16:9'} />
+            : <div className="rounded-md border border-dashed border-fg/20 p-6 text-xs text-fg-muted" data-testid="explainer-empty">Write or paste the narration, then plan the scenes. The scenes show up here with their clips.</div>
+        ) : composer ? (
           <>
             <canvas ref={canvasRef} width={Math.round(EXPLAINER_SIZES[aspect].width * (PREVIEW_WIDTH[aspect] / EXPLAINER_SIZES[aspect].width))} height={Math.round(EXPLAINER_SIZES[aspect].height * (PREVIEW_WIDTH[aspect] / EXPLAINER_SIZES[aspect].width))} className="h-auto max-w-full rounded-md" role="img" aria-label="Preview of the video" data-testid="explainer-preview" />
             <div className="flex w-full max-w-[480px] items-center gap-2">
@@ -504,10 +575,11 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
           <div className="rounded-md border border-dashed border-fg/20 p-6 text-xs text-fg-muted" data-testid="explainer-empty">Write or paste the narration, then plan the scenes. The preview shows up here.</div>
         )}
 
-        {plan && track && tally.missing + tally.failed > 0 && <p className="max-w-md text-xs text-amber-600" role="status" data-testid="explainer-missing">{tally.missing + tally.failed} of {tally.total} pictures are not made yet; they are left out of the video.</p>}
+        {stickman && plan && track && clipCount.missing + clipCount.failed > 0 && <p className="max-w-md text-xs text-amber-600" role="status" data-testid="explainer-missing">{clipCount.missing + clipCount.failed} of {clipCount.total} scenes have no clip yet; they show a plain white screen in the video.</p>}
+        {!stickman && plan && track && tally.missing + tally.failed > 0 && <p className="max-w-md text-xs text-amber-600" role="status" data-testid="explainer-missing">{tally.missing + tally.failed} of {tally.total} pictures are not made yet; they are left out of the video.</p>}
         <button type="button" className="app-button app-primary" disabled={!canRender} onClick={() => void exportVideo()} data-testid="explainer-make">{busy === 'render' ? `Making the video… ${Math.round(progress * 100)}%` : 'Make the video'}</button>
-        {busy === 'render' && <button type="button" className="app-button app-secondary text-xs" onClick={() => void window.electron?.explainer?.cancel({ jobId: jobRef.current })}>Cancel</button>}
-        {!track && planned && <p className="text-[11px] text-fg-muted">Record the voice to make the video: it decides when each picture appears.</p>}
+        {busy === 'render' && <button type="button" className="app-button app-secondary text-xs" onClick={() => void (stickman ? window.electron?.stickman : window.electron?.explainer)?.cancel({ jobId: jobRef.current })}>Cancel</button>}
+        {!track && planned && <p className="text-[11px] text-fg-muted">Record the voice to make the video: it decides {stickman ? 'how long each clip must be' : 'when each picture appears'}.</p>}
         {notice && <div className="max-w-md rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-fg" role="status" data-testid="explainer-notice">{notice}</div>}
         {error && <div className="max-w-md rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs text-fg" role="alert" data-testid="explainer-error">{error}</div>}
         {result && (

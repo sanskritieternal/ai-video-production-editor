@@ -1,0 +1,43 @@
+0:01
+Subject: A woman with short dark hair and a dark beanie, wearing a long grey wool coat, dark trousers and dark shoes, a red scarf, hands in pockets, with a calm, faint smile and gaze turned to the side.
+Setting: A wet cobblestone street at night, lined with illuminated older buildings on the left and storefronts with glowing signs on the right; a few blurred figures are visible in the distance.
+Camera: Medium-wide full-length shot, slightly low eye level, shallow depth of field with soft bokeh on the background lights; no visible motion blur.
+Lighting: Warm amber street lamps on the left mixed with cool blue and red neon reflections on the wet ground; practical light sources dominate the scene.
+Style: Cinematic, saturated warm-and-cool colour contrast with a teal-and-orange feel, smooth digital grade, glossy reflective texture on the pavement.
+
+0:04
+Subject: An adult woman with short dark hair, wearing a long dark overcoat, a scarf, and dark trousers, walking with her hands in her coat pockets and her gaze turned off to the side with a calm expression.
+Setting: A night street with wet cobblestones, glowing lampposts, and lit shopfronts; a pale mist drifts across the ground on both sides.
+Camera: Medium full shot at roughly eye level, slightly low angle, with a standard lens look; she is sharp and the background is softly defocused, with no visible motion blur.
+Lighting: Night practicals from street lamps and shop windows, with reflections glinting off the wet stones and a soft rim of light on the figure.
+Style: Black and white, high contrast with deep blacks, fine grain, and a crisp photographic finish.
+
+0:07
+Subject: A person with short dark hair in a long dark overcoat, hands in pockets, standing on a wet street and gazing off to the left; adult, slim build, calm expression.
+Setting: An empty cobblestone street at night, lined with older multi-storey buildings; glowing street lamps and lit shopfronts recede into the distance, with a few faint figures far back. A sign or two is visible on the buildings, but no legible text is copied here.
+Camera: Medium-wide full-length shot at eye level, slightly off-centre, with a deep focus; the figure is sharp, and the background lights show mild bokeh. No visible motion blur.
+Lighting: Night, practical street lamps and shop lights as the main sources, with reflections rippling across the wet stones and a faint haze of steam drifting near the left edge.
+Style: Black-and-white, high-contrast monochrome with deep blacks, soft highlights and a fine grain; a cinematic, moody photographic look.
+
+0:10
+Subject: No people or objects; a title card reading text only.
+Setting: Plain flat backdrop with no environment, sign or location visible.
+Camera: Static, straight-on, medium-wide framing with the title centred; no blur or movement visible.
+Lighting: Even, flat, no shadows or highlights.
+Style: Dark navy background with bold white sans-serif title text, clean digital graphic look.
+
+0:13
+Subject: A person in a long dark coat and scarf, hands in pockets, standing and looking off to one side, seen from the waist up to mid-body, with a calm, pensive expression.
+Setting: A wet cobblestone street at night, lined with older multi-storey buildings, warm glowing shop fronts, and street lamps; a few faint figures are visible in the far background.
+Camera: Medium-wide shot at roughly eye level, slightly off-centre framing; soft, mildly diffused lens look with no visible motion blur on the subject; drifting mist moves across the foreground.
+Lighting: Warm, low-key practical light from street lamps and windows, with reflections glinting off the wet stones and light haze catching the fog.
+Style: Monochrome sepia-amber colour grade with soft contrast, fine grain, and a hazy, vintage cinematic texture.
+
+MASTER
+subject: An adult woman with short dark hair, dark beanie or close-fitting hat in some frames, long grey or dark wool overcoat, dark trousers and shoes, a scarf, hands in pockets, calm and pensive expression, gaze turned to the side, seen full-length or waist-up.
+setting: A wet cobblestone street at night in an older European-style town centre, with multi-storey buildings on one side and lit shopfronts and street lamps receding into the distance, a few faint figures far back.
+camera: Mostly medium-wide full-length shots at roughly eye level with slight low angles, subject slightly off-centre, soft or moderately shallow depth of field with bokeh on background lights, and a static or nearly static camera with no visible motion blur; drifting mist passes through the foreground.
+lighting: Night practicals dominate, with warm amber street lamps and shop windows as the main sources, reflections glinting off the wet stones, and a soft rim or haze of light around the figure and fog.
+style: Moody cinematic photographic look, shifting between saturated warm-and-cool colour (teal and orange, with red and blue neon) and high-contrast black-and-white, or sepia-amber monochrome, with fine grain, soft highlights and a glossy, reflective pavement texture.
+pacing: Roughly one shot every two to three seconds with slow, unhurried movement; this is a guess from still frames, not a confirmed cut rate.
+avoid: legible signs or logos, title cards, bright daylight, fast motion blur, crowded streets, cartoon or animated looks, heavy text overlays.
