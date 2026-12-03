@@ -48,7 +48,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   voiceChangerEnabled: W('5_Shots.md'), voiceSource: W('5_Shots.md'),
   keyMessage: W('5_Shots.md'), textCardMode: W('5_Shots.md "CARD" line'),
   musicCue: W('5_Shots.md "Sound" lines'), sfxCue: W('5_Shots.md "Sound" lines'), plannedTransition: W('5_Shots.md "transitionOut"'),
-  outfitSelections: P('APP-271'),
+  outfitSelections: W('5_Shots.md', 'outfitPickNames'),
   contextReferences: S('set-in-app'), burstFrame: S('set-in-app'), relightSettings: S('set-in-app'), relightModel: S('set-in-app'), angleKeepEverything: S('set-in-app'),
   motionControlMode: S('set-in-app'), motionControlOrientation: S('set-in-app'), motionControlKeepSound: S('set-in-app'), multiFrameShotNumbers: S('set-in-app'),
   imageUrl: S('media'), imageVersions: S('media'), selectedVersionIndex: S('media'), startFrameUrl: S('media'), endFrameUrl: S('media'), sketchUrl: S('media'),
@@ -69,9 +69,9 @@ export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
   voiceNotes: W('3_Production_Bible.md'), speechStyle: W('3_Production_Bible.md'), gestureNotes: W('3_Production_Bible.md'), doDontRules: W('3_Production_Bible.md'),
   backstory: W('3_Production_Bible.md'), characterGoals: W('3_Production_Bible.md'), characterArc: W('3_Production_Bible.md'), relationships: W('3_Production_Bible.md'),
   designNotes: W('3_Production_Bible.md'), baseAge: W('3_Production_Bible.md'),
-  outfits: P('APP-271'), ageVariants: P('APP-271'),
-  characterBackground: P('APP-272'), baseReferenceMode: P('APP-272'), characterPerspective: P('APP-272'), environmentCoverageZones: P('APP-272'),
-  leaveOut: P('APP-272'), useNotesInPrompts: P('APP-272'), scaleReferenceNote: P('APP-272'),
+  outfits: W('3_Production_Bible.md', 'outfitEntries'), ageVariants: W('3_Production_Bible.md', 'ageVariantEntries'),
+  characterBackground: W('3_Production_Bible.md', 'background'), baseReferenceMode: W('3_Production_Bible.md'), characterPerspective: W('3_Production_Bible.md', 'perspective'), environmentCoverageZones: W('3_Production_Bible.md'),
+  leaveOut: W('3_Production_Bible.md'), useNotesInPrompts: W('3_Production_Bible.md'), scaleReferenceNote: W('3_Production_Bible.md'),
   voiceType: S('set-in-app'), voiceOnly: S('set-in-app'), voiceProfile: S('set-in-app'), elevenLabsVoiceId: S('set-in-app'), elevenLabsModelId: S('set-in-app'),
   elevenLabsOutputFormat: S('set-in-app'), anglePresetIds: S('set-in-app'), customAnglePresets: S('set-in-app'), cameraYaw: S('set-in-app'), cameraPitch: S('set-in-app'),
   worldProvider: S('set-in-app'), worldModelId: S('set-in-app'), worldId: S('set-in-app'), blockoutEngine: S('set-in-app'), multiAngleMeta: S('set-in-app'),
@@ -88,8 +88,8 @@ export const STORY_GUIDE: Record<keyof StoryBible, Entry> = {
   creativeDNA: W('3_Production_Bible.md'), filmLook: W('3_Production_Bible.md'), categorizedMoodboard: W('3_Production_Bible.md'), worldbuilding: W('3_Production_Bible.md'),
   extraAssets: W('3_Production_Bible.md'), researchSources: W('2_Research.md and the bible'), styleReferences: W('3_Production_Bible.md'), styleWeight: W('3_Production_Bible.md'),
   midjourneyParams: W('3_Production_Bible.md'), publishDetails: W('Extras/YouTube_Metadata.md'), extraDocuments: W('Extras/'),
-  plotBeats: P('APP-274'), targetAudience: P('APP-274'), audienceAnalysis: P('APP-274'), projectType: P('APP-274'), projectGroup: P('APP-274'), projectSubgroup: P('APP-274'),
-  directorPersonas: P('APP-274'), directorPersonaPresets: P('APP-274'), commercialSubject: P('APP-274'),
+  plotBeats: W('3_Production_Bible.md'), targetAudience: W('1_Brief.md (audience)'), audienceAnalysis: W('3_Production_Bible.md'), projectType: W('3_Production_Bible.md'), projectGroup: W('3_Production_Bible.md'), projectSubgroup: W('3_Production_Bible.md'),
+  directorPersonas: W('3_Production_Bible.md section 10'), directorPersonaPresets: W('3_Production_Bible.md section 10'), commercialSubject: W('3_Production_Bible.md'),
   customCamera: S('set-in-app'), voiceSource: S('set-in-app'), narratorVoice: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
   productionGuidelines: S('set-in-app'), brandKitId: S('app-level'), pipelineTextOverride: S('app-level'), posterUrl: S('media'),
   scriptRevisions: S('runtime'), voiceChoicePending: S('runtime'), directorStoryboardSnapshots: S('runtime'), researchReports: S('runtime'),
@@ -101,33 +101,45 @@ export const WORLD_GUIDE: Record<keyof WorldbuildingState, Entry> = {
   coreConflict: W('3_Production_Bible.md'), magicSystem: W('3_Production_Bible.md'), technologyLevel: W('3_Production_Bible.md'), rules: W('3_Production_Bible.md'),
   history: W('3_Production_Bible.md'), mapLegend: W('3_Production_Bible.md'), factionsSummary: W('3_Production_Bible.md'), lookNotes: W('3_Production_Bible.md'),
   glossary: W('3_Production_Bible.md'),
-  subGenre: P('APP-273'), mapRegions: P('APP-273'), factions: P('APP-273'), environments: P('APP-273'), lookStyleIds: P('APP-273'), customLooks: P('APP-273'),
+  subGenre: W('3_Production_Bible.md'), mapRegions: W('3_Production_Bible.md section 5'), factions: W('3_Production_Bible.md section 5'), environments: W('3_Production_Bible.md section 6'),
+  lookStyleIds: W('3_Production_Bible.md (labels of the custom looks)'), customLooks: W('3_Production_Bible.md section 9'),
   templateId: S('set-in-app'),
 };
 
-const p271 = P('APP-273');
-export const MAP_REGION_GUIDE: Record<keyof WorldbuildingMapRegion, Entry> = { id: p271, name: p271, kind: p271, summary: p271, climate: p271, terrain: p271, x: p271, y: p271, color: p271, notes: p271, factionIds: p271 };
-export const FACTION_GUIDE: Record<keyof WorldbuildingFaction, Entry> = {
-  id: p271, name: p271, archetype: p271, influence: p271, leader: p271, baseRegionId: p271, color: p271, agenda: p271, beliefs: p271, allies: p271, rivals: p271, notes: p271,
+const w = (where: string): Entry => W(where);
+const bible5 = '3_Production_Bible.md section 5';
+export const MAP_REGION_GUIDE: Record<keyof WorldbuildingMapRegion, Entry> = {
+  name: w(bible5), kind: w(bible5), summary: w(bible5), climate: w(bible5), terrain: w(bible5), notes: w(bible5),
+  id: S('runtime'), x: S('set-in-app'), y: S('set-in-app'), color: S('set-in-app'), factionIds: S('set-in-app'),
 };
+export const FACTION_GUIDE: Record<keyof WorldbuildingFaction, Entry> = {
+  name: w(bible5), archetype: w(bible5), influence: w(bible5), leader: w(bible5), baseRegionId: W(bible5, 'baseRegionId'), agenda: w(bible5), beliefs: w(bible5), allies: w(bible5), rivals: w(bible5), notes: w(bible5),
+  id: S('runtime'), color: S('set-in-app'),
+};
+const bible6 = '3_Production_Bible.md section 6 (world-level table)';
 export const WORLD_PLACE_GUIDE: Record<keyof WorldbuildingEnvironment, Entry> = {
-  id: p271, name: p271, containerType: p271, linkedRegionId: p271, biome: p271, mood: p271, purpose: p271, description: p271, hazards: p271, resources: p271, notes: p271,
+  name: w(bible6), containerType: w(bible6), linkedRegionId: w(bible6), biome: w(bible6), mood: w(bible6), purpose: w(bible6), description: w(bible6), hazards: w(bible6), resources: w(bible6), notes: w(bible6),
+  id: S('runtime'),
 };
 export const GLOSSARY_GUIDE: Record<keyof WorldbuildingGlossaryEntry, Entry> = {
-  id: W('3_Production_Bible.md'), term: W('3_Production_Bible.md'), meaning: W('3_Production_Bible.md'), category: p271, details: p271, visualCue: p271, usage: p271,
+  term: W('3_Production_Bible.md section 4'), meaning: W('3_Production_Bible.md section 4'), category: W('3_Production_Bible.md section 4'), details: W('3_Production_Bible.md section 4'),
+  visualCue: W('3_Production_Bible.md section 4'), usage: W('3_Production_Bible.md section 4'), id: S('runtime'),
 };
-export const CUSTOM_LOOK_GUIDE: Record<keyof WorldbuildingCustomLook, Entry> = { id: p271, label: p271, prompt: p271, avoid: p271, imageUrl: S('media') };
+export const CUSTOM_LOOK_GUIDE: Record<keyof WorldbuildingCustomLook, Entry> = { label: W('3_Production_Bible.md section 9'), prompt: W('3_Production_Bible.md section 9'), avoid: W('3_Production_Bible.md section 9'), id: S('runtime'), imageUrl: S('media') };
 
-const p269 = P('APP-271');
 export const OUTFIT_GUIDE: Record<keyof CharacterOutfit, Entry> = {
-  id: p269, name: p269, description: p269, prompt: p269, garmentPieces: p269, clothingReferenceUrls: S('media'), imageUrl: S('media'), multiAngleUrls: S('media'),
+  name: W('3_Production_Bible.md "outfits"'), prompt: W('3_Production_Bible.md "outfits"'), description: W('3_Production_Bible.md "outfits" (| when: ...)'),
+  id: S('runtime'), garmentPieces: S('set-in-app'), clothingReferenceUrls: S('media'), imageUrl: S('media'), multiAngleUrls: S('media'),
   multiAngleMeta: S('media'), cameraYaw: S('set-in-app'), cameraPitch: S('set-in-app'), isGenerating: S('runtime'), isGeneratingAngles: S('runtime'),
 };
+/** The editor splits an outfit into garment pieces itself when it plans and renders the outfit, so the generator writes the outfit's own prompt only. */
 export const GARMENT_GUIDE: Record<keyof OutfitGarmentPiece, Entry> = {
-  id: p269, category: p269, name: p269, prompt: p269, referenceUrls: S('media'), selectedReferenceIndex: S('media'), imageUrl: S('media'), isGenerating: S('runtime'),
+  id: S('set-in-app'), category: S('set-in-app'), name: S('set-in-app'), prompt: S('set-in-app'), referenceUrls: S('media'), selectedReferenceIndex: S('media'),
+  imageUrl: S('media'), isGenerating: S('runtime'),
 };
 export const AGE_VARIANT_GUIDE: Record<keyof CharacterAgeVariant, Entry> = {
-  id: p269, label: p269, age: p269, imageUrl: S('media'), imageVersions: S('media'), isGenerating: S('runtime'), generatedBy: S('runtime'),
+  label: W('3_Production_Bible.md "ageVariants"'), age: W('3_Production_Bible.md "ageVariants"'),
+  id: S('runtime'), imageUrl: S('media'), imageVersions: S('media'), isGenerating: S('runtime'), generatedBy: S('runtime'),
 };
 
 export const FIELD_GUIDES = {

@@ -5,7 +5,7 @@ import {
   approveBible, bibleIssues, bibleOf, bibleToText, codeFor, draftBibleSection, extrasOf, narratorCharacter, reopenBible, withBible, type BibleSection,
 } from '../../scriptgen/bible.ts';
 import {
-  BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_MAIN_KEYS, DNA_FIELDS, FILM_LOOK_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS, type BibleFieldDef,
+  BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_MAIN_KEYS, DNA_FIELDS, FILM_LOOK_FIELDS, GLOSSARY_EXTRA_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS, WORLD_LISTS, type BibleFieldDef, type WorldListKey,
 } from '../../scriptgen/bibleFields.ts';
 import { bibleTextOf } from '../../scriptgen/shots.ts';
 import { contextForRun } from '../../scriptgen/checker/index.ts';
@@ -111,6 +111,27 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
     update({ characters: [...bible.characters, { id, fields }] });
     setSelectedCharacter(id);
   };
+  const renderLists = (keys: WorldListKey[]) => keys.map((key) => {
+        const defs = WORLD_LISTS[key];
+        const rows = bible.world?.[key] ?? [];
+        const title = { regions: 'Map regions', factions: 'Factions', spots: 'Places of the world (lore)', looks: 'Looks of the world', personas: 'Custom director personas', stacks: 'Persona presets' }[key];
+        const nameKey = key === 'looks' || key === 'personas' || key === 'stacks' ? 'label' : 'name';
+        const setRows = (next: Array<Record<string, string>>) => update({ world: { ...bible.world, [key]: next } });
+        return (
+          <details key={key} open={rows.length > 0}><summary>{title} ({rows.length}, optional)</summary>
+            <p className="sg-hint">{key === 'looks' ? 'At most four looks can be used; name the ones to use in the universe field "Look style ids".' : 'Only when the story turns on a world of its own; leave empty for an explainer or a documentary.'}</p>
+            {rows.map((row, index) => (
+              <div key={index} className="sg-card">
+                <div className="sg-editor__head"><strong>{row[nameKey] || `New entry ${index + 1}`}</strong>
+                  <button type="button" className="app-button app-secondary" disabled={locked} aria-label={`Remove ${title} ${index + 1}`} onClick={() => setRows(rows.filter((_, i) => i !== index))}>Remove</button></div>
+                <FieldInputs defs={defs} values={row} disabled={locked} prefix={`${key}-${index}`} onChange={(k, v) => setRows(rows.map((r, i) => (i === index ? { ...r, [k]: v } : r)))} />
+              </div>
+            ))}
+            <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => setRows([...rows, Object.fromEntries(defs.map((d) => [d.key, d.options ? d.options[0] : '']))])}>Add to {title.toLowerCase()}</button>
+          </details>
+        );
+  });
+
   const setPlace = (index: number, patch: Partial<BibleEnvironment>) => update({ places: bible.places.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
   const setProp = (index: number, patch: Partial<BibleProp>) => update({ props: bible.props.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
   const setCharacter = (id: string, key: string, value: string) => update({ characters: bible.characters.map((c) => (c.id === id ? { ...c, fields: { ...c.fields, [key]: value } } : c)) });
@@ -153,12 +174,23 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
                   </tr>
                 ))}
               </tbody></table></div>
+              {bible.glossary.length > 0 && (
+                <details><summary>Lore details of the glossary terms (optional)</summary>
+                  {bible.glossary.map((entry, index) => (
+                    <div key={index} className="sg-card"><strong>{entry.term || `Term ${index + 1}`}</strong>
+                      <FieldInputs defs={GLOSSARY_EXTRA_FIELDS} values={entry as unknown as Record<string, string>} disabled={locked} prefix={`lore-${index}`}
+                        onChange={(k, v) => update({ glossary: bible.glossary.map((g, i) => (i === index ? { ...g, [k]: v } : g)) })} />
+                    </div>
+                  ))}
+                </details>
+              )}
               <h3>Map and factions</h3>
               <label className="sg-field sg-field--wide"><span className="sg-field__label">Map and factions note</span>
                 <textarea className="sg-input sg-textarea" rows={2} disabled={locked} value={bible.mapNote} onChange={(event) => update({ mapNote: event.target.value })} />
                 <span className="sg-hint">"N/A — why" when no map or factions matter to this film.</span></label>
               <label className="sg-field sg-field--wide"><span className="sg-field__label">Factions summary</span>
                 <input className="sg-input" disabled={locked} value={bible.factionsSummary} onChange={(event) => update({ factionsSummary: event.target.value })} /></label>
+              {renderLists(['regions', 'factions', 'spots', 'looks'])}
               <details><summary>Moodboard (UI only)</summary>
                 <div className="sg-grid">{MOODBOARD_KEYS.map((key) => (
                   <label key={key} className="sg-field"><span className="sg-field__label">{key}</span>
@@ -174,6 +206,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
               <div className="sg-editor__head"><h3>Direction (Creative DNA)</h3>{aiButton('world', 'Draft world and direction with AI')}</div>
               <p className="sg-hint">Seven values, each from its list, and the notes. Most of the niche's rules land here.</p>
               <FieldInputs defs={DNA_FIELDS} values={bible.dna} disabled={locked} prefix="dna" onChange={(k, v) => setIn('dna', k, v)} />
+              {renderLists(['personas', 'stacks'])}
             </section>
           )}
 
@@ -191,6 +224,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
                       <select className="sg-input" aria-label={`${place.id} time of day`} disabled={locked} value={place.timeOfDay} onChange={(event) => setPlace(index, { timeOfDay: event.target.value })}>{TIMES_OF_DAY.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
                   </div>
                   <label className="sg-field sg-field--wide"><span className="sg-field__label">Description</span><textarea className="sg-input sg-textarea" rows={2} aria-label={`${place.id} description`} disabled={locked} value={place.description} onChange={(event) => setPlace(index, { description: event.target.value })} /></label>
+                  <label className="sg-field sg-field--wide"><span className="sg-field__label">Coverage zones (optional: named areas shots can use, separated by semicolons)</span><input className="sg-input" aria-label={`${place.id} coverage zones`} disabled={locked} value={place.coverageZones ?? ''} onChange={(event) => setPlace(index, { coverageZones: event.target.value })} /></label>
                   <label className="sg-field sg-field--wide"><span className="sg-field__label">Image prompt (the empty place)</span><textarea className="sg-input sg-textarea" rows={2} aria-label={`${place.id} prompt`} disabled={locked} value={place.prompt} onChange={(event) => setPlace(index, { prompt: event.target.value })} /></label>
                 </div>
               ))}

@@ -62,7 +62,7 @@ const SHOT_FIELDS = ['shot', 'sceneNumber', 'sceneShotNumber', 'shotLabel', 'sce
   'voiceCharacterId', 'speakerType', 'voiceoverDurationSeconds', 'voiceChangerEnabled'];
 const OPTIONAL_FIELDS = ['start / end / duration', 'transitionOut.type', 'transitionOut.duration', 'Scene Map (blocking)', 'Set Design (3D previs)',
   'Sound — Music cue', 'Sound — SFX / ambience', 'Avatar (on-camera presenter)', 'Frame guides', 'OpenPose composition', 'Continuity context', 'filmLookOverride',
-  'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceSource'];
+  'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceSource', 'outfitSelections'];
 const KNOWN = new Set([...SHOT_FIELDS, ...OPTIONAL_FIELDS]);
 const CHAR_FIELDS = ['name', 'description', 'prompt'];
 export const SHEET_FIELDS = ['backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes',

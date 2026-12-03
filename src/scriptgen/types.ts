@@ -259,7 +259,7 @@ export type Research = {
 };
 
 /** A place the shots use ("ENV-SQUARE-DAWN"): one row of the production-level table of bible section 6. */
-export type BibleEnvironment = { id: string; name: string; description: string; prompt: string; timeOfDay: string };
+export type BibleEnvironment = { id: string; name: string; description: string; prompt: string; timeOfDay: string; /** Named areas of the place that shots can use, separated by semicolons (APP-272). */ coverageZones?: string };
 
 /** A character, deity or voice. `fields` holds the 24 fields of a character block of bible section 7 (id included), as text. */
 export type BibleCharacter = { id: string; fields: Record<string, string> };
@@ -274,9 +274,14 @@ export type BibleProp = {
   propStatePrompt: string;
   brandingColorNotes: string;
   brandingApplicationPrompt: string;
+  /** What the picture must not contain (APP-272). */
+  leaveOut?: string;
 };
 
-export type BibleGlossaryEntry = { term: string; meaning: string };
+export type BibleGlossaryEntry = { term: string; meaning: string; /** The lore details of the World page (APP-273); all optional. */ category?: string; details?: string; visualCue?: string; usage?: string };
+
+/** One row of a World list: the keys are those of the field definitions in bibleFields.ts. */
+export type WorldRow = Record<string, string>;
 
 /** Step 3 of a run: the production bible, written as 3_Production_Bible.md in the app's own sections. */
 export type Bible = {
@@ -287,6 +292,8 @@ export type Bible = {
   /** Section 4. */
   universe: Record<string, string>;
   glossary: BibleGlossaryEntry[];
+  /** Sections 5, 6 and 9, the World lists (APP-273): map regions, factions, places of the world, looks of the world. Optional: runs saved before it have none. */
+  world?: Partial<Record<'regions' | 'factions' | 'spots' | 'looks' | 'personas' | 'stacks', WorldRow[]>>;
   /** Section 5: why a map and factions are not needed ("N/A" text) or a note, and the one-line factions summary. */
   mapNote: string;
   factionsSummary: string;
@@ -391,6 +398,8 @@ export type ShotDraft = {
   voiceSource?: '' | 'auto' | 'model' | 'provider' | 'none';
   /** The length of the transition into the next shot, in seconds (a number as text); empty = 1. */
   transitionSeconds?: string;
+  /** Who wears which outfit in this shot, by name: `Meera = Festival wrap; Nora = Rooftop jacket`. Empty = everyone in their base look. */
+  outfits?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */

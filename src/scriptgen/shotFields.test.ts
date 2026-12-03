@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseProjectPackage } from '../services/projectPackage.ts';
+import { bibleOf, withBible } from './bible.ts';
 import { checkProject } from './checker/index.ts';
 import { FIELD_GUIDES, SHOT_GUIDE, plannedFields } from './fieldGuide.ts';
 import { DIRECTOR_PERSONA_IDS } from './shotIds.ts';
@@ -113,7 +114,10 @@ test('the director persona ids are the ones the editor ships', () => {
 });
 
 test('the field guide: every field marked written is read back from a package, and every planned one has a tracker row', () => {
-  const run = fill(scriptedRun(), { ...ALL, filmLookOverride: 'off | flashback' });
+  const base = scriptedRun();
+  const bible = bibleOf(base);
+  bible.characters.find((c) => c.id === 'CH-MEERA')!.fields.outfits = 'Festival wrap = saffron wrap';
+  const run = fill(withBible(base, bible), { ...ALL, outfits: 'Meera = Festival wrap', filmLookOverride: 'off | flashback' });
   const files = packageOf(run);
   const parsed = parseProjectPackage([
     { name: '1_Brief.md', text: files.brief }, { name: '2_Research.md', text: files.research }, { name: '3_Production_Bible.md', text: files.bible },

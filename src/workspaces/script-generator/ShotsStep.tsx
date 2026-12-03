@@ -5,12 +5,13 @@ import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption } from '../../data/shotPresetIds';
 import { applyFix, fixFor, type IssueFix } from '../../scriptgen/fixes.ts';
 import { FOCUS_OPTIONS, PACE_OPTIONS, STABILITY_OPTIONS } from '../../data/cameraFeel';
+import { formatOutfitPicks, parseOutfitPicks } from '../../services/characterWardrobe.ts';
 import { cueAfterPicking, musicStyleOfCue } from '../../scriptgen/music.ts';
 import { DIRECTOR_PERSONA_IDS } from '../../scriptgen/shotIds.ts';
 import { aliasDraft } from '../../scriptgen/presetAliases.ts';
 import { frameApplies, scriptOf } from '../../scriptgen/script.ts';
 import {
-  TRANSITION_IDS, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, reopenShots, shotPlan, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
+  TRANSITION_IDS, wardrobeOfScene, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, reopenShots, shotPlan, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
 } from '../../scriptgen/shots.ts';
 import type { Run, ShotDraft, Shots } from '../../scriptgen/types.ts';
 import { BeatsCard } from './SidePanels';
@@ -205,6 +206,18 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                                   <option value="">Follow the project</option><option value="auto">Auto</option><option value="model">The video model</option><option value="provider">A voice provider</option><option value="none">Nobody (silent)</option>
                                 </select></label>
                             )}
+                            {[...wardrobeOfScene(run, s.sceneIndex).values()].filter((who) => who.outfits.length).map((who) => {
+                              const picks = parseOutfitPicks(d.outfits ?? '').picks;
+                              const now = picks.find((p) => p.character.toLowerCase() === who.name.toLowerCase())?.outfit ?? '';
+                              const change = (outfit: string) => setDraft(s.key, { outfits: formatOutfitPicks([...picks.filter((p) => p.character.toLowerCase() !== who.name.toLowerCase()), ...(outfit ? [{ character: who.name, outfit }] : [])]) });
+                              return (
+                                <label key={who.name} className="sg-field"><span className="sg-field__label">Outfit of {who.name}</span>
+                                  <select className="sg-input" aria-label={`${s.label} outfit of ${who.name}`} disabled={locked} value={now} onChange={(event) => change(event.target.value)}>
+                                    <option value="">Base look</option>
+                                    {who.outfits.map((name) => <option key={name} value={name}>{name}</option>)}
+                                  </select></label>
+                              );
+                            })}
                             <label className="sg-field"><span className="sg-field__label">Transition length (seconds)</span>
                               <input className="sg-input sg-num" type="number" min={0.2} max={5} step={0.1} placeholder="1" aria-label={`${s.label} transition length`} disabled={locked || !d.transition} value={d.transitionSeconds ?? ''} onChange={(event) => setDraft(s.key, { transitionSeconds: event.target.value })} /></label>
                           </div>

@@ -20,6 +20,41 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.193] - 2026-12-03
+
+### Added
+
+- **The Script Generator now writes the World page.** Step 3 has lists for map regions, factions, places of the world (lore, not the shootable sets) and looks of the world, lore details for glossary terms (type, details, on-screen look, example line), and a story blend. The AI drafts them only when the story turns on a world of its own (fantasy, history, science fiction) and returns nothing for an explainer or a documentary; kinds, types and categories come from the app's lists, a faction or place can name a region of the list, and a look of the world can be chosen by its name. The import puts them on the World page, links factions and places to regions, and turns the look names into the project's custom looks.
+- **The Script page fields and the director lists.** The bible's project basics now carry the script length type (started from the production format), the commercial subject, an audience analysis, the plot beats (filled from the chapters of the script unless written), the project group (started from the niche) and subgroup. The project's own director personas and persona presets are two lists on the Direction tab. All of it is imported into the project; a length type or commercial subject that the app does not have is now said instead of dropped.
+
+### Changed
+
+- **`project_get_story` shows what the import writes:** the Script page fields, the director personas and presets, the story blend, and the rows of the world lists in full (links as names).
+- **The package documents (`BIBLE_TEMPLATE.md`, `SCENE_TEMPLATE.md`) describe the new fields:** outfits, age variants, the framing choices, the shot choices of 3.2.191 and 3.2.192, the world tables and the Script page fields. `outfitSelections` is no longer listed as not scripted.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass (the Python checker comparison on 834 deliberate breakages, the document drift test and the field guide included). One unrelated voice-history test failed once during the full run and passed on its own and on a second look.
+- Checked live in a packaged build of this code (isolated editor with its own profile): a package with every new field imported with no warning; read back through `project_get_story`, the project had the length type, commercial subject, audience analysis, plot beats, group, subgroup, the persona and the preset, the story blend, both regions, the faction linked to its region by name, the place of the world linked to its region, the lore details of a term, and the custom look chosen by its name; in the Script Generator wizard step 3 showed the lists with the right counts (2, 1, 1, 1), the Script page fields with the imported values, the Direction tab showed the persona and the preset lists, and editing a region name was saved.
+- Not checked: a real AI draft of the World and Direction lists (no model was asked), the Check step on a real run in the app (only in tests), and the generator's own markdown rules in the separate generator folder, which are not updated.
+
+## [3.2.192] - 2026-12-03
+
+### Added
+
+- **The Script Generator now writes wardrobe.** A character can have up to three outfits ("Name = what is worn | when: why"), written in step 3 (the AI drafts them only for a character the script dresses in more than one costume) and imported into the character's Wardrobe. Age variants ("Child = 8; Elder = 72") are written and imported the same way. In step 4 each shot has a select for the outfit of every character in frame, the AI fills it from the outfits you listed, the Check step reports an outfit that does not exist or a character that is not in frame, and the import turns the choices into the app's per-shot wardrobe choice.
+- **More of the Concept page is written.** Per character: what the base picture wears (auto, neutral, outfit), the framing (perspective) and background of the reference picture from the app's own lists, a scale note and the "use notes in prompts" switch. Per prop or product: a "leave out" line. Per place: coverage zones. The new table columns appear only when something is written, so a film without them reads as before. A value outside the app's lists is now said by the import instead of being dropped silently.
+
+### Changed
+
+- **`project_list_references` shows age variants, the base picture mode, the scale note and the leave-out line; `project_upsert_shots` accepts a shot's outfit choice.**
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass (the TypeScript checker still agrees with the Python checker on all 834 deliberate breakages).
+- Checked live in a packaged build of this code (isolated editor with its own profile): a package with outfits, age variants, the framing choices, the scale note, the notes switch, coverage zones, a leave-out line and two shot outfit choices imported with no warning and skipped nothing; reading it back, the character had both outfits (with the note of one), the age variants, neutral / full_body / white, the scale note and the notes switch, the place had its two zones, the prop its leave-out line, and two shots had the right outfit; in the Script Generator wizard step 4 showed an "Outfit of Meera" select for each shot with the seeded values, and changing one was saved.
+- Not checked: a real AI draft of outfits, age variants and the framing choices (no model was asked); the Check step on a real run in the app (only in tests); the editor's own outfit planner rendering a picture from an imported outfit.
+
 ## [3.2.191] - 2026-12-03
 
 ### Added

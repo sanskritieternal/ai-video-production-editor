@@ -15,9 +15,8 @@ Full rules and examples for every field are in
 
 **MCP column**: ✅ = settable via `project_upsert_shots`/
 `project_list_shots`. UI = deliberately not scripted (see §15's
-"Deliberately not scripted" — things like `motionControlMode` or
-`outfitSelections` that are niche per-provider settings, not core bible
-data). Verified against `src/services/projectAgentTools.ts`, not
+"Deliberately not scripted" — things like `motionControlMode` that are
+niche per-provider settings, not core bible data). Verified against `src/services/projectAgentTools.ts`, not
 assumed.
 
 ## ShotPrompt fields (fill per shot)
@@ -55,6 +54,11 @@ app fills in itself during generation and aren't listed here).
 | `musicCue` / `sfxCue` / `plannedTransition` | string | Filming → counts and buttons (Build soundtrack from cues, Apply planned transitions) | ✅ | Notes, not tracks. In a package: `Sound — Music cue`, `Sound — SFX / ambience`, `transitionOut.type` and `.duration` |
 | `keyMessage` | string | Storyboard → shot card → expand → Key Message box | ✅ | One sentence; a planning note, never rendered into a prompt |
 | `directorPersonaOverride` | string | Shot panel's Director Persona override area | ✅ | Director persona id for this shot only |
+| `cameraMovementPreset2` | string (preset id) | Filming → shot panel → second movement ("then ...") | ✅ | Only with a first movement other than `none` |
+| `focusStyle` / `cameraStability` / `cameraPace` | string (ids from `src/data/cameraFeel.ts`) | Filming → shot panel → Focus, Camera stability, Camera pace | ✅ | Empty or `none` = Auto. Focus: `shallow \| deep \| soft \| rack-subject \| pull-between \| held`. Stability: `locked \| gimbal \| subtle-handheld \| strong-handheld \| found-footage`. Pace: `very-slow \| slow \| steady \| brisk \| fast \| very-fast` |
+| `Continuity context` (package line; `usePreviousShotContext` in the app) | `Auto \| Force On \| Force Off` | Storyboard → shot card → Continuity Context | ✅ (`usePreviousShotContext`: true / false) | Written only for Force On / Force Off; Auto needs no line |
+| `voiceSource` | `auto \| model \| provider \| none` | Storyboard → shot card → Voice Source | ✅ | Who speaks this shot's line; empty follows the project. Needs `voiceoverText` |
+| `outfitSelections` (package line: `Meera = Festival wrap; Nora = Rooftop jacket`) | `{ characterId: outfitId }` | Storyboard → shot card → Wardrobe Override | ✅ (by id; a package writes names, the import turns them into ids) | Only outfits the character has (see the Outfits table in the bible template) |
 | `creativeDNAOverride` | object | Reachable from the shot panel's Director Persona override area | ✅ | Merged (not replaced) into any existing override — only pass the sub-fields that differ from the Bible's project-wide Director DNA |
 | `analysisNotes[]` | string[] | Mostly auto-populated by AI review features (Gemini Context, Continuity Review) | ✅ (appends, never replaces) | One short finding per entry, not a paragraph. Passing this via MCP adds to the array — it never overwrites the AI-generated notes already there |
 
@@ -113,6 +117,10 @@ CARD: (title/chapter/end cards only, a line inside description: CARD: title | "T
 Sound — Music cue: 
 Sound — SFX / ambience: 
 transitionOut.type / .duration: 
+cameraMovementPreset2 / focusStyle / cameraStability / cameraPace: (optional lines, written only when set)
+Continuity context: (optional, Force On or Force Off)
+voiceSource: (optional)
+outfitSelections: (optional, Character = Outfit; ...)
 creativeDNAOverride: 
 analysisNotes: 
 ---

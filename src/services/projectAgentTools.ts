@@ -52,7 +52,7 @@ const ENVIRONMENT_TIMES_OF_DAY = ['auto', 'day', 'night', 'sunset', 'sunrise'] a
 const REFERENCE_TEXT_FIELDS = [
   'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle',
   'gestureNotes', 'doDontRules', 'designNotes', 'propStatePrompt', 'leaveOut', 'brandingColorNotes',
-  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat', 'recognitionSignature',
+  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat', 'recognitionSignature', 'scaleReferenceNote',
 ] as const;
 export const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
 const PROJECT_TYPES: NonNullable<StoryBible['projectType']>[] = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'];
@@ -330,6 +330,11 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (analysisNotes) next.analysisNotes = [...new Set([...(current.analysisNotes || []), ...analysisNotes])];
     if (typeof input.voiceChangerEnabled === 'boolean') next.voiceChangerEnabled = input.voiceChangerEnabled;
     if (typeof input.usePreviousShotContext === 'boolean') next.usePreviousShotContext = input.usePreviousShotContext;
+    // Who wears which outfit in this shot: { characterId: outfitId }, merged with what the shot has.
+    if (input.outfitSelections && typeof input.outfitSelections === 'object' && !Array.isArray(input.outfitSelections)) {
+      const picks = Object.entries(input.outfitSelections as Record<string, unknown>).filter(([key, value]) => key && typeof value === 'string' && value);
+      if (picks.length) next.outfitSelections = { ...current.outfitSelections, ...Object.fromEntries(picks as Array<[string, string]>) };
+    }
     if (input.voiceSource === 'auto' || input.voiceSource === 'model' || input.voiceSource === 'provider' || input.voiceSource === 'none') next.voiceSource = input.voiceSource;
     if (input.textCardMode === 'app' || input.textCardMode === 'model') next.textCardMode = input.textCardMode;
     if (input.creativeDNAOverride && typeof input.creativeDNAOverride === 'object') {
@@ -529,6 +534,10 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
     changeHistory: ref.changeHistory?.length ? ref.changeHistory.slice(-20).map(describeChange) : undefined,
     relationships: ref.relationships?.length ? formatRelationshipList(ref.relationships) : undefined,
     baseAge: ref.baseAge,
+    ageVariants: ref.ageVariants?.length ? ref.ageVariants.map((variant) => `${variant.label} = ${variant.age}`).join('; ') : undefined,
+    baseReferenceMode: ref.baseReferenceMode,
+    scaleReferenceNote: ref.scaleReferenceNote,
+    leaveOut: ref.leaveOut,
     characterPerspective: ref.characterPerspective,
     characterBackground: ref.characterBackground,
     voiceConsent: ref.voiceProfile?.consent ? describeConsent(ref.voiceProfile.consent) : undefined,
@@ -582,6 +591,7 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
     filmLookOverride: shot.filmLookOverride,
     usePreviousShotContext: shot.usePreviousShotContext,
     voiceSource: shot.voiceSource,
+    outfitSelections: shot.outfitSelections && Object.keys(shot.outfitSelections).length ? shot.outfitSelections : undefined,
     analysisNotes: shot.analysisNotes?.length ? shot.analysisNotes : undefined,
     visualTriggers: shot.visualTriggers?.length ? shot.visualTriggers : undefined,
   }) : {}),
@@ -1379,6 +1389,12 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         selectedStyle: b.selectedStyle,
         targetAudience: b.targetAudience,
         projectType: b.projectType,
+        commercialSubject: b.commercialSubject,
+        projectGroup: b.projectGroup,
+        projectSubgroup: b.projectSubgroup,
+        audienceAnalysis: b.audienceAnalysis,
+        directorPersonas: b.directorPersonas?.length ? b.directorPersonas.map((persona) => ({ id: persona.id, label: persona.label, summary: persona.summary })) : undefined,
+        directorPersonaPresets: b.directorPersonaPresets?.length ? b.directorPersonaPresets.map((preset) => ({ label: preset.label, directorPersonaId: preset.directorPersonaId, cameraPresetId: preset.cameraPresetId, lensPresetId: preset.lensPresetId, lightingPresetId: preset.lightingPresetId })) : undefined,
         characters: b.characters,
         directorPersona: b.directorPersona,
         directorPersonaPrompt: b.directorPersonaPrompt,
@@ -1396,6 +1412,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           mapRegions: b.worldbuilding.mapRegions.map((region) => region.name),
           factions: b.worldbuilding.factions.map((faction) => faction.name),
           environments: b.worldbuilding.environments.map((env) => env.name),
+          subGenre: b.worldbuilding.subGenre || undefined,
+          // The rows of the lists in full, with the links between them written as names (the ids are the app's own).
+          details: clean({
+            mapRegions: b.worldbuilding.mapRegions.length ? b.worldbuilding.mapRegions.map((region) => clean({ name: region.name, kind: region.kind, summary: region.summary, climate: region.climate, terrain: region.terrain, notes: region.notes })) : undefined,
+            factions: b.worldbuilding.factions.length ? b.worldbuilding.factions.map((faction) => clean({ name: faction.name, archetype: faction.archetype, influence: faction.influence, leader: faction.leader, baseRegion: b.worldbuilding!.mapRegions.find((region) => region.id === faction.baseRegionId)?.name, agenda: faction.agenda, beliefs: faction.beliefs, allies: faction.allies, rivals: faction.rivals, notes: faction.notes })) : undefined,
+            environments: b.worldbuilding.environments.length ? b.worldbuilding.environments.map((env) => clean({ name: env.name, containerType: env.containerType, region: b.worldbuilding!.mapRegions.find((region) => region.id === env.linkedRegionId)?.name, biome: env.biome, mood: env.mood, purpose: env.purpose, description: env.description, hazards: env.hazards, resources: env.resources, notes: env.notes })) : undefined,
+            glossary: b.worldbuilding.glossary.length ? b.worldbuilding.glossary.map((entry) => clean({ term: entry.term, meaning: entry.meaning, category: entry.category, details: entry.details, visualCue: entry.visualCue, usage: entry.usage })) : undefined,
+            customLooks: b.worldbuilding.customLooks?.length ? b.worldbuilding.customLooks.map((look) => clean({ label: look.label, prompt: look.prompt, avoid: look.avoid })) : undefined,
+          }),
         }) : undefined,
       });
     },

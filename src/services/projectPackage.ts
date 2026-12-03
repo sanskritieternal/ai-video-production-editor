@@ -11,11 +11,12 @@ import { isExtrasFolderFile, mergeExtraDocuments, parseExtraDocument, type Extra
 import { createDefaultCategorizedMoodboard, type CategorizedMoodboard } from '../data/moodboardTypes.ts';
 import type { CreativeDNAProfile, ExtraAsset, ReferenceItem, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible } from '../types';
 import {
-  cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertReference, upsertShots,
+  cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertOutfits, upsertReference, upsertShots,
 } from './projectAgentTools.ts';
 import { cardFromDescription } from './textCard.ts';
 import { formatLockStates, parseLockStates } from './characterLocks.ts';
 import { formatRelationshipList, parseRelationshipList, unknownRelationshipNames } from './characterRelationships.ts';
+import { parseAgeVariants, parseOutfitPicks, parseOutfits } from './characterWardrobe.ts';
 import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
 import { describeFilmLook, normalizeFilmLook } from './filmLook.ts';
 import { FILM_LOOK_PACKAGE_KEYS, parseFilmLookFields, parseFilmLookOverrideText } from './filmLookPackage.ts';
@@ -216,7 +217,10 @@ export const classifyPackageFile = (file: PackageFile): PackageFileKind | null =
 
 type Registry = Map<string, { name: string; type?: string }>;
 
-const CHARACTER_TEXT = ['recognitionSignature', 'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes', 'doDontRules', 'designNotes', 'consistencyNotes', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'] as const;
+const SCRIPT_LENGTH_IDS = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'] as const;
+const COMMERCIAL_SUBJECT_IDS = ['product', 'fashion', 'food', 'sports', 'automotive', 'real-estate'] as const;
+const LORE_CATEGORY_IDS = ['title', 'place', 'object', 'power', 'technology', 'faith', 'creature', 'concept', 'slang', 'event'];
+const CHARACTER_TEXT = ['recognitionSignature', 'scaleReferenceNote', 'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes', 'doDontRules', 'designNotes', 'consistencyNotes', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'] as const;
 const VOICE_ONLY = /\b(voice only|no visual|never (appears|seen|shown) on screen|unseen)\b/i;
 
 /** The ids the Moodboard page uses, keyed by the label a bible gives them. */
@@ -271,13 +275,25 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     productionFormat: format && (PRODUCTION_FORMAT_IDS as string[]).includes(format) ? format : undefined,
     directorPersona: text(basics.directorPersona),
     directorPersonaPrompt: text(basics.directorPersonaPrompt),
+    projectGroup: text(basics.projectGroup), projectSubgroup: text(basics.projectSubgroup), plotBeats: text(basics.plotBeats), audienceAnalysis: text(basics.audienceAnalysis),
   }));
+  // The Script page's length type and the commercial subject are the app's own lists: a value outside them is said, not dropped silently (APP-274).
+  for (const [key, options] of [['projectType', SCRIPT_LENGTH_IDS], ['commercialSubject', COMMERCIAL_SUBJECT_IDS]] as const) {
+    const value = (text(basics[key]) || '').toLowerCase();
+    if (!value) continue;
+    if ((options as readonly string[]).includes(value)) pkg.story[key] = value;
+    else pkg.warnings.push(`${key} "${value}" is not one of ${options.join(', ')}, so it was not imported.`);
+  }
 
   // §4 Universe, §5 factions summary
   const universe = readTracked('Universe', fencedBlocks(section('4'))[0] || []);
   const factions = readTracked('Factions', fencedBlocks(section('5'))[0] || []);
   const glossary = (readTables(section('4')).find((rows) => rows[0] && 'term' in rows[0]) || [])
-    .map((row) => ({ term: row.term, meaning: row.meaning })).filter((row) => text(row.term) && text(row.meaning));
+    .map((row) => ({ term: row.term, meaning: row.meaning, category: text(row.category)?.toLowerCase(), details: text(row.details), visualCue: text(row.visualcue), usage: text(row.usage) })).filter((row) => text(row.term) && text(row.meaning))
+    .map((row) => {
+      if (row.category && !LORE_CATEGORY_IDS.includes(row.category)) { pkg.warnings.push(`Glossary term "${row.term}": category "${row.category}" is not one of ${LORE_CATEGORY_IDS.join(', ')}, so it was not imported.`); row.category = undefined; }
+      return drop(row) as typeof row;
+    });
   Object.assign(pkg.world, drop({
     universeName: text(universe.universeName), genre: text(universe.genre), subGenre: text(universe.subGenre), tone: text(universe.tone), era: text(universe.era),
     coreConflict: text(universe.coreConflict), magicSystem: text(universe.magicSystem), technologyLevel: text(universe.technologyLevel),
@@ -285,6 +301,34 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     lookStyleIds: list(universe.lookStyleIds), factionsSummary: text(factions.factionsSummary),
     glossary: glossary.length ? glossary : undefined,
   }));
+
+  // The World lists (APP-273): regions and factions in §5, places of the world in §6 (the table without an id column), looks of the world in §9.
+  const regionKinds = ['continent', 'kingdom', 'city', 'wildlands', 'landmark', 'sea', 'route'];
+  const placeTypes = ['region', 'city', 'dungeon', 'settlement', 'frontier', 'sanctuary'];
+  const regionRows = readTables(section('5')).find((rows) => rows[0] && 'kind' in rows[0] && 'climate' in rows[0]) || [];
+  const regions = regionRows.filter((row) => text(row.name)).map((row) => drop({ name: text(row.name), kind: text(row.kind)?.toLowerCase(), summary: text(row.summary), climate: text(row.climate), terrain: text(row.terrain), notes: text(row.notes) }));
+  for (const region of regions) if (region.kind && !regionKinds.includes(String(region.kind))) pkg.warnings.push(`Region "${region.name}": kind "${region.kind}" is not one of ${regionKinds.join(', ')}, so the editor's default was used.`);
+  const regionNames = new Set(regions.map((region) => String(region.name).toLowerCase()));
+  const factionRows = readTables(section('5')).find((rows) => rows[0] && 'archetype' in rows[0]) || [];
+  const factionList = factionRows.filter((row) => text(row.name)).map((row) => drop({ name: text(row.name), archetype: text(row.archetype), influence: text(row.influence), leader: text(row.leader), baseRegionId: text(row.baseregionid), agenda: text(row.agenda), beliefs: text(row.beliefs), allies: text(row.allies), rivals: text(row.rivals), notes: text(row.notes) }));
+  for (const faction of factionList) if (faction.baseRegionId && !regionNames.has(String(faction.baseRegionId).toLowerCase())) pkg.warnings.push(`Faction "${faction.name}": the base region "${faction.baseRegionId}" is not one of the regions in the file, so it was not linked.`);
+  const spotRows = readTables(section('6')).find((rows) => rows[0] && 'containertype' in rows[0] && !('id' in rows[0])) || [];
+  const spots = spotRows.filter((row) => text(row.name)).map((row) => drop({ name: text(row.name), containerType: text(row.containertype)?.toLowerCase(), linkedRegionId: text(row.linkedregionid), biome: text(row.biome), mood: text(row.mood), purpose: text(row.purpose), description: text(row.description), hazards: text(row.hazards), resources: text(row.resources), notes: text(row.notes) }));
+  for (const spot of spots) {
+    if (spot.containerType && !placeTypes.includes(String(spot.containerType))) pkg.warnings.push(`World place "${spot.name}": type "${spot.containerType}" is not one of ${placeTypes.join(', ')}, so the editor's default was used.`);
+    if (spot.linkedRegionId && !regionNames.has(String(spot.linkedRegionId).toLowerCase())) pkg.warnings.push(`World place "${spot.name}": the region "${spot.linkedRegionId}" is not one of the regions in the file, so it was not linked.`);
+  }
+  const lookRows = readTables(section('9')).find((rows) => rows[0] && 'label' in rows[0] && 'prompt' in rows[0]) || [];
+  const customLooks = lookRows.filter((row) => text(row.label) && text(row.prompt)).map((row) => drop({ label: text(row.label), prompt: text(row.prompt), avoid: text(row.avoid) }));
+  Object.assign(pkg.world, drop({ mapRegions: regions.length ? regions : undefined, factions: factionList.length ? factionList : undefined, environments: spots.length ? spots : undefined, customLooks: customLooks.length ? customLooks : undefined }));
+
+  // §10: the project's own director personas and the persona presets (APP-274).
+  const personaRows = readTables(section('10')).find((rows) => rows[0] && 'summary' in rows[0] && 'prompt' in rows[0]) || [];
+  const personas = personaRows.filter((row) => text(row.id) && text(row.prompt)).map((row) => ({ id: text(row.id)!.toLowerCase(), label: text(row.label) || text(row.id)!, summary: text(row.summary) || '', prompt: text(row.prompt)! }));
+  if (personas.length) pkg.story.directorPersonas = personas;
+  const stackRows = readTables(section('10')).find((rows) => rows[0] && 'directorpersonaid' in rows[0]) || [];
+  const stacks = stackRows.filter((row) => text(row.label)).map((row) => ({ label: text(row.label)!, directorPersonaId: text(row.directorpersonaid) || '', cameraPresetId: text(row.camerapresetid) || '', lensPresetId: text(row.lenspresetid) || '', lightingPresetId: text(row.lightingpresetid) || '' }));
+  if (stacks.length) pkg.story.directorPersonaPresets = stacks;
 
   // §6 Environments (production-level table: the one with an id column)
   for (const rows of readTables(section('6'))) {
@@ -294,7 +338,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       remember(text(row.id), name, 'environment');
       pkg.references.push(drop({
         code: text(row.id), type: 'environment' as const, name, description: text(row.description), prompt: text(row.prompt),
-        environmentTimeOfDay: text(row.environmenttimeofday),
+        environmentTimeOfDay: text(row.environmenttimeofday), environmentCoverageZones: list(row.coveragezones, /;/),
       }));
     }
   }
@@ -312,7 +356,27 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       voiceOnly: VOICE_ONLY.test(`${fields.prompt || ''} ${fields.description || ''}`) ? true : undefined,
     });
     for (const field of CHARACTER_TEXT) { const value = text(fields[field]); if (value) reference[field] = value; }
-    if (text(fields.ageVariants)) pkg.warnings.push(`${name}: age variants are set in the app by hand and were not imported.`);
+    // The framing choices and the notes switch are the app's own lists: a value outside them is said, since the app would drop it silently (APP-272).
+    for (const [key, options] of [['baseReferenceMode', ['auto', 'neutral', 'outfit']], ['characterPerspective', ['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back']], ['characterBackground', ['auto', 'white', 'black', 'green', 'natural']]] as const) {
+      const value = (text(fields[key]) || '').toLowerCase();
+      if (value && !(options as readonly string[]).includes(value)) pkg.warnings.push(`${name}: ${key} "${value}" is not one of ${options.join(', ')}, so it was not imported.`);
+    }
+    const useNotes = (text(fields.useNotesInPrompts) || '').toLowerCase();
+    if (useNotes === 'true' || useNotes === 'false') reference.useNotesInPrompts = useNotes === 'true';
+    else if (useNotes) pkg.warnings.push(`${name}: useNotesInPrompts "${useNotes}" must be true or false, so it was not imported.`);
+    // "Child = 8; Elder = 72" and "Festival wrap = saffron cotton wrap | when: the kite scene; ..." (APP-271).
+    const ageText = text(fields.ageVariants);
+    if (ageText) {
+      const parsed = parseAgeVariants(ageText);
+      for (const entry of parsed.skipped) pkg.warnings.push(`${name}: the age variant "${entry}" needs the form "Label = age" (1 to 110, each label and age once) and was not imported.`);
+      if (parsed.variants.length) reference.ageVariantEntries = parsed.variants;
+    }
+    const outfitText = text(fields.outfits);
+    if (outfitText) {
+      const parsed = parseOutfits(outfitText);
+      for (const entry of parsed.skipped) pkg.warnings.push(`${name}: the outfit "${entry}" needs the form "Name = what is worn | when: optional note" and was not imported.`);
+      if (parsed.outfits.length) reference.outfitEntries = parsed.outfits;
+    }
     // "lock = state; ..." is read here so that one bad entry is reported and skipped without losing the character.
     const lockStateText = text(fields.lockStates);
     if (lockStateText) {
@@ -486,6 +550,13 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     }
     const voice = text(fields.voiceCharacterId);
     if (voice) { const name = nameOf(voice); if (name) shot.voiceCharacterName = name; }
+    // "Meera = Festival wrap; Nora = Rooftop jacket": names, turned into ids when the outfits exist (APP-271).
+    const pickText = text(fields.outfitSelections);
+    if (pickText) {
+      const parsed = parseOutfitPicks(pickText);
+      for (const entry of parsed.skipped) pkg.warnings.push(`Shot ${shotNumber}: the outfit choice "${entry}" needs the form "Character = Outfit" and was not imported.`);
+      if (parsed.picks.length) shot.outfitPickNames = parsed.picks;
+    }
     const filmOverride = text(fields.filmLookOverride);
     if (filmOverride) {
       const parsedOverride = parseFilmLookOverrideText(filmOverride);
@@ -707,10 +778,27 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   let storyBible: StoryBible = { ...state.storyBible };
 
   // Story
-  const storyFields = ['title', 'logline', 'script', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams'] as const;
+  const storyFields = ['title', 'logline', 'script', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams', 'projectType', 'projectGroup', 'projectSubgroup', 'plotBeats', 'audienceAnalysis', 'commercialSubject'] as const;
   for (const field of storyFields) {
     const value = pkg.story[field];
     if (typeof value === 'string' && value) (storyBible as Record<string, unknown>)[field] = value;
+  }
+  // The project's director personas are merged by id, the persona presets by name; the ones the project already has stay.
+  if (Array.isArray(pkg.story.directorPersonas) && pkg.story.directorPersonas.length) {
+    const have = [...(state.storyBible.directorPersonas || [])];
+    for (const persona of pkg.story.directorPersonas as Array<{ id: string; label: string; summary: string; prompt: string }>) {
+      const at = have.findIndex((entry) => entry.id === persona.id);
+      if (at >= 0) have[at] = persona; else have.push(persona);
+    }
+    storyBible.directorPersonas = have;
+  }
+  if (Array.isArray(pkg.story.directorPersonaPresets) && pkg.story.directorPersonaPresets.length) {
+    const have = [...(state.storyBible.directorPersonaPresets || [])];
+    for (const preset of pkg.story.directorPersonaPresets as Array<{ label: string; directorPersonaId: string; cameraPresetId: string; lensPresetId: string; lightingPresetId: string }>) {
+      const at = have.findIndex((entry) => sameName(entry.label, preset.label));
+      if (at >= 0) have[at] = { ...have[at], ...preset }; else have.push({ id: makeId('stack'), ...preset });
+    }
+    storyBible.directorPersonaPresets = have;
   }
   if (pkg.story.publishDetails && typeof pkg.story.publishDetails === 'object') {
     const incoming = pkg.story.publishDetails as PublishDetails;
@@ -769,8 +857,25 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   let updatedReferences = 0;
   for (const { code: _code, ...input } of pkg.references) {
     try {
-      const result = upsertReference(references, input, () => makeId('ref'));
+      const { outfitEntries, ageVariantEntries, ...referenceInput } = input as Record<string, unknown>;
+      let result = upsertReference(references, referenceInput as typeof input, () => makeId('ref'));
       references = result.references;
+      // Wardrobe and age variants (APP-271): outfits by name (merged with the ones the character has), age variants by label.
+      if (Array.isArray(outfitEntries) || Array.isArray(ageVariantEntries)) {
+        let character = result.reference;
+        if (Array.isArray(outfitEntries)) character = { ...character, outfits: upsertOutfits(character, outfitEntries as Array<Record<string, unknown>>, () => makeId('outfit')).outfits };
+        if (Array.isArray(ageVariantEntries)) {
+          const variants = [...(character.ageVariants || [])];
+          for (const entry of ageVariantEntries as Array<{ label: string; age: number }>) {
+            const at = variants.findIndex((v) => v.label.toLowerCase() === entry.label.toLowerCase() || v.age === entry.age);
+            if (at >= 0) variants[at] = { ...variants[at], label: entry.label, age: entry.age };
+            else variants.push({ id: makeId('age'), label: entry.label, age: entry.age });
+          }
+          character = { ...character, ageVariants: variants };
+        }
+        references = references.map((ref) => (ref.id === character.id ? character : ref));
+        result = { ...result, reference: character };
+      }
       if (result.created) createdReferences += 1; else updatedReferences += 1;
       if (result.reference.type === 'character' && result.reference.voiceOnly) shotPrompts = dropContextOfReference(shotPrompts, result.reference);
     } catch (error) { skipped.push(`${input.name}: ${(error as Error).message}`); }
@@ -779,9 +884,18 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   // Shots (the voice is linked by reference id in the app)
   let touchedShots = 0;
   if (pkg.shots.length) {
-    const inputs = pkg.shots.map(({ voiceCharacterName, ...shot }) => {
+    const inputs = pkg.shots.map(({ voiceCharacterName, outfitPickNames, ...shot }) => {
       const voice = voiceCharacterName ? findReference(references, { name: voiceCharacterName, type: 'character' }) : undefined;
-      return voice ? { ...shot, voiceCharacterId: voice.id } : shot;
+      // "Meera = Festival wrap" becomes { <Meera's id>: <the id of her outfit named Festival wrap> }; one that does not resolve is reported.
+      const outfitSelections: Record<string, string> = {};
+      for (const pick of (Array.isArray(outfitPickNames) ? outfitPickNames : []) as Array<{ character: string; outfit: string }>) {
+        const character = findReference(references, { name: pick.character, type: 'character' });
+        const outfit = character?.outfits?.find((o) => o.name.toLowerCase() === pick.outfit.toLowerCase());
+        if (character && outfit) outfitSelections[character.id] = outfit.id;
+        else skipped.push(`Shot ${shot.shot}: ${pick.character} has no outfit named "${pick.outfit}", so the choice was not imported.`);
+      }
+      const base = voice ? { ...shot, voiceCharacterId: voice.id } : shot;
+      return Object.keys(outfitSelections).length ? { ...base, outfitSelections } : base;
     });
     const valid: Array<Record<string, unknown>> = [];
     for (const input of inputs) {
