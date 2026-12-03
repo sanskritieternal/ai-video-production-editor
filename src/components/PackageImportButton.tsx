@@ -32,17 +32,22 @@ const readFolder = async (folder: string): Promise<{ files: Array<{ name: string
   if (!listing?.ok) throw new Error(listing?.error || `Could not read ${folder}.`);
   const entries = listing.entries as Array<{ name: string; path: string; isDir: boolean; size: number }>;
   const wanted = entries.filter((entry) => !entry.isDir && TEXT_FILE.test(entry.name));
-  // The Extras folder holds the YouTube metadata sheet.
+  // The Extras folder holds the YouTube metadata sheet and the finished extras of the Script Generator's builder; they keep the folder in their name so the reader can tell them from the five files.
   const extras = entries.find((entry) => entry.isDir && /^extras$/i.test(entry.name));
+  const extrasPaths = new Set<string>();
   if (extras) {
     const inner = await listDir({ dirPath: extras.path });
-    if (inner?.ok) wanted.push(...(inner.entries as typeof entries).filter((entry) => !entry.isDir && /youtube|metadata/i.test(entry.name) && TEXT_FILE.test(entry.name)));
+    if (inner?.ok) {
+      const found = (inner.entries as typeof entries).filter((entry) => !entry.isDir && TEXT_FILE.test(entry.name));
+      for (const entry of found) extrasPaths.add(entry.path);
+      wanted.push(...found);
+    }
   }
   const files: Array<{ name: string; text: string }> = [];
   const unread: string[] = [];
   for (const entry of wanted) {
     if (entry.size > 5_000_000) { unread.push(`"${entry.name}" is larger than 5 MB and was skipped.`); continue; }
-    try { files.push({ name: entry.name, text: await read(entry.path) }); } catch (error) { unread.push(`"${entry.name}" could not be read: ${error instanceof Error ? error.message : String(error)}`); }
+    try { files.push({ name: extrasPaths.has(entry.path) ? `Extras/${entry.name}` : entry.name, text: await read(entry.path) }); } catch (error) { unread.push(`"${entry.name}" could not be read: ${error instanceof Error ? error.message : String(error)}`); }
   }
   if (files.length === 0) throw new Error(`No .md, .txt or .fountain files were found in ${folder}.`);
   return { files, unread };
@@ -109,6 +114,7 @@ export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible
               {s.sources > 0 && <li>{s.sources} research sources, {s.glossaryTerms} glossary terms</li>}
               {s.filmLook && <li>Film look: {s.filmLook}{s.filmLookOverrides > 0 ? `; ${s.filmLookOverrides} shot${s.filmLookOverrides === 1 ? '' : 's'} with their own film look setting` : ''}</li>}
               {preview.pkg.story.publishDetails ? <li>YouTube publish details (title options, description, tags, settings)</li> : null}
+              {s.extras.length > 0 ? <li>Finished extras for the Publishing tab: {s.extras.join(', ')}</li> : null}
               {preview.pkg.story.moodboardNotes ? <li>{Object.keys(preview.pkg.story.moodboardNotes as Record<string, string>).length} moodboard notes</li> : null}
               <li>Read as: {Object.entries(preview.pkg.files).map(([kind, name]) => `${kind} (${name})`).join(', ')}</li>
             </ul>

@@ -507,6 +507,48 @@ test('project_import_package previews first, applies only when asked, and reads 
   await assert.rejects(() => executor.project_import_package({ files: [{ name: 'random.md', text: '# Shopping\n\nmilk' }], apply: true }), /Nothing was imported/);
 });
 
+test('project_import_package reads the finished extras of an Extras folder and keeps them for the Publishing tab (APP-263)', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [], shotPrompts: [], sceneWall: null, projectPath: null, projectName: 'Test', activePhase: 'script', activeWorkspace: 'PROJECT',
+  };
+  const caption = '# Instagram caption — Harbour\n\n## Caption\n\n```\nA night at the docks\n```\n\n## Hook\n\n```\n1. One\n2. Two\n```\n\npicked: 2\n';
+  const disk: Record<string, string> = {
+    '/pkg/02_Production_Bible.md': '# Production Bible — Harbour\n\n## 3. Project basics\n\n```\ntitle: Harbour\nlogline: A night at the docks.\n```\n',
+    '/pkg/Extras/Instagram_caption.md': caption,
+    '/pkg/Extras/Shot_notes.md': '# Shot notes — Harbour\n\n## Notes\n\n```\nUse wide shots.\n```\n',
+  };
+  const dirs: Record<string, Array<{ name: string; path: string; isDir: boolean; size: number }>> = {
+    '/pkg': [{ name: '02_Production_Bible.md', path: '/pkg/02_Production_Bible.md', isDir: false, size: 100 }, { name: 'Extras', path: '/pkg/Extras', isDir: true, size: 0 }],
+    '/pkg/Extras': [{ name: 'Instagram_caption.md', path: '/pkg/Extras/Instagram_caption.md', isDir: false, size: 100 }, { name: 'Shot_notes.md', path: '/pkg/Extras/Shot_notes.md', isDir: false, size: 100 }],
+  };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: (update) => { state.storyBible = update(state.storyBible); },
+    setReferences: (update) => { state.references = update(state.references); },
+    setShotPrompts: (update) => { state.shotPrompts = update(state.shotPrompts); },
+    setSceneWall: (update) => { state.sceneWall = update(state.sceneWall); },
+    openPhase: async () => undefined,
+    automation: async () => { throw new Error('not used'); },
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    readTextFile: async (filePath) => { if (!(filePath in disk)) throw new Error('ENOENT'); return disk[filePath]; },
+    listFolder: async (folderPath) => dirs[folderPath] ?? [],
+  });
+  const preview = await executor.project_import_package({ folderPath: '/pkg' }) as any;
+  assert.deepEqual(preview.summary.extras, ['Instagram caption', 'Shot notes']);
+  assert.deepEqual(preview.warnings.filter((warning: string) => /Extras|Shot_notes|Instagram/.test(warning)), []);
+  assert.equal(state.storyBible.extraDocuments, undefined, 'a preview changes nothing');
+  await executor.project_import_package({ folderPath: '/pkg', apply: true });
+  const stored = state.storyBible.extraDocuments!;
+  assert.deepEqual(stored.map((doc) => [doc.id, doc.fileName, doc.sections.length]), [['instagram_caption', 'Extras/Instagram_caption.md', 2], ['shot_notes', 'Extras/Shot_notes.md', 1]]);
+  assert.equal(stored[0].sections[1].picked, 2);
+});
+
 test('upsertShots stores preset ids for names, keeps and reports unknown ones', () => {
   const result = upsertShots([], [
     { shot: 1, prompt: 'Opening', cameraMovementPreset: 'Dolly In', cameraPresetId: 'ARRI Alexa 35', lensPresetId: '24mm Wide' },
