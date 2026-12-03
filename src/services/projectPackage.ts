@@ -700,6 +700,8 @@ export type ProjectPackageSummary = {
   newReferences: number; updatedReferences: number;
   shots: number; scenes: number; narratedShots: number; newShots: number; updatedShots: number;
   chapters: number; sources: number; glossaryTerms: number; extraAssets: number;
+  /** Sound notes the import applies to shots (music cues, sound effect or ambience cues, planned transitions) and the moodboard notes of the bible (APP-253). */
+  musicCues: number; sfxCues: number; plannedTransitions: number; moodboardNotes: number;
   /** The film look the file sets, in words (APP-150), and how many shots carry their own film look setting. */
   filmLook?: string; filmLookOverrides: number;
   /** Story fields the import will replace with a different value (before and after). */
@@ -749,6 +751,12 @@ export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: Proje
     sources: pkg.researchSources.length,
     glossaryTerms: Array.isArray(pkg.world.glossary) ? pkg.world.glossary.length : 0,
     extraAssets: pkg.extraAssets.length,
+    musicCues: pkg.shots.filter((shot) => typeof shot.musicCue === 'string' && shot.musicCue.trim()).length,
+    sfxCues: pkg.shots.filter((shot) => typeof shot.sfxCue === 'string' && shot.sfxCue.trim()).length,
+    plannedTransitions: pkg.shots.filter((shot) => typeof shot.plannedTransition === 'string' && shot.plannedTransition.trim()).length,
+    moodboardNotes: pkg.story.moodboardNotes && typeof pkg.story.moodboardNotes === 'object'
+      ? Object.values(pkg.story.moodboardNotes as Record<string, unknown>).filter((note) => typeof note === 'string' && note.trim()).length
+      : 0,
     filmLook: pkg.story.filmLook && typeof pkg.story.filmLook === 'object' ? describeFilmLook(pkg.story.filmLook as Parameters<typeof describeFilmLook>[0]) : undefined,
     filmLookOverrides: pkg.shots.filter((shot) => shot.filmLookOverride).length,
     replacesScript: Boolean(script && state?.storyBible.script?.trim() && state.storyBible.script.trim() !== script),
