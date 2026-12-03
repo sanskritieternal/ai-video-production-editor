@@ -15,7 +15,7 @@ type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boole
 export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep }) => {
   const ctx = useMemo(() => contextForRun(run, library), [run.snapshots, library]); // eslint-disable-line react-hooks/exhaustive-deps
   const report = useMemo(() => packageReport(run, ctx), [run, ctx]);
-  const files = useMemo(() => packageFiles(run, ctx.presetAliases), [run, ctx]);
+  const files = useMemo(() => packageFiles(run, ctx.presetAliases, library.extras), [run, ctx, library.extras]);
   const locked = run.approved.includes(5);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const imported = report.imported;

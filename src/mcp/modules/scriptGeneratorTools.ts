@@ -13,12 +13,13 @@ import {
 } from '../../scriptgen/agentRoute.ts';
 import { briefIssues, briefToText } from '../../scriptgen/brief.ts';
 import { bibleTextOf, shotsToText } from '../../scriptgen/shots.ts';
+import { customFiles } from '../../scriptgen/extraBuilder.ts';
 import { youtubeToText } from '../../scriptgen/extras.ts';
 import { researchOf, researchToText } from '../../scriptgen/research.ts';
 import { scriptToText } from '../../scriptgen/script.ts';
 import { stepLabel } from '../../scriptgen/runList.ts';
 import type { ScriptGenStore } from '../../scriptgen/store.ts';
-import type { Run } from '../../scriptgen/types.ts';
+import type { ExtraDefinition, Run } from '../../scriptgen/types.ts';
 
 type Host = { store: ScriptGenStore; changed: () => void };
 
@@ -32,8 +33,8 @@ export const scriptGenHost = createServiceLoader<Host>(async () => {
 });
 
 const loadLibrary = async (store: ScriptGenStore): Promise<AgentLibrary> => {
-  const [niches, structures, styles, settings] = await Promise.all([store.niches.list(), store.structures.list(), store.styles.list(), store.getSettings()]);
-  return { niches, structures, styles, settings };
+  const [niches, structures, styles, extras, settings] = await Promise.all([store.niches.list(), store.structures.list(), store.styles.list(), store.extras.list(), store.getSettings()]);
+  return { niches, structures, styles, extras, settings };
 };
 
 const loadRun = async (store: ScriptGenStore, args: Record<string, unknown>): Promise<Run> => {
@@ -55,14 +56,14 @@ const RULES = [
 ];
 
 /** The text a person reads before approving the step. */
-const textOf = (run: Run, target: string, aliases?: Record<string, string>): string => {
+const textOf = (run: Run, target: string, aliases?: Record<string, string>, extras: readonly ExtraDefinition[] = []): string => {
   switch (target) {
     case 'brief': return briefToText(run.brief, run.defaulted);
     case 'research': return researchToText(researchOf(run), run.name);
     case 'bible': return bibleTextOf(run);
     case 'script': return scriptToText(run);
     case 'shots': return shotsToText(run, aliases);
-    case 'extras': return run.extras?.youtube ? youtubeToText(run) : '';
+    case 'extras': return [run.extras?.youtube ? youtubeToText(run) : '', ...customFiles(run, extras).map((file) => `${file.name}\n${file.text}`)].filter(Boolean).join('\n\n');
     default: return '';
   }
 };
@@ -94,7 +95,7 @@ export const SCRIPT_GENERATOR_TOOLS: StudioTool[] = [
       const { store } = await scriptGenHost.get();
       const run = await loadRun(store, args);
       const library = await loadLibrary(store);
-      const next = nextAction(run);
+      const next = nextAction(run, library.extras);
       const base = {
         runId: run.id, name: run.name, topic: run.topic, brief: run.brief, progress: progressOf(run), next,
         briefIssues: issueLines(briefIssues(run.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules })),
@@ -104,7 +105,7 @@ export const SCRIPT_GENERATOR_TOOLS: StudioTool[] = [
       const wanted = typeof args.step === 'string' && args.step.trim() ? parseStepId(args.step) : null;
       if (!wanted && next.action !== 'draft') {
         const target = next.action === 'approve' ? next.target : '';
-        return { ...base, ...(target ? { text: textOf(run, target, library.settings.presetAliases), approveWith: { target } } : {}) };
+        return { ...base, ...(target ? { text: textOf(run, target, library.settings.presetAliases, library.extras), approveWith: { target } } : {}) };
       }
       const ref = wanted ?? parseStepId((next as { step: string }).step);
       try {
@@ -140,7 +141,7 @@ export const SCRIPT_GENERATOR_TOOLS: StudioTool[] = [
       const issues = issueLines(result.issues);
       return {
         saved: true, runId: run.id, step: stepId(ref), ...(result.applied ? { applied: result.applied } : {}), ignored: result.ignored, issues,
-        next: nextAction(result.run),
+        next: nextAction(result.run, library.extras),
         note: issues.errors.length ? 'The step has errors; fix them with another submit before it can be approved.' : 'Saved. Read the warnings and `ignored`, then continue with `next`.',
       };
     },
@@ -162,7 +163,7 @@ export const SCRIPT_GENERATOR_TOOLS: StudioTool[] = [
       const result = approveStep(run, args.step.trim().toLowerCase(), library);
       await store.runs.put(result.run);
       changed();
-      return { saved: true, runId: run.id, approved: result.run.approved, warnings: result.warnings, next: nextAction(result.run) };
+      return { saved: true, runId: run.id, approved: result.run.approved, warnings: result.warnings, next: nextAction(result.run, library.extras) };
     },
   },
 ];

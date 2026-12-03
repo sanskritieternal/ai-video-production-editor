@@ -7,16 +7,17 @@ import { approveBible, bibleIssues, bibleOf, draftBibleSection, withBible, type 
 import { approveBrief, briefIssues, briefToText, withBrief, type RunLibrary } from './brief.ts';
 import { fillBriefWithAi, keysToAsk, type AiMode } from './briefAi.ts';
 import { contextForRun, type CheckContext } from './checker/index.ts';
-import { approveExtras, draftYoutubeWithAi, extrasIssues, withYoutube, youtubeHasText, youtubeWanted } from './extras.ts';
+import { approveAllExtras, customHasText, customIssues, customOf, customWanted, draftCustomWithAi, withCustom } from './extraBuilder.ts';
+import { draftYoutubeWithAi, extrasIssues, withYoutube, youtubeHasText, youtubeWanted } from './extras.ts';
 import { fixShotPrompt, fixesFor, type FixKind } from './fixes.ts';
 import { approveCheck, packageReport } from './package.ts';
 import { approveResearch, draftResearchWithAi, researchIssues, researchOf, withResearch } from './research.ts';
 import { approveScript, chapterShotTotal, draftChapterWithAi, draftPlanWithAi, scriptIssues, scriptOf, withScript } from './script.ts';
 import { approveShots, chapterShots, draftShotsWithAi, isWritten, shotsApproved, shotsIssues, withShots } from './shots.ts';
-import type { Niche, Run, ScriptGenSettings, Structure, VisualStyle } from './types.ts';
+import type { ExtraDefinition, Niche, Run, ScriptGenSettings, Structure, VisualStyle } from './types.ts';
 
 /** What the Library holds that the steps need. */
-export type AgentLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; settings: ScriptGenSettings };
+export type AgentLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; settings: ScriptGenSettings; /** The extras of the Library (their numbers are the limits the check reads). Optional: a caller without them gets the generator's own numbers. */ extras?: ExtraDefinition[] };
 
 export type StepRef =
   | { kind: 'brief' }
@@ -26,6 +27,7 @@ export type StepRef =
   | { kind: 'chapter'; index: number }
   | { kind: 'shots'; index: number }
   | { kind: 'youtube' }
+  | { kind: 'extra'; id: string }
   | { kind: 'fix'; label: string };
 
 export const BIBLE_SECTIONS: BibleSection[] = ['world', 'places', 'characters', 'props'];
@@ -37,11 +39,12 @@ export const stepId = (ref: StepRef): string => {
     case 'chapter': return `chapter:${ref.index + 1}`;
     case 'shots': return `shots:${ref.index + 1}`;
     case 'fix': return `fix:${ref.label}`;
+    case 'extra': return `extra:${ref.id}`;
     default: return ref.kind;
   }
 };
 
-export const STEP_IDS_HELP = 'brief, research, bible:world, bible:places, bible:characters, bible:props, plan, chapter:N, shots:N (N counts chapters from 1), youtube, fix:S14-01 (a shot label from the check)';
+export const STEP_IDS_HELP = 'brief, research, bible:world, bible:places, bible:characters, bible:props, plan, chapter:N, shots:N (N counts chapters from 1), youtube, extra:ID (an extra built in the Library, by its id), fix:S14-01 (a shot label from the check)';
 
 /** Reads a step id; "bible-world" is accepted too. Throws a readable message for anything else. */
 export const parseStepId = (raw: string): StepRef => {
@@ -53,6 +56,8 @@ export const parseStepId = (raw: string): StepRef => {
   if (numbered && Number(numbered[2]) >= 1) return { kind: numbered[1] as 'chapter' | 'shots', index: Number(numbered[2]) - 1 };
   const fix = /^fix:(s\d+-\d+)$/.exec(text);
   if (fix) return { kind: 'fix', label: fix[1].toUpperCase() };
+  const extra = /^extra:([a-z0-9][a-z0-9_-]*)$/.exec(text);
+  if (extra) return { kind: 'extra', id: extra[1] };
   throw new Error(`"${raw}" is not a step. Use one of: ${STEP_IDS_HELP}.`);
 };
 
@@ -114,14 +119,27 @@ const drive = async (ask: (prompt: string, schema: Record<string, unknown>) => P
       return { run: withShots(run, result.shots), ignored: result.ignored };
     }
     case 'youtube': {
-      const result = await draftYoutubeWithAi(ask, run, { niche });
+      const result = await draftYoutubeWithAi(ask, run, { niche, limits: ctxOf(run, library).youtubeLimits });
       return { run: withYoutube(run, result.youtube), ignored: result.ignored };
+    }
+    case 'extra': {
+      const definition = extraOf(library, ref.id);
+      const result = await draftCustomWithAi(ask, run, definition, { niche });
+      return { run: withCustom(run, definition.id, result.custom), ignored: result.ignored };
     }
     case 'fix': {
       const fix = fixFor(run, ref.label, library);
       return { run: await fixShotPrompt(ask, run, ref.label, fix, new Date().toISOString()), ignored: [] };
     }
   }
+};
+
+/** An extra of the Library that has a form (the YouTube extra is the step `youtube`). */
+const extraOf = (library: AgentLibrary, id: string): ExtraDefinition => {
+  const found = (library.extras ?? []).find((entry) => sameId(entry.id, id));
+  if (!found || sameId(found.id, 'youtube')) throw new Error(`"${id}" is not an extra built in the Library. ${found ? 'The YouTube extra is the step youtube.' : 'Open the Library (Extras) to build it.'}`);
+  if (!found.sections.some((section) => section.kind)) throw new Error(`The extra "${found.name}" has no section with a kind yet, so it has no form to write. Add one in the Library (Extras).`);
+  return found;
 };
 
 const fixFor = (run: Run, label: string, library: AgentLibrary): Extract<FixKind, 'prompt-length' | 'limit-phrase'> => {
@@ -136,7 +154,7 @@ const fixFor = (run: Run, label: string, library: AgentLibrary): Extract<FixKind
 const needs = (run: Run, steps: number[], what: string) => { if (!steps.every((step) => run.approved.includes(step))) throw new Error(`Approve ${what} first; the wizard asks for the same order.`); };
 
 /** Throws when the wizard would not let this step be drafted now (an earlier step is not approved, or this step is approved and locked). */
-export const assertStepOpen = (run: Run, ref: StepRef): void => {
+export const assertStepOpen = (run: Run, ref: StepRef, library?: AgentLibrary): void => {
   switch (ref.kind) {
     case 'brief': if (run.approved.includes(1)) throw new Error('The brief is approved and locked. The user has to reopen it in the wizard.'); return;
     case 'research': needs(run, [1], 'the brief'); if (run.approved.includes(2)) throw new Error('The research is approved and locked. The user has to reopen it in the wizard.'); return;
@@ -147,6 +165,7 @@ export const assertStepOpen = (run: Run, ref: StepRef): void => {
       return;
     case 'shots': needs(run, [1, 2, 3], 'the brief, the research and the bible'); if (!scriptOf(run).approved) throw new Error('Approve the script first.'); if (shotsApproved(run)) throw new Error('The shots are approved and locked. The user has to reopen them in the wizard.'); return;
     case 'youtube': needs(run, [1, 2, 3, 4, 5], 'steps 1 to 5'); if (!youtubeWanted(run)) throw new Error('The brief does not ask for the YouTube extra.'); if (run.approved.includes(6)) throw new Error('The extras are approved and locked. The user has to reopen them in the wizard.'); return;
+    case 'extra': needs(run, [1, 2, 3, 4, 5], 'steps 1 to 5'); if (library && !customWanted(run, library.extras ?? []).some((entry) => sameId(entry.id, ref.id))) throw new Error(`The brief does not ask for the extra "${ref.id}".`); if (run.approved.includes(6)) throw new Error('The extras are approved and locked. The user has to reopen them in the wizard.'); return;
     case 'fix': if (run.approved.includes(5)) throw new Error('The package is approved and locked. The user has to reopen it in the wizard.'); return;
   }
 };
@@ -158,12 +177,13 @@ export type SubmitResult = { run: Run; ignored: string[]; applied?: string[]; is
 const issuesFor = (run: Run, ref: StepRef, library: AgentLibrary): Issue[] => {
   const ctx = ctxOf(run, library);
   switch (ref.kind) {
-    case 'brief': return briefIssues(run.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules }).map(({ level, text }) => ({ level, text }));
+    case 'brief': return briefIssues(run.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules, extras: library.extras }).map(({ level, text }) => ({ level, text }));
     case 'research': return researchIssues(researchOf(run), run.brief);
     case 'bible': return bibleIssues(run, ctx);
     case 'plan': case 'chapter': return scriptIssues(run);
     case 'shots': return shotsIssues(run, ctx);
     case 'youtube': return extrasIssues(run, ctx);
+    case 'extra': return customIssues(run, extraOf(library, ref.id));
     case 'fix': { const report = packageReport(run, ctx); return [...report.errors, ...report.warnings].map(({ level, text }) => ({ level, text })); }
   }
 };
@@ -171,7 +191,7 @@ const issuesFor = (run: Run, ref: StepRef, library: AgentLibrary): Issue[] => {
 /** Feeds an agent's answer through the app's own function for the step. Nothing is saved here; a refused answer throws the app's own message. */
 export const submitStep = async (run: Run, ref: StepRef, answer: unknown, library: AgentLibrary, mode: AiMode = 'fill'): Promise<SubmitResult> => {
   if (answer === undefined || answer === null || (typeof answer !== 'object' && typeof answer !== 'string')) throw new Error('answer must be the JSON object the schema asks for.');
-  assertStepOpen(run, ref);
+  assertStepOpen(run, ref, library);
   let calls = 0;
   // One answer per call: the app's chapter step may ask again for missing shots; the agent is asked to send the whole chapter at once instead.
   const ask = async (): Promise<string> => { calls += 1; if (calls > 1) throw new Error('One answer per submit.'); return typeof answer === 'string' ? answer : JSON.stringify(answer); };
@@ -192,7 +212,7 @@ export const approveStep = (run: Run, target: string, library: AgentLibrary, now
   const refuse = (what: string, errors: string[]) => { if (errors.length) throw new Error(`${what} still has errors, so it was not approved: ${errors.slice(0, 5).join(' | ')}`); };
   switch (target) {
     case 'brief': {
-      const issues = briefIssues(run.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules });
+      const issues = briefIssues(run.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules, extras: library.extras });
       refuse('The brief', errorsText(issues));
       return { run: approveBrief(run, runLibraryOf(library), now), warnings: issues.filter((i) => i.level === 'warning').map((i) => i.text) };
     }
@@ -213,7 +233,10 @@ export const approveStep = (run: Run, target: string, library: AgentLibrary, now
     }
     case 'shots': return { run: approveShots(run, ctx, now), warnings: shotsIssues(run, ctx).filter((i) => i.level === 'warning').map((i) => i.text) };
     case 'check': return { run: approveCheck(run, ctx, now), warnings: packageReport(run, ctx).warnings.map((i) => i.text) };
-    case 'extras': return { run: approveExtras(run, ctx, now), warnings: extrasIssues(run, ctx).filter((i) => i.level === 'warning').map((i) => i.text) };
+    case 'extras': {
+      const definitions = library.extras ?? [];
+      return { run: approveAllExtras(run, ctx, definitions, now), warnings: [...extrasIssues(run, ctx), ...customWanted(run, definitions).flatMap((definition) => customIssues(run, definition))].filter((i) => i.level === 'warning').map((i) => i.text) };
+    }
     default: throw new Error(`"${target}" cannot be approved. Use one of: ${APPROVE_TARGETS.join(', ')}.`);
   }
 };
@@ -231,7 +254,7 @@ const bibleSectionEmpty = (run: Run, section: BibleSection): boolean => {
 };
 
 /** The next thing to do for a run, in the wizard's order. A step with content is offered for approval rather than redrafted. */
-export const nextAction = (run: Run): NextAction => {
+export const nextAction = (run: Run, extras: readonly ExtraDefinition[] = []): NextAction => {
   if (!run.approved.includes(1)) return keysToAsk(run.brief, run.defaulted, 'fill').length ? { action: 'draft', step: 'brief', why: 'Some brief fields are empty or still a default.' } : { action: 'approve', target: 'brief', why: 'Every brief field is filled.' };
   if (!run.approved.includes(2)) return researchOf(run).facts.length ? { action: 'approve', target: 'research', why: 'The research has facts.' } : { action: 'draft', step: 'research', why: 'The research is empty.' };
   if (!run.approved.includes(3)) {
@@ -250,7 +273,13 @@ export const nextAction = (run: Run): NextAction => {
     return open >= 0 ? { action: 'draft', step: `shots:${open + 1}`, why: `Chapter ${open + 1} has shots without a picture prompt.` } : { action: 'approve', target: 'shots', why: 'Every shot has a prompt.' };
   }
   if (!run.approved.includes(5)) return { action: 'approve', target: 'check', why: 'Read the package check; repair what it names (fix:S14-01 for a long prompt) and approve when no error is left.' };
-  if (youtubeWanted(run) && !run.approved.includes(6)) return youtubeHasText(run.extras?.youtube) ? { action: 'approve', target: 'extras', why: 'The YouTube metadata is written.' } : { action: 'draft', step: 'youtube', why: 'The brief asks for YouTube metadata and none is written.' };
+  if (!run.approved.includes(6)) {
+    if (youtubeWanted(run) && !youtubeHasText(run.extras?.youtube)) return { action: 'draft', step: 'youtube', why: 'The brief asks for YouTube metadata and none is written.' };
+    const customs = customWanted(run, extras);
+    const open = customs.find((definition) => !customHasText(customOf(run, definition.id)));
+    if (open) return { action: 'draft', step: `extra:${open.id}`, why: `The brief asks for the extra "${open.name}" and none of it is written.` };
+    if (youtubeWanted(run) || customs.length) return { action: 'approve', target: 'extras', why: youtubeWanted(run) && !customs.length ? 'The YouTube metadata is written.' : 'The extras are written.' };
+  }
   return { action: 'done', why: 'Steps 1 to 6 are approved. Step 7 (import into a project) is done by the user in the wizard.' };
 };
 

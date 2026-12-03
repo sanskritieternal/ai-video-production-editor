@@ -5,6 +5,7 @@ import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { RUN_STATES, checkText, duplicateRun, filterRuns, importedText, nicheName, runCheck, stepLabel, stepReached, type RunState } from '../../scriptgen/runList.ts';
 import { setCurrentRunId } from './currentRun';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
+import { StatusLine } from './StatusLine';
 
 type Props = { onOpenWizard: () => void };
 
@@ -127,6 +128,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
           </>
         )}
       </div>
+      <StatusLine library={library} />
     </div>
   );
 };

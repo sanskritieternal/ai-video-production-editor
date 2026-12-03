@@ -2,10 +2,11 @@
 // back from them (the proof that the package can be imported). Plain functions only (they run under node's test runner).
 
 import { checkProject, summaryLine, type CheckContext } from './checker/index.ts';
+import { customFiles } from './extraBuilder.ts';
 import { chapterRuleLevel, packageWithExtras, youtubeWanted } from './extras.ts';
 import { aliasRun } from './shots.ts';
 import { parseProjectPackage, summarizeProjectPackage, type ProjectPackageSummary } from '../services/projectPackage.ts';
-import type { Run } from './types.ts';
+import type { ExtraDefinition, Run } from './types.ts';
 
 export type PackageFile = { name: string; text: string };
 
@@ -13,12 +14,16 @@ export const FILE_NAMES = ['1_Brief.md', '2_Research.md', '3_Production_Bible.md
 
 export const YOUTUBE_NAME = 'Extras/YouTube_Metadata.md';
 
-/** The files of the package, in the generator's names; the YouTube file is there when the brief asks for it and it is written. */
-export const packageFiles = (run: Run, aliases?: Record<string, string>): PackageFile[] => {
+/**
+ * The files of the package, in the generator's names; the YouTube file is there when the brief asks for it and it is written. Given the Library's extras,
+ * the files of the extras made from the builder are added (for Export as folder and the file list); the importer is never given them.
+ */
+export const packageFiles = (run: Run, aliases?: Record<string, string>, extras: readonly ExtraDefinition[] = []): PackageFile[] => {
   const files = packageWithExtras(aliasRun(run, aliases));
   const texts = [files.brief, files.research, files.bible, files.script, files.shots];
   const out = FILE_NAMES.map((name, index) => ({ name: name as string, text: texts[index] ?? '' }));
   if (youtubeWanted(run) && files.youtube) out.push({ name: YOUTUBE_NAME, text: files.youtube });
+  out.push(...customFiles(run, extras));
   return out;
 };
 
@@ -46,8 +51,9 @@ export const packageReport = (run: Run, ctx: CheckContext): PackageReport => {
   const tag = (level: PackageIssue['level']) => (text: string): PackageIssue => ({ level, file: fileOf(text), text });
   const parsed = parseProjectPackage(packageFiles(run, ctx.presetAliases));
   const read = Object.keys(parsed.files).length > 0;
-  const errors = result.errors.filter((text) => chapterRuleLevel(run, text) === 'error');
-  const warnings = [...result.warnings, ...result.errors.filter((text) => chapterRuleLevel(run, text) === 'warning')];
+  const minLines = ctx.youtubeLimits?.chaptersMin;
+  const errors = result.errors.filter((text) => chapterRuleLevel(run, text, minLines) === 'error');
+  const warnings = [...result.warnings, ...result.errors.filter((text) => chapterRuleLevel(run, text, minLines) === 'warning')];
   return {
     summary: summaryLine(run.name, { ...result, errors, warnings }),
     errors: errors.map(tag('error')),

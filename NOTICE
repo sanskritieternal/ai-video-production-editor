@@ -59,3 +59,17 @@ its SHA-256 and its source.
 - Courier Prime, Copyright 2015 The Courier Prime Project Authors.
 - Noto Naskh Arabic and Noto Nastaliq Urdu, Copyright 2022 The Noto Project
   Authors.
+- Noto Sans Devanagari, Copyright 2022 The Noto Project Authors
+  (https://github.com/notofonts/devanagari); a second copy of the file in
+  resources/fonts/promo, so burned-in Hindi captions can use it too.
+
+Promo font
+----------
+The promo templates draw Hindi (Devanagari) text with the open-licence font in
+resources/fonts/promo, under the SIL Open Font License 1.1 (the licence text is
+in resources/fonts/promo/licenses). It was downloaded from
+https://github.com/google/fonts; manifest.json there lists the file, its size,
+its SHA-256 and its source.
+
+- Noto Sans Devanagari, Copyright 2022 The Noto Project Authors
+  (https://github.com/notofonts/devanagari).

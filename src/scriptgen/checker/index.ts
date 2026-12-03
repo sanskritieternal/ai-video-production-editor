@@ -1,17 +1,20 @@
 // The checker for a generated project. The same rules as check_project.py (see qa-reports/6_SCRIPT_GENERATOR_CHECKER.md), reading the
 // structures and niche names from the Library instead of the generator folder.
-import type { Niche, RunSnapshots, ScriptGenSettings, Structure } from '../types.ts';
+import { youtubeDefinitionOf, youtubeLimitsOf } from '../extraLimits.ts';
+import type { ExtraDefinition, Niche, RunSnapshots, ScriptGenSettings, Structure } from '../types.ts';
 import type { CheckContext } from './core.ts';
 
 export { checkProject } from './core.ts';
 export type { CheckContext, CheckResult, ProjectFiles } from './core.ts';
 
-/** The context the checker needs, taken from what the Library holds. */
-export const contextFromLibrary = (library: { niches: Pick<Niche, 'id'>[]; structures: Pick<Structure, 'id' | 'beats'>[]; settings: Pick<ScriptGenSettings, 'frameRules'> & Partial<Pick<ScriptGenSettings, 'presetAliases'>> }): CheckContext => ({
+/** The context the checker needs, taken from what the Library holds. The YouTube numbers come from the Library's YouTube extra, so editing one there changes the next check at once. */
+export const contextFromLibrary = (library: { niches: Pick<Niche, 'id'>[]; structures: Pick<Structure, 'id' | 'beats'>[]; settings: Pick<ScriptGenSettings, 'frameRules'> & Partial<Pick<ScriptGenSettings, 'presetAliases'>>; extras?: Array<Pick<ExtraDefinition, 'id' | 'name' | 'limitNumbers' | 'checkedOn'>> }): CheckContext => ({
   nicheIds: library.niches.map((niche) => niche.id),
   structures: library.structures.map((structure) => ({ id: structure.id, beats: structure.beats })),
   frameMinSeconds: library.settings.frameRules.minSeconds,
   presetAliases: library.settings.presetAliases ?? {},
+  youtubeLimits: youtubeLimitsOf(library.extras),
+  youtubeLimitsCheckedOn: youtubeDefinitionOf(library.extras)?.checkedOn ?? '',
 });
 
 /**

@@ -4,19 +4,26 @@
 // only (they run under node's test runner).
 
 import type { PublishDetails } from '../services/publishDetails.ts';
+import { customHasText, customOf, customWanted, hasForm } from './extraBuilder.ts';
+import { isYoutubeId } from './extraIds.ts';
 import { youtubeHasText, youtubeWanted } from './extras.ts';
-import type { Run } from './types.ts';
+import type { ExtraDefinition, Run } from './types.ts';
 
 // ---- step 6: the list of extras ---------------------------------------------------------------------------------------------
 
-export type ExtraListItem = { id: 'youtube'; name: string; status: 'not asked for' | 'not started' | 'draft' | 'approved' };
+export type ExtraListItem = { id: string; name: string; status: 'not asked for' | 'not started' | 'draft' | 'approved' };
 
-/** The extras the app can build. Only YouTube so far; a new extra becomes one more row here. */
-export const extrasList = (run: Run): ExtraListItem[] => {
+/** The extras the app can build: YouTube (built in), then every extra of the Library that has a form (APP-247), each with where it stands in this run. */
+export const extrasList = (run: Run, definitions: readonly ExtraDefinition[] = []): ExtraListItem[] => {
   const approved = run.approved.includes(6);
   const written = youtubeHasText(run.extras?.youtube);
   const status: ExtraListItem['status'] = !youtubeWanted(run) ? 'not asked for' : approved && written ? 'approved' : written ? 'draft' : 'not started';
-  return [{ id: 'youtube', name: 'YouTube', status }];
+  const wanted = new Set(customWanted(run, definitions).map((definition) => definition.id));
+  const customs = definitions.filter((definition) => !isYoutubeId(definition.id) && hasForm(definition)).map((definition): ExtraListItem => {
+    const text = customHasText(customOf(run, definition.id));
+    return { id: definition.id, name: definition.name, status: !wanted.has(definition.id) ? 'not asked for' : approved && text ? 'approved' : text ? 'draft' : 'not started' };
+  });
+  return [{ id: 'youtube', name: 'YouTube', status }, ...customs];
 };
 
 // ---- step 7: new or update --------------------------------------------------------------------------------------------------

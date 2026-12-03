@@ -7,6 +7,7 @@ import StructuresTab from './StructuresTab';
 import StylesTab from './StylesTab';
 import { setCurrentRunId } from './currentRun';
 import { useLibrary } from './useLibrary';
+import { StatusLine } from './StatusLine';
 
 type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'music' | 'extras';
 
@@ -48,6 +49,7 @@ const ScriptGeneratorLibraryWorkspace: React.FC<{ onOpenWizard?: () => void }> =
         {tab === 'music' && <MusicTab library={library} />}
         {tab === 'extras' && <ExtrasTab library={library} />}
       </div>
+      <StatusLine library={library} />
     </div>
   );
 };

@@ -225,9 +225,9 @@ Severity: high = breaks a decision of the owner or gives a wrong result; medium 
 | APP-242 | A run's check reads the live Library, not the run's frozen copy | built and merged (PR 236) |
 | APP-243 | The brief's look line ignores the 900 written lines; an old Library lacks them | built and merged (PR 236) |
 | APP-244 | Wizard opens at step 4 at most; stale tooltip; niche ids in Runs; "Run all" does nothing | built and merged (PR 236) except "Run all" itself, which needs the owner (the control is shown disabled) |
-| APP-245 | Status line of the group | not built (small, left pending) |
+| APP-245 | Status line of the group | built afterwards (branch feat/script-generator-status-line-245) |
 | APP-246 | One style list for the Look page and the Library; "Keep out" unread | decision needed |
-| APP-247 | Extras: the checker ignores the Library limits; no builder behind step 6 | decision needed |
+| APP-247 | Extras: the checker ignores the Library limits; no builder behind step 6 | built afterwards (branches feat/script-generator-extras-builder-247 and feat/script-generator-extras-builder-247b); the project's Publishing tab for these extras is APP-263 |
 | APP-248 | Step 4: shot list, live seconds count, Redo shot and Redo all, cast, leave-out | pending |
 | APP-249 | Step 3: completeness list, colour-drift check, per-section redo | pending |
 | APP-250 | Step 2: Search the web, import notes from the Research page | pending |
@@ -239,4 +239,4 @@ The session that owns APP-221, 223, 224, 225 and 230 was not touched.
 
 ## Result of the build round (2026-12-03)
 
-PR 235 (this report and the rows), PR 236 (APP-242, 243, 244: a run is checked by its own copy, the written look lines, the wizard opens on the step reached), PR 238 (APP-239 item 1, the film look section). Not built: APP-245 and the rows that need a decision (APP-246, 247, 251) or are larger (APP-248, 249, 250, 252, 253), and the parts of APP-221, 223, 224, 225, 230 that another session owns.
+PR 235 (this report and the rows), PR 236 (APP-242, 243, 244: a run is checked by its own copy, the written look lines, the wizard opens on the step reached), PR 238 (APP-239 item 1, the film look section). Built afterwards: APP-245 (the status line, branch feat/script-generator-status-line-245, `qa-reports/script-generator-status-line-2026-12-03.jpg`). Not built: the rows that need a decision (APP-246, 247, 251) or are larger (APP-248, 249, 250, 252, 253), and the parts of APP-221, 223, 224, 225, 230 that another session owns.

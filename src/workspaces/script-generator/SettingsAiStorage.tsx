@@ -93,7 +93,7 @@ export const StorageCard: React.FC<{ library: Library }> = ({ library }) => {
     if (!run || !bridge) return;
     setBusy(true);
     try {
-      const result = await exportPackage(run.name, packageFiles(run, library.settings.presetAliases), bridge);
+      const result = await exportPackage(run.name, packageFiles(run, library.settings.presetAliases, library.extras), bridge);
       setMessage(result ? `Wrote ${result.written.length} files to ${result.folder}.` : 'Cancelled. Nothing was written.');
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); } finally { setBusy(false); }
   };

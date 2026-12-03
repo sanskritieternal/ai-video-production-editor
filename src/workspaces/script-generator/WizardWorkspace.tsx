@@ -5,6 +5,8 @@ import {
   BRIEF_FIELDS, approveBrief, briefIssues, briefToText, lookLineFor, parseNumber, reopenBrief, withBrief, type BriefField, type BriefIssue, type RunLibrary,
 } from '../../scriptgen/brief.ts';
 import { fillBriefWithAi, type AiMode } from '../../scriptgen/briefAi.ts';
+import { hasForm } from '../../scriptgen/extraBuilder.ts';
+import { extrasValue, isYoutubeId, wantedExtraIds } from '../../scriptgen/extraIds.ts';
 import { choicesPanel, type ShotAction } from '../../scriptgen/sidePanel.ts';
 import { ChoicesCard, ShotWarningCard } from './SidePanels';
 import type { Run } from '../../scriptgen/types.ts';
@@ -20,6 +22,7 @@ import ResearchStep from './ResearchStep';
 import { BACKUP_SUFFIX } from '../../scriptgen/backup.ts';
 import { duplicateRun, openingStep } from '../../scriptgen/runList.ts';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
+import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null; /** Opens the Project page on one of its tabs (step 7, after the import). */ onOpenProject?: (area: ProjectArea) => void };
@@ -70,7 +73,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
 
   const agent = useAgentRoute(library.settings, draft, commit);
 
-  const issues: BriefIssue[] = useMemo(() => (draft ? briefIssues(draft.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules }) : []), [draft, library.niches, library.structures, library.settings.frameRules]);
+  const issues: BriefIssue[] = useMemo(() => (draft ? briefIssues(draft.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules, extras: library.extras }) : []), [draft, library.niches, library.structures, library.extras, library.settings.frameRules]);
   const errors = issues.filter((issue) => issue.level === 'error');
   const text = draft ? briefToText(draft.brief, draft.defaulted) : '';
   const approved = Boolean(draft?.approved.includes(1));
@@ -80,6 +83,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
       <div className="sg-page">
         <header className="sg-page__head"><div><h1>Script Generator wizard</h1><p className="sg-hint">Open a run to work on its brief.</p></div>
           <button type="button" className="app-button app-primary" onClick={onOpenRuns}>Go to Runs</button></header>
+        <StatusLine library={library} />
       </div>
     );
   }
@@ -192,9 +196,24 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
           <textarea className="sg-input sg-textarea" rows={3} aria-label="Look line" disabled={locked} value={value} onChange={(event) => setField('visualStyle', event.target.value)} />
         </div>
       );
+    } else if (field.kind === 'extras') {
+      // The extras of the Library that can be written (YouTube is built in), as tick boxes; the brief keeps the ids, "none" when nothing is ticked.
+      const chosen = wantedExtraIds(value);
+      const offered = [...(library.extras.some((extra) => isYoutubeId(extra.id)) ? [] : [{ id: 'youtube', name: 'YouTube metadata' }]), ...library.extras.filter((extra) => isYoutubeId(extra.id) || hasForm(extra))];
+      const unknown = chosen.filter((id) => !offered.some((extra) => extra.id.toLowerCase() === id));
+      const toggle = (id: string, on: boolean) => setField('extras', extrasValue(on ? [...new Set([...chosen, id])] : chosen.filter((entry) => entry !== id)));
+      control = (
+        <div className="sg-chips" role="group" aria-label="Extras">
+          {offered.map((extra) => (
+            <label key={extra.id} className="sg-chip"><input type="checkbox" disabled={locked} checked={chosen.includes(extra.id.toLowerCase())} onChange={(event) => toggle(extra.id.toLowerCase(), event.target.checked)} /> {extra.name}</label>
+          ))}
+          {unknown.map((id) => <label key={id} className="sg-chip"><input type="checkbox" disabled={locked} checked onChange={() => toggle(id, false)} /> {id} (not in the Library)</label>)}
+          {chosen.length === 0 && <span className="sg-hint">none</span>}
+        </div>
+      );
     } else control = <input className="sg-input" disabled={locked} inputMode={field.kind === 'number' ? 'decimal' : undefined} value={value} onChange={(event) => setField(field.key, event.target.value)} />;
     return (
-      <div key={field.key} className={`sg-field ${['long', 'style'].includes(field.kind) ? 'sg-field--wide' : ''}`} data-field={field.key}>
+      <div key={field.key} className={`sg-field ${['long', 'style', 'extras'].includes(field.kind) ? 'sg-field--wide' : ''}`} data-field={field.key}>
         <span className="sg-field__label">{field.label}{field.required ? ' *' : ''}{defaultMark}</span>
         {control}
         <span className="sg-hint">{field.help}</span>
@@ -277,6 +296,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
         </aside>
       </div>
       )}
+      <StatusLine library={library} />
     </div>
   );
 };

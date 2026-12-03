@@ -12,8 +12,8 @@ test('the bundled caption fonts are all there, each the size and SHA-256 the man
   assert.ok(dir, 'the fonts folder is found in a source checkout');
   assert.deepEqual(verifyCaptionFonts(dir), []);
   const manifest = readManifest(dir);
-  assert.equal(manifest.fonts.length, 7);
-  assert.ok(manifest.fonts.reduce((sum, font) => sum + font.size, 0) < 2 * 1024 * 1024, 'about 1.8 MB in all');
+  assert.equal(manifest.fonts.length, 8);
+  assert.ok(manifest.fonts.reduce((sum, font) => sum + font.size, 0) < 3 * 1024 * 1024, 'about 2.4 MB in all (1.8 MB of caption fonts and the 0.6 MB Devanagari font)');
   for (const font of manifest.fonts) {
     const head = fs.readFileSync(path.join(dir, font.file)).subarray(0, 4).toString('hex');
     assert.equal(head, '00010000', `${font.file} is a TrueType file`);
@@ -27,7 +27,7 @@ test('the bundled caption fonts are all there, each the size and SHA-256 the man
 test('the NOTICE file names every bundled family, and the packaging puts the folder outside app.asar', () => {
   const notice = fs.readFileSync(path.join(ROOT, 'NOTICE'), 'utf8');
   assert.match(notice, /Caption fonts/);
-  for (const family of ['Bebas Neue', 'Lora', 'Comic Neue', 'Kalam', 'Courier Prime', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu']) assert.ok(notice.includes(family), family);
+  for (const family of ['Bebas Neue', 'Lora', 'Comic Neue', 'Kalam', 'Courier Prime', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', 'Noto Sans Devanagari']) assert.ok(notice.includes(family), family);
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.deepEqual(pkg.build.extraResources, [{ from: 'resources/fonts', to: 'fonts' }]);
   assert.ok(!(pkg.build.files || []).some((pattern) => /resources\/fonts/.test(pattern)), 'not inside the archive');
@@ -53,7 +53,7 @@ test('a changed, removed or unlicensed font is reported; an asar path is never o
   fs.cpSync(src, path.join(packaged, 'fonts', 'captions'), { recursive: true });
   assert.equal(captionFontsDir({ resourcesPath: packaged }), path.join(packaged, 'fonts', 'captions'));
   assert.equal(captionFontsDir({ resourcesPath: path.join(packaged, 'app.asar') }) === path.join(packaged, 'app.asar', 'fonts', 'captions'), false);
-  assert.deepEqual(captionFontFamilies(src).sort(), ['Bebas Neue', 'Comic Neue', 'Courier Prime', 'Kalam', 'Lora', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu']);
+  assert.deepEqual(captionFontFamilies(src).sort(), ['Bebas Neue', 'Comic Neue', 'Courier Prime', 'Kalam', 'Lora', 'Noto Naskh Arabic', 'Noto Nastaliq Urdu', 'Noto Sans Devanagari']);
   fs.rmSync(copy, { recursive: true, force: true });
   fs.rmSync(packaged, { recursive: true, force: true });
 });
