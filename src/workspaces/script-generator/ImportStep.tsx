@@ -26,7 +26,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, proj
   // A new project starts empty, so its preview is taken against an empty state; the open project's follows the open project.
   const emptyState = useMemo<ProjectPackageState>(() => ({ storyBible: { title: '' } as StoryBible, references: [], shotPrompts: [], sceneWall: null }), []);
   const state = choice === 'new' ? emptyState : openState;
-  const preview = useMemo(() => (ready && state ? previewImport(run, state, undefined, extras) : null), [run, extras, state?.storyBible, state?.references, state?.shotPrompts, state?.sceneWall, ready]);
+  const preview = useMemo(() => (ready && state ? previewImport(run, state, aliases, extras) : null), [run, aliases, extras, state?.storyBible, state?.references, state?.shotPrompts, state?.sceneWall, ready]);
   const s = preview?.summary;
   const record = run.projectImport;
   // Read from the open project as it is now, so after an import it shows the project the package went into. Nothing is switched on here.
@@ -62,7 +62,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, proj
         if (!made) { setMessage({ tone: 'error', text: 'The new project was not created, so nothing was imported. The open project is unchanged.' }); return; }
         into = made; intoName = check.name;
       }
-      const result = applyImport(run, into, undefined, extras);
+      const result = applyImport(run, into, aliases, extras);
       project.apply(result.state);
       const counts = { shots: preview.summary.shots, scenes: preview.summary.scenes, references: preview.summary.newReferences + preview.summary.updatedReferences, scriptWords: preview.summary.scriptWords };
       commit(approveImport(run, { at: new Date().toISOString(), projectName: intoName, ...counts }), true);
