@@ -26,8 +26,8 @@ export type ModelProviderRecord = {
   keyStorage?: string;
   /** Default API base URL, for providers called over HTTP with a key. */
   baseUrl?: string;
-  /** `integrated` = at least one model runs through it. `planned` = listed only. */
-  status: 'integrated' | 'planned';
+  /** `integrated` = at least one model runs through it. `planned` = listed only. `unmapped` = a maker or group label found in a catalog, not a service with its own key (APP-278). */
+  status: 'integrated' | 'planned' | 'unmapped';
   /** Other spellings seen in records and saved settings. */
   aliases?: readonly string[];
   notes?: string;
@@ -53,6 +53,13 @@ export const BUILTIN_PROVIDERS: readonly ModelProviderRecord[] = [
   { id: 'local', label: 'Local (ComfyUI, local server)', kind: 'local', media: ['text', 'image', 'video', 'voice'], status: 'integrated', aliases: ['studio', 'comfyui', 'local-server', 'draw things'] },
   { id: 'codex', label: 'Codex CLI', kind: 'agent', media: ['text'], status: 'integrated' },
   { id: 'gemini-cli', label: 'Gemini CLI', kind: 'agent', media: ['text'], status: 'integrated' },
+  { id: 'node-graph', label: 'Node graph (by model name)', kind: 'direct', media: ['image', 'video', 'music', 'sound', 'text', '3d'], status: 'unmapped', aliases: ['node provider'], notes: 'Node models are chosen by name and the graph sends each name to the service that runs it, so the key it needs is not tracked here yet.' },
+  { id: 'maker-bytedance', label: 'ByteDance (maker label)', kind: 'direct', media: ['image', 'video'], status: 'unmapped', aliases: ['bytedance'], notes: 'Project Hub names the maker, not the service that runs the model.' },
+  { id: 'maker-qwen', label: 'Qwen (maker label)', kind: 'direct', media: ['image'], status: 'unmapped', aliases: ['qwen'], notes: 'Project Hub names the maker, not the service that runs the model.' },
+  { id: 'maker-seedream', label: 'Seedream (maker label)', kind: 'direct', media: ['image'], status: 'unmapped', aliases: ['seedream'], notes: 'Project Hub names the maker, not the service that runs the model.' },
+  { id: 'maker-banana', label: 'Nano Banana (maker label)', kind: 'direct', media: ['image'], status: 'unmapped', aliases: ['banana'], notes: 'Project Hub names the model family, not the service that runs it.' },
+  { id: 'maker-openai', label: 'OpenAI (maker label)', kind: 'direct', media: ['image'], status: 'unmapped', aliases: ['openai'], notes: 'Project Hub names the maker, not the service that runs the model.' },
+  { id: 'midjourney', label: 'Midjourney (browser agent)', kind: 'agent', media: ['image'], status: 'integrated', notes: 'Your own Midjourney account, driven by a background browser agent; no API key.' },
 ];
 
 let extraProviders: ModelProviderRecord[] = [];
@@ -71,8 +78,11 @@ const normalizeKey = (raw: string): string => raw.trim().toLowerCase();
 export const normalizeProviderId = (raw: string | undefined | null): string => {
   const value = normalizeKey(raw || '');
   if (!value) return '';
-  for (const provider of listModelProviders()) {
-    if (provider.id === value || normalizeKey(provider.label) === value || provider.aliases?.some((alias) => normalizeKey(alias) === value)) return provider.id;
+  const providers = listModelProviders();
+  const byId = providers.find((provider) => provider.id === value);
+  if (byId) return byId.id;
+  for (const provider of providers) {
+    if (normalizeKey(provider.label) === value || provider.aliases?.some((alias) => normalizeKey(alias) === value)) return provider.id;
   }
   return value;
 };

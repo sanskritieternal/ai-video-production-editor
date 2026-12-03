@@ -81,3 +81,23 @@ test('records group by provider with a readable provider record', () => {
   assert.ok(fal.records.length > 0);
   assert.equal(groups.reduce((sum, group) => sum + group.records.length, 0), MODEL_CAPABILITY_RECORDS.length);
 });
+
+test('maker and group labels from catalogs are marked unmapped, not treated as services with a key', () => {
+  for (const label of ['Bytedance', 'Qwen', 'Seedream', 'Banana', 'OpenAI', 'Node provider']) {
+    const provider = getModelProvider(label);
+    assert.ok(provider, label);
+    assert.equal(provider.status, 'unmapped', label);
+    assert.equal(provider.keyStorage, undefined, label);
+  }
+  assert.equal(getModelProvider('Midjourney')?.kind, 'agent');
+});
+
+test('an exact provider id always wins over another provider\'s alias', () => {
+  setExtraProviders([{ id: 'openai', label: 'OpenAI', kind: 'direct', media: ['text'], keyStorage: 'openai_api_key', status: 'integrated' }]);
+  try {
+    assert.equal(normalizeProviderId('openai'), 'openai');
+    assert.equal(normalizeProviderId('OpenAI'), 'openai');
+  } finally {
+    setExtraProviders([]);
+  }
+});
