@@ -156,3 +156,11 @@ test("a provider's error is shown as its own message, not as raw JSON", () => {
   assert.equal(plainError(['plain', ' ', ' text', 'here'].join('\u000a')), 'plain text here');
   assert.equal(plainError(new Error('x'.repeat(500))).length, 240);
 });
+
+test('planning for the stickman path asks the model for actions, not drawings', async () => {
+  const asked: string[] = [];
+  await planScript(SCRIPT, 'English', async (prompt) => { asked.push(prompt); return CUES_REPLY; }, {}, 'stickman');
+  await planScript(SCRIPT, 'English', async (prompt) => { asked.push(prompt); return CUES_REPLY; });
+  assert.match(asked[0], /what the stick figure does/);
+  assert.doesNotMatch(asked[1], /what the stick figure does/);
+});

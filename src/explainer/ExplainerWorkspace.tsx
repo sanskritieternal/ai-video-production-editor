@@ -284,7 +284,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     if (problem) { setError(problem); return; }
     setBusy('plan');
     try {
-      setPlanned(await planScript(script, languageName, askText, sceneCount > 0 ? { sceneCount } : {}));
+      setPlanned(await planScript(script, languageName, askText, sceneCount > 0 ? { sceneCount } : {}, stickman ? 'stickman' : 'whiteboard'));
       setPlannedFrom(script); resetWork();
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
@@ -439,7 +439,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
         <Card title="2. The look" testId="explainer-look">
           <div className="flex gap-2" role="radiogroup" aria-label="Kind of video">
             {([['whiteboard', 'Whiteboard (pictures drawn on)'], ['stickman', 'Stickman (video clips)']] as const).map(([id, label]) => (
-              <button key={id} type="button" role="radio" aria-checked={kind === id} disabled={busy !== null} onClick={() => { setKind(id); setResult(null); }} data-testid={`explainer-kind-${id}`}
+              <button key={id} type="button" role="radio" aria-checked={kind === id} disabled={busy !== null} onClick={() => { setKind(id); setResult(null); if (planned && id !== kind) setNotice('The scene ideas were written for the other kind. Press Plan again to write them for this one.'); }} data-testid={`explainer-kind-${id}`}
                 className={`flex-1 rounded-md border p-2 text-xs ${kind === id ? 'border-accent bg-accent/10 text-fg' : 'border-fg/10 text-fg-muted'}`}>{label}</button>
             ))}
           </div>

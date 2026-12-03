@@ -70,6 +70,21 @@ test('the request to the model names every scene, asks for JSON with that many e
   assert.throws(() => buildCuesPrompt([], 'English'), /no scenes/);
 });
 
+test('the request for the stickman path asks for one action per scene, with no rooms, furniture or props, and the whiteboard request is unchanged', () => {
+  const scenes = splitScenes(SCRIPT, { sceneCount: 3 });
+  const prompt = buildCuesPrompt(scenes, 'English', 3, 'stickman');
+  for (const scene of scenes) assert.ok(prompt.includes(scene.text));
+  assert.match(prompt, /stickman video/);
+  assert.match(prompt, /exactly 1 thing/);
+  assert.match(prompt, /Name the people and the movement only/);
+  assert.match(prompt, /Do not name rooms, furniture, scenery, clothes, colours or props/);
+  assert.match(prompt, /two stick figures/);
+  assert.match(prompt, /exactly 3 entries/);
+  assert.match(prompt, /JSON only/);
+  assert.doesNotMatch(prompt, /1 to 3 things/);
+  assert.equal(buildCuesPrompt(scenes, 'English', 3, 'whiteboard'), buildCuesPrompt(scenes, 'English'));
+});
+
 test('the reply is read when it has text around it; wrong shapes, duplicates, extras and missing scenes are handled', () => {
   const reply = 'Sure!\n```json\n{"scenes":[{"pictures":[{"prompt":" A  green leaf ","anchor":"leaves"},{"prompt":"a green leaf","anchor":"x"},{"prompt":"A sun","anchor":"sunlight"},{"prompt":"Water drops","anchor":"water"},{"prompt":"fourth","anchor":"air"}]},{"pictures":"none"},{"pictures":[null,{"prompt":""},{"prompt":"A root","anchor":42}]}]}\n```';
   const cues = parseCuesReply(reply, 4);
