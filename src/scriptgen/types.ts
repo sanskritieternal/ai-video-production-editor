@@ -391,6 +391,8 @@ export type ShotDraft = {
   voiceSource?: '' | 'auto' | 'model' | 'provider' | 'none';
   /** The length of the transition into the next shot, in seconds (a number as text); empty = 1. */
   transitionSeconds?: string;
+  /** Who wears which outfit in this shot, by name: `Meera = Festival wrap; Nora = Rooftop jacket`. Empty = everyone in their base look. */
+  outfits?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */

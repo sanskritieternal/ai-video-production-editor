@@ -11,11 +11,12 @@ import { isExtrasFolderFile, mergeExtraDocuments, parseExtraDocument, type Extra
 import { createDefaultCategorizedMoodboard, type CategorizedMoodboard } from '../data/moodboardTypes.ts';
 import type { CreativeDNAProfile, ExtraAsset, ReferenceItem, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible } from '../types';
 import {
-  cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertReference, upsertShots,
+  cleanCreativeDNAFields, dropContextOfReference, findReference, mergeWorld, PRODUCTION_FORMAT_IDS, upsertOutfits, upsertReference, upsertShots,
 } from './projectAgentTools.ts';
 import { cardFromDescription } from './textCard.ts';
 import { formatLockStates, parseLockStates } from './characterLocks.ts';
 import { formatRelationshipList, parseRelationshipList, unknownRelationshipNames } from './characterRelationships.ts';
+import { parseAgeVariants, parseOutfitPicks, parseOutfits } from './characterWardrobe.ts';
 import { describeUnknownPresets, normalizeShotPresetFields, type ShotPresetField } from '../data/shotPresetIds.ts';
 import { describeFilmLook, normalizeFilmLook } from './filmLook.ts';
 import { FILM_LOOK_PACKAGE_KEYS, parseFilmLookFields, parseFilmLookOverrideText } from './filmLookPackage.ts';
@@ -312,7 +313,19 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       voiceOnly: VOICE_ONLY.test(`${fields.prompt || ''} ${fields.description || ''}`) ? true : undefined,
     });
     for (const field of CHARACTER_TEXT) { const value = text(fields[field]); if (value) reference[field] = value; }
-    if (text(fields.ageVariants)) pkg.warnings.push(`${name}: age variants are set in the app by hand and were not imported.`);
+    // "Child = 8; Elder = 72" and "Festival wrap = saffron cotton wrap | when: the kite scene; ..." (APP-271).
+    const ageText = text(fields.ageVariants);
+    if (ageText) {
+      const parsed = parseAgeVariants(ageText);
+      for (const entry of parsed.skipped) pkg.warnings.push(`${name}: the age variant "${entry}" needs the form "Label = age" (1 to 110, each label and age once) and was not imported.`);
+      if (parsed.variants.length) reference.ageVariantEntries = parsed.variants;
+    }
+    const outfitText = text(fields.outfits);
+    if (outfitText) {
+      const parsed = parseOutfits(outfitText);
+      for (const entry of parsed.skipped) pkg.warnings.push(`${name}: the outfit "${entry}" needs the form "Name = what is worn | when: optional note" and was not imported.`);
+      if (parsed.outfits.length) reference.outfitEntries = parsed.outfits;
+    }
     // "lock = state; ..." is read here so that one bad entry is reported and skipped without losing the character.
     const lockStateText = text(fields.lockStates);
     if (lockStateText) {
@@ -486,6 +499,13 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     }
     const voice = text(fields.voiceCharacterId);
     if (voice) { const name = nameOf(voice); if (name) shot.voiceCharacterName = name; }
+    // "Meera = Festival wrap; Nora = Rooftop jacket": names, turned into ids when the outfits exist (APP-271).
+    const pickText = text(fields.outfitSelections);
+    if (pickText) {
+      const parsed = parseOutfitPicks(pickText);
+      for (const entry of parsed.skipped) pkg.warnings.push(`Shot ${shotNumber}: the outfit choice "${entry}" needs the form "Character = Outfit" and was not imported.`);
+      if (parsed.picks.length) shot.outfitPickNames = parsed.picks;
+    }
     const filmOverride = text(fields.filmLookOverride);
     if (filmOverride) {
       const parsedOverride = parseFilmLookOverrideText(filmOverride);
@@ -769,8 +789,25 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   let updatedReferences = 0;
   for (const { code: _code, ...input } of pkg.references) {
     try {
-      const result = upsertReference(references, input, () => makeId('ref'));
+      const { outfitEntries, ageVariantEntries, ...referenceInput } = input as Record<string, unknown>;
+      let result = upsertReference(references, referenceInput as typeof input, () => makeId('ref'));
       references = result.references;
+      // Wardrobe and age variants (APP-271): outfits by name (merged with the ones the character has), age variants by label.
+      if (Array.isArray(outfitEntries) || Array.isArray(ageVariantEntries)) {
+        let character = result.reference;
+        if (Array.isArray(outfitEntries)) character = { ...character, outfits: upsertOutfits(character, outfitEntries as Array<Record<string, unknown>>, () => makeId('outfit')).outfits };
+        if (Array.isArray(ageVariantEntries)) {
+          const variants = [...(character.ageVariants || [])];
+          for (const entry of ageVariantEntries as Array<{ label: string; age: number }>) {
+            const at = variants.findIndex((v) => v.label.toLowerCase() === entry.label.toLowerCase() || v.age === entry.age);
+            if (at >= 0) variants[at] = { ...variants[at], label: entry.label, age: entry.age };
+            else variants.push({ id: makeId('age'), label: entry.label, age: entry.age });
+          }
+          character = { ...character, ageVariants: variants };
+        }
+        references = references.map((ref) => (ref.id === character.id ? character : ref));
+        result = { ...result, reference: character };
+      }
       if (result.created) createdReferences += 1; else updatedReferences += 1;
       if (result.reference.type === 'character' && result.reference.voiceOnly) shotPrompts = dropContextOfReference(shotPrompts, result.reference);
     } catch (error) { skipped.push(`${input.name}: ${(error as Error).message}`); }
@@ -779,9 +816,18 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   // Shots (the voice is linked by reference id in the app)
   let touchedShots = 0;
   if (pkg.shots.length) {
-    const inputs = pkg.shots.map(({ voiceCharacterName, ...shot }) => {
+    const inputs = pkg.shots.map(({ voiceCharacterName, outfitPickNames, ...shot }) => {
       const voice = voiceCharacterName ? findReference(references, { name: voiceCharacterName, type: 'character' }) : undefined;
-      return voice ? { ...shot, voiceCharacterId: voice.id } : shot;
+      // "Meera = Festival wrap" becomes { <Meera's id>: <the id of her outfit named Festival wrap> }; one that does not resolve is reported.
+      const outfitSelections: Record<string, string> = {};
+      for (const pick of (Array.isArray(outfitPickNames) ? outfitPickNames : []) as Array<{ character: string; outfit: string }>) {
+        const character = findReference(references, { name: pick.character, type: 'character' });
+        const outfit = character?.outfits?.find((o) => o.name.toLowerCase() === pick.outfit.toLowerCase());
+        if (character && outfit) outfitSelections[character.id] = outfit.id;
+        else skipped.push(`Shot ${shot.shot}: ${pick.character} has no outfit named "${pick.outfit}", so the choice was not imported.`);
+      }
+      const base = voice ? { ...shot, voiceCharacterId: voice.id } : shot;
+      return Object.keys(outfitSelections).length ? { ...base, outfitSelections } : base;
     });
     const valid: Array<Record<string, unknown>> = [];
     for (const input of inputs) {

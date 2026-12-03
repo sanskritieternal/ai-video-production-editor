@@ -9,6 +9,7 @@ import {
 import { FILM_LOOKS } from '../data/filmLookData.ts';
 import { resolveFilmLookId } from '../services/filmLook.ts';
 import { parseFilmLookFields } from '../services/filmLookPackage.ts';
+import { formatAgeVariants, formatOutfits, parseAgeVariants, parseOutfits } from '../services/characterWardrobe.ts';
 import { checkProject, type CheckContext } from './checker/index.ts';
 import { researchOf, researchToText } from './research.ts';
 import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Niche, Research, ResearchSource, Run, Structure } from './types.ts';
@@ -103,7 +104,7 @@ export const bibleToText = (bible: Bible, extras: BibleTextExtras): string => {
   out.push('');
   out.push('## 7. Characters', '');
   for (const character of bible.characters) out.push(fence(CHARACTER_KEYS.map((key) => [key, key === 'id' ? character.id : character.fields[key] ?? ''])), '');
-  if (bible.characters.length) out.push('Outfits: none — each character wears one outfit.', '');
+  if (bible.characters.length) out.push(bible.characters.some((c) => (c.fields.outfits ?? '').trim()) ? 'Outfits: written in the outfits field of each character above.' : 'Outfits: none — each character wears one outfit.', '');
   out.push('## 8. Props & Products', '', '| `id` | type | `name` | `description` | `prompt` | `propStatePrompt` | `brandingColorNotes` | `brandingApplicationPrompt` |', '|---|---|---|---|---|---|---|---|');
   for (const prop of bible.props) out.push(`| ${prop.id} | ${cell(prop.type)} | ${cell(prop.name)} | ${cell(prop.description)} | ${cell(prop.prompt)} | ${cell(prop.propStatePrompt)} | ${cell(prop.brandingColorNotes)} | ${cell(prop.brandingApplicationPrompt)} |`);
   out.push('');
@@ -276,6 +277,7 @@ export const buildBiblePrompt = (section: BibleSection, run: Run, context: Bible
       '- description (who they are and how they look; every age word must agree with baseAge), prompt (ONE character alone on a plain background, no bystanders or creatures behind), backstory (say whether the figure is traditional, historical or invented for this film), characterGoals, characterArc, personalityNotes.',
       '- voiceNotes and speechStyle for EVERY character, silent ones too (the check asks for the whole sheet of anyone who appears in two or more shots): for anyone who speaks, voiceNotes starts with exactly one of Man, Woman, Boy or Girl, then the voice; for a silent character write for example "Man, silent; never speaks" and speechStyle "silent, gestures only". speechStyle: two to four short descriptors separated by commas. gestureNotes. doDontRules: what they say or never say; for a presence that is felt but never shown, what it must not look like.',
       '- relationships: who this character is to the other characters you write here, as "Name: kind (optional note)" separated by semicolons (kind such as mentor, student, best friend, rival, ally, family); only names of characters in this list; empty for a narrator or a character alone.',
+      '- outfits: only when the script gives a character more than one distinct costume (a festival day, a disguise, work clothes): "Name = what is worn | when: why or when" separated by semicolons, the clothes only (colours, fabric, details), at most 3, and leave it empty for a character who wears one look. ageVariants: only when the film shows the character at another age: "Label = age" separated by semicolons, such as "Child = 8; Elder = 72"; empty otherwise.',
       '- designNotes, consistencyNotes, consistencyLocks (short, literal, semicolon-separated details that must never change, such as "seven-ray gold crown"), lockStates (leave empty unless a lock is not strict: "lock = flexible" or "lock = scene-dependent", semicolon-separated, only locks from consistencyLocks), recognitionSignature (one short line: what makes the character recognisable at a glance), baseAge (a number), tags (lowercase, hyphens, comma-separated).',
     ].join('\n');
   }
@@ -299,7 +301,7 @@ export const bibleJsonSchema = (section: BibleSection): Record<string, unknown> 
   }
   if (section === 'places') return obj({ places: arr(obj({ name: str, description: str, prompt: str, timeOfDay: str }, ['name', 'description', 'prompt', 'timeOfDay'])) }, ['places']);
   if (section === 'characters') {
-    return obj({ characters: arr(obj({ name: str, kind: str, speaks: { type: 'BOOLEAN' }, ...strings(CHARACTER_KEYS.filter((k) => !['id', 'name', 'baseReferenceMode', 'characterPerspective', 'characterBackground', 'ageVariants', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'].includes(k))) }, ['name', 'kind', 'description', 'prompt'])) }, ['characters']);
+    return obj({ characters: arr(obj({ name: str, kind: str, speaks: { type: 'BOOLEAN' }, ...strings(CHARACTER_KEYS.filter((k) => !['id', 'name', 'baseReferenceMode', 'characterPerspective', 'characterBackground', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'].includes(k))) }, ['name', 'kind', 'description', 'prompt'])) }, ['characters']);
   }
   return obj({ props: arr(obj(strings(PROP_FIELDS.map((f) => f.key)), ['name', 'type', 'description', 'prompt'])) }, ['props']);
 };
@@ -386,6 +388,14 @@ export const mergeAiSection = (bible: Bible, section: BibleSection, answer: unkn
       for (const key of CHARACTER_KEYS) if (!['id', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'].includes(key)) fields[key] = text(raw?.[key], 900);
       fields.id = id; fields.name = name;
       fields.baseAge = (fields.baseAge.match(/\d+/) ?? [''])[0];
+      // Outfits and age variants keep only the entries that fit their form (the same readers as the importer), at most three outfits.
+      const outfits = parseOutfits(fields.outfits);
+      for (const entry of outfits.skipped) ignored.push(`character "${name}": the outfit "${entry}" needs the form "Name = what is worn | when: note" and was left out`);
+      if (outfits.outfits.length > 3) ignored.push(`character "${name}": only the first 3 outfits were kept`);
+      fields.outfits = formatOutfits(outfits.outfits.slice(0, 3));
+      const ages = parseAgeVariants(fields.ageVariants);
+      for (const entry of ages.skipped) ignored.push(`character "${name}": the age variant "${entry}" needs the form "Label = age" and was left out`);
+      fields.ageVariants = formatAgeVariants(ages.variants);
       fields.tags = fields.tags.toLowerCase().split(',').map((t) => t.trim().replace(/\s+/g, '-')).filter(Boolean).join(', ');
       fields.baseReferenceMode = 'auto'; fields.characterPerspective = 'auto'; fields.characterBackground = 'auto';
       characters.push({ id, fields });

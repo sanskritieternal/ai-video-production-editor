@@ -330,6 +330,11 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (analysisNotes) next.analysisNotes = [...new Set([...(current.analysisNotes || []), ...analysisNotes])];
     if (typeof input.voiceChangerEnabled === 'boolean') next.voiceChangerEnabled = input.voiceChangerEnabled;
     if (typeof input.usePreviousShotContext === 'boolean') next.usePreviousShotContext = input.usePreviousShotContext;
+    // Who wears which outfit in this shot: { characterId: outfitId }, merged with what the shot has.
+    if (input.outfitSelections && typeof input.outfitSelections === 'object' && !Array.isArray(input.outfitSelections)) {
+      const picks = Object.entries(input.outfitSelections as Record<string, unknown>).filter(([key, value]) => key && typeof value === 'string' && value);
+      if (picks.length) next.outfitSelections = { ...current.outfitSelections, ...Object.fromEntries(picks as Array<[string, string]>) };
+    }
     if (input.voiceSource === 'auto' || input.voiceSource === 'model' || input.voiceSource === 'provider' || input.voiceSource === 'none') next.voiceSource = input.voiceSource;
     if (input.textCardMode === 'app' || input.textCardMode === 'model') next.textCardMode = input.textCardMode;
     if (input.creativeDNAOverride && typeof input.creativeDNAOverride === 'object') {
@@ -582,6 +587,7 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
     filmLookOverride: shot.filmLookOverride,
     usePreviousShotContext: shot.usePreviousShotContext,
     voiceSource: shot.voiceSource,
+    outfitSelections: shot.outfitSelections && Object.keys(shot.outfitSelections).length ? shot.outfitSelections : undefined,
     analysisNotes: shot.analysisNotes?.length ? shot.analysisNotes : undefined,
     visualTriggers: shot.visualTriggers?.length ? shot.visualTriggers : undefined,
   }) : {}),

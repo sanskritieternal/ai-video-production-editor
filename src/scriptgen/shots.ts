@@ -11,6 +11,7 @@ import {
 } from '../data/shotPresetIds.ts';
 import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 import { aliasDrafts } from './presetAliases.ts';
+import { formatOutfitPicks, parseOutfitPicks, parseOutfits } from '../services/characterWardrobe.ts';
 import { researchOf, researchToText } from './research.ts';
 import { SHOT_FIELDS_PROMPT, continuityText, readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds } from './shotFields.ts';
 import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
@@ -218,7 +219,7 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
       ...(card ? [] : [
         ['cameraMovementPreset2', draft.movement2 && draft.movement2 !== 'none' && (draft.movement || 'none') !== 'none' ? draft.movement2 : ''],
         ['focusStyle', draft.focus ?? ''], ['cameraStability', draft.stability ?? ''], ['cameraPace', draft.pace ?? ''],
-        ['Continuity context', continuityText(draft.continuity)], ['voiceSource', s.text ? draft.voiceSource ?? '' : ''],
+        ['Continuity context', continuityText(draft.continuity)], ['voiceSource', s.text ? draft.voiceSource ?? '' : ''], ['outfitSelections', draft.outfits ?? ''],
       ].filter(([, value]) => value.trim()).map(([key, value]) => field(key, value))),
       field('voiceoverText', s.text), field('voiceCharacterId', s.text ? voice.id : ''), field('speakerType', s.text ? voice.type : ''),
       field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
@@ -279,6 +280,11 @@ export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
     if (groups.length > scene.shots) issues.push({ level: 'warning', text: `Scene ${index + 1}: ${groups.length} speakers or turns need ${groups.length} shots (one speaker to a shot) but the script gives it ${scene.shots}; the shot list has ${groups.length}.` });
   });
   for (const s of plan) if (s.text && !speakerCode(run, s.speaker).id) issues.push({ level: 'error', text: `${s.label}: the speaker "${s.speaker}" is not a character in the bible, so the shot has no voice.` });
+  for (const s of narrated) {
+    const picked = (shotsOf(run).drafts[s.key]?.outfits ?? '').trim();
+    if (!picked) continue;
+    for (const problem of checkOutfitPicks(run, s.sceneIndex, picked).problems) issues.push({ level: 'error', text: `${s.label}: the outfit choice ${problem}.` });
+  }
   // Replaced preset ids (Library > Shot presets > Replace) are rewritten first, so the check only sees ids the app has.
   const checked = ctx.presetAliases && Object.keys(ctx.presetAliases).length ? withShots(run, { ...shotsOf(run), drafts: aliasDrafts(shotsOf(run).drafts, ctx.presetAliases) }, run.updatedAt) : run;
   const result = checkProject(packageOf(checked), ctx);
@@ -316,7 +322,10 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     const place = bible.places.find((p) => p.id === scene.environment);
     const inFrame = scene.characters.map((code) => {
       const c = bible.characters.find((x) => x.id === code);
-      if (c) return `${code} ${c.fields.name}: locked look "${(c.fields.consistencyLocks || '').trim()}"; ${c.fields.prompt || c.fields.description || ''}`;
+      if (c) {
+        const names = parseOutfits(c.fields.outfits ?? '').outfits.map((o) => o.name);
+        return `${code} ${c.fields.name}: locked look "${(c.fields.consistencyLocks || '').trim()}"; ${c.fields.prompt || c.fields.description || ''}${names.length ? `; outfits: ${names.join(', ')}` : ''}`;
+      }
       const p = bible.props.find((x) => x.id === code);
       return p ? `${code} ${p.name}: ${p.prompt || p.description}` : code;
     });
@@ -345,6 +354,9 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     '- music: the music cue for the scene (style, mood, tempo); write it on the first shot of each scene and leave it empty on the others. sfx: sounds and ambience of this shot, one line.',
     `- transition: how the shot ends, one of: ${TRANSITION_IDS.join(', ')}, or an empty string.`,
     SHOT_FIELDS_PROMPT,
+    list.some((s) => script.scenes[s.sceneIndex].characters.some((code) => parseOutfits(bible.characters.find((x) => x.id === code)?.fields.outfits ?? '').outfits.length))
+      ? '- outfits: for a character shown above with outfits, "Character name = Outfit name" separated by semicolons, only when the script clearly puts that costume on them in this shot; leave it empty for the base look. Use only the outfit names listed above. When the outfit changes the look, the picture prompt must describe that outfit instead of the locked clothing.'
+      : '',
     'Answer with one entry for each key above.',
   ].filter((l) => l !== '').join('\n');
 };
@@ -353,12 +365,39 @@ export const shotsJsonSchema = (): Record<string, unknown> => obj({
   shots: arr(obj({
     key: str, action: str, prompt: str, keyMessage: str, cameraAngle: str, shotType: str, lighting: str, camera: str, lens: str, yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
     motionPrompt: str, movement: str, music: str, sfx: str, transition: str,
-    movement2: str, focus: str, stability: str, pace: str, continuity: str, persona: str, dna: str, triggers: str, transitionSeconds: str,
+    outfits: str, movement2: str, focus: str, stability: str, pace: str, continuity: str, persona: str, dna: str, triggers: str, transitionSeconds: str,
   }, ['key', 'prompt'])),
 }, ['shots']);
 
 const text = (value: unknown, max = 600): string => (typeof value === 'string' ? value.replace(/\s*\n\s*/g, ' ').trim().slice(0, max) : '');
 const clamp = (value: unknown, lo: number, hi: number): number => { const n = Number(value); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 10) / 10)) : 0; };
+
+/** The characters in frame in a scene with the outfit names each has (by lower-case character name). */
+export const wardrobeOfScene = (run: Run, sceneIndex: number): Map<string, { name: string; outfits: string[] }> => {
+  const bible = bibleOf(run);
+  const map = new Map<string, { name: string; outfits: string[] }>();
+  for (const code of scriptOf(run).scenes[sceneIndex]?.characters ?? []) {
+    const c = bible.characters.find((x) => x.id === code);
+    if (c) map.set((c.fields.name ?? '').toLowerCase(), { name: c.fields.name ?? '', outfits: parseOutfits(c.fields.outfits ?? '').outfits.map((o) => o.name) });
+  }
+  return map;
+};
+
+/** The outfit choices of a shot against the scene's characters and their outfits: what is kept (spelled as the bible spells it) and what is wrong. */
+export const checkOutfitPicks = (run: Run, sceneIndex: number, raw: string): { text: string; problems: string[] } => {
+  const wardrobe = wardrobeOfScene(run, sceneIndex);
+  const parsed = parseOutfitPicks(raw);
+  const problems = parsed.skipped.map((entry) => `"${entry}" needs the form "Character = Outfit"`);
+  const kept: Array<{ character: string; outfit: string }> = [];
+  for (const pick of parsed.picks) {
+    const who = wardrobe.get(pick.character.toLowerCase());
+    if (!who) { problems.push(`${pick.character} is not in frame in this scene`); continue; }
+    const outfit = who.outfits.find((name) => name.toLowerCase() === pick.outfit.toLowerCase());
+    if (!outfit) { problems.push(`${who.name} has no outfit named "${pick.outfit}"${who.outfits.length ? ` (${who.outfits.join(', ')})` : ''}`); continue; }
+    kept.push({ character: who.name, outfit });
+  }
+  return { text: formatOutfitPicks(kept), problems };
+};
 
 export type ShotsMerge = { shots: Shots; ignored: string[] };
 
@@ -404,10 +443,12 @@ export const mergeAiShots = (run: Run, chapterIndex: number, answer: unknown): S
     if (dna.dropped.length) ignored.push(`${label}: Creative DNA ${dna.dropped.slice(0, 3).join('; ')} is not a field and value the app knows, so it was left out`);
     const seconds = readTransitionSeconds(text(raw?.transitionSeconds, 10));
     if (seconds === undefined) ignored.push(`${label}: transition length "${text(raw?.transitionSeconds, 10)}" is not a number of seconds, so it is 1`);
+    const wearing = checkOutfitPicks(run, known.get(key)!.sceneIndex, text(raw?.outfits, 300));
+    for (const problem of wearing.problems) ignored.push(`${label}: outfit choice ${problem}, so it was left out`);
     const prev = drafts[key] ?? emptyDraft();
     drafts[key] = {
       ...prev,
-      movement2, focus: feel(FOCUS_IDS, raw?.focus, 'focus'), stability: feel(STABILITY_IDS, raw?.stability, 'stability'), pace: feel(PACE_IDS, raw?.pace, 'pace'),
+      outfits: wearing.text, movement2, focus: feel(FOCUS_IDS, raw?.focus, 'focus'), stability: feel(STABILITY_IDS, raw?.stability, 'stability'), pace: feel(PACE_IDS, raw?.pace, 'pace'),
       continuity: continuity ?? '', persona: persona ?? '', dna: dna.text, triggers: text(raw?.triggers, 200), transitionSeconds: TRANSITION_IDS.includes(transitionRaw) ? seconds ?? '' : '',
       action: text(raw?.action, 500), prompt: text(raw?.prompt, 700), keyMessage: text(raw?.keyMessage, 200), cameraAngle: text(raw?.cameraAngle, 100),
       shotType: preset(SHOT_TYPE_PRESET_OPTIONS, raw?.shotType, 'shot type', key), lighting: preset(LIGHTING_PRESET_OPTIONS, raw?.lighting, 'lighting', key),

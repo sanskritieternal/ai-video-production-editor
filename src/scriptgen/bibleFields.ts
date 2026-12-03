@@ -84,7 +84,8 @@ export const CHARACTER_FIELDS: BibleFieldDef[] = [
   { key: 'recognitionSignature', label: 'Recognition signature', kind: 'text', help: 'Optional. One short line: what makes the character recognisable at a glance. It goes first among the identity details of every picture prompt.' },
   { key: 'baseReferenceMode', label: 'Base reference mode', kind: 'text', help: 'auto unless you know otherwise.' },
   { key: 'baseAge', label: 'Base age', kind: 'text', help: 'A number. Every age word in the description must agree with it.' },
-  { key: 'ageVariants', label: 'Age variants', kind: 'text', help: '' },
+  { key: 'outfits', label: 'Outfits', kind: 'long', help: 'Optional. The costumes the film needs, as "Name = what is worn | when: optional note" separated by semicolons, for example "Festival wrap = saffron cotton wrap, brass bracelets | when: the kite scene". Only the clothes; one per distinct costume in the script, at most 3. Empty when the character wears one look.' },
+  { key: 'ageVariants', label: 'Age variants', kind: 'text', help: 'Optional. The same character at other ages, as "Label = age" separated by semicolons, for example "Child = 8; Elder = 72". Only when the film shows the character at another age; the base age is not repeated.' },
   { key: 'characterPerspective', label: 'Perspective', kind: 'text', help: 'auto or full_body.' },
   { key: 'characterBackground', label: 'Background', kind: 'text', help: 'auto or white.' },
   { key: 'tags', label: 'Tags', kind: 'text', help: 'Lowercase, hyphens, separated by commas.' },
@@ -94,7 +95,7 @@ export const CHARACTER_FIELDS: BibleFieldDef[] = [
 ];
 export const CHARACTER_KEYS = CHARACTER_FIELDS.map((field) => field.key);
 /** The fields a person normally edits; the rest are shown under "More". */
-export const CHARACTER_MAIN_KEYS = ['name', 'description', 'prompt', 'backstory', 'voiceNotes', 'speechStyle', 'doDontRules', 'consistencyLocks', 'baseAge'];
+export const CHARACTER_MAIN_KEYS = ['name', 'description', 'prompt', 'backstory', 'voiceNotes', 'speechStyle', 'doDontRules', 'consistencyLocks', 'baseAge', 'outfits'];
 
 export const PROP_FIELDS: BibleFieldDef[] = [
   { key: 'name', label: 'Name', kind: 'text', required: true, help: 'Unique across the bible.' },
