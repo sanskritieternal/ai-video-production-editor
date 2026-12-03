@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useModelPrefs } from '../components/ModelPicker';
+import { isModelOptionVisible } from '../services/modelPrefs';
 import ReactFlow, {
   addEdge,
   Background,
@@ -223,6 +225,7 @@ const ImageInputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
 };
 
 const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
+  useModelPrefs();
   const params = data.params || {};
   const updateParam = (key: string, value: string | number) => {
     data.onChange?.({ params: { ...params, [key]: value } });
@@ -265,7 +268,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           'ControlNet Scribble',
           'ControlNet Normal',
           'Rodin 3D',
-        ]).map((option) => (
+        ]).filter((option) => isModelOptionVisible(option, 'nodes', data.selected)).map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
@@ -386,6 +389,7 @@ const OutputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
 };
 
 const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
+  useModelPrefs();
   const previewUrl = data.params?.previewUrl as string | undefined;
   const params = data.params || {};
   const updateParam = (key: string, value: string) => {
@@ -405,7 +409,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
       >
-        {(data.options || ['VEO Studio Video (8s)', 'Veo 3.1 Fast', 'Veo 3.1', 'Seedance 1.5', 'Kling 2.6', 'Wan I2V']).map((option) => (
+        {(data.options || ['VEO Studio Video (8s)', 'Veo 3.1 Fast', 'Veo 3.1', 'Seedance 1.5', 'Kling 2.6', 'Wan I2V']).filter((option) => isModelOptionVisible(option, 'nodes', data.selected)).map((option) => (
           <option key={option} value={option}>
             {option}
           </option>
@@ -1072,6 +1076,21 @@ const initialEdges: Edge[] = [
   { id: 'e3', source: 'sampler-1', sourceHandle: 'sampled', target: 'output-1', targetHandle: 'image' },
 ];
 
+/**
+ * The Node workspace chooses models by name. Each name below was traced to the generator it calls in NodeWorkspace's
+ * run functions (APP-278): the Gemini service (Imagen, Gemini 3 Pro, Nano Banana, Veo), the Replicate service (most of the
+ * rest) or the fal service (the two named FAL). The registry uses this to say which key a node model needs.
+ */
+const NODE_SERVICE_BY_NAME: Record<string, string> = {
+  'Imagen': 'gemini', 'Gemini 3 Pro': 'gemini', 'Nano Banana 2': 'gemini', 'Gemini Flash': 'gemini', 'Veo 3.1 Fast': 'gemini', 'Veo 3.1': 'gemini',
+  'Qwen Image Max (FAL)': 'fal', 'Grok Imagine (FAL)': 'fal',
+  'Gemini 3 Pro (Replicate)': 'replicate', 'Seedream': 'replicate', 'Flux': 'replicate', 'Flux 2 Klein': 'replicate', 'Flux 2 Turbo': 'replicate',
+  'Z-Image': 'replicate', 'Z-Turbo': 'replicate', 'Qwen': 'replicate', 'Nano Banana Pro': 'replicate', 'GPT Image 1.5': 'replicate',
+  'Runway Gen-4 Turbo': 'replicate', 'ControlNet': 'replicate', 'ControlNet Scribble': 'replicate', 'ControlNet Normal': 'replicate', 'Rodin 3D': 'replicate',
+  'Seedance 1.5': 'replicate', 'Kling 2.6': 'replicate', 'Wan I2V': 'replicate',
+};
+const nodeServiceFor = (name: string): string => (name.startsWith('VEO Studio') ? 'VEO Studio' : NODE_SERVICE_BY_NAME[name] || 'Node provider');
+
 const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', [
   'VEO Studio Image',
   'Imagen',
@@ -1095,7 +1114,7 @@ const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'
   'ControlNet Scribble',
   'ControlNet Normal',
   'Rodin 3D',
-].map((id) => ({ id, label: id, provider: id.startsWith('VEO Studio') ? 'VEO Studio' : 'Node provider' })), (option) => ({
+].map((id) => ({ id, label: id, provider: nodeServiceFor(id) })), (option) => ({
   tasks: option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? ['image-edit'] : ['text-to-image'],
   inputs: { prompt: true, ...(option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? { image: 'required' as const } : {}) },
   verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
@@ -1117,7 +1136,7 @@ const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'
   'Seedance 1.5',
   'Kling 2.6',
   'Wan I2V',
-].map((id) => ({ id, label: id, provider: id.startsWith('VEO Studio') ? 'VEO Studio' : 'Node provider' })), (option) => ({
+].map((id) => ({ id, label: id, provider: nodeServiceFor(id) })), (option) => ({
   tasks: option.id === 'Wan I2V' ? ['image-to-video'] : ['text-to-video', 'image-to-video'],
   inputs: { prompt: true, image: option.id === 'Wan I2V' ? 'required' as const : 'optional' as const },
   verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',

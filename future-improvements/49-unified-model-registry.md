@@ -106,3 +106,9 @@ The registry (`MODEL_CAPABILITY_RECORDS`) is filled at module load: the 10 image
 - **Project Hub pickers** (reference image, filming video, 3D, outfit and angle) now hide switched-off models and keep the current choice.
 - **APP-278, Project Hub part:** every maker-labelled entry was traced to its call and now needs the real service (Seedream, Qwen, Seedance 1.5, Wan 2.2, Kling 2.5/2.6 and GPT Image 1.5: Replicate; Nano Banana: Gemini).
 - **Still open:** the 26 Node entries (chosen by name; Node still shows every model), image/video makers that are only listed, Robbyant and Experimental Labs, real-key and packaged-app checks.
+
+## Update 2026-12-04 (later): Node, makers, Robbyant
+- **Node workspace:** the 26 Node model names were traced to the generator each calls and now sit under Gemini, Replicate or fal in the registry (`nodeServiceFor` in `NodeWorkspace.tsx`); the Node model and video pickers hide switched-off models and keep the current choice. APP-278 is complete.
+- **Robbyant** (Ant Group's robotics unit): LingBot-World, LingBot-Video, LingBot-Depth, LingBot-VLA, LingBot-Map. Open weights and a demo, no hosted API found, so nothing can be called from here. Waiting for the user (APP-279). **Experimental Labs** could not be identified.
+- **Planned makers** (APP-280): fal lists Luma Ray 2 and Ray 2 Flash, SkyReels i2v, VEED Fabric 1.0, Recraft v3 and Bria 3.2. The input fields could not be read (fal's schema URLs returned 404), so none was wired. Blocked on a fal key and permission to spend credits for one test run each.
+- **Real-key and packaged-app checks:** need the user's keys; not run.
