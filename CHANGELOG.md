@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.194] - 2026-12-03
+
+### Changed
+
+- **The AI no longer writes one person as two characters.** In the first real draft of the wardrobe fields (Codex CLI), a story about one girl across a festival day came back with "Meera at dawn" and "Meera in her festival dress" as two characters, because the research listed her in two sets of clothes. The research prompt now says to list a person once, with a short plain name, and the bible prompt says to write one character with outfits and age variants. The documents `SCENE_TEMPLATE.md` (now lists all 14 transitions) and `BIBLE_TEMPLATE.md` (the region and place type values are lowercase in a package) were corrected.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass.
+- Checked with the real text model (Codex CLI), from source: the same costume-change brief before and after. Before, two characters with the same two outfits each; after, one character "Meera" with two outfits ("Work clothes", "Festival dress"), neutral base mode, and outfit choices on 10 of 12 shots, no error in step 4. A fantasy-world brief and an explainer brief were also drafted end to end (14 model calls each, no failures, 0 import warnings); the explainer left the World lists empty as intended.
+- Packaged build: only the new prompt text was confirmed inside it (the packaged app was not run for this release; the draft functions are the same code).
+- Not checked: the Check step on a real run in the app screen (only through the draft functions), and the format quirks listed in the generator sync report (a wrong shot id is not reported by the import; a bad Creative DNA value skips the shot; a stale "Outfits are not imported yet" message; the three-outfit limit is the generator's rule, not the import's).
+
 ## [3.2.193] - 2026-12-03
 
 ### Added
