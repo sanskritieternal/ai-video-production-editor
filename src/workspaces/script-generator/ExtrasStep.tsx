@@ -5,15 +5,17 @@ import { bibleOf } from '../../scriptgen/bible.ts';
 import { limitsAgeDays } from '../../scriptgen/extraAge.ts';
 import { commas, LIMITS_STALE_DAYS, numberWord, youtubeDefinitionOf } from '../../scriptgen/extraLimits.ts';
 import { contextForRun } from '../../scriptgen/checker/index.ts';
+import { approveAllExtras, customHasText, customIssues, customOf, customWanted, draftCustomWithAi, emptyCustom, withCustom } from '../../scriptgen/extraBuilder.ts';
 import {
-  approveExtras, chapterLines, descriptionOf, draftYoutubeWithAi, emptyYoutube, extrasIssues, youtubeHasText, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
+  chapterLines, descriptionOf, draftYoutubeWithAi, emptyYoutube, extrasIssues, youtubeHasText, reopenExtras, thumbnailDefaults, withYoutube, youtubeOf, youtubeToText, youtubeWanted,
 } from '../../scriptgen/extras.ts';
 import { extrasList } from '../../scriptgen/publishing.ts';
 import { shotPlan } from '../../scriptgen/shots.ts';
-import { DEFAULT_YOUTUBE_LIMITS, type Run, type YoutubeExtra } from '../../scriptgen/types.ts';
+import { DEFAULT_YOUTUBE_LIMITS, type ExtraDefinition, type Run, type YoutubeExtra } from '../../scriptgen/types.ts';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
+import CustomExtraForm from './CustomExtraForm';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
 
@@ -25,13 +27,18 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
   const y = youtubeOf(run);
   const bible = bibleOf(run);
   const [busy, setBusy] = useState(false);
+  const [busyExtra, setBusyExtra] = useState('');
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const agent = useAgentRoute(library.settings, run, commit);
   const availability = agent.availability(getPipelineTextAvailability());
   const ctx = useMemo(() => contextForRun(run, library), [run.snapshots, library]); // eslint-disable-line react-hooks/exhaustive-deps
   const issues = useMemo(() => (wanted ? extrasIssues(run, ctx) : []), [run, ctx, wanted]);
-  const errors = issues.filter((i) => i.level === 'error');
-  const warnings = issues.filter((i) => i.level === 'warning');
+  const customs = useMemo(() => customWanted(run, library.extras), [run, library.extras]);
+  const customIssueMap = useMemo(() => new Map(customs.map((definition) => [definition.id, customIssues(run, definition)])), [run, customs]);
+  const anyWanted = wanted || customs.length > 0;
+  const allIssues = [...issues, ...customs.flatMap((definition) => customIssueMap.get(definition.id) ?? [])];
+  const errors = allIssues.filter((i) => i.level === 'error');
+  const warnings = allIssues.filter((i) => i.level === 'warning');
   const chapters = useMemo(() => chapterLines(run), [run]);
   const description = useMemo(() => descriptionOf(run, y), [run, y]);
   const text = useMemo(() => (run.extras?.youtube ? youtubeToText(run) : ''), [run]);
@@ -59,7 +66,19 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
       setMessage({ tone: 'info', text: `Drafted the YouTube metadata. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setBusy(false); }
   };
-  const approve = () => { try { commit(approveExtras(run, ctx), true); setMessage({ tone: 'info', text: 'The extras are approved. Step 7 imports the package into the open project.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } };
+  const startCustom = (definition: ExtraDefinition) => commit(withCustom(run, definition.id, emptyCustom()), true);
+  const askCustom = async (definition: ExtraDefinition) => {
+    if (agent.intercept(() => { void askCustom(definition); })) return;
+    if (customHasText(customOf(run, definition.id)) && !await confirmAction(`Draft ${definition.name} again? What is written is replaced by the model's answer.`, { title: 'Draft with AI', confirmLabel: 'Replace it' })) return;
+    setBusyExtra(definition.id); setMessage(null);
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      const result = await draftCustomWithAi(askStructuredJson, run, definition, { niche });
+      commit(withCustom(run, definition.id, result.custom), true);
+      setMessage({ tone: 'info', text: `Drafted ${definition.name}. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
+    } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } finally { setBusyExtra(''); }
+  };
+  const approve = () => { try { commit(approveAllExtras(run, ctx, library.extras), true); setMessage({ tone: 'info', text: 'The extras are approved. Step 7 imports the package into the open project.' }); } catch (error) { setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) }); } };
   const copy = async () => { try { await navigator.clipboard.writeText(text); notify('Copied.', { tone: 'info' }); } catch { notify('Could not copy to the clipboard.', { tone: 'error' }); } };
   const aiDisabled = locked || busy || !availability.available;
 
@@ -76,18 +95,24 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
             {locked && <p className="sg-notice" role="status">The extras are approved. <button type="button" className="sg-link" onClick={() => { commit(reopenExtras(run), true); setMessage(null); }}>Reopen them</button> to change them.</p>}
             {definition && <p className="sg-hint">YouTube's limits in the Library were checked on {definition.checkedOn || 'an unknown date'}{age !== null && age > LIMITS_STALE_DAYS ? ` (${age} days ago; check them again)` : ''}. The check uses the numbers set there: titles {limits.titleMax} characters ({limits.titleWarn} to be safe), description {commas(limits.descriptionMax)}, tags {limits.tagsMax}, chapters at least {limits.chapterMinSeconds} seconds.</p>}
             <ul className="sg-hint" aria-label="List of extras" style={{ listStyle: 'none', padding: 0 }}>
-              {extrasList(run).map((item) => (
+              {extrasList(run, library.extras).map((item) => (
                 <li key={item.id} style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' }}>
                   <strong>{item.name}</strong> <span className="sg-chip">{item.status}</span>
                   {item.id === 'youtube' && item.status === 'not asked for' && !locked && <button type="button" className="app-button app-secondary" onClick={start}>Write YouTube metadata</button>}
+                  {item.id !== 'youtube' && item.status === 'not asked for' && !locked && <button type="button" className="app-button app-secondary" onClick={() => startCustom(library.extras.find((entry) => entry.id === item.id)!)}>Write {item.name}</button>}
                 </li>
               ))}
             </ul>
             <p className="sg-hint">A finished extra is saved with the run. Step 7 also puts the YouTube extra on the project's Publishing tab. Nothing is posted to YouTube.</p>
-            {!wanted && !locked && (
+            {!anyWanted && !locked && (
               <div className="sg-actions"><button type="button" className="app-button app-primary" onClick={approve}>Skip the extras and finish</button></div>
             )}
           </section>
+
+          {customs.map((definition) => (
+            <CustomExtraForm key={definition.id} run={run} definition={definition} locked={locked} busy={busyExtra === definition.id} aiDisabled={!availability.available || Boolean(busyExtra) || busy} aiTitle={availability.available ? '' : availability.reason}
+              onDraft={() => { void askCustom(definition); }} commit={commit} issues={customIssueMap.get(definition.id) ?? []} />
+          ))}
 
           {wanted && (
             <>
@@ -169,14 +194,16 @@ export const ExtrasStep: React.FC<Props> = ({ run, library, commit }) => {
           )}
         </div>
         <aside className="sg-wizard__side">
-          {wanted && (
-            <>
+          {anyWanted && (
               <section className="sg-card">
                 <h3>Check</h3>
                 {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.slice(0, 30).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
                 {warnings.length > 0 && <ul className="sg-warnings">{warnings.slice(0, 20).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
                 <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Extras approved' : 'Approve the extras'}</button></div>
               </section>
+          )}
+          {wanted && (
+            <>
               <section className="sg-card">
                 <div className="sg-editor__head"><h3>YouTube_Metadata.md</h3><div className="sg-actions">
                   <button type="button" className="app-button app-secondary" disabled={!text} onClick={() => { void copy(); }}>Copy</button>

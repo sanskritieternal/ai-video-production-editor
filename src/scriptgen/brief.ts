@@ -2,15 +2,16 @@
 // (they run under node's test runner). The fields and defaults are those of workflow/1_Brief.md in the generator folder.
 
 import { kvDict } from './checker/text.ts';
+import { wantedExtraIds } from './extraIds.ts';
 import { combineLookLine } from './beatChecks.ts';
-import type { FrameRules, Niche, Run, Structure, VisualStyle, StyleVariation } from './types.ts';
+import type { ExtraDefinition, FrameRules, Niche, Run, Structure, VisualStyle, StyleVariation } from './types.ts';
 import { DEFAULT_FRAME_RULES } from './types.ts';
 
 export const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
 export const ASPECT_RATIOS = ['16:9', '9:16', '1:1', '4:5'];
 export const NARRATOR_VOICES = ['man', 'woman', 'boy', 'girl'];
 
-export type BriefFieldKind = 'text' | 'long' | 'number' | 'select' | 'niche' | 'structure' | 'style';
+export type BriefFieldKind = 'text' | 'long' | 'number' | 'select' | 'niche' | 'structure' | 'style' | 'extras';
 
 export type BriefField = {
   key: string;
@@ -47,7 +48,7 @@ export const BRIEF_FIELDS: BriefField[] = [
   { key: 'endCardSeconds', label: 'End card seconds', kind: 'number', help: 'Optional, 5 to 20. One shot when empty.' },
   { key: 'cardNarration', label: 'Spoken cards', kind: 'select', options: ['on', 'off'], help: 'Whether the title card and chapter banners are spoken. The end card is always silent.' },
   { key: 'approvalMode', label: 'Approval', kind: 'select', options: ['step-by-step', 'run-all'], help: 'Stop after each step, or run all the steps without stopping.' },
-  { key: 'extras', label: 'Extras', kind: 'select', options: ['none', 'youtube'], help: 'Optional step 6 (YouTube metadata).' },
+  { key: 'extras', label: 'Extras', kind: 'extras', help: 'Optional step 6: none, or the extras of the Library to write (YouTube metadata and any extra you built).' },
 ];
 
 export const REQUIRED_KEYS = BRIEF_FIELDS.filter((field) => field.required).map((field) => field.key);
@@ -114,7 +115,7 @@ export const plannedShots = (brief: Brief): number => {
   return length && per ? Math.round(length / per) : 0;
 };
 
-export type BriefLibrary = { niches: Pick<Niche, 'id' | 'name'>[]; structures: Array<Pick<Structure, 'id' | 'name' | 'beats'>>; frameRules: FrameRules };
+export type BriefLibrary = { niches: Pick<Niche, 'id' | 'name'>[]; structures: Array<Pick<Structure, 'id' | 'name' | 'beats'>>; frameRules: FrameRules; /** The Library's extras. Without them the extras of the brief are not looked up. */ extras?: Array<Pick<ExtraDefinition, 'id' | 'name'>> };
 
 export type BriefIssue = { level: 'error' | 'warning'; field?: string; text: string };
 
@@ -144,13 +145,18 @@ export const briefIssues = (brief: Brief, library: BriefLibrary): BriefIssue[] =
   if (niche && niche.toLowerCase() !== 'general' && !library.niches.some((n) => n.id.toLowerCase() === niche.toLowerCase())) {
     warn('niche', `Niche "${niche}" is not in the Library, so no niche rules will be used. Write General, or add the niche in the Library.`);
   }
+  if (library.extras) {
+    for (const id of wantedExtraIds(brief.extras)) {
+      if (!library.extras.some((extra) => extra.id.toLowerCase() === id)) warn('extras', `Extra "${id}" is not in the Library, so step 6 will not offer it. Choose one of the extras listed, or build it in the Library (Extras).`);
+    }
+  }
   const structureId = (brief.structure ?? '').trim();
   const structure = structureId ? library.structures.find((s) => s.id.toLowerCase() === structureId.toLowerCase()) : undefined;
   if (structureId && !structure) err('structure', `Structure "${structureId}" is not in the Library.`);
   const shots = plannedShots(brief);
   if (shots) {
     issues.push({ level: 'warning', text: `Planned: ${shots} shot${shots === 1 ? '' : 's'} of ${brief.secondsPerShot} s.` });
-    if (structure && (brief.extras ?? '').toLowerCase().includes('youtube') && per !== null && per > 0 && per < 10 && shots < structure.beats.length * 2) {
+    if (structure && wantedExtraIds(brief.extras).includes('youtube') && per !== null && per > 0 && per < 10 && shots < structure.beats.length * 2) {
       const need = structure.beats.length * 2;
       warn('lengthSeconds', `${shots} shots is too few: ${structure.name} has ${structure.beats.length} beats and each beat is one chapter. YouTube needs every chapter to be at least 10 seconds, so plan at least ${need} shots (${Math.trunc(need * per)} seconds), or drop the YouTube extra.`);
     }
