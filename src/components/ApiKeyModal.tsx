@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, SparklesIcon, InfoIcon } from './icons';
 import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentControlMode, Workspace } from '../types';
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
@@ -66,6 +67,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     onUpdateStartupPreferences,
     onRestartOnboarding,
 }) => {
+    const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
+    const toggleRevealed = (id: string) => setRevealedKeys((current) => ({ ...current, [id]: !current[id] }));
     const [googleKey, setGoogleKey] = useState('');
     const [googleProvider, setGoogleProvider] = useState<GoogleModelProvider>('gemini');
     const [aiDefaults, setAiDefaults] = useState<AiProviderDefaults>(() => ({ ...getAiProviderDefaults(), text: getLocalLlmConfig().textProvider }));
@@ -511,7 +514,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                 <label className="settings-provider__field">
                     <LockIcon className="w-3.5 h-3.5" />
                     <input
-                        type="password"
+                        type={revealedKeys[row.id] ? 'text' : 'password'}
                         value={row.value}
                         onChange={(e) => { row.setValue(e.target.value); row.setSaved(false); }}
                         placeholder={row.placeholder}
@@ -519,6 +522,17 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                         autoComplete="off"
                         spellCheck={false}
                     />
+                    <button
+                        type="button"
+                        className="settings-provider__eye"
+                        onClick={(event) => { event.preventDefault(); toggleRevealed(row.id); }}
+                        aria-label={revealedKeys[row.id] ? `Hide ${row.label} API key` : `Show ${row.label} API key`}
+                        aria-pressed={Boolean(revealedKeys[row.id])}
+                        title={revealedKeys[row.id] ? 'Hide key' : 'Show key'}
+                        data-automation-id={`settings.key.${row.id}.reveal`}
+                    >
+                        {revealedKeys[row.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
                 </label>
                 <p className="pk-hint">{row.usedFor}</p>
                 {row.id === 'higgsfield' && (
@@ -704,7 +718,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                             <label className="pk-field"><span>Failed statuses (comma-separated)</span><input value={customVideo.failureValues?.join(', ') || ''} placeholder="failed, error, cancelled" onChange={(event) => setCustomVideo((current) => ({ ...current, failureValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
                                             <label className="pk-field"><span>Auth header name</span><input value={customVideo.authHeader || ''} placeholder="Authorization" onChange={(event) => setCustomVideo((current) => ({ ...current, authHeader: event.target.value }))} /></label>
                                             </>}
-                                            <label className="pk-field"><span>{customVideo.protocol === 'veo-studio' ? 'VEO Studio API key' : 'Auth header value'}</span><input type="password" value={customVideo.authValue || ''} placeholder={customVideo.protocol === 'veo-studio' ? 'veo_…' : 'Bearer …'} onChange={(event) => setCustomVideo((current) => ({ ...current, authValue: event.target.value }))} /></label>
+                                            <label className="pk-field"><span>{customVideo.protocol === 'veo-studio' ? 'VEO Studio API key' : 'Auth header value'}</span><span className="settings-provider__field"><input type={revealedKeys['custom-video-auth'] ? 'text' : 'password'} value={customVideo.authValue || ''} placeholder={customVideo.protocol === 'veo-studio' ? 'veo_…' : 'Bearer …'} autoComplete="off" spellCheck={false} onChange={(event) => setCustomVideo((current) => ({ ...current, authValue: event.target.value }))} /><button type="button" className="settings-provider__eye" onClick={(event) => { event.preventDefault(); toggleRevealed('custom-video-auth'); }} aria-label={revealedKeys['custom-video-auth'] ? 'Hide the video key' : 'Show the video key'} aria-pressed={Boolean(revealedKeys['custom-video-auth'])} title={revealedKeys['custom-video-auth'] ? 'Hide key' : 'Show key'} data-automation-id="settings.key.custom-video-auth.reveal">{revealedKeys['custom-video-auth'] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}</button></span></label>
                                             <label className="pk-field"><span>Polling interval (seconds)</span><input type="number" min="0" step="0.5" value={customVideo.pollIntervalMs === undefined ? '' : customVideo.pollIntervalMs / 1000} placeholder="3" onChange={(event) => setCustomVideo((current) => ({ ...current, pollIntervalMs: event.target.value === '' ? undefined : Number(event.target.value) * 1000 }))} /></label>
                                             <label className="pk-field"><span>Maximum status checks</span><input type="number" min="1" step="1" value={customVideo.maxPolls ?? ''} placeholder="120" onChange={(event) => setCustomVideo((current) => ({ ...current, maxPolls: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>
                                             <label className="pk-field"><span>Request timeout (seconds, 30 to 3600)</span><input type="number" min="30" max="3600" step="10" value={customVideo.requestTimeoutSec ?? ''} placeholder="300" onChange={(event) => setCustomVideo((current) => ({ ...current, requestTimeoutSec: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>

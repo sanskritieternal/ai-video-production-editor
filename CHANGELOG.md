@@ -20,6 +20,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.198] - 2026-12-03
+
+### Added
+
+- Settings: an eye button on every API key field (Gemini, fal.ai, Replicate, ElevenLabs and the custom video / VEO Studio key) shows or hides the saved key, so a wrong or old key can be seen and replaced (APP-277). Checked in the browser pane with the dev server; the typed value is kept and the other fields stay hidden.
+
 ## [3.2.197] - 2026-12-03
 
 ### Added
