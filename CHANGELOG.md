@@ -20,7 +20,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.199] - 2026-12-03
+## [3.2.201] - 2026-12-04
 
 ### Added
 
@@ -50,6 +50,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Music list in the shot editor: it reuses the tested cue functions of the wizard; not checked live in the packaged app.
 - Not built (still APP-250): importing notes from the Research page of the project.
 - Not built (still APP-248): the "Leave out" field of a shot, and an editor for the cast and voice of a shot (they are shown, not edited).
+## [3.2.200] - 2026-12-04
+
+### Added
+
+- Settings: a "Test key" button under the Gemini, Replicate, ElevenLabs and xAI key fields. It tests the key as typed, so it can be checked before pressing Save, and says whether the provider accepts it, has no credit, rejects it or could not be reached. The result names the provider and the key's last four characters and never shows the key. For Gemini it also sends a one-word request to see an empty prepaid balance (APP-278). Checked in the browser pane with stubbed provider answers.
+
+## [3.2.198] - 2026-12-03
+
+### Added
+
+- Settings: an eye button on every API key field (Gemini, fal.ai, Replicate, ElevenLabs and the custom video / VEO Studio key) shows or hides the saved key, so a wrong or old key can be seen and replaced (APP-277). Checked in the browser pane with the dev server; the typed value is kept and the other fields stay hidden.
 
 ## [3.2.197] - 2026-12-03
 

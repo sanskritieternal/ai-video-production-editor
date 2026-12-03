@@ -7604,6 +7604,14 @@ body[data-theme="light"] .shot-tile__thumb { box-shadow: inset 0 0 0 1px rgb(15 
 .settings-provider__field:focus-within { background: var(--app-panel); border-color: var(--app-accent); box-shadow: 0 0 0 3px var(--app-glow); }
 .settings-provider__field input { flex: 1; min-width: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; font-size: var(--fs-xs); font-family: "IBM Plex Mono", ui-monospace, monospace; color: var(--app-text); }
 .settings-provider__field input:focus { outline: none; box-shadow: none !important; }
+.settings-provider__eye { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.6rem; height: 1.6rem; border: 0; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--app-muted); cursor: pointer; }
+.settings-provider__eye:hover { background: rgb(var(--app-muted-rgb) / 0.16); color: var(--app-text); }
+.settings-provider__test { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin-top: 0.4rem; }
+.settings-provider__test-result { font-size: var(--fs-xs); line-height: 1.35; color: var(--app-muted); }
+.settings-provider__test-result--works { color: var(--app-success, #15803d); }
+.settings-provider__test-result--rejected, .settings-provider__test-result--no-credit { color: var(--app-danger, #b91c1c); }
+.settings-provider__test-result--unreachable, .settings-provider__test-result--empty { color: var(--app-warn, #b45309); }
+.settings-provider__eye:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 1px; }
 .settings-provider__extra { padding-top: 0.35rem; border-top: 1px dashed var(--edit-hairline-strong, rgb(var(--app-muted-rgb) / 0.24)); }
 .settings__shortcut input { width: 9rem; flex: none; font-size: var(--fs-xs); padding: 0.35rem 0.5rem; }
 .settings__footer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 1.25rem; border-top: 1px solid var(--edit-hairline, rgb(var(--app-muted-rgb) / 0.14)); background: rgb(var(--app-bg-rgb) / 0.25); }
