@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { notify } from '../../services/appDialogs';
 import { PRESET_FIELDS, unknownPresetUses, withAlias } from '../../scriptgen/presetAliases.ts';
+import { describePresetUse, presetUses } from '../../scriptgen/libraryEdit.ts';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption,
@@ -94,6 +95,7 @@ const Replacements: React.FC<{ library: Library }> = ({ library }) => {
 export const PresetsTab: React.FC<{ library: Library }> = ({ library }) => {
   const [tabKey, setTabKey] = useState(TABS[0].key);
   const tab = TABS.find((entry) => entry.key === tabKey) ?? TABS[0];
+  const uses = presetUses(library.runs, PRESET_FIELDS.find((entry) => entry.field === tab.field)!.key);
   const copy = async () => {
     try { await navigator.clipboard.writeText(presetIdsAsText()); notify('Copied the preset ids.', { tone: 'info' }); }
     catch { notify('Could not copy to the clipboard.', { tone: 'error' }); }
@@ -111,10 +113,10 @@ export const PresetsTab: React.FC<{ library: Library }> = ({ library }) => {
       <p className="sg-hint">Read from the app (<code>src/data/shotPresetIds.ts</code>), the same lists the shot editor uses. A shot file holds the <strong>id</strong>, never the label. To add or remove a preset, change it in the app; the wizard and the checker follow.</p>
       <div className="sg-table-wrap">
         <table className="sg-table">
-          <thead><tr><th>Id (what the shot holds)</th><th>Label (what the editor shows)</th>{tab.hasPrompt && <th>Adds to the prompt</th>}</tr></thead>
+          <thead><tr><th>Id (what the shot holds)</th><th>Label (what the editor shows)</th>{tab.hasPrompt && <th>Adds to the prompt</th>}<th>Used in runs</th></tr></thead>
           <tbody>
             {tab.rows.map((row) => (
-              <tr key={row.id}><td><code>{row.id}</code></td><td>{row.label}</td>{tab.hasPrompt && <td>{row.prompt || ''}</td>}</tr>
+              <tr key={row.id}><td><code>{row.id}</code></td><td>{row.label}</td>{tab.hasPrompt && <td>{row.prompt || ''}</td>}<td className="sg-hint">{describePresetUse(uses.get(row.id)) || 'no run'}</td></tr>
             ))}
           </tbody>
         </table>
