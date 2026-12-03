@@ -70,7 +70,7 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
             </label>
             <fieldset className="sg-field"><legend className="sg-field__label">Approval</legend>
               <label className="sg-chip"><input type="radio" name="approval" checked={mode === 'step-by-step'} onChange={() => setMode('step-by-step')} /> Stop after each step</label>
-              <label className="sg-chip" title="Not built yet: every step still waits for your approval, because the research step needs you to open and tick each source."><input type="radio" name="approval" checked={false} disabled readOnly /> Run all, no stops (not built yet: each step waits for your approval)</label>
+              <label className="sg-chip" title="The app's model goes through the steps by itself. It stops at the research step, because you have to open and tick each source."><input type="radio" name="approval" checked={mode === 'run-all'} onChange={() => setMode('run-all')} /> Run all (stops at the research sources for you to tick)</label>
             </fieldset>
           </div>
           <div className="sg-actions">

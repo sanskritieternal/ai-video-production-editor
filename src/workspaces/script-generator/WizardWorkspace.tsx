@@ -24,6 +24,7 @@ import { duplicateRun, openingStep } from '../../scriptgen/runList.ts';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
+import RunAllPanel from './RunAllPanel';
 
 type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null; /** Opens the Project page on one of its tabs (step 7, after the import). */ onOpenProject?: (area: ProjectArea) => void };
 
@@ -254,6 +255,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
           );
         })}
       </ol>
+      {draft.approvalMode === 'run-all' && <RunAllPanel run={draft} library={library} commit={commit} onShowStep={setViewStep} />}
       {viewStep === 1 && agent.notice}
       {viewStep === 1 && message && <p className={message.tone === 'error' ? 'sg-warning' : 'sg-notice'} role={message.tone === 'error' ? 'alert' : 'status'}>{message.text}</p>}
       {viewStep === 7 && draft.approved.includes(5) ? <ImportStep run={draft} aliases={library.settings.presetAliases} extras={library.extras} commit={commit} project={project} onOpenProject={onOpenProject} onOpenRuns={() => { void flush().then(onOpenRuns); }} /> : viewStep === 6 && draft.approved.includes(5) ? <ExtrasStep run={draft} library={library} commit={commit} /> : viewStep === 5 && draft.approved.includes(4) ? <CheckStep run={draft} library={library} commit={commit} onGoToStep={setViewStep} /> : viewStep === 4 && draft.approved.includes(3) ? <><ScriptStep run={draft} library={library} commit={commit} />{draft.script?.approved && <ShotsStep run={draft} library={library} commit={commit} />}</> : viewStep === 3 && draft.approved.includes(2) ? <BibleStep run={draft} library={library} commit={commit} /> : viewStep === 2 && approved ? <ResearchStep run={draft} library={library} commit={commit} /> : (

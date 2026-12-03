@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.198] - 2026-12-03
+
+### Added
+
+- **Script Generator: "Run all" now works.** On the New run form the choice "Run all (stops at the research sources for you to tick)" is no longer greyed out, and a run set to it (or switched to it in the brief's Approval field) shows a **Run all the steps** button under the step tabs. The app's own model then goes through the steps one after another: it drafts each step that is empty (the brief, the research, the four parts of the bible, the chapter plan, each chapter, the shots of each chapter, the YouTube extra and the extras the brief asks for) and approves each step that is ready, with the same checks as your own Approve button. Every step is saved as it finishes (APP-244).
+- **Where Run all stops, and what it tells you.** At the research step it stops and says how many sources have a link you have not opened and ticked yet (each one has to be opened and ticked by you), and takes you to step 2; press Run all again after you tick them. It also stops when the app refuses an approval (an error is left in the step: it shows the app's own message), when the model fails or its answer does not fill a step after two tries, when you press **Stop** (after the step it is on), and before step 7, the import into a project, which you do yourself. It does nothing while the run is set to the agent route in Generator settings, or while no text model is connected, and says why.
+
+### Checked and not checked
+
+- Checked: new tests for the Run all loop (drafts and approves in order and stops at step 7; stops at the research sources and carries on after they are ticked; stops with the refusal or the model failure; stops on Stop, when a draft changes nothing, and after the step limit); the full test suite and the typecheck.
+- Not checked live: a real Run all with a model on a real run, and the button on the real page. Nothing here was run against a model.
+
 ## [3.2.197] - 2026-12-03
 
 ### Added
