@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { exampleValues } from './promoLoader';
 import { drawPromoFrame } from './promoRender';
+import { usePromoFonts } from './promoFonts';
 import { PROMO_SIZES, type PromoTemplate } from './promoTypes';
 import { cardFacts, filterTemplates, galleryChips, loopTime, posterTime, PROMO_CATEGORY_LABELS, type PromoFilter, type PromoPrefs } from './promoGallery';
 
@@ -12,6 +13,7 @@ const CardPreview: React.FC<{ template: PromoTemplate; playing: boolean }> = ({ 
   const size = PROMO_SIZES[template.aspect];
   const height = Math.round((CARD_WIDTH * size.height) / size.width);
   const values = useMemo(() => exampleValues(template), [template]);
+  const fontsReady = usePromoFonts();
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return undefined;
@@ -22,7 +24,7 @@ const CardPreview: React.FC<{ template: PromoTemplate; playing: boolean }> = ({ 
     const tick = (now: number) => { draw(loopTime(template, (now - started) / 1000)); raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [template, values, playing, height]);
+  }, [template, values, playing, height, fontsReady]);
   return <canvas ref={ref} width={CARD_WIDTH} height={height} className="h-auto w-full rounded-md" aria-hidden="true" />;
 };
 
