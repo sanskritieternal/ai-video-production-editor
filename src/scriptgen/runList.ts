@@ -47,6 +47,9 @@ export const RUN_STATES: Array<{ key: RunState; label: string }> = [
   { key: 'imported', label: 'Imported' },
 ];
 
+/** The short words for a state in a sentence ("1 draft, 5 imported"). */
+export const RUN_STATE_WORDS: Record<RunState, string> = { draft: 'draft', working: 'in progress', package: 'package approved', imported: 'imported' };
+
 export const runState = (run: Pick<Run, 'approved'>): RunState => {
   if (run.approved.includes(7)) return 'imported';
   if (run.approved.includes(5)) return 'package';

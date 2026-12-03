@@ -83,8 +83,8 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
     items: [
       { id: 'SCRIPT_GEN_RUNS', name: 'Runs', description: 'Your generator runs, one film each', icon: ListIcon },
       { id: 'SCRIPT_GEN_WIZARD', name: 'Wizard', description: 'Brief, research, bible, script and shots for the open run', icon: WandSparklesIcon },
-      { id: 'SCRIPT_GEN_LIBRARY', name: 'Library', description: 'Niches, structures, visual styles, shot presets and extras', icon: LayersIcon },
-      { id: 'SCRIPT_GEN_SETTINGS', name: 'Generator settings', description: 'Import from the old generator folder and storage', icon: ListIcon },
+      { id: 'SCRIPT_GEN_LIBRARY', name: 'Library', description: 'Niches, structures, visual styles, shot presets, music styles and extras', icon: LayersIcon },
+      { id: 'SCRIPT_GEN_SETTINGS', name: 'Generator settings', description: 'Where the AI runs, import from the old generator folder and storage', icon: ListIcon },
     ],
   },
   {
