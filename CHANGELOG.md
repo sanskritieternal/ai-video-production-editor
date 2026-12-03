@@ -20,6 +20,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.197] - 2026-12-03
+
+### Added
+
+- **Script Generator Library: Duplicate for styles and extras.** A style or an extra can be copied ("Name copy", then "Name copy 2"), as structures, niches and music already could. The copy is yours (not the built-in one) and keeps the text, the pictures of a style and the sections of an extra.
+- **Library, Shot presets: a "Used in runs" column.** Each preset id shows the runs whose shots hold it and how many shots, for example "04 Juno (3 shots), Kites (1 shot)", or "no run".
+
+### Changed
+
+- **Structures: "Also suggested for" is now a row of niche names to click.** Before it was a text box that held niche ids under the label "niche names", so a name typed by hand never linked. Every niche shows by name; clicking adds or removes it; an older entry typed as a name is matched to its niche; an entry that matches no niche stays visible, marked "not in the Library".
+- **Structures: a structure whose live checks fail cannot be saved.** The Save button is off while a check is marked ! (no beats, shares that cannot add to 100%, two beats marked 1+, a minimum above a maximum), says why, and a warning sits under the checks. The importer warns as before.
+- **Frame rules say what is read.** The generator reads only "Applies to films of"; the wording of the four cards and "Shots one card takes" are kept with the Library but nothing reads them yet, and the page now says so.
+
+### Checked and not checked
+
+- Checked: new tests for the niche chips (by name, by id, a typed name, an unknown entry), the save checks, the copy name and the preset uses; the full test suite and the typecheck.
+- Not checked live: the five changes on the real Library pages.
+- Not built in this round (still in APP-252): the music dropdown in the app's own shot editor, the niche's music suggestions in the shot step, bible rules per section and "add rule" on the niche page, "Import from D:" on each tab, the group dropdown, "Mine only" and the "Offered by" column of styles.
+
 ## [3.2.196] - 2026-12-03
 
 ### Added

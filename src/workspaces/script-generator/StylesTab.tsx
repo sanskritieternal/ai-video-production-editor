@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { combineLookLine } from '../../scriptgen/beatChecks.ts';
 import { runsUsing, variationOptions } from '../../scriptgen/libraryUse.ts';
+import { copyName } from '../../scriptgen/libraryEdit.ts';
 import { friendlyImageError, keepStoredPictures, pictureOf, routeForImageModel, samplePrompt, withPicture } from '../../scriptgen/stylePictures.ts';
 import { slugify, type StyleVariation, type VisualStyle } from '../../scriptgen/types.ts';
 import { StylePicture } from './StylePicture';
@@ -84,6 +85,16 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
     notifyLibraryChanged();
     notify(`Saved ${draft.name}.`, { tone: 'info' });
   };
+  const duplicate = async () => {
+    if (!draft) return;
+    const name = copyName(draft.name, library.styles.map((style) => style.name));
+    const id = await store.styles.freeId(name);
+    const stamp = new Date().toISOString();
+    await store.styles.put({ ...keepStoredPictures(draft, await store.styles.get(draft.id)), id, name, origin: 'user', edited: false, sourceName: undefined, createdAt: stamp, updatedAt: stamp });
+    setSelectedId(id);
+    notifyLibraryChanged();
+    notify(`Made ${name}.`, { tone: 'info' });
+  };
   const remove = async () => {
     if (!draft) return;
     if (!await confirmAction(`Delete the style "${draft.name}"? Runs already made keep their own copy.`, { title: 'Delete style', confirmLabel: 'Delete', danger: true })) return;
@@ -140,6 +151,7 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
           <div className="sg-editor__head">
             <h2>{draft.name}</h2>
             <div className="sg-actions">
+              <button type="button" className="app-button app-secondary" onClick={() => { void duplicate(); }}>Duplicate</button>
               <button type="button" className="app-button app-secondary" onClick={() => { void remove(); }}>Delete</button>
               <button type="button" className="app-button app-secondary" disabled={!dirty} onClick={reset}>Undo changes</button>
               <button type="button" className="app-button app-primary" disabled={!dirty} onClick={() => { void save(); }}>Save</button>
