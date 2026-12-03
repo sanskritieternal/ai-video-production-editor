@@ -8,6 +8,8 @@
  * unknown ones).
  */
 
+import { loadUserFalVideoEntries } from './userFalVideoModels.ts';
+
 export type FalVideoCatalogEntry = {
   id: string;
   label: string;
@@ -35,6 +37,9 @@ export type FalVideoCatalogEntry = {
   costPerSecond: number;
   /** Rough render time used for progress estimates. */
   estimatedMs?: number;
+  /** Added by the user in the Models page (a newer version of `basedOn`), not shipped with the editor. */
+  userAdded?: boolean;
+  basedOn?: string;
 };
 
 export const FAL_VIDEO_CATALOG: FalVideoCatalogEntry[] = [
@@ -94,6 +99,9 @@ export const FAL_VIDEO_CATALOG: FalVideoCatalogEntry[] = [
     audioField: { name: 'audio', kind: 'boolean' }, extra: { enable_prompt_expansion: false }, costPerSecond: 0.3, estimatedMs: 6 * 60 * 1000,
   },
 ];
+
+// Models the user added for newer versions (Models page). Read once at start, so they appear after a restart.
+FAL_VIDEO_CATALOG.push(...loadUserFalVideoEntries(FAL_VIDEO_CATALOG));
 
 export const FAL_VIDEO_CATALOG_IDS = FAL_VIDEO_CATALOG.map((entry) => entry.id);
 

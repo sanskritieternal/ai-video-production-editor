@@ -141,3 +141,35 @@ test('local answers lose reasoning tags and JSON fences', () => {
   assert.equal(cleanLocalText('<think>plan</think>\n```json\n{"a":1}\n```', true), '{"a":1}');
   assert.equal(cleanLocalText('<think>x</think>Hello', false), 'Hello');
 });
+
+test('a hosted provider chosen on the Models page is called over HTTPS with its own key, and never falls back silently', async () => {
+  const { generateContentWithLocalLlm, setLocalLlmConfig, getLocalLlmConfig } = await import('./localLlmService.ts');
+  const data: Record<string, string> = {};
+  (globalThis as any).window = { localStorage: { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v; }, removeItem: (k: string) => { delete data[k]; } } };
+  (globalThis as any).localStorage = (globalThis as any).window.localStorage;
+  const realFetch = globalThis.fetch;
+  const calls: Array<{ url: string; headers: Record<string, string> }> = [];
+  globalThis.fetch = (async (url: string, init: any) => {
+    calls.push({ url, headers: init.headers });
+    return new Response(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as unknown as typeof fetch;
+  try {
+    const config = setLocalLlmConfig({ provider: 'openai-compatible', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', textProvider: 'local', remoteProviderId: 'deepseek' });
+    assert.equal(config.remoteProviderId, 'deepseek');
+    await assert.rejects(generateContentWithLocalLlm({ contents: 'hello' }, config), /Add an API key for DeepSeek/);
+    assert.equal(calls.length, 0, 'no request without a key');
+    data.deepseek_api_key = 'sk-test';
+    const answer = await generateContentWithLocalLlm({ contents: 'hello' }, config);
+    assert.equal(answer.text, 'hi');
+    assert.equal(calls[0].url, 'https://api.deepseek.com/v1/chat/completions');
+    assert.equal(calls[0].headers.Authorization, 'Bearer sk-test');
+    // Choosing a local model afterwards leaves the hosted provider.
+    const local = setLocalLlmConfig({ provider: 'ollama', baseUrl: 'http://127.0.0.1:11434', model: 'llama3' });
+    assert.equal(local.remoteProviderId, undefined);
+    assert.equal(getLocalLlmConfig().remoteProviderId, undefined);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete (globalThis as any).window;
+    delete (globalThis as any).localStorage;
+  }
+});

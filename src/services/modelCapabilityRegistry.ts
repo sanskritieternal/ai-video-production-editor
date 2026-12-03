@@ -50,6 +50,14 @@ export type ModelInputCapabilities = {
   video?: 'optional' | 'required';
 };
 
+export type ModelRoute = {
+  providerId: string;
+  /** The id this provider uses for the model (fal path, Replicate slug, API model name). */
+  modelId: string;
+  /** Plain-words note, for example "through fal". */
+  note?: string;
+};
+
 export type ModelCapabilityRecord = {
   /** Stable Studio identity. Never reuse this for another provider model. */
   key: string;
@@ -67,6 +75,8 @@ export type ModelCapabilityRecord = {
   aliases: Partial<Record<ModelEntryPoint, readonly string[]>>;
   notes?: string;
   evidence?: ModelVerificationEvidence;
+  /** Other providers that serve the same model. Without it the record has one route: its own provider. */
+  routes?: readonly ModelRoute[];
 };
 
 export type ModelVerificationEvidence = {
@@ -379,6 +389,27 @@ const settingsServiceRecords: ModelCapabilityRecord[] = [
     availability: { kind: 'provider-configuration', providerSetting: 'elevenlabs' }, entryPoints: ['settings', 'edit-workspace'],
     aliases: { settings: ['scribe_v3'], 'edit-workspace': ['scribe_v3'] },
     notes: 'Optional word-timed, speaker-aware subtitle transcription. Gemini remains available; provider errors never silently switch routes.',
+  },
+  {
+    key: 'deepgram:nova-3', label: 'Deepgram Nova-3', provider: 'deepgram', media: 'transcription',
+    tasks: ['speech-to-text'], inputs: { prompt: false, audio: 'required' }, status: 'integrated', verification: 'fixture-verified',
+    availability: { kind: 'provider-configuration', providerSetting: 'deepgram' }, entryPoints: ['settings', 'edit-workspace'],
+    aliases: { settings: ['deepgram'], 'edit-workspace': ['deepgram'] },
+    notes: 'Word-timed transcription with speakers for subtitles and captions. The request and the answer are fixture-tested against the documented shapes; not run with a real key yet.',
+  },
+  {
+    key: 'local:transcription:whisper', label: 'Whisper (on this computer)', provider: 'local', media: 'transcription',
+    tasks: ['speech-to-text'], inputs: { prompt: false, audio: 'required' }, status: 'integrated', verification: 'not-verified',
+    availability: { kind: 'local-setup', providerSetting: 'local' }, entryPoints: ['settings', 'edit-workspace'],
+    aliases: { settings: ['local-whisper'], 'edit-workspace': ['local-whisper'] },
+    notes: 'Offline, free, no key. Sizes base, small and turbo are installed from the Voice page in the desktop app.',
+  },
+  {
+    key: 'local:voice:kokoro', label: 'Kokoro voice (on this computer)', provider: 'local', media: 'voice',
+    tasks: ['voice-synthesis'], inputs: { prompt: true }, status: 'integrated', verification: 'not-verified',
+    availability: { kind: 'local-setup', providerSetting: 'local' }, entryPoints: ['settings'],
+    aliases: { settings: ['kokoro-local'] },
+    notes: 'Offline voice from the local voice engine in the desktop app (installed on the Voice page).',
   },
   {
     key: 'replicate:minimax-voice', label: 'MiniMax voice', provider: 'minimax', media: 'voice',

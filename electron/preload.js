@@ -24,6 +24,9 @@ contextBridge.exposeInMainWorld('electron', {
   },
   networkProxy: {
     config: () => ipcRenderer.invoke('networkProxy:config'),
+    approvedHosts: () => ipcRenderer.invoke('networkProxy:approvedHosts'),
+    approveHost: (payload) => ipcRenderer.invoke('networkProxy:approveHost', payload),
+    removeHost: (payload) => ipcRenderer.invoke('networkProxy:removeHost', payload),
   },
   project: {
     selectFolder: () => ipcRenderer.invoke('project:selectFolder'),
