@@ -118,3 +118,29 @@ test('an answer with nothing usable is an error, not an empty result', () => {
   assert.throws(() => normalizeNeurocinematicsResult({ scenes: [], overallFeedback: {} }), /not in a form this page can read/);
   assert.throws(() => normalizeNeurocinematicsResult(null), /not in a form this page can read/);
 });
+
+test('Quick Scan follows Picture checks = Claude Code with no Gemini key (APP-255)', () => {
+  const claude = state({ pictureCheck: { viaClaude: true, hasBridge: true } });
+  const quick = planAnalysisRoute('quick', claude, 'flash');
+  assert.equal(quick.ready, true);
+  assert.equal(quick.provider, 'claude-code');
+  assert.equal(quick.label, 'Claude Code');
+  // The setting wins over a ready local model and over a Gemini key, as it does for Check frames.
+  assert.equal(planAnalysisRoute('quick', state({ hasGeminiKey: true, local: localVision('yes', 'local'), pictureCheck: { viaClaude: true, hasBridge: true } }), 'flash').provider, 'claude-code');
+  assert.doesNotThrow(() => assertAnalysisRoute('quick', 'flash', claude));
+  // Passes that need video or sound still need Gemini; Audience Fit still follows the text provider.
+  assert.equal(planAnalysisRoute('deep', claude, 'pro').ready, false);
+  assert.equal(planAnalysisRoute('audio', claude, 'flash').ready, false);
+  assert.equal(planAnalysisRoute('audience', claude, 'flash').ready, false);
+});
+
+test('Picture checks = Claude Code outside the desktop app blocks Quick Scan with a clear reason, with no fallback (APP-255)', () => {
+  const route = planAnalysisRoute('quick', state({ hasGeminiKey: true, pictureCheck: { viaClaude: true, hasBridge: false } }), 'flash');
+  assert.equal(route.ready, false);
+  assert.match(route.reason, /desktop app only/);
+});
+
+test('Picture checks = Gemini leaves Quick Scan as before (APP-255)', () => {
+  assert.equal(planAnalysisRoute('quick', state({ hasGeminiKey: true, pictureCheck: { viaClaude: false, hasBridge: true } }), 'flash').provider, 'gemini');
+  assert.equal(planAnalysisRoute('quick', state({ pictureCheck: { viaClaude: false, hasBridge: true } }), 'flash').ready, false);
+});

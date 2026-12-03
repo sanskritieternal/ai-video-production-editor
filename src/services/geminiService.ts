@@ -870,8 +870,8 @@ export const analyzeFramesWithNeurocinematics = async (
     }
     // Stop before any request when no connected model can read images.
     await resolveLocalVision();
-    assertAnalysisRoute('quick', modelId);
-    const ai = getAiClient();
+    const route = assertAnalysisRoute('quick', modelId);
+    const ai = route.provider === 'claude-code' ? null : getAiClient();
 
     const prompt = `
     You are a Neurocinematics Expert and Cognitive Film Analyst.
@@ -920,13 +920,24 @@ export const analyzeFramesWithNeurocinematics = async (
     }
     `;
 
+    if (route.provider === 'claude-code') {
+        // Picture checks is set to Claude Code: the frames go to the user's Claude Code sign-in, in order, and the reply is read as JSON.
+        const frameList = frames.map((frame, index) => `Frame ${index + 1} @ ${frame.timestamp}`).join('\n');
+        const reply = await askClaudeAboutPictures(
+            `${prompt}\n\nThe attached pictures are these frames, in this order:\n${frameList}\n\nReply with the JSON object only, with no text around it.`,
+            frames.map((frame) => ({ base64: frame.base64, mimeType: frame.mimeType })),
+            { timeoutMs: VIDEO_ANALYSIS_TIMEOUT_MS },
+        );
+        return parseNeurocinematicsResult(reply);
+    }
+
     const parts: any[] = [{ text: prompt }];
     frames.forEach((frame, index) => {
         parts.push({ text: `Frame ${index + 1} @ ${frame.timestamp}` });
         parts.push({ inlineData: { data: frame.base64, mimeType: frame.mimeType } });
     });
 
-    const result: GenerateContentResponse = await withTimeout(withRetry(() => ai.models.generateContent({
+    const result: GenerateContentResponse = await withTimeout(withRetry(() => ai!.models.generateContent({
         model: modelId,
         contents: {
             parts: parts

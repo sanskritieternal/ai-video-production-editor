@@ -20,6 +20,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.187] - 2026-12-03
+
+### Fixed
+
+- **Quick Scan on the Analysis page now follows "Picture checks".** With Settings, Local agents, Picture checks set to Claude Code and no Gemini key, the page said "No AI model is connected for Analysis yet" and Quick Scan could not start. Quick Scan now runs on Claude Code in that case (the frames go to your Claude Code sign-in, with no Gemini key), the model box shows "Claude Code", and outside the desktop app it says why it cannot run. The Picture checks setting wins over a Gemini key or a local model, as it does for Check frames, and there is no automatic fallback. Deep Analysis and the Audio Pass still need Gemini (video and sound), and Audience Fit still follows the text provider (APP-255).
+
+### Checked and not checked
+
+- Checked: new tests for the route plan (Claude Code with and without the desktop bridge, over a Gemini key and over a local model, the other passes unchanged); the full test suite and the typecheck.
+- Not checked live: a real Quick Scan on Claude Code in the running editor, and the reading of Claude Code's reply as the scan result (it uses the same reader as the local model, which accepts fenced or partial JSON).
+
 ## [3.2.186] - 2026-12-03
 
 Everything merged since 3.2.184, and the Claymation look wording listed under 3.2.185 below: the rest of the Reel Maker (pictures of a website, Synced to the voice), three analysis tools, twelve more promo templates with Hindi text, the stickman path of Explainer Videos, and Script Generator fixes with an optional film look section. Each change was unit-tested in its own pull request and seen live in a source build; the check of this package comes last.
@@ -50,6 +61,7 @@ Everything merged since 3.2.184, and the Claymation look wording listed under 3.
 
 - Checked: each change by unit tests in its own pull request (the Reel Maker part adds tests that render real frames with ffmpeg and read them back); the Reel Maker part live in a source build with real Edge voices and a real model (frames read back: a picture appears 0.08 to 0.13 s after the voice's word in English and Hindi), and its leftover checks in the earlier packaged copy (report qa-reports/reel-maker-rest-2026-12-03.md); the analysis tools and the generator changes live in source builds. On the built tree the full test suite passes (3588 tests, 3587 passed, 1 skipped, 0 failed) and the typecheck is clean. A copy of this package was run in an isolated profile (real Edge voices, real network): the Reel Maker photographed python.org (4 pictures in 5 s) and refused an http:// address; Synced reels showed their pictures 0.06 to 0.13 s after the voice's word (English and Hindi) and Classic reels 0.30 to 1.33 s before it; the Promo gallery lists 18 templates; the Explainer page has the Stickman choice; the Analysis page has its four tabs. (This paragraph was added after the package was built, so the version inside the app does not show it.)
 - Not checked: a real presenter video (Aurora or OmniHuman, paid) and a real Lyria music piece (paid); listening to the Hindi, Bengali and Urdu voices; a real video model drawing the stickman clips, and the stickman export from the page in the real app; the Reel Maker site pictures on a site that blocks automated browsers.
+
 
 ## [3.2.185] - 2026-12-03
 
