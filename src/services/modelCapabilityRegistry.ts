@@ -391,6 +391,27 @@ const settingsServiceRecords: ModelCapabilityRecord[] = [
     notes: 'Optional word-timed, speaker-aware subtitle transcription. Gemini remains available; provider errors never silently switch routes.',
   },
   {
+    key: 'deepgram:nova-3', label: 'Deepgram Nova-3', provider: 'deepgram', media: 'transcription',
+    tasks: ['speech-to-text'], inputs: { prompt: false, audio: 'required' }, status: 'integrated', verification: 'fixture-verified',
+    availability: { kind: 'provider-configuration', providerSetting: 'deepgram' }, entryPoints: ['settings', 'edit-workspace'],
+    aliases: { settings: ['deepgram'], 'edit-workspace': ['deepgram'] },
+    notes: 'Word-timed transcription with speakers for subtitles and captions. The request and the answer are fixture-tested against the documented shapes; not run with a real key yet.',
+  },
+  {
+    key: 'local:transcription:whisper', label: 'Whisper (on this computer)', provider: 'local', media: 'transcription',
+    tasks: ['speech-to-text'], inputs: { prompt: false, audio: 'required' }, status: 'integrated', verification: 'not-verified',
+    availability: { kind: 'local-setup', providerSetting: 'local' }, entryPoints: ['settings', 'edit-workspace'],
+    aliases: { settings: ['local-whisper'], 'edit-workspace': ['local-whisper'] },
+    notes: 'Offline, free, no key. Sizes base, small and turbo are installed from the Voice page in the desktop app.',
+  },
+  {
+    key: 'local:voice:kokoro', label: 'Kokoro voice (on this computer)', provider: 'local', media: 'voice',
+    tasks: ['voice-synthesis'], inputs: { prompt: true }, status: 'integrated', verification: 'not-verified',
+    availability: { kind: 'local-setup', providerSetting: 'local' }, entryPoints: ['settings'],
+    aliases: { settings: ['kokoro-local'] },
+    notes: 'Offline voice from the local voice engine in the desktop app (installed on the Voice page).',
+  },
+  {
     key: 'replicate:minimax-voice', label: 'MiniMax voice', provider: 'minimax', media: 'voice',
     tasks: ['voice-synthesis'], inputs: { prompt: true }, status: 'integrated', verification: 'not-verified',
     availability: { kind: 'provider-configuration', providerSetting: 'replicate' }, entryPoints: ['settings'],

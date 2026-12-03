@@ -79,7 +79,7 @@ const ProviderRow: React.FC<{ provider: ModelProviderRecord; onChanged: () => vo
           onChange={(event) => setKey(event.target.value)}
         />
         <button type="button" className="btn-secondary" onClick={saveKey} disabled={!key.trim() && !saved}>{key.trim() ? 'Save key' : 'Remove key'}</button>
-        <button type="button" className="btn-secondary" onClick={fetchModels} disabled={busy || (!saved && !provider.baseUrl?.startsWith('http://'))}>{busy ? 'Asking…' : 'Fetch models'}</button>
+        {provider.protocol && <button type="button" className="btn-secondary" onClick={fetchModels} disabled={busy || (!saved && !provider.baseUrl?.startsWith('http://'))}>{busy ? 'Asking…' : 'Fetch models'}</button>}
       </div>
       {message && <div className="model-capability-row__meta" role="status"><span>{message}</span></div>}
       {fetched.length > 0 && (
@@ -181,11 +181,11 @@ const EndpointForm: React.FC<{ onChanged: () => void }> = ({ onChanged }) => {
 export const ProviderConnections: React.FC<Props> = ({ onChanged }) => {
   const [rev, setRev] = useState(0);
   const changed = () => { setRev((value) => value + 1); onChanged(); };
-  const connectable = listModelProviders().filter((provider) => provider.protocol === 'openai-compatible' && provider.kind !== 'custom');
+  const connectable = listModelProviders().filter((provider) => (provider.protocol === 'openai-compatible' && provider.kind !== 'custom') || (provider.id === 'deepgram' && provider.status === 'integrated'));
   const endpoints = readEndpoints();
   return (
     <div className="provider-connections" data-testid="provider-connections" data-rev={rev}>
-      <h4>Hosted text providers</h4>
+      <h4>Hosted providers</h4>
       <p className="model-capability-panel__intro">Paste a key to use a provider’s models. Keys stay on this computer and are never saved in a project.</p>
       {connectable.map((provider) => <ProviderRow key={provider.id} provider={provider} onChanged={changed} />)}
       <h4>Your endpoints</h4>

@@ -6,7 +6,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- A Models list in Settings with every provider and model the editor knows, what each needs, and a switch that hides a model from the model dropdowns.
+- Connect hosted text providers with a key (OpenAI, Anthropic Claude, OpenRouter, DeepSeek, Kimi, GLM, Qwen, Mistral, Grok, MiniMax), fetch their model lists, and use one as the text model for scripts and planning.
+- Add your own endpoints (any OpenAI-compatible API) with their own keys; on the desktop a new internet host needs your approval in a dialog.
+- Deepgram Nova-3 as a subtitle transcription choice (needs a Deepgram key).
 
 ### Changed
 

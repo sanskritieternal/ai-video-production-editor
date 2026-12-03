@@ -156,3 +156,40 @@ test('the offline model size and language are remembered, and anything unknown f
   assert.equal(values.get('local_whisper_model_v1'), 'base', 'nothing unknown is stored');
   assert.equal(values.get('local_whisper_language_v1'), '');
 });
+
+test('Deepgram: the request carries the Token key and raw audio, and the answer becomes timed words with speakers', async () => {
+  const { transcribeWithDeepgram, normalizeDeepgramTranscript, DEEPGRAM_MODEL_ID } = await import('./transcriptionService.ts');
+  values.set('deepgram_api_key', ' dg-test ');
+  const seen: { url?: string; init?: any } = {};
+  const fetchStub = (async (url: string, init: any) => {
+    seen.url = url; seen.init = init;
+    return new Response(JSON.stringify({ results: { channels: [{ detected_language: 'en', alternatives: [{ transcript: 'Hello there.', words: [
+      { word: 'there', punctuated_word: 'there.', start: 0.6, end: 1, speaker: 1 },
+      { word: 'hello', punctuated_word: 'Hello', start: 0.1, end: 0.5, speaker: 0 },
+      { word: 'bad', start: 2, end: 1 },
+    ] }] }] } }), { status: 200 });
+  }) as unknown as typeof fetch;
+  try {
+    const result = await transcribeWithDeepgram({ base64: btoa('abc'), mimeType: 'audio/wav; codecs=1', keyTerms: ['Kubrick'] }, fetchStub);
+    assert.deepEqual(result.words, [{ text: 'Hello', start: 0.1, end: 0.5, speakerId: 'speaker_0' }, { text: 'there.', start: 0.6, end: 1, speakerId: 'speaker_1' }]);
+    assert.equal(result.transcript, 'Hello there.');
+    assert.equal(result.languageCode, 'en');
+    assert.equal(result.provider, 'deepgram');
+    assert.equal(result.modelId, DEEPGRAM_MODEL_ID);
+    assert.ok(seen.url?.startsWith('https://api.deepgram.com/v1/listen?'));
+    assert.ok(seen.url?.includes('model=nova-3') && seen.url?.includes('diarize=true') && seen.url?.includes('keyterm=Kubrick'));
+    assert.equal(seen.init.headers.Authorization, 'Token dg-test');
+    assert.equal(seen.init.headers['Content-Type'], 'audio/wav');
+    assert.ok(seen.init.body instanceof Uint8Array && seen.init.body.length === 3);
+
+    const refused = (async () => new Response('bad key', { status: 401 })) as unknown as typeof fetch;
+    await assert.rejects(transcribeWithDeepgram({ base64: btoa('abc'), mimeType: 'audio/wav' }, refused), /Deepgram rejected the API key \(401\)/);
+    const empty = (async () => new Response(JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: '', words: [] }] }] } }), { status: 200 })) as unknown as typeof fetch;
+    await assert.rejects(transcribeWithDeepgram({ base64: btoa('abc'), mimeType: 'audio/wav' }, empty), /no spoken words/);
+    values.delete('deepgram_api_key');
+    await assert.rejects(transcribeWithDeepgram({ base64: btoa('abc'), mimeType: 'audio/wav' }, fetchStub), /Add a Deepgram API key/);
+    assert.deepEqual(normalizeDeepgramTranscript({}).words, []);
+  } finally {
+    values.clear();
+  }
+});

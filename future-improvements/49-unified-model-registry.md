@@ -2,7 +2,7 @@
 
 Priority: Important (the user wants to add many providers and switch models easily).
 Size: Large. Four phases, each its own branch, version and release.
-Status: plan written 2026-12-03 from `origin/main` (3.2.196). Nothing built. Phase 1 starts next.
+Status: plan written 2026-12-03 from `origin/main` (3.2.196). **Phases 1 to 4 are built** on branch `docs/model-registry-plan`, not released, not merged. See "What was built" at the end for what was and was not checked.
 Related: tracker APP-277.
 
 ## What the user asked for
@@ -73,3 +73,29 @@ The registry (`MODEL_CAPABILITY_RECORDS`) is filled at module load: the 10 image
 **Pickers (about 30 places)** persist their choice in more than 20 separate localStorage keys (for example `ai_provider_defaults_v1`, `ai_model_defaults_v1`, `image_workspace_ui_prefs_v1`, `video_workspace_ui_prefs_v1`, `pipeline_text_provider_v2`, `assistant_last_backend_v1`, `voice_studio_settings_v1`, `sound_provider_prefs_v1`) and in node `data.selected` (a label string, not an id). Those keys stay as they are; the shared picker writes through to them.
 
 **Decision from the audit:** do not move the big catalogs out of the workspace files. The registry already collects them at load. Instead: (1) add the provider layer and routes (phase 1); (2) add a Models page that reads the registry (phase 2); (3) bring the separate lists in by declaring them through `defineModelCatalog` from small data modules, one list at a time.
+
+## What was built (2026-12-03) and what was checked
+**Phase 1.** `src/services/modelProviderRegistry.ts` (providers: kind, key slot, API root, status, aliases; `getModelRoutes`; saved-key detection), `ModelCapabilityRecord.routes`. The audit is above.
+**Phase 2.** `src/services/modelPrefs.ts` (show/hide a model, pure listing), `src/components/ModelPicker.tsx` (shared dropdown), `src/components/ModelsPanel.tsx` (the Models page, inside Settings, replacing the read-only capability list; it keeps the old row markup and data attributes). The switch applies in the Settings default pickers and the Image, Video, Avatar and World workspace pickers. Node and Project Hub pickers still show every model.
+**Phase 3.** `src/services/customEndpoints.ts` and `src/components/ProviderConnections.tsx`: add endpoints in the app (name, API address, key, models, "Fetch models"), several at once, each with its own key; hosted providers take a key in the same place. Text routing: `localLlmService.ts` calls the chosen provider (`remoteProviderId`) with its key; "Use for text and planning" on a model row makes it the app's text model. Desktop: `electron/secure-network-proxy.js` allows the built-in provider hosts and any host the user approves in a **native dialog** (`networkProxy:approveHost`, saved in `approved-api-hosts.json`); the page cannot approve a host by itself.
+**Phase 4.** Built-in hosted text models (`hostedTextModels.ts`): OpenAI, Anthropic (through its OpenAI-compatible endpoint), OpenRouter (which carries Llama, Gemini, Claude, GPT, DeepSeek, Qwen, Kimi, GLM, Mistral, Grok), DeepSeek, Kimi, GLM, Qwen, Mistral, Grok, MiniMax. Deepgram Nova-3 as a subtitle transcription provider. Local Whisper and Kokoro listed in the registry.
+
+| Requested | State |
+|---|---|
+| Claude, OpenAI, Gemini, GLM, DeepSeek, Kimi, Qwen, Grok, Mistral, MiniMax, Llama | Text: built (Gemini already was; Llama through OpenRouter or Ollama). Never run with a real key. |
+| Deepgram | Built as a transcription provider; request and answer fixture-tested; never run with a real key. |
+| ElevenLabs, Kling, Wan, Flux, Seedream, Ideogram, Krea, LTX, Seedance, PixVerse, P-Video (Pruna), Happy Horse | Already in the catalogs before this work. |
+| Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Listed as **planned** providers with a note. Not wired: each needs its endpoint and input fields checked first. |
+| Amazon, Tencent, ByteDance (Ark), Sakana, Xiaomi, Ling | Listed as planned. Add them as custom endpoints if they offer an OpenAI-compatible API, or reach them through OpenRouter. Amazon Bedrock needs request signing, not built. |
+| Robbyant, Experimental Labs | Planned. Not confirmed what they are. **Needs you.** |
+| Ollama, ComfyUI | Already there (Local AI). |
+
+**Checked live (browser pane, dev server, stand-in provider, no real key, no credits):** the Models list (223 routes), switching a model off (gone from the Settings default picker and the Image workspace menu), saving a key, "Fetch models" with the Bearer key, "Add selected", "Use for text and planning" and a text call to `https://api.deepseek.com/v1/chat/completions` with the key, and adding a custom endpoint (rejected `http://` for an internet host, saved an `https://` one, listed as ready).
+**Only unit-tested:** the desktop host approval and allow-list (`electron/secure-network-proxy.test.js`), Deepgram, Anthropic through its compatibility endpoint, hosted model ids (written from memory of each provider's names; "Fetch models" lists the real ones), the Video, Avatar and World picker filters.
+**Not checked:** the packaged app, the native "allow this host" dialog, any real provider call.
+
+## Left for later
+- Node and Project Hub pickers do not yet hide switched-off models, and Node stores a label, not an id (APP-278).
+- Image and video: the "planned" makers above, one at a time, each with a live check and the user's say-so for credits.
+- Map the maker-label entries (Bytedance, Qwen, Seedream, Nano Banana, OpenAI in Project Hub) to their real service (APP-278).
+- A route list per model (a model served by fal and Replicate) is in the type and the Models page but no model uses it yet.

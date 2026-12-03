@@ -329,8 +329,8 @@ const TitlesPanel: React.FC<TitlesPanelProps> = ({
 }) => {
   const transcriptionProvider = getTranscriptionProvider();
   const transcriptionReady = isTranscriptionProviderConfigured(apiKeyReady);
-  const transcriptionLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs Scribe v3' : transcriptionProvider === 'local-whisper' ? 'Whisper on this computer' : 'Gemini Flash';
-  const transcriptionKeyLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs' : 'Gemini';
+  const transcriptionLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs Scribe v3' : transcriptionProvider === 'deepgram' ? 'Deepgram Nova-3' : transcriptionProvider === 'local-whisper' ? 'Whisper on this computer' : 'Gemini Flash';
+  const transcriptionKeyLabel = transcriptionProvider === 'elevenlabs-scribe-v3' ? 'ElevenLabs' : transcriptionProvider === 'deepgram' ? 'Deepgram' : 'Gemini';
   const reviewFindings = useMemo(() => buildTitleReview(timelineClips, mediaItems), [mediaItems, timelineClips]);
   const selectedClipHasText = Boolean(selectedClip?.textConfig);
   const selectedClipMedia = selectedClip ? mediaItems.find((item) => item.id === selectedClip.mediaId) || null : null;
