@@ -98,7 +98,7 @@ test('a template with mistakes is refused with its reasons, and a picture that i
   await assert.rejects(renderPromo({ template: TEMPLATE, values: VALUES, outPath: 'relative.mp4' }), /absolute output path/);
 });
 
-test('every starter template renders to an MP4 of its own length and shape, with the stand-in pictures', { timeout: 300000 }, async () => {
+test('every starter template (all eighteen) renders to an MP4 of its own length and shape, with the stand-in pictures', { timeout: 900000 }, async () => {
   const folder = path.join(__dirname, '..', 'src', 'promo', 'templates');
   const dir = tmp();
   for (const name of fs.readdirSync(folder).filter((n) => n.endsWith('.json'))) {

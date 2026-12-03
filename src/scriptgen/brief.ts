@@ -36,6 +36,7 @@ export const BRIEF_FIELDS: BriefField[] = [
   { key: 'narratorSetup', label: 'Narrator setup', kind: 'select', options: ['one narrator', 'narrator plus speaking characters', 'characters only'], help: 'Who speaks.' },
   { key: 'narratorVoice', label: 'Narrator voice', kind: 'select', options: NARRATOR_VOICES, help: 'man, woman, boy or girl.' },
   { key: 'visualStyle', label: 'Look', kind: 'style', required: true, help: 'One named look, plus a few words on palette and light. Pick a style from the Library or write your own.' },
+  { key: 'filmLook', label: 'Film look', kind: 'text', help: 'Optional. Leave empty for none, or name the look you want, for example warm Amber with a little mist, strength 60. The bible step writes it as the film look block (section 9a); the app adds it to every picture.' },
   { key: 'tone', label: 'Tone', kind: 'text', required: true, help: 'Three words at most.' },
   { key: 'mustInclude', label: 'Must include', kind: 'long', help: 'Things the film has to contain.' },
   { key: 'mustAvoid', label: 'Must avoid', kind: 'long', help: 'Things the film must not contain.' },
@@ -160,9 +161,16 @@ export const briefIssues = (brief: Brief, library: BriefLibrary): BriefIssue[] =
   return issues;
 };
 
-/** The look line written into the brief: the style's line with the chosen variation's words added. */
-export const lookLineFor = (style: Pick<VisualStyle, 'line'> | null, variation: Pick<StyleVariation, 'words'> | null): string =>
-  style ? combineLookLine(style.line, variation?.words ?? '') : '';
+/**
+ * The look line written into the brief. With a variation chosen, the style file's own written line for that style and variation
+ * when it has one (the same line the Library shows as "Look line as it would be used"); otherwise the style's line with the
+ * variation's words added.
+ */
+export const lookLineFor = (style: Pick<VisualStyle, 'line' | 'variationLines'> | null, variation: Pick<StyleVariation, 'id' | 'words'> | null): string => {
+  if (!style) return '';
+  const written = variation ? style.variationLines?.[variation.id]?.trim() : '';
+  return written || combineLookLine(style.line, variation?.words ?? '');
+};
 
 export type RunLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; frameRules: FrameRules };
 

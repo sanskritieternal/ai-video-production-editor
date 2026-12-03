@@ -35,6 +35,21 @@ export const LOOK_FIELDS: BibleFieldDef[] = [
   { key: 'midjourneyParams', label: 'Midjourney parameters', kind: 'text', help: 'Only if you gave them.' },
 ];
 
+/**
+ * The optional film look of the project (APP-239): written as the block 9a, Film look, after the first block of section 9, and only when
+ * one of these keys is filled. A value is a film look id or the name shown in the editor. The importer reads these keys and leaves out a
+ * name it does not know; the checker warns about it exactly as the importer reports it.
+ */
+export const FILM_LOOK_FIELDS: BibleFieldDef[] = [
+  { key: 'filmLook', label: 'Film look', kind: 'text', help: 'One complete look, such as Amber. Leave every film look key empty when the brief asks for none.' },
+  { key: 'filmLookSecondary', label: 'Second look', kind: 'text', help: 'Optional, lighter. Needs a film look.' },
+  { key: 'filmLookSecondaryShare', label: 'Second look share', kind: 'text', help: '10 to 50 (percent of the blend). Needs a second look.' },
+  { key: 'filmLookLayers', label: 'Layers', kind: 'text', help: 'Palettes, atmosphere, film, tonal or optical looks, separated by semicolons: Mist; Light Leak.' },
+  { key: 'filmLookIntensity', label: 'Strength', kind: 'text', help: '0 to 100; 50 is balanced. Only if you gave a strength.' },
+  { key: 'filmLookLocked', label: 'Locked', kind: 'text', help: 'yes or no. no unless you asked for a lock.' },
+  { key: 'filmLookSceneAdapt', label: 'Adapt to the scene', kind: 'text', help: 'yes or no. no unless you asked for it.' },
+];
+
 export const DNA_FIELDS: BibleFieldDef[] = [
   { key: 'directorMode', label: 'Director mode', kind: 'select', options: ['intimate', 'prestige', 'kinetic', 'dreamlike', 'documentary', 'comic', 'product_hero'], required: true, help: 'The overall style of direction.' },
   { key: 'emotionalVector', label: 'Emotional vector', kind: 'select', options: ['restrained', 'tender', 'charged', 'anxious', 'triumphant'], required: true, help: 'Where the feeling goes.' },

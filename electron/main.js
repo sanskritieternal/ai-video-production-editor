@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -906,6 +906,7 @@ ipcMain.handle('localAgents:openLogin', async (_event, payload) => localAgents.o
 // External agents (Claude Code, Codex, Claude Desktop, scripts) reach the same tools over MCP / REST.
 agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
+require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./reel-ipc').registerReelIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./promo-ipc').registerPromoIpc({ ipcMain, app, dialog, BrowserWindow });
@@ -914,6 +915,7 @@ require('./stickman-ipc').registerStickmanIpc({ ipcMain, app, dialog, BrowserWin
 require('./explainer-drafts').register({ ipcMain, app });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
 require('./site-reader').register({ ipcMain });
+require('./site-capture').register({ ipcMain, BrowserWindow, session });
 require('./voice-history').register({ ipcMain, app });
 
 // Jeff: the Midjourney browser agent (see midjourney-agent.js)

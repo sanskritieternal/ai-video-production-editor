@@ -6,6 +6,10 @@ import { getSceneChangeTimes as sampleSceneChangeTimes } from '../utils/videoFra
 import { ANALYSIS_PASS_LABELS, planAnalysisRoutes, readAnalysisRouteState, resolveLocalVision, type AnalysisPass, type AnalysisRoute } from '../services/analysisRouting';
 import { onLocalLlmConfigChange } from '../services/localLlmService';
 import { notify } from '../services/appDialogs';
+import ImageToPromptTool from '../analysisTools/ImageToPromptTool';
+import VideoMasterPromptTool from '../analysisTools/VideoMasterPromptTool';
+import VideoBreakdownTool from '../analysisTools/VideoBreakdownTool';
+import type { ProjectLink } from '../analysisTools/projectLink';
 
 const ANALYSIS_MODEL_PRO = 'gemini-3.1-pro-preview';
 const ANALYSIS_MODEL_FLASH = 'gemini-3.1-flash-preview';
@@ -34,7 +38,16 @@ interface AnalysisWorkspaceProps {
     setAudienceAnalysis: (analysis: string | null) => void;
 }
 
-const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
+interface AnalysisWorkspaceTabsProps extends AnalysisWorkspaceProps {
+    /** Opens the Bulk queue page (image to prompt sends prompts there). */
+    onOpenBulkQueue?: () => void;
+    /** Opens Settings (where the picture check route is chosen). */
+    onOpenSettings?: () => void;
+    /** The open project, for sending a video breakdown to its Storyboard. */
+    projectLink?: ProjectLink;
+}
+
+const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
     onBack,
     videoFile,
     setVideoFile,
@@ -1021,6 +1034,55 @@ const AnalysisWorkspace: React.FC<AnalysisWorkspaceProps> = ({
                 </div>
             </div>
         </div >
+    );
+};
+
+type AnalysisTab = 'reaction' | 'image' | 'master' | 'breakdown';
+const ANALYSIS_TABS: Array<{ id: AnalysisTab; label: string; note: string }> = [
+    { id: 'reaction', label: 'Viewer reaction', note: 'How viewers will react (Quick Scan, Deep Analysis, audio, audience)' },
+    { id: 'image', label: 'Image to prompt', note: 'One generation prompt for each picture, as a table' },
+    { id: 'master', label: 'Video master prompt', note: 'One structured prompt from a few frames of a video' },
+    { id: 'breakdown', label: 'Video breakdown', note: 'A shot list from the cuts of a video' },
+];
+
+/**
+ * The Analysis page: the viewer-reaction analysis it always had, and three prompt tools on tabs (APP-158): bulk image to prompt,
+ * video master prompt and video breakdown. A tab that was opened stays mounted while another is shown, so a run in progress
+ * (or the table of a finished one) is not lost when the user looks at another tab.
+ */
+const AnalysisWorkspace: React.FC<AnalysisWorkspaceTabsProps> = ({ onOpenBulkQueue, onOpenSettings, projectLink, ...reactionProps }) => {
+    const [tab, setTab] = useState<AnalysisTab>('reaction');
+    const [opened, setOpened] = useState<AnalysisTab[]>(['reaction']);
+    const choose = (next: AnalysisTab) => { setTab(next); setOpened((previous) => (previous.includes(next) ? previous : [...previous, next])); };
+    const pane = (id: AnalysisTab, content: React.ReactNode) => (opened.includes(id) ? (
+        <div key={id} hidden={tab !== id} className="h-full" role="tabpanel" id={`analysis-panel-${id}`} aria-labelledby={`analysis-tab-${id}`}>{content}</div>
+    ) : null);
+    return (
+        <div className="studio-workspace analysis-tabs flex flex-col h-full bg-panel text-fg overflow-hidden">
+            <div role="tablist" aria-label="Analysis tools" className="flex flex-wrap gap-1 border-b border-line px-4 pt-2 shrink-0">
+                {ANALYSIS_TABS.map((entry) => (
+                    <button
+                        key={entry.id}
+                        type="button"
+                        role="tab"
+                        id={`analysis-tab-${entry.id}`}
+                        aria-selected={tab === entry.id}
+                        aria-controls={`analysis-panel-${entry.id}`}
+                        title={entry.note}
+                        onClick={() => choose(entry.id)}
+                        className={`px-4 py-2 text-xs font-semibold rounded-t-lg border border-b-0 ${tab === entry.id ? 'bg-card text-fg border-line' : 'text-fg-muted border-transparent hover:text-fg hover:bg-raised'}`}
+                    >
+                        {entry.label}
+                    </button>
+                ))}
+            </div>
+            <div className="flex-1 min-h-0 relative">
+                {pane('reaction', <ViewerReactionAnalysis {...reactionProps} />)}
+                {pane('image', <ImageToPromptTool onOpenBulkQueue={onOpenBulkQueue} onOpenSettings={onOpenSettings} />)}
+                {pane('master', <VideoMasterPromptTool onOpenBulkQueue={onOpenBulkQueue} onOpenSettings={onOpenSettings} />)}
+                {pane('breakdown', <VideoBreakdownTool projectLink={projectLink} onOpenSettings={onOpenSettings} />)}
+            </div>
+        </div>
     );
 };
 

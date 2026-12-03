@@ -1,4 +1,5 @@
 import { DEFAULT_FONTS, clamp01, currentLine, easeOut, isKey, layoutWords, seeded, spanOf, unitOf, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
+import { pushDown } from './stage.ts';
 
 /** Paper notes: warm ruled paper, a taped note card per line, and a marker stroke over the key words. */
 
@@ -46,7 +47,7 @@ export const drawPaperNotes = (ctx: Ctx, input: ReelFrameInput): void => {
     const cardW = Math.min(span * 0.86, maxText + padX * 2);
     const cardH = probe.height + padY * 2 - fontPx * 0.3;
     const rise = (1 - enter) * height * 0.04;
-    ctx.translate(width / 2, height * 0.46 + rise);
+    ctx.translate(width / 2, pushDown(input, height * 0.46, cardH) + rise);
     ctx.rotate(tilt);
     ctx.globalAlpha = alpha;
 

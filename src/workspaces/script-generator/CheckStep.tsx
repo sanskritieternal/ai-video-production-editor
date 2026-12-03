@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { notify } from '../../services/appDialogs';
 import { getPipelineTextAvailability } from '../../services/pipelineTextService';
 import { applyFix, fixAll, fixFor, fixesFor, type IssueFix } from '../../scriptgen/fixes.ts';
-import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
+import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { approveCheck, packageFiles, packageReport, reopenCheck } from '../../scriptgen/package.ts';
 import type { Run } from '../../scriptgen/types.ts';
 import { CHECK_AREAS, HAND_STEPS, STEP_NAMES, exportPackage, folderBridge, plainIssueText, stepOfFile } from '../../scriptgen/packageView.ts';
@@ -13,7 +13,7 @@ import { useAgentRoute } from './AgentRouteNotice';
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void; onGoToStep?: (step: number) => void };
 
 export const CheckStep: React.FC<Props> = ({ run, library, commit, onGoToStep }) => {
-  const ctx = useMemo(() => contextFromLibrary(library), [library]);
+  const ctx = useMemo(() => contextForRun(run, library), [run.snapshots, library]); // eslint-disable-line react-hooks/exhaustive-deps
   const report = useMemo(() => packageReport(run, ctx), [run, ctx]);
   const files = useMemo(() => packageFiles(run, ctx.presetAliases), [run, ctx]);
   const locked = run.approved.includes(5);

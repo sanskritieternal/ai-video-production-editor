@@ -107,3 +107,17 @@ export const speakReelLines = async (lines: ReelScriptLine[], speak: SpeakLine, 
 /** Windows where the voice is speaking, for lowering the music: from a line's first word to its last. */
 export const speechWindows = (track: ReelVoiceTrack): Array<{ start: number; end: number }> =>
   track.lines.map((line) => ({ start: line.start, end: line.end }));
+
+/**
+ * "Synced to the voice": the lines with the voice's own start time on every word, so the looks show each word on the moment it is said.
+ * A line whose word count does not match the words the voice timed keeps no times and is spread over the line as before.
+ */
+export const syncedLines = (track: ReelVoiceTrack): ReelTimedLine[] => {
+  let at = 0;
+  return track.lines.map((line) => {
+    const count = line.text.split(/\s+/).filter(Boolean).length;
+    const slice = track.words.slice(at, at + count);
+    at += count;
+    return slice.length === count && count > 0 ? { ...line, wordTimes: slice.map((word) => word.start) } : line;
+  });
+};

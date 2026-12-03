@@ -2,7 +2,7 @@
 
 Priority: Useful
 Size: Large, four phases. Phase 1 alone is medium.
-Status: planned, not built. Written 2026-11-27, rewritten in depth the same day after reading all four modes on https://veostudioai.com/tools/reel-maker (forms read, nothing generated). Tracker: APP-154. Master plan: [34](34-studio-tools-master-plan.md). Needs plan 35 (caption styles) for captions and step 0 of plan 34 (registration seam).
+Status: built (phase 1 in 3.2.130; phases 2 to 4, the 13 looks, site pictures and the Synced to the voice mode on main since 2026-12-03; see the APP-167 row in tracker/APP.md and qa-reports/reel-maker-rest-2026-12-03.md; only the two paid checks, a real presenter video and a real Lyria piece, are still waiting for you). Written 2026-11-27, rewritten in depth the same day after reading all four modes on https://veostudioai.com/tools/reel-maker (forms read, nothing generated). Tracker: APP-154. Master plan: [34](34-studio-tools-master-plan.md). Needs plan 35 (caption styles) for captions and step 0 of plan 34 (registration seam).
 
 ## What the reference does (all four modes)
 "Voiced reels and product video ads: script, voice-over, captions, music, from a topic, your script or your website." Output: 1080x1920, Instagram-ready. Footnote: never claim facts or offers that are not true.

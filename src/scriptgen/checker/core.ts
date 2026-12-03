@@ -8,6 +8,7 @@ import type { Beat } from '../types.ts';
 import { checkAppQa } from './appQa.ts';
 import { checkStructure } from './structure.ts';
 import { checkYoutube } from './youtube.ts';
+import { filmLookWarnings, filmOverrideWarning } from './filmLook.ts';
 import { counter, fmtG, pyDictRepr, pyFloat, pyRe, sortedStrings, splitLines, words } from './py.ts';
 import {
   CODE, SLUG, URL_RE, codesIn, get, isPlaceholder, kvDict, parseShots, section, shotSeconds, speakerSegments, tableRows, type Dict, type Shot,
@@ -55,7 +56,7 @@ const SHOT_FIELDS = ['shot', 'sceneNumber', 'sceneShotNumber', 'shotLabel', 'sce
   'visualTriggers', 'directorPersonaOverride', 'creativeDNAOverride', 'analysisNotes', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText',
   'voiceCharacterId', 'speakerType', 'voiceoverDurationSeconds', 'voiceChangerEnabled'];
 const OPTIONAL_FIELDS = ['start / end / duration', 'transitionOut.type', 'transitionOut.duration', 'Scene Map (blocking)', 'Set Design (3D previs)',
-  'Sound — Music cue', 'Sound — SFX / ambience', 'Avatar (on-camera presenter)', 'Frame guides', 'OpenPose composition', 'Continuity context'];
+  'Sound — Music cue', 'Sound — SFX / ambience', 'Avatar (on-camera presenter)', 'Frame guides', 'OpenPose composition', 'Continuity context', 'filmLookOverride'];
 const KNOWN = new Set([...SHOT_FIELDS, ...OPTIONAL_FIELDS]);
 const CHAR_FIELDS = ['name', 'description', 'prompt'];
 export const SHEET_FIELDS = ['backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes',
@@ -119,6 +120,7 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
   // ---- bible
   const bible = txt['3_Production_Bible.md'];
   for (const s of BIBLE_SECTIONS) if (bible && section(bible, s) === null) E.push(`3_Production_Bible.md: section '## ${s}' is missing`);
+  if (bible) W.push(...filmLookWarnings(bible));
   const basics = kvDict(section(bible, '3. Project basics') || '');
   for (const k of ['title', 'logline', 'selectedStyle', 'productionFormat']) {
     if (bible && !get(basics, k)) E.push(`3_Production_Bible.md §3: '${k}' is empty`);
@@ -327,6 +329,8 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
     if (get(f, 'voiceoverText') && withUrl.length && !sawCanon && !s.sources.length) W.push(`${s.label}: has narration but cites no source`);
     const tt = get(f, 'transitionOut.type');
     if (tt && !TRANSITIONS.has(tt)) err(s, `transitionOut.type '${tt}' is not a real transition`);
+    const filmWarning = filmOverrideWarning(s.label, get(f, 'filmLookOverride'));
+    if (filmWarning) W.push(filmWarning);
   });
   const nums = shots.map((s) => s.scene);
   if (nums.some((n, i) => i > 0 && n < nums[i - 1])) E.push('5_Shots.md: scenes are out of order');
