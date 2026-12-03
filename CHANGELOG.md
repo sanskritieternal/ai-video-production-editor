@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.199] - 2026-12-03
+
+### Added
+
+- **The Look page offers the Script Generator styles as one more group.** On the World page, Look tab, below the app's own Library of looks, a new group **Script Generator styles** lists the styles of the Script Generator Library (the 100 built-in ones and the ones you made or edited there), in the Library's order, with their sample pictures when they have a small one. The search box above filters this group too. Picking one copies it into the project as a look of its own (the style's look line as its text, its "Keep out of the picture" line as "Never show", its small sample picture as the tile), so the project keeps it even if the Library changes later; picking it again selects or clears that copy. The limit of looks per project still applies (APP-246, first step).
+- **What this does not do yet.** The two lists are not merged: the app's own looks and the Script Generator styles stay separate lists, and only the Look page shows the new group (the style picker of the image page and the project agent still read the app's own list). A style's variations are not offered here. The "Keep out of the picture" line of a built-in style is still empty in all 100 seeded styles.
+
+### Checked and not checked
+
+- Checked: new tests for the conversion (a stable id, the look line, the avoid line, a small picture kept and a big one left off), and for the search (name, group, summary or look line; the Library order; a style with no look line left out); the full test suite and the typecheck.
+- Not checked live: the new group on the real Look page.
+
 ## [3.2.198] - 2026-12-03
 
 ### Added
