@@ -35,11 +35,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Checked and not checked
 
+- Checked live on 2026-12-04 in a packaged build of this code (isolated editor, its own profile, Claude Code as the model, on the run of the last round): step 4 showed "600 s in 75 shots ... That is the 600 s the brief asked for", 75 "Redo shot" buttons and a line "In frame: nobody. Voice: NARRATOR (V.O.)." under each shot; Redo shot on shot 2 took 22 seconds, changed shot 2 only (35 words, the other 74 prompts identical) and said "Wrote S02-01 again."; Redo all asked "Write every shot of every chapter again?" with Cancel and "Replace them all", and Cancel changed nothing; the Visual styles list had a Group dropdown (8 groups, "Animation" gave 21 styles) and "Mine only" (none in that group were mine); the Variation types "Offered by" column read "74 styles: 2D Storybook, 3D Family Animation (Pixar-like), Aerial Drone ..."; the image page's "Select Cinematic Style" listed 251 options with a "Script Generator" group, and picking "Tanjore Gold" from it showed in the Visual Style slot; the step 2 "Search the web" card showed "Searching the web needs a Brave Search key: add it in Settings, API keys." (no key saved here).
+
 - Checked: new tests for Redo shot (one shot asked, one shot changed, a model answer for another shot ignored, a bad answer, an answer for another key and a card change nothing), the seconds total and the cast line; the full test suite and the typecheck.
-- Not checked live: the card, Redo shot and Redo all on the real step 4 page with a model.
-- Also tested: the group and "Mine only" filter, "Offered by" and the music line of the shot prompt. Not checked live: the new controls on the real Library page and a real shot answer using the music line.
-- Also tested (search): adding a result, a clean title and reason, no duplicates by link, a link that is not usable, the type of a link. Not checked live: the search itself (it needs a Brave Search key, which is not saved on this PC) and the card on the real page.
-- Also tested (style picker): a Library style as a preset (its id, look line, avoid line, picture or placeholder), the Library order, a style with no look line left out. Not checked live: the new group in the picker and a picture made with a Library style.
+- Not checked live: Redo all with the model (only its question was seen), and a picture made with the picked Library style.
+- Also tested: the group and "Mine only" filter, "Offered by" and the music line of the shot prompt. Not checked live: whether a real shot answer uses the music line.
+- Also tested (search): adding a result, a clean title and reason, no duplicates by link, a link that is not usable, the type of a link. Not checked live: the search itself (it needs a Brave Search key, which is not saved on this PC).
+- Also tested (style picker): a Library style as a preset (its id, look line, avoid line, picture or placeholder), the Library order, a style with no look line left out. Not checked live: a picture made with a Library style.
 - Not built (still APP-250): importing notes from the Research page of the project, and a source for each disputed point.
 - Not built (still APP-248): the "Leave out" field of a shot, and an editor for the cast and voice of a shot (they are shown, not edited).
 
