@@ -21,7 +21,7 @@ export const STICKMAN_STYLES: readonly StickmanStyle[] = [
     id: 'plain-stickman',
     name: 'Plain Stickman',
     bestFor: 'Stories and how-tos: a simple black stick figure acting out each scene on a plain white background.',
-    clipPromptPrefix: 'A short animated clip in a minimal hand-drawn line style. The only character is one simple stick figure, drawn the same way in every clip: a plain white circle head with a thick black outline, no hair, no face, no clothes, and a body, arms and legs made of single thick black lines. A plain pure white background with at most a thin black ground line: no furniture, no scenery, no shading, no gradients, no colour, no text, letters or numbers. Any object is a simple black outline shape. Fixed camera, smooth line animation, the figure looks the same in every clip. In this clip:',
+    clipPromptPrefix: 'A short animated clip in a minimal hand-drawn line style. Every person, a second one too, is the same plain stick figure, drawn the same way in every clip, never a realistic or cartoon person: a plain white circle head with a thick black outline, no hair, no ponytail, no face, no clothes, and a body, arms and legs made of single thick black lines. A plain pure white background with at most a thin black ground line: no furniture, no scenery, no shading, no gradients, no colour, no text, letters or numbers. Any object is a simple black outline shape. Fixed camera, smooth line animation, the figure looks the same in every clip. In this clip:',
     background: '#FFFFFF',
     captionStyleId: 'dark-box',
   },

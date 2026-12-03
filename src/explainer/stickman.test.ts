@@ -21,7 +21,7 @@ test('the stickman style is complete: its own name, a plain white ground, one ki
     assert.match(style.clipPromptPrefix, /plain pure white background/);
     assert.match(style.clipPromptPrefix, /no text, letters or numbers/);
     assert.match(style.clipPromptPrefix, /looks the same in every clip/);
-    assert.match(style.clipPromptPrefix, /no hair, no face, no clothes/);
+    assert.match(style.clipPromptPrefix, /no hair, no ponytail, no face, no clothes/);
     assert.match(style.clipPromptPrefix, /no furniture, no scenery/);
     assert.doesNotMatch(style.clipPromptPrefix, /\b(in the style of|artist|studio ghibli|disney)\b/i);
     assert.match(style.background, /^#[0-9A-Fa-f]{6}$/);
