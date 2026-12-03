@@ -372,6 +372,25 @@ export type ShotDraft = {
   sources: string;
   /** Optional (APP-239): this shot's film look, off or strength 90 with a reason after a bar (off | flashback); empty follows the project film look. Written as filmLookOverride only when filled. */
   filmLookOverride?: string;
+  // Slice 1 of plan 48 (APP-268). Drafts saved before it have none of these, so every reader treats a missing one as empty.
+  /** A second movement that follows `movement` ("then ..."): a movement preset id, or empty. */
+  movement2?: string;
+  /** Camera feel ids of the app (src/data/cameraFeel.ts); empty = Auto. */
+  focus?: string;
+  stability?: string;
+  pace?: string;
+  /** Continuity context of the shot: empty = Auto, `on` = Force On, `off` = Force Off. */
+  continuity?: '' | 'on' | 'off';
+  /** A director persona id of the app, or empty = the project's. */
+  persona?: string;
+  /** Creative DNA values for this shot only, as `field: value` pairs separated by commas, or empty. */
+  dna?: string;
+  /** Short phrases, comma separated, that the picture must show; or empty. */
+  triggers?: string;
+  /** Who speaks this shot's line: `auto`, `model`, `provider` or `none`; empty = follow the project. */
+  voiceSource?: '' | 'auto' | 'model' | 'provider' | 'none';
+  /** The length of the transition into the next shot, in seconds (a number as text); empty = 1. */
+  transitionSeconds?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */

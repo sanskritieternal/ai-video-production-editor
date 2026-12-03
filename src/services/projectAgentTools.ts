@@ -329,6 +329,8 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     const analysisNotes = asStringArray(input.analysisNotes);
     if (analysisNotes) next.analysisNotes = [...new Set([...(current.analysisNotes || []), ...analysisNotes])];
     if (typeof input.voiceChangerEnabled === 'boolean') next.voiceChangerEnabled = input.voiceChangerEnabled;
+    if (typeof input.usePreviousShotContext === 'boolean') next.usePreviousShotContext = input.usePreviousShotContext;
+    if (input.voiceSource === 'auto' || input.voiceSource === 'model' || input.voiceSource === 'provider' || input.voiceSource === 'none') next.voiceSource = input.voiceSource;
     if (input.textCardMode === 'app' || input.textCardMode === 'model') next.textCardMode = input.textCardMode;
     if (input.creativeDNAOverride && typeof input.creativeDNAOverride === 'object') {
       const overridePatch = cleanCreativeDNAFields(input.creativeDNAOverride as Record<string, unknown>);
