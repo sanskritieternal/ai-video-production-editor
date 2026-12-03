@@ -217,7 +217,7 @@ export const classifyPackageFile = (file: PackageFile): PackageFileKind | null =
 
 type Registry = Map<string, { name: string; type?: string }>;
 
-const CHARACTER_TEXT = ['recognitionSignature', 'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes', 'doDontRules', 'designNotes', 'consistencyNotes', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'] as const;
+const CHARACTER_TEXT = ['recognitionSignature', 'scaleReferenceNote', 'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes', 'doDontRules', 'designNotes', 'consistencyNotes', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'] as const;
 const VOICE_ONLY = /\b(voice only|no visual|never (appears|seen|shown) on screen|unseen)\b/i;
 
 /** The ids the Moodboard page uses, keyed by the label a bible gives them. */
@@ -295,7 +295,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       remember(text(row.id), name, 'environment');
       pkg.references.push(drop({
         code: text(row.id), type: 'environment' as const, name, description: text(row.description), prompt: text(row.prompt),
-        environmentTimeOfDay: text(row.environmenttimeofday),
+        environmentTimeOfDay: text(row.environmenttimeofday), environmentCoverageZones: list(row.coveragezones, /;/),
       }));
     }
   }
@@ -313,6 +313,14 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       voiceOnly: VOICE_ONLY.test(`${fields.prompt || ''} ${fields.description || ''}`) ? true : undefined,
     });
     for (const field of CHARACTER_TEXT) { const value = text(fields[field]); if (value) reference[field] = value; }
+    // The framing choices and the notes switch are the app's own lists: a value outside them is said, since the app would drop it silently (APP-272).
+    for (const [key, options] of [['baseReferenceMode', ['auto', 'neutral', 'outfit']], ['characterPerspective', ['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back']], ['characterBackground', ['auto', 'white', 'black', 'green', 'natural']]] as const) {
+      const value = (text(fields[key]) || '').toLowerCase();
+      if (value && !(options as readonly string[]).includes(value)) pkg.warnings.push(`${name}: ${key} "${value}" is not one of ${options.join(', ')}, so it was not imported.`);
+    }
+    const useNotes = (text(fields.useNotesInPrompts) || '').toLowerCase();
+    if (useNotes === 'true' || useNotes === 'false') reference.useNotesInPrompts = useNotes === 'true';
+    else if (useNotes) pkg.warnings.push(`${name}: useNotesInPrompts "${useNotes}" must be true or false, so it was not imported.`);
     // "Child = 8; Elder = 72" and "Festival wrap = saffron cotton wrap | when: the kite scene; ..." (APP-271).
     const ageText = text(fields.ageVariants);
     if (ageText) {

@@ -52,7 +52,7 @@ const ENVIRONMENT_TIMES_OF_DAY = ['auto', 'day', 'night', 'sunset', 'sunrise'] a
 const REFERENCE_TEXT_FIELDS = [
   'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle',
   'gestureNotes', 'doDontRules', 'designNotes', 'propStatePrompt', 'leaveOut', 'brandingColorNotes',
-  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat', 'recognitionSignature',
+  'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat', 'recognitionSignature', 'scaleReferenceNote',
 ] as const;
 export const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
 const PROJECT_TYPES: NonNullable<StoryBible['projectType']>[] = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'];
@@ -534,6 +534,10 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
     changeHistory: ref.changeHistory?.length ? ref.changeHistory.slice(-20).map(describeChange) : undefined,
     relationships: ref.relationships?.length ? formatRelationshipList(ref.relationships) : undefined,
     baseAge: ref.baseAge,
+    ageVariants: ref.ageVariants?.length ? ref.ageVariants.map((variant) => `${variant.label} = ${variant.age}`).join('; ') : undefined,
+    baseReferenceMode: ref.baseReferenceMode,
+    scaleReferenceNote: ref.scaleReferenceNote,
+    leaveOut: ref.leaveOut,
     characterPerspective: ref.characterPerspective,
     characterBackground: ref.characterBackground,
     voiceConsent: ref.voiceProfile?.consent ? describeConsent(ref.voiceProfile.consent) : undefined,

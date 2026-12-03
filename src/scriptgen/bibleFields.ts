@@ -82,12 +82,14 @@ export const CHARACTER_FIELDS: BibleFieldDef[] = [
   { key: 'consistencyLocks', label: 'Consistency locks', kind: 'long', help: 'Short, literal details that must not change, separated by semicolons. Step 4 repeats them in every shot.' },
   { key: 'lockStates', label: 'Lock states', kind: 'long', help: 'Optional. How strict each lock is, as "lock = state" separated by semicolons; state is locked (the default), flexible, scene-dependent or not applicable, for example "red scarf = scene-dependent". Flexible and not applicable locks need not be repeated in shot prompts.' },
   { key: 'recognitionSignature', label: 'Recognition signature', kind: 'text', help: 'Optional. One short line: what makes the character recognisable at a glance. It goes first among the identity details of every picture prompt.' },
-  { key: 'baseReferenceMode', label: 'Base reference mode', kind: 'text', help: 'auto unless you know otherwise.' },
+  { key: 'baseReferenceMode', label: 'Base reference mode', kind: 'select', options: ['auto', 'neutral', 'outfit'], help: 'What the base picture wears: neutral (a plain base layer, for a person who changes costumes), outfit (the look as described, for creatures, uniforms and armour), or auto.' },
   { key: 'baseAge', label: 'Base age', kind: 'text', help: 'A number. Every age word in the description must agree with it.' },
   { key: 'outfits', label: 'Outfits', kind: 'long', help: 'Optional. The costumes the film needs, as "Name = what is worn | when: optional note" separated by semicolons, for example "Festival wrap = saffron cotton wrap, brass bracelets | when: the kite scene". Only the clothes; one per distinct costume in the script, at most 3. Empty when the character wears one look.' },
   { key: 'ageVariants', label: 'Age variants', kind: 'text', help: 'Optional. The same character at other ages, as "Label = age" separated by semicolons, for example "Child = 8; Elder = 72". Only when the film shows the character at another age; the base age is not repeated.' },
-  { key: 'characterPerspective', label: 'Perspective', kind: 'text', help: 'auto or full_body.' },
-  { key: 'characterBackground', label: 'Background', kind: 'text', help: 'auto or white.' },
+  { key: 'characterPerspective', label: 'Perspective', kind: 'select', options: ['auto', 'close_up', 'full_body', 'side', 'profile_full', 'back'], help: 'How the reference picture is framed. auto unless the character needs a particular view.' },
+  { key: 'characterBackground', label: 'Background', kind: 'select', options: ['auto', 'white', 'black', 'green', 'natural'], help: 'The background of the reference picture. auto unless the look needs a studio colour.' },
+  { key: 'scaleReferenceNote', label: 'Scale note', kind: 'long', help: 'Optional. How big the character is: height, proportions, or a comparison object ("a head taller than the door frame"). Used when a shot must show size.' },
+  { key: 'useNotesInPrompts', label: 'Use notes in prompts', kind: 'select', options: ['', 'true', 'false'], help: 'Leave empty for the default of the editor (off). true puts the rules, gestures, personality and design notes into every picture and video prompt of this character.' },
   { key: 'tags', label: 'Tags', kind: 'text', help: 'Lowercase, hyphens, separated by commas.' },
   { key: 'elevenLabsVoiceId', label: 'ElevenLabs voice id', kind: 'text', help: 'Leave empty; it is fetched in the app.' },
   { key: 'elevenLabsModelId', label: 'ElevenLabs model id', kind: 'text', help: 'Leave empty.' },
@@ -105,6 +107,7 @@ export const PROP_FIELDS: BibleFieldDef[] = [
   { key: 'propStatePrompt', label: 'State prompt', kind: 'long', help: 'When the object changes state: "silent: ...; ringing: ...".' },
   { key: 'brandingColorNotes', label: 'Branding colour notes', kind: 'long', help: 'Only for a product.' },
   { key: 'brandingApplicationPrompt', label: 'Branding application', kind: 'long', help: 'Only for a product.' },
+  { key: 'leaveOut', label: 'Leave out', kind: 'long', help: 'Optional. What the picture of the object must not contain, as a short phrase ("any text, any hands"). The editor adds it to the prompt as "Do not include: ...".' },
 ];
 
 export const PRE_PUSH_CHECKLIST = [

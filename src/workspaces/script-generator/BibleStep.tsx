@@ -191,6 +191,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
                       <select className="sg-input" aria-label={`${place.id} time of day`} disabled={locked} value={place.timeOfDay} onChange={(event) => setPlace(index, { timeOfDay: event.target.value })}>{TIMES_OF_DAY.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
                   </div>
                   <label className="sg-field sg-field--wide"><span className="sg-field__label">Description</span><textarea className="sg-input sg-textarea" rows={2} aria-label={`${place.id} description`} disabled={locked} value={place.description} onChange={(event) => setPlace(index, { description: event.target.value })} /></label>
+                  <label className="sg-field sg-field--wide"><span className="sg-field__label">Coverage zones (optional: named areas shots can use, separated by semicolons)</span><input className="sg-input" aria-label={`${place.id} coverage zones`} disabled={locked} value={place.coverageZones ?? ''} onChange={(event) => setPlace(index, { coverageZones: event.target.value })} /></label>
                   <label className="sg-field sg-field--wide"><span className="sg-field__label">Image prompt (the empty place)</span><textarea className="sg-input sg-textarea" rows={2} aria-label={`${place.id} prompt`} disabled={locked} value={place.prompt} onChange={(event) => setPlace(index, { prompt: event.target.value })} /></label>
                 </div>
               ))}

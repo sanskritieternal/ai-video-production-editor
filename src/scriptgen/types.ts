@@ -259,7 +259,7 @@ export type Research = {
 };
 
 /** A place the shots use ("ENV-SQUARE-DAWN"): one row of the production-level table of bible section 6. */
-export type BibleEnvironment = { id: string; name: string; description: string; prompt: string; timeOfDay: string };
+export type BibleEnvironment = { id: string; name: string; description: string; prompt: string; timeOfDay: string; /** Named areas of the place that shots can use, separated by semicolons (APP-272). */ coverageZones?: string };
 
 /** A character, deity or voice. `fields` holds the 24 fields of a character block of bible section 7 (id included), as text. */
 export type BibleCharacter = { id: string; fields: Record<string, string> };
@@ -274,6 +274,8 @@ export type BibleProp = {
   propStatePrompt: string;
   brandingColorNotes: string;
   brandingApplicationPrompt: string;
+  /** What the picture must not contain (APP-272). */
+  leaveOut?: string;
 };
 
 export type BibleGlossaryEntry = { term: string; meaning: string };
