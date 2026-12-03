@@ -5,6 +5,7 @@ import { applyImportBundle } from '../../scriptgen/importers.ts';
 import CheckFolderCard from './CheckFolderCard';
 import { AiRouteCard, StorageCard } from './SettingsAiStorage';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
+import { StatusLine } from './StatusLine';
 
 const ScriptGeneratorSettingsWorkspace: React.FC = () => {
   const library = useLibrary();
@@ -124,6 +125,7 @@ const ScriptGeneratorSettingsWorkspace: React.FC = () => {
         )}
 
       </div>
+      <StatusLine library={library} />
     </div>
   );
 };

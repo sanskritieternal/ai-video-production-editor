@@ -20,6 +20,7 @@ import ResearchStep from './ResearchStep';
 import { BACKUP_SUFFIX } from '../../scriptgen/backup.ts';
 import { duplicateRun, openingStep } from '../../scriptgen/runList.ts';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
+import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null; /** Opens the Project page on one of its tabs (step 7, after the import). */ onOpenProject?: (area: ProjectArea) => void };
@@ -80,6 +81,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
       <div className="sg-page">
         <header className="sg-page__head"><div><h1>Script Generator wizard</h1><p className="sg-hint">Open a run to work on its brief.</p></div>
           <button type="button" className="app-button app-primary" onClick={onOpenRuns}>Go to Runs</button></header>
+        <StatusLine library={library} />
       </div>
     );
   }
@@ -277,6 +279,7 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
         </aside>
       </div>
       )}
+      <StatusLine library={library} />
     </div>
   );
 };
