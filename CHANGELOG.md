@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.196] - 2026-12-03
+
+### Changed
+
+- **The import says what it used to do quietly.** (1) A camera-feel id (focus, stability, pace), a second movement or a director persona that the editor does not know is now named in the import warnings, with the ids that are allowed; the editor still keeps the value as written and ignores it, as before. A persona that the package defines in section 10 is accepted. (2) One wrong Creative DNA value (or a name that is not a Creative DNA field) no longer makes the whole shot fail after the import: the wrong pair is named and left out, and the shot and its other values import. (3) The message for a table in section 7 no longer says that outfits are not imported; it says that the table is not read and that outfits go in each character's block as the `outfits:` line.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass.
+- Checked live in a packaged build of this code (isolated editor with its own profile): a package whose first shot had a wrong focus id, a wrong second movement, an unknown persona and a Creative DNA value `cameraBehavior: sleepy` gave the four warnings in the import preview and again after the import; nothing was skipped, all 8 shots were imported, and shot 1 had only the right Creative DNA value (`pacingMode: urgent`); the three ids were stored as written, as before.
+- Not checked: the message for a section 7 table in the running editor (only in tests); a persona that the project already had before the import.
+- Not changed: the three-outfit limit is still the generator's rule, not the import's.
+
 ## [3.2.195] - 2026-12-03
 
 ### Changed
