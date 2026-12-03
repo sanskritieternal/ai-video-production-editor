@@ -1389,6 +1389,12 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         selectedStyle: b.selectedStyle,
         targetAudience: b.targetAudience,
         projectType: b.projectType,
+        commercialSubject: b.commercialSubject,
+        projectGroup: b.projectGroup,
+        projectSubgroup: b.projectSubgroup,
+        audienceAnalysis: b.audienceAnalysis,
+        directorPersonas: b.directorPersonas?.length ? b.directorPersonas.map((persona) => ({ id: persona.id, label: persona.label, summary: persona.summary })) : undefined,
+        directorPersonaPresets: b.directorPersonaPresets?.length ? b.directorPersonaPresets.map((preset) => ({ label: preset.label, directorPersonaId: preset.directorPersonaId, cameraPresetId: preset.cameraPresetId, lensPresetId: preset.lensPresetId, lightingPresetId: preset.lightingPresetId })) : undefined,
         characters: b.characters,
         directorPersona: b.directorPersona,
         directorPersonaPrompt: b.directorPersonaPrompt,
@@ -1406,6 +1412,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
           mapRegions: b.worldbuilding.mapRegions.map((region) => region.name),
           factions: b.worldbuilding.factions.map((faction) => faction.name),
           environments: b.worldbuilding.environments.map((env) => env.name),
+          subGenre: b.worldbuilding.subGenre || undefined,
+          // The rows of the lists in full, with the links between them written as names (the ids are the app's own).
+          details: clean({
+            mapRegions: b.worldbuilding.mapRegions.length ? b.worldbuilding.mapRegions.map((region) => clean({ name: region.name, kind: region.kind, summary: region.summary, climate: region.climate, terrain: region.terrain, notes: region.notes })) : undefined,
+            factions: b.worldbuilding.factions.length ? b.worldbuilding.factions.map((faction) => clean({ name: faction.name, archetype: faction.archetype, influence: faction.influence, leader: faction.leader, baseRegion: b.worldbuilding!.mapRegions.find((region) => region.id === faction.baseRegionId)?.name, agenda: faction.agenda, beliefs: faction.beliefs, allies: faction.allies, rivals: faction.rivals, notes: faction.notes })) : undefined,
+            environments: b.worldbuilding.environments.length ? b.worldbuilding.environments.map((env) => clean({ name: env.name, containerType: env.containerType, region: b.worldbuilding!.mapRegions.find((region) => region.id === env.linkedRegionId)?.name, biome: env.biome, mood: env.mood, purpose: env.purpose, description: env.description, hazards: env.hazards, resources: env.resources, notes: env.notes })) : undefined,
+            glossary: b.worldbuilding.glossary.length ? b.worldbuilding.glossary.map((entry) => clean({ term: entry.term, meaning: entry.meaning, category: entry.category, details: entry.details, visualCue: entry.visualCue, usage: entry.usage })) : undefined,
+            customLooks: b.worldbuilding.customLooks?.length ? b.worldbuilding.customLooks.map((look) => clean({ label: look.label, prompt: look.prompt, avoid: look.avoid })) : undefined,
+          }),
         }) : undefined,
       });
     },
