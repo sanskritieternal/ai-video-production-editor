@@ -20,6 +20,7 @@ const { decodeImage } = require('./picture-decode');
 const { planReelMix } = require('../src/reel/reelMix.ts');
 const { buildExportArgs, buildReelCaptions } = require('../src/reel/reelExport.ts');
 const { captionFontsDir } = require('./caption-fonts');
+const { registerPromoFonts } = require('./promo-fonts');
 const { captionLineMeasurer } = require('./caption-measure');
 
 const PROMO_FPS = 30;
@@ -59,6 +60,8 @@ const silentTrack = (seconds) => ({ clips: [], words: [], lines: [], totalSecond
 const renderPromo = async ({ template, values = {}, images = {}, audio, outPath, fps = PROMO_FPS, onProgress, signal, ffmpegPath }) => {
   const checked = checkPromoRequest({ template, values, outPath });
   const { width, height } = PROMO_SIZES[checked.aspect];
+  // The bundled Devanagari font goes to the canvas module before the first frame is drawn: the font stack of promoRender.ts names it for Hindi text.
+  registerPromoFonts({ canvasApi: loadCanvas() });
   const pictures = {};
   for (const [id, bytes] of Object.entries(images)) {
     if (!bytes || !bytes.length) continue;
