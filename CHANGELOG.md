@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.185] - 2026-12-03
+
+### Fixed
+
+- **The Claymation look now reads as clay.** Its text was "stop motion claymation, plasticine texture, handmade look, studio lighting, aardman style", and with it metal props such as a bell or a telescope came out as shiny metal. It now says "stop-motion clay animation in the style of Aardman: everything is modelled from soft coloured plasticine, with visible thumbprints and fingerprint marks, slightly lumpy rounded forms, a matte clay finish and soft studio lighting, a handmade miniature set" (APP-050).
+
+### Checked and not checked
+
+- Checked: a new test for the wording; the full test suite passes and the typecheck passes.
+- Checked live with real VEO Studio pictures (Nano Banana Pro, each picture its own reference with no art style or world look in the way, so only the wording differs): three props (a bronze bell, a brass telescope, a cup), two pictures each, old wording against the new. With the old wording the bell and the telescope look like shiny metal (the cup already looked like clay); with the new wording all six are matte clay with thumbprint dents. The new wording on a character and on a village street (one picture each): both clear plasticine figures and houses. Then through the app's own path in the built 3.2.185 editor (the Claymation look set as the project's World look, so the built-in text is used): the character and the street are clear clay; the bell is a sculpted clay-bronze bell, less lumpy than in the direct test.
+- Not checked: other image models (only VEO Studio; the other services of APP-050 need a key); the look on shots and scenes with several characters; one picture per case, so a pattern and not a rate.
+
 ## [3.2.184] - 2026-12-03
 
 ### Fixed
