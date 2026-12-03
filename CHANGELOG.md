@@ -20,7 +20,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
-## [3.2.194] - 2026-12-03
+## [3.2.195] - 2026-12-03
 
 ### Changed
 
