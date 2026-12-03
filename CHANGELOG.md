@@ -10,6 +10,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Connect hosted text providers with a key (OpenAI, Anthropic Claude, OpenRouter, DeepSeek, Kimi, GLM, Qwen, Mistral, Grok, MiniMax), fetch their model lists, and use one as the text model for scripts and planning.
 - Add your own endpoints (any OpenAI-compatible API) with their own keys; on the desktop a new internet host needs your approval in a dialog.
 - Deepgram Nova-3 as a subtitle transcription choice (needs a Deepgram key).
+- Add a newer version of a model (a text model, or a fal video model copied from an older one) in Models, hide the older one and move your saved choices to the new one.
 
 ### Changed
 

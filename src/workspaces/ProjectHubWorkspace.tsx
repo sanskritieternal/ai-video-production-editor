@@ -1,4 +1,6 @@
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
+import { useModelPrefs } from '../components/ModelPicker';
+import { isModelOptionVisible } from '../services/modelPrefs';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
 import { baseImageForRegeneration, forObjectLook, forObjectPicture, peopleRuleFor, withoutTextCues } from '../services/referencePromptRules';
 import { buildObjectPicturePrompt } from '../services/objectPicturePrompt';
@@ -362,6 +364,15 @@ type OutfitImageModel =
     | 'flux-2-klein-4b-local'
     | 'draw-things';
 
+/**
+ * Some catalog entries name the maker, not the service that runs the model. Each of these was traced to its call in this file's
+ * generators (APP-278): the Seedream, Qwen, Seedance, Wan and Kling entries and GPT Image 1.5 all call Replicate models
+ * (bytedance/*, qwen/*, wan-video/*, kwaivgi/*, openai/gpt-image-1.5); Nano Banana is the Gemini image model.
+ * The label shown to the user stays the same; only the registry's "needs a key for" setting changes.
+ */
+const HUB_SERVICE_BY_LABEL: Record<string, string> = { Bytedance: 'replicate', Qwen: 'replicate', Seedream: 'replicate', OpenAI: 'replicate', Banana: 'gemini' };
+const hubServiceFor = (provider: string): string => HUB_SERVICE_BY_LABEL[provider] || provider;
+
 const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
     { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', group: 'Local' },
     { id: 'same', label: 'Same as image model', group: '' },
@@ -467,6 +478,7 @@ function EditModelSelect<T extends string>({ value, onChange, options, sameLabel
     title: string;
     className?: string;
 }) {
+    useModelPrefs();
     return (
         <select
             value={value}
@@ -477,7 +489,7 @@ function EditModelSelect<T extends string>({ value, onChange, options, sameLabel
             <option value="same">{sameLabel}</option>
             {(['Cloud', 'Local'] as const).map((group) => (
                 <optgroup key={group} label={group === 'Local' ? 'Local (download in Local AI)' : 'Cloud'}>
-                    {options.filter((option) => option.group === group).map((option) => (
+                    {options.filter((option) => option.group === group && isModelOptionVisible(option.id, 'project-hub', value)).map((option) => (
                         <option key={option.id} value={option.id}>{option.label}</option>
                     ))}
                 </optgroup>
@@ -1025,7 +1037,7 @@ const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; p
             ? { kind: 'built-in-routing' as const }
             : option.provider === 'Local'
                 ? { kind: 'local-setup' as const, providerSetting: option.provider }
-                : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+                : { kind: 'provider-configuration' as const, providerSetting: hubServiceFor(option.provider) },
     };
 });
 
@@ -1151,7 +1163,7 @@ const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string;
                 ? { kind: 'custom-configuration' as const, providerSetting: option.provider }
                 : option.provider === 'Local'
                     ? { kind: 'local-setup' as const, providerSetting: option.provider }
-                    : { kind: 'provider-configuration' as const, providerSetting: option.provider },
+                    : { kind: 'provider-configuration' as const, providerSetting: hubServiceFor(option.provider) },
     };
 });
 
@@ -4834,6 +4846,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     teamMode = false,
     chatPanel,
 }) => {
+    useModelPrefs();
     const phaseCatalog = useMemo(
         () => ALL_PHASES.filter((phase) => (teamMode ? phase.id === 'team' : phase.id !== 'team' && (phase.id !== 'scene_wall' || canUseSceneWall))),
         [canUseSceneWall, teamMode],
@@ -17751,7 +17764,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                                 {isReferenceModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[300px] max-h-[300px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">
-                                                        {REFERENCE_MODEL_OPTIONS.map((option) => (
+                                                        {REFERENCE_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel)).map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
@@ -18870,7 +18883,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                                         title="How Build 3D turns an environment into 3D"
                                                     >
-                                                        {ENVIRONMENT_3D_ENGINES.map((engine) => (
+                                                        {ENVIRONMENT_3D_ENGINES.filter((engine) => isModelOptionVisible(engine.id, 'project-hub', environment3dEngine)).map((engine) => (
                                                             <option key={engine.id} value={engine.id}>{engine.label}</option>
                                                         ))}
                                                     </select>
@@ -19513,7 +19526,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                                 {isStoryboardModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[320px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded-lg shadow-2xl shadow-indigo-900/10">
-                                                        {REFERENCE_MODEL_OPTIONS.map((option) => (
+                                                        {REFERENCE_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel)).map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2.5 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2.5 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
@@ -21073,7 +21086,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                                 {isFilmingModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[340px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">
-                                                        {FILMING_VIDEO_MODEL_OPTIONS.map((option) => (
+                                                        {FILMING_VIDEO_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'project-hub', videoModel)).map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${videoModel === option.id ? 'bg-accent-fill/40' : ''}`}

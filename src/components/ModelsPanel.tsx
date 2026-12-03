@@ -4,6 +4,8 @@ import { getModelRoutes, getModelProvider, listModelProviders, normalizeProvider
 import { groupModelItems, listModels, setModelEnabled, type ModelListItem } from '../services/modelPrefs';
 import { useModelPrefs } from './ModelPicker';
 import { ProviderConnections } from './ProviderConnections';
+import { AddModelPanel } from './AddModelPanel';
+import { buildIdPairs, clearReplaced, markReplaced, readReplacements, rewriteStoredChoices } from '../services/modelReplacements';
 import { getProvidersWithSavedKey } from '../services/modelProviderRegistry';
 import { registerCustomEndpoints, resolveTextTarget, subscribeCustomEndpoints } from '../services/customEndpoints';
 import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
@@ -42,6 +44,10 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
   // Settings knows the keys typed in this dialog; keys saved on this page (hosted providers, endpoints) are read from storage.
   const configuredProviders = useMemo(() => new Set([...configuredFromSettings, ...getProvidersWithSavedKey()]), [configuredFromSettings, rev]);
   const [textInUse, setTextInUse] = useState(() => getLocalLlmConfig());
+  const [replacing, setReplacing] = useState<string | null>(null);
+  const [newerKey, setNewerKey] = useState('');
+  const [note, setNote] = useState('');
+  const replacements = useMemo(() => readReplacements(), [rev, prefs]);
   const [tab, setTab] = useState<MediaTab>('all');
   const [query, setQuery] = useState('');
   const [providerFilter, setProviderFilter] = useState('');
@@ -78,6 +84,17 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
     if (!target) return;
     setLocalLlmConfig({ provider: 'openai-compatible', baseUrl: target.baseUrl, model: modelIdOf(item), textProvider: 'local', remoteProviderId: item.providerId });
     setTextInUse(getLocalLlmConfig());
+  };
+
+  const applyNewer = (old: ModelListItem) => {
+    const newer = all.find((item) => item.record.key === newerKey);
+    if (!newer) { setNote('Pick the newer model first.'); return; }
+    const marked = markReplaced(old.record.key, newer.record.key);
+    if (marked.ok === false) { setNote(marked.error); return; }
+    setModelEnabled(old.record.key, false);
+    const moved = rewriteStoredChoices(buildIdPairs(old.record, newer.record));
+    setNote(`${old.label} is replaced by ${newer.label}. ${moved.changed} saved choice${moved.changed === 1 ? '' : 's'} moved. Projects that saved ${old.label} keep working.`);
+    setReplacing(null); setNewerKey(''); setRev((value) => value + 1);
   };
 
   const renderRow = (item: ModelListItem) => {
@@ -120,6 +137,23 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
               ? <span className="model-capability-status">Used for text and planning</span>
               : <button type="button" className="btn-secondary" onClick={() => useForText(item)}>Use for text and planning</button>
           )}
+          {replacements[record.key] && (
+            <>
+              <span className="model-capability-status">Replaced by {all.find((entry) => entry.record.key === replacements[record.key].by)?.label || replacements[record.key].by}</span>
+              <button type="button" className="btn-secondary" onClick={() => { clearReplaced(record.key); setModelEnabled(record.key, true); setRev((value) => value + 1); }}>Undo</button>
+            </>
+          )}
+          {!replacements[record.key] && replacing !== record.key && <button type="button" className="btn-secondary" onClick={() => { setReplacing(record.key); setNewerKey(''); setNote(''); }}>Newer version…</button>}
+          {replacing === record.key && (
+            <>
+              <select value={newerKey} aria-label={`Newer version of ${item.label}`} onChange={(event) => setNewerKey(event.target.value)}>
+                <option value="">Choose the newer model</option>
+                {all.filter((entry) => entry.record.media === media && entry.record.key !== record.key && !replacements[entry.record.key]).map((entry) => <option key={entry.record.key} value={entry.record.key}>{entry.label} ({entry.providerLabel})</option>)}
+              </select>
+              <button type="button" className="btn-primary" onClick={() => applyNewer(item)}>Replace</button>
+              <button type="button" className="btn-secondary" onClick={() => setReplacing(null)}>Cancel</button>
+            </>
+          )}
           {canDefault && !isDefault && (
             <button type="button" className="btn-secondary" onClick={() => onMakeDefault!(media as 'image' | 'video', settingsId!, normalizeProviderId(record.availability.providerSetting || record.provider))}>Make default</button>
           )}
@@ -138,6 +172,11 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
         <summary>Connect providers and add endpoints <small>keys, model lists, custom endpoints</small></summary>
         <ProviderConnections onChanged={() => setRev((value) => value + 1)} />
       </details>
+      <details className="models-panel__providers" data-testid="add-model-details">
+        <summary>Add or update a model <small>new versions: Claude Opus 5.6, Seedance 3…</small></summary>
+        <AddModelPanel onChanged={() => setRev((value) => value + 1)} />
+      </details>
+      {note && <p className="model-capability-panel__intro" role="status" data-testid="models-panel-note">{note}</p>}
       <details className="models-panel__providers">
         <summary>Providers <small>{providers.length} registered</small></summary>
         <div className="model-capability-panel__list">
