@@ -4,6 +4,7 @@ import { CHECK_AREAS } from '../../scriptgen/packageView.ts';
 import { limitsAgeDays } from '../../scriptgen/extraAge.ts';
 import { definitionProblems, hasForm, newSection } from '../../scriptgen/extraBuilder.ts';
 import { isYoutubeId } from '../../scriptgen/extraIds.ts';
+import { copyName } from '../../scriptgen/libraryEdit.ts';
 import { LIMITS_STALE_DAYS, YOUTUBE_LIMIT_FIELDS, limitProblems, limitsAreCustom, limitsFrom, staleLimitsText, withDefaultLimits, withLimit, youtubeDefinitionOf, type LimitField } from '../../scriptgen/extraLimits.ts';
 import type { ExtraDefinition, ExtraLimit, ExtraSection } from '../../scriptgen/types.ts';
 import ExtraSectionEditor from './ExtraSectionEditor';
@@ -62,6 +63,16 @@ export const ExtrasTab: React.FC<{ library: Library }> = ({ library }) => {
     notifyLibraryChanged();
     notify(`Saved ${draft.name}.`, { tone: 'info' });
   };
+  const duplicate = async () => {
+    if (!draft) return;
+    const name = copyName(draft.name, library.extras.map((extra) => extra.name));
+    const id = await store.extras.freeId(name);
+    const stamp = new Date().toISOString();
+    await store.extras.put({ ...draft, id, name, origin: 'user', edited: false, sourceName: undefined, createdAt: stamp, updatedAt: stamp });
+    setSelectedId(id);
+    notifyLibraryChanged();
+    notify(`Made ${name}.`, { tone: 'info' });
+  };
   const remove = async () => {
     if (!draft) return;
     if (!await confirmAction(`Delete the extra "${draft.name}"?`, { title: 'Delete extra', confirmLabel: 'Delete', danger: true })) return;
@@ -113,6 +124,7 @@ export const ExtrasTab: React.FC<{ library: Library }> = ({ library }) => {
           <div className="sg-editor__head">
             <h2>{draft.name}</h2>
             <div className="sg-actions">
+              <button type="button" className="app-button app-secondary" onClick={() => { void duplicate(); }}>Duplicate</button>
               <button type="button" className="app-button app-secondary" onClick={() => { void remove(); }}>Delete</button>
               <button type="button" className="app-button app-secondary" disabled={!dirty} onClick={reset}>Undo changes</button>
               <button type="button" className="app-button app-primary" disabled={!dirty || buildProblems.length > 0} title={buildProblems.length ? 'Fix the problems under Sections first' : ''} onClick={() => { void save(); }}>Save</button>
