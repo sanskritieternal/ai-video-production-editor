@@ -8397,3 +8397,15 @@ body[data-theme="light"] :is(
 .guide-figure { margin: 0.8rem 0; padding: 0.6rem; border: 1px solid var(--shell-hairline); border-radius: 0.7rem; }
 .guide-figure figcaption { margin-top: 0.3rem; }
 .guide-update { padding: 0.55rem 0.8rem; border: 1px solid rgb(var(--app-accent-rgb) / 0.35); border-radius: 0.6rem; background: rgb(var(--app-accent-rgb) / 0.08); font-size: 0.78rem; }
+
+.models-panel { display: grid; gap: 0.6rem; }
+.models-panel__filters { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.models-panel__filters input[type="search"] { flex: 1 1 10rem; min-width: 8rem; }
+.models-panel__tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.models-panel__tabs .is-active { outline: 2px solid var(--accent, currentColor); }
+.models-panel__list { max-height: min(32rem, 60vh); }
+.models-panel__group h4 { margin: 0.4rem 0 0.2rem; font-size: 0.8rem; }
+.models-panel__group h4 small { opacity: 0.7; font-weight: 400; }
+.models-panel__row[data-enabled="false"] { opacity: 0.55; }
+.models-panel__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.models-panel__providers .model-capability-panel__list { max-height: 14rem; }

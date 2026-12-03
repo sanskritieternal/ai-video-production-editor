@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { handleRemoteRequest, validateTarget, isAllowedHost, isPublicAddress, createPublicLookup } = require('./secure-network-proxy');
+const { handleRemoteRequest, validateTarget, isAllowedHost, isPublicAddress, createPublicLookup, setApprovedHosts, addApprovedHost, listApprovedHosts, normalizeApprovedHost } = require('./secure-network-proxy');
 
 test('request bridge permits only known HTTPS hosts resolving to public addresses', async () => {
   const publicLookup = async () => [{ address: '8.8.8.8' }];
@@ -215,5 +215,37 @@ test('the upload temp file is closed and removed when the upstream never reads i
       if (value === undefined) delete process.env[name]; else process.env[name] = value;
     }
     fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 4, retryDelay: 50 });
+  }
+});
+
+test('hosted model APIs of the shared model registry are allowed, look-alike hosts are not', () => {
+  for (const host of ['api.openai.com', 'api.anthropic.com', 'openrouter.ai', 'api.deepseek.com', 'api.moonshot.ai', 'open.bigmodel.cn', 'dashscope-intl.aliyuncs.com', 'api.mistral.ai', 'api.deepgram.com']) {
+    assert.equal(isAllowedHost(host), true, host);
+  }
+  assert.equal(isAllowedHost('api.openai.com.evil.test'), false);
+  assert.equal(isAllowedHost('evil-api.openai.com'), false);
+});
+
+test('user-approved hosts are allowed only as exact host names, never addresses or paths', async () => {
+  setApprovedHosts([]);
+  try {
+    assert.equal(isAllowedHost('llm.example.org'), false);
+    assert.equal(addApprovedHost('LLM.Example.org'), 'llm.example.org');
+    assert.equal(isAllowedHost('llm.example.org'), true);
+    assert.equal(isAllowedHost('sub.llm.example.org'), false);
+    assert.equal(isAllowedHost('example.org'), false);
+    for (const bad of ['127.0.0.1', '10.0.0.5', 'localhost', 'https://llm.example.org', 'llm.example.org/v1', 'llm example.org', '', null, '*.example.org']) {
+      assert.equal(normalizeApprovedHost(bad), '', String(bad));
+      assert.equal(addApprovedHost(bad), '', String(bad));
+    }
+    assert.deepEqual(listApprovedHosts(), ['llm.example.org']);
+    setApprovedHosts(['a.example.com', 'bad host', 'a.example.com', '192.168.1.1']);
+    assert.deepEqual(listApprovedHosts(), ['a.example.com']);
+    const publicLookup = async () => [{ address: '8.8.8.8' }];
+    assert.equal((await validateTarget('https://a.example.com/v1/models', publicLookup)).hostname, 'a.example.com');
+    await assert.rejects(validateTarget('http://a.example.com/v1/models', publicLookup));
+    await assert.rejects(validateTarget('https://a.example.com/v1/models', async () => [{ address: '10.0.0.1' }]));
+  } finally {
+    setApprovedHosts([]);
   }
 });

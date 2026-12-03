@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useModelPrefs } from '../components/ModelPicker';
+import { isModelOptionVisible } from '../services/modelPrefs';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
 import type { FilmLookSettings } from '../services/filmLook';
@@ -612,6 +614,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   productionFormatId,
   projectFilmLook,
 }) => {
+  useModelPrefs();
   const uiPrefsScope = useMemo(
     () => buildWorkspaceUiPrefsScope(currentProjectPath, currentProjectName),
     [currentProjectName, currentProjectPath],
@@ -1904,7 +1907,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   className="app-select mt-2"
                 >
                   <option value="auto">✨ {MODEL_OPTIONS.find((option) => option.id === 'auto')?.label || 'Auto (best for the shot)'}</option>
-                  {MODEL_OPTION_GROUPS.map(([provider, options]) => (
+                  {MODEL_OPTION_GROUPS.map(([provider, allOptions]) => [provider, allOptions.filter((option) => isModelOptionVisible(option.id, 'video-workspace', modelId))] as const).filter(([, options]) => options.length > 0).map(([provider, options]) => (
                     <optgroup key={provider} label={provider}>
                       {options.map((option) => (
                         <option key={option.id} value={option.id}>{option.label}</option>

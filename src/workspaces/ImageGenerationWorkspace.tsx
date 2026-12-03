@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useModelPrefs } from '../components/ModelPicker';
+import { isModelOptionVisible } from '../services/modelPrefs';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt, DirectorTreatment, DirectorShot } from '../types';
 import type { UIMode } from '../config/uiModes';
 import { SparklesIcon, UploadIcon, TrashIcon, DownloadIcon } from '../components/icons';
@@ -886,6 +888,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   productionFormatId,
   projectFilmLook,
 }) => {
+  useModelPrefs();
   const isBeginnerMode = uiMode === 'beginner';
   const isProMode = uiMode === 'pro';
   const uiPrefsScope = useMemo(
@@ -3576,7 +3579,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         </div>
                         {isModelDropdownOpen && (
                           <div className="absolute top-full left-0 right-0 mt-2 max-h-[400px] overflow-y-auto app-menu border border-accent/20 rounded-2xl shadow-2xl">
-                            {MODEL_OPTIONS.map((option) => (
+                            {MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'image-workspace', modelId)).map((option) => (
                               <div
                                 key={option.id}
                                 className={`p-3 cursor-pointer hover:bg-accent/8 border-b border-fg/5 last:border-0 flex items-start gap-3 transition-colors ${modelId === option.id ? 'bg-accent/10' : ''}`}

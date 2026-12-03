@@ -6,14 +6,17 @@ import { limitKeyTerms } from './voiceKeyTerms.ts';
 import { isWhisperLanguage, isWhisperModelKey, type WhisperModelKey } from './whisperChunks.ts';
 
 /** local-whisper: Whisper base on this computer (desktop app, installed on the Voice page): free, offline, no key; the word times are placed on the speech. */
-export type TranscriptionProvider = 'gemini' | 'elevenlabs-scribe-v3' | 'local-whisper';
+export type TranscriptionProvider = 'gemini' | 'elevenlabs-scribe-v3' | 'deepgram' | 'local-whisper';
 /** `keyTerms`: names and words to spell as given (Scribe's keyterms, costing 20% more; for Gemini a sentence in the instruction). */
 export type TranscriptionAudioInput = { base64: string; mimeType: string; durationSeconds?: number; keyTerms?: string[] };
 export type TimedTranscript = { transcript: string; words: SubtitleWordTiming[]; languageCode?: string; provider: string; modelId: string };
 export const TRANSCRIPTION_PROVIDER_KEY = 'transcription_provider_v1';
 export const ELEVENLABS_SCRIBE_MODEL_ID = 'scribe_v3';
 
-const KNOWN_PROVIDERS: readonly TranscriptionProvider[] = ['gemini', 'elevenlabs-scribe-v3', 'local-whisper'];
+export const DEEPGRAM_MODEL_ID = 'nova-3';
+export const DEEPGRAM_KEY_STORAGE = 'deepgram_api_key';
+
+const KNOWN_PROVIDERS: readonly TranscriptionProvider[] = ['gemini', 'elevenlabs-scribe-v3', 'deepgram', 'local-whisper'];
 
 export const getTranscriptionProvider = (): TranscriptionProvider => {
   if (typeof window === 'undefined') return 'gemini';
@@ -60,6 +63,7 @@ export const isTranscriptionProviderConfigured = (geminiReady = false): boolean 
   const provider = getTranscriptionProvider();
   if (provider === 'gemini') return geminiReady;
   if (provider === 'local-whisper') return typeof window !== 'undefined' && Boolean((window as { electron?: { localWhisper?: unknown } }).electron?.localWhisper) && whisperInstalled !== false;
+  if (provider === 'deepgram') return typeof window !== 'undefined' && Boolean(window.localStorage.getItem(DEEPGRAM_KEY_STORAGE)?.trim());
   return typeof window !== 'undefined' && Boolean(window.localStorage.getItem('elevenlabs_api_key')?.trim());
 };
 
@@ -124,8 +128,64 @@ export const transcribeWithScribe = async (audio: TranscriptionAudioInput, fetch
   } finally { clearTimeout(timeout); }
 };
 
+type DeepgramWord = { word?: string; punctuated_word?: string; start?: number; end?: number; speaker?: number };
+type DeepgramResponse = { results?: { channels?: Array<{ detected_language?: string; alternatives?: Array<{ transcript?: string; words?: DeepgramWord[] }> }> } };
+
+/** Turns a Deepgram pre-recorded answer into the Studio's timed transcript. Words keep their punctuation, as the other providers do. */
+export const normalizeDeepgramTranscript = (payload: DeepgramResponse): TimedTranscript => {
+  const channel = payload.results?.channels?.[0];
+  const alternative = channel?.alternatives?.[0];
+  const words = (Array.isArray(alternative?.words) ? alternative!.words! : [])
+    .filter((entry) => typeof entry?.start === 'number' && typeof entry?.end === 'number')
+    .map((entry) => ({ text: String(entry.punctuated_word || entry.word || '').trim(), start: Math.max(0, entry.start!), end: Math.max(0, entry.end!), ...(typeof entry.speaker === 'number' ? { speakerId: `speaker_${entry.speaker}` } : {}) }))
+    .filter((entry) => entry.text && entry.end >= entry.start)
+    .sort((left, right) => left.start - right.start);
+  return { transcript: String(alternative?.transcript || words.map((word) => word.text).join(' ')).trim(), words, languageCode: channel?.detected_language, provider: 'deepgram', modelId: DEEPGRAM_MODEL_ID };
+};
+
+const describeDeepgramFailure = (status: number, body: string, statusText: string): string => {
+  const detail = body.trim() || statusText || 'Unknown provider error';
+  if (status === 401 || status === 403) return `Deepgram rejected the API key (${status}): ${detail}`;
+  if (status === 402) return `Deepgram says the account has no credit left (${status}): ${detail}`;
+  if (status === 429) return `Deepgram is rate limiting this key (${status}): ${detail}`;
+  if (status >= 500) return `Deepgram is temporarily unavailable (${status}): ${detail}`;
+  return `Deepgram transcription failed (${status}): ${detail}`;
+};
+
+/**
+ * Deepgram pre-recorded transcription (Nova-3) with word times and speakers.
+ * Built from Deepgram's documented API; not yet run with a real key, so it is listed as unverified.
+ */
+export const transcribeWithDeepgram = async (audio: TranscriptionAudioInput, fetchImpl: typeof fetch = fetch, timeoutMs = 10 * 60_000): Promise<TimedTranscript> => {
+  const key = typeof window !== 'undefined' ? window.localStorage.getItem(DEEPGRAM_KEY_STORAGE)?.trim() : '';
+  if (!key) throw new Error('Add a Deepgram API key in Settings > Models. The Studio did not switch this transcription to another provider.');
+  const mime = String(audio.mimeType || '').split(';')[0].trim().toLowerCase() || 'audio/wav';
+  const binary = atob(audio.base64); const bytes = new Uint8Array(binary.length); for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const query = new URLSearchParams({ model: DEEPGRAM_MODEL_ID, smart_format: 'true', punctuate: 'true', diarize: 'true', detect_language: 'true' });
+  for (const term of limitKeyTerms(audio.keyTerms)) query.append('keyterm', term);
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, Math.max(1, timeoutMs));
+  const task = startTask({ label: 'Deepgram transcription', kind: 'audio', provider: 'deepgram', modelId: DEEPGRAM_MODEL_ID, message: 'Transcribing…', estimatedMs: 30_000, cancel: () => controller.abort(), cancelMessage: 'Transcription cancelled.' });
+  try {
+    const response = await fetchImpl(`https://api.deepgram.com/v1/listen?${query.toString()}`, { method: 'POST', headers: { Authorization: `Token ${key}`, 'Content-Type': mime }, body: bytes, signal: controller.signal });
+    if (!response.ok) { const body = await response.text().catch(() => ''); throw new Error(describeDeepgramFailure(response.status, body, response.statusText)); }
+    const result = normalizeDeepgramTranscript(await response.json() as DeepgramResponse);
+    if (!result.transcript) throw new Error('Deepgram transcription returned no spoken words.');
+    const duration = result.words.reduce((max, word) => Math.max(max, word.end), 0);
+    recordUsage({ provider: 'deepgram', model: DEEPGRAM_MODEL_ID, kind: 'audio', units: Math.max(0.01, duration / 60), unitLabel: 'minute', note: 'Deepgram transcription' });
+    task.complete('Transcript ready');
+    return result;
+  } catch (error) {
+    if (timedOut) { const timeoutError = new Error('Deepgram transcription timed out after 10 minutes. No provider fallback was attempted.'); task.fail(timeoutError); throw timeoutError; }
+    if (controller.signal.aborted) task.cancel(); else task.fail(error);
+    throw error;
+  } finally { clearTimeout(timeout); }
+};
+
 const transcribeAskingTheService = async (audio: TranscriptionAudioInput): Promise<TimedTranscript> => {
   if (getTranscriptionProvider() === 'elevenlabs-scribe-v3') return transcribeWithScribe(audio);
+  if (getTranscriptionProvider() === 'deepgram') return transcribeWithDeepgram(audio);
   if (getTranscriptionProvider() === 'local-whisper') return (await import('./localWhisper')).transcribeLocally(audio);
   const { transcribeAudioWithWordTimings: transcribeWithGemini } = await import('./geminiService.ts');
   const result = await transcribeWithGemini(audio); return { ...result, provider: 'gemini', modelId: 'gemini-3.1-flash-preview' };
@@ -144,6 +204,6 @@ export const transcribeAudioWithSelectedProvider = async (audio: TranscriptionAu
   const provider = getTranscriptionProvider();
   // The kept answer is by model and by language, so a transcript made with Whisper base is not reused for Whisper small, or for another language.
   // "v2" is the library the transcription reads on since 3.2.121 (the one before wrote Hindi with half its letters missing): older kept answers are not reused.
-  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'local-whisper' ? `whisper-${getLocalWhisperModel()}-int8-v2${getLocalWhisperLanguage() ? `-${getLocalWhisperLanguage()}` : ''}` : 'gemini-3.1-flash-preview';
+  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'deepgram' ? DEEPGRAM_MODEL_ID : provider === 'local-whisper' ? `whisper-${getLocalWhisperModel()}-int8-v2${getLocalWhisperLanguage() ? `-${getLocalWhisperLanguage()}` : ''}` : 'gemini-3.1-flash-preview';
   return (await kept.rememberTranscript(audio, provider, model, () => transcribeAskingTheService(audio), options)).value;
 };
