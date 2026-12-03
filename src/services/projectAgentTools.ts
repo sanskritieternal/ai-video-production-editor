@@ -580,6 +580,8 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
     directorPersonaOverride: shot.directorPersonaOverride,
     creativeDNAOverride: shot.creativeDNAOverride,
     filmLookOverride: shot.filmLookOverride,
+    usePreviousShotContext: shot.usePreviousShotContext,
+    voiceSource: shot.voiceSource,
     analysisNotes: shot.analysisNotes?.length ? shot.analysisNotes : undefined,
     visualTriggers: shot.visualTriggers?.length ? shot.visualTriggers : undefined,
   }) : {}),
