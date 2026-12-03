@@ -1,5 +1,5 @@
 {
-  "about": "Open-licence fonts bundled for the caption looks (plan 35). Downloaded 2026-12-01 from github.com/google/fonts (main) with the user's approval; sizes matched the repository listing; every file has the TrueType header; licence texts are SIL OFL 1.1. The three variable fonts were renamed without square brackets (glob-safe); their contents are unchanged.",
+  "about": "Open-licence fonts bundled for the caption looks (plan 35). Downloaded 2026-12-01 from github.com/google/fonts (main) with the user's approval; sizes matched the repository listing; every file has the TrueType header; licence texts are SIL OFL 1.1. The three variable fonts were renamed without square brackets (glob-safe); their contents are unchanged. Noto Sans Devanagari was added on 2026-12-03 on the user's word as a second copy of the file in resources/fonts/promo (the same size and SHA-256), for the Hindi captions that libass burns in.",
   "fonts": [
     {
       "file": "BebasNeue-Regular.ttf",
@@ -91,6 +91,20 @@
       "upstreamFile": "NotoNastaliqUrdu[wght].ttf",
       "covers": "Urdu (Nastaliq)",
       "standsInFor": "(none: the traditional Urdu hand)"
+    },
+    {
+      "file": "NotoSansDevanagari-Variable.ttf",
+      "family": "Noto Sans Devanagari",
+      "size": 641944,
+      "sha256": "14ec4af41f27482216d1c2229f417ff9b1425e1babb014e57d1d40d03229853e",
+      "licence": "SIL Open Font License 1.1",
+      "licenceFile": "licenses/notosansdevanagari-OFL.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)",
+      "source": "https://github.com/google/fonts/tree/main/ofl/notosansdevanagari/NotoSansDevanagari[wdth,wght].ttf",
+      "upstreamFile": "NotoSansDevanagari[wdth,wght].ttf",
+      "covers": "Devanagari (Hindi, Marathi, Nepali, Sanskrit), digits and common punctuation",
+      "usedFor": "Hindi (Devanagari) caption lines, burned in by the ass filter; the promo templates draw their Hindi text with the copy in resources/fonts/promo",
+      "gitBlobSha1": "163f04bddc5a96fc523e4080466cac5c588f6594"
     }
   ]
 }
