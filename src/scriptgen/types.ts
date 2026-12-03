@@ -132,6 +132,37 @@ export type VisualStyle = Stamped & {
 
 // ---- extras ----------------------------------------------------------------------------------------------------------
 
+/**
+ * The numbers the YouTube check reads (mockup 10e: "limits as numbers", used at once). The defaults are the ones the generator's
+ * check_project.py hard-codes, so a Library that never touched them gives the same errors and warnings as the Python checker.
+ */
+export type YoutubeLimits = {
+  /** A title longer than this is an error. */
+  titleMax: number;
+  /** A title longer than this (and not over the maximum) is a warning: it is usually cut off. */
+  titleWarn: number;
+  /** The description, in characters (an error) and in bytes (a warning, because the API counts bytes). */
+  descriptionMax: number;
+  /** The tags together, in characters (a tag with a space counts two more, the commas one each). */
+  tagsMax: number;
+  /** The number of tags aimed for (a warning outside it). */
+  tagsAimMin: number;
+  tagsAimMax: number;
+  /** More hashtags than this is a warning ... */
+  hashtagsWarnOver: number;
+  /** ... and more than this is an error: YouTube ignores all of them. */
+  hashtagsIgnoredOver: number;
+  /** YouTube shows chapters only from this many lines on. */
+  chaptersMin: number;
+  /** Each chapter lasts at least this many seconds. */
+  chapterMinSeconds: number;
+};
+
+export const DEFAULT_YOUTUBE_LIMITS: YoutubeLimits = {
+  titleMax: 100, titleWarn: 70, descriptionMax: 5000, tagsMax: 500, tagsAimMin: 10, tagsAimMax: 15,
+  hashtagsWarnOver: 5, hashtagsIgnoredOver: 60, chaptersMin: 3, chapterMinSeconds: 10,
+};
+
 export type ExtraLimit = { item: string; limit: string; source: string };
 export type ExtraSection = { name: string; rules: string };
 
@@ -145,6 +176,8 @@ export type ExtraDefinition = Stamped & {
   /** Date the limits were last checked, as YYYY-MM-DD, or empty. */
   checkedOn: string;
   limits: ExtraLimit[];
+  /** The numbers the check reads (YouTube only so far). A missing or unreadable number means the default above. Older saves have none. */
+  limitNumbers?: Partial<YoutubeLimits>;
   sections: ExtraSection[];
   form: string;
   checkNotes: string;
