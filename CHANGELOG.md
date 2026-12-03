@@ -29,7 +29,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Checked and not checked
 
 - Checked: the typecheck and the full test suite pass.
-- Not checked: the log lines in the running editor (see the tracker row APP-228 for the result of the live check, if one was made).
+- Checked live in the packaged 3.2.189 build (isolated editor): three page changes made with the editor tool `workspace_open` (wizard, Runs, Export) each gave a line naming the editor tool call; a sidebar click gave "a manual page switch"; the wizard's own Go to Runs button gave "a button on a page, or a path that is not named". Lines appear in `diagnostics.log` as renderer console warnings.
+- Not checked: the project agent, Studio Agent, project-open and Activity drawer lines (the same code path, not triggered in the live check); and the wizard jump itself, which is still not reproduced.
 
 ## [3.2.188] - 2026-12-03
 
