@@ -549,6 +549,44 @@ export const draftBibleSection = async (ask: AskStructured, section: BibleSectio
   return result;
 };
 
+/** The prompt that asks for one character again (APP-249): the characters prompt, then the one name to write and what is written now. */
+export const buildCharacterRedoPrompt = (run: Run, context: BibleAiContext, character: BibleCharacter): string => {
+  const f = character.fields;
+  return [
+    buildBiblePrompt('characters', run, context),
+    '',
+    `This time write ONLY ONE character, "${f.name}": return a characters array with that single entry and keep the name exactly "${f.name}". What is written now (improve it, keep what is right and everything the locks fix):`,
+    `- description: ${f.description || '(empty)'}`,
+    `- prompt: ${f.prompt || '(empty)'}`,
+    `- consistencyLocks: ${f.consistencyLocks || '(empty)'}`,
+  ].join('\n');
+};
+
+/**
+ * Asks the model for one character again. Only that character changes: the code, the name and the ElevenLabs fields stay, every other character and
+ * the narrator are untouched, and a bad answer leaves the bible as it was.
+ */
+export const redoBibleCharacter = async (ask: AskStructured, run: Run, context: BibleAiContext, id: string): Promise<BibleMerge> => {
+  const before = bibleOf(run);
+  const current = before.characters.find((c) => c.id === id);
+  if (!current) throw new Error('That character is not in the bible.');
+  if (id === 'CH-NARRATOR') throw new Error('The narrator is added by the app; use "Reset narrator" to rebuild it.');
+  const answer = parseJson(await ask(buildCharacterRedoPrompt(run, context, current), bibleJsonSchema('characters')));
+  const first = answer && typeof answer === 'object' && Array.isArray((answer as { characters?: unknown }).characters) ? (answer as { characters: unknown[] }).characters[0] : null;
+  if (!first || typeof first !== 'object') throw new Error('The model did not return a character, so the bible was not changed. Try again, or choose another text model in Settings.');
+  // Read the answer in a bible without the other characters, so the name is free, then put the one result in place of the old one.
+  const alone: Bible = { ...before, characters: before.characters.filter((c) => c.id === 'CH-NARRATOR') };
+  const merged = mergeAiSection(alone, 'characters', { characters: [{ ...(first as Record<string, unknown>), name: current.fields.name }] }, run.brief);
+  const fresh = merged.bible.characters.find((c) => c.id !== 'CH-NARRATOR');
+  if (!fresh) throw new Error(`The model's answer had nothing usable for ${current.fields.name}, so the bible was not changed.${merged.ignored.length ? ` Left out: ${merged.ignored.slice(0, 3).join('; ')}.` : ''}`);
+  const kept = ['id', 'name', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'];
+  const fields: Record<string, string> = { ...current.fields, ...fresh.fields };
+  for (const key of kept) fields[key] = current.fields[key] ?? '';
+  const next: Bible = { ...before, characters: before.characters.map((c) => (c.id === id ? { id, fields } : c)) };
+  if (JSON.stringify(next) === JSON.stringify(before)) throw new Error(`The model's answer changed nothing for ${current.fields.name}, so the bible was not changed.`);
+  return { bible: next, ignored: merged.ignored };
+};
+
 // ---- the run ------------------------------------------------------------------------------------------------------------------
 
 export const withBible = (run: Run, bible: Bible, now: string = new Date().toISOString()): Run => ({ ...run, bible, updatedAt: now });

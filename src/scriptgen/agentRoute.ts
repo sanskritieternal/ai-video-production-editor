@@ -199,6 +199,19 @@ export const submitStep = async (run: Run, ref: StepRef, answer: unknown, librar
   return { ...result, issues: issuesFor(result.run, ref, library) };
 };
 
+/**
+ * One step answered by the app's own model ("Run all", APP-244): the app's function for the step with the model as `ask`. Nothing is saved here; a step that is
+ * locked or not open yet throws the same message as for an agent.
+ */
+export const runStepWithModel = async (ask: (prompt: string, schema: Record<string, unknown>) => Promise<string>, run: Run, ref: StepRef, library: AgentLibrary, mode: AiMode = 'fill'): Promise<SubmitResult> => {
+  assertStepOpen(run, ref, library);
+  const result = await drive(ask, run, ref, library, mode);
+  return { ...result, issues: issuesFor(result.run, ref, library) };
+};
+
+/** How many research sources have a link that the user has not opened and ticked yet (the one thing Run all cannot do for them). */
+export const unverifiedSourceCount = (run: Run): number => researchOf(run).sources.filter((source) => source.url.trim() && !source.checked).length;
+
 // ---- approving --------------------------------------------------------------------------------------------------------------------
 
 export type ApproveTarget = 'brief' | 'research' | 'bible' | 'script' | 'shots' | 'check' | 'extras';

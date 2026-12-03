@@ -34,6 +34,8 @@ import {
   type WorldTemplate,
 } from '../data/worldbuildingPresets';
 import { STYLE_GROUPS, STYLE_PRESETS } from '../data/styleData';
+import { lookFromStyle, lookIdOfStyle, searchStyles } from '../scriptgen/styleLooks';
+import type { VisualStyle } from '../scriptgen/types';
 import { confirmAction } from '../services/appDialogs';
 import {
   CUSTOM_LOOK_PREFIX,
@@ -579,6 +581,31 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
       return;
     }
     setSheet(null);
+  };
+
+  // The styles of the Script Generator's Library, offered on the Look page as one more group (APP-246). They are read when the page opens.
+  const [libraryStyles, setLibraryStyles] = useState<VisualStyle[]>([]);
+  useEffect(() => {
+    let on = true;
+    void (async () => {
+      try {
+        const { getScriptGenStore } = await import('../workspaces/script-generator/useLibrary');
+        const { seedLibraryIfEmpty } = await import('../scriptgen/seed');
+        const store = getScriptGenStore();
+        try { await seedLibraryIfEmpty(store); } catch { /* an empty Library just shows no group */ }
+        const list = await store.styles.list();
+        if (on) setLibraryStyles(list);
+      } catch { /* no Library on this device: the group stays hidden */ }
+    })();
+    return () => { on = false; };
+  }, []);
+  /** Picking a Library style copies it into the project as a look of its own; picking it again selects or clears the copy. */
+  const pickLibraryStyle = (style: VisualStyle) => {
+    const look = lookFromStyle(style);
+    const selected = world.lookStyleIds || [];
+    if (customLooks.some((entry) => entry.id === look.id)) { toggleLookStyle(look.id); return; }
+    if (selected.length >= MAX_LOOK_STYLES) return;
+    updateWorld({ customLooks: [...customLooks, look], lookStyleIds: [...selected, look.id] });
   };
 
   const toggleLookStyle = (id: string) => {
@@ -1216,6 +1243,29 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
               })}
             </div>
           </div>
+          {libraryStyles.length > 0 && (() => {
+            const shownLibrary = searchStyles(libraryStyles, lookQuery);
+            return (
+              <div className="wb-look-group">
+                <h4>Script Generator styles <small>{libraryStyles.length}</small></h4>
+                <p className="wb-hint">The styles of the Script Generator Library (edited under Script Generator, Library, Visual styles). Picking one copies it into this project as a look of its own, with its look line and its "keep out of the picture" line; the search box above filters this group too.</p>
+                <div className="wb-style-grid">
+                  {shownLibrary.length === 0 && <p className="wb-list__empty">No Script Generator style matches that search.</p>}
+                  {shownLibrary.map((style) => {
+                    const look = lookFromStyle(style);
+                    const active = selectedIds.includes(lookIdOfStyle(style.id));
+                    return (
+                      <button key={style.id} type="button" className={`wb-style ${look.imageUrl ? '' : 'wb-style--plain'} ${active ? 'wb-style--active' : ''}`} disabled={!active && full} onClick={() => pickLibraryStyle(style)} title={`${style.group}: ${style.line}`}>
+                        {look.imageUrl && <img src={look.imageUrl} alt="" loading="lazy" />}
+                        <span className="wb-style__name">{style.name}</span>
+                        {active && <span className="wb-style__check"><CheckCircleIcon className="w-4 h-4" /></span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </section>
         <aside className="wb-stack">
           {lookDraft && (

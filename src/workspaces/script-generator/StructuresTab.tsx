@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { checkBeats } from '../../scriptgen/beatChecks.ts';
 import { runsUsing } from '../../scriptgen/libraryUse.ts';
+import { copyName, structureSaveProblems, suggestedNicheChips, toggleSuggested } from '../../scriptgen/libraryEdit.ts';
 import { CARD_KINDS, DEFAULT_FRAME_RULES, type Beat, type CardKind, type FrameRules } from '../../scriptgen/types.ts';
 import { Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
@@ -28,7 +29,7 @@ const FramePanel: React.FC<{ rules: FrameRules }> = ({ rules }) => {
           <button type="button" className="app-button app-primary" disabled={!dirty} onClick={() => { void save(); }}>Save</button>
         </div>
       </div>
-      <p className="sg-hint">The four card values are fixed because the importer and checker depend on them. Their wording and the numbers are yours to change.</p>
+      <p className="sg-hint">The four card values are fixed because the importer and checker depend on them. Today the generator reads only "Applies to films of" (the shortest film that gets the frame); the wording and "Shots one card takes" are kept with the Library but nothing reads them yet.</p>
       <table className="sg-table">
         <thead><tr><th>Card</th><th>What is added</th><th>Where</th></tr></thead>
         <tbody>
@@ -67,15 +68,17 @@ export const StructuresTab: React.FC<{ library: Library; onOpenRun?: (runId: str
   };
   const duplicate = async () => {
     if (!draft) return;
-    const name = `${draft.name} copy`;
+    const name = copyName(draft.name, library.structures.map((structure) => structure.name));
     const id = await store.structures.freeId(name);
     const stamp = new Date().toISOString();
     await store.structures.put({ ...draft, id, name, origin: 'user', edited: false, sourceName: undefined, createdAt: stamp, updatedAt: stamp });
     setSelectedId(id);
     notifyLibraryChanged();
   };
+  const problems = draft ? structureSaveProblems(draft.beats) : [];
   const save = async () => {
     if (!draft) return;
+    if (problems.length) { notify(`Not saved: ${problems.join('; ')}.`, { tone: 'warning' }); return; }
     await store.structures.saveEdit(draft);
     notifyLibraryChanged();
     notify(`Saved ${draft.name}.`, { tone: 'info' });
@@ -120,7 +123,7 @@ export const StructuresTab: React.FC<{ library: Library; onOpenRun?: (runId: str
               <button type="button" className="app-button app-secondary" onClick={() => { void duplicate(); }}>Duplicate</button>
               <button type="button" className="app-button app-secondary" onClick={() => { void remove(); }}>Delete</button>
               <button type="button" className="app-button app-secondary" disabled={!dirty} onClick={reset}>Undo changes</button>
-              <button type="button" className="app-button app-primary" disabled={!dirty} onClick={() => { void save(); }}>Save</button>
+              <button type="button" className="app-button app-primary" disabled={!dirty || problems.length > 0} title={problems.length ? `Fix the checks first: ${problems.join('; ')}` : ''} onClick={() => { void save(); }}>Save</button>
             </div>
           </div>
           <OriginNote origin={draft.origin} edited={draft.edited} sourceName={draft.sourceName} />
@@ -164,14 +167,17 @@ export const StructuresTab: React.FC<{ library: Library; onOpenRun?: (runId: str
           <ul className="sg-checks">
             {checkBeats(draft.beats).map((check) => <li key={check.text} className={check.ok ? 'is-ok' : 'is-bad'}>{check.ok ? 'ok' : '!'} {check.text}</li>)}
           </ul>
+          {problems.length > 0 && <p className="sg-warning" role="alert">This structure cannot be saved until every check above is ok.</p>}
           <p className="sg-hint"><strong>Default for:</strong> {defaultFor(draft.id).join(', ') || 'no niche (set the default on the niche page)'}.</p>
           <UsedByRuns uses={runsUsing(library.runs, 'structure', draft.id)} onOpen={(id) => onOpenRun?.(id)} />
-          <Field label="Also suggested for (niche names, comma separated)" wide>
-            <input
-              className="sg-input"
-              value={draft.alsoSuggestedFor.join(', ')}
-              onChange={(event) => patch({ alsoSuggestedFor: event.target.value.split(',').map((part) => part.trim()).filter(Boolean) })}
-            />
+          <Field label="Also suggested for" wide hint="Click a niche to add or remove it. The structure is offered first for its default niches, then for these.">
+            <div className="sg-chips" role="group" aria-label="Also suggested for">
+              {suggestedNicheChips(library.niches, draft.alsoSuggestedFor).map((chip) => (
+                <button key={chip.id} type="button" className="sg-chip" aria-pressed={chip.on} title={chip.known ? '' : 'This entry matches no niche of the Library; click to remove it'} onClick={() => patch({ alsoSuggestedFor: toggleSuggested(library.niches, draft.alsoSuggestedFor, chip.id) })}>
+                  {chip.on ? '✓ ' : ''}{chip.name}{chip.known ? '' : ' (not in the Library)'}
+                </button>
+              ))}
+            </div>
           </Field>
         </>
       )}
