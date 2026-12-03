@@ -964,7 +964,24 @@ function App() {
 
     // Application State
     const lastHistoryDomainRef = useRef<AppHistoryDomain | null>(null);
-    const [activeWorkspace, setActiveWorkspace] = useState<Workspace>('DASHBOARD');
+    const [activeWorkspace, setActiveWorkspaceState] = useState<Workspace>('DASHBOARD');
+    // APP-228: a page change nobody clicked (the Script Generator wizard once jumped away during AI steps) is hard to trace after the fact.
+    // Every change is logged as a console warning, which the main process copies to diagnostics.log, with the cause when the caller names one.
+    const workspaceCauseRef = useRef<{ cause: string; at: number } | null>(null);
+    const previousWorkspaceRef = useRef<Workspace>('DASHBOARD');
+    const setActiveWorkspace = useCallback((next: Workspace | ((previous: Workspace) => Workspace), cause?: unknown) => {
+        if (typeof cause === 'string' && cause) workspaceCauseRef.current = { cause, at: Date.now() };
+        setActiveWorkspaceState(next);
+    }, []);
+    useEffect(() => {
+        const from = previousWorkspaceRef.current;
+        if (from === activeWorkspace) return;
+        previousWorkspaceRef.current = activeWorkspace;
+        const named = workspaceCauseRef.current;
+        workspaceCauseRef.current = null;
+        const cause = named && Date.now() - named.at < 3000 ? named.cause : 'a button on a page, or a path that is not named';
+        console.warn(`[workspace] ${from} -> ${activeWorkspace} by ${cause}`);
+    }, [activeWorkspace]);
     const mainSurfaceRef = useRef<HTMLElement | null>(null);
     const assistantReturnWorkspaceRef = useRef<Workspace>('PROJECT');
     const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -1443,7 +1460,7 @@ function App() {
 
     const ensureProjectHubAutomation = useCallback(async (phase?: ProjectHubPhase) => {
         if (activeWorkspace !== 'PROJECT') {
-            setActiveWorkspace('PROJECT');
+            setActiveWorkspace('PROJECT', 'project agent (ensureProjectHubAutomation)');
             await nextPaint();
         }
         if (phase && projectHubRequestedPhase !== phase) {
@@ -1600,7 +1617,7 @@ function App() {
         enabled: startupPreferences.studioAgentMode === 'agent',
         approvalMode: startupPreferences.studioAgentApprovalMode,
         onNavigateWorkspace: async (workspace) => {
-            setActiveWorkspace(workspace);
+            setActiveWorkspace(workspace, 'Studio Agent (onNavigateWorkspace)');
             await nextPaint();
         },
         onSetProjectPhase: async (phase) => {
@@ -2364,7 +2381,7 @@ function App() {
 
     const handleManualWorkspaceSwitch = useCallback((workspace: Workspace) => {
         if (!studioAgentAssistantControlActive) {
-            setActiveWorkspace(workspace);
+            setActiveWorkspace(workspace, 'a manual page switch');
             return;
         }
 
@@ -2385,7 +2402,7 @@ function App() {
                 detail: reason,
                 createdAt: new Date().toISOString(),
             });
-            setActiveWorkspace(workspace);
+            setActiveWorkspace(workspace, 'a manual page switch');
             return;
         }
         const reason = 'Manual workspace switch detected. Studio Agent yielded control. Resume Agent continues from the next incomplete step.';
@@ -2393,7 +2410,7 @@ function App() {
         setStudioAgentYieldReason(reason);
         setStudioAgentAssistantControlActive(false);
         cancelStudioAgentExecution(reason);
-        setActiveWorkspace(workspace);
+        setActiveWorkspace(workspace, 'a manual page switch');
     }, [
         cancelStudioAgentExecution,
         localCollaborator.name,
@@ -2838,7 +2855,7 @@ function App() {
                 ? 'PROJECT'
                 : startupPreferences.startupWorkspace;
         if (normalizedStartupWorkspace !== 'PROJECT') {
-            setActiveWorkspace(normalizedStartupWorkspace);
+            setActiveWorkspace(normalizedStartupWorkspace, 'the startup page setting');
         }
         if (!showOnboarding && startupPreferences.autoOpenAssistant) {
             window.setTimeout(() => setIsAssistantVisible(true), 240);
@@ -3149,7 +3166,7 @@ ${recoveredPath}`, {
             ? 'PROJECT'
             : allowedWorkspaces[0];
         if (fallbackWorkspace && fallbackWorkspace !== activeWorkspace) {
-            setActiveWorkspace(fallbackWorkspace);
+            setActiveWorkspace(fallbackWorkspace, 'the page is not allowed in this UI mode');
         }
     }, [activeWorkspace, allowedWorkspaces, canAccessWorkspace]);
 
@@ -3335,7 +3352,7 @@ ${recoveredPath}`, {
             };
         });
         if (activeWorkspace === 'SCENE_WALL') {
-            setActiveWorkspace('PROJECT');
+            setActiveWorkspace('PROJECT', 'Scene Wall was switched off');
         }
     }, [activeWorkspace, references, shotPrompts, storyBible.script]);
 
@@ -3449,7 +3466,7 @@ ${recoveredPath}`, {
             setProjectFileWritten(true);
             setLastAutoSavedAt(null);
             if (!opts?.skipWorkspaceSwitch) {
-                setActiveWorkspace('PROJECT');
+                setActiveWorkspace('PROJECT', 'a project was opened');
             }
             projectFileMtimeRef.current = null;
             refreshProjectFileMtime(folderPath);
@@ -3610,7 +3627,7 @@ It may have been moved or deleted.`);
             // Microdrama and Nodes are alternative starting points over the same project data.
             const target = startIn !== 'PROJECT' && canAccessWorkspace(startIn) ? startIn : 'PROJECT';
             if (options.stayOnPage) return true;
-            setActiveWorkspace(target);
+            setActiveWorkspace(target, 'a project was created');
             if (target === 'PROJECT') setProjectHubRequestedPhase('script');
             return true;
         } catch (e) {
@@ -7744,7 +7761,7 @@ It may have been moved or deleted.`);
                 const modeLabel = UI_MODE_META[uiMode].label;
                 return { success: false, message: `${workspace} is not available in ${modeLabel} mode.` };
             }
-            setActiveWorkspace(workspace);
+            setActiveWorkspace(workspace, 'assistant tool (navigateWorkspace)');
             return { success: true, message: `Opened ${workspace} workspace.` };
         },
         openSettings: () => {
@@ -8111,7 +8128,7 @@ It may have been moved or deleted.`);
         setSceneWall: (update) => setSceneWallState(update),
         setSceneWallEnabled: (enabled) => toggleSceneWallFeatureRef.current(enabled),
         openPhase: async (phase) => {
-            setActiveWorkspace('PROJECT');
+            setActiveWorkspace('PROJECT', 'project agent (openPhase)');
             await nextPaint();
             setProjectHubRequestedPhase(phase);
             for (let attempt = 0; attempt < 40; attempt += 1) {
@@ -8246,7 +8263,7 @@ It may have been moved or deleted.`);
     const mcpContextRef = useRef<StudioToolContext>({
         getState: () => mcpStateRef.current as StudioState,
         actions: {
-            setActiveWorkspace: (workspace) => setActiveWorkspace(workspace),
+            setActiveWorkspace: (workspace) => setActiveWorkspace(workspace, 'editor tool call (workspace_open or another tool)'),
             updateClip: (clip) => setTimelineClips((prev) => prev.map((entry) => (entry.id === clip.id ? mcpNormalizeRef.current(clip) : entry))),
             setTimelineClips: (clips) => setTimelineClips(clips.map((clip) => mcpNormalizeRef.current(clip))),
             setTimelineTracks: (tracks) => setTimelineTracks(tracks),
@@ -10116,7 +10133,7 @@ Or add the new clips after the last one?`,
         setActivityDrawerOpen(false);
         if (task.workspaceId?.startsWith('project.')) {
             const phase = task.workspaceId.slice('project.'.length) as ProjectHubPhase;
-            setActiveWorkspace('PROJECT');
+            setActiveWorkspace('PROJECT', 'the Activity drawer (open a task source)');
             setProjectHubRequestedPhase(phase);
             return;
         }

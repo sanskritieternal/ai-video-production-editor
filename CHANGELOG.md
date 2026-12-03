@@ -20,9 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.190] - 2026-12-03
+
+### Changed
+
+- **Every page change is now logged with its cause.** When the app moves to another page, `diagnostics.log` (in the app data folder) gets a line such as `[workspace] SCRIPT_GEN_WIZARD -> PROJECT by project agent (openPhase)`. Changes made by a project agent, the Studio Agent, the assistant, an editor tool call (for example `workspace_open` from a connected Claude session), opening or creating a project, the UI-mode fallback, the Activity drawer, the startup page setting and a manual page switch are named; a click on a button inside a page reads "a button on a page, or a path that is not named". Nothing moves differently; this is only for tracing the Script Generator wizard jump that was seen once during AI steps (APP-228).
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass.
+- Checked live in a packaged build of this code (built before the version was renumbered from 3.2.189 to 3.2.190; isolated editor): three page changes made with the editor tool `workspace_open` (wizard, Runs, Export) each gave a line naming the editor tool call; a sidebar click gave "a manual page switch"; the wizard's own Go to Runs button gave "a button on a page, or a path that is not named". Lines appear in `diagnostics.log` as renderer console warnings.
+- Not checked: the project agent, Studio Agent, project-open and Activity drawer lines (the same code path, not triggered in the live check); and the wizard jump itself, which is still not reproduced.
+
 ## [3.2.189] - 2026-12-03
 
-Stickman videos: the figure stays the same plain stick figure from clip to clip, and the scene ideas ask for the action only (APP-266, APP-267). Unit-tested; see "Checked and not checked" for what was seen live.
+Stickman videos: the figure stays the same plain stick figure from clip to clip, and the scene ideas ask for the action only (APP-266, APP-267). Unit-tested; see "Checked and not checked" for what was seen live. This build was packaged and tagged (v3.2.189, local) from a tree whose package.json said 3.2.189; the merge into main keeps the later version number of main.
 
 ### Changed
 

@@ -23,6 +23,8 @@ export type DraftSettings = {
   routeId: string;
   /** The video model of the stickman path. */
   videoRouteId: string;
+  /** The stickman path: start each clip from the last picture of the one before it (only on a video model that takes a start picture). */
+  keepFigure: boolean;
 };
 
 export type DraftTrack = {
@@ -100,6 +102,7 @@ const sanitiseSettings = (raw: unknown): DraftSettings => {
     captionStyleId: text(s.captionStyleId, 80) || style.captionStyleId,
     routeId: text(s.routeId, 80),
     videoRouteId: text(s.videoRouteId, 80),
+    keepFigure: s.keepFigure !== false,
   };
 };
 

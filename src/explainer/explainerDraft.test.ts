@@ -4,7 +4,7 @@ import { clipFile, videoFile, draftFiles, draftHasWork, draftName, isSafeDraftFi
 
 const draft = (over: Partial<ExplainerDraft> = {}): ExplainerDraft => ({
   version: 1, id: 'd-abc123', name: 'Why the sky is blue', savedAt: 1000,
-  settings: { kind: 'stickman', mode: 'script', topic: '', topicScenes: 5, script: 'One two three. Four five six.', language: 'en', styleId: 'chalkboard', aspect: '9:16', speed: 'fast', sceneCount: 2, voiceName: 'en-AU-NatashaNeural', captionsOn: false, captionStyleId: 'clean-white', routeId: 'nano-banana-2', videoRouteId: 'gemini-omni' },
+  settings: { kind: 'stickman', mode: 'script', topic: '', topicScenes: 5, script: 'One two three. Four five six.', language: 'en', styleId: 'chalkboard', aspect: '9:16', speed: 'fast', sceneCount: 2, voiceName: 'en-AU-NatashaNeural', captionsOn: false, captionStyleId: 'clean-white', routeId: 'nano-banana-2', videoRouteId: 'gemini-omni', keepFigure: false },
   planned: { scenes: [{ index: 0, text: 'One two three.', firstWord: 0, wordCount: 3 }, { index: 1, text: 'Four five six.', firstWord: 3, wordCount: 3 }], cues: [[{ prompt: 'a sun', anchor: 'One' }, { prompt: 'a cloud', anchor: 'three' }], [{ prompt: 'a bird', anchor: 'Four' }]] },
   plannedFrom: 'One two three. Four five six.',
   track: {
@@ -83,4 +83,11 @@ test('a draft from before the stickman path reads as a whiteboard draft with no 
   const odd = sanitiseDraft({ ...draft(), clips: { '0': 'vid-0', '1': '../vid-1', '5': 'vid-5', 'x': 'vid-x' }, clipsFailed: { '0': 'dup', '1': 'Video model busy', '9': 'no such scene' } })!;
   assert.deepEqual(odd.clips, { '0': 'vid-0' });
   assert.deepEqual(odd.clipsFailed, { '1': 'Video model busy' });
+});
+
+test('keeping the figure steady is a saved choice: kept as given, and on for a draft from before it existed', () => {
+  assert.equal(sanitiseDraft(draft())!.settings.keepFigure, false);
+  const old = JSON.parse(JSON.stringify(draft()));
+  delete old.settings.keepFigure;
+  assert.equal(sanitiseDraft(old)!.settings.keepFigure, true);
 });
