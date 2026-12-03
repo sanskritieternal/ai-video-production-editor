@@ -1,5 +1,5 @@
 /**
- * Provider layer of the shared model registry (plan 49, APP-277).
+ * Provider layer of the shared model registry (plan 49, APP-279).
  *
  * `modelCapabilityRegistry.ts` says what each MODEL can do. This file says who
  * SERVES it: the provider's kind, where its API key is kept and which media it
@@ -28,7 +28,7 @@ export type ModelProviderRecord = {
   baseUrl?: string;
   /** How text is requested. Only `openai-compatible` (POST {baseUrl}/chat/completions with a Bearer key) is built. */
   protocol?: 'openai-compatible';
-  /** `integrated` = at least one model runs through it. `planned` = listed only. `unmapped` = a maker or group label found in a catalog, not a service with its own key (APP-278). */
+  /** `integrated` = at least one model runs through it. `planned` = listed only. `unmapped` = a maker or group label found in a catalog, not a service with its own key (APP-280). */
   status: 'integrated' | 'planned' | 'unmapped';
   /** Other spellings seen in records and saved settings. */
   aliases?: readonly string[];

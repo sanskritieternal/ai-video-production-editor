@@ -1,9 +1,9 @@
-# One registry for every AI model and provider, with one picker everywhere (APP-277)
+# One registry for every AI model and provider, with one picker everywhere (APP-279)
 
 Priority: Important (the user wants to add many providers and switch models easily).
 Size: Large. Four phases, each its own branch, version and release.
 Status: plan written 2026-12-03 from `origin/main` (3.2.196). **Phases 1 to 4 are built** on branch `docs/model-registry-plan`, not released, not merged. See "What was built" at the end for what was and was not checked.
-Related: tracker APP-277.
+Related: tracker APP-279.
 
 ## What the user asked for
 - One place where **every** model and provider is registered: text/LLM, image, video, voice/audio.
@@ -95,20 +95,20 @@ The registry (`MODEL_CAPABILITY_RECORDS`) is filled at module load: the 10 image
 **Not checked:** the packaged app, the native "allow this host" dialog, any real provider call.
 
 ## Left for later
-- Node and Project Hub pickers do not yet hide switched-off models, and Node stores a label, not an id (APP-278).
+- Node and Project Hub pickers do not yet hide switched-off models, and Node stores a label, not an id (APP-280).
 - Image and video: the "planned" makers above, one at a time, each with a live check and the user's say-so for credits.
-- Map the maker-label entries (Bytedance, Qwen, Seedream, Nano Banana, OpenAI in Project Hub) to their real service (APP-278).
+- Map the maker-label entries (Bytedance, Qwen, Seedream, Nano Banana, OpenAI in Project Hub) to their real service (APP-280).
 - A route list per model (a model served by fal and Replicate) is in the type and the Models page but no model uses it yet.
 
 ## Update 2026-12-04: add or update a model, Project Hub pickers, maker labels
 - **Add or update a model** (Models > "Add or update a model"). A text model on any hosted provider or custom endpoint works at once. A fal video model is a copy of an older catalog entry with new endpoint paths (`userFalVideoModels.ts`, validated, saved on this computer, merged into `FAL_VIDEO_CATALOG` at start, so it needs a restart); it runs through the same generator and appears in Project Hub filming, the Bulk queue and the Models page, not in the Video workspace dropdown (that list is written per model). A new version that needs different inputs, and any new image, voice or music model, needs a built-in request builder and cannot be added here.
 - **"Newer version…"** on any model row, or "Replaces" in the add form (`modelReplacements.ts`): the older model is never deleted; it is marked replaced, hidden from the pickers, and the saved choices in this editor's settings (default models, the text model, Image and Video workspace choices, sound and voice settings) move to the newer one. Project files are not rewritten, so a project that saved the older model keeps working. "Undo" reverses it.
 - **Project Hub pickers** (reference image, filming video, 3D, outfit and angle) now hide switched-off models and keep the current choice.
-- **APP-278, Project Hub part:** every maker-labelled entry was traced to its call and now needs the real service (Seedream, Qwen, Seedance 1.5, Wan 2.2, Kling 2.5/2.6 and GPT Image 1.5: Replicate; Nano Banana: Gemini).
+- **APP-280, Project Hub part:** every maker-labelled entry was traced to its call and now needs the real service (Seedream, Qwen, Seedance 1.5, Wan 2.2, Kling 2.5/2.6 and GPT Image 1.5: Replicate; Nano Banana: Gemini).
 - **Still open:** the 26 Node entries (chosen by name; Node still shows every model), image/video makers that are only listed, Robbyant and Experimental Labs, real-key and packaged-app checks.
 
 ## Update 2026-12-04 (later): Node, makers, Robbyant
-- **Node workspace:** the 26 Node model names were traced to the generator each calls and now sit under Gemini, Replicate or fal in the registry (`nodeServiceFor` in `NodeWorkspace.tsx`); the Node model and video pickers hide switched-off models and keep the current choice. APP-278 is complete.
-- **Robbyant** (Ant Group's robotics unit): LingBot-World, LingBot-Video, LingBot-Depth, LingBot-VLA, LingBot-Map. Open weights and a demo, no hosted API found, so nothing can be called from here. Waiting for the user (APP-279). **Experimental Labs** could not be identified.
-- **Planned makers** (APP-280): fal lists Luma Ray 2 and Ray 2 Flash, SkyReels i2v, VEED Fabric 1.0, Recraft v3 and Bria 3.2. The input fields could not be read (fal's schema URLs returned 404), so none was wired. Blocked on a fal key and permission to spend credits for one test run each.
+- **Node workspace:** the 26 Node model names were traced to the generator each calls and now sit under Gemini, Replicate or fal in the registry (`nodeServiceFor` in `NodeWorkspace.tsx`); the Node model and video pickers hide switched-off models and keep the current choice. APP-280 is complete.
+- **Robbyant** (Ant Group's robotics unit): LingBot-World, LingBot-Video, LingBot-Depth, LingBot-VLA, LingBot-Map. Open weights and a demo, no hosted API found, so nothing can be called from here. Waiting for the user (APP-281). **Experimental Labs** could not be identified.
+- **Planned makers** (APP-282): fal lists Luma Ray 2 and Ray 2 Flash, SkyReels i2v, VEED Fabric 1.0, Recraft v3 and Bria 3.2. The input fields could not be read (fal's schema URLs returned 404), so none was wired. Blocked on a fal key and permission to spend credits for one test run each.
 - **Real-key and packaged-app checks:** need the user's keys; not run.

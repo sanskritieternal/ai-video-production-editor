@@ -1,6 +1,6 @@
 /**
  * Built-in text models of hosted providers that speak the OpenAI chat protocol
- * (plan 49, APP-277, phase 4). Each entry is listed in the shared registry so it
+ * (plan 49, APP-279, phase 4). Each entry is listed in the shared registry so it
  * shows on the Models page and in every text picker.
  *
  * None of these has been run with a real key yet, so every one is

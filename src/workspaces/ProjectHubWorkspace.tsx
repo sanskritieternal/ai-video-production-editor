@@ -366,7 +366,7 @@ type OutfitImageModel =
 
 /**
  * Some catalog entries name the maker, not the service that runs the model. Each of these was traced to its call in this file's
- * generators (APP-278): the Seedream, Qwen, Seedance, Wan and Kling entries and GPT Image 1.5 all call Replicate models
+ * generators (APP-280): the Seedream, Qwen, Seedance, Wan and Kling entries and GPT Image 1.5 all call Replicate models
  * (bytedance/*, qwen/*, wan-video/*, kwaivgi/*, openai/gpt-image-1.5); Nano Banana is the Gemini image model.
  * The label shown to the user stays the same; only the registry's "needs a key for" setting changes.
  */
