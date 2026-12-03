@@ -72,7 +72,7 @@ meaningful to script before footage exists to edit.
 | Field | Type | Notes |
 |---|---|---|
 | `start` / `end` / `duration` | number (seconds) | Set by trimming the clip on the timeline |
-| `transitionOut.type` | `TransitionType` enum | `CROSS_FADE \| FADE_TO_BLACK \| FADE_TO_WHITE \| DIP_TO_WHITE \| ZOOM_IN \| SWIPE_LEFT \| GLITCH_CUT \| WHIP_PAN \| LIGHTNING_FLASH \| FILM_BURN` — picked from a transition picker between two clips |
+| `transitionOut.type` | `TransitionType` enum | `CROSS_FADE \| FADE_TO_BLACK \| FADE_TO_WHITE \| DIP_TO_WHITE \| ZOOM_IN \| SWIPE_LEFT \| GLITCH_CUT \| WHIP_PAN \| WHIP_PAN_LEFT \| WHIP_PAN_RIGHT \| PUSH_UP \| PUSH_DOWN \| LIGHTNING_FLASH \| FILM_BURN` — picked from a transition picker between two clips |
 | `transitionOut.duration` | number (seconds) | Set alongside the transition type |
 
 ## What's not on `ShotPrompt` at all

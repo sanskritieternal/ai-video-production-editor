@@ -1,0 +1,2 @@
+// The ids of the director personas the editor ships (BASE_DIRECTOR_PERSONAS in ProjectHubWorkspace.tsx). `none` is "no persona"; a project's own personas have ids of their own and are not listed here. A test compares this list with the editor's.
+export const DIRECTOR_PERSONA_IDS = ['none', 'large-format-realist', 'kinetic-dialogue', 'symmetric-pastel', 'classic-suspense', 'warm-adventure', 'lucas', 'custom'];

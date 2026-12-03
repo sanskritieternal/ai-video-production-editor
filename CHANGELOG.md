@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.196] - 2026-12-03
+
+### Changed
+
+- **The import says what it used to do quietly.** (1) A camera-feel id (focus, stability, pace), a second movement or a director persona that the editor does not know is now named in the import warnings, with the ids that are allowed; the editor still keeps the value as written and ignores it, as before. A persona that the package defines in section 10 is accepted. (2) One wrong Creative DNA value (or a name that is not a Creative DNA field) no longer makes the whole shot fail after the import: the wrong pair is named and left out, and the shot and its other values import. (3) The message for a table in section 7 no longer says that outfits are not imported; it says that the table is not read and that outfits go in each character's block as the `outfits:` line.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass.
+- Checked live in a packaged build of this code (isolated editor with its own profile): a package whose first shot had a wrong focus id, a wrong second movement, an unknown persona and a Creative DNA value `cameraBehavior: sleepy` gave the four warnings in the import preview and again after the import; nothing was skipped, all 8 shots were imported, and shot 1 had only the right Creative DNA value (`pacingMode: urgent`); the three ids were stored as written, as before.
+- Not checked: the message for a section 7 table in the running editor (only in tests); a persona that the project already had before the import.
+- Not changed: the three-outfit limit is still the generator's rule, not the import's.
+
 ## [3.2.195] - 2026-12-03
 
 ### Changed
@@ -30,6 +43,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Checked: a new test that counts the cues, the SFX, the transitions and the filled moodboard lines (an empty line is not counted, a package with none says 0); the typecheck and the full test suite.
 - Not checked live: the two new lines on the real Step 7 page (see the tracker row APP-253 for the live check, if one was made).
+
+## [3.2.194] - 2026-12-03
+
+### Changed
+
+- **The AI no longer writes one person as two characters.** In the first real draft of the wardrobe fields (Codex CLI), a story about one girl across a festival day came back with "Meera at dawn" and "Meera in her festival dress" as two characters, because the research listed her in two sets of clothes. The research prompt now says to list a person once, with a short plain name, and the bible prompt says to write one character with outfits and age variants. The documents `SCENE_TEMPLATE.md` (now lists all 14 transitions) and `BIBLE_TEMPLATE.md` (the region and place type values are lowercase in a package) were corrected.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass.
+- Checked with the real text model (Codex CLI), from source: the same costume-change brief before and after. Before, two characters with the same two outfits each; after, one character "Meera" with two outfits ("Work clothes", "Festival dress"), neutral base mode, and outfit choices on 10 of 12 shots, no error in step 4. A fantasy-world brief and an explainer brief were also drafted end to end (14 model calls each, no failures, 0 import warnings); the explainer left the World lists empty as intended.
+- Packaged build: only the new prompt text was confirmed inside it (the packaged app was not run for this release; the draft functions are the same code).
+- Not checked: the Check step on a real run in the app screen (only through the draft functions), and the format quirks listed in the generator sync report (a wrong shot id is not reported by the import; a bad Creative DNA value skips the shot; a stale "Outfits are not imported yet" message; the three-outfit limit is the generator's rule, not the import's).
 
 ## [3.2.193] - 2026-12-03
 
@@ -175,7 +201,6 @@ Everything merged since 3.2.184, and the Claymation look wording listed under 3.
 
 - Checked: each change by unit tests in its own pull request (the Reel Maker part adds tests that render real frames with ffmpeg and read them back); the Reel Maker part live in a source build with real Edge voices and a real model (frames read back: a picture appears 0.08 to 0.13 s after the voice's word in English and Hindi), and its leftover checks in the earlier packaged copy (report qa-reports/reel-maker-rest-2026-12-03.md); the analysis tools and the generator changes live in source builds. On the built tree the full test suite passes (3588 tests, 3587 passed, 1 skipped, 0 failed) and the typecheck is clean. A copy of this package was run in an isolated profile (real Edge voices, real network): the Reel Maker photographed python.org (4 pictures in 5 s) and refused an http:// address; Synced reels showed their pictures 0.06 to 0.13 s after the voice's word (English and Hindi) and Classic reels 0.30 to 1.33 s before it; the Promo gallery lists 18 templates; the Explainer page has the Stickman choice; the Analysis page has its four tabs. (This paragraph was added after the package was built, so the version inside the app does not show it.)
 - Not checked: a real presenter video (Aurora or OmniHuman, paid) and a real Lyria music piece (paid); listening to the Hindi, Bengali and Urdu voices; a real video model drawing the stickman clips, and the stickman export from the page in the real app; the Reel Maker site pictures on a site that blocks automated browsers.
-
 
 ## [3.2.185] - 2026-12-03
 
@@ -1481,7 +1506,6 @@ Tag `v3.2.97`.
 - **Not checked.** The packaged app with this fix: it was found there, and the tool's own test runs the same handler, but nothing was rebuilt for it.
 - **Not built.** Nothing else about dub placement was changed.
 
-
 ## [3.2.96] - 2026-11-25
 
 Tag `v3.2.96`.
@@ -2605,7 +2629,6 @@ Tag `v3.2.29`.
 Tag `v3.2.28`.
 
 ### Added
-
 
 - **Voice source.** The Filming page has a "Voice" choice for the project, and each shot can set its own under its voiceover text: Automatic (as before), Video model speaks, Recorded voiceover, or No voice. With "Recorded voiceover" and "No voice", a model that makes its own sound is told not to add speech.
 - **More video models speak the shot's line.** Besides VEO Studio and Veo, the line is now sent to Kling v3 and O3 and LTX 2.3 Pro when their audio switch is on, to Seedance 2.0 and 2.5 (image and text), Grok Imagine, Gemini Omni, and catalogue models that have an audio switch. Models that take a recorded voiceover as input are unchanged.
