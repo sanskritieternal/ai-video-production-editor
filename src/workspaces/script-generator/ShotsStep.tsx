@@ -65,7 +65,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     setBusy(`shot:${key}`); setMessage(null);
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
-      const result = await redoShotWithAi(askStructuredJson, run, key, { niche });
+      const result = await redoShotWithAi(askStructuredJson, run, key, { niche, music: library.music });
       commit(withShots(run, result.shots), true);
       setMessage({ tone: 'info', text: `Wrote ${label} again. Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
@@ -82,7 +82,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
       for (let chapter = 0; chapter < script.chapters.length; chapter += 1) {
         if (!chapterShots(current, chapter).length) continue;
         setBusy(String(chapter));
-        const result = await draftShotsWithAi(askStructuredJson, current, chapter, { niche });
+        const result = await draftShotsWithAi(askStructuredJson, current, chapter, { niche, music: library.music });
         current = withShots(current, result.shots);
         commit(current, true);
       }
@@ -99,7 +99,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
     setBusy(String(chapter)); setMessage(null);
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
-      const result = await draftShotsWithAi(askStructuredJson, run, chapter, { niche });
+      const result = await draftShotsWithAi(askStructuredJson, run, chapter, { niche, music: library.music });
       commit(withShots(run, result.shots), true);
       setMessage({ tone: 'info', text: `Drafted the shots of chapter ${chapter + 1}. Read them before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {

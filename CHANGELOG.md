@@ -26,10 +26,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - **Script Generator step 4 (shots): a live seconds count, Redo shot, Redo all shots, and who is in frame.** A card above the chapters says "N s in M shots" with the narrated shots and the cards, and compares it with the length the brief asked for ("120 s over" or "30 s short"). Each narrated shot has a **Redo shot** button: the model writes only that shot again (the other shots of the chapter stay even if the model answers for them), and an answer with nothing usable changes nothing. **Redo all shots with AI** writes every chapter's shots again, one chapter at a time, after one confirmation; the chapters done before a failure are kept. Each shot also says who is in frame and who speaks it (APP-248).
 
+- **Script Generator Library, Visual styles: a group dropdown, "Mine only" and a real "Offered by" column.** Under the search box the list of styles can be cut to one group and to the styles that are yours (made by you, or a built-in one you edited). On the Variation types page the "Offered by" column names the styles that offer each variation ("3 styles: Ink Wash, Oil Glow ..."), where it showed the variation's own id (APP-252).
+- **The niche's music styles reach the shots.** The shot prompt now lists the music styles the Library suggests for the run's niche (up to four) as a starting point for each scene's music cue; nothing is added when none is suggested for the niche. It is used by Redo shot, Redo all, Draft the shots of a chapter and Run all (APP-252).
+
 ### Checked and not checked
 
 - Checked: new tests for Redo shot (one shot asked, one shot changed, a model answer for another shot ignored, a bad answer, an answer for another key and a card change nothing), the seconds total and the cast line; the full test suite and the typecheck.
 - Not checked live: the card, Redo shot and Redo all on the real step 4 page with a model.
+- Also tested: the group and "Mine only" filter, "Offered by" and the music line of the shot prompt. Not checked live: the new controls on the real Library page and a real shot answer using the music line.
 - Not built (still APP-248): the "Leave out" field of a shot, and an editor for the cast and voice of a shot (they are shown, not edited).
 
 ## [3.2.197] - 2026-12-03

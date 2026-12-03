@@ -2,14 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { combineLookLine } from '../../scriptgen/beatChecks.ts';
 import { runsUsing, variationOptions } from '../../scriptgen/libraryUse.ts';
-import { copyName } from '../../scriptgen/libraryEdit.ts';
+import { copyName, filterStyles, offeredBy } from '../../scriptgen/libraryEdit.ts';
 import { friendlyImageError, keepStoredPictures, pictureOf, routeForImageModel, samplePrompt, withPicture } from '../../scriptgen/stylePictures.ts';
 import { slugify, type StyleVariation, type VisualStyle } from '../../scriptgen/types.ts';
 import { StylePicture } from './StylePicture';
 import { Field, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 
-const VariationTypes: React.FC<{ variations: StyleVariation[] }> = ({ variations }) => {
+const VariationTypes: React.FC<{ variations: StyleVariation[]; styles: VisualStyle[] }> = ({ variations, styles }) => {
   const [draft, setDraft] = useState<StyleVariation[]>(variations);
   const [dirty, setDirty] = useState(false);
   React.useEffect(() => { setDraft(variations); setDirty(false); }, [variations]);
@@ -48,7 +48,7 @@ const VariationTypes: React.FC<{ variations: StyleVariation[] }> = ({ variations
                 <td><input className="sg-input" value={variation.name} onChange={(event) => change(variation.id, { name: event.target.value })} /></td>
                 <td><input className="sg-input" value={variation.changes} onChange={(event) => change(variation.id, { changes: event.target.value })} /></td>
                 <td><input className="sg-input" value={variation.words} onChange={(event) => change(variation.id, { words: event.target.value })} /></td>
-                <td className="sg-hint">{variation.id}</td>
+                <td className="sg-hint" title={offeredBy(styles, variation.id).join(', ')}>{(() => { const names = offeredBy(styles, variation.id); return names.length ? `${names.length} style${names.length === 1 ? '' : 's'}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' ...' : ''}` : 'no style yet'; })()}</td>
               </tr>
             ))}
           </tbody>
@@ -62,8 +62,10 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showVariations, setShowVariations] = useState(false);
   const [previewVariation, setPreviewVariation] = useState('');
+  const [groupFilter, setGroupFilter] = useState('');
+  const [mineOnly, setMineOnly] = useState(false);
   // By id (VS-01, VS-02 ... VS-100), not by name, so the list reads in the order of the catalogue.
-  const styles = useMemo(() => [...library.styles].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' })), [library.styles]);
+  const styles = useMemo(() => filterStyles([...library.styles], { group: groupFilter, mineOnly }).sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' })), [library.styles, groupFilter, mineOnly]);
   const selected = styles.find((style) => style.id === selectedId) ?? styles[0] ?? null;
   const [draft, patch, dirty, reset] = useDraft(selected);
   const store = getScriptGenStore();
@@ -138,6 +140,15 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
   return (
     <MasterDetail
       title="Visual styles"
+      listHeader={(
+        <div className="sg-actions">
+          <select className="sg-input" aria-label="Group" value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
+            <option value="">All groups</option>
+            {groups.map((group) => <option key={group} value={group}>{group}</option>)}
+          </select>
+          <label className="sg-chip"><input type="checkbox" checked={mineOnly} onChange={(event) => setMineOnly(event.target.checked)} /> Mine only</label>
+        </div>
+      )}
       entries={styles.map((style) => ({ id: style.id, label: `${style.id} ${style.name}`, group: style.group, thumb: pictureOf(style) || undefined }))}
       selectedId={selected?.id ?? null}
       onSelect={(id) => { setSelectedId(id); setShowVariations(false); setPreviewVariation(''); }}
@@ -146,7 +157,7 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
       empty="No styles yet. Add one, or import them from the old folder in Generator settings."
       listFooter={<button type="button" className={`app-button ${showVariations ? 'app-primary' : 'app-secondary'}`} onClick={() => setShowVariations((open) => !open)}>Variation types ({library.settings.variations.length})</button>}
     >
-      {showVariations ? <VariationTypes variations={library.settings.variations} /> : !draft ? <p className="sg-hint">Choose a style on the left, or add a new one.</p> : (
+      {showVariations ? <VariationTypes variations={library.settings.variations} styles={library.styles} /> : !draft ? <p className="sg-hint">Choose a style on the left, or add a new one.</p> : (
         <>
           <div className="sg-editor__head">
             <h2>{draft.name}</h2>

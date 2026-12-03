@@ -54,3 +54,24 @@ test('each shot preset shows the runs and shots that use it (APP-252)', () => {
   assert.equal(describePresetUse([{ runId: '1', runName: 'A', shots: 1 }, { runId: '2', runName: 'B', shots: 1 }, { runId: '3', runName: 'C', shots: 1 }, { runId: '4', runName: 'D', shots: 2 }]), 'A (1 shot), B (1 shot), C (1 shot) and 1 more');
   assert.equal(presetUses(runs, 'camera').get('cam1')?.length, 1);
 });
+
+import { filterStyles, offeredBy } from './libraryEdit.ts';
+
+test('the styles list can be cut to one group and to the ones that are yours (APP-252)', () => {
+  const styles = [
+    { group: 'Painted', origin: 'seed', edited: false, name: 'Ink Wash', variationIds: ['dawn'] },
+    { group: 'Painted', origin: 'seed', edited: true, name: 'Oil Glow', variationIds: ['dawn', 'dusk'] },
+    { group: 'Night', origin: 'user', edited: false, name: 'My Neon', variationIds: [] },
+  ];
+  assert.equal(filterStyles(styles, {}).length, 3);
+  assert.deepEqual(filterStyles(styles, { group: 'Painted' }).map((s) => s.name), ['Ink Wash', 'Oil Glow']);
+  assert.deepEqual(filterStyles(styles, { mineOnly: true }).map((s) => s.name), ['Oil Glow', 'My Neon'], 'made by you, or a built-in one you edited');
+  assert.deepEqual(filterStyles(styles, { group: 'Painted', mineOnly: true }).map((s) => s.name), ['Oil Glow']);
+});
+
+test('"Offered by" names the styles that offer a variation, not the variation\'s own id (APP-252)', () => {
+  const styles = [{ name: 'Ink Wash', variationIds: ['dawn'] }, { name: 'Oil Glow', variationIds: ['dawn', 'dusk'] }];
+  assert.deepEqual(offeredBy(styles, 'dawn'), ['Ink Wash', 'Oil Glow']);
+  assert.deepEqual(offeredBy(styles, 'dusk'), ['Oil Glow']);
+  assert.deepEqual(offeredBy(styles, 'none'), []);
+});

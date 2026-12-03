@@ -16,7 +16,8 @@ import { researchOf, researchToText } from './research.ts';
 import { SHOT_FIELDS_PROMPT, continuityText, readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds } from './shotFields.ts';
 import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
-import type { Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
+import { musicCueFor, musicForNiche } from './music.ts';
+import type { MusicStyle, Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
 
 export const TRANSITION_IDS = ['CROSS_FADE', 'FADE_TO_BLACK', 'FADE_TO_WHITE', 'DIP_TO_WHITE', 'ZOOM_IN', 'SWIPE_LEFT', 'GLITCH_CUT', 'WHIP_PAN', 'WHIP_PAN_LEFT', 'WHIP_PAN_RIGHT', 'PUSH_UP', 'PUSH_DOWN', 'LIGHTNING_FLASH', 'FILM_BURN'];
 const NARRATOR_CODE = 'CH-NARRATOR';
@@ -301,7 +302,7 @@ export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
 
 // ---- asking the model --------------------------------------------------------------------------------------------------------------
 
-export type ShotsAiContext = { niche: Pick<Niche, 'name' | 'sections'> | null };
+export type ShotsAiContext = { niche: Pick<Niche, 'name' | 'sections'> | null; /** The Library's music styles; the ones suggested for the run's niche are offered to the model as a start for the music cue (APP-252). */ music?: MusicStyle[] };
 
 const str = { type: 'STRING' };
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'OBJECT', properties, required });
@@ -317,6 +318,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
   const chapter = script.chapters[chapterIndex];
   // `onlyKeys` asks for some shots of the chapter only (Redo shot); the rest of the prompt is the same, so the answer follows the same rules.
   const list = chapterShots(run, chapterIndex).filter((s) => !onlyKeys || onlyKeys.includes(s.key));
+  const suggestedMusic = context.music ? musicForNiche(context.music, (run.brief.niche ?? '').trim()).suggested.slice(0, 4) : [];
   const seconds = per(run.brief);
   const lines = list.map((s) => {
     const scene = script.scenes[s.sceneIndex];
@@ -353,6 +355,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     '- yaw (-180 to 180) and pitch (-60 to 60): the camera angle in degrees; 0 and 0 for a straight view.',
     `- movement, one of: ${ids(CAMERA_MOVEMENT_PRESETS)}; motionPrompt: how the shot moves, in a short sentence (speed and feel).`,
     '- music: the music cue for the scene (style, mood, tempo); write it on the first shot of each scene and leave it empty on the others. sfx: sounds and ambience of this shot, one line.',
+    suggestedMusic.length ? `  Music styles suggested for this niche, as a starting point for the cue: ${suggestedMusic.map((style) => `"${musicCueFor(style)}"`).join('; ')}.` : '',
     `- transition: how the shot ends, one of: ${TRANSITION_IDS.join(', ')}, or an empty string.`,
     SHOT_FIELDS_PROMPT,
     list.some((s) => script.scenes[s.sceneIndex].characters.some((code) => parseOutfits(bible.characters.find((x) => x.id === code)?.fields.outfits ?? '').outfits.length))

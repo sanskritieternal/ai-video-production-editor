@@ -43,3 +43,16 @@ test('the live count adds every shot and card, against the length asked for, and
   assert.ok(cast.inFrame.includes('Meera'));
   assert.match(cast.voice, /NARRATOR/);
 });
+
+import type { MusicStyle } from './types.ts';
+
+test('the shots prompt offers the music styles suggested for the run\'s niche as a start for the cue, and nothing when none is suggested (APP-252)', () => {
+  const run = scriptedRun();
+  const style = (id: string, words: string, suits: string[]): MusicStyle => ({ id, name: id, origin: 'user', edited: false, createdAt: '', updatedAt: '', group: 'g', words, moods: [], suitsNiches: suits });
+  const music = [style('calm', 'soft strings, slow tempo', [run.brief.niche]), style('loud', 'heavy drums', ['other-niche'])];
+  const prompt = buildShotsPrompt(run, 0, { ...context, music });
+  assert.match(prompt, /Music styles suggested for this niche, as a starting point for the cue: "soft strings, slow tempo"\./);
+  assert.doesNotMatch(prompt, /heavy drums/);
+  assert.doesNotMatch(buildShotsPrompt(run, 0, { ...context, music: [music[1]] }), /Music styles suggested/);
+  assert.doesNotMatch(buildShotsPrompt(run, 0, context), /Music styles suggested/);
+});
