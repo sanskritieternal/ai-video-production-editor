@@ -9,6 +9,7 @@ import { checkAppQa } from './appQa.ts';
 import { checkStructure } from './structure.ts';
 import { checkYoutube } from './youtube.ts';
 import { filmLookWarnings, filmOverrideWarning } from './filmLook.ts';
+import { FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES } from '../shotIds.ts';
 import { counter, fmtG, pyDictRepr, pyFloat, pyRe, sortedStrings, splitLines, words } from './py.ts';
 import {
   CODE, SLUG, URL_RE, codesIn, get, isPlaceholder, kvDict, parseShots, section, shotSeconds, speakerSegments, tableRows, type Dict, type Shot,
@@ -60,7 +61,8 @@ const SHOT_FIELDS = ['shot', 'sceneNumber', 'sceneShotNumber', 'shotLabel', 'sce
   'visualTriggers', 'directorPersonaOverride', 'creativeDNAOverride', 'analysisNotes', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText',
   'voiceCharacterId', 'speakerType', 'voiceoverDurationSeconds', 'voiceChangerEnabled'];
 const OPTIONAL_FIELDS = ['start / end / duration', 'transitionOut.type', 'transitionOut.duration', 'Scene Map (blocking)', 'Set Design (3D previs)',
-  'Sound — Music cue', 'Sound — SFX / ambience', 'Avatar (on-camera presenter)', 'Frame guides', 'OpenPose composition', 'Continuity context', 'filmLookOverride'];
+  'Sound — Music cue', 'Sound — SFX / ambience', 'Avatar (on-camera presenter)', 'Frame guides', 'OpenPose composition', 'Continuity context', 'filmLookOverride',
+  'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceSource'];
 const KNOWN = new Set([...SHOT_FIELDS, ...OPTIONAL_FIELDS]);
 const CHAR_FIELDS = ['name', 'description', 'prompt'];
 export const SHEET_FIELDS = ['backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes',
@@ -302,6 +304,21 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
       if (MOVES.has(mv)) err(s, `cameraMovementPreset '${mv}' is the label; write the id '${MOVES.get(mv)}' (see PRESET_IDS.md)`);
       else err(s, `cameraMovementPreset '${mv}' is not one of the app's sixteen preset ids (see PRESET_IDS.md)`);
     }
+    // The optional per-shot choices (plan 48, slice 1): an id the app does not have is an error, since the editor would keep it as typed and ignore it.
+    const mv2 = get(f, 'cameraMovementPreset2');
+    if (mv2 && (!has(MOVES, mv2) || mv2 === 'none')) err(s, `cameraMovementPreset2 '${mv2}' is not one of the app's movement preset ids (see PRESET_IDS.md)`);
+    if (mv2 && (!mv || mv === 'none')) err(s, 'cameraMovementPreset2 is set but cameraMovementPreset is empty or none — a second movement follows a first');
+    for (const [name, ids] of [['focusStyle', FOCUS_IDS], ['cameraStability', STABILITY_IDS], ['cameraPace', PACE_IDS]] as const) {
+      const value = get(f, name);
+      if (value && !ids.includes(value)) err(s, `${name} '${value}' is not one of the app's ids (${ids.join(', ')})`);
+    }
+    const cc = get(f, 'Continuity context');
+    if (cc && !/^(auto|force on|force off)$/i.test(cc)) err(s, `Continuity context '${cc}' must be Auto, Force On or Force Off`);
+    const vs = get(f, 'voiceSource');
+    if (vs && !(VOICE_SOURCES as readonly string[]).includes(vs)) err(s, `voiceSource '${vs}' must be one of ${VOICE_SOURCES.join(', ')}`);
+    if (vs && !get(f, 'voiceoverText')) err(s, 'voiceSource is set but voiceoverText is empty');
+    const td = get(f, 'transitionOut.duration');
+    if (td && !pyRe('^(?:\\d+(\\.\\d+)?)$').test(td)) err(s, `transitionOut.duration '${td}' is not a plain number of seconds`);
     if (!mv && !get(f, 'motionPrompt')) W.push(`${s.label}: both motionPrompt and cameraMovementPreset are empty — the shot has no motion direction`);
     const st = get(f, 'speakerType');
     const vo = get(f, 'voiceoverText');

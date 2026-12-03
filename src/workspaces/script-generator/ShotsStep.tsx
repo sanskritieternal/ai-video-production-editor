@@ -4,7 +4,9 @@ import { describePipelineTextSelection, getPipelineTextAvailability } from '../.
 import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption } from '../../data/shotPresetIds';
 import { applyFix, fixFor, type IssueFix } from '../../scriptgen/fixes.ts';
+import { FOCUS_OPTIONS, PACE_OPTIONS, STABILITY_OPTIONS } from '../../data/cameraFeel';
 import { cueAfterPicking, musicStyleOfCue } from '../../scriptgen/music.ts';
+import { DIRECTOR_PERSONA_IDS } from '../../scriptgen/shotIds.ts';
 import { aliasDraft } from '../../scriptgen/presetAliases.ts';
 import { frameApplies, scriptOf } from '../../scriptgen/script.ts';
 import {
@@ -25,6 +27,9 @@ const Choose: React.FC<{ label: string; value: string; options: PresetOption[]; 
       {options.filter((o) => o.id !== 'auto').map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
     </select></label>
 );
+
+const feelOptions = (options: Array<{ id: string; label: string }>): PresetOption[] => options.filter((o) => o.id !== 'none') as PresetOption[];
+const PERSONA_OPTIONS = DIRECTOR_PERSONA_IDS.filter((id) => id !== 'none' && id !== 'custom').map((id) => ({ id, label: id.replace(/-/g, ' ') })) as PresetOption[];
 
 const promptWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 
@@ -178,6 +183,32 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                             <option value="">None</option>
                             {TRANSITION_IDS.map((id) => <option key={id} value={id}>{id.toLowerCase().replace(/_/g, ' ')}</option>)}
                           </select></label>
+                        <details className="sg-field sg-field--wide">
+                          <summary className="sg-field__label">More choices for this shot (camera feel, continuity, persona, voice, transition length)</summary>
+                          <div className="sg-grid">
+                            <Choose label={`${s.label} second movement`} value={d.movement2 ?? ''} options={CAMERA_MOVEMENT_PRESETS.filter((o) => o.id !== 'none')} disabled={locked} blank="None" onChange={(value) => setDraft(s.key, { movement2: value })} />
+                            <Choose label={`${s.label} focus`} value={d.focus ?? ''} options={feelOptions(FOCUS_OPTIONS)} disabled={locked} blank="Auto" onChange={(value) => setDraft(s.key, { focus: value })} />
+                            <Choose label={`${s.label} camera stability`} value={d.stability ?? ''} options={feelOptions(STABILITY_OPTIONS)} disabled={locked} blank="Auto" onChange={(value) => setDraft(s.key, { stability: value })} />
+                            <Choose label={`${s.label} camera pace`} value={d.pace ?? ''} options={feelOptions(PACE_OPTIONS)} disabled={locked} blank="Auto" onChange={(value) => setDraft(s.key, { pace: value })} />
+                            <label className="sg-field"><span className="sg-field__label">Continuity context</span>
+                              <select className="sg-input" aria-label={`${s.label} continuity`} disabled={locked} value={d.continuity ?? ''} onChange={(event) => setDraft(s.key, { continuity: event.target.value as ShotDraft['continuity'] })}>
+                                <option value="">Auto</option><option value="on">Force On</option><option value="off">Force Off</option>
+                              </select></label>
+                            <Choose label={`${s.label} director persona`} value={d.persona ?? ''} options={PERSONA_OPTIONS} disabled={locked} blank="The project's" onChange={(value) => setDraft(s.key, { persona: value })} />
+                            <label className="sg-field sg-field--wide"><span className="sg-field__label">Creative DNA for this shot (field: value, comma separated)</span>
+                              <input className="sg-input" aria-label={`${s.label} creative dna`} placeholder="pacingMode: urgent, cameraBehavior: handheld" disabled={locked} value={d.dna ?? ''} onChange={(event) => setDraft(s.key, { dna: event.target.value })} /></label>
+                            <label className="sg-field sg-field--wide"><span className="sg-field__label">Visual triggers (what the picture must show, comma separated)</span>
+                              <input className="sg-input" aria-label={`${s.label} visual triggers`} disabled={locked} value={d.triggers ?? ''} onChange={(event) => setDraft(s.key, { triggers: event.target.value })} /></label>
+                            {s.text && (
+                              <label className="sg-field"><span className="sg-field__label">Who speaks this line</span>
+                                <select className="sg-input" aria-label={`${s.label} voice source`} disabled={locked} value={d.voiceSource ?? ''} onChange={(event) => setDraft(s.key, { voiceSource: event.target.value as ShotDraft['voiceSource'] })}>
+                                  <option value="">Follow the project</option><option value="auto">Auto</option><option value="model">The video model</option><option value="provider">A voice provider</option><option value="none">Nobody (silent)</option>
+                                </select></label>
+                            )}
+                            <label className="sg-field"><span className="sg-field__label">Transition length (seconds)</span>
+                              <input className="sg-input sg-num" type="number" min={0.2} max={5} step={0.1} placeholder="1" aria-label={`${s.label} transition length`} disabled={locked || !d.transition} value={d.transitionSeconds ?? ''} onChange={(event) => setDraft(s.key, { transitionSeconds: event.target.value })} /></label>
+                          </div>
+                        </details>
                       </div>
                     </div>
                   );

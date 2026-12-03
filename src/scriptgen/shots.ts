@@ -12,6 +12,8 @@ import {
 import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 import { aliasDrafts } from './presetAliases.ts';
 import { researchOf, researchToText } from './research.ts';
+import { SHOT_FIELDS_PROMPT, continuityText, readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds } from './shotFields.ts';
+import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import type { Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
 
@@ -207,15 +209,21 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
       field('cameraAngle', card ? 'wide, locked' : draft.cameraAngle),
       field('shotTypePresetId', typeId), field('lightingPresetId', card ? '' : draft.lighting), field('cameraPresetId', card ? '' : draft.camera), field('lensPresetId', card ? '' : draft.lens),
       `cameraYaw / cameraPitch: ${card ? '0 / 0' : `${num(draft.yaw)} / ${num(draft.pitch)}`}`,
-      'visualTriggers:', 'directorPersonaOverride:', 'creativeDNAOverride:', 'analysisNotes:', '',
+      field('visualTriggers', card ? '' : (draft.triggers ?? '').trim()), field('directorPersonaOverride', card ? '' : (draft.persona ?? '').trim()), field('creativeDNAOverride', card ? '' : (draft.dna ?? '').trim()), 'analysisNotes:', '',
       '# Filming',
       field('motionPrompt', card ? (s.kind === 'end' ? 'Locked camera, no movement, the picture holds still.' : 'Locked camera, no movement, the text stays still and fully visible.') : draft.motionPrompt),
       field('cameraMovementPreset', card ? 'none' : draft.movement || 'none'),
       ...(!card && (draft.filmLookOverride ?? '').trim() ? [field('filmLookOverride', (draft.filmLookOverride ?? '').trim())] : []),
+      // The optional choices of plan 48 slice 1: a line only when it is filled, so a shot that leaves them out reads exactly as before.
+      ...(card ? [] : [
+        ['cameraMovementPreset2', draft.movement2 && draft.movement2 !== 'none' && (draft.movement || 'none') !== 'none' ? draft.movement2 : ''],
+        ['focusStyle', draft.focus ?? ''], ['cameraStability', draft.stability ?? ''], ['cameraPace', draft.pace ?? ''],
+        ['Continuity context', continuityText(draft.continuity)], ['voiceSource', s.text ? draft.voiceSource ?? '' : ''],
+      ].filter(([, value]) => value.trim()).map(([key, value]) => field(key, value))),
       field('voiceoverText', s.text), field('voiceCharacterId', s.text ? voice.id : ''), field('speakerType', s.text ? voice.type : ''),
       field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
       '# 14. Sources cited by this shot', ...[...sourceLines, ...extraSources], '',
-      '# 12. Once timelined (UI only)', 'start / end / duration:', field('transitionOut.type', card ? '' : draft.transition), field('transitionOut.duration', draft.transition && !card ? '1' : ''), '',
+      '# 12. Once timelined (UI only)', 'start / end / duration:', field('transitionOut.type', card ? '' : draft.transition), field('transitionOut.duration', draft.transition && !card ? ((draft.transitionSeconds ?? '').trim() || '1') : ''), '',
       '# Sound (read by the importer)', field('Sound — Music cue', music), field('Sound — SFX / ambience', sound), '',
       '# 16. Optional — fill only if this scene needs it (all UI only)', 'Scene Map (blocking):', 'Set Design (3D previs):', 'Avatar (on-camera presenter):', 'Frame guides:', 'OpenPose composition:', '```', '',
     );
@@ -336,6 +344,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     `- movement, one of: ${ids(CAMERA_MOVEMENT_PRESETS)}; motionPrompt: how the shot moves, in a short sentence (speed and feel).`,
     '- music: the music cue for the scene (style, mood, tempo); write it on the first shot of each scene and leave it empty on the others. sfx: sounds and ambience of this shot, one line.',
     `- transition: how the shot ends, one of: ${TRANSITION_IDS.join(', ')}, or an empty string.`,
+    SHOT_FIELDS_PROMPT,
     'Answer with one entry for each key above.',
   ].filter((l) => l !== '').join('\n');
 };
@@ -344,6 +353,7 @@ export const shotsJsonSchema = (): Record<string, unknown> => obj({
   shots: arr(obj({
     key: str, action: str, prompt: str, keyMessage: str, cameraAngle: str, shotType: str, lighting: str, camera: str, lens: str, yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
     motionPrompt: str, movement: str, music: str, sfx: str, transition: str,
+    movement2: str, focus: str, stability: str, pace: str, continuity: str, persona: str, dna: str, triggers: str, transitionSeconds: str,
   }, ['key', 'prompt'])),
 }, ['shots']);
 
@@ -373,9 +383,32 @@ export const mergeAiShots = (run: Run, chapterIndex: number, answer: unknown): S
     if (text(raw?.movement, 40) && !movement) ignored.push(`${known.get(key)!.label}: movement "${text(raw?.movement, 40)}" is not one of the preset ids, so it is none`);
     const transitionRaw = text(raw?.transition, 40).toUpperCase().replace(/[\s-]+/g, '_');
     if (transitionRaw && !TRANSITION_IDS.includes(transitionRaw)) ignored.push(`${known.get(key)!.label}: transition "${text(raw?.transition, 40)}" is not one of the ten, so there is none`);
+    const label = known.get(key)!.label;
+    const feel = (ids: string[], value: unknown, name: string): string => {
+      const id = readFeelId(ids, text(value, 40));
+      if (id === undefined) { ignored.push(`${label}: ${name} "${text(value, 40)}" is not one of the app's ids, so it is Auto`); return ''; }
+      return id;
+    };
+    let movement2 = '';
+    if (text(raw?.movement2, 40)) {
+      const second = resolvePresetId(CAMERA_MOVEMENT_PRESETS, text(raw?.movement2, 40));
+      if (!second || second === 'none') ignored.push(`${label}: second movement "${text(raw?.movement2, 40)}" is not one of the movement ids, so there is none`);
+      else if (!movement || movement === 'none') ignored.push(`${label}: a second movement needs a first one, so there is none`);
+      else movement2 = second;
+    }
+    const continuity = readContinuity(text(raw?.continuity, 20));
+    if (continuity === undefined) ignored.push(`${label}: continuity "${text(raw?.continuity, 20)}" is not on, off or empty, so it is Auto`);
+    const persona = readPersona(text(raw?.persona, 60));
+    if (persona === undefined) ignored.push(`${label}: director persona "${text(raw?.persona, 60)}" is not one of the editor's persona ids, so the project's is used`);
+    const dna = readDna(text(raw?.dna, 300));
+    if (dna.dropped.length) ignored.push(`${label}: Creative DNA ${dna.dropped.slice(0, 3).join('; ')} is not a field and value the app knows, so it was left out`);
+    const seconds = readTransitionSeconds(text(raw?.transitionSeconds, 10));
+    if (seconds === undefined) ignored.push(`${label}: transition length "${text(raw?.transitionSeconds, 10)}" is not a number of seconds, so it is 1`);
     const prev = drafts[key] ?? emptyDraft();
     drafts[key] = {
       ...prev,
+      movement2, focus: feel(FOCUS_IDS, raw?.focus, 'focus'), stability: feel(STABILITY_IDS, raw?.stability, 'stability'), pace: feel(PACE_IDS, raw?.pace, 'pace'),
+      continuity: continuity ?? '', persona: persona ?? '', dna: dna.text, triggers: text(raw?.triggers, 200), transitionSeconds: TRANSITION_IDS.includes(transitionRaw) ? seconds ?? '' : '',
       action: text(raw?.action, 500), prompt: text(raw?.prompt, 700), keyMessage: text(raw?.keyMessage, 200), cameraAngle: text(raw?.cameraAngle, 100),
       shotType: preset(SHOT_TYPE_PRESET_OPTIONS, raw?.shotType, 'shot type', key), lighting: preset(LIGHTING_PRESET_OPTIONS, raw?.lighting, 'lighting', key),
       camera: preset(CAMERA_PRESET_OPTIONS, raw?.camera, 'camera', key), lens: preset(LENS_PRESET_OPTIONS, raw?.lens, 'lens', key),

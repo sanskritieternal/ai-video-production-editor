@@ -1,0 +1,143 @@
+// The field guide: every saved field of Project work, and what the Script Generator does with it (APP-269, plan 48).
+//
+// Each table below has one entry for every key of an app type. The type of the table is `Record<keyof AppType, Entry>`, so the build
+// (`npx tsc -p tsconfig.build.json --noEmit`) fails when someone adds a field to the app type without deciding here what the generator does
+// with it, and also when a field is removed or renamed. The decision is one of:
+//   written   the generator writes it into the package and the importer reads it back (the test checks the shot fields).
+//   planned   the generator does not write it yet; the tracker item says when it will.
+//   skipped   the generator never writes it, for a reason that is not a gap (see `Why`).
+// Plain data only; nothing in the app reads this file, so it costs nothing at run time.
+
+import type {
+  CharacterAgeVariant, CharacterOutfit, OutfitGarmentPiece, ReferenceItem, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment,
+  WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState,
+} from '../types.ts';
+
+export type Why =
+  /** A picture, a clip or a sound file (or the list of its versions): the editor makes it. */
+  | 'media'
+  /** A state or a result the editor writes while it works (generating, checks, reviews, history). */
+  | 'runtime'
+  /** A choice that is made on a screen of the editor, not in the script (model settings, modals, 3D tools). */
+  | 'set-in-app'
+  /** Kept by the app outside the project file (Brand Kit, model routing). */
+  | 'app-level'
+  /** An older field that newer fields replace. */
+  | 'legacy';
+
+export type Entry =
+  | { how: 'written'; where: string; /** The key of the parsed package shot when it differs from the app's key. */ as?: string }
+  | { how: 'planned'; item: string }
+  | { how: 'skipped'; why: Why };
+
+const W = (where: string, as?: string): Entry => ({ how: 'written', where, as });
+const P = (item: string): Entry => ({ how: 'planned', item });
+const S = (why: Why): Entry => ({ how: 'skipped', why });
+
+export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
+  shot: W('5_Shots.md'), sceneNumber: W('5_Shots.md'), sceneShotNumber: W('5_Shots.md'), shotLabel: W('5_Shots.md'), sceneSlugline: W('5_Shots.md'),
+  prompt: W('5_Shots.md'), description: W('5_Shots.md'), characters: W('5_Shots.md'), environment: W('5_Shots.md'), products: W('5_Shots.md'),
+  shotTypePresetId: W('5_Shots.md'), lightingPresetId: W('5_Shots.md'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
+  cameraAngle: W('5_Shots.md'), cameraYaw: W('5_Shots.md'), cameraPitch: W('5_Shots.md'),
+  visualTriggers: W('5_Shots.md'), analysisNotes: S('runtime'),
+  motionPrompt: W('5_Shots.md'), cameraMovementPreset: W('5_Shots.md'), cameraMovementPreset2: W('5_Shots.md'),
+  focusStyle: W('5_Shots.md'), cameraStability: W('5_Shots.md'), cameraPace: W('5_Shots.md'),
+  usePreviousShotContext: W('5_Shots.md "Continuity context"'), previousShotContextReason: S('runtime'),
+  directorPersonaOverride: W('5_Shots.md'), creativeDNAOverride: W('5_Shots.md'), filmLookOverride: W('5_Shots.md'),
+  voiceoverText: W('5_Shots.md'), voiceCharacterId: W('5_Shots.md', 'voiceCharacterName'), speakerType: W('5_Shots.md'), voiceoverDurationSeconds: W('5_Shots.md'),
+  voiceChangerEnabled: W('5_Shots.md'), voiceSource: W('5_Shots.md'),
+  keyMessage: W('5_Shots.md'), textCardMode: W('5_Shots.md "CARD" line'),
+  musicCue: W('5_Shots.md "Sound" lines'), sfxCue: W('5_Shots.md "Sound" lines'), plannedTransition: W('5_Shots.md "transitionOut"'),
+  outfitSelections: P('APP-271'),
+  contextReferences: S('set-in-app'), burstFrame: S('set-in-app'), relightSettings: S('set-in-app'), relightModel: S('set-in-app'), angleKeepEverything: S('set-in-app'),
+  motionControlMode: S('set-in-app'), motionControlOrientation: S('set-in-app'), motionControlKeepSound: S('set-in-app'), multiFrameShotNumbers: S('set-in-app'),
+  imageUrl: S('media'), imageVersions: S('media'), selectedVersionIndex: S('media'), startFrameUrl: S('media'), endFrameUrl: S('media'), sketchUrl: S('media'),
+  videoUrl: S('media'), videoVersions: S('media'), selectedVideoIndex: S('media'), motionReferenceUrl: S('media'), openPoseSourceUrl: S('media'),
+  openPoseReferenceUrl: S('media'), voiceoverUrl: S('media'),
+  generatedBy: S('runtime'), isGenerating: S('runtime'), isEditing: S('runtime'), isSketching: S('runtime'), aiFeedback: S('runtime'), cinematographyCritique: S('runtime'),
+  isFilming: S('runtime'), isAngleGenerating: S('runtime'), motionPromptIsGenerating: S('runtime'), openPoseIsGenerating: S('runtime'), voiceoverIsGenerating: S('runtime'),
+  qa: S('runtime'), cardPlate: S('runtime'), audioRemoved: S('runtime'), continuityRefinedPrompt: S('runtime'), continuityRefinementSummary: S('runtime'),
+  continuityRefinementPasses: S('runtime'), filmingContinuityRefinedPrompt: S('runtime'), filmingContinuityRefinementSummary: S('runtime'),
+  filmingContinuityRefinementPasses: S('runtime'), continuityReview: S('runtime'),
+};
+
+export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
+  id: W('3_Production_Bible.md'), type: W('3_Production_Bible.md'), name: W('3_Production_Bible.md'), description: W('3_Production_Bible.md'), prompt: W('3_Production_Bible.md'),
+  tags: W('3_Production_Bible.md'), consistencyLocks: W('3_Production_Bible.md'), consistencyNotes: W('3_Production_Bible.md'), consistencyLockStates: W('3_Production_Bible.md'),
+  recognitionSignature: W('3_Production_Bible.md'), environmentTimeOfDay: W('3_Production_Bible.md'), propStatePrompt: W('3_Production_Bible.md'),
+  brandingColorNotes: W('3_Production_Bible.md'), brandingApplicationPrompt: W('3_Production_Bible.md'), personalityNotes: W('3_Production_Bible.md'),
+  voiceNotes: W('3_Production_Bible.md'), speechStyle: W('3_Production_Bible.md'), gestureNotes: W('3_Production_Bible.md'), doDontRules: W('3_Production_Bible.md'),
+  backstory: W('3_Production_Bible.md'), characterGoals: W('3_Production_Bible.md'), characterArc: W('3_Production_Bible.md'), relationships: W('3_Production_Bible.md'),
+  designNotes: W('3_Production_Bible.md'), baseAge: W('3_Production_Bible.md'),
+  outfits: P('APP-271'), ageVariants: P('APP-271'),
+  characterBackground: P('APP-272'), baseReferenceMode: P('APP-272'), characterPerspective: P('APP-272'), environmentCoverageZones: P('APP-272'),
+  leaveOut: P('APP-272'), useNotesInPrompts: P('APP-272'), scaleReferenceNote: P('APP-272'),
+  voiceType: S('set-in-app'), voiceOnly: S('set-in-app'), voiceProfile: S('set-in-app'), elevenLabsVoiceId: S('set-in-app'), elevenLabsModelId: S('set-in-app'),
+  elevenLabsOutputFormat: S('set-in-app'), anglePresetIds: S('set-in-app'), customAnglePresets: S('set-in-app'), cameraYaw: S('set-in-app'), cameraPitch: S('set-in-app'),
+  worldProvider: S('set-in-app'), worldModelId: S('set-in-app'), worldId: S('set-in-app'), blockoutEngine: S('set-in-app'), multiAngleMeta: S('set-in-app'),
+  imageUrl: S('media'), imageVersions: S('media'), selectedVersionIndex: S('media'), imageVersionNotes: S('media'), multiAngleUrls: S('media'), worldViewUrl: S('media'),
+  worldMeshUrl: S('media'), worldPanoramaUrl: S('media'), worldThumbnailUrl: S('media'), blockoutMeshUrl: S('media'), turnaroundUrls: S('media'), expressionSet: S('media'),
+  poseSet: S('media'), materialSwatches: S('media'), scaleReferenceUrl: S('media'), swimsuitBaseUrl: S('media'),
+  analysisNotes: S('runtime'), generatedBy: S('runtime'), isGenerating: S('runtime'), isGeneratingAngles: S('runtime'), isGeneratingWorld: S('runtime'), worldGeneratedAt: S('runtime'),
+  blockoutGeneratedAt: S('runtime'), isGeneratingBlockout: S('runtime'), isGeneratingOutfits: S('runtime'), isGeneratingSwimsuitBase: S('runtime'), changeHistory: S('runtime'),
+};
+
+export const STORY_GUIDE: Record<keyof StoryBible, Entry> = {
+  title: W('3_Production_Bible.md'), logline: W('3_Production_Bible.md'), script: W('4_Script.txt'), selectedStyle: W('3_Production_Bible.md'),
+  productionFormat: W('3_Production_Bible.md'), directorPersona: W('3_Production_Bible.md'), directorPersonaPrompt: W('3_Production_Bible.md'),
+  creativeDNA: W('3_Production_Bible.md'), filmLook: W('3_Production_Bible.md'), categorizedMoodboard: W('3_Production_Bible.md'), worldbuilding: W('3_Production_Bible.md'),
+  extraAssets: W('3_Production_Bible.md'), researchSources: W('2_Research.md and the bible'), styleReferences: W('3_Production_Bible.md'), styleWeight: W('3_Production_Bible.md'),
+  midjourneyParams: W('3_Production_Bible.md'), publishDetails: W('Extras/YouTube_Metadata.md'), extraDocuments: W('Extras/'),
+  plotBeats: P('APP-274'), targetAudience: P('APP-274'), audienceAnalysis: P('APP-274'), projectType: P('APP-274'), projectGroup: P('APP-274'), projectSubgroup: P('APP-274'),
+  directorPersonas: P('APP-274'), directorPersonaPresets: P('APP-274'), commercialSubject: P('APP-274'),
+  customCamera: S('set-in-app'), voiceSource: S('set-in-app'), narratorVoice: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
+  productionGuidelines: S('set-in-app'), brandKitId: S('app-level'), pipelineTextOverride: S('app-level'), posterUrl: S('media'),
+  scriptRevisions: S('runtime'), voiceChoicePending: S('runtime'), directorStoryboardSnapshots: S('runtime'), researchReports: S('runtime'),
+  characters: S('legacy'), moodboard: S('legacy'),
+};
+
+export const WORLD_GUIDE: Record<keyof WorldbuildingState, Entry> = {
+  universeName: W('3_Production_Bible.md'), genre: W('3_Production_Bible.md'), tone: W('3_Production_Bible.md'), era: W('3_Production_Bible.md'),
+  coreConflict: W('3_Production_Bible.md'), magicSystem: W('3_Production_Bible.md'), technologyLevel: W('3_Production_Bible.md'), rules: W('3_Production_Bible.md'),
+  history: W('3_Production_Bible.md'), mapLegend: W('3_Production_Bible.md'), factionsSummary: W('3_Production_Bible.md'), lookNotes: W('3_Production_Bible.md'),
+  glossary: W('3_Production_Bible.md'),
+  subGenre: P('APP-273'), mapRegions: P('APP-273'), factions: P('APP-273'), environments: P('APP-273'), lookStyleIds: P('APP-273'), customLooks: P('APP-273'),
+  templateId: S('set-in-app'),
+};
+
+const p271 = P('APP-273');
+export const MAP_REGION_GUIDE: Record<keyof WorldbuildingMapRegion, Entry> = { id: p271, name: p271, kind: p271, summary: p271, climate: p271, terrain: p271, x: p271, y: p271, color: p271, notes: p271, factionIds: p271 };
+export const FACTION_GUIDE: Record<keyof WorldbuildingFaction, Entry> = {
+  id: p271, name: p271, archetype: p271, influence: p271, leader: p271, baseRegionId: p271, color: p271, agenda: p271, beliefs: p271, allies: p271, rivals: p271, notes: p271,
+};
+export const WORLD_PLACE_GUIDE: Record<keyof WorldbuildingEnvironment, Entry> = {
+  id: p271, name: p271, containerType: p271, linkedRegionId: p271, biome: p271, mood: p271, purpose: p271, description: p271, hazards: p271, resources: p271, notes: p271,
+};
+export const GLOSSARY_GUIDE: Record<keyof WorldbuildingGlossaryEntry, Entry> = {
+  id: W('3_Production_Bible.md'), term: W('3_Production_Bible.md'), meaning: W('3_Production_Bible.md'), category: p271, details: p271, visualCue: p271, usage: p271,
+};
+export const CUSTOM_LOOK_GUIDE: Record<keyof WorldbuildingCustomLook, Entry> = { id: p271, label: p271, prompt: p271, avoid: p271, imageUrl: S('media') };
+
+const p269 = P('APP-271');
+export const OUTFIT_GUIDE: Record<keyof CharacterOutfit, Entry> = {
+  id: p269, name: p269, description: p269, prompt: p269, garmentPieces: p269, clothingReferenceUrls: S('media'), imageUrl: S('media'), multiAngleUrls: S('media'),
+  multiAngleMeta: S('media'), cameraYaw: S('set-in-app'), cameraPitch: S('set-in-app'), isGenerating: S('runtime'), isGeneratingAngles: S('runtime'),
+};
+export const GARMENT_GUIDE: Record<keyof OutfitGarmentPiece, Entry> = {
+  id: p269, category: p269, name: p269, prompt: p269, referenceUrls: S('media'), selectedReferenceIndex: S('media'), imageUrl: S('media'), isGenerating: S('runtime'),
+};
+export const AGE_VARIANT_GUIDE: Record<keyof CharacterAgeVariant, Entry> = {
+  id: p269, label: p269, age: p269, imageUrl: S('media'), imageVersions: S('media'), isGenerating: S('runtime'), generatedBy: S('runtime'),
+};
+
+export const FIELD_GUIDES = {
+  shot: SHOT_GUIDE, reference: REFERENCE_GUIDE, storyBible: STORY_GUIDE, world: WORLD_GUIDE, mapRegion: MAP_REGION_GUIDE, faction: FACTION_GUIDE,
+  worldPlace: WORLD_PLACE_GUIDE, glossary: GLOSSARY_GUIDE, customLook: CUSTOM_LOOK_GUIDE, outfit: OUTFIT_GUIDE, garment: GARMENT_GUIDE, ageVariant: AGE_VARIANT_GUIDE,
+} as const;
+
+/** Every field the generator does not write yet, with the tracker item that will: the honest to-do list of plan 48. */
+export const plannedFields = (): Array<{ table: string; field: string; item: string }> => {
+  const out: Array<{ table: string; field: string; item: string }> = [];
+  for (const [table, guide] of Object.entries(FIELD_GUIDES)) for (const [field, entry] of Object.entries(guide as Record<string, Entry>)) if (entry.how === 'planned') out.push({ table, field, item: entry.item });
+  return out;
+};
