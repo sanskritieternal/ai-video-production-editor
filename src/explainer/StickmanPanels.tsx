@@ -11,6 +11,10 @@ type ClipsCardProps = {
   routeId: string;
   onRoute: (id: string) => void;
   routeProblem: string | null;
+  /** The video model can start a clip from a picture, so the clips can be chained. */
+  canChain: boolean;
+  keepFigure: boolean;
+  onKeepFigure: (on: boolean) => void;
   cost: string;
   tally: { total: number; done: number; failed: number; missing: number };
   failures: Array<{ scene: number; message: string }>;
@@ -20,7 +24,7 @@ type ClipsCardProps = {
   onStop: () => void;
 };
 
-export const StickmanClipsCard: React.FC<ClipsCardProps> = ({ routes, routeId, onRoute, routeProblem, cost, tally, failures, busy, canMake, onMake, onStop }) => (
+export const StickmanClipsCard: React.FC<ClipsCardProps> = ({ routes, routeId, onRoute, routeProblem, canChain, keepFigure, onKeepFigure, cost, tally, failures, busy, canMake, onMake, onStop }) => (
   <div className="flex flex-col gap-2 text-xs text-fg-muted" data-testid="stickman-clips">
     <label className="flex flex-col gap-1">Video model
       <select className="app-select" value={routeId} onChange={(e) => onRoute(e.target.value)} data-testid="stickman-route">
@@ -28,6 +32,12 @@ export const StickmanClipsCard: React.FC<ClipsCardProps> = ({ routes, routeId, o
       </select>
     </label>
     {routeProblem && <span role="note" data-testid="stickman-route-problem">{routeProblem}</span>}
+    {canChain && (
+      <label className="flex items-start gap-2" data-testid="stickman-keep-figure-label">
+        <input type="checkbox" className="mt-0.5" checked={keepFigure} disabled={busy} onChange={(e) => onKeepFigure(e.target.checked)} data-testid="stickman-keep-figure" />
+        <span>Keep the figure steady: start each clip from the last picture of the one before. The clips are made one at a time, so it takes longer.</span>
+      </label>
+    )}
     <span data-testid="stickman-cost">{cost}</span>
     <div className="flex gap-2">
       <button type="button" className="app-button app-primary text-xs" disabled={!canMake} onClick={onMake} data-testid="stickman-make-clips">
