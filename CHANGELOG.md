@@ -20,6 +20,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.200] - 2026-12-04
+
+### Added
+
+- Settings: a "Test key" button under the Gemini, Replicate, ElevenLabs and xAI key fields. It tests the key as typed, so it can be checked before pressing Save, and says whether the provider accepts it, has no credit, rejects it or could not be reached. The result names the provider and the key's last four characters and never shows the key. For Gemini it also sends a one-word request to see an empty prepaid balance (APP-278). Checked in the browser pane with stubbed provider answers.
+
 ## [3.2.198] - 2026-12-03
 
 ### Added
