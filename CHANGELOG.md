@@ -20,6 +20,23 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.192] - 2026-12-03
+
+### Added
+
+- **The Script Generator now writes wardrobe.** A character can have up to three outfits ("Name = what is worn | when: why"), written in step 3 (the AI drafts them only for a character the script dresses in more than one costume) and imported into the character's Wardrobe. Age variants ("Child = 8; Elder = 72") are written and imported the same way. In step 4 each shot has a select for the outfit of every character in frame, the AI fills it from the outfits you listed, the Check step reports an outfit that does not exist or a character that is not in frame, and the import turns the choices into the app's per-shot wardrobe choice.
+- **More of the Concept page is written.** Per character: what the base picture wears (auto, neutral, outfit), the framing (perspective) and background of the reference picture from the app's own lists, a scale note and the "use notes in prompts" switch. Per prop or product: a "leave out" line. Per place: coverage zones. The new table columns appear only when something is written, so a film without them reads as before. A value outside the app's lists is now said by the import instead of being dropped silently.
+
+### Changed
+
+- **`project_list_references` shows age variants, the base picture mode, the scale note and the leave-out line; `project_upsert_shots` accepts a shot's outfit choice.**
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass (the TypeScript checker still agrees with the Python checker on all 834 deliberate breakages).
+- Checked live in a packaged build of this code (isolated editor with its own profile): a package with outfits, age variants, the framing choices, the scale note, the notes switch, coverage zones, a leave-out line and two shot outfit choices imported with no warning and skipped nothing; reading it back, the character had both outfits (with the note of one), the age variants, neutral / full_body / white, the scale note and the notes switch, the place had its two zones, the prop its leave-out line, and two shots had the right outfit; in the Script Generator wizard step 4 showed an "Outfit of Meera" select for each shot with the seeded values, and changing one was saved.
+- Not checked: a real AI draft of outfits, age variants and the framing choices (no model was asked); the Check step on a real run in the app (only in tests); the editor's own outfit planner rendering a picture from an imported outfit.
+
 ## [3.2.191] - 2026-12-03
 
 ### Added
