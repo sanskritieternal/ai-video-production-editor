@@ -47,7 +47,7 @@ const renderStudioVideo = async ({ width, height, fps, totalSeconds, drawFrame, 
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-render-'));
   if (captions) fs.writeFileSync(path.join(workDir, captions.name), captions.text, 'utf8');
   // The caption fonts are copied beside the subtitle file and used by the short name `fonts`: no absolute path ever appears in the ffmpeg
-  // filter, so a profile folder with an apostrophe (O'Brien), a drive colon or a comma cannot break it. About 1.8 MB, a moment per render.
+  // filter, so a profile folder with an apostrophe (O'Brien), a drive colon or a comma cannot break it. About 2.4 MB, a moment per render.
   if (captions && captions.fontsFrom) fs.cpSync(captions.fontsFrom, path.join(workDir, CAPTION_FONTS_NAME), { recursive: true });
 
   const frames = Math.max(1, Math.round(totalSeconds * fps));
