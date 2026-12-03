@@ -32,7 +32,8 @@ Stickman videos: the figure stays the same plain stick figure from clip to clip,
 ### Checked and not checked
 
 - Checked: the typecheck passes and the new tests pass (scenePlan, explainerSession, stickman); the figure wording was run live with real VEO Studio clips in the packaged 3.2.186 (qa-reports/stickman-veo-live-2026-12-03.md).
-- Not checked in the app: a real text model's answer to the new action-only request (see the tracker for the packaged check).
+- Checked in the packaged 3.2.189 (the QA copy, your own profile, real text model and real VEO Studio): Plan the scenes on Stickman gave one action sentence per scene ("A stick figure jolts awake, springs up, and runs.", "A stick figure trips and drops an outlined bag that spills open.", "Two stick figures crouch and gather things, then stand, laugh, and walk side by side."), no bed or alarm clock; the 3 clips (1920x1080, 5.88 s) and the 16.6 s export show the same plain circle-headed stick figure in every scene, two plain figures in scene 3 (qa-reports/stickman-veo-live-run4-3.2.189.png). Rough edges seen: a motion-blurred leg and a ground line that breaks up in scene 1, and the spilled things in scene 2 drawn as scattered shapes and letters.
+- Not checked: other video models, the tall 9:16 shape, more than 3 scenes, a different script.
 
 ## [3.2.188] - 2026-12-03
 
