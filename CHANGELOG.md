@@ -20,6 +20,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.187] - 2026-12-03
+
+### Fixed
+
+- **Quick Scan on the Analysis page now follows "Picture checks".** With Settings, Local agents, Picture checks set to Claude Code and no Gemini key, the page said "No AI model is connected for Analysis yet" and Quick Scan could not start. Quick Scan now runs on Claude Code in that case (the frames go to your Claude Code sign-in, with no Gemini key), the model box shows "Claude Code", and outside the desktop app it says why it cannot run. The Picture checks setting wins over a Gemini key or a local model, as it does for Check frames, and there is no automatic fallback. Deep Analysis and the Audio Pass still need Gemini (video and sound), and Audience Fit still follows the text provider (APP-255).
+
+### Checked and not checked
+
+- Checked: new tests for the route plan (Claude Code with and without the desktop bridge, over a Gemini key and over a local model, the other passes unchanged); the full test suite and the typecheck.
+- Not checked live: a real Quick Scan on Claude Code in the running editor, and the reading of Claude Code's reply as the scan result (it uses the same reader as the local model, which accepts fenced or partial JSON).
+
 ## [3.2.185] - 2026-12-03
 
 ### Fixed

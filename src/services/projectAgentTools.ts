@@ -1577,6 +1577,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       const MAX_FILE_BYTES = 5 * 1024 * 1024;
       const files: PackageFile[] = [];
       const unread: string[] = [];
+      const extrasPaths = new Set<string>();
       const baseName = (filePath: string) => filePath.split(/[\\/]/).pop() || filePath;
       for (const item of Array.isArray(args.files) ? args.files : []) {
         if (item && typeof item === 'object' && typeof (item as any).name === 'string' && typeof (item as any).text === 'string') files.push({ name: (item as any).name, text: (item as any).text });
@@ -1587,11 +1588,13 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         if (!ctx.listFolder) throw new Error('This editor cannot read folders from disk. Pass the file contents in files instead.');
         const entries = await ctx.listFolder(folderPath);
         const wanted = entries.filter((entry) => !entry.isDir && /\.(md|markdown|txt|fountain)$/i.test(entry.name)).sort((a, b) => a.name.localeCompare(b.name));
-        // The Extras folder holds the YouTube metadata sheet.
+        // The Extras folder holds the YouTube metadata sheet and the finished extras of the Script Generator's builder; they keep the folder in their name.
         const extras = entries.find((entry) => entry.isDir && /^extras$/i.test(entry.name));
         if (extras) {
           const inner = await ctx.listFolder(extras.path).catch(() => []);
-          wanted.push(...inner.filter((entry) => !entry.isDir && /youtube|metadata/i.test(entry.name) && /\.(md|markdown|txt)$/i.test(entry.name)));
+          const found = inner.filter((entry) => !entry.isDir && /\.(md|markdown|txt)$/i.test(entry.name));
+          for (const entry of found) extrasPaths.add(entry.path);
+          wanted.push(...found);
         }
         if (wanted.length === 0) throw new Error(`No .md, .markdown, .txt or .fountain files were found directly in ${folderPath}.`);
         for (const entry of wanted) {
@@ -1601,7 +1604,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       }
       for (const filePath of paths) {
         if (!ctx.readTextFile) throw new Error('This editor cannot read files from disk. Pass the file contents in files instead.');
-        try { files.push({ name: baseName(filePath), text: await ctx.readTextFile(filePath) }); }
+        try { files.push({ name: extrasPaths.has(filePath) ? `Extras/${baseName(filePath)}` : baseName(filePath), text: await ctx.readTextFile(filePath) }); }
         catch (error) { unread.push(`"${filePath}" could not be read: ${shortError(error, 160)}`); }
       }
       if (files.length === 0) throw new Error(unread.length ? unread.join(' ') : 'Pass folderPath, paths or files.');

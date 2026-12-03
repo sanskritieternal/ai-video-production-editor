@@ -90,6 +90,7 @@ import { NarratorPanel } from '../components/NarratorPanel';
 import { QaPanel } from '../components/QaPanel';
 import { PublishPanel } from '../components/PublishPanel';
 import { PublishingView } from '../components/PublishingView';
+import { withoutExtraDocument } from '../services/extraDocuments';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
@@ -1059,7 +1060,7 @@ const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
     filming: 'Film the frames, scene by scene',
     review: 'Continuity check and approval',
     marketing: 'Posters, thumbnails, promo',
-    publishing: 'YouTube title, description, tags · copy out',
+    publishing: 'YouTube details and finished extras · copy out',
     team: 'Sync, chat and meetings',
 };
 
@@ -15646,7 +15647,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         filming: shotPrompts.some((shot) => Boolean(shot.videoUrl)),
         review: Boolean(reviewFeedback),
         marketing: (storyBible.extraAssets?.assets || []).some((asset) => Boolean(asset.imageUrl)),
-        publishing: Boolean(storyBible.publishDetails?.titles.length || storyBible.publishDetails?.description?.trim()),
+        publishing: Boolean(storyBible.publishDetails?.titles.length || storyBible.publishDetails?.description?.trim() || storyBible.extraDocuments?.length),
     };
     const projectLabel = (storyBible.title || projectPath?.split(/[\\/]/).pop() || 'Untitled Project').trim();
     const readinessItems: Array<{
@@ -22191,7 +22192,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
 
                         {activePhase === 'publishing' && (
-                            <PublishingView storyBible={storyBible} onEdit={() => setActivePhase('marketing')} />
+                            <PublishingView storyBible={storyBible} onEdit={() => setActivePhase('marketing')} onRemoveExtra={(id) => setStoryBible((prev) => ({ ...prev, extraDocuments: withoutExtraDocument(prev.extraDocuments, id) }))} />
                         )}
 
                         {activePhase === 'marketing' && (
