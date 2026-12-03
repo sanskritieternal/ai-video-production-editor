@@ -50,6 +50,14 @@ export type ModelInputCapabilities = {
   video?: 'optional' | 'required';
 };
 
+export type ModelRoute = {
+  providerId: string;
+  /** The id this provider uses for the model (fal path, Replicate slug, API model name). */
+  modelId: string;
+  /** Plain-words note, for example "through fal". */
+  note?: string;
+};
+
 export type ModelCapabilityRecord = {
   /** Stable Studio identity. Never reuse this for another provider model. */
   key: string;
@@ -67,6 +75,8 @@ export type ModelCapabilityRecord = {
   aliases: Partial<Record<ModelEntryPoint, readonly string[]>>;
   notes?: string;
   evidence?: ModelVerificationEvidence;
+  /** Other providers that serve the same model. Without it the record has one route: its own provider. */
+  routes?: readonly ModelRoute[];
 };
 
 export type ModelVerificationEvidence = {

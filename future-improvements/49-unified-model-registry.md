@@ -58,3 +58,18 @@ So the work is **extend `modelCapabilityRegistry.ts` into the one source of trut
 3. New entries: both in code and in the app.
 4. Existing features unchanged while migrating; picker replaces dropdowns one page at a time.
 5. First providers: the list above, in the phase order shown.
+
+## Audit result (phase 1, 2026-12-03, read-only, from `origin/main` 3.2.196)
+The registry (`MODEL_CAPABILITY_RECORDS`) is filled at module load: the 10 image and 9 video defaults, the settings-service records, and eight catalogs that call `defineModelCatalog` (Image, Video, Project Hub reference/filming/3D, Node, Avatar, World workspaces). `App.tsx` imports those workspaces eagerly, so in the running app the registry is complete for those catalogs; in unit tests it is only complete for what the test imports.
+
+**Separate lists the registry does not know (to bring in, phase 2 and 4):**
+- Text/LLM: `assistantBackends.ts` (Gemini assistant models, agent fallbacks), `pipelineTextService.ts`, `localLlmService.ts` (Ollama/LM Studio), `AnalysisWorkspace.tsx` (analysis models), `aiProviderDefaults.ts` (text is only `gemini` or `local`).
+- Image/video: `falVideoCatalog.ts`, `falAiService.ts` `FAL_MODEL_IDS`, `machgenModels.ts`, `higgsfieldService.ts`, `xaiService.ts`, `runwayService.ts`, `ltxService.ts`, `burstFrame.ts`, `ProjectHubWorkspace.tsx` Outfit and Angle lists, `avatarModes.ts`, `localModelCatalog.ts` (local ComfyUI packs).
+- Voice/audio: `voiceModels.ts` (open-weights directory), `elevenLabsModels.ts` (live from the API), `voiceStudio.ts` engines, `narratorVoice.ts`, `soundProviderPrefs.ts`, `transcriptionService.ts` and Whisper sizes (three copies).
+- Main process (`electron/`): Whisper, Kokoro, OCR in `local-voice-core.js`; agent ids in `local-agents.js`, `agent-connect.js`, `main.js`; host allow-list in `secure-network-proxy.js` (a provider needs a host there before the app can call it).
+
+**Duplicates to merge:** Marble (`worldLabsService.ts` vs `worldModelProviderRegistry.ts`), music provider type (`SoundBrowser.tsx` vs `aiProviderDefaults.ts`), agent ids (electron vs `assistantBackends.ts`), narration vs voice provider types, Whisper keys. `MicrodramaWorkspace.tsx` has an engine literal `'seadance'` that looks like a typo for Seedance.
+
+**Pickers (about 30 places)** persist their choice in more than 20 separate localStorage keys (for example `ai_provider_defaults_v1`, `ai_model_defaults_v1`, `image_workspace_ui_prefs_v1`, `video_workspace_ui_prefs_v1`, `pipeline_text_provider_v2`, `assistant_last_backend_v1`, `voice_studio_settings_v1`, `sound_provider_prefs_v1`) and in node `data.selected` (a label string, not an id). Those keys stay as they are; the shared picker writes through to them.
+
+**Decision from the audit:** do not move the big catalogs out of the workspace files. The registry already collects them at load. Instead: (1) add the provider layer and routes (phase 1); (2) add a Models page that reads the registry (phase 2); (3) bring the separate lists in by declaring them through `defineModelCatalog` from small data modules, one list at a time.

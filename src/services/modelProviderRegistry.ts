@@ -1,0 +1,123 @@
+/**
+ * Provider layer of the shared model registry (plan 49, APP-277).
+ *
+ * `modelCapabilityRegistry.ts` says what each MODEL can do. This file says who
+ * SERVES it: the provider's kind, where its API key is kept and which media it
+ * covers. A model can have more than one route (direct, or through an
+ * aggregator such as fal, Replicate or OpenRouter); see `getModelRoutes`.
+ *
+ * Nothing here changes how a model is called. It only describes providers so
+ * the Models page and the shared picker can list, filter and explain them.
+ */
+import type { ModelCapabilityRecord, ModelMediaKind, ModelRoute } from './modelCapabilityRegistry.ts';
+
+export type { ModelRoute };
+
+export type ModelProviderKind = 'direct' | 'aggregator' | 'local' | 'agent' | 'custom';
+
+export type ModelProviderRecord = {
+  /** Stable lower-case id. Never reuse for another provider. */
+  id: string;
+  label: string;
+  kind: ModelProviderKind;
+  /** Media this provider is wired for in the Studio (or will be, when `planned`). */
+  media: readonly ModelMediaKind[];
+  /** localStorage key that holds the API key, when the provider uses one. */
+  keyStorage?: string;
+  /** Default API base URL, for providers called over HTTP with a key. */
+  baseUrl?: string;
+  /** `integrated` = at least one model runs through it. `planned` = listed only. */
+  status: 'integrated' | 'planned';
+  /** Other spellings seen in records and saved settings. */
+  aliases?: readonly string[];
+  notes?: string;
+};
+
+export const BUILTIN_PROVIDERS: readonly ModelProviderRecord[] = [
+  { id: 'auto', label: 'Auto routing', kind: 'direct', media: ['image', 'video'], status: 'integrated', notes: 'The Studio picks the model for the shot.' },
+  { id: 'gemini', label: 'Google Gemini', kind: 'direct', media: ['text', 'image', 'video', 'voice', 'transcription'], keyStorage: 'gemini_api_key', status: 'integrated', aliases: ['google', 'google ai', 'gemini api'] },
+  { id: 'fal', label: 'fal', kind: 'aggregator', media: ['image', 'video', '3d'], keyStorage: 'fal_api_key', status: 'integrated', aliases: ['fal.ai'] },
+  { id: 'replicate', label: 'Replicate', kind: 'aggregator', media: ['image', 'video', 'voice', 'music'], keyStorage: 'replicate_api_key', status: 'integrated' },
+  { id: 'xai', label: 'xAI Grok', kind: 'direct', media: ['image', 'video'], keyStorage: 'xai_api_key', status: 'integrated', aliases: ['x.ai', 'grok'] },
+  { id: 'runway', label: 'Runway', kind: 'direct', media: ['video'], keyStorage: 'runway_api_key', status: 'integrated' },
+  { id: 'ltx', label: 'LTX', kind: 'direct', media: ['video'], keyStorage: 'ltx_api_key', status: 'integrated' },
+  { id: 'elevenlabs', label: 'ElevenLabs', kind: 'direct', media: ['voice', 'transcription', 'music', 'sound'], keyStorage: 'elevenlabs_api_key', status: 'integrated' },
+  { id: 'sonauto', label: 'Sonauto', kind: 'direct', media: ['music'], keyStorage: 'sonauto_api_key', status: 'integrated' },
+  { id: 'sonilo', label: 'Sonilo', kind: 'direct', media: ['music', 'sound'], keyStorage: 'sonilo_api_key', status: 'integrated' },
+  { id: 'minimax', label: 'MiniMax', kind: 'aggregator', media: ['voice'], keyStorage: 'replicate_api_key', status: 'integrated', notes: 'Runs through Replicate today, so it uses the Replicate key.' },
+  { id: 'worldlabs', label: 'World Labs', kind: 'direct', media: ['world'], keyStorage: 'worldlabs_api_key', status: 'integrated', aliases: ['world labs'] },
+  { id: 'higgsfield', label: 'Higgsfield', kind: 'direct', media: ['image', 'video'], keyStorage: 'higgsfield_api_key', status: 'integrated' },
+  { id: 'machgen', label: 'MachGen', kind: 'direct', media: ['video'], keyStorage: 'machgen_api_key', status: 'integrated' },
+  { id: 'veo-studio', label: 'VEO Studio', kind: 'custom', media: ['image', 'video'], status: 'integrated', aliases: ['veo studio'], notes: 'Saved local VEO Studio API connection.' },
+  { id: 'custom', label: 'Custom self-hosted video', kind: 'custom', media: ['video'], status: 'integrated' },
+  { id: 'local', label: 'Local (ComfyUI, local server)', kind: 'local', media: ['text', 'image', 'video', 'voice'], status: 'integrated', aliases: ['studio', 'comfyui', 'local-server', 'draw things'] },
+  { id: 'codex', label: 'Codex CLI', kind: 'agent', media: ['text'], status: 'integrated' },
+  { id: 'gemini-cli', label: 'Gemini CLI', kind: 'agent', media: ['text'], status: 'integrated' },
+];
+
+let extraProviders: ModelProviderRecord[] = [];
+
+/** Providers added at run time (custom endpoints, plan 49 phase 3). */
+export const setExtraProviders = (providers: readonly ModelProviderRecord[]): void => {
+  const builtin = new Set(BUILTIN_PROVIDERS.map((provider) => provider.id));
+  extraProviders = providers.filter((provider) => !builtin.has(provider.id));
+};
+
+export const listModelProviders = (): readonly ModelProviderRecord[] => [...BUILTIN_PROVIDERS, ...extraProviders];
+
+const normalizeKey = (raw: string): string => raw.trim().toLowerCase();
+
+/** Maps any spelling used by a record or a saved setting to a provider id. */
+export const normalizeProviderId = (raw: string | undefined | null): string => {
+  const value = normalizeKey(raw || '');
+  if (!value) return '';
+  for (const provider of listModelProviders()) {
+    if (provider.id === value || normalizeKey(provider.label) === value || provider.aliases?.some((alias) => normalizeKey(alias) === value)) return provider.id;
+  }
+  return value;
+};
+
+export const getModelProvider = (raw: string | undefined | null): ModelProviderRecord | undefined => {
+  const id = normalizeProviderId(raw);
+  return listModelProviders().find((provider) => provider.id === id);
+};
+
+/** Routes a model can be reached by. Records without an explicit list have one route: their own provider. */
+export const getModelRoutes = (record: ModelCapabilityRecord): readonly ModelRoute[] => {
+  if (record.routes?.length) return record.routes;
+  const modelId = record.aliases.settings?.[0] || Object.values(record.aliases).find((ids) => ids?.length)?.[0] || record.key;
+  return [{ providerId: normalizeProviderId(record.availability.providerSetting || record.provider), modelId }];
+};
+
+type KeyReader = (storageKey: string) => string | null | undefined;
+
+const defaultKeyReader: KeyReader = (storageKey) => {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage.getItem(storageKey);
+  } catch {
+    return null;
+  }
+};
+
+/** Provider ids that have a saved key. Local, agent and custom providers are reported by their own setup checks. */
+export const getProvidersWithSavedKey = (read: KeyReader = defaultKeyReader): Set<string> => {
+  const found = new Set<string>();
+  for (const provider of listModelProviders()) {
+    if (provider.keyStorage && (read(provider.keyStorage) || '').trim()) found.add(provider.id);
+  }
+  return found;
+};
+
+export type ProviderGroup = { provider: ModelProviderRecord | undefined; providerId: string; records: ModelCapabilityRecord[] };
+
+/** Groups registry records by provider, for the Models page. Unknown providers keep their raw id. */
+export const groupRecordsByProvider = (records: readonly ModelCapabilityRecord[]): ProviderGroup[] => {
+  const groups = new Map<string, ProviderGroup>();
+  for (const record of records) {
+    const providerId = normalizeProviderId(record.provider) || 'unknown';
+    const group = groups.get(providerId) || { provider: getModelProvider(providerId), providerId, records: [] };
+    group.records.push(record);
+    groups.set(providerId, group);
+  }
+  return [...groups.values()].sort((a, b) => (a.provider?.label || a.providerId).localeCompare(b.provider?.label || b.providerId));
+};
