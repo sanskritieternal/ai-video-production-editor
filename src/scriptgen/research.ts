@@ -156,7 +156,7 @@ export const buildResearchPrompt = (brief: Brief, niche: Pick<Niche, 'name' | 's
     `- facts: about ${facts} facts, each in your own words (no long quotations), each tied to the sources that support it by their number in your sources list (1 is the first source). confidence: "high" needs two independent sources or one primary source; "medium" is one secondary source. Weaker facts do not go in.`,
     '- If the film is a made-up story, also give the story\'s own invented facts as facts with canon true and no source numbers; the real things it touches (a craft, an animal, a festival) still need real sources.',
     '- disputed: points where traditions or experts disagree, with each view and its source. doNotClaim: statements the script must avoid, and why.',
-    '- terms: names, terms and pronunciations that will need spelling out (sourceNumber 0 when from no source). show: the people, places and things worth showing, each with kind character, environment or prop, why it matters, and the numbers of the facts it rests on (1 is the first fact).',
+    '- terms: names, terms and pronunciations that will need spelling out (sourceNumber 0 when from no source). show: the people, places and things worth showing, each with kind character, environment or prop, why it matters, and the numbers of the facts it rests on (1 is the first fact). List a person ONCE with a short plain name, even when the film shows them in different clothes or at different ages: costume changes and ages are written later as outfits and age variants of that one character, so do not make one item per look.',
     '- openItems: anything you could not confirm, or a source the user must supply.',
   ].filter((line) => line !== '').join('\n');
 };

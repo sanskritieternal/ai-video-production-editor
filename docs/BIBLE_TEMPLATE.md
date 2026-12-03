@@ -186,8 +186,8 @@ the right. **Fill via**: `project_update_world.mapRegions[]` — covers
 |---|---|---|---|---|---|---|
 | | | | | | | |
 
-`kind` is a dropdown: `Kingdom | Continent | City | Wildlands |
-Landmark | Sea | Route`. `factionIds` ("Controlled by") is set by
+`kind` is a dropdown (the app shows capitalised names; in a script package write the lowercase value): `kingdom | continent | city | wildlands |
+landmark | sea | route`. `factionIds` ("Controlled by") is set by
 picking an existing faction from a dropdown in the app — via MCP it's
 set from the other direction instead: pass this region's name as a
 faction's `baseRegionId` in `project_update_world.factions[]`. (`x`,
@@ -219,8 +219,8 @@ including `linkedRegionId` (pass the region's exact name or id).
 |---|---|---|---|---|---|---|---|---|---|
 | | | | | | | | | | |
 
-`containerType` is a dropdown: `City | Region | Dungeon | Settlement |
-Frontier | Sanctuary`. In a script package these rows are the table headed `World-level (lore):` in section 6 (the one without an `id` column); regions and factions are the tables headed `Regions:` and `Factions:` in section 5, and `linkedRegionId` / `baseRegionId` hold a region's name.
+`containerType` is a dropdown (the app shows capitalised names; in a script package write the lowercase value): `city | region | dungeon | settlement |
+frontier | sanctuary`. In a script package these rows are the table headed `World-level (lore):` in section 6 (the one without an `id` column); regions and factions are the tables headed `Regions:` and `Factions:` in section 5, and `linkedRegionId` / `baseRegionId` hold a region's name.
 
 ### Production-level (`storyBible.references[]`, `type: 'environment'`, the shootable visual asset — one row per environment your scenes actually use)
 
