@@ -3,6 +3,10 @@
 export type BibleFieldKind = 'text' | 'long' | 'select';
 export type BibleFieldDef = { key: string; label: string; kind: BibleFieldKind; options?: string[]; help: string; required?: boolean };
 
+/** The script length types and commercial subjects of the app (ScriptLength in src/types.ts, src/data/commercialSubjects.ts). */
+export const SCRIPT_LENGTHS = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'];
+export const COMMERCIAL_SUBJECT_IDS = ['product', 'fashion', 'food', 'sports', 'automotive', 'real-estate'];
+
 export const BASICS_FIELDS: BibleFieldDef[] = [
   { key: 'title', label: 'Title', kind: 'text', required: true, help: 'Three to ten words.' },
   { key: 'logline', label: 'Logline', kind: 'long', required: true, help: 'Two lines: what the film is and what happens.' },
@@ -10,6 +14,12 @@ export const BASICS_FIELDS: BibleFieldDef[] = [
   { key: 'directorPersonaPrompt', label: 'Director persona prompt', kind: 'long', help: 'Only when a persona is set.' },
   { key: 'selectedStyle', label: 'Selected style', kind: 'long', required: true, help: 'The look, the aspect ratio, the palette and the light. Starts from the brief.' },
   { key: 'productionFormat', label: 'Production format', kind: 'text', required: true, help: 'One of the app\'s thirteen formats. Starts from the brief.' },
+  { key: 'projectType', label: 'Script length type', kind: 'select', options: SCRIPT_LENGTHS, help: 'The Script page\'s length setting. Starts from the production format; change it when the film is another kind.' },
+  { key: 'commercialSubject', label: 'Commercial subject', kind: 'select', options: ['', ...COMMERCIAL_SUBJECT_IDS], help: 'Only for a commercial: adds one camera guide line to the Director. Empty for any other film.' },
+  { key: 'audienceAnalysis', label: 'Audience analysis', kind: 'long', help: 'Optional. Who watches, what they already know, what they want, in a few lines.' },
+  { key: 'plotBeats', label: 'Plot beats', kind: 'long', help: 'Optional. Filled from the chapters of the script unless you write it here.' },
+  { key: 'projectGroup', label: 'Project group', kind: 'text', help: 'Where the project is filed in the app. Starts from the niche.' },
+  { key: 'projectSubgroup', label: 'Project subgroup', kind: 'text', help: 'Optional.' },
 ];
 
 export const MOODBOARD_KEYS = ['Color Palette', 'Lighting', 'Composition', 'Environment', 'Set Design', 'Architecture', 'Character Design', 'Costume', 'Hair & Makeup', 'Sound Design', 'Music', 'VFX', 'Editing', 'World Building', 'Uncategorized'];
@@ -17,6 +27,7 @@ export const MOODBOARD_KEYS = ['Color Palette', 'Lighting', 'Composition', 'Envi
 export const UNIVERSE_FIELDS: BibleFieldDef[] = [
   { key: 'universeName', label: 'Universe name', kind: 'text', help: 'The world\'s name.' },
   { key: 'genre', label: 'Genre', kind: 'text', help: 'A word for how the film feels. Not "family" or "kids".' },
+  { key: 'subGenre', label: 'Story blend', kind: 'text', help: 'Optional. How the story is built, as a few words separated by commas (heist, slow-burn mystery).' },
   { key: 'tone', label: 'Tone', kind: 'text', help: 'Three words at most.' },
   { key: 'era', label: 'Era', kind: 'text', help: 'When and where.' },
   { key: 'coreConflict', label: 'Core conflict', kind: 'long', help: 'What the story turns on.' },
@@ -28,6 +39,70 @@ export const UNIVERSE_FIELDS: BibleFieldDef[] = [
   { key: 'lookStyleIds', label: 'Look style ids', kind: 'text', help: 'Leave empty unless you know the app\'s ids.' },
   { key: 'lookNotes', label: 'Look notes', kind: 'long', help: 'Palette, light and what is never shown. Say how the film looks; keep text rules out.' },
 ];
+
+// The World page's lists (APP-273): regions of the map, factions, places of the world, lore details and looks of the world. Every row is a record of text; `select` fields hold an id of the app.
+export const REGION_KINDS = ['continent', 'kingdom', 'city', 'wildlands', 'landmark', 'sea', 'route'];
+export const PLACE_TYPES = ['region', 'city', 'dungeon', 'settlement', 'frontier', 'sanctuary'];
+export const LORE_CATEGORIES = ['title', 'place', 'object', 'power', 'technology', 'faith', 'creature', 'concept', 'slang', 'event'];
+
+export const REGION_FIELDS: BibleFieldDef[] = [
+  { key: 'name', label: 'Region name', kind: 'text', required: true, help: 'Unique among the regions.' },
+  { key: 'kind', label: 'Kind', kind: 'select', options: REGION_KINDS, required: true, help: '' },
+  { key: 'summary', label: 'Why it matters', kind: 'long', help: '' },
+  { key: 'climate', label: 'Climate', kind: 'text', help: '' },
+  { key: 'terrain', label: 'Terrain', kind: 'text', help: '' },
+  { key: 'notes', label: 'Notes', kind: 'long', help: '' },
+];
+export const FACTION_FIELDS: BibleFieldDef[] = [
+  { key: 'name', label: 'Faction name', kind: 'text', required: true, help: 'Unique among the factions.' },
+  { key: 'archetype', label: 'Archetype', kind: 'text', help: 'For example order, guild, rebels, court.' },
+  { key: 'influence', label: 'Influence', kind: 'text', help: '' },
+  { key: 'leader', label: 'Leader', kind: 'text', help: '' },
+  { key: 'baseRegionId', label: 'Base region', kind: 'text', help: 'The name of a region above, or empty.' },
+  { key: 'agenda', label: 'Agenda', kind: 'long', help: '' },
+  { key: 'beliefs', label: 'Beliefs', kind: 'long', help: '' },
+  { key: 'allies', label: 'Allies', kind: 'text', help: '' },
+  { key: 'rivals', label: 'Rivals', kind: 'text', help: '' },
+  { key: 'notes', label: 'Visual identity', kind: 'long', help: 'Colours, emblems, dress.' },
+];
+export const SPOT_FIELDS: BibleFieldDef[] = [
+  { key: 'name', label: 'Place name', kind: 'text', required: true, help: 'A place of the world (lore), not a shootable set: those are in Places.' },
+  { key: 'containerType', label: 'Type', kind: 'select', options: PLACE_TYPES, required: true, help: '' },
+  { key: 'linkedRegionId', label: 'Region', kind: 'text', help: 'The name of a region above, or empty.' },
+  { key: 'biome', label: 'Biome', kind: 'text', help: '' },
+  { key: 'mood', label: 'Mood', kind: 'text', help: '' },
+  { key: 'purpose', label: 'Used for', kind: 'text', help: '' },
+  { key: 'description', label: 'What it feels like', kind: 'long', help: '' },
+  { key: 'hazards', label: 'Hazards', kind: 'long', help: '' },
+  { key: 'resources', label: 'Resources', kind: 'long', help: '' },
+  { key: 'notes', label: 'Set design notes', kind: 'long', help: '' },
+];
+export const WORLD_LOOK_FIELDS: BibleFieldDef[] = [
+  { key: 'label', label: 'Look name', kind: 'text', required: true, help: 'Unique among the looks.' },
+  { key: 'prompt', label: 'Style text', kind: 'long', required: true, help: 'The look in words an image model follows: palette, light, materials.' },
+  { key: 'avoid', label: 'Never show', kind: 'text', help: 'Comma-separated things that must never appear with this look.' },
+];
+export const GLOSSARY_EXTRA_FIELDS: BibleFieldDef[] = [
+  { key: 'category', label: 'Type', kind: 'select', options: ['', ...LORE_CATEGORIES], help: '' },
+  { key: 'details', label: 'Details', kind: 'long', help: 'Origin, who uses it, what it means for the story.' },
+  { key: 'visualCue', label: 'On-screen look', kind: 'long', help: 'How it looks on screen, written so it can go into an image prompt.' },
+  { key: 'usage', label: 'Example line', kind: 'text', help: 'A line of dialogue or narration that uses the term.' },
+];
+export const PERSONA_FIELDS: BibleFieldDef[] = [
+  { key: 'id', label: 'Persona id', kind: 'text', required: true, help: 'Lowercase with hyphens. A project persona, picked by id in the Director Persona lists.' },
+  { key: 'label', label: 'Name', kind: 'text', required: true, help: '' },
+  { key: 'summary', label: 'Summary', kind: 'text', help: 'One line.' },
+  { key: 'prompt', label: 'Persona prompt', kind: 'long', required: true, help: 'How this director shoots, in words a model follows.' },
+];
+export const STACK_FIELDS: BibleFieldDef[] = [
+  { key: 'label', label: 'Stack name', kind: 'text', required: true, help: 'A saved set of choices the Director can apply at once.' },
+  { key: 'directorPersonaId', label: 'Director persona id', kind: 'text', help: 'An id of the editor, or one of your personas above.' },
+  { key: 'cameraPresetId', label: 'Camera', kind: 'text', help: 'A camera preset id, or empty.' },
+  { key: 'lensPresetId', label: 'Lens', kind: 'text', help: 'A lens preset id, or empty.' },
+  { key: 'lightingPresetId', label: 'Lighting', kind: 'text', help: 'A lighting preset id, or empty.' },
+];
+export const WORLD_LISTS = { regions: REGION_FIELDS, factions: FACTION_FIELDS, spots: SPOT_FIELDS, looks: WORLD_LOOK_FIELDS, personas: PERSONA_FIELDS, stacks: STACK_FIELDS } as const;
+export type WorldListKey = keyof typeof WORLD_LISTS;
 
 export const LOOK_FIELDS: BibleFieldDef[] = [
   { key: 'styleReferences', label: 'Style references', kind: 'text', help: 'Only if you gave them.' },

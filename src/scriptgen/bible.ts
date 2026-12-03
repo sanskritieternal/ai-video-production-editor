@@ -4,7 +4,8 @@
 
 import { briefToText, type Brief } from './brief.ts';
 import {
-  BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_KEYS, DNA_FIELDS, FILM_LOOK_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PRE_PUSH_CHECKLIST, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS,
+  BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_KEYS, COMMERCIAL_SUBJECT_IDS, DNA_FIELDS, SCRIPT_LENGTHS, FILM_LOOK_FIELDS, GLOSSARY_EXTRA_FIELDS, LOOK_FIELDS, LORE_CATEGORIES, MOODBOARD_KEYS, PRE_PUSH_CHECKLIST, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS,
+  WORLD_LISTS, type WorldListKey,
 } from './bibleFields.ts';
 import { FILM_LOOKS } from '../data/filmLookData.ts';
 import { resolveFilmLookId } from '../services/filmLook.ts';
@@ -12,7 +13,7 @@ import { parseFilmLookFields } from '../services/filmLookPackage.ts';
 import { formatAgeVariants, formatOutfits, parseAgeVariants, parseOutfits } from '../services/characterWardrobe.ts';
 import { checkProject, type CheckContext } from './checker/index.ts';
 import { researchOf, researchToText } from './research.ts';
-import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Niche, Research, ResearchSource, Run, Structure } from './types.ts';
+import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Niche, Research, ResearchSource, Run, Structure, WorldRow } from './types.ts';
 import { slugify } from './types.ts';
 
 const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
@@ -31,6 +32,14 @@ export const emptyBible = (): Bible => ({
   look: keyed([...LOOK_FIELDS, ...FILM_LOOK_FIELDS].map((f) => f.key)),
   dna: keyed(DNA_FIELDS.map((f) => f.key)),
 });
+
+export const worldOf = (bible: Bible): Record<WorldListKey, WorldRow[]> => ({ regions: bible.world?.regions ?? [], factions: bible.world?.factions ?? [], spots: bible.world?.spots ?? [], looks: bible.world?.looks ?? [], personas: bible.world?.personas ?? [], stacks: bible.world?.stacks ?? [] });
+
+/** A World list as a markdown table: the keys of its field definitions are the columns. */
+const worldTable = (key: WorldListKey, rows: WorldRow[]): string[] => {
+  const defs = WORLD_LISTS[key];
+  return [`| ${defs.map((d) => `\`${d.key}\``).join(' | ')} |`, `|${defs.map(() => '---').join('|')}|`, ...rows.map((row) => `| ${defs.map((d) => cell(row[d.key] ?? '')).join(' | ')} |`)];
+};
 
 const cell = (text: string): string => text.replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ').trim();
 const line = (text: string): string => text.replace(/```/g, "'''").replace(/\s*\n\s*/g, ' ').trim();
@@ -52,12 +61,17 @@ export const narratorCharacter = (brief: Brief): BibleCharacter => {
 };
 
 /** A new bible for a run: the title, look and format from the brief, and the narrator. */
+const LENGTH_OF_FORMAT: Record<string, string> = { explainer: 'explainer', corporate: 'explainer', documentary: 'documentary-treatment', commercial: 'commercial', microdrama: 'micro-drama', social: 'social-short', audiobook: 'audiobook', feature: 'feature', short: 'short', 'music-video': 'short', 'animated-series': 'series-pilot', 'game-trailer': 'trailer' };
+
 export const defaultBible = (run: Pick<Run, 'name' | 'brief'>): Bible => {
   const bible = emptyBible();
   bible.basics.title = run.brief.topic.trim().split(/\s+/).slice(0, 10).join(' ') || run.name;
   bible.basics.directorPersona = 'None';
   bible.basics.selectedStyle = run.brief.visualStyle || '';
   bible.basics.productionFormat = run.brief.productionFormat || '';
+  // The Script page's length type follows the production format, and the project is filed under the niche; both can be changed (APP-274).
+  bible.basics.projectType = LENGTH_OF_FORMAT[run.brief.productionFormat ?? ''] ?? '';
+  bible.basics.projectGroup = run.brief.niche || '';
   // A brief that names one complete look by its id or name starts the film look block with it; a longer wish is for the AI draft or the form.
   const wantedLook = resolveFilmLookId(run.brief.filmLook, 'complete');
   if (wantedLook) bible.look.filmLook = FILM_LOOKS.find((look) => look.id === wantedLook)?.label ?? wantedLook;
@@ -78,6 +92,8 @@ export type BibleTextExtras = {
   registry?: Record<string, string>;
   /** Section 15, the thumbnail row, from the shots. */
   marketing?: MarketingRow[];
+  /** The plot beats of section 3, from the chapters of the script, used when the bible's own field is empty. */
+  plotBeats?: string;
 };
 
 export type MarketingRow = { category: string; name: string; concepts: string; shots: string; excerpt: string; aspectRatio: string };
@@ -92,13 +108,20 @@ export const bibleToText = (bible: Bible, extras: BibleTextExtras): string => {
   const codePrefix = (title.split(/\s+/)[0] || 'FILM').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'FILM';
   const out: string[] = [];
   out.push(`# Production Bible — ${line(title)}`, '', '# Part A — Project bible (fill once)', '');
-  out.push('## 3. Project basics', '', fence(BASICS_FIELDS.map((f) => [f.key, bible.basics[f.key] ?? ''])), '');
+  out.push('## 3. Project basics', '', fence(BASICS_FIELDS.map((f) => [f.key, f.key === 'plotBeats' ? (bible.basics.plotBeats ?? '').trim() || extras.plotBeats || '' : bible.basics[f.key] ?? ''])), '');
   out.push('Moodboard (UI only):', '', fence(MOODBOARD_KEYS.map((key) => [key, bible.moodboard[key] ?? ''])), '');
-  out.push('## 4. Universe', '', fence(UNIVERSE_FIELDS.map((f) => [f.key, bible.universe[f.key] ?? ''])), '', 'Glossary:', '', '| `term` | `meaning` |', '|---|---|');
-  for (const entry of bible.glossary) out.push(`| ${cell(entry.term)} | ${cell(entry.meaning)} |`);
+  // The World lists (APP-273) and the lore details are written only when something is there, so a film without a world reads as before.
+  const world = worldOf(bible);
+  const loreRich = bible.glossary.some((e) => e.category || e.details || e.visualCue || e.usage);
+  out.push('## 4. Universe', '', fence(UNIVERSE_FIELDS.map((f) => [f.key, bible.universe[f.key] ?? ''])), '', 'Glossary:', '', `| \`term\` | \`meaning\` |${loreRich ? ' `category` | `details` | `visualCue` | `usage` |' : ''}`, `|---|---|${loreRich ? '---|---|---|---|' : ''}`);
+  for (const entry of bible.glossary) out.push(`| ${cell(entry.term)} | ${cell(entry.meaning)} |${loreRich ? ` ${cell(entry.category ?? '')} | ${cell(entry.details ?? '')} | ${cell(entry.visualCue ?? '')} | ${cell(entry.usage ?? '')} |` : ''}`);
   out.push('');
   out.push('## 5. Map & Factions', '', bible.mapNote.trim() || 'N/A — nothing in this film turns on a map or on factions.', '', fence([['factionsSummary', bible.factionsSummary]]), '');
-  out.push('## 6. Places / Environments', '', 'World-level (lore):', '', '| `name` | `containerType` | `linkedRegionId` | `biome` | `mood` | `purpose` | `description` | `hazards` | `resources` | `notes` (set design) |', '|---|---|---|---|---|---|---|---|---|---|', '');
+  if (world.regions.length) out.push('Regions:', '', ...worldTable('regions', world.regions), '');
+  if (world.factions.length) out.push('Factions:', '', ...worldTable('factions', world.factions), '');
+  out.push('## 6. Places / Environments', '', 'World-level (lore):', '', '| `name` | `containerType` | `linkedRegionId` | `biome` | `mood` | `purpose` | `description` | `hazards` | `resources` | `notes` (set design) |', '|---|---|---|---|---|---|---|---|---|---|');
+  for (const spot of world.spots) out.push(`| ${cell(spot.name ?? '')} | ${cell(spot.containerType ?? '')} | ${cell(spot.linkedRegionId ?? '')} | ${cell(spot.biome ?? '')} | ${cell(spot.mood ?? '')} | ${cell(spot.purpose ?? '')} | ${cell(spot.description ?? '')} | ${cell(spot.hazards ?? '')} | ${cell(spot.resources ?? '')} | ${cell(spot.notes ?? '')} |`);
+  out.push('');
   // The coverage zones column (APP-272) is there only when a place has zones, so a film without them reads as before.
   const zones = bible.places.some((p) => (p.coverageZones ?? '').trim());
   out.push('Production-level (shootable):', '', `| \`id\` | \`name\` | \`description\` | \`prompt\` | \`environmentTimeOfDay\` |${zones ? ' `coverageZones` |' : ''}`, `|---|---|---|---|---|${zones ? '---|' : ''}`);
@@ -112,9 +135,12 @@ export const bibleToText = (bible: Bible, extras: BibleTextExtras): string => {
   for (const prop of bible.props) out.push(`| ${prop.id} | ${cell(prop.type)} | ${cell(prop.name)} | ${cell(prop.description)} | ${cell(prop.prompt)} | ${cell(prop.propStatePrompt)} | ${cell(prop.brandingColorNotes)} | ${cell(prop.brandingApplicationPrompt)} |${leave ? ` ${cell(prop.leaveOut ?? '')} |` : ''}`);
   out.push('');
   out.push('## 9. Project-wide look', '', fence(LOOK_FIELDS.map((f) => [f.key, bible.look[f.key] ?? ''])), '');
+  if (world.looks.length) out.push('Custom looks (world):', '', ...worldTable('looks', world.looks), '');
   // The optional film look (APP-239): its own block, written only when a key is filled, so a project without one reads as before.
   if (FILM_LOOK_FIELDS.some((f) => (bible.look[f.key] ?? '').trim())) out.push('### 9a. Film look (optional)', '', fence(FILM_LOOK_FIELDS.map((f) => [f.key, (bible.look[f.key] ?? '').trim()])), '');
   out.push('## 10. Director / Creative DNA', '', fence(DNA_FIELDS.map((f) => [f.key, bible.dna[f.key] ?? ''])), '');
+  if (world.personas.length) out.push('Custom personas:', '', ...worldTable('personas', world.personas), '');
+  if (world.stacks.length) out.push('Persona presets:', '', ...worldTable('stacks', world.stacks), '');
   out.push('## 13. Chapters / Batches', '', '| `name` | `sceneRange` | `sceneCode` prefix convention (UI only) |', '|---|---|---|');
   extras.chapters.forEach((chapter, index) => {
     const range = chapter.from && chapter.to ? `${chapter.from}–${chapter.to}` : '';
@@ -156,7 +182,8 @@ export const extrasOf = (run: Run): BibleTextExtras => {
   } else {
     chapters = planned.map((beat, index) => ({ name: `Chapter ${index + 1}: ${beat}` }));
   }
-  return { sources: sourcesForBible(researchOf(run)), chapters, registry: registryOf(run) };
+  const plotBeats = script && script.scenes.length ? script.chapters.map((chapter, index) => `${index + 1}. ${chapter.title.trim() || chapter.beat || 'Untitled'}${chapter.summary?.trim() ? ` — ${chapter.summary.trim()}` : ''}`).join(' / ') : '';
+  return { sources: sourcesForBible(researchOf(run)), chapters, registry: registryOf(run), plotBeats };
 };
 
 /** The scene each code first appears in, as the generator writes it: "Chapter 1 / Scene 2" (the narrator's is "(voice)"). */
@@ -259,8 +286,11 @@ export const buildBiblePrompt = (section: BibleSection, run: Run, context: Bible
       '- title: three to ten words. logline: two lines on what the film is and what happens.',
       `- moodboard: short phrases for ${MOODBOARD_KEYS.join(', ')} (empty string where it does not apply).`,
       '- universe: universeName, genre (a word for the feel; never "family" or "kids"), tone (three words at most), era, coreConflict, magicSystem (say what is impossible), technologyLevel, rules (how the world works: things a shot can obey or break; NOT rules about what shots show), history, lookNotes (palette, light and what is never shown; say how the film looks, keep text and title rules out).',
-      '- glossary: names and terms from the research, with their meaning in one line.',
+      '- glossary: names and terms from the research, with their meaning in one line; for a term that matters to the story you may add category (one of ' + LORE_CATEGORIES.join(', ') + '), details, visualCue (how it looks on screen, for an image prompt) and usage (an example line).',
+      '- regions, factions, worldPlaces and customLooks: ONLY when the story turns on a world with a map, groups or places of its own (fantasy, history, science fiction). For an explainer, a documentary or any film that does not need them, return empty arrays. regions (at most 8): name, kind (one of ' + WORLD_LISTS.regions.find((d) => d.key === 'kind')!.options!.join(', ') + '), summary, climate, terrain, notes. factions (at most 6): name, archetype, influence, leader, baseRegionId (the name of one of your regions, or empty), agenda, beliefs, allies, rivals, notes (the visual identity). worldPlaces (at most 8, places of the world as lore; the shootable places are written later): name, containerType (one of ' + WORLD_LISTS.spots.find((d) => d.key === 'containerType')!.options!.join(', ') + '), linkedRegionId (the name of one of your regions, or empty), biome, mood, purpose, description, hazards, resources, notes. customLooks (at most 2): label, prompt (palette, light, materials, in words an image model follows), avoid. In universe, lookStyleIds is the labels of your custom looks to use (at most 4), empty when there are none.',
       '- mapNote: "N/A — <why>" when no map or factions matter to this film, otherwise a short note; factionsSummary: one line.',
+      '- audienceAnalysis: two or three lines on who watches, what they already know and what they want (leave it empty if the brief says too little). commercialSubject: only for a commercial, one of ' + COMMERCIAL_SUBJECT_IDS.join(', ') + ', otherwise empty. projectType: one of ' + SCRIPT_LENGTHS.join(', ') + ' only if the film is not the kind its production format suggests, otherwise leave it empty. plotBeats: leave empty (the app fills it from the script).',
+      '- personas and stacks: usually empty arrays. personas (at most 2): only when the brief asks for a director style that is not one of the editor\'s; id (lowercase, hyphens), label, summary, prompt. stacks (at most 2): a saved set of director persona id, camera, lens and lighting choices; label, directorPersonaId, cameraPresetId, lensPresetId, lightingPresetId (preset ids of the app, or empty).',
       '- dna: the seven Creative DNA values, each chosen from its allowed list, and notes (the one or two rules that matter most, including rules about what shots show).',
       ...DNA_FIELDS.filter((f) => f.options).map((f) => `  - ${f.key}: ${f.options!.join(' | ')}`),
       ...filmLookPromptLines(run.brief.filmLook),
@@ -297,7 +327,11 @@ export const bibleJsonSchema = (section: BibleSection): Record<string, unknown> 
       title: str, logline: str,
       moodboard: obj(strings(MOODBOARD_KEYS)),
       universe: obj(strings(UNIVERSE_FIELDS.map((f) => f.key))),
-      glossary: arr(obj({ term: str, meaning: str }, ['term', 'meaning'])),
+      glossary: arr(obj({ term: str, meaning: str, category: str, details: str, visualCue: str, usage: str }, ['term', 'meaning'])),
+      regions: arr(obj(strings(WORLD_LISTS.regions.map((d) => d.key)), ['name', 'kind'])), factions: arr(obj(strings(WORLD_LISTS.factions.map((d) => d.key)), ['name'])),
+      worldPlaces: arr(obj(strings(WORLD_LISTS.spots.map((d) => d.key)), ['name', 'containerType'])), customLooks: arr(obj(strings(WORLD_LISTS.looks.map((d) => d.key)), ['label', 'prompt'])),
+      personas: arr(obj(strings(WORLD_LISTS.personas.map((d) => d.key)), ['id', 'label', 'prompt'])), stacks: arr(obj(strings(WORLD_LISTS.stacks.map((d) => d.key)), ['label'])),
+      basics: obj(strings(['audienceAnalysis', 'commercialSubject', 'projectType'])),
       mapNote: str, factionsSummary: str,
       dna: obj(strings(DNA_FIELDS.map((f) => f.key))),
       filmLook: obj(strings(FILM_LOOK_FIELDS.map((f) => f.key))),
@@ -312,6 +346,34 @@ export const bibleJsonSchema = (section: BibleSection): Record<string, unknown> 
 
 /** Named areas of a place as a semicolon list: at most 8 names of up to 40 characters, each once. */
 const zonesOf = (value: string): string => [...new Set(value.split(';').map((z) => z.trim().slice(0, 40)).filter(Boolean))].slice(0, 8).join('; ');
+/** The lore details of a glossary entry: the category must be one of the app's, the rest is short text. */
+const loreExtras = (entry: any, ignored: string[]): { category?: string; details?: string; visualCue?: string; usage?: string } => {
+  const out: { category?: string; details?: string; visualCue?: string; usage?: string } = {};
+  const category = text(entry?.category, 20).toLowerCase();
+  if (category) { if (LORE_CATEGORIES.includes(category)) out.category = category; else ignored.push(`glossary "${text(entry?.term, 40)}": category "${category}" is not one of ${LORE_CATEGORIES.join(', ')}, so it was left out`); }
+  for (const key of ['details', 'visualCue', 'usage'] as const) { const value = text(entry?.[key], 300); if (value) out[key] = value; }
+  return out;
+};
+
+/** The rows of one World list from the model's answer: at most `max`, one name each, select values from the app's lists, text shortened. */
+const readWorldRows = (key: WorldListKey, raw: unknown, ignored: string[], max: number): WorldRow[] => {
+  const defs = WORLD_LISTS[key];
+  const nameKey = key === 'looks' || key === 'personas' || key === 'stacks' ? 'label' : 'name';
+  const rows: WorldRow[] = [];
+  for (const entry of (Array.isArray(raw) ? raw : []).slice(0, max)) {
+    const row: WorldRow = {};
+    for (const def of defs) {
+      const value = text((entry as Record<string, unknown>)?.[def.key], def.kind === 'long' ? 500 : 120);
+      if (def.options) { const hit = pickOption(value, def.options); row[def.key] = hit ?? def.options[0]; if (value && !hit) ignored.push(`${key} "${row[nameKey] || text((entry as Record<string, unknown>)?.[nameKey], 40)}": ${def.key} "${value}" is not one of ${def.options.join(', ')}, so it is ${def.options[0]}`); } else row[def.key] = value;
+    }
+    if (!row[nameKey]) { ignored.push(`${key}: an entry with no name was left out`); continue; }
+    if ((key === 'looks' || key === 'personas') && !row.prompt) { ignored.push(`${key} "${row.label}": needs a ${key === 'looks' ? 'style text' : 'prompt'} and was left out`); continue; }
+    if (rows.some((r) => r[nameKey].toLowerCase() === row[nameKey].toLowerCase())) { ignored.push(`${key} "${row[nameKey]}": the name is used twice, the second was left out`); continue; }
+    rows.push(row);
+  }
+  return rows;
+};
+
 const text = (value: unknown, max = 700): string => (typeof value === 'string' ? value.replace(/\s*\n\s*/g, ' ').replace(/```/g, "'''").trim().slice(0, max) : '');
 const pickOption = (value: string, options: string[]): string | null => options.find((o) => o.toLowerCase() === value.toLowerCase()) ?? null;
 
@@ -344,8 +406,44 @@ export const mergeAiSection = (bible: Bible, section: BibleSection, answer: unkn
     for (const key of MOODBOARD_KEYS) if (typeof data.moodboard?.[key] === 'string') next.moodboard[key] = text(data.moodboard[key], 300);
     for (const field of UNIVERSE_FIELDS) if (typeof data.universe?.[field.key] === 'string') next.universe[field.key] = text(data.universe[field.key], 900);
     // An answer with no usable glossary leaves the glossary as it was.
-    const glossary = (Array.isArray(data.glossary) ? data.glossary : []).slice(0, 40).map((entry: any) => ({ term: text(entry?.term, 80), meaning: text(entry?.meaning, 250) })).filter((entry: { term: string; meaning: string }) => entry.term && entry.meaning);
+    const glossary = (Array.isArray(data.glossary) ? data.glossary : []).slice(0, 40).map((entry: any) => ({ term: text(entry?.term, 80), meaning: text(entry?.meaning, 250), ...loreExtras(entry, ignored) })).filter((entry: { term: string; meaning: string }) => entry.term && entry.meaning);
     if (glossary.length) next.glossary = glossary;
+    // The World lists: kept in form, linked by name, and left as they were when the answer has none.
+    const world = worldOf(next);
+    const regions = readWorldRows('regions', data.regions, ignored, 8);
+    const factions = readWorldRows('factions', data.factions, ignored, 6);
+    const spots = readWorldRows('spots', data.worldPlaces, ignored, 8);
+    const looks = readWorldRows('looks', data.customLooks, ignored, 2);
+    const regionNames = new Set(regions.map((r) => r.name.toLowerCase()));
+    for (const [rows, key, label] of [[factions, 'baseRegionId', 'faction'], [spots, 'linkedRegionId', 'world place']] as const) {
+      for (const row of rows) if (row[key] && !regionNames.has(row[key].toLowerCase())) { ignored.push(`${label} "${row.name}": ${key} "${row[key]}" is not one of the regions, so it was cleared`); row[key] = ''; }
+    }
+    if (regions.length) world.regions = regions;
+    if (factions.length) world.factions = factions;
+    if (spots.length) world.spots = spots;
+    if (looks.length) world.looks = looks;
+    const personas = readWorldRows('personas', data.personas, ignored, 2);
+    const stacks = readWorldRows('stacks', data.stacks, ignored, 2);
+    for (const persona of personas) persona.id = persona.id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (personas.length) world.personas = personas.filter((p) => p.id);
+    if (stacks.length) world.stacks = stacks;
+    if (regions.length || factions.length || spots.length || looks.length || personas.length || stacks.length) next.world = world;
+    // The Script page's own fields: from the app's lists only.
+    for (const [key, options] of [['commercialSubject', ['', ...COMMERCIAL_SUBJECT_IDS]], ['projectType', SCRIPT_LENGTHS]] as const) {
+      const asked = text(data.basics?.[key], 30).toLowerCase();
+      if (!asked) continue;
+      const hit = options.find((o) => o === asked);
+      if (hit) next.basics[key] = hit; else ignored.push(`${key} "${asked}" is not one of ${options.filter(Boolean).join(', ')}, so it was left as it was`);
+    }
+    if (text(data.basics?.audienceAnalysis, 600)) next.basics.audienceAnalysis = text(data.basics.audienceAnalysis, 600);
+    // lookStyleIds names the custom looks by label (the editor turns the labels into ids); at most four, each one a look that exists.
+    if (typeof data.universe?.lookStyleIds === 'string') {
+      const labels = new Set(worldOf(next).looks.map((l) => l.label.toLowerCase()));
+      const asked = data.universe.lookStyleIds.split(',').map((s: string) => s.trim()).filter(Boolean);
+      const kept = asked.filter((label: string) => labels.has(label.toLowerCase())).slice(0, 4);
+      if (kept.length < asked.length) ignored.push(`lookStyleIds: ${asked.length - kept.length} name(s) are not custom looks of this film (or more than four), so they were left out`);
+      next.universe.lookStyleIds = kept.join(', ');
+    }
     if (text(data.mapNote)) next.mapNote = text(data.mapNote, 300);
     if (typeof data.factionsSummary === 'string') next.factionsSummary = text(data.factionsSummary, 300);
     for (const field of DNA_FIELDS) {

@@ -217,6 +217,9 @@ export const classifyPackageFile = (file: PackageFile): PackageFileKind | null =
 
 type Registry = Map<string, { name: string; type?: string }>;
 
+const SCRIPT_LENGTH_IDS = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'] as const;
+const COMMERCIAL_SUBJECT_IDS = ['product', 'fashion', 'food', 'sports', 'automotive', 'real-estate'] as const;
+const LORE_CATEGORY_IDS = ['title', 'place', 'object', 'power', 'technology', 'faith', 'creature', 'concept', 'slang', 'event'];
 const CHARACTER_TEXT = ['recognitionSignature', 'scaleReferenceNote', 'backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes', 'doDontRules', 'designNotes', 'consistencyNotes', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat'] as const;
 const VOICE_ONLY = /\b(voice only|no visual|never (appears|seen|shown) on screen|unseen)\b/i;
 
@@ -272,13 +275,25 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     productionFormat: format && (PRODUCTION_FORMAT_IDS as string[]).includes(format) ? format : undefined,
     directorPersona: text(basics.directorPersona),
     directorPersonaPrompt: text(basics.directorPersonaPrompt),
+    projectGroup: text(basics.projectGroup), projectSubgroup: text(basics.projectSubgroup), plotBeats: text(basics.plotBeats), audienceAnalysis: text(basics.audienceAnalysis),
   }));
+  // The Script page's length type and the commercial subject are the app's own lists: a value outside them is said, not dropped silently (APP-274).
+  for (const [key, options] of [['projectType', SCRIPT_LENGTH_IDS], ['commercialSubject', COMMERCIAL_SUBJECT_IDS]] as const) {
+    const value = (text(basics[key]) || '').toLowerCase();
+    if (!value) continue;
+    if ((options as readonly string[]).includes(value)) pkg.story[key] = value;
+    else pkg.warnings.push(`${key} "${value}" is not one of ${options.join(', ')}, so it was not imported.`);
+  }
 
   // §4 Universe, §5 factions summary
   const universe = readTracked('Universe', fencedBlocks(section('4'))[0] || []);
   const factions = readTracked('Factions', fencedBlocks(section('5'))[0] || []);
   const glossary = (readTables(section('4')).find((rows) => rows[0] && 'term' in rows[0]) || [])
-    .map((row) => ({ term: row.term, meaning: row.meaning })).filter((row) => text(row.term) && text(row.meaning));
+    .map((row) => ({ term: row.term, meaning: row.meaning, category: text(row.category)?.toLowerCase(), details: text(row.details), visualCue: text(row.visualcue), usage: text(row.usage) })).filter((row) => text(row.term) && text(row.meaning))
+    .map((row) => {
+      if (row.category && !LORE_CATEGORY_IDS.includes(row.category)) { pkg.warnings.push(`Glossary term "${row.term}": category "${row.category}" is not one of ${LORE_CATEGORY_IDS.join(', ')}, so it was not imported.`); row.category = undefined; }
+      return drop(row) as typeof row;
+    });
   Object.assign(pkg.world, drop({
     universeName: text(universe.universeName), genre: text(universe.genre), subGenre: text(universe.subGenre), tone: text(universe.tone), era: text(universe.era),
     coreConflict: text(universe.coreConflict), magicSystem: text(universe.magicSystem), technologyLevel: text(universe.technologyLevel),
@@ -286,6 +301,34 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     lookStyleIds: list(universe.lookStyleIds), factionsSummary: text(factions.factionsSummary),
     glossary: glossary.length ? glossary : undefined,
   }));
+
+  // The World lists (APP-273): regions and factions in §5, places of the world in §6 (the table without an id column), looks of the world in §9.
+  const regionKinds = ['continent', 'kingdom', 'city', 'wildlands', 'landmark', 'sea', 'route'];
+  const placeTypes = ['region', 'city', 'dungeon', 'settlement', 'frontier', 'sanctuary'];
+  const regionRows = readTables(section('5')).find((rows) => rows[0] && 'kind' in rows[0] && 'climate' in rows[0]) || [];
+  const regions = regionRows.filter((row) => text(row.name)).map((row) => drop({ name: text(row.name), kind: text(row.kind)?.toLowerCase(), summary: text(row.summary), climate: text(row.climate), terrain: text(row.terrain), notes: text(row.notes) }));
+  for (const region of regions) if (region.kind && !regionKinds.includes(String(region.kind))) pkg.warnings.push(`Region "${region.name}": kind "${region.kind}" is not one of ${regionKinds.join(', ')}, so the editor's default was used.`);
+  const regionNames = new Set(regions.map((region) => String(region.name).toLowerCase()));
+  const factionRows = readTables(section('5')).find((rows) => rows[0] && 'archetype' in rows[0]) || [];
+  const factionList = factionRows.filter((row) => text(row.name)).map((row) => drop({ name: text(row.name), archetype: text(row.archetype), influence: text(row.influence), leader: text(row.leader), baseRegionId: text(row.baseregionid), agenda: text(row.agenda), beliefs: text(row.beliefs), allies: text(row.allies), rivals: text(row.rivals), notes: text(row.notes) }));
+  for (const faction of factionList) if (faction.baseRegionId && !regionNames.has(String(faction.baseRegionId).toLowerCase())) pkg.warnings.push(`Faction "${faction.name}": the base region "${faction.baseRegionId}" is not one of the regions in the file, so it was not linked.`);
+  const spotRows = readTables(section('6')).find((rows) => rows[0] && 'containertype' in rows[0] && !('id' in rows[0])) || [];
+  const spots = spotRows.filter((row) => text(row.name)).map((row) => drop({ name: text(row.name), containerType: text(row.containertype)?.toLowerCase(), linkedRegionId: text(row.linkedregionid), biome: text(row.biome), mood: text(row.mood), purpose: text(row.purpose), description: text(row.description), hazards: text(row.hazards), resources: text(row.resources), notes: text(row.notes) }));
+  for (const spot of spots) {
+    if (spot.containerType && !placeTypes.includes(String(spot.containerType))) pkg.warnings.push(`World place "${spot.name}": type "${spot.containerType}" is not one of ${placeTypes.join(', ')}, so the editor's default was used.`);
+    if (spot.linkedRegionId && !regionNames.has(String(spot.linkedRegionId).toLowerCase())) pkg.warnings.push(`World place "${spot.name}": the region "${spot.linkedRegionId}" is not one of the regions in the file, so it was not linked.`);
+  }
+  const lookRows = readTables(section('9')).find((rows) => rows[0] && 'label' in rows[0] && 'prompt' in rows[0]) || [];
+  const customLooks = lookRows.filter((row) => text(row.label) && text(row.prompt)).map((row) => drop({ label: text(row.label), prompt: text(row.prompt), avoid: text(row.avoid) }));
+  Object.assign(pkg.world, drop({ mapRegions: regions.length ? regions : undefined, factions: factionList.length ? factionList : undefined, environments: spots.length ? spots : undefined, customLooks: customLooks.length ? customLooks : undefined }));
+
+  // §10: the project's own director personas and the persona presets (APP-274).
+  const personaRows = readTables(section('10')).find((rows) => rows[0] && 'summary' in rows[0] && 'prompt' in rows[0]) || [];
+  const personas = personaRows.filter((row) => text(row.id) && text(row.prompt)).map((row) => ({ id: text(row.id)!.toLowerCase(), label: text(row.label) || text(row.id)!, summary: text(row.summary) || '', prompt: text(row.prompt)! }));
+  if (personas.length) pkg.story.directorPersonas = personas;
+  const stackRows = readTables(section('10')).find((rows) => rows[0] && 'directorpersonaid' in rows[0]) || [];
+  const stacks = stackRows.filter((row) => text(row.label)).map((row) => ({ label: text(row.label)!, directorPersonaId: text(row.directorpersonaid) || '', cameraPresetId: text(row.camerapresetid) || '', lensPresetId: text(row.lenspresetid) || '', lightingPresetId: text(row.lightingpresetid) || '' }));
+  if (stacks.length) pkg.story.directorPersonaPresets = stacks;
 
   // §6 Environments (production-level table: the one with an id column)
   for (const rows of readTables(section('6'))) {
@@ -735,10 +778,27 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   let storyBible: StoryBible = { ...state.storyBible };
 
   // Story
-  const storyFields = ['title', 'logline', 'script', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams'] as const;
+  const storyFields = ['title', 'logline', 'script', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams', 'projectType', 'projectGroup', 'projectSubgroup', 'plotBeats', 'audienceAnalysis', 'commercialSubject'] as const;
   for (const field of storyFields) {
     const value = pkg.story[field];
     if (typeof value === 'string' && value) (storyBible as Record<string, unknown>)[field] = value;
+  }
+  // The project's director personas are merged by id, the persona presets by name; the ones the project already has stay.
+  if (Array.isArray(pkg.story.directorPersonas) && pkg.story.directorPersonas.length) {
+    const have = [...(state.storyBible.directorPersonas || [])];
+    for (const persona of pkg.story.directorPersonas as Array<{ id: string; label: string; summary: string; prompt: string }>) {
+      const at = have.findIndex((entry) => entry.id === persona.id);
+      if (at >= 0) have[at] = persona; else have.push(persona);
+    }
+    storyBible.directorPersonas = have;
+  }
+  if (Array.isArray(pkg.story.directorPersonaPresets) && pkg.story.directorPersonaPresets.length) {
+    const have = [...(state.storyBible.directorPersonaPresets || [])];
+    for (const preset of pkg.story.directorPersonaPresets as Array<{ label: string; directorPersonaId: string; cameraPresetId: string; lensPresetId: string; lightingPresetId: string }>) {
+      const at = have.findIndex((entry) => sameName(entry.label, preset.label));
+      if (at >= 0) have[at] = { ...have[at], ...preset }; else have.push({ id: makeId('stack'), ...preset });
+    }
+    storyBible.directorPersonaPresets = have;
   }
   if (pkg.story.publishDetails && typeof pkg.story.publishDetails === 'object') {
     const incoming = pkg.story.publishDetails as PublishDetails;

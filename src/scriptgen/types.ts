@@ -278,7 +278,10 @@ export type BibleProp = {
   leaveOut?: string;
 };
 
-export type BibleGlossaryEntry = { term: string; meaning: string };
+export type BibleGlossaryEntry = { term: string; meaning: string; /** The lore details of the World page (APP-273); all optional. */ category?: string; details?: string; visualCue?: string; usage?: string };
+
+/** One row of a World list: the keys are those of the field definitions in bibleFields.ts. */
+export type WorldRow = Record<string, string>;
 
 /** Step 3 of a run: the production bible, written as 3_Production_Bible.md in the app's own sections. */
 export type Bible = {
@@ -289,6 +292,8 @@ export type Bible = {
   /** Section 4. */
   universe: Record<string, string>;
   glossary: BibleGlossaryEntry[];
+  /** Sections 5, 6 and 9, the World lists (APP-273): map regions, factions, places of the world, looks of the world. Optional: runs saved before it have none. */
+  world?: Partial<Record<'regions' | 'factions' | 'spots' | 'looks' | 'personas' | 'stacks', WorldRow[]>>;
   /** Section 5: why a map and factions are not needed ("N/A" text) or a note, and the one-line factions summary. */
   mapNote: string;
   factionsSummary: string;

@@ -36,6 +36,7 @@ deleting it, so a reviewer can see it was considered, not missed.
 **Where**: Project tab → **Script** phase → right-hand "Story Bible"
 panel (top of the panel, above World/Concept/Style sections).
 
+- **Script Generator package fields** (all in the one `Project basics` block of `3_Production_Bible.md`): `projectType` (the Script page's length setting: `teaser | trailer | short | feature | commercial | micro-drama | reelshort | explainer | documentary-treatment | audiobook | series-pilot | social-short`; the generator starts it from the production format), `commercialSubject` (only for a commercial: `product | fashion | food | sports | automotive | real-estate`), `audienceAnalysis` (a few lines), `plotBeats` (filled from the chapters of the script unless written), `projectGroup` (starts from the niche) and `projectSubgroup`. The target audience comes from the brief's `audience`.
 - **Title** (`title`) — a plain text box. **Fill via**:
   `project_update_story.title`.
 - **Logline** (`logline`) — a plain textarea. **Fill via**:
@@ -163,9 +164,11 @@ offers one-click "Starter packs" (Ranks and titles, Magic terms, Tech
 jargon, Faith and rites, Travel and trade, Creatures) that add 4–5
 terms each — faster than typing from scratch if any pack fits.
 
-| `term` | `meaning` |
-|---|---|
-| | |
+| `term` | `meaning` | `category` | `details` | `visualCue` | `usage` |
+|---|---|---|---|---|---|
+| | | | | | |
+
+`category` is one of `title | place | object | power | technology | faith | creature | concept | slang | event`; `details` (origin, who uses it), `visualCue` (how it looks on screen, for an image prompt) and `usage` (an example line) are optional. In a script package the last four columns are written only when one of them is filled.
 
 ## §2 — Map & Factions (`worldbuilding.mapRegions[]` / `worldbuilding.factions[]`)
 
@@ -217,7 +220,7 @@ including `linkedRegionId` (pass the region's exact name or id).
 | | | | | | | | | | |
 
 `containerType` is a dropdown: `City | Region | Dungeon | Settlement |
-Frontier | Sanctuary`.
+Frontier | Sanctuary`. In a script package these rows are the table headed `World-level (lore):` in section 6 (the one without an `id` column); regions and factions are the tables headed `Regions:` and `Factions:` in section 5, and `linkedRegionId` / `baseRegionId` hold a region's name.
 
 ### Production-level (`storyBible.references[]`, `type: 'environment'`, the shootable visual asset — one row per environment your scenes actually use)
 
@@ -238,8 +241,9 @@ Angles/Time of Day sub-tab).
 **Ages** sub-tabs for the fields noted as such.
 
 **Fill via**: `project_upsert_reference` (`type: 'character'`) — covers
-every field below **except** `ageVariants` (requires rendering an image
-per age, so it's always a UI action, not a plain data write).
+every field below. `ageVariants` need a picture per age, so the pictures
+are made in the app, but a script package can write the labels and ages
+(`Child = 8; Elder = 72`) and the import creates the variants.
 
 One block per character/deity/narrator that appears anywhere in the
 project (too many fields for a table — copy this block per character).
@@ -263,7 +267,11 @@ designNotes: (costume/materials that define the look)
 consistencyNotes: (traits that must stay identical across every shot)
 consistencyLocks: (specific visual details locked across shots, e.g. "emerald ring on gold chain")
 baseAge:
-ageVariants: (UI only — Ages sub-tab; requires rendering an image per age; only if the character appears at more than one age)
+ageVariants: (Ages sub-tab; "Label = age" separated by semicolons, e.g. Child = 8; Elder = 72 — the pictures are made in the app; only if the character appears at more than one age)
+outfits: (Outfits sub-tab; "Name = what is worn | when: note" separated by semicolons, at most 3, only the clothes — see the Outfits table below)
+baseReferenceMode: (auto / neutral / outfit — neutral for a person who changes costumes, outfit for a creature, uniform or armour)
+scaleReferenceNote: (optional — height, proportions or a comparison object)
+useNotesInPrompts: (optional — true or false; empty keeps the default of the editor, off)
 characterPerspective: (sent as `perspective` — auto / close_up / full_body / side / profile_full / back)
 characterBackground: (sent as `background` — auto / white / black / green / natural)
 tags:
@@ -281,6 +289,8 @@ nothing UI-only here.
 | `name` | `description` | `prompt` (clothes/hair/accessories only) |
 |---|---|---|
 | | | |
+
+In a script package the outfits are one line in the character block: `outfits: Festival wrap = saffron cotton wrap, brass bracelets | when: the kite scene; Rooftop jacket = a blue quilted jacket` (`when:` is the description). A shot then names who wears what with `outfitSelections: Meera = Festival wrap`.
 
 ## §5 — Props & Products (`storyBible.references[]`, `type: 'prop' \| 'product'`)
 
@@ -338,6 +348,8 @@ for each of the 7 enum fields below. **Fill via**:
   contrast | golden | neon | studio`
 - **Notes** (`notes`): free text (exceptions to the default — e.g.
   "treat X-type scenes differently")
+
+In a script package the project's own director personas and persona presets are two tables under section 10, headed `Custom personas:` (`id`, `label`, `summary`, `prompt`) and `Persona presets:` (`label`, `directorPersonaId`, `cameraPresetId`, `lensPresetId`, `lightingPresetId`); the import merges them with the ones the project has (personas by id, presets by name).
 
 ## §8 — Script (`storyBible.script`)
 
