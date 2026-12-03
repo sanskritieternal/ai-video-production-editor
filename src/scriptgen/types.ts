@@ -312,6 +312,8 @@ export type ShotDraft = {
   transition: string;
   /** Extra source lines (url | title | tags) or the line No factual claim. */
   sources: string;
+  /** Optional (APP-239): this shot's film look, off or strength 90 with a reason after a bar (off | flashback); empty follows the project film look. Written as filmLookOverride only when filled. */
+  filmLookOverride?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */
@@ -427,6 +429,8 @@ export type ScriptGenSettings = {
   backupBeforeRedo: boolean;
   /** Who answers the AI steps: the app's own text model, or an agent connected over MCP (it uses the script_generator_* tools). Older saves have none, which means 'app'. */
   aiRoute: 'app' | 'mcp';
+  /** True once the written look lines (the 900 variation lines) were added to the styles of a Library that was seeded before it had them (APP-243). Older saves have none. */
+  variationLinesFilled?: boolean;
 };
 
 export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ presetAliases: {}, musicSeeded: false, frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true, aiRoute: 'app' });

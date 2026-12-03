@@ -6,7 +6,7 @@
 import { approveBible, bibleIssues, bibleOf, draftBibleSection, withBible, type BibleSection } from './bible.ts';
 import { approveBrief, briefIssues, briefToText, withBrief, type RunLibrary } from './brief.ts';
 import { fillBriefWithAi, keysToAsk, type AiMode } from './briefAi.ts';
-import { contextFromLibrary, type CheckContext } from './checker/index.ts';
+import { contextForRun, type CheckContext } from './checker/index.ts';
 import { approveExtras, draftYoutubeWithAi, extrasIssues, withYoutube, youtubeHasText, youtubeWanted } from './extras.ts';
 import { fixShotPrompt, fixesFor, type FixKind } from './fixes.ts';
 import { approveCheck, packageReport } from './package.ts';
@@ -59,7 +59,7 @@ export const parseStepId = (raw: string): StepRef => {
 export type Issue = { level: 'error' | 'warning'; text: string };
 
 const runLibraryOf = (library: AgentLibrary): RunLibrary => ({ niches: library.niches, structures: library.structures, styles: library.styles, frameRules: library.settings.frameRules });
-const ctxOf = (library: AgentLibrary): CheckContext => contextFromLibrary(library);
+const ctxOf = (run: Run, library: AgentLibrary): CheckContext => contextForRun(run, library);
 const nicheOf = (run: Run, library: AgentLibrary): Niche | null => run.snapshots.niche ?? library.niches.find((entry) => entry.id.toLowerCase() === (run.brief.niche ?? '').trim().toLowerCase()) ?? null;
 const sameId = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -125,7 +125,7 @@ const drive = async (ask: (prompt: string, schema: Record<string, unknown>) => P
 };
 
 const fixFor = (run: Run, label: string, library: AgentLibrary): Extract<FixKind, 'prompt-length' | 'limit-phrase'> => {
-  const report = packageReport(run, ctxOf(library));
+  const report = packageReport(run, ctxOf(run, library));
   const found = fixesFor([...report.errors, ...report.warnings].map((issue) => issue.text)).find((fix) => fix.ai && fix.target === label);
   if (!found) throw new Error(`The check has nothing to repair for ${label} (only a prompt over 40 words, or an unseen figure with no limit phrase, is repaired this way).`);
   return found.kind as 'prompt-length' | 'limit-phrase';
@@ -156,7 +156,7 @@ export const assertStepOpen = (run: Run, ref: StepRef): void => {
 export type SubmitResult = { run: Run; ignored: string[]; applied?: string[]; issues: Issue[] };
 
 const issuesFor = (run: Run, ref: StepRef, library: AgentLibrary): Issue[] => {
-  const ctx = ctxOf(library);
+  const ctx = ctxOf(run, library);
   switch (ref.kind) {
     case 'brief': return briefIssues(run.brief, { niches: library.niches, structures: library.structures, frameRules: library.settings.frameRules }).map(({ level, text }) => ({ level, text }));
     case 'research': return researchIssues(researchOf(run), run.brief);
@@ -188,7 +188,7 @@ const errorsText = (issues: Array<{ level: string; text: string }>) => issues.fi
 
 /** The approval the wizard's own button does, with the same checks. Throws the wizard's message when it would refuse. */
 export const approveStep = (run: Run, target: string, library: AgentLibrary, now: string = new Date().toISOString()): { run: Run; warnings: string[] } => {
-  const ctx = ctxOf(library);
+  const ctx = ctxOf(run, library);
   const refuse = (what: string, errors: string[]) => { if (errors.length) throw new Error(`${what} still has errors, so it was not approved: ${errors.slice(0, 5).join(' | ')}`); };
   switch (target) {
     case 'brief': {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
-import { contextFromLibrary } from '../../scriptgen/checker/index.ts';
+import { contextForRun } from '../../scriptgen/checker/index.ts';
 import { CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, type PresetOption } from '../../data/shotPresetIds';
 import { applyFix, fixFor, type IssueFix } from '../../scriptgen/fixes.ts';
 import { cueAfterPicking, musicStyleOfCue } from '../../scriptgen/music.ts';
@@ -36,7 +36,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const agent = useAgentRoute(library.settings, run, commit);
   const availability = agent.availability(getPipelineTextAvailability());
-  const ctx = useMemo(() => contextFromLibrary(library), [library]);
+  const ctx = useMemo(() => contextForRun(run, library), [run.snapshots, library]); // eslint-disable-line react-hooks/exhaustive-deps
   const plan = useMemo(() => shotPlan(run), [run]);
   const issues = useMemo(() => shotsIssues(run, ctx), [run, ctx]);
   const errors = issues.filter((issue) => issue.level === 'error');
@@ -171,6 +171,8 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                         )}
                         <label className="sg-field sg-field--wide"><span className="sg-field__label">Sounds and ambience</span>
                           <input className="sg-input" aria-label={`${s.label} sounds`} disabled={locked} value={d.sfx} onChange={(event) => setDraft(s.key, { sfx: event.target.value })} /></label>
+                        <label className="sg-field"><span className="sg-field__label">Film look for this shot (optional)</span>
+                          <input className="sg-input" aria-label={`${s.label} film look`} placeholder="off | flashback, or strength 90 | night" disabled={locked} value={d.filmLookOverride ?? ''} onChange={(event) => setDraft(s.key, { filmLookOverride: event.target.value })} /></label>
                         <label className="sg-field"><span className="sg-field__label">Transition out</span>
                           <select className="sg-input" aria-label={`${s.label} transition`} disabled={locked} value={d.transition} onChange={(event) => setDraft(s.key, { transition: event.target.value })}>
                             <option value="">None</option>

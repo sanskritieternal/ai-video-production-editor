@@ -64,6 +64,11 @@ export type ReelTimedLine = ReelScriptLine & {
   index: number;
   start: number;
   end: number;
+  /**
+   * The voice's own start time of each word of the line (seconds from the start of the reel), one per word. Set only in "Synced to the voice" mode
+   * (reelVoice.ts syncedLines): the looks then show each word on the moment it is said. Without it they spread the words over the line by length.
+   */
+  wordTimes?: number[];
 };
 
 export type ReelVoiceRef = { provider: string; voiceId: string; name?: string };

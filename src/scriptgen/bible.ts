@@ -4,8 +4,11 @@
 
 import { briefToText, type Brief } from './brief.ts';
 import {
-  BASICS_FIELDS, CHARACTER_KEYS, DNA_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PRE_PUSH_CHECKLIST, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS,
+  BASICS_FIELDS, CHARACTER_KEYS, DNA_FIELDS, FILM_LOOK_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PRE_PUSH_CHECKLIST, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS,
 } from './bibleFields.ts';
+import { FILM_LOOKS } from '../data/filmLookData.ts';
+import { resolveFilmLookId } from '../services/filmLook.ts';
+import { parseFilmLookFields } from '../services/filmLookPackage.ts';
 import { checkProject, type CheckContext } from './checker/index.ts';
 import { researchOf, researchToText } from './research.ts';
 import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Niche, Research, ResearchSource, Run, Structure } from './types.ts';
@@ -24,7 +27,7 @@ export const emptyBible = (): Bible => ({
   places: [],
   characters: [],
   props: [],
-  look: keyed(LOOK_FIELDS.map((f) => f.key)),
+  look: keyed([...LOOK_FIELDS, ...FILM_LOOK_FIELDS].map((f) => f.key)),
   dna: keyed(DNA_FIELDS.map((f) => f.key)),
 });
 
@@ -54,6 +57,9 @@ export const defaultBible = (run: Pick<Run, 'name' | 'brief'>): Bible => {
   bible.basics.directorPersona = 'None';
   bible.basics.selectedStyle = run.brief.visualStyle || '';
   bible.basics.productionFormat = run.brief.productionFormat || '';
+  // A brief that names one complete look by its id or name starts the film look block with it; a longer wish is for the AI draft or the form.
+  const wantedLook = resolveFilmLookId(run.brief.filmLook, 'complete');
+  if (wantedLook) bible.look.filmLook = FILM_LOOKS.find((look) => look.id === wantedLook)?.label ?? wantedLook;
   if (run.brief.narratorSetup !== 'characters only') bible.characters.push(narratorCharacter(run.brief));
   return bible;
 };
@@ -102,6 +108,8 @@ export const bibleToText = (bible: Bible, extras: BibleTextExtras): string => {
   for (const prop of bible.props) out.push(`| ${prop.id} | ${cell(prop.type)} | ${cell(prop.name)} | ${cell(prop.description)} | ${cell(prop.prompt)} | ${cell(prop.propStatePrompt)} | ${cell(prop.brandingColorNotes)} | ${cell(prop.brandingApplicationPrompt)} |`);
   out.push('');
   out.push('## 9. Project-wide look', '', fence(LOOK_FIELDS.map((f) => [f.key, bible.look[f.key] ?? ''])), '');
+  // The optional film look (APP-239): its own block, written only when a key is filled, so a project without one reads as before.
+  if (FILM_LOOK_FIELDS.some((f) => (bible.look[f.key] ?? '').trim())) out.push('### 9a. Film look (optional)', '', fence(FILM_LOOK_FIELDS.map((f) => [f.key, (bible.look[f.key] ?? '').trim()])), '');
   out.push('## 10. Director / Creative DNA', '', fence(DNA_FIELDS.map((f) => [f.key, bible.dna[f.key] ?? ''])), '');
   out.push('## 13. Chapters / Batches', '', '| `name` | `sceneRange` | `sceneCode` prefix convention (UI only) |', '|---|---|---|');
   extras.chapters.forEach((chapter, index) => {
@@ -227,6 +235,18 @@ const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
 const arr = (items: unknown) => ({ type: 'ARRAY', items });
 const strings = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, str]));
 
+/** The film look instruction of the world and direction prompt: nothing unless the brief names a film look (APP-239), then the keys and the only names the app knows. */
+const filmLookPromptLines = (wish: string | undefined): string[] => {
+  const asked = (wish ?? '').replace(/\s+/g, ' ').trim();
+  if (!asked || /^(none|n\/a|no|off|-)$/i.test(asked)) return [];
+  const names = (complete: boolean) => FILM_LOOKS.filter((look) => (look.type === 'complete') === complete).map((look) => look.label).join(', ');
+  return [
+    `- filmLook: the brief asks for a film look: "${asked}". Fill the keys filmLook (one complete look), filmLookSecondary (optional, lighter, needs filmLook), filmLookSecondaryShare (10 to 50, only with a second look), filmLookLayers (palette, atmosphere, film, tonal or optical looks separated by semicolons; only if the brief asks for them), filmLookIntensity (0 to 100, only if the brief gives a strength), filmLookLocked and filmLookSceneAdapt (yes or no; no unless the brief asks). Write ONLY names from these lists, exactly as listed; leave a key empty when the brief does not say.`,
+    `  - complete looks: ${names(true)}`,
+    `  - layers: ${names(false)}`,
+  ];
+};
+
 export const buildBiblePrompt = (section: BibleSection, run: Run, context: BibleAiContext): string => {
   const head = ['You are writing part of the production bible for a video made with an AI production editor.', JSON_RULE, '', sharedContext(run, context), ''];
   if (section === 'world') {
@@ -239,6 +259,7 @@ export const buildBiblePrompt = (section: BibleSection, run: Run, context: Bible
       '- mapNote: "N/A — <why>" when no map or factions matter to this film, otherwise a short note; factionsSummary: one line.',
       '- dna: the seven Creative DNA values, each chosen from its allowed list, and notes (the one or two rules that matter most, including rules about what shots show).',
       ...DNA_FIELDS.filter((f) => f.options).map((f) => `  - ${f.key}: ${f.options!.join(' | ')}`),
+      ...filmLookPromptLines(run.brief.filmLook),
     ].join('\n');
   }
   if (section === 'places') {
@@ -273,6 +294,7 @@ export const bibleJsonSchema = (section: BibleSection): Record<string, unknown> 
       glossary: arr(obj({ term: str, meaning: str }, ['term', 'meaning'])),
       mapNote: str, factionsSummary: str,
       dna: obj(strings(DNA_FIELDS.map((f) => f.key))),
+      filmLook: obj(strings(FILM_LOOK_FIELDS.map((f) => f.key))),
     }, ['title', 'logline', 'universe', 'dna']);
   }
   if (section === 'places') return obj({ places: arr(obj({ name: str, description: str, prompt: str, timeOfDay: str }, ['name', 'description', 'prompt', 'timeOfDay'])) }, ['places']);
@@ -326,6 +348,13 @@ export const mergeAiSection = (bible: Bible, section: BibleSection, answer: unkn
         if (!match) { ignored.push(`${field.key}: "${value}" is not allowed (${field.options.join(', ')})`); continue; }
         next.dna[field.key] = match;
       } else next.dna[field.key] = value;
+    }
+    // The optional film look (APP-239): taken only when every name in it is one the app knows and every number is in range; otherwise the whole answer is left out and said so.
+    const film = Object.fromEntries(FILM_LOOK_FIELDS.map((f) => [f.key, text(data.filmLook?.[f.key], 200)])) as Record<string, string>;
+    if (FILM_LOOK_FIELDS.some((f) => film[f.key])) {
+      const read = parseFilmLookFields(film);
+      if (read.warnings.length) ignored.push(`film look: ${read.warnings.map((warning) => warning.replace(/^Project look: /, '')).join(' ')}`);
+      else for (const f of FILM_LOOK_FIELDS) if (film[f.key]) next.look[f.key] = film[f.key];
     }
     return { bible: next, ignored };
   }

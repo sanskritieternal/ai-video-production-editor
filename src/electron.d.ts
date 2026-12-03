@@ -15,6 +15,17 @@ declare global {
                 save: (payload: { kits: unknown[] }) => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>;
                 importAsset: (payload: { kitId: string; slot: string }) => Promise<{ ok: boolean; canceled?: boolean; asset?: { path: string; url: string; name: string }; error?: string }>;
             };
+            /** Analysis tools (APP-158): pictures read and checked in the main process, and a local video read with ffmpeg (electron/analysis-tools.js). */
+            analysisTools?: {
+                pickPictures: (payload: { mode: 'files' | 'folder' }) => Promise<{ canceled: true } | { canceled?: false; folder?: string; more: number; files: Array<{ name: string; path: string; size: number; ok: boolean; reason?: string; mimeType?: string; base64?: string }> }>;
+                checkPictures: (payload: { items: Array<{ name: string; bytes: Uint8Array }> }) => Promise<Array<{ name: string; ok: boolean; reason?: string; mimeType?: string; size: number }>>;
+                pickVideo: () => Promise<{ canceled: true } | { canceled?: false; path: string; name: string; size: number }>;
+                probeVideo: (payload: { filePath: string }) => Promise<{ ok: boolean; duration?: number; width?: number; height?: number; fps?: number; error?: string }>;
+                extractFrames: (payload: { filePath: string; times: number[]; maxWidth?: number }) => Promise<{ ok: boolean; frames: Array<{ time: number; mimeType: string; base64: string }>; failed: Array<{ time: number; error: string }>; error?: string }>;
+                detectCuts: (payload: { filePath: string; threshold?: number; jobId?: string }) => Promise<{ ok: boolean; duration?: number; cuts?: number[]; canceled?: boolean; error?: string }>;
+                cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
+                pathForFile: (file: File) => string;
+            };
             lookLibrary?: {
                 load: () => Promise<{ looks: unknown[] }>;
                 save: (payload: { looks: unknown[] }) => Promise<{ ok: boolean; count?: number; error?: string }>;
@@ -23,6 +34,7 @@ declare global {
                 render: (payload: {
                     jobId: string; track: unknown; clipBytes: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number };
                     look: string; rtl: boolean; captionStyleId: string | null; suggestedName: string; format?: string; brand?: string; outDir?: string;
+                    animation?: 'synced' | 'classic'; visuals?: Array<{ id: string; kind: 'picture' | 'word'; label: string; line: number; word: string; bytes?: Uint8Array }>;
                     presenter?: { bytes: Uint8Array; mime?: string; size?: string; corner?: string; shape?: string };
                 }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; canceled?: boolean; error?: string }>;
                 cancel: (payload: { jobId: string }) => Promise<{ ok: boolean }>;
@@ -30,6 +42,8 @@ declare global {
                 /** The voice clips laid into one audio file (WAV), the file the presenter provider is sent. */
                 /** One public https web page's HTML, read by the main process (the website tab); refuses private addresses. */
                 readPage: (payload: { url: string }) => Promise<{ ok: boolean; text?: string; finalUrl?: string; error?: string }>;
+                /** Photographs a public https page in a hidden, empty browser window (electron/site-capture.js): up to 4 JPEG pictures, top and down the page. */
+                captureSite: (payload: { url: string }) => Promise<{ ok: boolean; finalUrl?: string; pictures?: Array<{ name: string; mime: string; base64: string; width: number; height: number }>; error?: string }>;
                 presenterAudio: (payload: { track: unknown; clipBytes: Uint8Array[] }) => Promise<{ ok: boolean; bytes?: Uint8Array; mimeType?: string; seconds?: number; error?: string }>;
                 onProgress: (callback: (data: { jobId: string; fraction: number }) => void) => () => void;
             };

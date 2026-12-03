@@ -1,4 +1,5 @@
 import type { ReelLookId, ReelTimedLine } from '../reelTypes.ts';
+import type { StageVisual } from './stage.ts';
 
 /**
  * Shared pieces of the two reel looks. Everything draws on a 2D context, so the same code serves the browser preview
@@ -17,6 +18,8 @@ export type ReelFrameInput = {
   rtl: boolean;
   /** Brand colour (#RRGGBB) for the looks that use one; ignored by the others. */
   brand?: string;
+  /** Pictures and word cards shown above the words (stage.ts). The words move below the stage once the first one has appeared. */
+  visuals?: StageVisual[];
   /** Fonts, tried in order. Callers may override; defaults suit Windows. */
   fonts?: { hand?: string; display?: string; body?: string };
 };
@@ -51,9 +54,13 @@ export const currentLine = (lines: ReelTimedLine[], t: number): { line: ReelTime
   return { line, next: lines[found + 1] };
 };
 
-/** Start time of each word of a line, spread over the line by word length (the voice's own times are not on a line). */
+/**
+ * Start time of each word of a line. In "Synced to the voice" mode the line carries the voice's own word times and those are used; otherwise
+ * (Classic, and a preview before there is a voice) the words are spread over the line by word length.
+ */
 export const wordStarts = (line: ReelTimedLine): number[] => {
   const words = line.text.split(/\s+/).filter(Boolean);
+  if (line.wordTimes && line.wordTimes.length === words.length && words.length) return line.wordTimes;
   const weights = words.map((word) => 1 + [...word].length);
   const total = weights.reduce((sum, w) => sum + w, 0) || 1;
   const span = Math.max(0.2, line.end - line.start);
@@ -99,7 +106,7 @@ export const revealShift = (placed: Placed[], starts: number[], t: number, cx: n
 
 /** Does this word carry one of the line's key words? Punctuation and case are ignored. */
 export const isKey = (line: ReelTimedLine, word: string): boolean => {
-  const clean = (text: string) => text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLowerCase();
+  const clean = (text: string) => text.replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '').toLowerCase();
   const target = clean(word);
   return !!target && line.keyWords.some((key) => clean(key).split(/\s+/).includes(target));
 };

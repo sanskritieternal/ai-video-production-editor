@@ -1,4 +1,5 @@
 import { DEFAULT_FONTS, clamp01, currentLine, easeBack, easeOut, isKey, layoutWords, revealShift, spanOf, unitOf, wordStarts, type Ctx, type ReelFrameInput } from './sceneKit.ts';
+import { pushDown } from './stage.ts';
 import type { AdLookId } from '../reelTypes.ts';
 
 /**
@@ -90,7 +91,7 @@ export const drawDataLook = (ctx: Ctx, input: ReelFrameInput, spec: DataLook): v
     const maxWidth = span * 0.84;
     const spacing = fontPx * 0.26;
     const probe = layoutWords(ctx, words, maxWidth, width / 2, 0, lineHeight, rtl, spacing);
-    const top = height * spec.at - probe.height / 2;
+    const top = pushDown(input, height * spec.at, probe.height) - probe.height / 2;
     const { placed } = layoutWords(ctx, words, maxWidth, width / 2, top, lineHeight, rtl, spacing);
     const starts = wordStarts(line);
     // Without a plate behind the words, what is on screen stays centred while the line fills; with a plate the words fill a plate that is already there.

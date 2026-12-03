@@ -117,7 +117,9 @@ test('readSite checks the address, reads the page, and explains failures; makeAd
   const read = await readSite('acme.example', async (url) => { assert.equal(url, 'https://acme.example/'); return PAGE; });
   assert.ok(read.facts.length > 3);
   await assert.rejects(readSite('http://x.example', async () => PAGE), /https/);
-  await assert.rejects(readSite('acme.example', async () => { throw new Error('blocked'); }), /could not be read \(blocked\)/);
+  await assert.rejects(readSite('acme.example', async () => { throw new Error('blocked'); }), /could not be read \(blocked\).*type the facts yourself/);
+  // the desktop reader's own sentence is not wrapped a second time
+  await assert.rejects(readSite('acme.example', async () => { throw new Error('The page could not be read (HTTP 403). Some sites block it.'); }), (error: Error) => error.message === 'The page could not be read (HTTP 403). Some sites block it. You can type the facts yourself below.');
   await assert.rejects(readSite('acme.example', async () => '<html></html>'), /No readable text/);
   const reply = '{"lines":[{"role":"hook","text":"Weeks feel too busy","keyWords":["busy"]},{"role":"body","text":"Join 10,000 happy users","keyWords":[]},{"role":"cta","text":"Visit acme.example","keyWords":[]}]}';
   const result = await makeAdScript({ productName: 'Acme Planner', facts: ['Fits on one printed page'], language: 'en', lengthSec: 20, cta: 'Visit acme.example' }, async () => reply);

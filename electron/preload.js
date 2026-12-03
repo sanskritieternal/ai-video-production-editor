@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('electron', {
   app: {
@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld('electron', {
     chooseFolder: () => ipcRenderer.invoke('reel:chooseFolder'),
     presenterAudio: (payload) => ipcRenderer.invoke('reel:presenterAudio', payload),
     readPage: (payload) => ipcRenderer.invoke('reel:readPage', payload),
+    captureSite: (payload) => ipcRenderer.invoke('reel:captureSite', payload),
     onProgress: (callback) => {
       const handler = (_event, data) => callback(data);
       ipcRenderer.on('reel:progress', handler);
@@ -263,6 +264,17 @@ contextBridge.exposeInMainWorld('electron', {
       return () => ipcRenderer.removeListener('studioTools:call', handler);
     },
     reply: (payload) => ipcRenderer.send('studioTools:result', payload),
+  },
+  analysisTools: {
+    pickPictures: (payload) => ipcRenderer.invoke('analysisTools:pickPictures', payload),
+    checkPictures: (payload) => ipcRenderer.invoke('analysisTools:checkPictures', payload),
+    pickVideo: () => ipcRenderer.invoke('analysisTools:pickVideo'),
+    probeVideo: (payload) => ipcRenderer.invoke('analysisTools:probeVideo', payload),
+    extractFrames: (payload) => ipcRenderer.invoke('analysisTools:extractFrames', payload),
+    detectCuts: (payload) => ipcRenderer.invoke('analysisTools:detectCuts', payload),
+    cancel: (payload) => ipcRenderer.invoke('analysisTools:cancel', payload),
+    // The path of a file dropped on the page (the page cannot read it; the main process can).
+    pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
   },
   lookLibrary: {
     load: () => ipcRenderer.invoke('lookLibrary:load'),
