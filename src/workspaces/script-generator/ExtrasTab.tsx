@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { CHECK_AREAS } from '../../scriptgen/packageView.ts';
 import { limitsAgeDays } from '../../scriptgen/extraAge.ts';
+import { definitionProblems, hasForm, newSection } from '../../scriptgen/extraBuilder.ts';
+import { isYoutubeId } from '../../scriptgen/extraIds.ts';
 import { LIMITS_STALE_DAYS, YOUTUBE_LIMIT_FIELDS, limitProblems, limitsAreCustom, limitsFrom, staleLimitsText, withDefaultLimits, withLimit, youtubeDefinitionOf, type LimitField } from '../../scriptgen/extraLimits.ts';
 import type { ExtraDefinition, ExtraLimit, ExtraSection } from '../../scriptgen/types.ts';
+import ExtraSectionEditor from './ExtraSectionEditor';
 import { Field, MasterDetail, OriginNote, useDraft } from './ui';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 
@@ -69,8 +72,25 @@ export const ExtrasTab: React.FC<{ library: Library }> = ({ library }) => {
 
   const setLimit = (index: number, change: Partial<ExtraLimit>) => { if (draft) patch({ limits: draft.limits.map((limit, i) => (i === index ? { ...limit, ...change } : limit)) }); };
   const setSection = (index: number, change: Partial<ExtraSection>) => { if (draft) patch({ sections: draft.sections.map((section, i) => (i === index ? { ...section, ...change } : section)) }); };
+  /** A section as the builder changed it, without the keys that were emptied (a missing limit is no key, not an undefined one). */
+  const replaceSection = (index: number, next: ExtraSection) => {
+    if (!draft) return;
+    const clean = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as unknown as ExtraSection;
+    patch({ sections: draft.sections.map((section, i) => (i === index ? clean : section)) });
+  };
+  const moveSection = (index: number, direction: -1 | 1) => {
+    if (!draft) return;
+    const to = index + direction;
+    if (to < 0 || to >= draft.sections.length) return;
+    const sections = [...draft.sections];
+    [sections[index], sections[to]] = [sections[to], sections[index]];
+    patch({ sections });
+  };
   const age = draft ? limitsAgeDays(draft.checkedOn, new Date()) : null;
   const isYoutube = Boolean(draft && youtubeDefinitionOf([draft])?.id === draft.id);
+  /** The extra that is built into the app (its form and checks are code); every other extra is made from sections. */
+  const builtIn = Boolean(draft && isYoutubeId(draft.id));
+  const buildProblems = draft && !builtIn ? definitionProblems(draft) : [];
   const limits = limitsFrom(draft?.limitNumbers);
   const problems = isYoutube ? limitProblems(limits) : [];
   const stale = draft ? staleLimitsText(draft.checkedOn, new Date(), `The limits of ${draft.name}`) : null;
@@ -95,11 +115,11 @@ export const ExtrasTab: React.FC<{ library: Library }> = ({ library }) => {
             <div className="sg-actions">
               <button type="button" className="app-button app-secondary" onClick={() => { void remove(); }}>Delete</button>
               <button type="button" className="app-button app-secondary" disabled={!dirty} onClick={reset}>Undo changes</button>
-              <button type="button" className="app-button app-primary" disabled={!dirty} onClick={() => { void save(); }}>Save</button>
+              <button type="button" className="app-button app-primary" disabled={!dirty || buildProblems.length > 0} title={buildProblems.length ? 'Fix the problems under Sections first' : ''} onClick={() => { void save(); }}>Save</button>
             </div>
           </div>
           <OriginNote origin={draft.origin} edited={draft.edited} sourceName={draft.sourceName} />
-          <p className="sg-hint">Used when the brief says <code>extras: {draft.id}</code>.{isYoutube ? ' The numbers under Platform limits are what the check reads: change one, save, and the next check uses it.' : ''}</p>
+          <p className="sg-hint">Used when the brief says <code>extras: {draft.id}</code> (tick it in step 1), and written in step 6.{isYoutube ? ' The numbers below are what the check reads: change one, save, and the next check uses it.' : ''}</p>
           <div className="sg-grid">
             <Field label="Name"><input className="sg-input" value={draft.name} onChange={(event) => patch({ name: event.target.value })} /></Field>
             <Field label="Limits last checked on" hint={age === null ? 'Not recorded.' : age > LIMITS_STALE_DAYS ? `${age} days ago. Check the limits again.` : `${age} days ago. Changing a number below sets it to today.`}>
@@ -135,16 +155,32 @@ export const ExtrasTab: React.FC<{ library: Library }> = ({ library }) => {
             </table>
           </div>
 
-          <div className="sg-editor__head"><h3>Sections and their rules</h3><button type="button" className="app-button app-secondary" onClick={() => patch({ sections: [...draft.sections, { name: 'New section', rules: '' }] })}>Add section</button></div>
-          {draft.sections.map((section, index) => (
-            <div key={index} className="sg-card">
-              <div className="sg-editor__head">
-                <input className="sg-input" aria-label={`Section ${index + 1} name`} value={section.name} onChange={(event) => setSection(index, { name: event.target.value })} />
-                <button type="button" className="app-button app-secondary" aria-label={`Remove section ${index + 1}`} onClick={() => patch({ sections: draft.sections.filter((_, i) => i !== index) })}>Remove</button>
-              </div>
-              <textarea className="sg-input sg-textarea" rows={4} aria-label={`Section ${index + 1} rules`} value={section.rules} onChange={(event) => setSection(index, { rules: event.target.value })} />
-            </div>
-          ))}
+          {builtIn ? (
+            <>
+              <div className="sg-editor__head"><h3>Sections and their rules</h3><button type="button" className="app-button app-secondary" onClick={() => patch({ sections: [...draft.sections, { name: 'New section', rules: '' }] })}>Add section</button></div>
+              <p className="sg-hint">The YouTube form and its checks are built into the app. These rules describe the old generator's own form, kept for reading; the numbers above are what the check reads.</p>
+              {draft.sections.map((section, index) => (
+                <div key={index} className="sg-card">
+                  <div className="sg-editor__head">
+                    <input className="sg-input" aria-label={`Section ${index + 1} name`} value={section.name} onChange={(event) => setSection(index, { name: event.target.value })} />
+                    <button type="button" className="app-button app-secondary" aria-label={`Remove section ${index + 1}`} onClick={() => patch({ sections: draft.sections.filter((_, i) => i !== index) })}>Remove</button>
+                  </div>
+                  <textarea className="sg-input sg-textarea" rows={4} aria-label={`Section ${index + 1} rules`} value={section.rules} onChange={(event) => setSection(index, { rules: event.target.value })} />
+                </div>
+              ))}
+            </>
+          ) : (
+            <>
+              <div className="sg-editor__head"><h3>Sections (the form of step 6, in order)</h3><button type="button" className="app-button app-secondary" onClick={() => patch({ sections: [...draft.sections, newSection('')] })}>Add section</button></div>
+              {!hasForm(draft) && <p className="sg-hint">Add a section and choose its kind to make this extra a form in step 6. Until a section has a kind it is only a description.</p>}
+              {buildProblems.map((problem) => <p key={problem} className="sg-warning" role="status">{problem}</p>)}
+              {draft.sections.map((section, index) => (
+                <ExtraSectionEditor key={index} section={section} index={index} total={draft.sections.length} onChange={(next) => replaceSection(index, next)}
+                  onRemove={() => patch({ sections: draft.sections.filter((_, i) => i !== index) })} onMove={(direction) => moveSection(index, direction)} />
+              ))}
+              <p className="sg-hint">The checks are chosen for each section from a fixed menu: length, no leftover placeholder, times that match the shots, links only from the bible's sources. "No facts that are not in the research" is a rule the model is told in every draft; the app cannot check it by code.</p>
+            </>
+          )}
 
           <Field label="The form the AI fills (kept as written)" wide><textarea className="sg-input sg-textarea sg-mono" rows={10} value={draft.form} onChange={(event) => patch({ form: event.target.value })} /></Field>
           <Field label="What the checker tests (notes)" wide><textarea className="sg-input sg-textarea" rows={5} value={draft.checkNotes} onChange={(event) => patch({ checkNotes: event.target.value })} /></Field>

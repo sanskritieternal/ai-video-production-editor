@@ -3,6 +3,7 @@
 // the package with this file added. Plain functions only (they run under node's test runner).
 
 import { bibleOf, sourcesForBible } from './bible.ts';
+import { wantedExtraIds } from './extraIds.ts';
 import { checkProject, type CheckContext, type ProjectFiles } from './checker/index.ts';
 import { parseNumber } from './brief.ts';
 import { numberWord, staleLimitsText } from './extraLimits.ts';
@@ -12,7 +13,7 @@ import { marketingRows, packageOf, shotPlan, thumbnailShotOf } from './shots.ts'
 import { DEFAULT_YOUTUBE_LIMITS, type Niche, type Run, type YoutubeExtra, type YoutubeLimits } from './types.ts';
 
 /** The brief asks for it, or you started writing it. */
-export const youtubeWanted = (run: Run): boolean => (run.brief.extras ?? '').toLowerCase().includes('youtube') || Boolean(run.extras?.youtube);
+export const youtubeWanted = (run: Run): boolean => wantedExtraIds(run.brief.extras).includes('youtube') || Boolean(run.extras?.youtube);
 
 export const emptyYoutube = (): YoutubeExtra => ({
   titles: ['', '', ''], recommended: 1, reason: '', intro: '', covers: [], caution: '', aiLine: 'Visuals in this video were made with AI.', hashtags: [], tags: [],

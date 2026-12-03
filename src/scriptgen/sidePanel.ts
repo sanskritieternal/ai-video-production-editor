@@ -1,6 +1,7 @@
 // What the side panels of wizard steps 1 to 3 show: the niche's rules, the structure's beats, the look line and the shot-count
 // warning with its repairs. Plain functions over the run's own copy of the Library items, so the node tests can run them.
 import { parseNumber, plannedShots, structuresThatFit, type Brief } from './brief.ts';
+import { wantedExtraIds } from './extraIds.ts';
 import type { Niche, NicheSectionKey, RunSnapshots, Structure } from './types.ts';
 
 const clean = (lines: string[] | undefined): string[] => (lines ?? []).map((line) => line.trim()).filter(Boolean);
@@ -28,7 +29,7 @@ export type ChoicesPanel = {
   shotWarning: ShotWarning | null;
 };
 
-const hasYoutube = (brief: Brief): boolean => (brief.extras ?? '').toLowerCase().includes('youtube');
+const hasYoutube = (brief: Brief): boolean => wantedExtraIds(brief.extras).includes('youtube');
 
 /** The shot-count warning, when the YouTube extra needs more shots than the length gives, with the ways out. */
 export const shotWarning = (brief: Brief, structure: Structure | null, structures: Structure[]): ShotWarning | null => {

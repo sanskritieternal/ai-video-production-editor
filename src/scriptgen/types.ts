@@ -164,7 +164,32 @@ export const DEFAULT_YOUTUBE_LIMITS: YoutubeLimits = {
 };
 
 export type ExtraLimit = { item: string; limit: string; source: string };
-export type ExtraSection = { name: string; rules: string };
+/** How the step 6 form asks for a section of an extra (mockup 10e, the builder). */
+export type ExtraKind = 'text' | 'list' | 'options' | 'choice' | 'chapters';
+
+/** The checks a section can have, from a fixed menu. The platform limits (numbers) and the built-in checks of the YouTube extra are code in the app. */
+export type ExtraCheck = 'length' | 'leftover' | 'times' | 'links';
+
+/**
+ * One section of an extra. A section from the old folder has a name and rules only (no kind): it is a description for the model and
+ * the reader, not a place in the form. A section with a kind is a place in the step 6 form, with its limit and its checks.
+ */
+export type ExtraSection = {
+  name: string;
+  rules: string;
+  /** text: one block. list: one item per line. options: several to choose from, one picked. choice: one answer from a short list. chapters: the chapter lines, worked out from the shots. */
+  kind?: ExtraKind;
+  /** text: most characters. list and options: most characters of one item. */
+  max?: number;
+  /** list: most lines. options: how many options to write. */
+  count?: number;
+  /** choice: the answers (yes and no when empty). */
+  choices?: string[];
+  /** The checks that apply (the menu above). */
+  checks?: ExtraCheck[];
+  /** True when the form may leave it empty. */
+  optional?: boolean;
+};
 
 /**
  * An extra (YouTube metadata first). Phase 1 keeps what the generator wrote about it: the platform limits, the rules for
@@ -390,8 +415,11 @@ export type YoutubeExtra = {
   byHand: string[];
 };
 
-/** Step 6 of a run, the extras. Only YouTube so far. */
-export type Extras = { youtube: YoutubeExtra | null };
+/** What was written for one extra made from the builder: each section's lines by the section's name, and the option picked (1 to N) where a section offers options. */
+export type CustomExtra = { values: Record<string, string[]>; picks: Record<string, number> };
+
+/** Step 6 of a run, the extras: the YouTube extra (built in) and the extras made from the Library's builder, by their id. */
+export type Extras = { youtube: YoutubeExtra | null; custom?: Record<string, CustomExtra> };
 
 /** One generator job: a brief and, in later releases, the research, bible, script and shots made from it. */
 export type Run = Stamped & {
