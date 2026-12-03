@@ -20,6 +20,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.193] - 2026-12-03
+
+### Added
+
+- **The Script Generator now writes the World page.** Step 3 has lists for map regions, factions, places of the world (lore, not the shootable sets) and looks of the world, lore details for glossary terms (type, details, on-screen look, example line), and a story blend. The AI drafts them only when the story turns on a world of its own (fantasy, history, science fiction) and returns nothing for an explainer or a documentary; kinds, types and categories come from the app's lists, a faction or place can name a region of the list, and a look of the world can be chosen by its name. The import puts them on the World page, links factions and places to regions, and turns the look names into the project's custom looks.
+- **The Script page fields and the director lists.** The bible's project basics now carry the script length type (started from the production format), the commercial subject, an audience analysis, the plot beats (filled from the chapters of the script unless written), the project group (started from the niche) and subgroup. The project's own director personas and persona presets are two lists on the Direction tab. All of it is imported into the project; a length type or commercial subject that the app does not have is now said instead of dropped.
+
+### Changed
+
+- **`project_get_story` shows what the import writes:** the Script page fields, the director personas and presets, the story blend, and the rows of the world lists in full (links as names).
+- **The package documents (`BIBLE_TEMPLATE.md`, `SCENE_TEMPLATE.md`) describe the new fields:** outfits, age variants, the framing choices, the shot choices of 3.2.191 and 3.2.192, the world tables and the Script page fields. `outfitSelections` is no longer listed as not scripted.
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass (the Python checker comparison on 834 deliberate breakages, the document drift test and the field guide included). One unrelated voice-history test failed once during the full run and passed on its own and on a second look.
+- Checked live in a packaged build of this code (isolated editor with its own profile): a package with every new field imported with no warning; read back through `project_get_story`, the project had the length type, commercial subject, audience analysis, plot beats, group, subgroup, the persona and the preset, the story blend, both regions, the faction linked to its region by name, the place of the world linked to its region, the lore details of a term, and the custom look chosen by its name; in the Script Generator wizard step 3 showed the lists with the right counts (2, 1, 1, 1), the Script page fields with the imported values, the Direction tab showed the persona and the preset lists, and editing a region name was saved.
+- Not checked: a real AI draft of the World and Direction lists (no model was asked), the Check step on a real run in the app (only in tests), and the generator's own markdown rules in the separate generator folder, which are not updated.
+
 ## [3.2.192] - 2026-12-03
 
 ### Added
