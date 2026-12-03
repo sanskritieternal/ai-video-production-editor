@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.196] - 2026-12-03
+
+### Added
+
+- **Script Generator step 3 (the bible) shows how complete it is.** A "Completeness N of 8 done" card lists the eight parts (Basics, Moodboard, World, Look, Direction, Places, Characters, Props) with a mark each and what the unfinished ones lack; a click on a part opens its tab. It is only a guide: the Check card still decides whether the bible can be approved (APP-249).
+- **Colour drift check.** When a character's consistency locks fix a colour ("red scarf") and the description, the reference prompt or the design notes name another colour for the same thing ("blue scarf"), the Check card shows a warning that names both. It does not stop the approval; "gold" and "golden", "gray" and "grey", "scarlet" and "red" count as the same colour.
+- **Draft one character again.** Each character (not the narrator) has a "Draft this character again" button. The model writes only that character, keeping its name and code and its ElevenLabs fields; every other character and the narrator stay exactly as they are, and an answer with nothing usable changes nothing.
+
+### Checked and not checked
+
+- Checked: new tests for the completeness list (full, unfinished, no props, no places), the colour pairs and the drift check (a drift, and three cases that stay quiet), and the one-character redo (only that character changes; a bad answer, an unknown code and the narrator change nothing); the full test suite and the typecheck.
+- Not checked live: the three additions on the real step 3 page, and the redo with a real model.
+
 ## [3.2.195] - 2026-12-03
 
 ### Changed

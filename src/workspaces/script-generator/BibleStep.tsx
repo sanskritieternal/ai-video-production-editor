@@ -2,8 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
-  approveBible, bibleIssues, bibleOf, bibleToText, codeFor, draftBibleSection, extrasOf, narratorCharacter, reopenBible, withBible, type BibleSection,
+  approveBible, bibleIssues, bibleOf, bibleToText, codeFor, draftBibleSection, extrasOf, narratorCharacter, redoBibleCharacter, reopenBible, withBible, type BibleSection,
 } from '../../scriptgen/bible.ts';
+import { bibleCompleteness, colourDrift, describeMissing, type BibleSectionKey } from '../../scriptgen/bibleCompleteness.ts';
 import {
   BASICS_FIELDS, CHARACTER_FIELDS, CHARACTER_MAIN_KEYS, DNA_FIELDS, FILM_LOOK_FIELDS, GLOSSARY_EXTRA_FIELDS, LOOK_FIELDS, MOODBOARD_KEYS, PROP_FIELDS, TIMES_OF_DAY, UNIVERSE_FIELDS, WORLD_LISTS, type BibleFieldDef, type WorldListKey,
 } from '../../scriptgen/bibleFields.ts';
@@ -17,6 +18,8 @@ import { useAgentRoute } from './AgentRouteNotice';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
 type Tab = 'world' | 'direction' | 'places' | 'characters' | 'props';
+// The tab each completeness section is edited on.
+const TAB_OF: Record<BibleSectionKey, Tab> = { basics: 'world', moodboard: 'world', world: 'world', look: 'direction', direction: 'direction', places: 'places', characters: 'characters', props: 'props' };
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'world', label: 'World' }, { key: 'direction', label: 'Direction' }, { key: 'places', label: 'Places' }, { key: 'characters', label: 'Characters' }, { key: 'props', label: 'Props' },
 ];
@@ -58,6 +61,8 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
   const errors = issues.filter((issue) => issue.level === 'error');
   const warnings = issues.filter((issue) => issue.level === 'warning');
   const text = useMemo(() => bibleTextOf(run), [run]);
+  const completeness = useMemo(() => bibleCompleteness(bible), [bible]);
+  const drift = useMemo(() => colourDrift(bible), [bible]);
 
   const update = (patch: Partial<Bible>) => commit(withBible(run, { ...bible, ...patch }));
   const setIn = (group: 'basics' | 'moodboard' | 'universe' | 'look' | 'dna', key: string, value: string) => update({ [group]: { ...bible[group], [key]: value } } as Partial<Bible>);
@@ -75,6 +80,21 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
       const result = await draftBibleSection(askStructuredJson, section, run, { niche, structure: run.snapshots.structure });
       commit(withBible(run, result.bible), true);
       setMessage({ tone: 'info', text: `Drafted ${section === 'world' ? 'the world and the direction' : section}. Read it before you approve; a model can get a detail wrong.${result.ignored.length ? ` Left out or ignored: ${result.ignored.join('; ')}.` : ''}` });
+    } catch (error) {
+      setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
+    } finally { setBusy(''); }
+  };
+
+  const redoOne = async (id: string) => {
+    if (agent.intercept(() => { void redoOne(id); })) return;
+    const name = bible.characters.find((c) => c.id === id)?.fields.name || id;
+    if (!await confirmAction(`Draft ${name} again? What is written for ${name} is replaced by the model's answer; the other characters stay as they are.`, { title: 'Draft one character', confirmLabel: 'Replace it' })) return;
+    setBusy('characters'); setMessage(null);
+    try {
+      const { askStructuredJson } = await import('../../services/geminiService');
+      const result = await redoBibleCharacter(askStructuredJson, run, { niche: run.snapshots.niche ?? null, structure: run.snapshots.structure }, id);
+      commit(withBible(run, result.bible), true);
+      setMessage({ tone: 'info', text: `Drafted ${name} again. Read it before you approve; a model can get a detail wrong.${result.ignored.length ? ` Left out or ignored: ${result.ignored.slice(0, 4).join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
     } finally { setBusy(''); }
@@ -248,6 +268,7 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
                       <div className="sg-editor__head"><strong>{character.id}</strong>
                         <div className="sg-actions">
                           {character.id === 'CH-NARRATOR' && <button type="button" className="app-button app-secondary" disabled={locked} onClick={resetNarrator}>Reset from the brief</button>}
+                          {character.id !== 'CH-NARRATOR' && <button type="button" className="app-button app-secondary" disabled={locked || Boolean(busy) || !availability.available} title={availability.available ? 'The model writes this one character again; the others stay' : availability.reason} onClick={() => { void redoOne(character.id); }}>{busy === 'characters' ? 'Drafting...' : 'Draft this character again'}</button>}
                           <button type="button" className="app-button app-secondary" disabled={locked} aria-label={`Remove ${character.id}`} onClick={() => update({ characters: bible.characters.filter((c) => c.id !== character.id) })}>Remove</button>
                         </div>
                       </div>
@@ -277,11 +298,24 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
           )}
         </div>
         <aside className="sg-wizard__side">
+          <section className="sg-card" aria-label="Completeness">
+            <h3>Completeness {completeness.done} of {completeness.total} done</h3>
+            <ul className="sg-list">
+              {completeness.sections.map((section) => (
+                <li key={section.key}>
+                  <button type="button" className="sg-link" title={describeMissing(section)} onClick={() => setTab(TAB_OF[section.key])}>{section.ok ? '✓' : '○'} {section.label}</button>
+                  {!section.ok && <span className="sg-hint"> lacks {section.missing.join('; ')}</span>}
+                </li>
+              ))}
+            </ul>
+            <p className="sg-hint">A section is done when its required fields are written. This list does not stop the approval; the Check card below does.</p>
+          </section>
           <section className="sg-card">
             <h3>Check</h3>
             {errors.length === 0 ? <p className="sg-hint">No errors.</p> : <ul className="sg-warnings sg-errors">{errors.slice(0, 30).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
             {errors.length > 30 && <p className="sg-hint">… and {errors.length - 30} more.</p>}
             {warnings.length > 0 && <ul className="sg-warnings">{warnings.slice(0, 20).map((issue, index) => <li key={index}>{issue.text}</li>)}</ul>}
+            {drift.length > 0 && <><p className="sg-hint"><strong>Colour drift</strong> (a warning; it does not stop the approval)</p><ul className="sg-warnings">{drift.slice(0, 10).map((line, index) => <li key={index}>{line}</li>)}</ul></>}
             {warnings.length > 20 && <p className="sg-hint">… and {warnings.length - 20} more warnings.</p>}
             <div className="sg-actions"><button type="button" className="app-button app-primary" disabled={locked || errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={approve}>{locked ? 'Approved' : 'Approve the bible'}</button></div>
             <p className="sg-hint">The chapter ranges, marketing rows and the registry's first-appearance column are filled in with the script and shots (step 4).</p>
