@@ -41,4 +41,4 @@ export const transcribeForDubbing = async (item: MediaItem, options: TranscribeO
 export const transcriptionKeyTermsNote = (count: number) => (transcriptionIsFree() ? (count > 0 ? ' The offline transcription does not use key terms.' : '') : keyTermsNote(getTranscriptionProvider(), count));
 
 /** Name of the transcription provider that "Get word timings" will use. */
-export const transcriptionProviderLabel = () => { const provider = getTranscriptionProvider(); return provider === 'elevenlabs-scribe-v3' ? 'ElevenLabs Scribe' : provider === 'local-whisper' ? 'Whisper on this computer' : 'Gemini'; };
+export const transcriptionProviderLabel = () => { const provider = getTranscriptionProvider(); return provider === 'elevenlabs-scribe-v3' ? 'ElevenLabs Scribe' : provider === 'deepgram' ? 'Deepgram Nova-3' : provider === 'local-whisper' ? 'Whisper on this computer' : 'Gemini'; };

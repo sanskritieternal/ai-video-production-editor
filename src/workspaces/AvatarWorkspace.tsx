@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useModelPrefs } from '../components/ModelPicker';
+import { isModelOptionVisible } from '../services/modelPrefs';
 import { AvatarProfile, MediaItem } from '../types';
 import { generateAvatarVideo, type AvatarModelMode } from '../services/avatarGeneration';
 import { ElevenLabsVoice, fetchElevenLabsVoices, generateSpeechWithElevenLabs } from '../services/elevenLabsService';
@@ -61,6 +63,7 @@ const urlToAudioPayload = async (url: string) => {
 };
 
 const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvatars, onAddGeneratedMedia }) => {
+  useModelPrefs();
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(avatars[0]?.id ?? null);
   const [newAvatarName, setNewAvatarName] = useState('');
   const [newAvatarFile, setNewAvatarFile] = useState<File | null>(null);
@@ -413,7 +416,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                   onChange={(e) => setModelMode(e.target.value as ModelMode)}
                   className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                 >
-                  {AVATAR_MODEL_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                  {AVATAR_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'avatar-workspace', modelMode)).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
                 {findModelCapability(modelMode, 'avatar-workspace') && <span className="model-capability-status mt-1">{describeModelStatus(findModelCapability(modelMode, 'avatar-workspace')!)}</span>}
               </div>
@@ -490,7 +493,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                             onChange={(e) => setVoiceModelId(e.target.value)}
                             className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                           >
-                            {VOICE_MODEL_OPTIONS.map((option) => (
+                            {VOICE_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'avatar-workspace', voiceModelId)).map((option) => (
                               <option key={option.id} value={option.id}>{option.label}</option>
                             ))}
                           </select>

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useModelPrefs } from '../components/ModelPicker';
+import { isModelOptionVisible } from '../services/modelPrefs';
 import {
   MediaItem,
   SetDesignAsset,
@@ -63,6 +65,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
   onAddGeneratedMedia,
   onSendToSetDesign,
 }) => {
+  useModelPrefs();
   const [worldState, setWorldState] = useState<WorldGenerationState>(worldGen || DEFAULT_WORLD_STATE);
   const [mode, setMode] = useState<WorldMode>('text');
   const [worldName, setWorldName] = useState('New World');
@@ -295,7 +298,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                   value={model}
                   onChange={(event) => setModel(event.target.value as MarbleModel)}
                 >
-                  {worldModelOptions.map((option) => (
+                  {worldModelOptions.filter((option) => isModelOptionVisible(option.id, 'world-workspace', model)).map((option) => (
                     <option key={option.id} value={option.id}>
                       {option.label}
                     </option>
