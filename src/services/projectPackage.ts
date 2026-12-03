@@ -7,6 +7,7 @@
  * Both halves are pure so they can be previewed before anything changes and unit-tested.
  */
 import { looksLikePublishFile, parsePublishDetails, type PublishDetails } from './publishDetails.ts';
+import { isExtrasFolderFile, mergeExtraDocuments, parseExtraDocument, type ExtraDocument, type ParsedExtraDocument } from './extraDocuments.ts';
 import { createDefaultCategorizedMoodboard, type CategorizedMoodboard } from '../data/moodboardTypes.ts';
 import type { CreativeDNAProfile, ExtraAsset, ReferenceItem, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible } from '../types';
 import {
@@ -38,6 +39,8 @@ export type ParsedProjectPackage = {
   reels: Array<{ name: string; sceneStart: number; sceneEnd: number }>;
   shots: PackageShot[];
   extraAssets: PackageExtraAsset[];
+  /** The finished extras of the Script Generator's builder (files in an Extras folder other than the YouTube sheet), for the Publishing tab. */
+  extraDocuments: ParsedExtraDocument[];
   warnings: string[];
 };
 
@@ -189,6 +192,9 @@ export const readTables = (lines: string[]): Array<Array<Record<string, string>>
 };
 
 const SLUGLINE = /^\s*(INT\.?\/EXT\.?|INT\.?|EXT\.?|I\/E\.?)[ .]/i;
+
+/** The YouTube metadata sheet inside an Extras folder: by its name or its heading, not by the word YouTube alone (an extra may be called "YouTube community post"). */
+const isYoutubeSheet = (file: PackageFile): boolean => /youtube[_ -]?metadata/i.test(file.name) || (/^#\s+(.+)$/m.exec(stripBom(file.text))?.[1] || '').toLowerCase().startsWith('youtube metadata');
 
 /** What a file is, from its name first and its first heading second. */
 export const classifyPackageFile = (file: PackageFile): PackageFileKind | null => {
@@ -507,11 +513,19 @@ const parseResearch = (body: string, pkg: ParsedProjectPackage) => {
 
 /** Read the files of a package. Files that are not recognised are reported, never guessed at. */
 export const parseProjectPackage = (files: PackageFile[]): ParsedProjectPackage => {
-  const pkg: ParsedProjectPackage = { files: {}, brief: {}, story: {}, world: {}, references: [], creativeDNA: {}, researchSources: [], reels: [], shots: [], extraAssets: [], warnings: [] };
+  const pkg: ParsedProjectPackage = { files: {}, brief: {}, story: {}, world: {}, references: [], creativeDNA: {}, researchSources: [], reels: [], shots: [], extraAssets: [], extraDocuments: [], warnings: [] };
   const tracker: Tracked[] = [];
   activeTracker = tracker;
   const byKind = new Map<PackageFileKind, PackageFile>();
   for (const file of files) {
+    // A file in an Extras folder that is not the YouTube sheet is a finished extra of the builder (its name must not be read as a brief or a shots file).
+    if (isExtrasFolderFile(file.name) && !isYoutubeSheet(file)) {
+      const doc = parseExtraDocument(file.name, file.text);
+      if (!doc) pkg.warnings.push(`"${file.name}" has no section with text that could be read as an extra and was skipped.`);
+      else if (pkg.extraDocuments.some((entry) => entry.id === doc.id)) pkg.warnings.push(`"${file.name}" is a second file for the extra "${doc.name}" and was skipped.`);
+      else pkg.extraDocuments.push(doc);
+      continue;
+    }
     const kind = classifyPackageFile(file);
     // The generator writes a report of its own checks next to the package; it is not part of the package, and a warning for it on every import is noise.
     if (!kind && /^6_Push_Report\.md$/i.test(file.name)) continue;
@@ -589,6 +603,8 @@ export type ProjectPackageSummary = {
   replacesScript: boolean;
   /** Reference images and shot frames that do not exist yet once the package is applied. */
   missingReferenceImages: number; missingShotImages: number;
+  /** The names of the finished extras the package carries (they go to the Publishing tab). */
+  extras: string[];
 };
 
 const OVERWRITE_FIELDS = ['title', 'logline', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona'] as const;
@@ -635,6 +651,7 @@ export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: Proje
     missingReferenceImages: pkg.references.filter((reference, index) => !reference.voiceOnly && !matched[index]?.imageUrl).length,
     missingShotImages: pkg.shots.filter((shot) => !existingShots.get(shot.shot)?.imageUrl).length,
     overwrites: describeOverwrites(pkg, state),
+    extras: (pkg.extraDocuments ?? []).map((doc) => doc.name),
   };
 };
 
@@ -666,6 +683,8 @@ export type ApplyPackageOptions = {
   /** Drop shots the package does not list (default: keep them, merge by shot number). */
   replaceShots?: boolean;
   now?: () => number;
+  /** The run the package came from (step 7 of the Script Generator), written on its finished extras. */
+  fromRun?: string;
 };
 
 /**
@@ -690,6 +709,12 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
     const earlier = state.storyBible.publishDetails;
     // A title the user already picked stays chosen.
     storyBible.publishDetails = { ...incoming, chosenTitle: earlier?.chosenTitle || incoming.chosenTitle };
+  }
+  if (pkg.extraDocuments?.length) {
+    // A finished extra of the same file is replaced where it stood; the others stay.
+    const madeAt = new Date(now()).toISOString();
+    const incoming: ExtraDocument[] = pkg.extraDocuments.map((doc) => ({ ...doc, madeAt, ...(options.fromRun ? { fromRun: options.fromRun } : {}) }));
+    storyBible.extraDocuments = mergeExtraDocuments(state.storyBible.extraDocuments, incoming);
   }
   if (pkg.story.moodboardNotes && typeof pkg.story.moodboardNotes === 'object') {
     storyBible.categorizedMoodboard = applyMoodboardNotes(storyBible.categorizedMoodboard, pkg.story.moodboardNotes as Record<string, string>, now());
