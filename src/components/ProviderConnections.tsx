@@ -12,6 +12,7 @@ import {
   validateEndpointBaseUrl,
   type CustomEndpointModel,
 } from '../services/customEndpoints';
+import { endpointFetch } from '../services/endpointTransport';
 
 const parseModelLines = (text: string): CustomEndpointModel[] =>
   text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
@@ -57,7 +58,7 @@ const ProviderRow: React.FC<{ provider: ModelProviderRecord; onChanged: () => vo
         const allowed = await ensureEndpointHostAllowed(checked.host, provider.label);
         if (!allowed.ok) { setMessage(allowed.error || 'Not allowed.'); return; }
       }
-      const result = await fetchEndpointModels(target);
+      const result = await fetchEndpointModels(target, endpointFetch);
       if (result.ok === false) { setMessage(result.error); return; }
       setFetched(result.models);
       setMessage(`${result.models.length} models found.`);
@@ -129,7 +130,7 @@ const EndpointForm: React.FC<{ onChanged: () => void }> = ({ onChanged }) => {
         const allowed = await ensureEndpointHostAllowed(checked.host, label || checked.host);
         if (!allowed.ok) { setMessage(allowed.error || 'Not allowed.'); return; }
       }
-      const result = await fetchEndpointModels({ baseUrl: checked.baseUrl, apiKey: key.trim() });
+      const result = await fetchEndpointModels({ baseUrl: checked.baseUrl, apiKey: key.trim() }, endpointFetch);
       if (result.ok === false) { setMessage(result.error); return; }
       setModelsText(modelLinesText(result.models));
       setMessage(`${result.models.length} models found. Remove the lines you do not want.`);
