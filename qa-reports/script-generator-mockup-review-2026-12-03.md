@@ -227,7 +227,7 @@ Severity: high = breaks a decision of the owner or gives a wrong result; medium 
 | APP-244 | Wizard opens at step 4 at most; stale tooltip; niche ids in Runs; "Run all" does nothing | built and merged (PR 236) except "Run all" itself, which needs the owner (the control is shown disabled) |
 | APP-245 | Status line of the group | built afterwards (branch feat/script-generator-status-line-245) |
 | APP-246 | One style list for the Look page and the Library; "Keep out" unread | decision needed |
-| APP-247 | Extras: the checker ignores the Library limits; no builder behind step 6 | decision needed |
+| APP-247 | Extras: the checker ignores the Library limits; no builder behind step 6 | built afterwards (branches feat/script-generator-extras-builder-247 and feat/script-generator-extras-builder-247b); the project's Publishing tab for these extras is APP-263 |
 | APP-248 | Step 4: shot list, live seconds count, Redo shot and Redo all, cast, leave-out | pending |
 | APP-249 | Step 3: completeness list, colour-drift check, per-section redo | pending |
 | APP-250 | Step 2: Search the web, import notes from the Research page | pending |
