@@ -20,6 +20,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.189] - 2026-12-03
+
+### Changed
+
+- **Every page change is now logged with its cause.** When the app moves to another page, `diagnostics.log` (in the app data folder) gets a line such as `[workspace] SCRIPT_GEN_WIZARD -> PROJECT by project agent (openPhase)`. Changes made by a project agent, the Studio Agent, the assistant, an editor tool call (for example `workspace_open` from a connected Claude session), opening or creating a project, the UI-mode fallback, the Activity drawer, the startup page setting and a manual page switch are named; a click on a button inside a page reads "a button on a page, or a path that is not named". Nothing moves differently; this is only for tracing the Script Generator wizard jump that was seen once during AI steps (APP-228).
+
+### Checked and not checked
+
+- Checked: the typecheck and the full test suite pass.
+- Checked live in the packaged 3.2.189 build (isolated editor): three page changes made with the editor tool `workspace_open` (wizard, Runs, Export) each gave a line naming the editor tool call; a sidebar click gave "a manual page switch"; the wizard's own Go to Runs button gave "a button on a page, or a path that is not named". Lines appear in `diagnostics.log` as renderer console warnings.
+- Not checked: the project agent, Studio Agent, project-open and Activity drawer lines (the same code path, not triggered in the live check); and the wizard jump itself, which is still not reproduced.
+
 ## [3.2.188] - 2026-12-03
 
 Everything merged since the 3.2.186 package that no earlier section describes (the Quick Scan fix of 3.2.187 is described below): the Script Generator status line, extras builder and extras on the Publishing tab, the bundled Hindi font in the promo templates and in every caption look, a fix to step 7's import, and a fix in the video breakdown of the Analysis page. Built from main `de68d39`. Tag `v3.2.188`.
