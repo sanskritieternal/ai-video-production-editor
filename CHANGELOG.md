@@ -35,6 +35,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - **Step 2 asks for a source for each disputed point.** A line in "Disputed or uncertain" that names no source (an id such as S2, or a link) now gets a warning ("Disputed point 1 (...) does not name a source. Write the source id, such as S2, with each view."), and one that names an id that is not in the sources gets a warning too. They do not stop the approval. The research draft is now asked to write each disputed point with the id of its source (APP-250).
 
+- **The project's own shot editor picks the music cue from the Library music styles.** On a shot card (Storyboard and Filming), above the "Music cue" box, a list of the Script Generator Library's music styles ("Write my own" keeps your text) fills the cue with the style's words; the box is still free to edit, and the list shows the style whose words the cue holds. Before, only the Script Generator wizard read the music styles (APP-252).
+
 ### Checked and not checked
 
 - Checked live on 2026-12-04 in a packaged build of this code (isolated editor, its own profile, Claude Code as the model, on the run of the last round): step 4 showed "600 s in 75 shots ... That is the 600 s the brief asked for", 75 "Redo shot" buttons and a line "In frame: nobody. Voice: NARRATOR (V.O.)." under each shot; Redo shot on shot 2 took 22 seconds, changed shot 2 only (35 words, the other 74 prompts identical) and said "Wrote S02-01 again."; Redo all asked "Write every shot of every chapter again?" with Cancel and "Replace them all", and Cancel changed nothing; the Visual styles list had a Group dropdown (8 groups, "Animation" gave 21 styles) and "Mine only" (none in that group were mine); the Variation types "Offered by" column read "74 styles: 2D Storybook, 3D Family Animation (Pixar-like), Aerial Drone ..."; the image page's "Select Cinematic Style" listed 251 options with a "Script Generator" group, and picking "Tanjore Gold" from it showed in the Visual Style slot; the step 2 "Search the web" card showed "Searching the web needs a Brave Search key: add it in Settings, API keys." (no key saved here).
@@ -45,6 +47,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Also tested (search): adding a result, a clean title and reason, no duplicates by link, a link that is not usable, the type of a link. Not checked live: the search itself (it needs a Brave Search key, which is not saved on this PC).
 - Also tested (style picker): a Library style as a preset (its id, look line, avoid line, picture or placeholder), the Library order, a style with no look line left out. Not checked live: a picture made with a Library style.
 - Also tested (disputed points): a point with an id, with a link, with none, with an unknown id, empty lines, and that it only warns. Not checked live: the warning on the real step 2 page.
+- Music list in the shot editor: it reuses the tested cue functions of the wizard; not checked live in the packaged app.
 - Not built (still APP-250): importing notes from the Research page of the project.
 - Not built (still APP-248): the "Leave out" field of a shot, and an editor for the cast and voice of a shot (they are shown, not edited).
 

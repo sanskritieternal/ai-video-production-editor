@@ -172,6 +172,7 @@ import type { RelightSettings } from '../utils/relight';
 import { buildFcpxmlFromShotPrompts, downloadTextFile } from '../utils/fcpxmlExport';
 import { STYLE_PRESETS } from '../constants';
 import { STYLE_PRESETS as RICH_STYLE_PRESETS } from '../data/styleData';
+import { MusicCueField } from '../components/MusicCueField';
 import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../data/lightingData';
 import { FilmLookPanel } from '../components/FilmLookPanel';
@@ -20158,12 +20159,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <div className="grid grid-cols-1 gap-2">
                                                                         <div>
                                                                             <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Music cue (planned, used by Build soundtrack on the Filming page)</label>
-                                                                            <textarea
+                                                                            <MusicCueField
                                                                                 value={shot.musicCue || ''}
-                                                                                onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, musicCue: e.target.value } : s))}
-                                                                                placeholder="e.g. Calm acoustic strings, slow tempo; 16 s"
-                                                                                rows={1}
-                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                onChange={(next) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, musicCue: next } : s))}
                                                                             />
                                                                         </div>
                                                                         <div>
