@@ -447,10 +447,10 @@ ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => secret
 // Restorable history of project.json (see project-history.js). Reads and writes only inside the project folder.
 ipcMain.handle('project:historyList', async (_event, { folderPath }) => listProjectSnapshots(folderPath));
 
-ipcMain.handle('project:historySnapshot', async (_event, { folderPath, reason }) => {
+ipcMain.handle('project:historySnapshot', async (_event, { folderPath, reason, minIntervalMs }) => {
   const raw = await fs.readFile(projectFilePath(folderPath), 'utf8');
   await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
-  const entry = await snapshotProjectText(folderPath, raw, { reason: typeof reason === 'string' ? reason : 'manual' });
+  const entry = await snapshotProjectText(folderPath, raw, { reason: typeof reason === 'string' ? reason : 'manual', minIntervalMs: Math.max(0, Math.min(Number(minIntervalMs) || 0, 24 * 60 * 60 * 1000)) });
   return { ok: true, snapshot: entry };
 });
 

@@ -21,6 +21,7 @@ interface HeaderProps {
     isProjectLoading?: boolean;
     onSelectProjectFolder?: () => void;
     onSaveProject?: () => void;
+    onOpenHistory?: () => void;
     onOpenProjectFolder?: () => void;
     onCloseProject?: () => void;
     user?: User | null;
@@ -104,6 +105,7 @@ const Header: React.FC<HeaderProps> = ({
     isProjectLoading,
     onSelectProjectFolder,
     onSaveProject,
+    onOpenHistory,
     onOpenProjectFolder,
     onCloseProject,
     user,
@@ -243,6 +245,13 @@ const Header: React.FC<HeaderProps> = ({
                                     >
                                         <span>Save Project</span>
                                         <kbd className="app-menu-item__kbd">{IS_MAC ? '⌘S' : 'Ctrl+S'}</kbd>
+                                    </button>
+                                    <button
+                                        onClick={() => { onOpenHistory?.(); setShowProjectMenu(false); }}
+                                        disabled={!projectPath || !onOpenHistory}
+                                        className="app-menu-item"
+                                    >
+                                        Restore Earlier Version…
                                     </button>
                                     <button
                                         onClick={() => { onOpenProjectFolder?.(); setShowProjectMenu(false); }}

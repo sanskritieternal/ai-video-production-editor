@@ -2144,7 +2144,7 @@ export interface ElectronProjectApi {
   initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
   saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
   listProjectHistory?: (payload: { folderPath: string }) => Promise<Array<{ file: string; savedAt: string; reason: string; size: number }>>;
-  snapshotProject?: (payload: { folderPath: string; reason?: string }) => Promise<{ ok: boolean }>;
+  snapshotProject?: (payload: { folderPath: string; reason?: string; minIntervalMs?: number }) => Promise<{ ok: boolean }>;
   restoreProjectVersion?: (payload: { folderPath: string; file: string }) => Promise<{ ok: boolean }>;
   loadProject: (payload: { folderPath: string }) => Promise<{
     project: any;

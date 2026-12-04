@@ -1,5 +1,6 @@
 
-import { SAVE_SOON_EVENT, requestSaveSoon } from './services/saveSoon';
+import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
+import ProjectHistoryDialog from './components/ProjectHistoryDialog';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
@@ -186,6 +187,7 @@ import {
     initializeProjectFolder,
     saveProjectToFolder,
     loadProjectFromFolder,
+    snapshotProjectNow,
     openProjectFolder,
     statProjectFile,
     readProjectMetaFile,
@@ -3368,7 +3370,8 @@ ${recoveredPath}`, {
             // no save of the old one first. skipSaveCurrent is for callers that load this same
             // projectPath on purpose to discard in-memory changes (Reload Project, pulling an
             // incoming cloud sync), where saving first would defeat the point of the reload.
-            if (!opts?.skipSaveCurrent && projectPath) {
+            // A project opened read-only (saved by a newer editor) has nothing of ours to save, so switching away asks nothing.
+            if (!opts?.skipSaveCurrent && projectPath && !projectNewerVersion) {
                 const saved = await saveProjectAt(undefined, { throwOnError: true }).catch(async (e) => {
                     const msg = e instanceof Error ? e.message : String(e);
                     return (await confirmAction(`Could not save the current project: ${msg}\n\nSwitch projects anyway and discard any unsaved changes?`, { confirmLabel: 'Discard and switch', cancelLabel: 'Stay here', danger: true }))
@@ -3600,7 +3603,7 @@ It may have been moved or deleted.`);
                 }
                 return false;
             }
-            if (projectPath) {
+            if (projectPath && !projectNewerVersion) {
                 await saveProjectAt(undefined, { throwOnError: true });
             }
             handleCloseProject();
@@ -3776,6 +3779,7 @@ It may have been moved or deleted.`);
     }, []);
 
     const handleSaveProject = () => saveProjectAt();
+    const [showProjectHistory, setShowProjectHistory] = useState(false);
 
     /** Save the project; a new project goes to targetFolder (agents) or a folder the user picks. */
     const saveProjectAt = async (targetFolder?: string, opts?: { name?: string; throwOnError?: boolean; asNew?: boolean }) => {
@@ -3928,7 +3932,7 @@ It may have been moved or deleted.`);
     // recent edits could be silently lost. Aborts the close (keeping the project open) if the
     // save fails, instead of discarding unsaved work anyway.
     const handleCloseProjectFromMenu = async () => {
-        if (projectPath) {
+        if (projectPath && !projectNewerVersion) {
             const saved = await saveProjectAt(undefined, { throwOnError: true }).catch((e) => {
                 notify(`Could not save before closing: ${e instanceof Error ? e.message : String(e)}`);
                 return null;
@@ -6125,6 +6129,7 @@ It may have been moved or deleted.`);
     const applyEditPlan = useCallback((plan: EditPlan, selectedOperationIds?: string[]): EditPlanApplyResult => {
         const simulation = simulateEditPlan(plan, selectedOperationIds);
         if (simulation.appliedOperationIds.length > 0) {
+            requestProjectSnapshot('before-agent');
             setTimelineClips(simulation.nextClips);
             setSelectedClipId(simulation.nextSelectedClipId);
             setLastAgentApplyBatch({
@@ -8088,6 +8093,9 @@ It may have been moved or deleted.`);
     const saveProjectAtRef = useRef(saveProjectAt);
     saveProjectAtRef.current = saveProjectAt;
     const projectPathRef = useRef(projectPath);
+    // Read by agent flows that save the open project before switching: a read-only (newer-format) project has nothing to save.
+    const projectNewerVersionRef = useRef(projectNewerVersion);
+    projectNewerVersionRef.current = projectNewerVersion;
     projectPathRef.current = projectPath;
     // A bulk action (a package import) asks for a save at once. Wait for the render that holds its new state, then save with that
     // render's function, so the imported data is what is written (see handleCreateNewProject for why the ref is needed).
@@ -8100,6 +8108,17 @@ It may have been moved or deleted.`);
         };
         window.addEventListener(SAVE_SOON_EVENT, onSaveSoon);
         return () => window.removeEventListener(SAVE_SOON_EVENT, onSaveSoon);
+    }, []);
+    // A bulk change (an import, an agent's edits) keeps the saved project as an earlier version first (at most one per reason every 5 minutes).
+    useEffect(() => {
+        const onSnapshot = (event: Event) => {
+            const reason = (event as CustomEvent<SnapshotRequest>).detail?.reason || 'manual';
+            const folder = projectPathRef.current;
+            if (!folder) return;
+            void snapshotProjectNow(folder, reason, 5 * 60 * 1000).catch(() => undefined);
+        };
+        window.addEventListener(SNAPSHOT_EVENT, onSnapshot);
+        return () => window.removeEventListener(SNAPSHOT_EVENT, onSnapshot);
     }, []);
     useEffect(() => {
         // A stale duplicate services/projectService.ts outside src/ declares its own narrower
@@ -8166,14 +8185,14 @@ It may have been moved or deleted.`);
             return result;
         },
         openProject: async (folderPath) => {
-            if (projectAgentStateRef.current?.projectPath) await saveProjectAtRef.current(undefined, { throwOnError: true });
+            if (projectAgentStateRef.current?.projectPath && !projectNewerVersionRef.current) await saveProjectAtRef.current(undefined, { throwOnError: true });
             await loadProjectRef.current(folderPath);
             for (let attempt = 0; attempt < 40 && projectAgentStateRef.current?.projectPath !== folderPath; attempt += 1) await nextPaint();
             if (projectAgentStateRef.current?.projectPath !== folderPath) throw new Error(`Could not open ${folderPath}.`);
         },
         newProject: async () => {
             // Save the open project first (closing cancels the autosave timer), then start empty.
-            if (projectAgentStateRef.current?.projectPath) await saveProjectAtRef.current(undefined, { throwOnError: true });
+            if (projectAgentStateRef.current?.projectPath && !projectNewerVersionRef.current) await saveProjectAtRef.current(undefined, { throwOnError: true });
             closeProjectRef.current();
             setStoryBible(INITIAL_BIBLE);
             resetReferencesRef.current([]);
@@ -10175,6 +10194,7 @@ Or add the new clips after the last one?`,
                 isProjectLoading={isProjectLoading}
                 onSelectProjectFolder={handleSelectProjectFolder}
                 onSaveProject={handleSaveProject}
+                onOpenHistory={() => setShowProjectHistory(true)}
                 onOpenProjectFolder={handleOpenProjectFolder}
                 onCloseProject={handleCloseProjectFromMenu}
                 user={user}
@@ -10281,6 +10301,13 @@ Or add the new clips after the last one?`,
                         Repair primary file
                     </button>
                 </div>
+            )}
+            {showProjectHistory && projectPath && (
+                <ProjectHistoryDialog
+                    folderPath={projectPath}
+                    onClose={() => setShowProjectHistory(false)}
+                    onRestored={async () => { await handleLoadProject(projectPath, { skipSaveCurrent: true }); }}
+                />
             )}
             {projectNewerVersion && (
                 <div

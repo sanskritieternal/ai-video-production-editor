@@ -1738,10 +1738,10 @@ export const listProjectHistory = async (folderPath: string): Promise<ProjectHis
 };
 
 /** Keep a copy of the saved project now, e.g. before an import or an agent's changes. */
-export const snapshotProjectNow = async (folderPath: string, reason: string): Promise<void> => {
+export const snapshotProjectNow = async (folderPath: string, reason: string, minIntervalMs = 0): Promise<void> => {
   const api = ensureProjectApi();
   if (!api.snapshotProject) return;
-  await api.snapshotProject({ folderPath: resolveProjectFolderPath(folderPath), reason });
+  await api.snapshotProject({ folderPath: resolveProjectFolderPath(folderPath), reason, minIntervalMs });
 };
 
 /** Replace project.json with an older version (the current one is kept in history first). The caller reloads the project. */
