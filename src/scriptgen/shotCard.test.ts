@@ -174,6 +174,10 @@ test('Redo shot asks about the people in the shot, and keeps what was chosen on 
   assert.match(line, /PROP-KITE The Kite/);
   assert.ok(!/CH-MEERA/.test(line), 'Meera was taken out of this shot, so the model is not told to draw her');
   assert.ok(!/leave out|text/i.test(line));
+  assert.ok(prompt.split('\n').some((l) => /^  not in this shot: Meera\. .*do not draw them/.test(l)), 'the model is told by name who was taken out of this shot');
+  assert.ok(!buildShotsPrompt(withDrafts(), 1, context, [key]).includes('not in this shot'), 'a shot with no choice gets no such line');
+  const onlyAdded = buildShotsPrompt(withDrafts({ '0.1': { cast: 'CH-MEERA, CH-NARRATOR' } }), 0, context, ['0.1']);
+  assert.ok(!onlyAdded.includes('not in this shot'), 'adding someone takes nobody out, so there is nothing to say');
   // The whole chapter prompt keeps the scene's cast for the shots that made no choice.
   const chapter = buildShotsPrompt(run, 1, context);
   assert.match(chapter.split('\n').filter((l) => l.startsWith('  in frame:')).slice(1).join('\n'), /CH-MEERA Meera/);

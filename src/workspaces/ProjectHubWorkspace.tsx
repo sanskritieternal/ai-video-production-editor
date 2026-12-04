@@ -15730,6 +15730,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             cameraLensPrompt,
             buildAspectRatioPromptHint(referenceAspectRatio, lensPreset?.aspectRatioHint),
             shot.visualTriggers && shot.visualTriggers.length > 0 ? `visual triggers: ${shot.visualTriggers.join(', ')}` : '',
+            leaveOutLine(shot.leaveOut),
         ].filter(Boolean).join('. ');
     };
 

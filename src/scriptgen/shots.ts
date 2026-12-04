@@ -15,7 +15,7 @@ import { formatOutfitPicks, parseOutfitPicks, parseOutfits } from '../services/c
 import { researchOf, researchToText } from './research.ts';
 import { SHOT_FIELDS_PROMPT, continuityText, readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds } from './shotFields.ts';
 import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
-import { castOf, chosenVoice } from './shotCast.ts';
+import { castOf, chosenVoice, readCast } from './shotCast.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import { musicCueFor, musicForNiche } from './music.ts';
 import type { MusicStyle, Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
@@ -347,6 +347,13 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
       `  scene: ${scene.slugline}; place ${scene.environment}${place ? ` (${place.name}: ${place.prompt || place.description})` : ''}`,
       `  what is seen: ${scene.action}`,
       `  in frame: ${inFrame.length ? inFrame.join(' | ') : 'nobody'}`,
+      // The person took someone out of THIS shot: the scene's own sentence above may still name them, so the model is told by name (APP-248).
+      ...((): string[] => {
+        const own = readCast(shotsOf(run).drafts[s.key]?.cast);
+        if (own === null) return [];
+        const left = scene.characters.filter((code) => !own.includes(code)).map((code) => bible.characters.find((c) => c.id === code)?.fields.name || bible.props.find((p) => p.id === code)?.name || code);
+        return left.length ? [`  not in this shot: ${left.join(', ')}. The scene text above may name them; do not draw them and do not mention them in the action or the prompt`] : [];
+      })(),
       `  spoken in this shot: ${s.text ? `${s.speaker}: "${s.text}"` : '(silent)'}`,
     ].join('\n');
   });
