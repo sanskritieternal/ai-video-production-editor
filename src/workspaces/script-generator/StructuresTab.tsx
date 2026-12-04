@@ -29,7 +29,7 @@ const FramePanel: React.FC<{ rules: FrameRules }> = ({ rules }) => {
           <button type="button" className="app-button app-primary" disabled={!dirty} onClick={() => { void save(); }}>Save</button>
         </div>
       </div>
-      <p className="sg-hint">The four card values are fixed because the importer and checker depend on them. Today the generator reads only "Applies to films of" (the shortest film that gets the frame); the wording and "Shots one card takes" are kept with the Library but nothing reads them yet.</p>
+      <p className="sg-hint">The four card values are fixed because the importer and checker depend on them. The generator reads "Applies to films of" (the shortest film that gets the frame), "Shots one card takes" (how long a card lasts when the brief gives it no seconds) and the wording of a card you changed (it becomes that card's ACTION line). The "Where" column is a note: the structure decides where cards go.</p>
       <table className="sg-table">
         <thead><tr><th>Card</th><th>What is added</th><th>Where</th></tr></thead>
         <tbody>
