@@ -22,6 +22,13 @@ contextBridge.exposeInMainWorld('electron', {
     end: () => ipcRenderer.invoke('batch:end'),
     freeSpace: (payload) => ipcRenderer.invoke('batch:freeSpace', payload),
   },
+  secrets: {
+    available: () => ipcRenderer.invoke('secrets:available'),
+    loadAll: () => ipcRenderer.invoke('secrets:loadAll'),
+    set: (name, value) => ipcRenderer.invoke('secrets:set', { name, value }),
+    remove: (name) => ipcRenderer.invoke('secrets:remove', { name }),
+    migrate: (secrets) => ipcRenderer.invoke('secrets:migrate', { secrets }),
+  },
   networkProxy: {
     config: () => ipcRenderer.invoke('networkProxy:config'),
     approvedHosts: () => ipcRenderer.invoke('networkProxy:approvedHosts'),

@@ -4,6 +4,7 @@ import SplashHost from './splash/SplashHost';
 import { installDesktopNetworkProxy } from './desktopNetworkProxy';
 import { installInPageUrlFetch } from './utils/blobRegistry';
 import { registerCustomEndpoints } from './services/customEndpoints';
+import { installSecretStorage } from './services/secretStorage';
 import { decideFatalErrorAction, describeError, isIgnorableWindowError, markAppMounted } from './services/fatalErrorPolicy';
 import { notify } from './services/appDialogs';
 
@@ -13,7 +14,7 @@ import { notify } from './services/appDialogs';
 installInPageUrlFetch(window);
 
 // Saved custom endpoints and added provider models join the shared model registry before anything reads it.
-registerCustomEndpoints();
+// (Moved below: it runs after the secret store is in place, so a saved endpoint's key is found.)
 
 const renderFatalError = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
@@ -85,6 +86,10 @@ if (!rootElement) {
   const root = ReactDOM.createRoot(rootElement);
   // Let the splash paint its first frame before the app module is evaluated (about two frames).
   new Promise<void>((resolve) => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())); setTimeout(resolve, 120); })
+    // API keys and cloud tokens move to the OS credential store before anything reads them; with none available this does nothing.
+    .then(() => installSecretStorage(Storage.prototype as never, window.localStorage, window.electron?.secrets))
+    .then((result) => { if (result.state === 'failed') console.warn('[secrets] secure storage failed to start:', result.error); })
+    .then(() => registerCustomEndpoints())
     .then(() => installDesktopNetworkProxy())
     .then(() => import('./App'))
     .then(({ default: App }) => {

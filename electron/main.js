@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session, safeStorage } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -69,6 +69,7 @@ const {
 const { shutdownJsonWorker } = require('./json-worker-pool');
 const comfyLaunchApproval = require('./comfyui-launch-approval');
 const { sensitiveReadReason } = require('./sensitive-paths');
+const { createSecretStore } = require('./secret-store');
 const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = require('./project-history');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
@@ -430,6 +431,18 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
   await writeProjectJsonAtomic(folderPath, project);
   return { ok: true };
 });
+
+// API keys and cloud tokens, encrypted with the OS credential store (see secret-store.js). The page loads them once at start.
+let secretStore = null;
+const secrets = () => {
+  if (!secretStore) secretStore = createSecretStore({ safeStorage, filePath: path.join(app.getPath('userData'), 'secrets.json') });
+  return secretStore;
+};
+ipcMain.handle('secrets:available', async () => secrets().available());
+ipcMain.handle('secrets:loadAll', async () => secrets().loadAll());
+ipcMain.handle('secrets:set', async (_event, { name, value }) => { secrets().set(name, value); return { ok: true }; });
+ipcMain.handle('secrets:remove', async (_event, { name }) => { secrets().remove(name); return { ok: true }; });
+ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => secrets().migrate(entries));
 
 // Restorable history of project.json (see project-history.js). Reads and writes only inside the project folder.
 ipcMain.handle('project:historyList', async (_event, { folderPath }) => listProjectSnapshots(folderPath));
