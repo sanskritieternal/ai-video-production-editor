@@ -186,7 +186,7 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
               <div className="model-capability-row" key={provider.id} data-provider-id={provider.id}>
                 <div className="model-capability-row__title"><strong>{provider.label}</strong><span>{provider.kind}</span></div>
                 <div className="model-capability-row__meta"><span>{provider.media.join(', ')}</span><span>{counts.get(provider.id) || 0} models</span></div>
-                <div className="model-capability-row__state"><span>{provider.status === 'planned' ? 'Planned: no model runs through it yet' : provider.status === 'unmapped' ? 'Label only: the real service is not mapped yet' : 'Integrated'}</span>{keyState && <span>{keyState}</span>}</div>
+                <div className="model-capability-row__state"><span>{provider.status === 'planned' ? 'Planned: no model runs through it yet' : 'Integrated'}</span>{keyState && <span>{keyState}</span>}</div>
                 {provider.notes && <div className="model-capability-row__meta"><span>{provider.notes}</span></div>}
               </div>
             );

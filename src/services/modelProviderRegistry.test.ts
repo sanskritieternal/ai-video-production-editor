@@ -82,12 +82,10 @@ test('records group by provider with a readable provider record', () => {
   assert.equal(groups.reduce((sum, group) => sum + group.records.length, 0), MODEL_CAPABILITY_RECORDS.length);
 });
 
-test('maker and group labels from catalogs are marked unmapped, not treated as services with a key', () => {
-  for (const label of ['Bytedance', 'Qwen', 'Seedream', 'Banana', 'OpenAI', 'Node provider']) {
-    const provider = getModelProvider(label);
-    assert.ok(provider, label);
-    assert.equal(provider.status, 'unmapped', label);
-    assert.equal(provider.keyStorage, undefined, label);
+test('every registered provider is a real service or a listed one, and the maker names of the catalogs are not providers', () => {
+  for (const provider of BUILTIN_PROVIDERS) assert.ok(['integrated', 'planned'].includes(provider.status), provider.id);
+  for (const label of ['Bytedance', 'Qwen', 'Seedream', 'Banana', 'Node provider']) {
+    assert.equal(getModelProvider(label), undefined, `${label} must not be a provider: it names a maker, not the service that runs the model`);
   }
   assert.equal(getModelProvider('Midjourney')?.kind, 'agent');
 });

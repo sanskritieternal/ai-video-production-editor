@@ -10,7 +10,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Nothing recorded yet.
+- **Models, Providers: the label-only entries are gone.** "Qwen (maker label)", "Seedream (maker label)" and the like were left over from before each Project Hub and Node model was traced to the service that runs it; no model used them any more (APP-284).
 
 ### Fixed
 
