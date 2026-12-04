@@ -20,6 +20,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.207] - 2026-12-04
+
+Run all and step 5 of the Script Generator, after a fresh run on a real model (the Codex CLI, a 600 s and a 120 s film). Tag `v3.2.207`.
+
+### Fixed
+
+- **Run all no longer stops for a film told by the narrator alone (APP-289).** When the research shows no character and the model answers that there is none besides the narrator, the bible keeps a note ("no characters besides the narrator"), the Characters tab says so, and Run all goes on to the props. Before, it stopped with "The model's answer had nothing usable for this section" although you could approve the bible by hand. It still stops when the research lists a character, the film has no narrator, or characters are already written.
+- **Run all repairs a refused approval before it stops (APP-291).** One shot prompt of 41 words (the limit is 40) stopped Run all at the shots. It now does what Fix all does for what the refusal names (a prompt over 40 words, a figure with no limit phrase, tags with spaces, a high rating on one weak source), up to two rounds, and stops with the refusal only when that does not help.
+- **Step 5: repairs for what a real model leaves (APP-290).** Fix and Fix all now also repair, without asking a model: a title or chapter card whose spoken preview line cites no source (it cites the opened sources of its chapter's facts, or says "No factual claim"), narrated shots with a blank music and sound cue (they carry on the music of the shot before), source titles over 10 words, and glossary meanings over 25 words. Run all tidies these warnings once before it approves the check. A prop id cut for length no longer ends on a small word such as "ON-THE".
+
+### Checked and not checked
+
+- Checked: new tests for each change (the full suite and the typecheck); live in a source build with the real Codex CLI: a repair of a 45-word prompt by Run all (35 words back, run finished), the narrator-only answer through the app's own agent tools and on the page, and a 120 s film through Run all to the end with 0 errors and 2 warnings in step 5.
+- Not checked: a Run all where the model itself answers that there are no characters, a repair that does not cure, the Fix buttons of step 5 by mouse, and the same on the Claude Code and Gemini routes.
+
 ## [3.2.206] - 2026-12-04
 
 ### Changed
