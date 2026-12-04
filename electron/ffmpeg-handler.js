@@ -335,6 +335,32 @@ const resolveSourcePath = (folderPath, mediaItem) => {
     return null;
 };
 
+/** Containers that can carry an alpha master (ProRes 4444, VP9/PNG alpha, image sequences). */
+const ALPHA_MASTER_EXTENSIONS = new Set(['.mov', '.mxf', '.webm', '.mkv', '.png', '.tif', '.tiff', '.exr']);
+
+/**
+ * Source for the export render. The project copy of an imported clip (`path`) can be a
+ * playback transcode (e.g. VP9 that FFmpeg's native decoder reads without alpha); the
+ * imported master next to it (`sourceUrl` / `originUrl`, e.g. a ProRes 4444 title) keeps
+ * its alpha and full quality, so it wins when it exists and is in another container.
+ */
+const resolveExportSourcePath = (folderPath, mediaItem) => {
+    const projectCopy = resolveSourcePath(folderPath, mediaItem);
+    if (!mediaItem || mediaItem.type !== 'video') return projectCopy;
+    const copyExt = projectCopy ? path.extname(projectCopy).toLowerCase() : '';
+    for (const url of [mediaItem.sourceUrl, mediaItem.originUrl]) {
+        const master = fileUrlToPath(url);
+        if (!master || master === projectCopy || !fs.existsSync(master)) continue;
+        const masterExt = path.extname(master).toLowerCase();
+        if (!ALPHA_MASTER_EXTENSIONS.has(masterExt) || masterExt === copyExt) continue;
+        return master;
+    }
+    return projectCopy;
+};
+
+/** FFmpeg's native VP9 decoder drops the alpha plane; libvpx-vp9 keeps it. */
+const needsLibvpxAlphaDecode = (info) => Boolean(info && info.codec === 'vp9' && info.alphaMode);
+
 const buildStyleFilter = (preset, strengthPercent) => {
     const strength = clamp(Number(strengthPercent) || 0, 0, 100) / 100;
     if (!preset || preset === 'none' || strength <= 0) return '';
@@ -605,6 +631,8 @@ const inspectVideoStream = async (sourcePath) => {
     const pixelDescriptor = descriptorParts[1] || '';
     const pixelMatch = pixelDescriptor.match(/^([a-z0-9_]+)(?:\(([^)]*)\))?/i);
     const pixelFormat = pixelMatch?.[1] || '';
+    const codec = (descriptorParts[0] || '').split(/\s+/)[0].toLowerCase();
+    const alphaMode = /alpha_mode\s*:\s*1/.test(combinedOutput);
     const sourceColor = parseSourceColorMetadata(pixelMatch?.[2] || '');
     const durationSeconds = parseDurationSeconds(combinedOutput);
     const hasAudio = /Stream #\d+:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?: Audio:/.test(combinedOutput);
@@ -613,6 +641,8 @@ const inspectVideoStream = async (sourcePath) => {
         durationSeconds,
         hasAudio,
         pixelFormat,
+        codec,
+        alphaMode,
         bitDepth: inferBitDepthFromPixelFormat(pixelFormat),
         ...sourceColor,
     };
@@ -1045,7 +1075,7 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
             }
         }
 
-        const sourcePath = resolveSourcePath(folderPath, mediaItem);
+        const sourcePath = resolveExportSourcePath(folderPath, mediaItem);
         if (!sourcePath || !fs.existsSync(sourcePath)) {
             issues.push(`${clipLabel}: source file is missing or offline.`);
             continue;
@@ -1194,7 +1224,7 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             addLocalInput(cmd, sourcePath, ['-loop 1', `-t ${formatNumber(visibleDuration, 5)}`]);
             complexFilter.push(`[${inputIndex}:v]fps=${fps},${fitFilter}[${currentLabel}]`);
         } else {
-            addLocalInput(cmd, sourcePath);
+            addLocalInput(cmd, sourcePath, entry.decodeAlphaWithLibvpx ? ['-c:v libvpx-vp9'] : []);
             const durationFilters = [];
             if (holdBefore > 0) durationFilters.push(`tpad=start_mode=clone:start_duration=${formatNumber(holdBefore, 5)}`);
             const playbackWithHold = playbackDuration + holdBefore;
@@ -1753,10 +1783,10 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
 
     const range = delivery.resolveRenderRange(options.range, renderPlan.totalDuration, fps, options.outputKind);
     const withAudioInfo = async (entries) => Promise.all(entries.map(async (entry) => {
-        if (!options.audio.enabled || entry.mediaItem?.type !== 'video') return { ...entry, hasAudio: false };
+        if (entry.mediaItem?.type !== 'video') return { ...entry, hasAudio: false };
         const info = await inspectVideoStream(entry.sourcePath);
         // The sound of a ramped clip is left out: atempo takes one fixed factor and cannot follow a changing speed.
-        return { ...entry, hasAudio: Boolean(info?.hasAudio) && !entry.speedRamp };
+        return { ...entry, hasAudio: Boolean(info?.hasAudio) && !entry.speedRamp, decodeAlphaWithLibvpx: needsLibvpxAlphaDecode(info) };
     }));
     const deliveryJob = {
         options,
@@ -2073,6 +2103,8 @@ module.exports = {
     renderTimeline,
     prepareVideoProxy,
     resolveSourcePath,
+    resolveExportSourcePath,
+    needsLibvpxAlphaDecode,
     ffmpegBinaryPath,
     // exposed for tests
     ensureFilenameExtension,
