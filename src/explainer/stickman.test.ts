@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { splitScenes } from './scenePlan.ts';
 import { makePlan } from './explainerSession.ts';
 import { buildStickmanArgs } from './stickmanExport.ts';
-import { STICKMAN_STYLES, clipCostNote, clipPrompt, clipSecondsFor, clipTally, clipsToMake, getStickmanStyle, makeClips, sceneDurations, stickmanProblems, type ClipRequest } from './stickman.ts';
+import { CHAIN_NOTE, STICKMAN_STYLES, clipCostNote, clipPrompt, clipSecondsFor, clipTally, clipsToMake, getStickmanStyle, makeClips, sceneDurations, stickmanProblems, type ClipRequest } from './stickman.ts';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles.ts';
 
 const SCRIPT = 'A boy finds a lost kite in the park. He ties it to a long string.\n\nThe wind lifts the kite high. He runs along the path laughing.\n\nAt dusk he winds the string and walks home.';
@@ -103,14 +103,17 @@ test('clips are made two at a time; a failure is kept with the provider\'s messa
 
 test('keeping the figure steady: the clips are made one at a time in scene order, each starting from the last picture of the nearest earlier clip, and a failed or unreadable frame only means a start from the words', async () => {
   const log: string[] = [];
+  const strip = (prompt: string) => prompt.replace(`${CHAIN_NOTE} `, '');
   let running = 0; let peak = 0;
   const frames: Array<Uint8Array> = [];
   const frameOf = async (bytes: Uint8Array) => { frames.push(bytes); return bytes[0] === 9 ? null : { base64: 'frame-of-' + bytes[0], mimeType: 'image/png' }; };
   const generate = async ({ prompt, startImage }: { prompt: string; startImage?: { base64: string } }) => {
     running += 1; peak = Math.max(peak, running); await new Promise((r) => setTimeout(r, 3)); running -= 1;
-    log.push(prompt + ':' + (startImage ? startImage.base64 : 'words'));
-    if (prompt === 'p2') throw new Error('Quota used up for today');
-    return { url: prompt };
+    if (startImage) assert.ok(prompt.startsWith(CHAIN_NOTE), 'a clip that starts from a picture is told to keep only the figure');
+    else assert.ok(!prompt.includes(CHAIN_NOTE));
+    log.push(strip(prompt) + ':' + (startImage ? startImage.base64 : 'words'));
+    if (strip(prompt) === 'p2') throw new Error('Quota used up for today');
+    return { url: strip(prompt) };
   };
   const fetchBytes = async (url: string) => new Uint8Array([Number(url.slice(1)) + 1, 7]);
   const first = await makeClips({ requests: requests(4).reverse(), generate, fetchBytes, frameOf });
@@ -118,19 +121,19 @@ test('keeping the figure steady: the clips are made one at a time in scene order
   assert.deepEqual(log, ['p0:words', 'p1:frame-of-1', 'p2:frame-of-2', 'p3:frame-of-2'], 'in scene order, and the clip after a failed one starts from the nearest earlier clip that is made');
   assert.equal(first['2'].state, 'failed');
   log.length = 0;
-  const again = await makeClips({ requests: requests(4), generate: async ({ prompt, startImage }) => { log.push(prompt + ':' + (startImage ? startImage.base64 : 'words')); return { url: prompt }; }, fetchBytes, frameOf, existing: first });
+  const again = await makeClips({ requests: requests(4), generate: async ({ prompt, startImage }) => { log.push(strip(prompt) + ':' + (startImage ? startImage.base64 : 'words')); return { url: strip(prompt) }; }, fetchBytes, frameOf, existing: first });
   assert.deepEqual(log, ['p2:frame-of-2'], 'a retry asks only for the failed clip, from the clip before it');
   assert.equal(again['2'].state, 'done');
   // A frame that cannot be taken (null) or that throws: the clip starts from the words alone and is still made.
   log.length = 0;
-  await makeClips({ requests: requests(3), generate: async ({ prompt, startImage }) => { log.push(prompt + ':' + (startImage ? 'frame' : 'words')); return { url: prompt }; }, fetchBytes: async () => new Uint8Array([9, 9]), frameOf });
+  await makeClips({ requests: requests(3), generate: async ({ prompt, startImage }) => { log.push(strip(prompt) + ':' + (startImage ? 'frame' : 'words')); return { url: strip(prompt) }; }, fetchBytes: async () => new Uint8Array([9, 9]), frameOf });
   assert.deepEqual(log, ['p0:words', 'p1:words', 'p2:words']);
   log.length = 0;
-  await makeClips({ requests: requests(2), generate: async ({ prompt, startImage }) => { log.push(prompt + ':' + (startImage ? 'frame' : 'words')); return { url: prompt }; }, fetchBytes, frameOf: async () => { throw new Error('no video decoder'); } });
+  await makeClips({ requests: requests(2), generate: async ({ prompt, startImage }) => { log.push(strip(prompt) + ':' + (startImage ? 'frame' : 'words')); return { url: strip(prompt) }; }, fetchBytes, frameOf: async () => { throw new Error('no video decoder'); } });
   assert.deepEqual(log, ['p0:words', 'p1:words']);
   // Without frameOf nothing is passed.
   log.length = 0;
-  await makeClips({ requests: requests(2), generate: async ({ prompt, startImage }) => { log.push(prompt + ':' + (startImage ? 'frame' : 'words')); return { url: prompt }; }, fetchBytes });
+  await makeClips({ requests: requests(2), generate: async ({ prompt, startImage }) => { log.push(strip(prompt) + ':' + (startImage ? 'frame' : 'words')); return { url: prompt }; }, fetchBytes });
   assert.deepEqual(log.sort(), ['p0:words', 'p1:words']);
 });
 

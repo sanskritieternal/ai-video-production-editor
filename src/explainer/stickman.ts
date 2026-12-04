@@ -84,6 +84,13 @@ export const clipCostNote = (requests: ClipRequest[], label: string): string => 
 export type ClipResult = { state: 'done'; bytes: Uint8Array } | { state: 'failed'; error: string };
 export type ClipResults = Record<string, ClipResult>;
 
+/**
+ * Said before the clip's prompt when it starts from the last picture of the clip before: only the stick figure carries on. In a real run the bus of one scene was
+ * still blurring past at the start of the next, and a pile of spilled shapes came along into the scene after it.
+ */
+export const CHAIN_NOTE = 'The first picture shows the stick figure from the clip before. Keep only that figure, exactly as drawn. Everything else in that picture (any vehicle, bag, building, pile of things or other object) is gone at once, and the new scene below plays on the plain white ground.';
+export const chainedPrompt = (prompt: string): string => `${CHAIN_NOTE} ${prompt}`;
+
 /** A picture a clip starts from: the last frame of the clip before it, so the figure and the ground carry on. */
 export type StartImage = { base64: string; mimeType: string };
 
@@ -127,7 +134,7 @@ export const makeClips = async (input: MakeClipsInput): Promise<ClipResults> => 
       input.onUpdate?.(request.key, null);
       try {
         const startImage = await startFor(request);
-        const made = await input.generate({ prompt: request.prompt, aspectRatio: request.aspectRatio, seconds: request.seconds, ...(startImage ? { startImage } : {}) });
+        const made = await input.generate({ prompt: startImage ? chainedPrompt(request.prompt) : request.prompt, aspectRatio: request.aspectRatio, seconds: request.seconds, ...(startImage ? { startImage } : {}) });
         const bytes = await input.fetchBytes(made.url);
         if (!bytes.length) throw new Error('The clip came back empty.');
         results[request.key] = { state: 'done', bytes };

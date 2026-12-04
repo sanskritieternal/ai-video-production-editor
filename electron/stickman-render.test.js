@@ -155,6 +155,8 @@ test('the bridge renders through stickman:render into the test folder with the c
     assert.equal(done.captions, true);
     assert.equal(fs.readdirSync(folder).filter((f) => f.endsWith('.rendering.mp4')).length, 0);
     assert.ok(sent.some(([channel, data]) => channel === 'stickman:progress' && data.jobId === 's1' && data.fraction > 0));
+    const first = sent.filter(([channel, data]) => channel === 'stickman:progress' && data.jobId === 's1').map(([, data]) => data.fraction);
+    assert.deepEqual(first.slice(0, 2), [-1, 0], 'the page is told the save window is open, then that the render starts');
     assert.deepEqual((await handlers.get('stickman:cancel')({}, { jobId: 'nothing' })), { ok: true });
   } finally { delete process.env.STUDIO_PACKAGED_TEST; delete process.env.STUDIO_TEST_REEL_DIR; }
 });

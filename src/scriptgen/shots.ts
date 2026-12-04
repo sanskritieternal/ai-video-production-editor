@@ -17,6 +17,7 @@ import { SHOT_FIELDS_PROMPT, continuityText, readContinuity, readDna, readFeelId
 import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import { musicCueFor, musicForNiche } from './music.ts';
+import { DEFAULT_FRAME_RULES } from './types.ts';
 import type { MusicStyle, Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
 
 export const TRANSITION_IDS = ['CROSS_FADE', 'FADE_TO_BLACK', 'FADE_TO_WHITE', 'DIP_TO_WHITE', 'ZOOM_IN', 'SWIPE_LEFT', 'GLITCH_CUT', 'WHIP_PAN', 'WHIP_PAN_LEFT', 'WHIP_PAN_RIGHT', 'PUSH_UP', 'PUSH_DOWN', 'LIGHTNING_FLASH', 'FILM_BURN'];
@@ -52,7 +53,16 @@ export type PlanShot = {
 
 const per = (brief: Brief): number => parseNumber(brief.secondsPerShot ?? '') || 8;
 const cardKey = { title: 'titleCardSeconds', chapter: 'bannerSeconds', end: 'endCardSeconds' } as const;
-const cardSeconds = (brief: Brief, kind: 'title' | 'chapter' | 'end'): number => parseNumber(brief[cardKey[kind]] ?? '') || per(brief);
+// A card lasts the seconds the brief gives it; without them it takes the Library's "Shots one card takes" shots of the usual length (one by default; APP-252).
+const cardSeconds = (brief: Brief, kind: 'title' | 'chapter' | 'end', shotsPerCard = 1): number => parseNumber(brief[cardKey[kind]] ?? '') || per(brief) * Math.max(1, Math.round(shotsPerCard) || 1);
+
+/** The wording of the Library's frame rules for one card when you changed it from the generator's own; null when it is still the default, so the default text of the files does not change. */
+export const cardWording = (run: Run, kind: 'title' | 'chapter' | 'end'): string | null => {
+  const card = ({ title: 'title', chapter: 'banner', end: 'end' } as const)[kind];
+  const own = run.snapshots.frameRules?.rules.find((rule) => rule.card === card)?.added.trim() ?? '';
+  const stock = DEFAULT_FRAME_RULES.rules.find((rule) => rule.card === card)?.added.trim() ?? '';
+  return own && own !== stock ? own : null;
+};
 const sentences = (text: string): string[] => text.split(/(?<=[.!?…।])\s+/).map((s) => s.trim()).filter(Boolean);
 const countWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 const spokenCards = (brief: Brief): boolean => (brief.cardNarration || 'on') !== 'off';
@@ -98,12 +108,12 @@ export const shotPlan = (run: Run): PlanShot[] => {
     };
     for (const card of cards[sceneIndex]) {
       if (card.kind === 'end') continue;
-      push({ key: `${sceneIndex}.card.${card.kind}`, kind: card.kind, cardText: card.text, ...spokenFor(card.kind, card.text), seconds: cardSeconds(run.brief, card.kind) });
+      push({ key: `${sceneIndex}.card.${card.kind}`, kind: card.kind, cardText: card.text, ...spokenFor(card.kind, card.text), seconds: cardSeconds(run.brief, card.kind, run.snapshots.frameRules.shotsPerCard) });
     }
     const groups = groupLines(scene.lines, scene.shots);
     const count = Math.max(scene.shots, groups.length);
     for (let n = 0; n < count; n += 1) push({ key: `${sceneIndex}.${n + 1}`, kind: 'narrated', cardText: '', speaker: groups[n]?.speaker ?? '', text: groups[n]?.text ?? '', seconds });
-    for (const card of cards[sceneIndex]) if (card.kind === 'end') push({ key: `${sceneIndex}.card.end`, kind: 'end', cardText: '', speaker: '', text: '', seconds: cardSeconds(run.brief, 'end') });
+    for (const card of cards[sceneIndex]) if (card.kind === 'end') push({ key: `${sceneIndex}.card.end`, kind: 'end', cardText: '', speaker: '', text: '', seconds: cardSeconds(run.brief, 'end', run.snapshots.frameRules.shotsPerCard) });
   });
   return out;
 };
@@ -186,7 +196,7 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
       ? (s.text ? 'The narrator speaks the title.' : s.kind === 'end' ? 'Music settles to quiet, no dialogue.' : 'Soft music only, no dialogue.')
       : [s.text ? (voice.type === 'narrator' ? 'Narrator speaks the line.' : 'The character speaks the line.') : 'No dialogue.', draft.sfx].filter(Boolean).join(' ');
     const action = card
-      ? (s.kind === 'end' ? 'End card: a calm, clear scene that holds still. No text.' : `${s.kind === 'title' ? 'Title card' : 'Chapter banner'} over the calm scene. Nothing moves.`)
+      ? (cardWording(run, s.kind as 'title' | 'chapter' | 'end') ?? (s.kind === 'end' ? 'End card: a calm, clear scene that holds still. No text.' : `${s.kind === 'title' ? 'Title card' : 'Chapter banner'} over the calm scene. Nothing moves.`))
       : draft.action || scene.action;
     const description = [
       `${String(s.number).padStart(3, '0')} / ${s.label} | ${num(s.seconds)}s | ${abbreviation(typeId)}`,
