@@ -256,6 +256,8 @@ export type Research = {
   terms: ResearchTerm[];
   show: ResearchShowItem[];
   openItems: string[];
+  /** Notes brought from the open project's Research page (APP-250): leads for the research draft, never facts and never written into 2_Research.md. */
+  notes?: string[];
 };
 
 /** A place the shots use ("ENV-SQUARE-DAWN"): one row of the production-level table of bible section 6. */

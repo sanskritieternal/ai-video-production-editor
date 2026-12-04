@@ -140,7 +140,30 @@ export const targetFactCount = (brief: Brief): number => Math.min(40, Math.max(4
 
 const bulletList = (title: string, items: string[]): string => (items.length ? `${title}:\n${items.map((item) => `- ${item}`).join('\n')}\n` : '');
 
-export const buildResearchPrompt = (brief: Brief, niche: Pick<Niche, 'name' | 'sections'> | null): string => {
+/** The most the notes of the Research page add to the prompt, so a long report cannot crowd out the brief. */
+export const NOTES_PROMPT_MAX = 4000;
+
+/** The notes brought from the project's Research page as lines of the prompt: leads to look for, not facts. */
+export const notesPromptLines = (notes: string[] | undefined): string[] => {
+  const given = (notes ?? []).map((note) => note.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if (!given.length) return [];
+  const lines: string[] = [];
+  let used = 0;
+  let left = 0;
+  for (const note of given) {
+    if (used + note.length > NOTES_PROMPT_MAX && lines.length) { left += 1; continue; }
+    const kept = note.length > NOTES_PROMPT_MAX ? `${note.slice(0, NOTES_PROMPT_MAX - 1).trimEnd()}…` : note;
+    lines.push(`- ${kept}`);
+    used += kept.length;
+  }
+  return [
+    "Notes the owner brought from the project's Research page. They are leads only: not verified, with no source numbers, and a link in them may be wrong. Use them to decide what to look for. Every fact still needs one of YOUR sources:",
+    ...lines,
+    ...(left ? [`- (${left} more note${left === 1 ? '' : 's'} left out to keep this short)`] : []),
+  ];
+};
+
+export const buildResearchPrompt = (brief: Brief, niche: Pick<Niche, 'name' | 'sections'> | null, notes?: string[]): string => {
   const facts = targetFactCount(brief);
   return [
     'You are researching a video before its script is written. Everything the script will state as fact must come from this research.',
@@ -158,6 +181,7 @@ export const buildResearchPrompt = (brief: Brief, niche: Pick<Niche, 'name' | 's
     niche ? bulletList('Research rules for this niche (follow them, including the order of sources)', niche.sections.research) : '',
     niche ? bulletList('The content must', niche.sections.must) : '',
     niche ? bulletList('The content never', niche.sections.never) : '',
+    ...notesPromptLines(notes),
     '',
     'Write:',
     '- question: one or two sentences, the research question made from the topic and the promise.',
@@ -260,9 +284,9 @@ const parseJson = (reply: string): unknown => {
 };
 
 /** One round trip: ask, read, merge. Throws a readable message when nothing usable came back. */
-export const draftResearchWithAi = async (ask: AskStructured, brief: Brief, niche: Pick<Niche, 'name' | 'sections'> | null): Promise<ResearchMerge> => {
+export const draftResearchWithAi = async (ask: AskStructured, brief: Brief, niche: Pick<Niche, 'name' | 'sections'> | null, notes?: string[]): Promise<ResearchMerge> => {
   if (!brief.topic?.trim()) throw new Error('The brief has no topic.');
-  const answer = parseJson(await ask(buildResearchPrompt(brief, niche), researchJsonSchema()));
+  const answer = parseJson(await ask(buildResearchPrompt(brief, niche, notes), researchJsonSchema()));
   if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the research was not changed. Try again, or choose another text model in Settings.');
   const result = mergeAiResearch(answer);
   if (!result.research.facts.length) throw new Error(`The model's answer had no fact with a usable source, so the research was not changed.${result.ignored.length ? ` Left out: ${result.ignored.slice(0, 4).join('; ')}.` : ''}`);
@@ -298,6 +322,9 @@ export const addSourceFromHit = (research: Research, hit: Pick<ResearchHit, 'url
 };
 
 export const researchOf = (run: Run): Research => run.research ?? emptyResearch();
+
+/** A new draft starts the research again, but the notes the owner brought from the Research page stay (they steered the draft). */
+export const keepNotes = (next: Research, previous: Research): Research => (previous.notes?.length ? { ...next, notes: previous.notes } : next);
 
 export const withResearch = (run: Run, research: Research, now: string = new Date().toISOString()): Run => ({ ...run, research, updatedAt: now });
 

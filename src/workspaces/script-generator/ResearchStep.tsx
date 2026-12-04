@@ -2,13 +2,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
-  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, addSourceFromHit, approveResearch, draftResearchWithAi, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
+  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, addSourceFromHit, approveResearch, draftResearchWithAi, keepNotes, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
 } from '../../scriptgen/research.ts';
+import { NOTE_MAX_CHARS, describeImport, importFromProject, offerFromProject } from '../../scriptgen/researchImport.ts';
 import { fixConfidence, fixFor } from '../../scriptgen/fixes.ts';
 import type { Research, ResearchFact, ResearchShowItem, ResearchSource, ResearchTerm, Run } from '../../scriptgen/types.ts';
 import { LinesBox, downloadText } from './ui';
 import { NicheRulesCard } from './SidePanels';
 import type { Library } from './useLibrary';
+import type { ProjectLink } from './projectLink';
 import { useAgentRoute } from './AgentRouteNotice';
 
 /** A list of ids ("S1, S3") that is parsed when you leave the box, so a comma typed in the middle is not eaten. */
@@ -28,9 +30,11 @@ type Props = {
   run: Run;
   library: Library;
   commit: (next: Run, immediate?: boolean) => void;
+  /** The open project, for importing what its Research page holds (APP-250). */
+  project?: ProjectLink | null;
 };
 
-export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
+export const ResearchStep: React.FC<Props> = ({ run, library, commit, project }) => {
   const research = researchOf(run);
   const locked = run.approved.includes(2);
   const [busy, setBusy] = useState(false);
@@ -38,9 +42,15 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
   const [searching, setSearching] = useState(false);
   const [hits, setHits] = useState<Array<{ url: string; title: string; snippet?: string; source?: string }>>([]);
   const [searchNote, setSearchNote] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
+  const [pickedSources, setPickedSources] = useState<string[]>([]);
+  const [pickedNotes, setPickedNotes] = useState<string[]>([]);
+  const [importNote, setImportNote] = useState('');
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const agent = useAgentRoute(library.settings, run, commit);
   const availability = agent.availability(getPipelineTextAvailability());
+  const projectResearch = project?.state.storyBible;
+  const offer = useMemo(() => offerFromProject(research, { reports: projectResearch?.researchReports, sources: projectResearch?.researchSources }), [research, projectResearch?.researchReports, projectResearch?.researchSources]);
   const issues = useMemo(() => researchIssues(research, run.brief), [research, run.brief]);
   const errors = issues.filter((issue) => issue.level === 'error');
   const warnings = issues.filter((issue) => issue.level === 'warning');
@@ -56,13 +66,13 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
   const draft = async () => {
     if (agent.intercept(() => { void draft(); })) return;
     const hasWork = research.sources.length + research.facts.length > 0;
-    if (hasWork && !await confirmAction('Draft the research again? Everything in this step is replaced, and every source starts unchecked.', { title: 'Draft the research with AI', confirmLabel: 'Replace it' })) return;
+    if (hasWork && !await confirmAction(`Draft the research again? Everything in this step is replaced, and every source starts unchecked.${research.notes?.length ? ' The notes you brought from the Research page stay and steer the draft.' : ''}`, { title: 'Draft the research with AI', confirmLabel: 'Replace it' })) return;
     setBusy(true); setMessage(null);
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
       const niche = run.snapshots.niche ?? library.niches.find((entry) => entry.id.toLowerCase() === run.brief.niche.trim().toLowerCase()) ?? null;
-      const result = await draftResearchWithAi(askStructuredJson, run.brief, niche);
-      commit(withResearch(run, result.research), true);
+      const result = await draftResearchWithAi(askStructuredJson, run.brief, niche, research.notes);
+      commit(withResearch(run, keepNotes(result.research, research)), true);
       const linked = result.research.sources.filter((source) => source.url).length;
       setMessage({ tone: 'info', text: `Drafted ${result.research.sources.length} sources (${linked} with a link) and ${result.research.facts.length} facts. Every link is unchecked: open each one and tick it before you approve. A model can invent links.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
@@ -92,6 +102,17 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
     if (!result.added) { notify('That page is already a source, or its link is not usable.', { tone: 'warning' }); return; }
     update({ sources: result.research.sources });
   };
+
+  const toggle = (list: string[], key: string): string[] => (list.includes(key) ? list.filter((entry) => entry !== key) : [...list, key]);
+  const tickAll = () => { setPickedSources(offer.sources.filter((row) => !row.already).map((row) => row.key)); setPickedNotes(offer.notes.filter((row) => !row.already).map((row) => row.key)); };
+  const bringIn = () => {
+    const result = importFromProject(research, offer, pickedSources, pickedNotes);
+    update({ sources: result.research.sources, notes: result.research.notes });
+    setImportNote(describeImport(result));
+    setPickedSources([]); setPickedNotes([]);
+  };
+  const removeNote = (index: number) => { const left = (research.notes ?? []).filter((_, i) => i !== index); update({ notes: left.length ? left : undefined }); };
+  const picked = pickedSources.length + pickedNotes.length;
 
   const fixRating = (text: string) => {
     const fix = fixFor(text);
@@ -139,6 +160,68 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
                   </li>
                 ))}
               </ul>
+            )}
+          </section>
+
+          <section className="sg-card" aria-label="Import from the Research page">
+            <div className="sg-editor__head"><h3>From the project's Research page</h3>
+              <button type="button" className="app-button app-secondary" disabled={locked} aria-expanded={importOpen} onClick={() => { setImportOpen((open) => !open); setImportNote(''); }}>{importOpen ? 'Close' : "Import notes from this project's Research page"}</button></div>
+            <p className="sg-hint">Saved links and the search results of the open project's Research page become sources, and a report's overview and key findings become notes for "Draft research with AI". A source is never ticked for you. A note is a lead, not a fact, and is not written into 2_Research.md.</p>
+            {importNote && <p className="sg-notice" role="status">{importNote}</p>}
+            {importOpen && !project && <p className="sg-hint">No project is open. Open a project whose Research page has reports or saved links, then come back.</p>}
+            {importOpen && project && offer.sources.length === 0 && offer.notes.length === 0 && (
+              <p className="sg-hint">The open project, "{project.name}", has nothing to bring in: its Research page has no report with findings and no saved link{offer.unusableLinks ? ` that is a usable web address (${offer.unusableLinks} left out)` : ''}. Make a report on the project's Research page, then import it.</p>
+            )}
+            {importOpen && project && (offer.sources.length > 0 || offer.notes.length > 0) && (
+              <>
+                <p className="sg-hint">From "{project.name}": {offer.reports} report{offer.reports === 1 ? '' : 's'}, {offer.savedSources} saved link{offer.savedSources === 1 ? '' : 's'}. Tick what to bring.{offer.unusableLinks ? ` ${offer.unusableLinks} link${offer.unusableLinks === 1 ? ' is' : 's are'} not usable web addresses and left out.` : ''}{offer.notShown ? ` ${offer.notShown} more link${offer.notShown === 1 ? '' : 's'} not shown.` : ''}</p>
+                {offer.sources.length > 0 && (
+                  <>
+                    <h4>Sources ({offer.sources.length})</h4>
+                    <ul className="sg-list" aria-label="Sources on the Research page">
+                      {offer.sources.map((row) => (
+                        <li key={row.key}>
+                          <label className="sg-chip"><input type="checkbox" aria-label={`Bring ${row.title || row.url}`} disabled={locked || row.already} checked={row.already || pickedSources.includes(row.key)} onChange={() => setPickedSources((list) => toggle(list, row.key))} /> <strong>{row.title || row.url}</strong></label>{' '}
+                          {row.already ? <span className="sg-hint">already a source</span> : <span className="sg-hint">{row.from}</span>}
+                          <span className="sg-hint"> {row.url}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {offer.notes.length > 0 && (
+                  <>
+                    <h4>Notes ({offer.notes.length})</h4>
+                    <ul className="sg-list" aria-label="Reports on the Research page">
+                      {offer.notes.map((row) => (
+                        <li key={row.key}>
+                          <label className="sg-chip"><input type="checkbox" aria-label={`Bring the note of ${row.from}`} disabled={locked || row.already} checked={row.already || pickedNotes.includes(row.key)} onChange={() => setPickedNotes((list) => toggle(list, row.key))} /> <strong>{row.from}</strong></label>{' '}
+                          <span className="sg-hint">{row.already ? 'already a note' : `${row.findings} finding${row.findings === 1 ? '' : 's'}${row.shortened ? `, cut to ${NOTE_MAX_CHARS} characters` : ''}`}</span>
+                          <span className="sg-hint"> {row.text.length > 200 ? `${row.text.slice(0, 200)}…` : row.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <div className="sg-actions">
+                  <button type="button" className="app-button app-secondary" disabled={locked} onClick={tickAll}>Tick all</button>
+                  <button type="button" className="app-button app-secondary" disabled={locked || picked === 0} onClick={() => { setPickedSources([]); setPickedNotes([]); }}>Tick none</button>
+                  <button type="button" className="app-button app-primary" disabled={locked || picked === 0} onClick={bringIn}>Bring in the ticked ({picked})</button>
+                </div>
+              </>
+            )}
+            {(research.notes?.length ?? 0) > 0 && (
+              <>
+                <h4>Notes the research draft uses ({research.notes!.length})</h4>
+                <ul className="sg-list" aria-label="Notes for the research draft">
+                  {research.notes!.map((note, index) => (
+                    <li key={`${index}-${note.slice(0, 40)}`}>
+                      <span className="sg-hint">{note.length > 240 ? `${note.slice(0, 240)}…` : note}</span>{' '}
+                      <button type="button" className="app-button app-secondary" aria-label={`Remove note ${index + 1}`} disabled={locked} onClick={() => removeNote(index)}>✕</button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </section>
 
