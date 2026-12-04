@@ -20,6 +20,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.208] - 2026-12-04
+
+Script Generator: Run all after a run on the Claude Code route. Tag `v3.2.208`.
+
+### Fixed
+
+- **Run all no longer stops at spoken lines that open with a label and a colon (APP-292).** The History niche asks for labels such as "Established fact", and a model wrote lines like "Established fact: it grew over time.", which the checker reads as a speaker label (8 shots in one run), so Run all stopped at the shots. The chapter prompt now says to say such a label as words, and Fix, Fix all and Run all repair the message: the colon becomes a full stop ("Established fact. It grew over time."); a label that is a character's name is dropped.
+
+### Checked and not checked
+
+- Checked: 4 new tests (the full suite and the typecheck); live in a source build with the real Claude Code route: a saved run with 8 labelled lines was repaired by Run all and finished steps 1 to 6 with 0 errors in step 5.
+- Not checked: the new prompt line on a fresh run, Hindi lines with a label, the Gemini route.
+
 ## [3.2.207] - 2026-12-04
 
 Run all and step 5 of the Script Generator, after a fresh run on a real model (the Codex CLI, a 600 s and a 120 s film). Tag `v3.2.207`.
