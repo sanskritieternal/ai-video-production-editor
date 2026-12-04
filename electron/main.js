@@ -67,6 +67,7 @@ const {
   loadProjectJsonWithRecovery,
 } = require('./project-file-recovery');
 const { shutdownJsonWorker } = require('./json-worker-pool');
+const comfyLaunchApproval = require('./comfyui-launch-approval');
 const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = require('./project-history');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
@@ -978,6 +979,7 @@ const McpClient = require('./mcp-client');
 let mcpClient = null;
 let comfyProcess = null;
 let comfyLastStart = null;
+let comfyApprovals = null;
 let comfyLogs = [];
 const COMFY_LOG_LIMIT = 500;
 
@@ -1053,10 +1055,26 @@ ipcMain.handle('comfyui:start', async (_event, { command, args, cwd }) => {
   if (comfyProcess && !comfyProcess.killed) {
     return { ok: true, pid: comfyProcess.pid, running: true };
   }
-  if (!command) {
-    return { error: 'Missing ComfyUI command.' };
+  const launchProblem = comfyLaunchApproval.validateLaunch({ command, args, cwd });
+  if (launchProblem) {
+    return { error: launchProblem };
   }
   try {
+    // The launch line can come from a project file or an agent, so the user allows the exact line once (native dialog).
+    if (!comfyApprovals) comfyApprovals = comfyLaunchApproval.createApprovalStore(path.join(app.getPath('userData'), 'comfyui-approved-launch.json'));
+    if (!comfyApprovals.isApproved({ command, args, cwd })) {
+      const answer = await dialog.showMessageBox(studioWindow, {
+        type: 'warning',
+        buttons: ['Allow and start', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        title: 'Start ComfyUI?',
+        message: 'The editor wants to run this program on your computer.',
+        detail: `${comfyLaunchApproval.describeLaunch({ command, args, cwd })}\n\nOnly allow it if you set this up yourself. It stays allowed until you change the command.`,
+      });
+      if (answer.response !== 0) return { error: 'Not started: the command was not allowed.' };
+      comfyApprovals.approve({ command, args, cwd });
+    }
     // command/args/cwd are the user's own ComfyUI launch settings, but they can also arrive via
     // image_gen_set (an MCP tool) or from a shared/opened project's saved settings — shell: true
     // would hand them to cmd.exe/sh, so any of the three containing a shell metacharacter
