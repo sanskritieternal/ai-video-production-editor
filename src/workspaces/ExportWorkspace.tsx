@@ -239,10 +239,11 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         if (job.interchangeFormat !== 'ocio-manifest' && clips.length === 0) throw new Error('The timeline is empty.');
         const vfx = () => buildVfxHandoffManifest({ ...base, handleFrames: s.interchange.vfxHandleFrames, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
         switch (job.interchangeFormat) {
+            case 'xmeml':
             case 'edl':
             case 'srt':
             case 'vtt': {
-                // These three are built by the same function the agent tool uses; it throws a clear message when there is nothing to write.
+                // These four are built by the same function the agent tool uses; it throws a clear message when there is nothing to write.
                 const file = buildInterchangeFile(job.interchangeFormat, s, { mediaItems: media, timelineClips: clips, timelineTracks: tracks });
                 downloadTextFile(job.fileName, file.text, file.mimeType);
                 return file.note;

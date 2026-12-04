@@ -41,7 +41,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   prompt: W('5_Shots.md'), description: W('5_Shots.md'), characters: W('5_Shots.md'), environment: W('5_Shots.md'), products: W('5_Shots.md'),
   shotTypePresetId: W('5_Shots.md'), lightingPresetId: W('5_Shots.md'),
   // Set by the Director and the agent tools, not written in a script (the generator could carry them later: tracker APP-322).
-  compositionPresetId: S('set-in-app'), weatherPresetId: S('set-in-app'), focalLengthMm: S('set-in-app'), apertureStop: S('set-in-app'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
+  audioPolicy: S('set-in-app'), compositionPresetId: S('set-in-app'), weatherPresetId: S('set-in-app'), focalLengthMm: S('set-in-app'), apertureStop: S('set-in-app'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
   cameraAngle: W('5_Shots.md'), cameraYaw: W('5_Shots.md'), cameraPitch: W('5_Shots.md'),
   visualTriggers: W('5_Shots.md'), leaveOut: W('5_Shots.md'), analysisNotes: S('runtime'),
   motionPrompt: W('5_Shots.md'), cameraMovementPreset: W('5_Shots.md'), cameraMovementPreset2: W('5_Shots.md'),

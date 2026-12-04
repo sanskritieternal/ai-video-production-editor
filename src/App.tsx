@@ -74,6 +74,7 @@ import {
 import { useHistoryState } from './hooks/useHistoryState';
 import { selectAppHistoryDomain, type AppHistoryDomain } from './utils/appHistoryDomain';
 import { setActiveFrameRate, subscribeFrameRate } from './utils/timecode';
+import { setProjectAudioPolicies, subscribeAudioPolicies } from './services/audioPolicy';
 import Header from './components/Header';
 import PresenceBar from './components/PresenceBar';
 import RemoteCursorOverlay from './components/RemoteCursorOverlay';
@@ -1044,6 +1045,12 @@ function App() {
     useEffect(() => subscribeFrameRate((id, dropFrame, source) => {
         if (source !== 'user') return;
         setMcpExtras(prev => (prev.timelineFrameRate === id && (prev.timelineDropFrame === true) === dropFrame ? prev : { ...prev, timelineFrameRate: id, timelineDropFrame: dropFrame }));
+    }), []);
+    // Audio policy (project, scene, shot): the project and scene levels are saved as audioPolicy and sceneAudioPolicies.
+    useEffect(() => { setProjectAudioPolicies(mcpExtras.audioPolicy, mcpExtras.sceneAudioPolicies); }, [mcpExtras.audioPolicy, mcpExtras.sceneAudioPolicies]);
+    useEffect(() => subscribeAudioPolicies((value, source) => {
+        if (source !== 'user') return;
+        setMcpExtras(prev => ({ ...prev, audioPolicy: value.global, sceneAudioPolicies: value.scenes }));
     }), []);
     const handleSoundMixChange = useCallback((mix: unknown) => setMcpExtras(prev => ({ ...prev, soundMix: mix })), []);
     const [selectedClipId, setSelectedClipId] = useState<string | null>(null);

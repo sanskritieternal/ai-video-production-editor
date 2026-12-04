@@ -366,7 +366,7 @@ export const AudioFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
                     </Field>
                     <Check aid="export.settings.audio.limiter" label="Limit peaks (stops loud clips from clipping)" checked={audio.limiter !== false} onChange={(limiter) => a({ limiter })} />
                     <Check aid="export.settings.audio.fromMixer" label="Audio from Mixer (Sound Mixdown)" checked={audio.fromMixer} onChange={(fromMixer) => a({ fromMixer })} />
-                    <span className="xp-field__hint" style={{ gridColumn: 1 }}>Uses the Sound page mixdown when installed; otherwise uses clip levels and volume keyframes.</span>
+                    <span className="xp-field__hint" style={{ gridColumn: 1 }}>Uses the Sound page mixdown when the project has a mix or this is on; otherwise clip levels and volume keyframes. Both end in the same stage: loudness target, then the peak limiter.</span>
                 </>
             ) : null}
         </>

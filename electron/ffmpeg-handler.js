@@ -1468,7 +1468,7 @@ const setSoundMixdownForTests = (mod) => { soundMixdownOverride = mod; };
 const resolveSoundMixEntry = async ({ folderPath, project, range, options, onProgress, sentinelPath }) => {
     if (!options.audio.enabled) return null;
     const mod = getSoundMixdown();
-    if (!mod || !(project?.soundMix || options.audio.fromMixer)) return null;
+    if (delivery.describeAudioSource({ mixdownAvailable: Boolean(mod), hasSoundMix: Boolean(project?.soundMix), fromMixer: Boolean(options.audio.fromMixer) }).source !== 'mixer') return null;
     const controller = new AbortController();
     const timer = sentinelPath
         ? setInterval(() => { if (fs.existsSync(sentinelPath)) controller.abort(); }, 300)

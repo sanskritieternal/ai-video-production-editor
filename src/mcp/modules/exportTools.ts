@@ -118,7 +118,7 @@ export const EXPORT_TOOL_MODULE: StudioToolModule = {
                     audio: { type: 'object' },
                     effects: { type: 'object', description: 'imageOverlay, timecode, name, outputLut, styleTransferPreset, styleTransferStrength.' },
                     metadata: { type: 'object', description: 'title, author, comment.' },
-                    interchange: { type: 'object', description: 'formats [fcpxml, otio, nuke, natron, vfx-manifest, ocio-manifest], vfxHandleFrames, ocioConfigId.' },
+                    interchange: { type: 'object', description: 'formats [fcpxml, xmeml, otio, edl, srt, vtt, nuke, natron, vfx-manifest, ocio-manifest], vfxHandleFrames, ocioConfigId.' },
                     still: { type: 'object', description: 'format png|exr|tiff|dpx.' },
                     sequence: { type: 'object', description: 'format png|exr|tiff|dpx.' },
                     audioOnly: { type: 'object', description: 'codec, sampleRate, channels, bitrateKbps, fromMixer.' },

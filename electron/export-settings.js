@@ -396,6 +396,17 @@ const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, out
     return { filters, outLabel, sourceCount: labels.length };
 };
 
+/**
+ * Which source feeds the one audio graph (audit E-005). Both ways end in the same final stage (mix, loudness target, peak limiter,
+ * trim and pad to the picture); they differ only in where the entries come from: the Sound page mixdown (one rendered WAV) or the clips
+ * with their own levels and volume keyframes. The Sound page mixdown is used when the project has a mix or "Audio from Mixer" is on.
+ */
+const describeAudioSource = ({ mixdownAvailable, hasSoundMix, fromMixer }) => {
+    if (!mixdownAvailable) return { source: 'clips', why: fromMixer || hasSoundMix ? 'The Sound mixdown is not available in this build, so clip levels and volume keyframes are used.' : 'Clip levels and volume keyframes.' };
+    if (hasSoundMix || fromMixer) return { source: 'mixer', why: hasSoundMix ? 'The project has a Sound page mix.' : 'Audio from Mixer is on.' };
+    return { source: 'clips', why: 'Clip levels and volume keyframes (the project has no Sound page mix).' };
+};
+
 const resolveAudioCodec = (codec) => AUDIO_CODECS[codec] || AUDIO_CODECS.aac;
 
 /** Audio encoder options; ProRes/MOV get PCM if AAC isn't wanted, MP4 can't carry PCM. */
@@ -527,6 +538,7 @@ const CANCELLED_MESSAGE = 'Export canceled.';
 const cancelSentinelName = (jobId) => `.cancel-${jobId}`;
 
 module.exports = {
+    describeAudioSource,
     AUDIO_CODECS,
     IMAGE_FORMATS,
     PRORES_PROFILES,

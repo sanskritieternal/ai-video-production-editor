@@ -9,6 +9,7 @@ import type { ExportColorProfile, ExportContainer, ExportVideoCodec } from '../.
 import { buildFcpxmlFromTimeline } from '../../utils/fcpxmlExport';
 import { buildOpenTimelineIOFromTimeline } from '../../utils/openTimelineIOExport';
 import { buildEdl } from '../../utils/edlExport';
+import { buildXmeml } from '../../utils/xmemlExport';
 import { isActiveDropFrame } from '../../utils/timecode';
 import { buildSrt, buildVtt, cuesFromTimeline } from '../../utils/subtitleExport';
 import { buildOpenColorIOManifest, type OpenColorIOConfigId } from '../../utils/openColorIO';
@@ -51,6 +52,8 @@ export function buildInterchangeFile(
   switch (format) {
     case 'otio':
       return { format, fileName, mimeType: 'application/vnd.opentimelineio+json', text: buildOpenTimelineIOFromTimeline(timeline), note: 'OpenTimelineIO editorial/VFX handoff; target import is not verified on this machine.', compatibility };
+    case 'xmeml':
+      return { format, fileName, mimeType: 'application/xml', text: buildXmeml(timeline), note: 'Final Cut Pro 7 XML (xmeml 4) for Adobe Premiere Pro (File > Import), DaVinci Resolve and Avid; target import is not verified on this machine. Clips are plain cuts.', compatibility };
     case 'edl': {
       const edl = buildEdl({ title: projectName, fps: video.fps, dropFrame: isActiveDropFrame(), mediaItems: media, timelineClips: clips, timelineTracks: tracks });
       if (edl.events === 0) throw new Error('There are no video or audio clips on the timeline for an EDL.');

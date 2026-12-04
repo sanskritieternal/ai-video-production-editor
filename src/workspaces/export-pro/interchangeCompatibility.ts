@@ -72,7 +72,11 @@ export function inspectInterchangeCompatibility(format: InterchangeFormat, proje
         if (overlaps.length) blockers.push(`OTIO cannot serialize overlaps on track${overlaps.length === 1 ? '' : 's'} ${overlaps.join(', ')} without changing timing.`);
     }
 
-    if (format === 'fcpxml' || format === 'otio') {
+    if (format === 'xmeml') {
+        targets = ['Adobe Premiere Pro (File > Import)', 'DaVinci Resolve', 'Avid Media Composer (all unverified: no target import was run here)'];
+    }
+
+    if (format === 'fcpxml' || format === 'otio' || format === 'xmeml') {
         // The file is still useful without these: the clips come through as plain cuts. So say what is left out instead of refusing the export.
         const unsupported = unsupportedClipFeatures(clips);
         if (unsupported.length) warnings.push(`This format does not carry ${unsupported.join(', ')}: the clips are written as plain cuts. Render the timeline for a version that has them.`);

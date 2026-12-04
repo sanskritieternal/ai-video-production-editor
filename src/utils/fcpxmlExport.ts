@@ -32,7 +32,7 @@ export type FcpxmlShotPromptInput = {
   getDuration?: (url: string) => Promise<number>;
 };
 
-const escapeXml = (value: string) => String(value || '')
+export const escapeXml = (value: string) => String(value || '')
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
   .replace(/>/g, '&gt;')
@@ -59,7 +59,7 @@ const framesForSeconds = (seconds: number, base: Timebase) => {
 const framesToTime = (frames: number, base: Timebase) => (base.ntsc ? `${frames * 1001}/${base.nominal * 1000}s` : `${frames}/${base.nominal}s`);
 const frameDuration = (seconds: number, base: Timebase) => framesToTime(framesForSeconds(seconds, base), base);
 
-const resolveXmlMediaSource = (media: MediaItem) => {
+export const resolveXmlMediaSource = (media: MediaItem) => {
   const candidates = [media.sourceUrl, media.url, media.originUrl, media.sourceUrl]
     .map((value) => String(value || '').trim())
     .filter(Boolean);
@@ -70,7 +70,7 @@ const resolveXmlMediaSource = (media: MediaItem) => {
   return source;
 };
 
-const createTrackActivityResolver = (tracks?: TimelineTrack[]) => {
+export const createTrackActivityResolver = (tracks?: TimelineTrack[]) => {
   const list = Array.isArray(tracks) ? tracks : [];
   const byId = new Map(list.map((track, index) => [track.id, { track, index }]));
   const hasSoloVideo = list.some((track) => track.type === 'video' && track.isSolo);

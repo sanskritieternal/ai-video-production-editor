@@ -245,3 +245,13 @@ test('NTSC frame rates are snapped to the exact 1001 fractions before they reach
   assert.equal(exactFps(25), 25);
   assert.equal(exactFps(undefined), 30);
 });
+
+test('one decision picks the audio source and both sources share the final audio stage (audit E-005)', () => {
+  const { describeAudioSource } = require('./export-settings');
+  assert.equal(describeAudioSource({ mixdownAvailable: true, hasSoundMix: true, fromMixer: false }).source, 'mixer');
+  assert.equal(describeAudioSource({ mixdownAvailable: true, hasSoundMix: false, fromMixer: true }).source, 'mixer');
+  assert.equal(describeAudioSource({ mixdownAvailable: true, hasSoundMix: false, fromMixer: false }).source, 'clips');
+  const missing = describeAudioSource({ mixdownAvailable: false, hasSoundMix: true, fromMixer: true });
+  assert.equal(missing.source, 'clips');
+  assert.match(missing.why, /not available/);
+});

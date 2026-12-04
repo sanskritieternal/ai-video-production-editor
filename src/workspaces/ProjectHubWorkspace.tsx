@@ -9,6 +9,8 @@ import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSe
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
+import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
+import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { MediaItem, StoryBible, ProjectCollaboration, ProjectSyncConfig, ProjectCollaboratorRole, ProjectCollaborativeLock, ReferenceItem, ShotPrompt, ShotContinuityReview, ReviewFeedback, ScriptLength, CinematographyCritique, ScriptQualityReport, ScriptDoctorImprovement, RecentProject, CharacterOutfit, OutfitGarmentPiece, GarmentCategory, ProjectChatAttachment, ProjectMeetingProvider, ProjectStorageProvider, DirectorTreatment, DirectorSceneSelectionScope, DirectorStoryboardSnapshot, ExtraAsset, AngleMetadata, AnglePresetSelection, SceneWallState, SetDesignAsset } from '../types';
@@ -13514,6 +13516,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
+        // Audio policy (project, scene, shot): may the model make sound, and what does the prompt say about music.
+        const audioFx = audioPolicyEffects(resolveAudioPolicy(shot, getProjectAudioPolicies()).policy);
         try {
             // After a Gemini limit (429) Gemini is skipped for an hour: no ranking call, no review, no self-refine; references are matched by name instead.
             const geminiOnForShot = !burstPrompt && useGeminiContextMemory && isGeminiEmbedding2Configured();
@@ -13716,7 +13720,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 // lives in voiceoverText, so the voice source decides what is added to the prompt
                 // that is sent (the saved motion prompt is never changed): the line, an instruction
                 // not to speak, or nothing. A Burst Frame prompt is always sent as written.
-                const modelSpeaks = modelSpeaksFromPrompt(activeVideoModel, {
+                const modelSpeaks = audioFx.allowModelAudio && modelSpeaksFromPrompt(activeVideoModel, {
                     customProtocol: activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
                     klingAudio: klingGenerateAudio,
                     ltxAudio: ltxGenerateAudio,
@@ -13731,14 +13735,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasRecording: Boolean(voiceoverPayload),
                     });
                 const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
-                const candidateMotionPrompt = applyVoicePlan(baseMotionPrompt, voicePlan, shot.voiceoverText, {
+                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(baseMotionPrompt, voicePlan, shot.voiceoverText, {
                     type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
                     name: narrationSpeaker?.name,
                     voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
                     voiceType: narrationSpeaker?.voiceType,
                     about: narrationSpeaker?.description,
                     voiceOnly: narrationSpeaker?.voiceOnly,
-                });
+                }), burstPrompt ? { allowModelAudio: true, promptSuffix: '' } : audioFx);
                 if (voicePlan.note) {
                     const voiceNote = `Voice: ${voicePlan.note}`;
                     setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
@@ -13786,7 +13790,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalKlingV3Text(candidateMotionPrompt, {
                         duration: normalizedDurationSeconds,
                         aspectRatio: klingAspectRatio,
-                        generateAudio: !burstPrompt && (klingGenerateAudio),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
                         negativePrompt: klingNegative || undefined,
                         cfgScale: normalizedKlingCfg,
                         voiceIds: klingVoiceIds.length > 0 ? klingVoiceIds : undefined,
@@ -13827,7 +13831,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (true),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
                 if (activeVideoModel === 'seedance-2.0-omni-fal') {
@@ -13841,7 +13845,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (Boolean(voiceoverPayload)),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
                 }
                 if (activeVideoModel === 'seedance-2.5-i2v-fal') {
@@ -13852,7 +13856,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (true),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
                 if (activeVideoModel === 'minimax-h3-reference-fal') {
@@ -13881,7 +13885,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (Boolean(voiceoverPayload)),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
                 }
                 if (activeVideoModel === 'seedance-2.5-t2v-fal') {
@@ -13889,7 +13893,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (true),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
                 if (activeVideoModel === 'pixverse-c1-reference-fal') {
@@ -13900,7 +13904,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (false),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (false),
                     });
                 }
                 if (activeVideoModel === 'wan-2.2-i2v-fast') {
@@ -13945,7 +13949,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         resolution: ltxResolution,
                         fps: ltxFps,
                         cameraMotion: ltxCameraMotion,
-                        generateAudio: !burstPrompt && (ltxGenerateAudio),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (ltxGenerateAudio),
                     });
                 }
                 if (activeVideoModel === 'p-video') {
@@ -14001,7 +14005,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalKlingO3(candidateMotionPrompt, referencePayload, {
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
-                        generateAudio: !burstPrompt && (klingGenerateAudio),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
                         aspectRatio: klingAspectRatio,
                         multiPrompt: klingMultiPrompt.length > 0 ? klingMultiPrompt : undefined,
                         shotType: klingShotType === 'static' ? 'static' : 'dynamic',
@@ -14018,7 +14022,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
                         aspectRatio: klingAspectRatio,
-                        generateAudio: !burstPrompt && (klingGenerateAudio),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
                         negativePrompt: klingNegative || undefined,
                         cfgScale: normalizedKlingCfg,
                         voiceIds: klingVoiceIds.length > 0 ? klingVoiceIds : undefined,
@@ -20459,6 +20463,16 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 </select>
                                                                             </div>
                                                                             <div className="col-span-2">
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Sound policy (this shot)</label>
+                                                                                <PolicySelect
+                                                                                    value={shot.audioPolicy ?? 'auto'}
+                                                                                    label={`Sound policy for shot ${shot.shot}`}
+                                                                                    automationId={`shot.${shot.shot}.audioPolicy`}
+                                                                                    inheritLabel="Like the scene or film"
+                                                                                    onChange={(value) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, audioPolicy: value === 'auto' ? undefined : value } : s))}
+                                                                                />
+                                                                            </div>
+                                                                            <div className="col-span-2">
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Film look</label>
                                                                                 <select
                                                                                     aria-label={`Film look for shot ${shot.shot}`}
@@ -21103,6 +21117,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {canGenerateFilming && (
                                             <>
                                                 <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
+                                                <AudioPolicyPanel shots={shotPrompts} />
                                                 <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                                 <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
