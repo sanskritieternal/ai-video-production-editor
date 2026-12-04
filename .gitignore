@@ -64,3 +64,6 @@ docs/ui-audit/
 .claude/scheduled_tasks.lock
 # Built by npm run guide:bundle for the public site
 guide-bundle/
+
+# Written by the running editor (app data), not source
+prompt_templates.json

@@ -15,7 +15,7 @@ Every bug, issue, improvement or suggestion that turns up, or changes status, go
 
 ## Working rules
 
-- Other sessions may edit the main folder at the same time. Do your work in a git worktree on its own branch, and recheck the free version number against `origin/main` before bumping.
+- Work in the main folder; no worktree is required. Other sessions may edit it at the same time, so run `git status` before committing, stage only your own files, and recheck the free version number against `origin/main` before bumping. A worktree is optional, for risky parallel work only, and remove it once its branch is merged.
 - Push, open a pull request, merge, push tags, or close the user's running editor only when the user says so.
 - Report what was checked live and what was only unit-tested; do not call something fixed that was not seen working.
 - Reports of tests live in `qa-reports/`, plans in `future-improvements/`.
