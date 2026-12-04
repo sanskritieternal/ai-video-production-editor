@@ -75,6 +75,7 @@ import { useHistoryState } from './hooks/useHistoryState';
 import { selectAppHistoryDomain, type AppHistoryDomain } from './utils/appHistoryDomain';
 import { setActiveFrameRate, subscribeFrameRate } from './utils/timecode';
 import { setProjectAudioPolicies, subscribeAudioPolicies } from './services/audioPolicy';
+import { setContinuityOverrides, subscribeContinuityOverrides } from './services/continuityDefects';
 import Header from './components/Header';
 import PresenceBar from './components/PresenceBar';
 import RemoteCursorOverlay from './components/RemoteCursorOverlay';
@@ -1051,6 +1052,12 @@ function App() {
     useEffect(() => subscribeAudioPolicies((value, source) => {
         if (source !== 'user') return;
         setMcpExtras(prev => ({ ...prev, audioPolicy: value.global, sceneAudioPolicies: value.scenes }));
+    }), []);
+    // Continuity defects the person marked as intended are saved with the project (continuityOverrides).
+    useEffect(() => { setContinuityOverrides(mcpExtras.continuityOverrides); }, [mcpExtras.continuityOverrides]);
+    useEffect(() => subscribeContinuityOverrides((value, source) => {
+        if (source !== 'user') return;
+        setMcpExtras(prev => ({ ...prev, continuityOverrides: value }));
     }), []);
     const handleSoundMixChange = useCallback((mix: unknown) => setMcpExtras(prev => ({ ...prev, soundMix: mix })), []);
     const [selectedClipId, setSelectedClipId] = useState<string | null>(null);

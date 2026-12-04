@@ -1359,6 +1359,10 @@ export type StyleReference = {
 
 export type ReferenceItem = {
   id: string;
+  /** Sign-off of the reference picture: draft, approved or locked (a locked one is not regenerated). See services/referenceApproval. */
+  approval?: import('./services/referenceApproval').ApprovalState;
+  /** How early the reference is used when a shot has more matches than fit: 1 to 5, 3 by default. */
+  priority?: number;
   type: 'character' | 'environment' | 'product' | 'prop';
   name: string;
   description: string;

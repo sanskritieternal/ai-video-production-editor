@@ -7,6 +7,7 @@
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
 import { beginBatchGuard } from './batchGuard.ts';
+import { findContinuityDefects, getContinuityOverrides, withoutOverrides } from './continuityDefects.ts';
 import { KNOWLEDGE_KINDS, knowledgeConflicts, knowledgeSummary, listKnowledge, type KnowledgeKind, type KnowledgeSelection } from '../knowledge/registry.ts';
 import { isShotStale, shotStaleness, staleShots } from './shotIdentity.ts';
 import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
@@ -673,6 +674,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_director_scenes: 'Breaking the script into scenes',
   project_director_write_scene: 'Directing a scene',
   project_director_review: 'Reviewing coverage',
+  project_continuity_check: 'Checking continuity between shots',
   project_set_models: 'Choosing models',
   project_generate_shot_images: 'Rendering storyboard frames',
   project_renumber_shots: 'Renumbering shots',
@@ -1186,6 +1188,11 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_director_review',
     description: 'Check the storyboard against the script scene by scene: missing scenes, shot count vs. target, establishing/close-up/over-the-shoulder coverage, the format\'s rules (microdrama hook and freeze), script characters missing from the shots, names not in the concept lists, shots without location, and shots that belong to no scene.',
     parameters: { type: 'object', properties: { sceneNumber: num('Only this scene.') } },
+  },
+  {
+    name: 'project_continuity_check',
+    description: 'Looks for specific continuity defects between the shots of the project, without any model and without cost: a character wearing another outfit in the next shot of the same scene, a reference with no picture (or a draft), a character not in the cast list, a location or the light changing inside a scene, a prop that disappears between two shots. Each defect has a kind, a confidence (high, medium, low), the shots and the reference involved and a sentence. Defects the person marked as intended in the editor are left out unless includeIntended is true. Read-only.',
+    parameters: { type: 'object', properties: { includeIntended: { type: 'boolean', description: 'Also list defects the person marked as intended.' } } },
   },
   {
     name: 'project_list_models',
@@ -2138,6 +2145,20 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         scenesWithIssues: scenes.filter((scene) => !scene.ok).length,
         scenes,
         orphanShots: result.orphanShots.length ? result.orphanShots : undefined,
+      };
+    },
+
+    project_continuity_check: async (args: Record<string, unknown>) => {
+      const s = state();
+      const all = findContinuityDefects(s.shotPrompts, s.references);
+      const marked = getContinuityOverrides();
+      const defects = args.includeIntended === true ? all : withoutOverrides(all, marked);
+      return {
+        shots: s.shotPrompts.length,
+        defects: defects.length,
+        intendedLeftOut: all.length - defects.length,
+        byConfidence: { high: defects.filter((d) => d.confidence === 'high').length, medium: defects.filter((d) => d.confidence === 'medium').length, low: defects.filter((d) => d.confidence === 'low').length },
+        list: defects,
       };
     },
 

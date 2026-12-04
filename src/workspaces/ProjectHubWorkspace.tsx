@@ -11,6 +11,8 @@ import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../componen
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
 import ShotLookPanel from '../components/ShotLookPanel';
 import CoverageReviewPanel from '../components/CoverageReviewPanel';
+import { checkSpend, recordSpend } from '../services/spendGuard';
+import { APPROVAL_STATES, DEFAULT_PRIORITY, isProtected, readApproval, readPriority } from '../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
@@ -2196,6 +2198,30 @@ const ReferenceCard: React.FC<{
                     placeholder="Name"
                     aria-label="Reference name"
                 />
+                {reference.imageUrl && (
+                    <div className="flex items-center gap-2 text-[10px] text-fg-subtle" data-automation-id={`reference.${reference.id}.approval`}>
+                        <select
+                            aria-label={`Approval of ${reference.name || 'this reference'}`}
+                            value={reference.approval || ''}
+                            onChange={e => onUpdate(reference.id, { approval: readApproval(e.target.value) })}
+                            className="bg-panel text-fg text-[11px] p-1 rounded border border-line"
+                            title="Draft: not signed off. Approved: preferred over drafts. Locked: signed off and not regenerated until unlocked."
+                        >
+                            <option value="">No sign-off</option>
+                            {APPROVAL_STATES.map((state) => <option key={state.id} value={state.id}>{state.label}</option>)}
+                        </select>
+                        <label className="flex items-center gap-1" title="Which reference a shot uses first when more than one matches (1 to 5).">
+                            Priority
+                            <input
+                                type="number" min={1} max={5} step={1}
+                                value={reference.priority ?? DEFAULT_PRIORITY}
+                                onChange={e => onUpdate(reference.id, { priority: readPriority(e.target.value) })}
+                                aria-label={`Priority of ${reference.name || 'this reference'}`}
+                                className="w-12 bg-panel text-fg text-[11px] p-1 rounded border border-line"
+                            />
+                        </label>
+                    </div>
+                )}
                 <textarea
                     value={reference.description}
                     onChange={e => onUpdate(reference.id, { description: e.target.value })}
@@ -10027,6 +10053,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (target?.type === 'character' && target.voiceOnly) {
             throw new Error(`"${target.name || 'This character'}" is marked voice only - turn that off first if you want a base reference image for them.`);
         }
+        // A locked reference is the one the person signed off: it is not regenerated until it is unlocked.
+        if (target && isProtected(target)) {
+            throw new Error(`"${target.name || 'This reference'}" is locked. Unlock it (Approval on its card) before making a new picture.`);
+        }
         const reference = await ensureReferencePrompt(referenceId);
         if (!reference) return;
         setReferences(prev => prev.map(ref => ref.id === referenceId ? { ...ref, isGenerating: true } : ref));
@@ -12784,6 +12814,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const totalAttempts = shouldAutoRefineStoryboardContinuity ? STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
+                // A refine pass is another paid render: it is held to the same spending limits as the first one (the batch counted that one).
+                if (attempt > 1) {
+                    const gate = checkSpend({ provider: referenceImageModel });
+                    if (!gate.ok) {
+                        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} render${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best render so far is kept.`] } : s));
+                        break;
+                    }
+                    recordSpend({ provider: referenceImageModel });
+                }
                 const rendered = await renderStoryboardAttempt(promptText);
                 const review = await reviewStoryboardAttempt(rendered.image.url, rendered.promptText);
                 attemptResults.push({ ...rendered, review });
@@ -14121,6 +14160,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const totalAttempts = shouldAutoRefineFilmingContinuity ? FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
+                // A refine pass is another paid clip: it is held to the same spending limits as the first one (the batch counted that one).
+                if (attempt > 1) {
+                    const gate = checkSpend({ provider: videoModel });
+                    if (!gate.ok) {
+                        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} clip${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best clip so far is kept.`] } : s));
+                        break;
+                    }
+                    recordSpend({ provider: videoModel });
+                }
                 const ratioAwarePrompt = applyFilmingAspectRatioToPrompt(promptText, shot);
                 const renderedVideo = await renderVideoAttempt(ratioAwarePrompt);
                 const review = await reviewVideoAttempt(renderedVideo.url, ratioAwarePrompt);

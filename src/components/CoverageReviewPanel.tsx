@@ -1,11 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import type { ReferenceItem, ShotPrompt } from '../types';
 import { buildCoverageReview } from '../services/coverageReviewReport';
+import { getContinuityOverrides, markDefectIntended, subscribeContinuityOverrides } from '../services/continuityDefects';
+
+const subscribeOverrides = (onChange: () => void) => subscribeContinuityOverrides(() => onChange());
+const overridesSnapshot = () => JSON.stringify(getContinuityOverrides());
 
 /** The Director's coverage review, the camera direction notes and the conflicts of each shot, for the whole storyboard. Nothing is sent or changed. */
 const CoverageReviewPanel: React.FC<{ script: string; shots: ShotPrompt[]; references: ReferenceItem[]; format?: string }> = ({ script, shots, references, format }) => {
   const [open, setOpen] = useState(false);
-  const report = useMemo(() => (open ? buildCoverageReview(script, shots, references, format) : null), [open, script, shots, references, format]);
+  const overridesText = useSyncExternalStore(subscribeOverrides, overridesSnapshot, overridesSnapshot);
+  const report = useMemo(() => (open ? buildCoverageReview(script, shots, references, format, JSON.parse(overridesText) as string[]) : null), [open, script, shots, references, format, overridesText]);
   return (
     <div className="rounded border border-line bg-panel/40 p-2 text-xs" data-automation-id="coverage.review">
       <button type="button" className="app-button app-secondary text-xs" onClick={() => setOpen((value) => !value)} data-automation-id="coverage.review.toggle">
@@ -25,6 +30,16 @@ const CoverageReviewPanel: React.FC<{ script: string; shots: ShotPrompt[]; refer
             {report.orphanShots.length > 0 ? <p className="text-fg-muted">Shots that belong to no scene: {report.orphanShots.join(', ')}.</p> : null}
             {report.cameraNotes.length > 0 ? (
               <div><div className="font-medium text-fg">Camera direction</div><ul className="list-disc pl-5 text-fg-muted">{report.cameraNotes.map((note) => <li key={note}>{note}</li>)}</ul></div>
+            ) : null}
+            {report.continuity.length > 0 ? (
+              <div data-automation-id="coverage.review.continuity"><div className="font-medium text-fg">Continuity between shots</div>
+                <ul className="space-y-1 pl-1">{report.continuity.map((defect) => (
+                  <li key={defect.key} className="flex items-start gap-2 text-fg-muted">
+                    <span className="flex-1"><strong>{defect.confidence}:</strong> {defect.message}{defect.referenceName ? ` (reference: ${defect.referenceName})` : ''}</span>
+                    <button type="button" className="app-button app-secondary px-2 py-0.5 text-[10px]" title="This is on purpose: do not list it again" data-automation-id={`coverage.review.intended.${defect.key}`} onClick={() => markDefectIntended(defect.key)}>Intended</button>
+                  </li>
+                ))}</ul>
+              </div>
             ) : null}
             {report.shotConflicts.length > 0 ? (
               <div><div className="font-medium text-fg">Choices that work against each other</div>

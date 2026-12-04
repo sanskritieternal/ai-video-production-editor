@@ -66,6 +66,8 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
 };
 
 export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
+  // Sign-off and priority are decisions made on the picture in the editor, not written in a script.
+  approval: S('set-in-app'), priority: S('set-in-app'),
   id: W('3_Production_Bible.md'), type: W('3_Production_Bible.md'), name: W('3_Production_Bible.md'), description: W('3_Production_Bible.md'), prompt: W('3_Production_Bible.md'),
   tags: W('3_Production_Bible.md'), consistencyLocks: W('3_Production_Bible.md'), consistencyNotes: W('3_Production_Bible.md'), consistencyLockStates: W('3_Production_Bible.md'),
   recognitionSignature: W('3_Production_Bible.md'), environmentTimeOfDay: W('3_Production_Bible.md'), propStatePrompt: W('3_Production_Bible.md'),

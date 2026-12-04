@@ -32,25 +32,17 @@ export const markGeminiQuotaHit = (now = Date.now()) => { geminiQuotaUntil = now
 export const geminiQuotaActive = (now = Date.now()) => now < geminiQuotaUntil;
 export const resetGeminiQuota = () => { geminiQuotaUntil = 0; };
 
+import { rankReferencesForShot, type ApprovalState } from './referenceApproval.ts';
+
 /**
  * A local stand-in for the Gemini ranking of references: the project references (with an image) whose name appears in the
  * shot's own text, characters or environment, best matches first. Used when Gemini is over its limit.
  */
-export const localRankReferences = <T extends { name: string; imageUrl?: string }>(
+export const localRankReferences = <T extends { name: string; imageUrl?: string; approval?: ApprovalState; priority?: number }>(
   references: T[],
   shot: { description?: string; prompt?: string; characters?: string[]; environment?: string; products?: string[] },
   limit = 4,
-): T[] => {
-  const haystack = [shot.description, shot.prompt, shot.environment, ...(shot.characters || []), ...(shot.products || [])].filter(Boolean).join(' ').toLowerCase();
-  if (!haystack) return [];
-  return references
-    .filter((ref) => ref.imageUrl && ref.name.trim().length > 1)
-    .map((ref) => ({ ref, hits: haystack.split(ref.name.trim().toLowerCase()).length - 1 }))
-    .filter((entry) => entry.hits > 0)
-    .sort((a, b) => b.hits - a.hits)
-    .slice(0, limit)
-    .map((entry) => entry.ref);
-};
+): T[] => rankReferencesForShot(references, shot, { limit, preferApproved: true }).map((entry) => entry.reference);
 
 export type GeminiSideStep = 'review' | 'context';
 
