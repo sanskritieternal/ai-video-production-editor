@@ -1,6 +1,8 @@
 # 01 — Executive summary
 
 **AI Cinematic Studio — current state audit, gap analysis and blueprint**
+
+> **Update 2026-12-04, end of the roadmap work:** this summary describes the repository **as it was when audited**. Since then the roadmap's eight releases were worked on; what is done, how each part was checked and what is left is in `84_FINAL_STATUS.md`. The figures below (tests, tracker rows, findings) are the audit-time figures.
 Audit date 2026-12-04 · repo `sanskritieternal/ai-video-production-editor` · branch `claude/gifted-edison-347a1m` · HEAD `1b46f14` · app version 3.2.208 · GPL-3.0-or-later
 
 > **How far to trust this report.** Seven specialist reviewers read source and ran tests/tooling. **Nobody launched the Electron app, called a paid provider, or rendered a video** (no Electron/ffmpeg binaries in this container, the `ai-video-studio` MCP server was not running, and paid generation was not authorised). So the strongest evidence level reached for any *product* behaviour is **E4 (a test exists/passed)**. Build/test/audit tooling output is labelled E5 in the findings but is *tooling* runtime, not app runtime. Test plans A–L (§32 of the brief) were **not executed**. Competitor benchmarking and provider-capability verification against live docs were **not done** (outbound network blocked). Where this report names a lead-verified claim it says so; everything else is the domain reviewer's evidence, cited by path in the findings. Section scores are given as coarse levels, not 0–100, because that precision would be unsupported.

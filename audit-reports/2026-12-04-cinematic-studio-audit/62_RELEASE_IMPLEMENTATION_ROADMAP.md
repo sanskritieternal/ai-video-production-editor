@@ -1,5 +1,7 @@
 # 62 — Release-based implementation roadmap
 
+> **Status (2026-12-04): all eight releases were worked on; see `84_FINAL_STATUS.md` for what is done, how it was checked and what is left.** The text below is the original plan and is kept as written.
+
 No dates: development capacity was not measured. Effort tags are S/M/L/XL from the domain agents' judgement (S ≈ days, M ≈ 1–2 weeks, L ≈ several weeks, XL = multi-month for one engineer) — **estimates, not measurements**. Release numbers follow the repo's patch-per-build rule (`RELEASE_PROCESS.md`); each ships its own CHANGELOG section and local tag. **Nothing here is approved or started** — implementation waits for your review (brief rule 40).
 
 Finding IDs refer to `60_PRIORITIZED_IMPROVEMENT_BACKLOG.md` / `data/IMPROVEMENT_BACKLOG.json`.

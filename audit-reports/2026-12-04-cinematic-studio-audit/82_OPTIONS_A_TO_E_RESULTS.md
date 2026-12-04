@@ -25,3 +25,6 @@ Upstream's render cache, proxy toggle, Fusion 3D, Photo editor tools, SAM audio 
 
 ## Housekeeping
 Two stray scratch files from my own mistake sit outside the repo at `/tracker_add2.py` and `/rowsA.py`. A safety check blocked my deleting them; they are harmless and can be removed.
+
+
+> Update 2026-12-04: the items listed as not done here were worked on afterwards; see `84_FINAL_STATUS.md`.

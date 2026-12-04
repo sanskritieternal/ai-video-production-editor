@@ -17,7 +17,10 @@ Branch `claude/gifted-edison-347a1m`, 2026-12-04. Follows `80_RELEASE_1A_IMPLEME
 | T11 public-release check | APP-304 | Tuned; 9 findings in product content left for the owner | script run |
 | T12 dependency advisories | APP-305 | cross-spawn (critical), ws, tar fixed; `npm audit --omit=dev` = 0; Electron not upgraded | npm audit |
 
-## Final numbers
+## Update at the end of the roadmap work
+Since this note: T3 got its restore dialog and more snapshot points, T5 got the custom video, custom endpoint and Unsplash keys, T10's five failures were fixed or explained (the presenter-audio one was the test), T11 passes by path allow-list, T12 upgraded Electron to 45.6.1 (`npm audit` 0 high or critical). The live checks of Task 0 were run in the editor in the later rounds (see `82` and `83`). See `84_FINAL_STATUS.md`.
+
+## Final numbers (at the time of this note)
 - `npx tsc -p tsconfig.build.json --noEmit`: exit 0. `vite build`: success (7.7 s). `build_master.py --check`: clean.
 - `node scripts/run-tests.mjs`: **4,052 tests, 3,997 pass, 5 fail, 50 skipped** (start of session: 3,974 / 3,780 / 110 / 84).
 - The 5 failures, not root-caused: two caption stand-in font height checks (fonts), one partial-export caption timing check, one reel presenter silence level, one test needing the Electron binary. They look environment-dependent but that was not proven.

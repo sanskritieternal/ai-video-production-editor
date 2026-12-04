@@ -30,3 +30,7 @@ The brief listed 70 documents and 25 machine files. Per its own rule (no empty/r
 | 70 final recommendations | 70_FINAL_STRATEGIC_RECOMMENDATIONS.md |
 | coverage ledger (§40) | 40_AUDIT_COVERAGE_LEDGER.md |
 | Release 1a task-level plan (added after review) | 80_RELEASE_1A_IMPLEMENTATION_PLAN.md |
+
+## Later documents
+- `80`–`83`: Release 1a plan and the results of each round of work.
+- **`84_FINAL_STATUS.md`: the final status of the roadmap, release by release (start here).**

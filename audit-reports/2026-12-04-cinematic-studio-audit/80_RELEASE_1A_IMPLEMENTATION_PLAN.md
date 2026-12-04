@@ -1,6 +1,6 @@
 # 80 — Release 1a implementation plan: safety floor
 
-**Status: DRAFT for your review. Nothing in this plan has been started or approved.** It turns Release 1a of `62_RELEASE_IMPLEMENTATION_ROADMAP.md` into tasks. Finding IDs (A-001 …) are in `data/IMPROVEMENT_BACKLOG.json` with evidence paths and acceptance criteria; this file adds order, steps, tests, rollback.
+**Status (2026-12-04): the plan was approved and carried out; results are in `81_RELEASE_1A_RESULTS.md` and the final state in `84_FINAL_STATUS.md`. The text below is the original plan.** It turns Release 1a of `62_RELEASE_IMPLEMENTATION_ROADMAP.md` into tasks. Finding IDs (A-001 …) are in `data/IMPROVEMENT_BACKLOG.json` with evidence paths and acceptance criteria; this file adds order, steps, tests, rollback.
 
 **Caveats you should weigh**
 - 239 of 243 findings were not re-checked by me against the running app. **Task 0 verifies the ones this plan depends on before any code is written.** If a finding does not reproduce, its task is dropped, not forced.

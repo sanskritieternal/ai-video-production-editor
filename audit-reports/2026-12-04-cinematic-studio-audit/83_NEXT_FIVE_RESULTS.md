@@ -10,7 +10,7 @@ Branch `claude/gifted-edison-347a1m`, 2026-12-04, after `82_OPTIONS_A_TO_E_RESUL
 | 4 | Release 2: knowledge registry, conflict rules, composition and weather libraries, numeric lens fields, Director on the full library | Vocabulary, search, upsert with conflict warnings and stored fields through the tool server | registry (7), coverage doc (3), agent and Director tests | APP-323; APP-322, 324 pending |
 | 5 | Release 6 export gaps: chroma key, custom LUT, opacity keyframes; EDL, SRT, VTT; relaxed FCPXML/OTIO preflight | EDL, SRT, VTT produced by the running app | real-ffmpeg render tests (5), EDL/subtitle (6), interchange | APP-320, 321 |
 
-## Still not done or not seen
+## Still not done or not seen (at the time of this note; most of it was done afterwards, see `84_FINAL_STATUS.md`)
 - A spending limit stopping a real bulk run (needs a configured provider); a checkpoint written by a real batch and resumed elsewhere.
 - Blend modes and halation/bloom in the export; AAF and Premiere XML; a fixed 24 fps timeline (E-014); no loudness target (E-006); no audio policy (E-023).
 - Pickers for composition, weather, focal length and f-stop in the shot inspector (APP-324); the generator writing those fields (APP-322); costume and prop libraries; merging the two prompt compilers.

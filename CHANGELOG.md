@@ -4,7 +4,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
-Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it has been seen working in a running editor yet (tracker APP-294 to APP-305 say what is left to check).
+Work from the 2026-12-04 audit and roadmap, Releases 1 to 7 and part of 8. How each part was checked (seen live, unit-tested or only type-checked) is in the tracker rows APP-294 to APP-351 and in audit-reports/2026-12-04-cinematic-studio-audit/84_FINAL_STATUS.md. Not packaged: no version number yet.
 
 ### Added
 
@@ -15,6 +15,19 @@ Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it ha
 - Storyboard and Filming offer 'Redo N out of date' to make new versions of only the pictures or clips that no longer match their shot (APP-318).
 - Edit: press D (or use the clip menu) to disable a clip: it stays on the timeline but is not played, mixed or exported, so the track below shows through; agents can do the same with timeline_clip_enable (APP-315, from upstream).
 - Agents can take screenshots of the editor (the window, pages, one element or a region) and list the elements on screen (APP-316, from upstream).
+- Export: blend modes (screen, multiply, overlay, darken, lighten, colour dodge, soft light, difference) and halation and bloom are rendered in the FFmpeg export (APP-325); a loudness target in LUFS (APP-326); Premiere / Final Cut 7 XML (xmeml) (APP-330).
+- Frame rates: 23.976, 29.97 and 59.94 with drop-frame timecode, chosen per project in the Edit program monitor; timecode, frame steps, EDL, FCPXML, xmeml and the export follow it (APP-327).
+- Sound policy per film, scene and shot (automatic, narration only, dialogue only, no music, silent, model sound on); it decides whether the video model may make sound and adds a line about music (APP-328).
+- Shots: eyeline, screen side and focus distance; a Shot look panel with composition, weather, eyeline, screen side, focal length, aperture and focus distance, with the conflict notes; the Script Generator writes and reads them (APP-322, 324, 337).
+- Storyboard: Review coverage panel (scene coverage, camera direction notes, conflicting choices, continuity defects with an Intended mark) and an agent tool project_continuity_check (APP-338, 341).
+- References: Approval (draft, approved, locked) and Priority on every reference card; a locked reference is not regenerated; ranking uses both (APP-343).
+- The auto-refine loops of Storyboard and Filming now respect the spending limits (APP-342); a retry, a Cancel running button and keep-awake for the Bulk queue; provider failures are classified, and only the ones that may pass are retried (APP-331, 332, 336).
+- Node Space: ports have types and a wrong connection is refused, a failed run can resume without redoing finished steps, graphs can be saved to and opened from a file (APP-333 to 335).
+- Project menu > Media Health: unused files, missing files and copies of the same file; cleanup moves files to the project's .trash and can be undone; relink finds missing files in another folder (APP-346).
+- Program monitor: dropped-frame badge while playing (from upstream, APP-351).
+- Scale: measured 100 to 5,000 shots (qa-reports/scale); shot tiles skip off-screen work and the Bulk queue table renders only visible rows (APP-344, 345, 347).
+- A custom video server's auth value, custom endpoint keys and the Unsplash key move to the encrypted key store; Save As keeps keys this build does not know; shot links follow a shot when shots are renumbered (APP-348 to 350).
+- Electron 45.6.1; the public-release check passes by path allow-list; `npm audit` shows no high or critical advisory (APP-304, 305).
 - Each shot has a stable id, and the Storyboard shows 'Out of date' on a shot whose picture or clip no longer matches its prompt, camera, cast, place or motion; an agent tool lists those shots (APP-313, APP-314).
 - Spending limits (paid items per run and per session) on the Bulk queue page, enforced in batch runs, the bulk queue, agent paid tools and the fal queue; the first paid agent tool call per session now asks you in the editor (APP-306, APP-308).
 - A fal video job that was submitted is remembered, so a retry or a restart polls it instead of submitting and paying again (APP-307).
