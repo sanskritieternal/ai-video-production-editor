@@ -50,6 +50,8 @@ type StartupPreferences = {
 interface ApiKeyModalProps {
     onKeySelected: () => void;
     onClose?: () => void;
+    /** Show Settings as a page in the main area instead of a popup. */
+    page?: boolean;
     shortcuts?: ShortcutMap;
     onUpdateShortcuts?: (shortcuts: ShortcutMap) => void;
     autosaveSettings?: AutosaveSettings;
@@ -62,6 +64,7 @@ interface ApiKeyModalProps {
 const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     onKeySelected,
     onClose,
+    page = false,
     shortcuts,
     onUpdateShortcuts,
     autosaveSettings,
@@ -630,8 +633,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     ];
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-            <div className="settings">
+        <div className={page ? 'settings-page' : 'fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4'} role={page ? 'region' : 'dialog'} aria-modal={page ? undefined : true} aria-labelledby="settings-title">
+            <div className={page ? 'settings settings--page' : 'settings'}>
                 <aside className="settings__nav">
                     <div className="settings__brand">
                         <h2 id="settings-title">Settings</h2>
@@ -645,7 +648,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                             </button>
                         ))}
                     </nav>
-                    {onClose && <button type="button" className="edit-text-btn settings__close" onClick={onClose}>Close</button>}
+                    {onClose && <button type="button" className="edit-text-btn settings__close" onClick={onClose}>{page ? '← Back' : 'Close'}</button>}
                 </aside>
 
                 <div className="settings__main">

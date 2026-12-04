@@ -7672,6 +7672,14 @@ body[data-theme="light"] .settings select { color-scheme: light; }
   .settings-provider { padding: 0.8rem 0.85rem; }
 }
 
+/* Settings as a page in the main area */
+.settings-page { height: 100%; min-height: 0; overflow: auto; display: flex; justify-content: center; padding: 1.25rem; }
+.settings.settings--page { width: min(68rem, 100%); height: 100%; max-height: none; box-shadow: none; }
+@media (max-width: 760px) {
+  .settings-page { padding: 0.5rem; }
+  .settings.settings--page { height: 100%; max-height: none; }
+}
+
 /* Keep this after the base Settings declarations so compact navigation wins
    the cascade instead of being silently reset to the desktop column. */
 @media (max-width: 760px) {
