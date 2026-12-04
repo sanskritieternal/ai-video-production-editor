@@ -10,15 +10,29 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Nothing recorded yet.
+
+### Fixed
+
+- Nothing recorded yet.
+
+### Removed
+
+- Nothing recorded yet.
+
+## [3.2.206] - 2026-12-04
+
+### Changed
+
 - **Models, Providers: the label-only entries are gone.** "Qwen (maker label)", "Seedream (maker label)" and the like were left over from before each Project Hub and Node model was traced to the service that runs it; no model used them any more (APP-284).
 
 ### Fixed
 
 - **A failed text call says why.** Through OpenRouter and similar gateways the answer "Provider returned error" hid the real reason (for example a free model rate-limited upstream) and was labelled a "Local model" error. The message now adds the reason the gateway gives and names the provider (APP-285).
 
-### Removed
+### Checked and not checked
 
-- Nothing recorded yet.
+- Checked: both changes by unit tests. A real OpenRouter test key in an isolated Electron dev copy answered a free model and showed "User not found" for a wrong key; the same dev copy added a custom endpoint through the native allow-this-host dialog and a real text call through it worked. The Providers list without the label-only entries was not looked at in a running app, and the new rate-limit wording was only unit-tested.
 
 ## [3.2.205] - 2026-12-04
 
