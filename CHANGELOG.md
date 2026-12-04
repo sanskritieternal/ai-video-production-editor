@@ -20,6 +20,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.204] - 2026-12-04
+
+Stickman videos: keep the figure steady across clips, and an export button that says what it is waiting for (APP-268, APP-285, APP-286). Unit-tested; see "Checked and not checked" for what was seen live.
+
+### Added
+
+- Keep the figure steady (VEO Studio). On the clips step of a stickman video, a tick box (on by default, saved with the work) makes the clips one at a time: each clip starts from the last picture of the clip before it, so the same plain stick figure carries from scene to scene. A clip whose picture cannot be taken starts from the words alone. Other video models run two at a time as before.
+
+### Changed
+
+- A clip that starts from a picture is told to keep only the stick figure from it: any vehicle, bag, building or pile of things in the picture goes away at once and the new scene plays on the plain white ground. In a real run the bus of one scene was still blurring past at the start of the next.
+
+### Fixed
+
+- Make the video (whiteboard and stickman) said "Making the video… 0%" for as long as the Save window was open. It now says "Choose where to save the video…" while the window is open, then the percentage.
+
+### Checked and not checked
+
+- Checked: the full test suite and the typecheck pass on this tree.
+- Not checked in this build yet: see the packaged-build entry added after the check.
+
 ## [3.2.203] - 2026-12-04
 
 ### Changed
