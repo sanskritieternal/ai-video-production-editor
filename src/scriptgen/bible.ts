@@ -511,6 +511,8 @@ export const mergeAiSection = (bible: Bible, section: BibleSection, answer: unkn
       characters.push({ id, fields });
     }
     next.characters = characters;
+    // Real characters now: the note that the film has none no longer holds (APP-289).
+    if (characters.some((c) => c.id !== 'CH-NARRATOR')) delete next.charactersNone;
     return { bible: next, ignored };
   }
   const props: BibleProp[] = [];
@@ -538,6 +540,23 @@ const parseJson = (reply: string): unknown => {
 
 const countIn = (bible: Bible, section: BibleSection): number => (section === 'world' ? bible.glossary.length + (bible.universe.universeName ? 1 : 0) + (bible.dna.directorMode ? 1 : 0) : section === 'places' ? bible.places.length : section === 'characters' ? bible.characters.filter((c) => c.id !== 'CH-NARRATOR').length : bible.props.length);
 
+/** What the page and the agent are told when the model wrote no character besides the narrator. */
+export const NO_CHARACTERS_NOTE = 'no characters besides the narrator: nothing in the research is a character, so the narrator tells this film alone';
+
+/**
+ * True when an empty characters answer is the right one: the model answered with a characters list that holds nothing but (at most) the narrator, the
+ * brief has a narrator, the research shows no character, and there was no character written yet that this answer would wipe. A character the model
+ * wrote but the app had to refuse (no description, a taken name) is not this case: that is a real failure and stays one.
+ */
+const narratorAloneIsRight = (run: Run, before: Bible, answer: unknown, ignored: string[]): boolean => {
+  const data = (answer && typeof answer === 'object' ? answer : {}) as Record<string, unknown>;
+  if (!Array.isArray(data.characters)) return false;
+  if (run.brief.narratorSetup === 'characters only') return false;
+  if (before.characters.some((c) => c.id !== 'CH-NARRATOR')) return false;
+  if (researchOf(run).show.some((item) => item.kind === 'character' && item.what.trim())) return false;
+  return ignored.every((line) => line === 'the narrator is added by the app');
+};
+
 /** One round trip for one section. Throws a readable message when nothing usable came back; the bible is not changed then. */
 export const draftBibleSection = async (ask: AskStructured, section: BibleSection, run: Run, context: BibleAiContext): Promise<BibleMerge> => {
   const answer = parseJson(await ask(buildBiblePrompt(section, run, context), bibleJsonSchema(section)));
@@ -545,6 +564,10 @@ export const draftBibleSection = async (ask: AskStructured, section: BibleSectio
   const before = bibleOf(run);
   const result = mergeAiSection(before, section, answer, run.brief);
   const left = result.ignored.length ? ` Left out: ${result.ignored.slice(0, 4).join('; ')}.` : '';
+  // A film told by the narrator alone has no character besides the narrator: an empty answer is then the right answer, not a failure (APP-289).
+  if (section === 'characters' && countIn(result.bible, section) === 0 && narratorAloneIsRight(run, before, answer, result.ignored)) {
+    return { bible: { ...result.bible, charactersNone: true }, ignored: [NO_CHARACTERS_NOTE] };
+  }
   // A list section is replaced by the answer, so an answer with nothing usable must not wipe what is there.
   if (section !== 'world' && countIn(result.bible, section) === 0) throw new Error(`The model's answer had nothing usable for this section, so the bible was not changed.${left}`);
   if (JSON.stringify(result.bible) === JSON.stringify(before)) throw new Error(`The model's answer changed nothing, so the bible was not changed.${left}`);

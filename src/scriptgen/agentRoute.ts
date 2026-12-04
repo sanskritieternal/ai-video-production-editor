@@ -254,6 +254,14 @@ export const approveStep = (run: Run, target: string, library: AgentLibrary, now
   }
 };
 
+/** The error messages that keep one step from being approved, for the steps that have a repair: the shots and the package check (APP-291). */
+export const approvalErrors = (run: Run, target: string, library: AgentLibrary): string[] => {
+  const ctx = ctxOf(run, library);
+  if (target === 'shots') return shotsIssues(run, ctx).filter((issue) => issue.level === 'error').map((issue) => issue.text);
+  if (target === 'check') return packageReport(run, ctx).errors.map((issue) => issue.text);
+  return [];
+};
+
 // ---- where the run is -------------------------------------------------------------------------------------------------------------
 
 export type NextAction = { action: 'draft'; step: string; why: string } | { action: 'approve'; target: ApproveTarget; why: string } | { action: 'done'; why: string };
@@ -262,7 +270,8 @@ const bibleSectionEmpty = (run: Run, section: BibleSection): boolean => {
   const bible = bibleOf(run);
   if (section === 'world') return !bible.universe.universeName && !bible.dna.directorMode;
   if (section === 'places') return bible.places.length === 0;
-  if (section === 'characters') return bible.characters.filter((c) => c.id !== 'CH-NARRATOR').length === 0;
+  // A film told by the narrator alone has nothing to write here once the model has said so (APP-289).
+  if (section === 'characters') return !bible.charactersNone && bible.characters.filter((c) => c.id !== 'CH-NARRATOR').length === 0;
   return bible.props.length === 0;
 };
 

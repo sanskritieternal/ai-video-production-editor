@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { approveStep, nextAction, parseStepId, runStepWithModel, unverifiedSourceCount } from '../../scriptgen/agentRoute.ts';
 import { routeFor } from '../../scriptgen/aiRoute.ts';
 import { runAll, type RunAllStopKind } from '../../scriptgen/runAll.ts';
+import { repairRefusal } from '../../scriptgen/runAllRepair.ts';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import type { Run } from '../../scriptgen/types.ts';
 import type { Library } from './useLibrary';
@@ -33,6 +34,8 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
         next: (current) => nextAction(current, library.extras),
         draft: async (current, step) => (await runStepWithModel(askStructuredJson, current, parseStepId(step), library)).run,
         approve: (current, target) => approveStep(current, target, library).run,
+        // A refusal with a repair (a shot prompt over 40 words) is repaired as the Fix all button would, and approved again (APP-291).
+        repair: (current, target) => repairRefusal(askStructuredJson, current, target, library, (done, total, note) => setProgress(`Repairing ${done} of ${total}: ${note}`)),
         unticked: unverifiedSourceCount,
         save: (current) => commit(current, true),
         cancelled: () => stopped.current,
@@ -59,7 +62,7 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
           {running && <button type="button" className="app-button app-secondary" onClick={() => { stopped.current = true; setProgress('Stopping after this step…'); }}>Stop</button>}
         </div>
       </div>
-      <p className="sg-hint">The model ({describePipelineTextSelection()}) drafts each step that is empty and approves each step that is ready, the same checks as your own Approve button. It stops at the research sources (you open and tick each one), at an approval the app refuses, if the model fails, and before step 7, the import into a project. Every step is saved as it finishes.</p>
+      <p className="sg-hint">The model ({describePipelineTextSelection()}) drafts each step that is empty and approves each step that is ready, the same checks as your own Approve button. It stops at the research sources (you open and tick each one), at an approval the app refuses (a shot prompt over 40 words and the like are repaired first, as Fix all does), if the model fails, and before step 7, the import into a project. Every step is saved as it finishes.</p>
       {reason && <p className="sg-warning" role="alert">{reason}</p>}
       {running && <p className="sg-notice" role="status">{progress}</p>}
       {result && <p className={result.kind === 'done' || result.kind === 'cancelled' ? 'sg-notice' : 'sg-warning'} role={result.kind === 'done' || result.kind === 'cancelled' ? 'status' : 'alert'}>{result.text}</p>}

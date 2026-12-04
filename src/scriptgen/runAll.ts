@@ -17,6 +17,11 @@ export type RunAllDeps = {
   draft: (run: Run, step: string) => Promise<Run>;
   /** The approval of one step with the wizard's own checks; throws its message when it refuses. */
   approve: (run: Run, target: string) => Run;
+  /**
+   * What a person would do when an approval is refused: press Fix (APP-291). Gets the run and the refused step; returns the repaired run with a note
+   * for each repair, or null when nothing can be repaired. Run all tries it up to twice for a step and then stops with the refusal.
+   */
+  repair?: (run: Run, target: string) => Promise<{ run: Run; notes: string[]; failure?: string | null } | null>;
   /** How many research sources have a link that is not ticked yet. */
   unticked: (run: Run) => number;
   /** Saves the run after every step, so a stop or a crash loses nothing. */
@@ -27,11 +32,15 @@ export type RunAllDeps = {
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** How many times Run all repairs and asks again for one refused approval before it stops (APP-291). */
+const MAX_REPAIR_ROUNDS = 2;
+
 export const runAll = async (start: Run, deps: RunAllDeps, maxSteps = 80): Promise<RunAllResult> => {
   let run = start;
   const log: string[] = [];
   const drafted = new Map<string, number>();
-  const stop = (kind: RunAllStopKind, text: string, target?: string): RunAllResult => ({ run, stop: { kind, text, ...(target ? { target } : {}) }, log });
+  const repairs = new Map<string, number>();
+  const stop =(kind: RunAllStopKind, text: string, target?: string): RunAllResult => ({ run, stop: { kind, text, ...(target ? { target } : {}) }, log });
   for (let i = 0; i < maxSteps; i += 1) {
     if (deps.cancelled?.()) return stop('cancelled', 'Stopped. Everything done so far is saved; press Run all to carry on.');
     const next = deps.next(run);
@@ -42,7 +51,21 @@ export const runAll = async (start: Run, deps: RunAllDeps, maxSteps = 80): Promi
         if (open > 0) return stop('research-tick', `Step 2 has ${open} source${open === 1 ? '' : 's'} with a link that you have not opened and ticked yet. Open each link, tick it, then press Run all again.`);
       }
       deps.progress?.(`Approving ${next.target}…`);
-      try { run = deps.approve(run, next.target); } catch (error) { return stop('refused', message(error), next.target); }
+      for (;;) {
+        try { run = deps.approve(run, next.target); break; } catch (error) {
+          // A refusal that the app can repair (a shot prompt over 40 words, a tag with spaces) is repaired once or twice before Run all gives up (APP-291).
+          const rounds = repairs.get(next.target) ?? 0;
+          if (!deps.repair || rounds >= MAX_REPAIR_ROUNDS) return stop('refused', message(error), next.target);
+          repairs.set(next.target, rounds + 1);
+          deps.progress?.(`Repairing what ${next.target} was refused for…`);
+          let fixed: Awaited<ReturnType<NonNullable<RunAllDeps['repair']>>>;
+          try { fixed = await deps.repair(run, next.target); } catch (failure) { return stop('refused', `${message(error)} Run all tried to repair it: ${message(failure)}`, next.target); }
+          if (!fixed || !fixed.notes.length) return stop('refused', `${message(error)}${fixed?.failure ? ` Run all tried to repair it: ${fixed.failure}` : ''}`, next.target);
+          run = fixed.run;
+          for (const note of fixed.notes) log.push(`repaired: ${note}`);
+          await deps.save(run);
+        }
+      }
       log.push(`approved ${next.target}`);
       await deps.save(run);
       continue;
