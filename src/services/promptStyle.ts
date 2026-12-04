@@ -354,7 +354,7 @@ export const adaptPromptForModel = (modelId: string | null | undefined, prompt: 
   // A rule about the film ("shot shows danger to the birds", "beeping between words") is not a thing to keep out of a picture;
   // sent as "Avoid: ..." it makes the model draw it. The title-card exception of a no-text rule is dropped too.
   const pictureTerms = (terms: string[]): string[] => terms.map((term) => cleanNeverTerm(term)).filter((term) => term && isPictureTerm(term));
-  const negatives = [...pictureTerms(negativeTerms(b.negative)), ...(bannerWords ? BANNER_NEGATIVES : []), ...pictureTerms((ctx.negatives || []).map((n) => n.trim()).filter(Boolean))]
+  const negatives = [...pictureTerms(negativeTerms(b.negative)), ...(bannerWords ? BANNER_NEGATIVES : []), ...pictureTerms((ctx.negatives || []).flatMap((n) => n.split(/\s*[,;\n]\s*/)).map((n) => n.trim()).filter(Boolean))]
     .filter((term) => (seenNegatives.has(term.toLowerCase()) ? false : (seenNegatives.add(term.toLowerCase()), true)));
   b.negative = [];
 

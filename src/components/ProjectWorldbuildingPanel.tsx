@@ -34,8 +34,9 @@ import {
   type WorldTemplate,
 } from '../data/worldbuildingPresets';
 import { STYLE_GROUPS, STYLE_PRESETS } from '../data/styleData';
-import { lookFromStyle, lookIdOfStyle, searchStyles } from '../scriptgen/styleLooks';
-import type { VisualStyle } from '../scriptgen/types';
+import { lookFromStyle, lookIdOfStyle, searchStyles, variationLooksOf, type LibraryLook } from '../scriptgen/styleLooks';
+import { loadLibraryLookSource } from '../services/libraryStylePresets';
+import type { StyleVariation, VisualStyle } from '../scriptgen/types';
 import { confirmAction } from '../services/appDialogs';
 import {
   CUSTOM_LOOK_PREFIX,
@@ -585,23 +586,21 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
 
   // The styles of the Script Generator's Library, offered on the Look page as one more group (APP-246). They are read when the page opens.
   const [libraryStyles, setLibraryStyles] = useState<VisualStyle[]>([]);
+  const [styleVariations, setStyleVariations] = useState<StyleVariation[]>([]);
+  /** The Library style whose variations are shown under the group (its Library id), '' for none. */
+  const [variationsOf, setVariationsOf] = useState('');
   useEffect(() => {
     let on = true;
-    void (async () => {
-      try {
-        const { getScriptGenStore } = await import('../workspaces/script-generator/useLibrary');
-        const { seedLibraryIfEmpty } = await import('../scriptgen/seed');
-        const store = getScriptGenStore();
-        try { await seedLibraryIfEmpty(store); } catch { /* an empty Library just shows no group */ }
-        const list = await store.styles.list();
-        if (on) setLibraryStyles(list);
-      } catch { /* no Library on this device: the group stays hidden */ }
-    })();
+    void loadLibraryLookSource().then((source) => {
+      if (!on) return;
+      setLibraryStyles(source.styles);
+      setStyleVariations(source.variations);
+    });
     return () => { on = false; };
   }, []);
-  /** Picking a Library style copies it into the project as a look of its own; picking it again selects or clears the copy. */
-  const pickLibraryStyle = (style: VisualStyle) => {
-    const look = lookFromStyle(style);
+  /** Picking a Library style or one of its variations copies it into the project as a look of its own; picking it again selects or clears the copy. */
+  const pickLibraryStyle = (style: VisualStyle) => pickLibraryLook(lookFromStyle(style));
+  const pickLibraryLook = (look: LibraryLook) => {
     const selected = world.lookStyleIds || [];
     if (customLooks.some((entry) => entry.id === look.id)) { toggleLookStyle(look.id); return; }
     if (selected.length >= MAX_LOOK_STYLES) return;
@@ -1263,6 +1262,34 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
                     );
                   })}
                 </div>
+                {(() => {
+                  const offered = searchStyles(libraryStyles, '').filter((style) => style.variationIds.length > 0);
+                  const chosen = offered.find((style) => style.id === variationsOf) ?? null;
+                  const looks = chosen ? variationLooksOf(chosen, styleVariations) : [];
+                  if (offered.length === 0 || styleVariations.length === 0) return null;
+                  return (
+                    <div className="wb-look-variations">
+                      <p className="wb-hint">Each style also has variations (the same style at dawn, at dusk, ornate, sparse ...). Choose a style to see them; picking one copies it into this project as a look of its own, with the style's "keep out of the picture" line.</p>
+                      <select className="wb-select" aria-label="Variations of a Script Generator style" value={chosen?.id ?? ''} onChange={(event) => setVariationsOf(event.target.value)}>
+                        <option value="">Variations of ... (choose a style)</option>
+                        {offered.map((style) => <option key={style.id} value={style.id}>{style.name}</option>)}
+                      </select>
+                      {looks.length > 0 && (
+                        <div className="wb-chips">
+                          {looks.map((look) => {
+                            const active = selectedIds.includes(look.id);
+                            return (
+                              <button key={look.id} type="button" className={`wb-chip ${active ? 'wb-chip--on' : ''}`} disabled={!active && full} title={look.prompt}
+                                onClick={() => pickLibraryLook({ id: look.id, label: look.label, prompt: look.prompt, ...(look.avoid ? { avoid: look.avoid } : {}), ...(look.imageUrl ? { imageUrl: look.imageUrl } : {}) })}>
+                                {look.variationName}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             );
           })()}
