@@ -53,6 +53,9 @@ export const pictureAspect = (aspect: ExplainerAspect, picturesInScene: number):
 /** A provider's error as one plain sentence: a reply that is JSON with an error message gives that message; anything else is kept as it is (shortened). */
 export const plainError = (error: unknown): string => {
   const text = error instanceof Error ? error.message : String(error);
+  // A program on this computer that is not running: say which one and what to do, instead of the raw socket error.
+  const refused = /ECONNREFUSED[^0-9]*127\.0\.0\.1:(\d{2,5})/.exec(text);
+  if (refused) return refused[1] === '38108' || refused[1] === '51008' ? 'VEO Studio is not answering. Open VEO Studio, switch on its API Engine, and try again.' : `Nothing answers on this computer at port ${refused[1]}. Start that program and try again.`;
   const start = text.indexOf('{');
   if (start >= 0) {
     try {

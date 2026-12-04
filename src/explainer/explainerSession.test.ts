@@ -151,6 +151,9 @@ test('an empty picture is a failure, a stop request halts the run, and the tally
 test("a provider's error is shown as its own message, not as raw JSON", () => {
   assert.equal(plainError(new Error('{"error":{"code":429,"message":"Resource exhausted: quota"}}')), 'Resource exhausted: quota');
   assert.equal(plainError(new Error('HTTP 429 {"error":{"message":"Too many requests"}}')), 'Too many requests');
+  assert.equal(plainError(new Error('connect ECONNREFUSED 127.0.0.1:38108')), 'VEO Studio is not answering. Open VEO Studio, switch on its API Engine, and try again.');
+  assert.equal(plainError(new Error('connect ECONNREFUSED 127.0.0.1:51008')), 'VEO Studio is not answering. Open VEO Studio, switch on its API Engine, and try again.');
+  assert.equal(plainError(new Error('connect ECONNREFUSED 127.0.0.1:7860')), 'Nothing answers on this computer at port 7860. Start that program and try again.');
   assert.equal(plainError(new Error('{"message":"Bad key"}')), 'Bad key');
   assert.equal(plainError(new Error('{ not json')), '{ not json');
   assert.equal(plainError(['plain', ' ', ' text', 'here'].join('\u000a')), 'plain text here');
