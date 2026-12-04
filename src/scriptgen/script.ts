@@ -342,7 +342,7 @@ export const buildChapterPrompt = (run: Run, script: Script, chapterIndex: numbe
     '- slugline: INT. or EXT. or INT./EXT. or I/E., then LOCATION - TIME in capitals, at most 90 characters; a new slugline for every scene even when the place has not changed.',
     '- action: one or two lines in the present tense: what is seen. No camera directions.',
     `- environment: ONE place code from the list. characters: the codes of the characters and props in frame (may be empty). facts: the ids of the research facts the narration rests on.`,
-    `- lines: the spoken words, in order. speaker is ${NARRATOR} for the unseen narrator, or a character's name in capitals; text is the words only. Open with the hook and keep every line kind to the facts.`,
+    `- lines: the spoken words, in order. speaker is ${NARRATOR} for the unseen narrator, or a character's name in capitals; text is the words only: never begin it with a label and a colon (for example "Established fact: ...", which the checker reads as a speaker label); say such a label as words, for example "Established fact. ...", or work it into the sentence. Open with the hook and keep every line kind to the facts.`,
   ].filter((l) => l !== '').join('\n');
 };
 

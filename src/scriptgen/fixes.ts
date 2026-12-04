@@ -4,10 +4,10 @@
 import { bibleOf, withBible } from './bible.ts';
 import { normalizeTags, researchOf, withResearch } from './research.ts';
 import { emptyDraft, isWritten, shotPlan, shotsOf, sourceLinesFor, withShots, type AskStructured } from './shots.ts';
-import { scriptOf } from './script.ts';
+import { scriptOf, withScript } from './script.ts';
 import type { Run } from './types.ts';
 
-export type FixKind = 'tags' | 'confidence' | 'prompt-length' | 'limit-phrase' | 'sheet' | 'card-sources' | 'sound' | 'titles' | 'glossary';
+export type FixKind = 'tags' | 'confidence' | 'prompt-length' | 'limit-phrase' | 'sheet' | 'card-sources' | 'sound' | 'titles' | 'glossary' | 'spoken-label';
 export type IssueFix = { kind: FixKind; /** Shot label (S14-01) or fact id (F15); empty for the tags fix, which covers every source. */ target: string; /** The model is asked. */ ai: boolean };
 
 /** Which repair, if any, goes with one checker message. */
@@ -17,6 +17,8 @@ export const fixFor = (text: string): IssueFix | null => {
   m = /(?:^|\s)(S\d+-\d+): prompt says '[^']+' with no limit phrase/.exec(text);
   if (m) return { kind: 'limit-phrase', target: m[1], ai: true };
   if (/tag '[^']*' should be lowercase with no spaces/.test(text)) return { kind: 'tags', target: '', ai: false };
+  m = /(?:^|\s)(S\d+-\d+): voiceoverText has a speaker label inside it/.exec(text);
+  if (m) return { kind: 'spoken-label', target: m[1], ai: false };
   // APP-290: the warnings a real model leaves in step 5 that need no model to repair.
   m = /(?:^|\s)(S\d+-\d+): the preview line after the title may state a fact; list its sources/.exec(text);
   if (m) return { kind: 'card-sources', target: m[1], ai: false };
@@ -66,6 +68,31 @@ export const fixSheet = (run: Run, characterId: string, now: string = new Date()
   if (!(fields.speechStyle ?? '').trim()) { fields.speechStyle = 'silent, gestures only'; changed = true; }
   if (!changed) return { run, changed };
   return { run: withBible(run, { ...bible, characters: bible.characters.map((entry) => (entry.id === characterId ? { ...entry, fields } : entry)) }, now), changed };
+};
+
+// APP-292: a spoken line that starts with a label and a colon ("Established fact: ...") is read by the checker as a speaker label.
+
+const LEADING_LABEL = /^([A-Z][A-Za-z ]{1,20}):\s+(\S[\s\S]*)$/;
+
+/** The line without the colon: a label that is a character's name is dropped (it is a speaker label), any other label is kept as spoken words ("Established fact. It grew."). */
+export const relabelSpoken = (text: string, names: string[]): string => {
+  const m = LEADING_LABEL.exec(text.trim());
+  if (!m) return text;
+  const label = m[1].trim(); const rest = m[2];
+  if (names.some((name) => name.toLowerCase() === label.toLowerCase())) return rest;
+  return `${label}. ${rest.charAt(0).toUpperCase()}${rest.slice(1)}`;
+};
+
+export const fixSpokenLabel = (run: Run, label: string, now: string = new Date().toISOString()): { run: Run; changed: boolean } => {
+  const shot = shotPlan(run).find((entry) => entry.label === label);
+  const script = scriptOf(run);
+  const scene = shot ? script.scenes[shot.scene - 1] : undefined;
+  if (!shot || !scene) return { run, changed: false };
+  const names = [...bibleOf(run).characters.map((c) => c.fields.name ?? ''), 'NARRATOR', 'Narrator'].filter(Boolean);
+  let changed = false;
+  const lines = scene.lines.map((line) => { const next = relabelSpoken(line.text, names); if (next === line.text) return line; changed = true; return { ...line, text: next }; });
+  if (!changed) return { run, changed: false };
+  return { run: withScript(run, { ...script, scenes: script.scenes.map((s, i) => (i === shot.scene - 1 ? { ...s, lines } : s)) }, now), changed };
 };
 
 // APP-290: more repairs that need no model.
@@ -182,6 +209,7 @@ export type FixResult = { run: Run; note: string };
 export const applyFix = async (ask: AskStructured | null, run: Run, fix: IssueFix): Promise<FixResult> => {
   if (fix.kind === 'tags') { const r = fixTags(run); return { run: r.run, note: r.changed ? `Tags written with hyphens in ${r.changed} sources.` : 'No tag to change.' }; }
   if (fix.kind === 'sheet') { const r = fixSheet(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target}: voice notes and speech style say it is silent.` : `${fix.target} was left as it is.` }; }
+  if (fix.kind === 'spoken-label') { const r = fixSpokenLabel(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target}: the label before the colon is spoken as words, so the line has no speaker label.` : `${fix.target} was left as it is.` }; }
   if (fix.kind === 'titles') { const r = fixTitles(run); return { run: r.run, note: r.changed ? `${r.changed} source title${r.changed === 1 ? '' : 's'} cut to 10 words or fewer.` : 'No title to change.' }; }
   if (fix.kind === 'glossary') { const r = fixGlossary(run, fix.target); return { run: r.run, note: r.changed ? `The meaning of ${fix.target} is cut to 25 words.` : `${fix.target} was left as it is.` }; }
   if (fix.kind === 'card-sources') { const r = fixCardSources(run, fix.target); return { run: r.run, note: r.note }; }
