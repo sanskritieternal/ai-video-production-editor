@@ -48,7 +48,7 @@ No. One **vocabulary** and one **provider layer**, populated from many lists (D-
 | Bulk queue routes | 13 | `bulkQueueRoutes.ts` |
 | Voice, ElevenLabs, Whisper, world, agent ids | separate lists | per plan doc audit section |
 
-The matrix JSON holds 144 rows: 58 video, 57 image, 29 text. Rows are per entry surface, so one underlying model appears under several ids (D-006). Docs that state "41 video / 52 image models" (`docs/mcp-coverage.md`, dated 27 Oct) are slightly stale against 42 / 52 in code.
+The capability-table JSON holds 144 rows: 58 video, 57 image, 29 text. Rows are per entry surface, so one underlying model appears under several ids (D-006). Docs that state "41 video / 52 image models" (`docs/mcp-coverage.md`, dated 27 Oct) are slightly stale against 42 / 52 in code.
 
 Origin note: upstream has none of the registry files. Upstream `falVideoCatalog.ts` exists (117 lines vs ours 125), so it is SHARED_MODIFICATION.
 

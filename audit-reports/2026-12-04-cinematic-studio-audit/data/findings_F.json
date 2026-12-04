@@ -677,7 +677,7 @@
    ".github/workflows/repository-guard.yml:25",
    "audit-reports run: node scripts/check-public-release.mjs --strict-artifacts exit=1"
   ],
-  "current_behavior": "I ran it: exit 1, 22 hits (strict and non-strict identical), mostly test fixtures with '/Users/...' paths or the words Pixar/Disney, CHANGELOG lines, styleLock.ts and librarySeed.json. The script file is identical to upstream's, its forbidden-word list is not tuned to this fork's content.",
+  "current_behavior": "I ran it: exit 1, 22 hits (strict and non-strict identical), mostly test fixtures with home-folder example paths or studio names, CHANGELOG lines, styleLock.ts and librarySeed.json. The script file is identical to upstream's, its forbidden-word list is not tuned to this fork's content.",
   "limitation": "Tag releases would fail at release-checks; Repository Guard would fail on every push once Actions runs.",
   "user_or_cinematic_impact": "Release pipeline cannot pass without edits.",
   "recommended_action": "FIX",

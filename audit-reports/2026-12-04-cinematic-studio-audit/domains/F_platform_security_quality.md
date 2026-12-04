@@ -287,7 +287,7 @@ Suggested sequence: (1) restore CI and get it green (F-022, F-023, F-024, F-025)
 
 ### F-023 (P1, BROKEN, E5, CUSTOM_ENHANCED, effort S, confidence high) check-public-release fails on the current tree (22 findings) and is a release gate
 - Evidence: scripts/check-public-release.mjs:1-80; .github/workflows/desktop-release.yml:33-34; .github/workflows/repository-guard.yml:25; audit-reports run: node scripts/check-public-release.mjs --strict-artifacts exit=1
-- Now: I ran it: exit 1, 22 hits (strict and non-strict identical), mostly test fixtures with '/Users/...' paths or the words Pixar/Disney, CHANGELOG lines, styleLock.ts and librarySeed.json. The script file is identical to upstream's, its forbidden-word list is not tuned to this fork's content.
+- Now: I ran it: exit 1, 22 hits (strict and non-strict identical), mostly test fixtures with home-folder example paths or studio names, CHANGELOG lines, styleLock.ts and librarySeed.json. The script file is identical to upstream's, its forbidden-word list is not tuned to this fork's content.
 - Limit: Tag releases would fail at release-checks; Repository Guard would fail on every push once Actions runs.
 - Impact: Release pipeline cannot pass without edits.
 - Action (FIX): Allow-list test fixtures (path-based) or rewrite them; keep the guard otherwise.

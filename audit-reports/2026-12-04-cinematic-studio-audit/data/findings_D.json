@@ -86,7 +86,7 @@
    "future-improvements/49-unified-model-registry.md:'Checked live' and 'Only unit-tested'"
   ],
   "current_behavior": "Verification enum has verified/live-output-verified/fixture-verified/not-verified. defaultRecord() sets not-verified for all 19 defaults; live-output-verified is set only for the VEO Studio nodes/hub entries and Codex text. The plan states hosted text ids, Deepgram and Anthropic compat were 'written from memory' and never run with a real key.",
-  "limitation": "Users see ~140 models; the app has live evidence for a handful. Capability numbers in the matrix are repo-stated only.",
+  "limitation": "Users see ~140 models; the app has live evidence for a handful. Capability numbers in the capability table are repo-stated only.",
   "user_or_cinematic_impact": "Risk of silently failing or mis-parameterised calls on models never exercised (fal field names are said to be checked against fal pages; Replicate pages 'do not expose machine-readable pricing').",
   "recommended_action": "ADD",
   "recommendation": "Add a provider conformance harness (one cheap fixture-backed or opt-in live smoke per model family) and surface verification badge in the picker; block 'set as default' for not-verified entries as plan risk section proposes.",

@@ -4,17 +4,27 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it has been seen working in a running editor yet (tracker APP-294 to APP-305 say what is left to check).
+
 ### Added
 
-- Nothing recorded yet.
+- Project files now carry a checked format version. A project saved by a newer editor opens read-only with a banner and "Save a copy", and keys this editor does not know are written back unchanged (APP-295).
+- A rolling history of `project.json` (`.history` folder: the previous version, at most one per 10 minutes, newest 10 kept) next to the single backup. The restore screen is not built yet (APP-296).
+- A page error boundary: when one page fails to draw, a panel offers Try again, Save project now and Go to Dashboard, and the sidebar and header keep working (APP-294).
+- ComfyUI starts only from a command line you allowed in a native dialog; a changed program, argument or folder asks again (APP-300).
+- A pull-request workflow (typecheck, tests, tracker check). It cannot run until the GitHub Actions account issue is fixed (APP-302).
 
 ### Changed
 
-- Nothing recorded yet.
+- API keys and cloud sign-in tokens are encrypted with the operating system's credential store and no longer sit in plain text in the page's storage. On a Linux session without a keyring nothing changes (APP-298).
+- An error or promise rejection that nobody caught no longer replaces the whole app with a stack trace after start-up; it shows a notice (APP-294).
+- Renaming a character, location or prop updates the shots that use it once typing pauses; renaming onto an existing name is refused with a notice (APP-297).
+- Reading a file for the editor refuses places that hold secrets (ssh keys, cloud credentials, browser profiles, system folders, the editor's own data), and "Open folder" only opens folders (APP-299).
+- Updated cross-spawn, ws and tar to fix security advisories (the critical one included). The Electron upgrade is not part of this (APP-305).
 
 ### Fixed
 
-- Nothing recorded yet.
+- The export filename cleaner now strips Windows-style separators on every system (APP-303).
 
 ### Removed
 
