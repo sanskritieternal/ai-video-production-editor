@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AddIcon } from '../../components/icons';
 
 export const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode; wide?: boolean }> = ({ label, hint, children, wide }) => (
@@ -9,9 +9,14 @@ export const Field: React.FC<{ label: string; hint?: string; children: React.Rea
   </label>
 );
 
-/** A text box that holds one item per line. The text is kept while typing; the parent gets the cleaned list. */
-export const LinesBox: React.FC<{ label: string; hint?: string; value: string[]; onChange: (next: string[]) => void; rows?: number }> = ({ label, hint, value, onChange, rows = 4 }) => {
+/** A text box that holds one item per line. The text is kept while typing; the parent gets the cleaned list. With `addLabel` a button starts a new line and puts the cursor on it. */
+export const LinesBox: React.FC<{ label: string; hint?: string; value: string[]; onChange: (next: string[]) => void; rows?: number; addLabel?: string }> = ({ label, hint, value, onChange, rows = 4, addLabel }) => {
   const [text, setText] = useState(() => value.join('\n'));
+  const box = useRef<HTMLTextAreaElement | null>(null);
+  const addLine = () => {
+    setText((current) => (current === '' || current.endsWith('\n') ? current : `${current}\n`));
+    window.setTimeout(() => { const element = box.current; if (element) { element.focus(); element.setSelectionRange(element.value.length, element.value.length); } }, 0);
+  };
   useEffect(() => {
     // Keep the typed text unless the list was changed from outside (another item opened, or a reset).
     setText((current) => (current.split('\n').map((line) => line.trim()).filter(Boolean).join('\n') === value.join('\n') ? current : value.join('\n')));
@@ -19,11 +24,13 @@ export const LinesBox: React.FC<{ label: string; hint?: string; value: string[];
   return (
     <Field label={label} hint={hint} wide>
       <textarea
+        ref={box}
         className="sg-input sg-textarea"
         rows={Math.max(rows, Math.min(14, text.split('\n').length + 1))}
         value={text}
         onChange={(event) => { setText(event.target.value); onChange(event.target.value.split('\n').map((line) => line.trim()).filter(Boolean)); }}
       />
+      {addLabel && <button type="button" className="app-button app-secondary sg-add-rule" onClick={addLine}>+ {addLabel}</button>}
     </Field>
   );
 };

@@ -19,6 +19,19 @@ const bridge = (): Bridge | null => {
 
 export const folderImportAvailable = (): boolean => bridge() !== null;
 
+/** Where the generator folder lived when the Library was first filled; "Import from D:" on a Library tab looks here unless an earlier import used another folder. */
+export const DEFAULT_GENERATOR_FOLDER = 'D:\\AI Video Production Editor Script Generator Main Files';
+
+/** The folder could not be listed: it is not there, or the drive is not. The Library is untouched. */
+export class GeneratorFolderMissing extends Error {
+  folder: string;
+  constructor(folder: string, detail?: string) {
+    super(`The folder ${folder} is not there or cannot be read${detail ? ` (${detail})` : ''}.`);
+    this.name = 'GeneratorFolderMissing';
+    this.folder = folder;
+  }
+}
+
 export const chooseGeneratorFolder = async (): Promise<string | null> => {
   const api = bridge();
   if (!api) throw new Error('Importing the old folder needs the desktop app.');
@@ -36,7 +49,7 @@ export const readGeneratorFolder = async (folder: string): Promise<FolderRead> =
   if (!api) throw new Error('Importing the old folder needs the desktop app.');
   const decode = async (path: string) => new TextDecoder('utf-8').decode(await api.readFile({ filePath: path }));
   const top = await api.listDir({ dirPath: folder });
-  if (!top.ok) throw new Error(top.error || `Could not read ${folder}.`);
+  if (!top.ok) throw new GeneratorFolderMissing(folder, top.error);
   const entries = top.entries || [];
   const sub = (name: string) => entries.find((entry) => entry.isDir && entry.name.toLowerCase() === name.toLowerCase());
 
