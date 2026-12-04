@@ -148,3 +148,14 @@ test('the Director movement words: four set a preset, static sets No Movement, t
   assert.deepEqual(shots.map((s) => s.cameraMovementPreset), ['none', 'dolly-in', 'dolly-out', 'handheld', undefined, undefined, 'dolly-in']);
   assert.deepEqual(shots.map((s) => s.motionPrompt), [undefined, 'Camera movement: slow dolly in.', 'Camera movement: slow dolly out.', 'Camera movement: handheld camera, subtle micro jitters.', 'Camera: pan', 'Camera: tracking', 'Camera movement: slow dolly in.']);
 });
+
+test('directorMovementFields: one rule for the agent tools and the in-app Apply (APP-193 / B-012)', async () => {
+  const { directorMovementFields } = await import('./directorAgent.ts');
+  assert.deepEqual(directorMovementFields('dolly in'), { cameraMovementPreset: 'dolly-in', motionPrompt: 'Camera movement: slow dolly in.' });
+  assert.equal(directorMovementFields('Dolly Out').cameraMovementPreset, 'dolly-out', 'case and spacing do not matter');
+  assert.equal(directorMovementFields(' handheld ').cameraMovementPreset, 'handheld');
+  assert.deepEqual(directorMovementFields('pan'), { motionPrompt: 'Camera: pan' }, 'a word with no single preset stays free text');
+  assert.equal(directorMovementFields('static').cameraMovementPreset, 'none');
+  assert.deepEqual(directorMovementFields(''), {});
+  assert.deepEqual(directorMovementFields(undefined), {});
+});

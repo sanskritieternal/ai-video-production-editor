@@ -67,6 +67,7 @@ import { getMidjourneyConcurrency, generateImagesWithMidjourney, type Midjourney
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify } from '../services/appDialogs';
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
+import { directorMovementFields } from '../utils/directorAgent';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -14445,7 +14446,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             description: shot.description,
             characters: shot.characters || [],
             environment: shot.environment?.trim() || null,
-            motionPrompt: shot.cameraMovement && !/^static$/i.test(shot.cameraMovement.trim()) ? `Camera: ${shot.cameraMovement.trim()}` : undefined,
+            // The same words-to-fields rule the agent tools use (APP-193): "dolly in" sets the movement dropdown, not only text.
+            ...directorMovementFields(shot.cameraMovement),
             shotTypePresetId: resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId,
             lightingPresetId: resolveLightingPresetId(shot.lightingPresetId) || shot.lightingPresetId,
             cameraAngle: shot.cameraAngle,

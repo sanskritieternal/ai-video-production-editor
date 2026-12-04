@@ -31,6 +31,53 @@ export const emptyShots = (): Shots => ({ drafts: {}, cardDrawn: 'video', thumbn
 export const shotsOf = (run: Run): Shots => run.shots ?? emptyShots();
 export const withShots = (run: Run, shots: Shots, now: string = new Date().toISOString()): Run => ({ ...run, shots, updatedAt: now });
 
+// ---- keeping written shots with their scene -----------------------------------------------------------------------------------------
+
+const SCENE_KEY = /^(\d+)\.(.+)$/;
+
+/**
+ * Written shots are kept under `<scene index>.<n>` / `<scene index>.card.<kind>`, so moving, adding or removing a scene would
+ * leave each scene's shots under the wrong number. `remap` says where an old scene index goes (a new index, or null when
+ * the scene is gone and its shots go with it); every draft key follows. Returns the same object when nothing moves.
+ */
+export const remapSceneDrafts = (shots: Shots, remap: (oldIndex: number) => number | null): Shots => {
+  const drafts: Record<string, ShotDraft> = {};
+  let changed = false;
+  for (const [key, draft] of Object.entries(shots.drafts)) {
+    const match = SCENE_KEY.exec(key);
+    if (!match) { drafts[key] = draft; continue; }
+    const target = remap(Number(match[1]));
+    if (target === null) { changed = true; continue; }
+    const next = `${target}.${match[2]}`;
+    if (next !== key) changed = true;
+    drafts[next] = draft;
+  }
+  return changed ? { ...shots, drafts } : shots;
+};
+
+/** Where an old scene index goes when scenes `a` and `b` swap places. */
+export const remapForSwap = (a: number, b: number) => (index: number): number => (index === a ? b : index === b ? a : index);
+/** ...when a scene is inserted at `at` (later scenes move down by one). */
+export const remapForInsert = (at: number) => (index: number): number => (index >= at ? index + 1 : index);
+/** ...when the scene at `at` is removed (its shots go; later scenes move up by one). */
+export const remapForRemove = (at: number) => (index: number): number | null => (index === at ? null : index > at ? index - 1 : index);
+/**
+ * ...when one chapter's scenes are all replaced (the AI drafted the chapter again): the replaced scenes' shots go, and the
+ * scenes of every other chapter keep their shots, paired in order.
+ */
+export const remapForChapterReplace = (oldScenes: Array<{ chapter: number }>, newScenes: Array<{ chapter: number }>, chapter: number) => {
+  const keptNew: number[] = [];
+  newScenes.forEach((scene, index) => { if (scene.chapter !== chapter) keptNew.push(index); });
+  const toNew = new Map<number, number | null>();
+  let k = 0;
+  oldScenes.forEach((scene, index) => {
+    if (scene.chapter === chapter) { toNew.set(index, null); return; }
+    toNew.set(index, k < keptNew.length ? keptNew[k] : null);
+    k += 1;
+  });
+  return (index: number): number | null => (toNew.has(index) ? (toNew.get(index) as number | null) : index);
+};
+
 // ---- the shot list ----------------------------------------------------------------------------------------------------------------
 
 export type PlanShot = {

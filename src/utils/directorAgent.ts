@@ -20,6 +20,22 @@ export const DIRECTOR_TEXT_RULE = '"description" and "rationale" are written in 
 /** The Director words that name exactly one movement preset (APP-193). The others (pan, tilt, tracking, crane, drone) do not say a direction, so they stay free text. */
 export const DIRECTOR_MOVE_PRESET_IDS: Record<string, string> = { static: 'none', 'dolly in': 'dolly-in', 'dolly out': 'dolly-out', handheld: 'handheld' };
 
+/**
+ * The shot fields a Director camera word sets. One function for every way a treatment becomes shots (the agent tools and the
+ * in-app Apply), so both give the same result: a word that names one preset sets the movement dropdown and writes the line the
+ * dropdown writes; any other word stays free text; "static" with no preset line writes nothing.
+ */
+export const directorMovementFields = (word: string | undefined | null): { cameraMovementPreset?: string; motionPrompt?: string } => {
+  const move = String(word || '').trim();
+  if (!move) return {};
+  const presetId = DIRECTOR_MOVE_PRESET_IDS[move.toLowerCase()];
+  const preset = presetId ? CAMERA_MOVEMENT_PRESETS.find((item) => item.id === presetId) : undefined;
+  if (preset) {
+    return { cameraMovementPreset: preset.id, ...(preset.prompt ? { motionPrompt: `Camera movement: ${preset.prompt}.` } : {}) };
+  }
+  return /^static$/i.test(move) ? {} : { motionPrompt: `Camera: ${move}` };
+};
+
 export const DIRECTOR_MOVE_RULE = `"cameraMovement": ${DIRECTOR_CAMERA_MOVES.join(', ')}.`;
 /** The shared camera rules block (data/cameraRules), added to the Director's rules. */
 export const DIRECTOR_CAMERA_RULES = CAMERA_RULES_BLOCK;
@@ -279,9 +295,7 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
         else warnings.push(`Shot ${index + 1}: outfit "${String(outfitName)}" for "${who}" not found.`);
       }
     }
-    const move = str(input.cameraMovement);
-    const movePresetId = DIRECTOR_MOVE_PRESET_IDS[(move || '').toLowerCase()];
-    const movePreset = movePresetId ? CAMERA_MOVEMENT_PRESETS.find((preset) => preset.id === movePresetId) : undefined;
+    const movementFields = directorMovementFields(str(input.cameraMovement));
     return {
       shot: index + 1,
       sceneNumber: scene.sceneNumber,
@@ -298,8 +312,7 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
       ...(lighting ? { lightingPresetId: lighting } : {}),
       ...(str(input.cameraAngle) ? { cameraAngle: str(input.cameraAngle) } : {}),
       // A word that names one preset sets the Filming dropdown and writes the same line the dropdown writes; the other words stay free text.
-      ...(movePreset ? { cameraMovementPreset: movePreset.id } : {}),
-      ...(movePreset?.prompt ? { motionPrompt: `Camera movement: ${movePreset.prompt}.` } : move && !movePreset ? { motionPrompt: `Camera: ${move}` } : {}),
+      ...movementFields,
       ...(list(input.visualTriggers).length ? { visualTriggers: list(input.visualTriggers) } : {}),
       ...(str(input.rationale) ? { analysisNotes: [`Director: ${str(input.rationale)}`] } : {}),
     } as ShotPrompt;
