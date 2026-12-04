@@ -190,6 +190,83 @@ test('a per-run spending limit stops the bulk run: later rows stay queued and no
   }
 });
 
+test('a row that failed in a way that may pass is tried again, a refused key is not, and the limits hold (audit D-010)', async () => {
+  const { setBulkQueue } = await import('./bulkQueue.ts');
+  const { setSpendSettings, resetSessionSpend } = await import('./spendGuard.ts');
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+  resetSessionSpend();
+  const memory = new Map<string, string>();
+  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => { memory.set(k, v); } } });
+  try {
+    addBulkPrompts([{ prompt: 'busy' }, { prompt: 'key' }, { prompt: 'quota' }]);
+    setBulkQueue((previous) => ({ ...previous, settings: { ...previous.settings, concurrency: 1, retries: 2 } }));
+    const calls = new Map<string, number>();
+    const waits: number[] = [];
+    const result = await runBulkQueue({
+      addMedia: () => undefined,
+      sleep: async (ms) => { waits.push(ms); },
+      generate: async (row) => {
+        calls.set(row.prompt, (calls.get(row.prompt) ?? 0) + 1);
+        if (row.prompt === 'busy' && calls.get('busy')! < 3) throw new Error('503 The model is overloaded');
+        if (row.prompt === 'key') throw new Error('401 Unauthorized');
+        if (row.prompt === 'quota') throw new Error('You exceeded your current quota, please check your plan and billing details');
+        return fakeItem(row);
+      },
+    });
+    assert.equal(calls.get('busy'), 3, 'two retries after two overloads');
+    assert.equal(calls.get('key'), 1, 'a refused key is not retried');
+    assert.equal(calls.get('quota'), 1, 'a spent quota is not retried');
+    assert.deepEqual(waits, [2000, 4000]);
+    const rows = getBulkQueue().rows;
+    assert.deepEqual(rows.map((row) => row.status), ['done', 'error', 'error']);
+    assert.equal(rows[0].attempts, 3);
+    assert.match(rows[1].error || '', /refused the key.*Check the key in Settings/);
+    assert.match(rows[2].error || '', /quota or credit.*run out/);
+    assert.equal(result.done, 1);
+    assert.equal(result.failed, 2);
+
+    // a retry is a new submission: the per-run limit counts it
+    resetBulkQueueForTests();
+    resetBulkRunnerForTests();
+    resetSessionSpend();
+    setSpendSettings({ maxItemsPerRun: 2 });
+    addBulkPrompts([{ prompt: 'busy' }]);
+    setBulkQueue((previous) => ({ ...previous, settings: { ...previous.settings, concurrency: 1, retries: 3 } }));
+    let sent = 0;
+    await runBulkQueue({ addMedia: () => undefined, sleep: async () => undefined, generate: async () => { sent += 1; throw new Error('503 busy'); } });
+    assert.equal(sent, 2, 'the third submission was held back by the limit of 2');
+    assert.match(getBulkQueue().rows[0].error || '', /limit of 2 paid items/);
+  } finally {
+    if (originalLocalStorage) Object.defineProperty(globalThis, 'localStorage', originalLocalStorage); else delete (globalThis as { localStorage?: unknown }).localStorage;
+    resetBulkQueueForTests();
+    resetBulkRunnerForTests();
+    resetSessionSpend();
+  }
+});
+
+test('Cancel running stops waiting for a row that cannot be called back and says the provider may still bill it (audit D-011)', async () => {
+  const { setBulkQueue } = await import('./bulkQueue.ts');
+  const { cancelRunningBulkRows } = await import('./bulkQueueRunner.ts');
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+  addBulkPrompts([{ prompt: 'slow' }, { prompt: 'later' }]);
+  setBulkQueue((previous) => ({ ...previous, settings: { ...previous.settings, concurrency: 1 } }));
+  const run = runBulkQueue({ addMedia: () => undefined, generate: () => new Promise<MediaItem>(() => undefined) });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(getBulkRunState(), 'running');
+  cancelRunningBulkRows();
+  const result = await run;
+  assert.equal(result.stopped, true);
+  const rows = getBulkQueue().rows;
+  assert.equal(rows[0].status, 'error');
+  assert.match(rows[0].error || '', /Stopped by you.*may still finish/);
+  assert.equal(rows[1].status, 'queued', 'rows that had not started stay queued');
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+});
+
 const projectIo = () => {
   const files = new Map<string, string>();
   const order: string[] = [];

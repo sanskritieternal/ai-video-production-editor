@@ -1,3 +1,4 @@
+import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
@@ -67,7 +68,7 @@ const xaiFetch = async (
   }
   headers.set('Accept', 'application/json');
 
-  const response = await fetch(url, { ...options, headers });
+  const response = await providerFetch(url, { ...options, headers });
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     const message = body || response.statusText;

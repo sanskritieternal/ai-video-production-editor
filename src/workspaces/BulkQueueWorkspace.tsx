@@ -3,12 +3,12 @@ import type { MediaItem } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { confirmAction, notify } from '../services/appDialogs';
 import {
-  MAX_CONCURRENCY, addBulkPrompts, getBulkQueue, parsePromptImport, patchBulkRow, renumberRows, requeueRows, setBulkQueue,
+  MAX_CONCURRENCY, MAX_RETRIES, addBulkPrompts, getBulkQueue, parsePromptImport, patchBulkRow, renumberRows, requeueRows, setBulkQueue,
   subscribeBulkQueue, summarizeRows, type BulkKind, type BulkRow, type BulkSettings,
 } from '../services/bulkQueue';
 import { getBulkRoute, normalizeImportedRoutes, routesFor } from '../services/bulkQueueRoutes';
 import {
-  getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, subscribeBulkRun,
+  getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, cancelRunningBulkRows, subscribeBulkRun,
 } from '../services/bulkQueueRunner';
 import { getSpendSettings, setSpendSettings } from '../services/spendGuard';
 import { ListIcon, PlayIcon, PauseIcon, UploadIcon, TrashIcon, VideoIcon, ImageIcon, FolderIcon } from '../components/icons';
@@ -142,6 +142,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
           {runState === 'running' && <button type="button" className="app-button app-secondary text-xs" onClick={pauseBulkQueue}><PauseIcon className="h-3.5 w-3.5" /> Pause</button>}
           {runState === 'paused' && <button type="button" className="app-button app-primary text-xs" onClick={resumeBulkQueue}><PlayIcon className="h-3.5 w-3.5" /> Resume</button>}
           {(runState === 'running' || runState === 'paused') && <button type="button" className="app-button app-secondary text-xs text-danger" onClick={stopBulkQueue} title="No new row starts; rows already running finish">Stop</button>}
+          {(runState === 'running' || runState === 'paused' || runState === 'stopping') && <button type="button" className="app-button app-secondary text-xs text-danger" onClick={() => { void confirmAction('Stop waiting for the rows that are running now? The provider may still finish them and charge for them, and their results will not come into the project.', { confirmLabel: 'Cancel running rows', danger: true }).then((yes) => { if (yes) cancelRunningBulkRows(); }); }} title="Stops waiting for running rows at once; the provider may still bill them">Cancel running</button>}
           {runState === 'stopping' && <span className="text-xs text-fg-muted">Stopping after the running rows…</span>}
         </div>
       </div>
@@ -212,6 +213,10 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
           <label className="flex items-center justify-between gap-2 text-xs text-fg-muted">At a time
             <input type="number" min={1} max={MAX_CONCURRENCY} className="app-input w-16 text-xs" value={settings.concurrency} aria-label="Rows at a time"
               onChange={(event) => update({ concurrency: Math.max(1, Math.min(MAX_CONCURRENCY, Math.round(Number(event.target.value) || 1))) })} />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-xs text-fg-muted" title="Extra tries for a row that failed because the server was busy, slow or limiting requests. A refused key, a spent quota or a refused prompt is never retried. Every try can be billed. 0 = none.">Retries per row
+            <input type="number" min={0} max={MAX_RETRIES} className="app-input w-16 text-xs" value={settings.retries ?? 0} aria-label="Extra tries for a row that failed in a way that may pass"
+              onChange={(event) => update({ retries: Math.max(0, Math.min(MAX_RETRIES, Math.round(Number(event.target.value) || 0))) })} />
           </label>
           <label className="flex items-center gap-2 text-xs text-fg-muted">
             <input type="checkbox" checked={settings.placeOnTimeline} onChange={(event) => update({ placeOnTimeline: event.target.checked })} />

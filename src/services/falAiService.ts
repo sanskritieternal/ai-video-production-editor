@@ -1,3 +1,4 @@
+import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
 import { ProviderJobStillRunningError, findPendingJob, forgetJob, rememberJob, requestKey } from './providerJobLedger';
 import { checkSpend } from './spendGuard';
@@ -254,7 +255,7 @@ const runFalInner = async (model: string, input: Record<string, any>) => {
         });
     }
 
-    const response = await fetch(proxyFalUrl(url), {
+    const response = await providerFetch(proxyFalUrl(url), {
         method: 'POST',
         headers: {
             'Authorization': `Key ${token}`,
@@ -315,7 +316,7 @@ const runFalQueueInner = async (
         ? ({ request_id: resumed.requestId, status: 'IN_QUEUE', status_url: resumed.statusUrl, response_url: resumed.responseUrl, cancel_url: resumed.cancelUrl } as FalQueueStatus)
         : token
         ? (await (async () => {
-            const response = await fetch(proxyFalUrl(url), {
+            const response = await providerFetch(proxyFalUrl(url), {
                 method: 'POST',
                 headers: {
                     'Authorization': `Key ${token}`,
@@ -383,7 +384,7 @@ const runFalQueueInner = async (
 
         const statusBody = token
             ? (await (async () => {
-                const statusResponse = await fetch(proxyFalUrl(statusUrl), {
+                const statusResponse = await providerFetch(proxyFalUrl(statusUrl), {
                     headers: {
                         'Authorization': `Key ${token}`,
                     },
@@ -447,7 +448,7 @@ const runFalQueueInner = async (
         return proxied;
     }
 
-    const resultResponse = await fetch(proxyFalUrl(resultUrl), {
+    const resultResponse = await providerFetch(proxyFalUrl(resultUrl), {
         headers: {
             'Authorization': `Key ${token}`,
         },
@@ -482,7 +483,7 @@ const runFalQueue = async (
             cancelled = true;
             const token = getFalKeyOptional();
             if (cancelUrl && token) {
-                fetch(proxyFalUrl(cancelUrl), { method: 'PUT', headers: { Authorization: `Key ${token}` } }).catch(() => undefined);
+                providerFetch(proxyFalUrl(cancelUrl), { method: 'PUT', headers: { Authorization: `Key ${token}` } }).catch(() => undefined);
             }
         },
     });

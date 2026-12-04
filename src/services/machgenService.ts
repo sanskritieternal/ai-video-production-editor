@@ -1,3 +1,4 @@
+import { providerFetch } from './providerAbort.ts';
 import type { MediaItem } from '../types';
 import { recordUsage } from '../utils/usageTracker';
 import { startTask } from './taskCenter';
@@ -53,7 +54,7 @@ export const uploadToMachgen = async (image: { base64: string; mimeType: string 
   const bytes = Uint8Array.from(atob(image.base64), (c) => c.charCodeAt(0));
   const form = new FormData();
   form.append('file', new Blob([bytes], { type: image.mimeType || 'image/png' }), name);
-  const response = await fetch(`${BASE_URL}/api/v0/upload`, { method: 'POST', headers: authHeaders(), body: form });
+  const response = await providerFetch(`${BASE_URL}/api/v0/upload`, { method: 'POST', headers: authHeaders(), body: form });
   if (!response.ok) throw new Error(`MachGen upload failed (${response.status}): ${await readError(response)}`);
   const { artifact_path } = (await response.json()) as { artifact_path?: string };
   if (!artifact_path) throw new Error('MachGen upload returned no artifact path.');
@@ -76,7 +77,7 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
   let cancelled = false;
   const task = startTask({ label: `MachGen · ${label}`, kind, provider: 'machgen', modelId: typeof input.model === 'string' ? input.model : label, estimatedMs: kind === 'video' ? 90 * 1000 : 15 * 1000, message: 'Queued…', cancel: () => { cancelled = true; } });
   try {
-    const submit = await fetch(`${BASE_URL}/api/v0/generate`, {
+    const submit = await providerFetch(`${BASE_URL}/api/v0/generate`, {
       method: 'POST',
       headers: { ...authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
@@ -89,7 +90,7 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
     for (;;) {
       if (cancelled) throw new Error('Cancelled.');
       await sleep(kind === 'video' ? 2500 : 1200);
-      const poll = await fetch(`${BASE_URL}/api/v0/tasks/${encodeURIComponent(taskId)}`, { headers: authHeaders() });
+      const poll = await providerFetch(`${BASE_URL}/api/v0/tasks/${encodeURIComponent(taskId)}`, { headers: authHeaders() });
       if (!poll.ok) throw new Error(`MachGen status (${poll.status}): ${await readError(poll)}`);
       const state = (await poll.json()) as MachgenTaskStatus;
       if (state.status === 'COMPLETED') {
@@ -110,7 +111,7 @@ export const runMachgenTask = async (input: Record<string, unknown>, label: stri
 const downloadAsset = async (state: MachgenTaskStatus, kind: 'image' | 'video') => {
   const assetUrl = state.task_output?.[kind] || Object.values(state.task_output || {})[0] || `${BASE_URL}/api/v0/assets/${state.task_id}`;
   const url = assetUrl.startsWith('http') ? assetUrl : `${BASE_URL}${assetUrl.startsWith('/') ? '' : '/'}${assetUrl}`;
-  const response = await fetch(url, { headers: url.startsWith(BASE_URL) ? authHeaders() : {} });
+  const response = await providerFetch(url, { headers: url.startsWith(BASE_URL) ? authHeaders() : {} });
   if (!response.ok) throw new Error(`MachGen download failed (${response.status}).`);
   return URL.createObjectURL(await response.blob());
 };

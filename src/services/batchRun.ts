@@ -5,6 +5,8 @@
 // state is plain data so a page can show it, and a checkpoint of it is kept in local storage so
 // a batch cut short by closing the editor can be picked up again.
 
+import { classifyFailure } from './providerFailure.ts';
+
 export type BatchItem = {
   id: string;
   label: string;
@@ -120,8 +122,9 @@ export const DEFAULT_PAUSE_AFTER_FAILURES = 3;
 export const isTransientFailure = (error?: string): boolean => {
   const text = String(error || '');
   if (!text) return false;
-  if (/\b(401|403)\b|PERMISSION_DENIED|API key|No storyboard frame|needs a (recorded|reference|start)/i.test(text)) return false;
-  return /timed? ?out|timeout|ETIMEDOUT|ECONNRESET|ECONNREFUSED|socket hang up|fetch failed|failed to fetch|network|overloaded|busy|\b(429|500|502|503|504)\b/i.test(text);
+  // The text of the batch's own messages (a missing frame, a needed recording) never passes by itself.
+  if (/No storyboard frame|needs a (recorded|reference|start)/i.test(text)) return false;
+  return classifyFailure(text).retryable;
 };
 
 /** One line on what to do next, for the notice when a batch pauses by itself. */
@@ -131,6 +134,8 @@ export const suggestNextStep = (error?: string): string => {
   if (/ECONNREFUSED|fetch failed|failed to fetch|ECONNRESET|socket hang up|network/i.test(text)) return 'The video server could not be reached. Start it or check its address in Settings, then Resume.';
   if (/\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return 'The provider is limiting requests. Wait a while and Resume, or switch to another video model.';
   if (/\b(401|403)\b|PERMISSION_DENIED|API key/i.test(text)) return 'The provider refused the key. Check it in Settings, then Resume.';
+  const failure = classifyFailure(text);
+  if (failure.kind === 'quota-exhausted' || failure.kind === 'content-policy' || failure.kind === 'bad-request') return `${failure.summary} ${failure.nextStep}`;
   return 'Open the failed list for the reason on each shot. Fix the cause and Resume, or switch to another video model.';
 };
 

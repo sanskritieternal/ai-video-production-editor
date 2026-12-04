@@ -36,14 +36,17 @@ export type BulkSettings = {
   aspectRatio: string;
   seconds: number;
   placeOnTimeline: boolean;
+  /** Extra tries for a row that failed in a way that may pass by itself (busy server, rate limit). 0 = none; each try can be billed again. */
+  retries: number;
 };
 
 export type BulkQueueState = { rows: BulkRow[]; settings: BulkSettings };
 
 export const DEFAULT_BULK_SETTINGS: BulkSettings = {
-  concurrency: 2, kind: 'video', videoRoute: 'custom-video', imageRoute: 'veo-studio-image', aspectRatio: '16:9', seconds: 8, placeOnTimeline: false,
+  concurrency: 2, kind: 'video', videoRoute: 'custom-video', imageRoute: 'veo-studio-image', aspectRatio: '16:9', seconds: 8, placeOnTimeline: false, retries: 0,
 };
 export const MAX_CONCURRENCY = 6;
+export const MAX_RETRIES = 3;
 /** With no project open the queue lives in localStorage and is kept small; inside a project folder it can be much larger. */
 export const MAX_ROWS_UNBOUND = 1000;
 export const MAX_ROWS = 5000;
@@ -271,6 +274,7 @@ export const deserializeQueue = (raw: string | null | undefined): BulkQueueState
   try { data = JSON.parse(raw); } catch { return empty; }
   const settings: BulkSettings = { ...DEFAULT_BULK_SETTINGS, ...(data.settings && typeof data.settings === 'object' ? data.settings : {}) };
   settings.concurrency = clamp(settings.concurrency, 1, MAX_CONCURRENCY, DEFAULT_BULK_SETTINGS.concurrency);
+  settings.retries = clamp(settings.retries, 0, MAX_RETRIES, 0);
   const rows = (Array.isArray(data.rows) ? data.rows : [])
     .filter((row): row is BulkRow => Boolean(row) && typeof row === 'object' && typeof (row as BulkRow).prompt === 'string' && typeof (row as BulkRow).id === 'string')
     .map((row, index) => ({
@@ -371,7 +375,7 @@ export const getBulkQueue = (): BulkQueueState => {
 export const setBulkQueue = (update: (previous: BulkQueueState) => BulkQueueState) => {
   const next = update(getBulkQueue());
   if (next === state) return;
-  state = { rows: next.rows.slice(0, maxRows()), settings: { ...next.settings, concurrency: clamp(next.settings.concurrency, 1, MAX_CONCURRENCY, 2) } };
+  state = { rows: next.rows.slice(0, maxRows()), settings: { ...next.settings, concurrency: clamp(next.settings.concurrency, 1, MAX_CONCURRENCY, 2), retries: clamp(next.settings.retries, 0, MAX_RETRIES, 0) } };
   persist();
   listeners.forEach((listener) => listener());
 };

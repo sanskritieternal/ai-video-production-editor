@@ -45,7 +45,7 @@ import { isCodexTextReady } from '../services/pipelineTextService';
 import { UGC_DEMO_LINES, UGC_PRESENTER_PROMPT, ugcScenePrompt } from '../data/ugcAdDemo';
 import { buildNodeCapabilityAudit, buildLocalUgcFinish } from '../data/nodeCapabilityAudit';
 import { nodeReviewGateAction, nodeRunBlockedReason, NODE_EXECUTION_MODE_COPY, NODE_PROVIDER_KINDS, NODE_SAFETY_MODE_COPY } from '../services/nodeRunPolicy';
-import { createNodeJob, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
+import { createNodeJob, finishedSteps, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
 import { defineModelCatalog, describeModelAvailabilityRequirement, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 import {
   generateImageWithControlNet,
@@ -100,6 +100,10 @@ import {
   type PaletteItem,
   type QuickTemplateOption,
 } from '../data/nodeSpaceBlueprints';
+import { confirmAction } from '../services/appDialogs';
+import { checkConnection, findGraphPortIssues } from '../data/nodePortTypes';
+import { parseNodeGraph, serializeNodeGraph } from '../data/nodeGraphFile';
+import { downloadTextFile } from '../utils/fcpxmlExport';
 
 type NodeData = {
   label: string;
@@ -1518,9 +1522,24 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     };
   }, [nodes, edges, viewport, executionMode, safetyMode, jobs, onNodeGraphChange, buildGraphState]);
 
+  // A connection must fit the types of the two ports (a clip cannot go into a prompt input); a second connection into one input replaces nothing, it is refused.
+  const connectionProblem = useCallback((params: { source: string | null; target: string | null; targetHandle?: string | null }): string | null => {
+    const source = nodes.find((node) => node.id === params.source);
+    const target = nodes.find((node) => node.id === params.target);
+    if (!source || !target) return null;
+    if (source.id === target.id) return 'A node cannot be connected to itself.';
+    const check = checkConnection(source.type ?? '', target.type ?? '', params.targetHandle);
+    if (!check.ok) return check.reason ?? 'These ports do not fit.';
+    if (edges.some((edge) => edge.target === target.id && edge.targetHandle === params.targetHandle)) return 'This input already has a connection. Remove it first.';
+    return null;
+  }, [edges, nodes]);
+  const isValidConnection = useCallback((connection: Connection | Edge) => connectionProblem(connection) === null, [connectionProblem]);
+
   const onConnect = useCallback((params: Connection) => {
+    const problem = connectionProblem(params);
+    if (problem) { setRunStatus(`Not connected: ${problem}`); return; }
     setEdges((eds) => addEdge({ ...params, animated: true }, eds));
-  }, [setEdges]);
+  }, [connectionProblem, setEdges]);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -2370,6 +2389,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (pipelines.length === 0) {
       addError('No end nodes to run. Leave a node unconnected or add an Output node.');
     }
+
+    // Typed ports: wrong-typed connections (also in graphs saved before the check existed), doubled inputs and loops.
+    // Missing inputs are reported above in their own words.
+    findGraphPortIssues(nodes, edges).filter((issue) => !/needs something connected/.test(issue)).forEach(addError);
 
     return { pipelines, errors };
   }, [nodes, edges, isVideoAsset]);
@@ -3367,6 +3390,18 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     });
     pendingRetryOfRef.current = null;
     cancelRequestedRef.current = false;
+    // Resume: what the earlier run already finished (and still has its picture or clip) is kept and not run, or paid for, again.
+    const earlierJob = retrySource ? jobs.find((entry) => entry.id === retrySource) : undefined;
+    const kept = earlierJob ? finishedSteps(earlierJob, (mediaId) => (mediaItems || []).some((item) => item.id === mediaId)) : null;
+    if (kept && kept.nodeIds.size > 0) {
+      job.steps = job.steps.map((step) => {
+        if (!kept.nodeIds.has(step.nodeId)) return step;
+        const earlierStep = earlierJob!.steps.find((entry) => entry.nodeId === step.nodeId);
+        return { ...step, status: 'completed' as const, detail: 'Kept from the earlier run (not run again).', ...(earlierStep?.outputMediaId ? { outputMediaId: earlierStep.outputMediaId } : {}) };
+      });
+      job.outputMediaIds = [...kept.outputMediaIds];
+      if (kept.textOutputs.length) job.textOutputs = [...kept.textOutputs];
+    }
     const startedAt = new Date().toISOString();
     setJobs((prev) => [{ ...job, status: 'running' as const, startedAt, updatedAt: startedAt }, ...prev].slice(0, 50));
     setIsRunning(true);
@@ -3390,6 +3425,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       if (cancelRequestedRef.current) {
         setRunTrace((prev) => prev.map((entry) => entry.status === 'queued' ? { ...entry, status: 'error', detail: 'Cancelled before submission.' } : entry));
         break;
+      }
+      if (kept?.nodeIds.has(pipeline.nodeId)) {
+        setRunTrace((prev) => prev.map((entry) => entry.nodeId === pipeline.nodeId ? { ...entry, status: 'done', detail: 'Kept from the earlier run (not run again).' } : entry));
+        continue;
       }
       try {
         setJobs((prev) => {
@@ -3517,7 +3556,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       }, finishedAt);
     });
     setIsRunning(false);
-  }, [onAddGeneratedMedia, pipelineNeedsApi, resolveNodeOutput, validation.pipelines, validation.errors.length, safetyMode, executionMode, isRunning, nodes, edges, jobs, reviewedGraphFingerprint]);
+  }, [onAddGeneratedMedia, pipelineNeedsApi, resolveNodeOutput, validation.pipelines, validation.errors.length, safetyMode, executionMode, isRunning, nodes, edges, jobs, mediaItems, reviewedGraphFingerprint]);
 
   const finishableVideos = useMemo(() => {
     const isSavedLocalVideo = (item: MediaItem | undefined): item is MediaItem => Boolean(item?.type === 'video' && (/^file:/i.test(item.url) || /^[a-zA-Z]:[\\/]/.test(item.url)));
@@ -3580,6 +3619,25 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (safetyMode === 'draft') void handleRun(job.id);
     else setRunStatus('Retry prepared without submission. Review the unchanged graph, then approve it explicitly.');
   }, [edges, executionMode, handleNativeFinish, handleRun, nodes, safetyMode]);
+
+  // Graph files: write the graph to a file, or read one back (typed connections are checked when it opens).
+  const graphFileInputRef = useRef<HTMLInputElement | null>(null);
+  const handleExportGraph = useCallback(() => {
+    const text = serializeNodeGraph(nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: node.data as unknown as Record<string, unknown> })), edges.map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, sourceHandle: edge.sourceHandle, targetHandle: edge.targetHandle })));
+    downloadTextFile('node-graph.json', text, 'application/json');
+    setRunStatus(`Graph written to node-graph.json (${nodes.length} nodes, ${edges.length} connections).`);
+  }, [edges, nodes]);
+  const handleImportGraph = useCallback(async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = parseNodeGraph(await file.text());
+    if (!parsed.ok) { setRunStatus(`Graph not opened: ${parsed.error}`); return; }
+    if (nodes.length > 0 && !(await confirmAction(`Replace the ${nodes.length} nodes now on the canvas with the ${parsed.nodes.length} nodes in this file?`, { confirmLabel: 'Replace', danger: true }))) return;
+    const created = parsed.nodes.map((entry) => ({ id: entry.id, type: entry.type, position: entry.position, data: buildNodeData(entry.type as NodeKind, entry.data as NodeData) })) as Node<NodeData>[];
+    setNodes(attachNodeHandlers(created));
+    setEdges(parsed.edges.map((edge) => ({ id: edge.id || `e-${edge.source}-${edge.target}`, source: edge.source, target: edge.target, sourceHandle: edge.sourceHandle ?? undefined, targetHandle: edge.targetHandle ?? undefined, animated: true })));
+    setSelectedNodeId(null);
+    setRunStatus(parsed.issues.length ? `Graph opened with ${parsed.issues.length} problem${parsed.issues.length === 1 ? '' : 's'}: ${parsed.issues[0]}` : `Graph opened: ${parsed.nodes.length} nodes, ${parsed.edges.length} connections.`);
+  }, [attachNodeHandlers, buildNodeData, nodes.length, setEdges, setNodes]);
 
   const handleAutoSpace = useCallback(() => {
     setNodes((prev) => {
@@ -3891,6 +3949,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               <GitBranch className="h-4 w-4" />
               Auto space
             </button>
+            <button className="app-button app-secondary justify-center text-xs" onClick={handleExportGraph} title="Write this graph to a file">Save graph file</button>
+            <button className="app-button app-secondary justify-center text-xs" onClick={() => graphFileInputRef.current?.click()} title="Open a graph file (replaces the canvas)">Open graph file</button>
+            <input ref={graphFileInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => { void handleImportGraph(event.target.files?.[0]); event.target.value = ''; }} />
             <button className="app-button app-secondary justify-center text-xs" onClick={() => { void getVeoStudioJobSummary().then(setRunStatus).catch(error => setRunStatus(error instanceof Error ? error.message : String(error))); }}>VEO jobs</button>
           </div>
         </div>
@@ -4152,6 +4213,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={onConnect}
+                isValidConnection={isValidConnection}
                 onDrop={onDrop}
                 onDragOver={onDragOver}
                 onMoveEnd={handleMoveEnd}
@@ -4354,7 +4416,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                         </details>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {(job.status === 'running' || job.status === 'queued') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => { void handleCancelJob(job); }}><Square className="h-3 w-3" />{job.kind === 'finish' ? 'Cancel now' : 'Stop after step'}</button>}
-                          {(job.status === 'failed' || job.status === 'cancelled' || job.status === 'interrupted') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => handlePrepareRetry(job)}>Prepare retry</button>}
+                          {(job.status === 'failed' || job.status === 'cancelled' || job.status === 'interrupted') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => handlePrepareRetry(job)} title="Runs the unchanged graph again; steps this run already finished are kept, not run or paid for again">Prepare retry (resume)</button>}
                           {job.outputMediaIds.length > 0 && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => { const item = mediaItems.find((media) => job.outputMediaIds.includes(media.id)); if (item) { setRunResults((prev) => [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 6)); setRunStatus(`Opened output ${item.name}.`); } }}>Open output</button>}
                         </div>
                       </div>
