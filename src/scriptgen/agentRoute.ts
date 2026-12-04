@@ -262,6 +262,12 @@ export const approvalErrors = (run: Run, target: string, library: AgentLibrary):
   return [];
 };
 
+/** Every message of the package check, errors and warnings (APP-290: Run all tidies what needs no model before it approves the check). */
+export const checkMessages = (run: Run, library: AgentLibrary): string[] => {
+  const report = packageReport(run, ctxOf(run, library));
+  return [...report.errors, ...report.warnings].map((issue) => issue.text);
+};
+
 // ---- where the run is -------------------------------------------------------------------------------------------------------------
 
 export type NextAction = { action: 'draft'; step: string; why: string } | { action: 'approve'; target: ApproveTarget; why: string } | { action: 'done'; why: string };

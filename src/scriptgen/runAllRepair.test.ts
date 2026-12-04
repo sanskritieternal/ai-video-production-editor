@@ -111,3 +111,16 @@ test('without a repair function Run all behaves as before', async () => {
   assert.equal(result.stop.kind, 'refused');
   assert.deepEqual(result.log, ['drafted shots:1']);
 });
+
+test('Run all tidies the warnings of the package check once before it approves the check (APP-290)', async () => {
+  const checkPlan: NextAction[] = [{ action: 'approve', target: 'check', why: 'ready' }, { action: 'done', why: 'done' }];
+  let calls = 0;
+  const d = deps({
+    next: (run) => checkPlan[Math.min((run as Fake).done.length, checkPlan.length - 1)],
+    tidy: async (run, target) => { calls += 1; return target === 'check' ? { run: { ...(run as Fake), done: [...(run as Fake).done] } as unknown as Run, notes: ['S05-01 says "No factual claim" (its chapter has no opened source).'] } : null; },
+  });
+  const result = await runAll(fake(), d);
+  assert.equal(result.stop.kind, 'done');
+  assert.equal(calls, 1);
+  assert.deepEqual(result.log, ['tidied: S05-01 says "No factual claim" (its chapter has no opened source).', 'approved check']);
+});

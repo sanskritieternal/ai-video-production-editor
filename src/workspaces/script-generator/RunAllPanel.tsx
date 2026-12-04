@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { approveStep, nextAction, parseStepId, runStepWithModel, unverifiedSourceCount } from '../../scriptgen/agentRoute.ts';
 import { routeFor } from '../../scriptgen/aiRoute.ts';
 import { runAll, type RunAllStopKind } from '../../scriptgen/runAll.ts';
-import { repairRefusal } from '../../scriptgen/runAllRepair.ts';
+import { repairRefusal, tidyCheck } from '../../scriptgen/runAllRepair.ts';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import type { Run } from '../../scriptgen/types.ts';
 import type { Library } from './useLibrary';
@@ -36,6 +36,7 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
         approve: (current, target) => approveStep(current, target, library).run,
         // A refusal with a repair (a shot prompt over 40 words) is repaired as the Fix all button would, and approved again (APP-291).
         repair: (current, target) => repairRefusal(askStructuredJson, current, target, library, (done, total, note) => setProgress(`Repairing ${done} of ${total}: ${note}`)),
+        tidy: (current, target) => (target === 'check' ? tidyCheck(current, library) : Promise.resolve(null)),
         unticked: unverifiedSourceCount,
         save: (current) => commit(current, true),
         cancelled: () => stopped.current,
