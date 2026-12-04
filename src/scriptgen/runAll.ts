@@ -21,6 +21,8 @@ export type RunAllDeps = {
    * What a person would do when an approval is refused: press Fix (APP-291). Gets the run and the refused step; returns the repaired run with a note
    * for each repair, or null when nothing can be repaired. Run all tries it up to twice for a step and then stops with the refusal.
    */
+  /** Before the package check is approved: the repairs that need no model for its warnings (APP-290). Returns null when there is nothing to do. */
+  tidy?: (run: Run, target: string) => Promise<{ run: Run; notes: string[]; failure?: string | null } | null>;
   repair?: (run: Run, target: string) => Promise<{ run: Run; notes: string[]; failure?: string | null } | null>;
   /** How many research sources have a link that is not ticked yet. */
   unticked: (run: Run) => number;
@@ -49,6 +51,11 @@ export const runAll = async (start: Run, deps: RunAllDeps, maxSteps = 80): Promi
       if (next.target === 'research') {
         const open = deps.unticked(run);
         if (open > 0) return stop('research-tick', `Step 2 has ${open} source${open === 1 ? '' : 's'} with a link that you have not opened and ticked yet. Open each link, tick it, then press Run all again.`);
+      }
+      if (deps.tidy && next.target === 'check' && !repairs.has('tidy')) {
+        repairs.set('tidy', 1);
+        const tidied = await deps.tidy(run, next.target);
+        if (tidied && tidied.notes.length) { run = tidied.run; for (const note of tidied.notes) log.push(`tidied: ${note}`); await deps.save(run); }
       }
       deps.progress?.(`Approving ${next.target}…`);
       for (;;) {

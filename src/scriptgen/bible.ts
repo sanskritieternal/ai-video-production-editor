@@ -384,8 +384,8 @@ const pickOption = (value: string, options: string[]): string | null => options.
 export const codeFor = (prefix: 'CH' | 'DV' | 'ENV' | 'PROP', name: string, taken: Iterable<string>): string => {
   const used = new Set(taken);
   let base = slugify(name).toUpperCase().replace(/[^A-Z0-9-]/g, '') || 'ITEM';
-  // A model's long name must not make a long code: keep whole words up to 30 characters.
-  if (base.length > 30) { const cut = base.slice(0, 31); base = cut.includes('-') ? cut.replace(/-[^-]*$/, '') : cut.slice(0, 30); }
+  // A model's long name must not make a long code: keep whole words up to 30 characters, and never end on a small word such as ON-THE (APP-290).
+  if (base.length > 30) { const cut = base.slice(0, 31); base = cut.includes('-') ? cut.replace(/-[^-]*$/, '') : cut.slice(0, 30); base = base.replace(/(-(ON|OF|THE|AND|A|AN|IN|TO|FOR|WITH|AT|BY|FROM|OR))+$/, '') || base; }
   let code = `${prefix}-${base}`;
   for (let n = 2; used.has(code); n += 1) code = `${prefix}-${base}-${n}`;
   return code;

@@ -3,10 +3,11 @@
 // rewritten shot prompt (a prompt over 40 words, an unseen figure with no limit phrase). Plain functions (they run under node's test runner).
 import { bibleOf, withBible } from './bible.ts';
 import { normalizeTags, researchOf, withResearch } from './research.ts';
-import { isWritten, shotPlan, shotsOf, withShots, type AskStructured } from './shots.ts';
+import { emptyDraft, isWritten, shotPlan, shotsOf, sourceLinesFor, withShots, type AskStructured } from './shots.ts';
+import { scriptOf } from './script.ts';
 import type { Run } from './types.ts';
 
-export type FixKind = 'tags' | 'confidence' | 'prompt-length' | 'limit-phrase' | 'sheet';
+export type FixKind = 'tags' | 'confidence' | 'prompt-length' | 'limit-phrase' | 'sheet' | 'card-sources' | 'sound' | 'titles' | 'glossary';
 export type IssueFix = { kind: FixKind; /** Shot label (S14-01) or fact id (F15); empty for the tags fix, which covers every source. */ target: string; /** The model is asked. */ ai: boolean };
 
 /** Which repair, if any, goes with one checker message. */
@@ -16,6 +17,15 @@ export const fixFor = (text: string): IssueFix | null => {
   m = /(?:^|\s)(S\d+-\d+): prompt says '[^']+' with no limit phrase/.exec(text);
   if (m) return { kind: 'limit-phrase', target: m[1], ai: true };
   if (/tag '[^']*' should be lowercase with no spaces/.test(text)) return { kind: 'tags', target: '', ai: false };
+  // APP-290: the warnings a real model leaves in step 5 that need no model to repair.
+  m = /(?:^|\s)(S\d+-\d+): the preview line after the title may state a fact; list its sources/.exec(text);
+  if (m) return { kind: 'card-sources', target: m[1], ai: false };
+  m = /(?:^|\s)(S\d+-\d+): has narration but cites no source/.exec(text);
+  if (m) return { kind: 'card-sources', target: m[1], ai: false };
+  if (/narrated shots have both 'Sound - Music cue' and 'Sound - SFX \/ ambience' blank/.test(text)) return { kind: 'sound', target: '', ai: false };
+  if (/§14: source title '[^']*' should be about 3-10 words/.test(text)) return { kind: 'titles', target: '', ai: false };
+  m = /§4 glossary: meaning of '([^']*)' is over 25 words/.exec(text);
+  if (m) return { kind: 'glossary', target: m[1], ai: false };
   m = /§7: (CH-[A-Z0-9-]+) appears in \d+ shots but its sheet is missing: (?:voiceNotes|speechStyle)/.exec(text);
   if (m) return { kind: 'sheet', target: m[1], ai: false };
   m = /^(F\d+) is rated high but rests on one source that is not primary/.exec(text.replace(/^2_Research\.md:?\s*/, ''));
@@ -56,6 +66,68 @@ export const fixSheet = (run: Run, characterId: string, now: string = new Date()
   if (!(fields.speechStyle ?? '').trim()) { fields.speechStyle = 'silent, gestures only'; changed = true; }
   if (!changed) return { run, changed };
   return { run: withBible(run, { ...bible, characters: bible.characters.map((entry) => (entry.id === characterId ? { ...entry, fields } : entry)) }, now), changed };
+};
+
+// APP-290: more repairs that need no model.
+
+const wordsOf = (text: string): string[] => text.trim().split(/\s+/).filter(Boolean);
+
+/** A title cut to a label of at most 10 words: the part before the first comma or colon when that is 3 to 10 words, else the first 10 words. */
+export const shortTitle = (title: string): string => {
+  const words = wordsOf(title);
+  if (words.length <= 10) return title;
+  const lead = title.split(/[,:;]/)[0].trim();
+  if (wordsOf(lead).length >= 3 && wordsOf(lead).length <= 10) return lead;
+  return words.slice(0, 10).join(' ').replace(/[,:;.\s]+$/, '');
+};
+
+/** A glossary meaning cut to 25 words: its first sentence when that fits, else its first 25 words. */
+export const shortMeaning = (meaning: string): string => {
+  const first = meaning.trim().split(/(?<=[.!?])\s+/)[0];
+  if (wordsOf(first).length <= 25) return first;
+  return wordsOf(meaning).slice(0, 25).join(' ').replace(/[,:;\s]+$/, '').replace(/\.*$/, '') + '.';
+};
+
+export const fixTitles = (run: Run, now: string = new Date().toISOString()): { run: Run; changed: number } => {
+  const research = researchOf(run);
+  let changed = 0;
+  const sources = research.sources.map((source) => { const next = shortTitle(source.title); if (next === source.title) return source; changed += 1; return { ...source, title: next }; });
+  return changed ? { run: withResearch(run, { ...research, sources }, now), changed } : { run, changed };
+};
+
+export const fixGlossary = (run: Run, term: string, now: string = new Date().toISOString()): { run: Run; changed: boolean } => {
+  const bible = bibleOf(run);
+  const entry = bible.glossary.find((g) => g.term === term && wordsOf(g.meaning).length > 25);
+  if (!entry) return { run, changed: false };
+  return { run: withBible(run, { ...bible, glossary: bible.glossary.map((g) => (g === entry ? { ...g, meaning: shortMeaning(g.meaning) } : g)) }, now), changed: true };
+};
+
+/** A card whose spoken preview line has no source: it cites the sources of its chapter's facts, or says "No factual claim" when the chapter has none. */
+export const fixCardSources = (run: Run, label: string, now: string = new Date().toISOString()): { run: Run; changed: boolean; note: string } => {
+  const shot = shotPlan(run).find((entry) => entry.label === label && entry.kind !== 'narrated');
+  if (!shot) return { run, changed: false, note: `${label} was left as it is.` };
+  const facts = scriptOf(run).scenes.filter((scene) => scene.chapter === shot.chapter).flatMap((scene) => scene.facts);
+  const lines = sourceLinesFor(run, facts);
+  const shots = shotsOf(run);
+  const draft = shots.drafts[shot.key] ?? { ...emptyDraft() };
+  const value = lines.length ? lines.join('\n') : 'No factual claim';
+  if (draft.sources === value) return { run, changed: false, note: `${label} was left as it is.` };
+  const next = withShots(run, { ...shots, drafts: { ...shots.drafts, [shot.key]: { ...draft, sources: value } } }, now);
+  return { run: next, changed: true, note: lines.length ? `${label} cites the ${lines.length} source${lines.length === 1 ? '' : 's'} of its chapter's facts.` : `${label} says "No factual claim" (its chapter has no opened source).` };
+};
+
+/** A narrated shot with no music and no sound cue carries on the music cue of the nearest shot before it that has one. */
+export const fixSound = (run: Run, now: string = new Date().toISOString()): { run: Run; changed: number } => {
+  const shots = shotsOf(run);
+  const drafts = { ...shots.drafts };
+  let changed = 0; let carried = '';
+  for (const shot of shotPlan(run)) {
+    const draft = drafts[shot.key];
+    if (!draft || shot.kind !== 'narrated') continue;
+    if (draft.music.trim()) { carried = draft.music.trim(); continue; }
+    if (!draft.sfx.trim() && carried) { drafts[shot.key] = { ...draft, music: carried }; changed += 1; }
+  }
+  return changed ? { run: withShots(run, { ...shots, drafts }, now), changed } : { run, changed };
 };
 
 // ---- the repairs that ask the model --------------------------------------------------------------------------------------------------
@@ -110,6 +182,10 @@ export type FixResult = { run: Run; note: string };
 export const applyFix = async (ask: AskStructured | null, run: Run, fix: IssueFix): Promise<FixResult> => {
   if (fix.kind === 'tags') { const r = fixTags(run); return { run: r.run, note: r.changed ? `Tags written with hyphens in ${r.changed} sources.` : 'No tag to change.' }; }
   if (fix.kind === 'sheet') { const r = fixSheet(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target}: voice notes and speech style say it is silent.` : `${fix.target} was left as it is.` }; }
+  if (fix.kind === 'titles') { const r = fixTitles(run); return { run: r.run, note: r.changed ? `${r.changed} source title${r.changed === 1 ? '' : 's'} cut to 10 words or fewer.` : 'No title to change.' }; }
+  if (fix.kind === 'glossary') { const r = fixGlossary(run, fix.target); return { run: r.run, note: r.changed ? `The meaning of ${fix.target} is cut to 25 words.` : `${fix.target} was left as it is.` }; }
+  if (fix.kind === 'card-sources') { const r = fixCardSources(run, fix.target); return { run: r.run, note: r.note }; }
+  if (fix.kind === 'sound') { const r = fixSound(run); return { run: r.run, note: r.changed ? `${r.changed} narrated shot${r.changed === 1 ? '' : 's'} carry the music cue of the shot before.` : 'No music cue to carry on.' }; }
   if (fix.kind === 'confidence') { const r = fixConfidence(run, fix.target); return { run: r.run, note: r.changed ? `${fix.target} is now rated medium.` : `${fix.target} was left as it is.` }; }
   if (!ask) throw new Error('The text model is not ready, so the prompt cannot be repaired.');
   return { run: await fixShotPrompt(ask, run, fix.target, fix.kind), note: `Repaired the prompt of ${fix.target}.` };
