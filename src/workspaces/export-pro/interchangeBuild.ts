@@ -8,6 +8,8 @@ import type { MediaItem, TimelineClip, TimelineTrack } from '../../types';
 import type { ExportColorProfile, ExportContainer, ExportVideoCodec } from '../../utils/exportSettings';
 import { buildFcpxmlFromTimeline } from '../../utils/fcpxmlExport';
 import { buildOpenTimelineIOFromTimeline } from '../../utils/openTimelineIOExport';
+import { buildEdl } from '../../utils/edlExport';
+import { buildSrt, buildVtt, cuesFromTimeline } from '../../utils/subtitleExport';
 import { buildOpenColorIOManifest, type OpenColorIOConfigId } from '../../utils/openColorIO';
 import { buildVfxHandoffManifest } from '../../utils/vfxHandoffManifest';
 import { buildNatronPythonScriptFromVfxHandoffManifest, buildNukeScriptFromVfxHandoffManifest } from '../../utils/vfxScriptExport';
@@ -42,11 +44,21 @@ export function buildInterchangeFile(
     ocioConfigPath: settings.interchange.ocioConfigPath,
   };
   if (format !== 'ocio-manifest' && clips.length === 0) throw new Error('The timeline is empty.');
+  if ((format === 'srt' || format === 'vtt') && cuesFromTimeline(clips).length === 0) throw new Error('There are no titles or subtitles on the timeline to write.');
   const timeline = { projectName, fps: video.fps, width: video.width, height: video.height, mediaItems: media, timelineClips: clips, timelineTracks: tracks };
   const vfx = () => buildVfxHandoffManifest({ ...base, handleFrames: settings.interchange.vfxHandleFrames, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
   switch (format) {
     case 'otio':
       return { format, fileName, mimeType: 'application/vnd.opentimelineio+json', text: buildOpenTimelineIOFromTimeline(timeline), note: 'OpenTimelineIO editorial/VFX handoff; target import is not verified on this machine.', compatibility };
+    case 'edl': {
+      const edl = buildEdl({ title: projectName, fps: video.fps, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
+      if (edl.events === 0) throw new Error('There are no video or audio clips on the timeline for an EDL.');
+      return { format, fileName, mimeType: 'text/plain', text: edl.text, note: `CMX 3600 cut list, ${edl.events} event${edl.events === 1 ? '' : 's'} at ${video.fps} fps, first video and first audio track.${edl.skipped.length ? ` Left out: ${edl.skipped.join('; ')}.` : ''}`, compatibility: { ...compatibility, warnings: [...compatibility.warnings, ...edl.skipped.map((item) => `Not in the EDL: ${item}.`)] } };
+    }
+    case 'srt':
+      return { format, fileName, mimeType: 'application/x-subrip', text: buildSrt(cuesFromTimeline(clips)), note: 'SubRip subtitles from the titles and subtitle clips on the timeline.', compatibility };
+    case 'vtt':
+      return { format, fileName, mimeType: 'text/vtt', text: buildVtt(cuesFromTimeline(clips)), note: 'WebVTT subtitles from the titles and subtitle clips on the timeline.', compatibility };
     case 'nuke':
       return { format, fileName, mimeType: 'text/plain', text: buildNukeScriptFromVfxHandoffManifest(vfx()), note: 'Nuke script with Read nodes, handles and OCIO notes.', compatibility };
     case 'natron':

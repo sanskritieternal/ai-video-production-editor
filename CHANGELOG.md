@@ -8,6 +8,8 @@ Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it ha
 
 ### Added
 
+- Export: EDL (CMX 3600 cut list), SRT and WebVTT subtitle files; FCPXML and OpenTimelineIO now export timelines with transitions, speed changes, effects or titles as plain cuts and list what was left out instead of refusing (APP-321).
+- The HQ video export now draws chroma key, custom clip LUTs and opacity keyframes like the preview (APP-320).
 - The Bulk queue and the batch checkpoints are kept in the project folder (bulk-queue.json, batch-checkpoints.json): one queue per project, up to 5,000 rows, and a batch can be resumed on another computer. The queue from the old global storage moves into the first project you open (APP-319).
 - Storyboard and Filming offer 'Redo N out of date' to make new versions of only the pictures or clips that no longer match their shot (APP-318).
 - Edit: press D (or use the clip menu) to disable a clip: it stays on the timeline but is not played, mixed or exported, so the track below shows through; agents can do the same with timeline_clip_enable (APP-315, from upstream).
@@ -32,6 +34,7 @@ Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it ha
 
 ### Fixed
 
+- A clip with opacity 0 was exported at full opacity; it is now transparent (APP-320).
 - The Director's Apply button now sets the shot's movement dropdown, like the agent tools do (APP-310); Auto model choice on the Video page finds its models (APP-311); written shots stay with their scene when scenes are moved, added or removed (APP-312).
 - After a restart the bulk queue no longer runs a row again by itself when it was running at the time: it shows that the provider may have charged, and runs again on Retry (APP-309).
 - Opening or closing another project from a read-only (newer-format) project no longer tries to save it first.

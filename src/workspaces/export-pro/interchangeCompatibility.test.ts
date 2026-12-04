@@ -43,12 +43,14 @@ test('multi-track FCPXML is rejected while non-overlapping multi-track OTIO is p
     assert.deepEqual(otio.tracks.children.map((track: { kind: string }) => track.kind), ['Video', 'Audio']);
 });
 
-test('overlaps and lossy clip features fail preflight instead of silently disappearing', () => {
+test('overlaps fail preflight; lossy clip features are reported as warnings and the clips are written as plain cuts (E-007)', () => {
     const overlap = { mediaItems: media, timelineTracks: tracks, timelineClips: [clip(), clip({ id: 'clip-2', start: 3, end: 6, sourceIn: 0, sourceOut: 3 })] };
     assert.throws(() => assertInterchangeCompatible('otio', overlap), /cannot serialize overlaps/);
     const transitionType: NonNullable<TimelineClip['transitionOut']>['type'] = 'Cross Fade' as NonNullable<TimelineClip['transitionOut']>['type'];
     const transition = { mediaItems: media, timelineTracks: tracks, timelineClips: [clip({ transitionOut: { type: transitionType, duration: 0.5 } })] };
-    assert.throws(() => assertInterchangeCompatible('fcpxml', transition), /does not preserve transitions/);
+    const report = assertInterchangeCompatible('fcpxml', transition);
+    assert.equal(report.blockers.length, 0, 'a transition no longer blocks the export');
+    assert.ok(report.warnings.some((w) => /does not carry transitions/.test(w) && /plain cuts/.test(w)), 'but the user is told what is left out');
 });
 
 test('muted tracks do not cause false multi-track blockers', () => {
@@ -61,4 +63,14 @@ test('empty and missing/relink-unsafe media fail clearly', () => {
     assert.throws(() => buildFcpxmlFromTimeline({ mediaItems: [], timelineTracks: tracks, timelineClips: [] }), /No exportable clips/i);
     const unsafe = [{ ...media[0], sourceUrl: undefined, url: 'blob:http://localhost/preview' }];
     assert.throws(() => buildOpenTimelineIOFromTimeline({ mediaItems: unsafe, timelineTracks: tracks, timelineClips: [clip()] }), /file:\/\/ or http\(s\) source/);
+});
+
+test('EDL, SRT and VTT are interchange formats with their own notes; an EDL refuses overlaps on one track', () => {
+    const overlap = { mediaItems: media, timelineTracks: tracks, timelineClips: [clip(), clip({ id: 'clip-2', start: 3, end: 6, sourceIn: 0, sourceOut: 3 })] };
+    assert.throws(() => assertInterchangeCompatible('edl', overlap), /cannot hold overlapping clips/);
+    const ok = { mediaItems: media, timelineTracks: tracks, timelineClips: [clip()] };
+    assert.equal(inspectInterchangeCompatibility('edl', ok).blockers.length, 0);
+    assert.ok(inspectInterchangeCompatibility('edl', ok).warnings.some((w) => /cuts, source and record timecodes/.test(w)));
+    assert.equal(inspectInterchangeCompatibility('srt', ok).blockers.length, 0);
+    assert.match(inspectInterchangeCompatibility('vtt', ok).targets.join(' '), /subtitle/);
 });

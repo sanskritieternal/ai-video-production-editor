@@ -883,6 +883,19 @@ const createTrackVisibilityResolver = (timelineTracks) => {
     return { trackMap, trackIndexMap, isTrackActiveForMedia };
 };
 
+/** Standard .cube text for a parsed 3D LUT (title, size, domain, then the table with red changing fastest), or null when it is not a usable 3D LUT. */
+const cubeLutText = (lut) => {
+    if (!lut || lut.is3d === false) return null;
+    const size = Number(lut.size);
+    const table = lut.data && typeof lut.data === 'object' ? (Array.isArray(lut.data) || ArrayBuffer.isView(lut.data) ? lut.data : Object.values(lut.data)) : null;
+    if (!Number.isInteger(size) || size < 2 || size > 128 || !table || table.length < size * size * size * 3) return null;
+    const domain = (value, fallback) => (Array.isArray(value) && value.length === 3 ? value : fallback).map((n) => Number(n));
+    const lines = [`TITLE "${String(lut.title || 'LUT').replace(/[\r\n"]/g, ' ')}"`, `LUT_3D_SIZE ${size}`,
+        `DOMAIN_MIN ${domain(lut.domainMin, [0, 0, 0]).join(' ')}`, `DOMAIN_MAX ${domain(lut.domainMax, [1, 1, 1]).join(' ')}`];
+    for (let i = 0; i < size * size * size; i += 1) lines.push(`${table[i * 3]} ${table[i * 3 + 1]} ${table[i * 3 + 2]}`);
+    return `${lines.join('\n')}\n`;
+};
+
 const hasCustomLut = (clip) => Boolean(
     clip?.filters?.lut === 'custom'
     && clip?.filters?.customLut
@@ -989,24 +1002,14 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
             }
 
 
-            if (clip.chromaKey) {
-                issues.push(`${clipLabel}: chroma key is not supported in HQ FFmpeg export yet.`);
-                continue;
-            }
-
             if (clip.blendMode && clip.blendMode !== 'normal') {
                 issues.push(`${clipLabel}: blend mode "${clip.blendMode}" is not supported in HQ FFmpeg export yet.`);
                 continue;
             }
 
-            if (hasCustomLut(clip)) {
-                issues.push(`${clipLabel}: custom LUT export is not supported in HQ FFmpeg export yet.`);
-                continue;
-            }
-
-            const opacityKeyframes = (clip.keyframes || []).filter((frame) => frame?.property === 'opacity');
-            if (opacityKeyframes.length > 0) {
-                issues.push(`${clipLabel}: opacity keyframes are not supported in HQ FFmpeg export yet.`);
+            // A custom LUT is written as a .cube file for the lut3d filter; only a 3D LUT with its table can be.
+            if (hasCustomLut(clip) && !cubeLutText(clip.filters.customLut)) {
+                issues.push(`${clipLabel}: this custom LUT is not a usable 3D LUT, so the HQ FFmpeg export cannot render it.`);
                 continue;
             }
         }
@@ -1100,7 +1103,8 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     const hasText = Boolean(textEntries && textEntries.length > 0);
     // The text files of title clips live in the same kind of work folder and are named by their short names, for the same reason.
     const captionsDir = deliveryJob && deliveryJob.captions ? prepareCaptionsDir(deliveryJob.captions) : null;
-    const workDir = captionsDir || (hasText ? prepareWorkDir() : null);
+    const lutClipCount = (deliveryJob ? deliveryJob.visualEntries : renderPlan.visualEntries).filter((entry) => hasCustomLut(entry.clip) && cubeLutText(entry.clip.filters.customLut)).length;
+    const workDir = captionsDir || ((hasText || lutClipCount > 0) ? prepareWorkDir() : null);
     const cmd = workDir ? ffmpeg({ cwd: workDir.dir }) : ffmpeg();
     if (workDir) { cmd.on('end', workDir.cleanup); cmd.on('error', workDir.cleanup); }
     const canvasDuration = deliveryJob ? deliveryJob.canvasDuration : renderPlan.totalDuration;
@@ -1164,6 +1168,13 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
                 + `${durationFilters.length > 0 ? `${durationFilters.join(',')},` : ''}`
                 + `${fitFilter}[${currentLabel}]`,
             );
+        }
+
+        // Chroma key: the colour (and what is near it, by the tolerance) becomes transparent before anything else is done to the picture.
+        if (clip.chromaKey && /^#[0-9a-f]{6}$/i.test(String(clip.chromaKey.color || ''))) {
+            const tolerance = clamp(Number(clip.chromaKey.tolerance), 0.01, 1);
+            currentLabel = addSimpleStep(currentLabel, `format=rgba,colorkey=0x${String(clip.chromaKey.color).slice(1)}:${formatNumber(Number.isFinite(tolerance) ? tolerance : 0.28, 3)}:0.08`, clipTag, stepCounter);
+            stepCounter += 1;
         }
 
         const transform = clip.transform || { scale: 1, opacity: 1, position: { x: 50, y: 50 } };
@@ -1245,8 +1256,15 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         );
         stepCounter += 1;
 
-        const staticOpacity = clamp(Number(transform.opacity) || 1, 0, 1);
-        if (Math.abs(staticOpacity - 1) > 0.0001) {
+        const opacityKeyframes = (clip.keyframes || []).filter((frame) => frame?.property === 'opacity');
+        const rawOpacity = Number(transform.opacity);
+        // 0 is a real opacity (fully transparent); only a missing value means 1.
+        const staticOpacity = clamp(Number.isFinite(rawOpacity) ? rawOpacity : 1, 0, 1);
+        if (opacityKeyframes.length > 0) {
+            const opacityExpr = buildAnimatedValueExpression({ baseValue: staticOpacity, keyframes: opacityKeyframes, speed, timeVar: 'T', minValue: 0, maxValue: 1 });
+            currentLabel = addSimpleStep(currentLabel, `format=gbrap,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*(${opacityExpr})',format=rgba`, clipTag, stepCounter);
+            stepCounter += 1;
+        } else if (Math.abs(staticOpacity - 1) > 0.0001) {
             currentLabel = addSimpleStep(currentLabel, `format=rgba,colorchannelmixer=aa=${formatNumber(staticOpacity, 4)}`, clipTag, stepCounter);
             stepCounter += 1;
         }
@@ -1256,6 +1274,17 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             currentLabel = addSimpleStep(currentLabel, filterBody, clipTag, stepCounter);
             stepCounter += 1;
         });
+
+        // A custom LUT (Color page / imported .cube) is written next to the render as a .cube file and applied by lut3d, mixed in by its intensity.
+        if (hasCustomLut(clip) && workDir) {
+            const cube = cubeLutText(clip.filters.customLut);
+            if (cube) {
+                const cubeName = `clip_lut_${clipIndex}.cube`;
+                fs.writeFileSync(path.join(workDir.dir, cubeName), cube, 'utf8');
+                const intensity = clamp(Number(clip.filters.lutIntensity) / 100, 0, 1);
+                currentLabel = addBlendEffectStep(currentLabel, `format=rgba,lut3d=file=${cubeName}`, formatNumber(intensity, 4), clipTag, 90);
+            }
+        }
 
         const effectLayers = getClipEffectLayers(clip)
             .filter((layer) => layer.enabled !== false && layer.intensity > 0.001);

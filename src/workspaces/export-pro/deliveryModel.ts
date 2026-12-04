@@ -7,7 +7,7 @@ import type { CaptionStyleOverrides } from '../../captionStyles/captionStyleType
 
 export type DestinationKind = 'media' | 'interchange' | 'still' | 'sequence' | 'audio';
 export type RenderKind = Exclude<DestinationKind, 'interchange'>;
-export type InterchangeFormat = 'fcpxml' | 'otio' | 'nuke' | 'natron' | 'vfx-manifest' | 'ocio-manifest';
+export type InterchangeFormat = 'fcpxml' | 'otio' | 'edl' | 'srt' | 'vtt' | 'nuke' | 'natron' | 'vfx-manifest' | 'ocio-manifest';
 export type RangeMode = 'full' | 'workarea' | 'inout' | 'custom';
 export type ScaleMode = 'fit' | 'fill' | 'stretch';
 export type BitrateMode = 'vbr' | 'cbr';
@@ -25,6 +25,9 @@ export const DESTINATION_KINDS: DestinationKind[] = ['media', 'interchange', 'st
 export const INTERCHANGE_FORMATS: { id: InterchangeFormat; label: string; ext: string }[] = [
     { id: 'fcpxml', label: 'FCPXML 1.10 (Final Cut Pro, Resolve)', ext: 'fcpxml' },
     { id: 'otio', label: 'OpenTimelineIO', ext: 'otio' },
+    { id: 'edl', label: 'EDL (CMX 3600 cut list)', ext: 'edl' },
+    { id: 'srt', label: 'Subtitles (SRT)', ext: 'srt' },
+    { id: 'vtt', label: 'Subtitles (WebVTT)', ext: 'vtt' },
     { id: 'nuke', label: 'Nuke script', ext: 'nk' },
     { id: 'natron', label: 'Natron Python script', ext: 'natron.py' },
     { id: 'vfx-manifest', label: 'VFX handoff manifest', ext: 'vfx-handoff.json' },
