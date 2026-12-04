@@ -15,3 +15,6 @@ Branch `claude/gifted-edison-347a1m`, 2026-12-04, after `82_OPTIONS_A_TO_E_RESUL
 - Blend modes and halation/bloom in the export; AAF and Premiere XML; a fixed 24 fps timeline (E-014); no loudness target (E-006); no audio policy (E-023).
 - Pickers for composition, weather, focal length and f-stop in the shot inspector (APP-324); the generator writing those fields (APP-322); costume and prop libraries; merging the two prompt compilers.
 - Nothing was imported into Resolve, Premiere or Avid.
+
+## Final numbers
+Full run: 4,140 tests, 4,081 pass, 0 fail, 59 skipped; `tsc -p tsconfig.build.json` clean; tracker check clean.
