@@ -40,8 +40,8 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   shot: W('5_Shots.md'), sceneNumber: W('5_Shots.md'), sceneShotNumber: W('5_Shots.md'), shotLabel: W('5_Shots.md'), sceneSlugline: W('5_Shots.md'),
   prompt: W('5_Shots.md'), description: W('5_Shots.md'), characters: W('5_Shots.md'), environment: W('5_Shots.md'), products: W('5_Shots.md'),
   shotTypePresetId: W('5_Shots.md'), lightingPresetId: W('5_Shots.md'),
-  // Set by the Director and the agent tools, not written in a script (the generator could carry them later: tracker APP-322).
-  audioPolicy: S('set-in-app'), eyelinePresetId: S('set-in-app'), screenSideId: S('set-in-app'), focusDistanceM: S('set-in-app'), compositionPresetId: S('set-in-app'), weatherPresetId: S('set-in-app'), focalLengthMm: S('set-in-app'), apertureStop: S('set-in-app'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
+  // The frame, the weather, where the subject looks, the numbers of the lens and the audio policy are written in 5_Shots.md as optional lines (APP-322).
+  audioPolicy: W('5_Shots.md'), eyelinePresetId: W('5_Shots.md'), screenSideId: W('5_Shots.md'), focusDistanceM: W('5_Shots.md'), compositionPresetId: W('5_Shots.md'), weatherPresetId: W('5_Shots.md'), focalLengthMm: W('5_Shots.md'), apertureStop: W('5_Shots.md'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
   cameraAngle: W('5_Shots.md'), cameraYaw: W('5_Shots.md'), cameraPitch: W('5_Shots.md'),
   visualTriggers: W('5_Shots.md'), leaveOut: W('5_Shots.md'), analysisNotes: S('runtime'),
   motionPrompt: W('5_Shots.md'), cameraMovementPreset: W('5_Shots.md'), cameraMovementPreset2: W('5_Shots.md'),

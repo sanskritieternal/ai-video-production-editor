@@ -13,7 +13,7 @@ import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 import { aliasDrafts } from './presetAliases.ts';
 import { formatOutfitPicks, parseOutfitPicks, parseOutfits } from '../services/characterWardrobe.ts';
 import { researchOf, researchToText } from './research.ts';
-import { SHOT_FIELDS_PROMPT, continuityText, readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds } from './shotFields.ts';
+import { SHOT_FIELDS_PROMPT, continuityText, readAudioPolicyId, readContinuity, readDna, readFeelId, readKnowledgeId, readPersona, readRangedNumber, readTransitionSeconds } from './shotFields.ts';
 import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
 import { castOf, chosenVoice, readCast } from './shotCast.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
@@ -286,6 +286,8 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
         ['cameraMovementPreset2', draft.movement2 && draft.movement2 !== 'none' && (draft.movement || 'none') !== 'none' ? draft.movement2 : ''],
         ['focusStyle', draft.focus ?? ''], ['cameraStability', draft.stability ?? ''], ['cameraPace', draft.pace ?? ''],
         ['Continuity context', continuityText(draft.continuity)], ['voiceSource', s.text ? draft.voiceSource ?? '' : ''], ['outfitSelections', draft.outfits ?? ''],
+        ['compositionPresetId', draft.composition ?? ''], ['weatherPresetId', draft.weather ?? ''], ['eyelinePresetId', draft.eyeline ?? ''], ['screenSideId', draft.screenSide ?? ''],
+        ['focalLengthMm', draft.focalLength ?? ''], ['apertureStop', draft.aperture ?? ''], ['focusDistanceM', draft.focusDistance ?? ''], ['audioPolicy', draft.audioPolicy ?? ''],
       ].filter(([, value]) => value.trim()).map(([key, value]) => field(key, value))),
       field('voiceoverText', s.text), field('voiceCharacterId', s.text ? voice.id : ''), field('speakerType', s.text ? voice.type : ''),
       field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
@@ -444,6 +446,7 @@ export const shotsJsonSchema = (): Record<string, unknown> => obj({
     key: str, action: str, prompt: str, keyMessage: str, cameraAngle: str, shotType: str, lighting: str, camera: str, lens: str, yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
     motionPrompt: str, movement: str, music: str, sfx: str, transition: str,
     outfits: str, movement2: str, focus: str, stability: str, pace: str, continuity: str, persona: str, dna: str, triggers: str, transitionSeconds: str,
+    composition: str, weather: str, eyeline: str, screenSide: str, focalLength: str, aperture: str, focusDistance: str, audioPolicy: str,
   }, ['key', 'prompt'])),
 }, ['shots']);
 
@@ -523,9 +526,25 @@ export const mergeAiShots = (run: Run, chapterIndex: number, answer: unknown): S
     if (seconds === undefined) ignored.push(`${label}: transition length "${text(raw?.transitionSeconds, 10)}" is not a number of seconds, so it is 1`);
     const wearing = checkOutfitPicks(run, known.get(key)!.sceneIndex, text(raw?.outfits, 300), shotCodes(run, known.get(key)!.sceneIndex, drafts[key]));
     for (const problem of wearing.problems) ignored.push(`${label}: outfit choice ${problem}, so it was left out`);
+    const knowledge = (kind: 'composition' | 'weather' | 'eyeline' | 'screenSide', value: unknown, name: string): string => {
+      const id = readKnowledgeId(kind, text(value, 60));
+      if (id === undefined) { ignored.push(`${label}: ${name} "${text(value, 60)}" is not one of the app's ids, so it is left out`); return ''; }
+      return id;
+    };
+    const ranged = (value: unknown, min: number, max: number, name: string): string => {
+      const n = readRangedNumber(value, min, max);
+      if (n === undefined) { ignored.push(`${label}: ${name} "${text(value, 20)}" is not a number from ${min} to ${max}, so it is left out`); return ''; }
+      return n;
+    };
+    const policy = readAudioPolicyId(text(raw?.audioPolicy, 30));
+    if (policy === undefined) ignored.push(`${label}: audio policy "${text(raw?.audioPolicy, 30)}" is not one of the app's ids, so the scene's or the film's is used`);
     const prev = drafts[key] ?? emptyDraft();
     drafts[key] = {
       ...prev,
+      composition: knowledge('composition', raw?.composition, 'composition'), weather: knowledge('weather', raw?.weather, 'weather'),
+      eyeline: knowledge('eyeline', raw?.eyeline, 'eyeline'), screenSide: knowledge('screenSide', raw?.screenSide, 'screen side'),
+      focalLength: ranged(raw?.focalLength, 8, 800, 'focal length'), aperture: ranged(raw?.aperture, 0.95, 32, 'aperture'), focusDistance: ranged(raw?.focusDistance, 0.1, 1000, 'focus distance'),
+      audioPolicy: policy ?? '',
       outfits: wearing.text, movement2, focus: feel(FOCUS_IDS, raw?.focus, 'focus'), stability: feel(STABILITY_IDS, raw?.stability, 'stability'), pace: feel(PACE_IDS, raw?.pace, 'pace'),
       continuity: continuity ?? '', persona: persona ?? '', dna: dna.text, triggers: text(raw?.triggers, 200), transitionSeconds: TRANSITION_IDS.includes(transitionRaw) ? seconds ?? '' : '',
       action: text(raw?.action, 500), prompt: text(raw?.prompt, 700), keyMessage: text(raw?.keyMessage, 200), cameraAngle: text(raw?.cameraAngle, 100),

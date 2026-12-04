@@ -9,7 +9,7 @@ import { checkAppQa } from './appQa.ts';
 import { checkStructure } from './structure.ts';
 import { checkYoutube } from './youtube.ts';
 import { filmLookWarnings, filmOverrideWarning } from './filmLook.ts';
-import { FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES } from '../shotIds.ts';
+import { AUDIO_POLICY_IDS, COMPOSITION_IDS, EYELINE_IDS, FOCUS_IDS, PACE_IDS, SCREEN_SIDE_IDS, STABILITY_IDS, VOICE_SOURCES, WEATHER_IDS } from '../shotIds.ts';
 import { counter, fmtG, pyDictRepr, pyFloat, pyRe, sortedStrings, splitLines, words } from './py.ts';
 import {
   CODE, SLUG, URL_RE, codesIn, get, isPlaceholder, kvDict, parseShots, section, shotSeconds, speakerSegments, tableRows, type Dict, type Shot,
@@ -62,7 +62,8 @@ const SHOT_FIELDS = ['shot', 'sceneNumber', 'sceneShotNumber', 'shotLabel', 'sce
   'voiceCharacterId', 'speakerType', 'voiceoverDurationSeconds', 'voiceChangerEnabled'];
 const OPTIONAL_FIELDS = ['start / end / duration', 'transitionOut.type', 'transitionOut.duration', 'Scene Map (blocking)', 'Set Design (3D previs)',
   'Sound — Music cue', 'Sound — SFX / ambience', 'Avatar (on-camera presenter)', 'Frame guides', 'OpenPose composition', 'Continuity context', 'filmLookOverride',
-  'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceSource', 'outfitSelections', 'leaveOut'];
+  'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceSource', 'outfitSelections', 'leaveOut',
+  'compositionPresetId', 'weatherPresetId', 'eyelinePresetId', 'screenSideId', 'focalLengthMm', 'apertureStop', 'focusDistanceM', 'audioPolicy'];
 const KNOWN = new Set([...SHOT_FIELDS, ...OPTIONAL_FIELDS]);
 const CHAR_FIELDS = ['name', 'description', 'prompt'];
 export const SHEET_FIELDS = ['backstory', 'characterGoals', 'characterArc', 'personalityNotes', 'voiceNotes', 'speechStyle', 'gestureNotes',
@@ -311,6 +312,15 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
     for (const [name, ids] of [['focusStyle', FOCUS_IDS], ['cameraStability', STABILITY_IDS], ['cameraPace', PACE_IDS]] as const) {
       const value = get(f, name);
       if (value && !ids.includes(value)) err(s, `${name} '${value}' is not one of the app's ids (${ids.join(', ')})`);
+    }
+    // Plan 48 slice 3 (APP-322): ids of the libraries and numbers in range; the editor keeps a wrong one as typed and ignores it, so it is an error here.
+    for (const [name, ids] of [['compositionPresetId', COMPOSITION_IDS], ['weatherPresetId', WEATHER_IDS], ['eyelinePresetId', EYELINE_IDS], ['screenSideId', SCREEN_SIDE_IDS], ['audioPolicy', AUDIO_POLICY_IDS]] as Array<[string, string[]]>) {
+      const value = get(f, name);
+      if (value && !ids.includes(value)) err(s, `${name} '${value}' is not one of the app's ids (${ids.join(', ')})`);
+    }
+    for (const [name, min, max] of [['focalLengthMm', 8, 800], ['apertureStop', 0.95, 32], ['focusDistanceM', 0.1, 1000]] as const) {
+      const value = get(f, name);
+      if (value && !(Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max)) err(s, `${name} '${value}' must be a number from ${min} to ${max}`);
     }
     const cc = get(f, 'Continuity context');
     if (cc && !/^(auto|force on|force off)$/i.test(cc)) err(s, `Continuity context '${cc}' must be Auto, Force On or Force Off`);

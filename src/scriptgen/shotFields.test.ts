@@ -26,11 +26,12 @@ const fill = (run: Run, extra: Partial<ShotDraft> = {}): Run => {
 const ALL: Partial<ShotDraft> = {
   movement2: 'tilt-down', focus: 'shallow', stability: 'gimbal', pace: 'slow', continuity: 'on', persona: 'warm-adventure', dna: 'pacingMode: urgent, cameraBehavior: handheld',
   triggers: 'red scarf, kite string', voiceSource: 'model', transitionSeconds: '2.5',
+  composition: 'rule_of_thirds', weather: 'fog', eyeline: 'direct', screenSide: 'left', focalLength: '35', aperture: '2.8', focusDistance: '2', audioPolicy: 'no-music',
 };
 
 test('a shot that leaves the new choices out is written exactly as before: no new lines', () => {
   const text = shotsToText(fill(scriptedRun()));
-  for (const key of ['cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'Continuity context', 'voiceSource', 'leaveOut']) assert.ok(!text.includes(`${key}:`), `${key} must not be written when empty`);
+  for (const key of ['cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'Continuity context', 'voiceSource', 'leaveOut', 'compositionPresetId', 'weatherPresetId', 'eyelinePresetId', 'screenSideId', 'focalLengthMm', 'apertureStop', 'focusDistanceM', 'audioPolicy']) assert.ok(!text.includes(`${key}:`), `${key} must not be written when empty`);
   assert.match(text, /transitionOut\.duration: 1\n/);
 });
 
@@ -49,6 +50,7 @@ test('the new choices go into 5_Shots.md and the importer reads each one back', 
   assert.deepEqual(shot.visualTriggers, ['red scarf', 'kite string']);
   assert.equal(shot.voiceSource, 'model');
   assert.equal(shot.plannedTransition, 'cross fade, 2.5 s');
+  assert.deepEqual([shot.compositionPresetId, shot.weatherPresetId, shot.eyelinePresetId, shot.screenSideId, shot.focalLengthMm, shot.apertureStop, shot.focusDistanceM, shot.audioPolicy], ['rule_of_thirds', 'fog', 'direct', 'left', 35, 2.8, 2, 'no-music']);
   assert.deepEqual(parsed.warnings.filter((w) => /Continuity|voiceSource/.test(w)), []);
 });
 
@@ -68,6 +70,26 @@ test('the checker knows the new fields and accepts their ids; a wrong id is an e
   assert.ok(bad.errors.some((e) => /focusStyle 'dreamy'/.test(e)));
   assert.ok(bad.errors.some((e) => /cameraPace 'ludicrous'/.test(e)));
   assert.ok(bad.errors.some((e) => /cameraMovementPreset2 'warp'/.test(e)));
+});
+
+test('the checker accepts the frame, weather, eyeline, screen side, lens numbers and audio policy, and names a wrong one (APP-322)', () => {
+  const good = checkProject(packageOf(fill(scriptedRun(), ALL)), ctx);
+  assert.deepEqual(good.errors.filter((e) => /compositionPresetId|weatherPresetId|eyelinePresetId|screenSideId|focalLengthMm|apertureStop|focusDistanceM|audioPolicy/.test(e)), []);
+  assert.deepEqual(good.warnings.filter((w) => /unknown field/.test(w)), []);
+  const bad = checkProject(packageOf(fill(scriptedRun(), { ...ALL, composition: 'wobbly', screenSide: 'up', focalLength: '5000', aperture: 'wide', focusDistance: '0', audioPolicy: 'loud' })), ctx);
+  for (const word of ["compositionPresetId 'wobbly'", "screenSideId 'up'", "focalLengthMm '5000'", "apertureStop 'wide'", "focusDistanceM '0'", "audioPolicy 'loud'"]) assert.ok(bad.errors.some((e) => e.includes(word)), word);
+});
+
+test('reading the model\'s answer for the frame and sound fields: ids and words are kept, anything else is left out and said (APP-322)', () => {
+  const run = scriptedRun();
+  const key = chapterShots(run, 0)[0].key;
+  const good = mergeAiShots(run, 0, { shots: [{ key, prompt: 'p', composition: 'Rule of Thirds', weather: 'drizzle', eyeline: 'looking away', screenSide: 'screen right', focalLength: '35 mm', aperture: 'f/2.8', focusDistance: '1,5', audioPolicy: 'Narration Only' }] });
+  const d = good.shots.drafts[key];
+  assert.deepEqual([d.composition, d.weather, d.eyeline, d.screenSide, d.focalLength, d.aperture, d.focusDistance, d.audioPolicy], ['rule_of_thirds', 'light_rain', 'away', 'right', '35', '2.8', '1.5', 'narration-only']);
+  const bad = mergeAiShots(run, 0, { shots: [{ key, prompt: 'p', composition: 'zigzag', weather: 'raining cats', eyeline: 'sideways glance', screenSide: 'top', focalLength: '1', aperture: '99', focusDistance: 'far', audioPolicy: 'loud' }] });
+  const e = bad.shots.drafts[key];
+  assert.deepEqual([e.composition, e.weather, e.eyeline, e.screenSide, e.focalLength, e.aperture, e.focusDistance, e.audioPolicy], ['', '', '', '', '', '', '', '']);
+  for (const word of ['composition', 'weather', 'eyeline', 'screen side', 'focal length', 'aperture', 'focus distance', 'audio policy']) assert.ok(bad.ignored.some((line) => line.includes(word)), `${word} should be said`);
 });
 
 test('a second movement needs a first one', () => {
