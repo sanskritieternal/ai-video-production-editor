@@ -142,11 +142,22 @@ const localJson = async (url: string, init: { method?: string; headers?: Record<
   } catch {
     data = null;
   }
-  if (!result.ok) {
-    const message = data?.error?.message || data?.error || result.text || `HTTP ${result.status}`;
-    throw new Error(typeof message === 'string' ? message : JSON.stringify(message));
-  }
+  if (!result.ok) throw new Error(describeServerError(data, result.text, result.status));
   return data;
+};
+
+/**
+ * The message of a failed chat request. Gateways such as OpenRouter answer "Provider returned error" and keep the real reason
+ * (a rate limit on one model, a refusal) in `error.metadata.raw`, so that text is added when it says more.
+ */
+export const describeServerError = (data: any, text: string, status: number): string => {
+  const error = data?.error;
+  const base = typeof error === 'string' ? error : typeof error?.message === 'string' && error.message ? error.message : (error && typeof error === 'object' ? JSON.stringify(error) : '') || text || `HTTP ${status}`;
+  const rawValue = error?.metadata?.raw;
+  const raw = typeof rawValue === 'string' ? rawValue : rawValue && typeof rawValue === 'object' ? JSON.stringify(rawValue) : '';
+  const provider = typeof error?.metadata?.provider_name === 'string' ? error.metadata.provider_name : '';
+  const detail = raw && !base.includes(raw) ? `: ${provider ? `${provider} says ` : ''}${raw}` : '';
+  return `${base}${detail}`.slice(0, 600);
 };
 
 // ---------------------------------------------------------------------------
@@ -506,7 +517,7 @@ export const generateContentWithLocalLlm = async (params: { model?: string; cont
     if (/does not support tools|tool/i.test(message) && body.tools) {
       throw new Error(`The local model ${config.model} cannot call tools. Pick a model with tool support (for example qwen3.5 or gpt-oss) for the assistant.`);
     }
-    throw new Error(`Local model (${config.model}): ${message}`);
+    throw new Error(`${remote ? remote.label : 'Local model'} (${config.model}): ${message}`);
   }
 };
 
