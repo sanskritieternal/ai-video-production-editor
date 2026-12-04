@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- **A failed text call says why.** Through OpenRouter and similar gateways the answer "Provider returned error" hid the real reason (for example a free model rate-limited upstream) and was labelled a "Local model" error. The message now adds the reason the gateway gives and names the provider (APP-285).
 
 ### Removed
 
