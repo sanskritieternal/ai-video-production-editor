@@ -54,3 +54,7 @@ Scratch files (scripts, the dumped run, screenshots, the test profile) are in `F
 ## After the run: APP-289 fixed
 
 The fix is on the branch `fix/run-all-no-characters-289` (see the APP-289 row). A second full Run all on the Codex CLI with the fixed build did not meet the case, because the model wrote a character (Smith) that time and went on by itself; the live check was therefore made through the app's own agent tools: before the answer the next step was `bible:characters`, an answer of `{"characters": []}` was accepted with the note, and the next step became `bible:props`. The page shows the note on the Characters tab (`app-289-no-characters-note.png`). That run then stopped at step 4 with "The shots still have errors": one of its 69 shot prompts had 41 words, over the limit of 40 (APP-291). So item (5) of APP-230, a prompt over 40 words, does still happen now and then; the first run had none.
+
+## After the run: APP-291 fixed
+
+Run all now repairs a refused approval before it stops (branch `fix/run-all-long-prompts-291`, see the APP-291 row). Live check with the real Codex CLI on a 64 s film: after the shots were reopened and one prompt was made 45 words, Run all said "Repairing what shots was refused for…", the model wrote a 35-word prompt, the shots were approved again and steps 1 to 6 were done within 7 seconds. The two later sessions (the APP-289 and APP-291 checks) showed no unexplained page change in diagnostics.log (APP-228).

@@ -254,6 +254,14 @@ export const approveStep = (run: Run, target: string, library: AgentLibrary, now
   }
 };
 
+/** The error messages that keep one step from being approved, for the steps that have a repair: the shots and the package check (APP-291). */
+export const approvalErrors = (run: Run, target: string, library: AgentLibrary): string[] => {
+  const ctx = ctxOf(run, library);
+  if (target === 'shots') return shotsIssues(run, ctx).filter((issue) => issue.level === 'error').map((issue) => issue.text);
+  if (target === 'check') return packageReport(run, ctx).errors.map((issue) => issue.text);
+  return [];
+};
+
 // ---- where the run is -------------------------------------------------------------------------------------------------------------
 
 export type NextAction = { action: 'draft'; step: string; why: string } | { action: 'approve'; target: ApproveTarget; why: string } | { action: 'done'; why: string };
