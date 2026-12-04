@@ -39,7 +39,8 @@ Stickman videos: keep the figure steady across clips, and an export button that 
 ### Checked and not checked
 
 - Checked: the full test suite and the typecheck pass on this tree.
-- Not checked in this build yet: see the packaged-build entry added after the check.
+- Checked in the packaged 3.2.204 (the QA copy, your own profile, real text model): an 8-scene script in the tall 9:16 shape was planned (one action sentence per scene, no props named), the voice recorded, and the clips step showed '8 clips, 48 s of video: 8 requests to VEO Studio (Custom video)'; the tick box Keep the figure steady was on; with VEO Studio's API Engine off all 8 clips failed at once with the raw socket error and Try the failed ones again was offered.
+- Not checked: a real VEO Studio run in this build (the API Engine was off and was not switched on), so the effect of the new 'keep only the figure' note on chained clips, a 9:16 video and an 8-scene chain are not seen; the new 'Choose where to save the video…' label while the Save window is open (a native window the test harness cannot see); the other video models.
 
 ## [3.2.203] - 2026-12-04
 
