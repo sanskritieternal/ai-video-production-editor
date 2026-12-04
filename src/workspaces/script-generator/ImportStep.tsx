@@ -112,6 +112,7 @@ export const ImportStep: React.FC<Props> = ({ run, aliases, extras, commit, proj
                 {s.extraAssets > 0 && <li>{s.extraAssets} extra asset{s.extraAssets === 1 ? '' : 's'} (thumbnails, posters; the pictures are made later)</li>}
                 {s.sources > 0 && <li>{s.sources} research sources, {s.glossaryTerms} glossary terms</li>}
                 {(s.musicCues > 0 || s.sfxCues > 0 || s.plannedTransitions > 0) && <li>Sound notes: {s.musicCues} music cue{s.musicCues === 1 ? '' : 's'}, {s.sfxCues} SFX, {s.plannedTransitions} transition{s.plannedTransitions === 1 ? '' : 's'} (written on the shots)</li>}
+                {s.leaveOuts > 0 && <li>Leave out: {s.leaveOuts} shot{s.leaveOuts === 1 ? '' : 's'} with things their picture must not show (added to the picture prompt as "Do not include: ...")</li>}
                 {s.moodboardNotes > 0 && <li>Moodboard notes: {s.moodboardNotes} (they become notes on the Moodboard)</li>}
                 {s.filmLook && <li>Film look: {s.filmLook}{s.filmLookOverrides > 0 ? `; ${s.filmLookOverrides} shot${s.filmLookOverrides === 1 ? '' : 's'} with their own film look setting` : ''}</li>}
                 {preview.pkg.story.publishDetails ? <li>YouTube extra: title options, description, tags, settings. It goes to the project's Publishing tab.</li> : null}

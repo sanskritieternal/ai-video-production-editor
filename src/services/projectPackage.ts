@@ -491,7 +491,7 @@ const plannedTransition = (fields: Record<string, string>): string | undefined =
 export const withoutPlannedStatus = (description: string): string =>
   description.split(/\r?\n/).filter((line) => !/^\s*STATUS:\s*Planned\b/i.test(line)).join('\n').trim();
 
-const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText'] as const;
+const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText', 'leaveOut'] as const;
 
 const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry) => {
   const lines = body.split('\n');
@@ -702,6 +702,8 @@ export type ProjectPackageSummary = {
   chapters: number; sources: number; glossaryTerms: number; extraAssets: number;
   /** Sound notes the import applies to shots (music cues, sound effect or ambience cues, planned transitions) and the moodboard notes of the bible (APP-253). */
   musicCues: number; sfxCues: number; plannedTransitions: number; moodboardNotes: number;
+  /** Shots that carry a Leave out line (what their picture must not show, APP-248). */
+  leaveOuts: number;
   /** The film look the file sets, in words (APP-150), and how many shots carry their own film look setting. */
   filmLook?: string; filmLookOverrides: number;
   /** Story fields the import will replace with a different value (before and after). */
@@ -754,6 +756,7 @@ export const summarizeProjectPackage = (pkg: ParsedProjectPackage, state?: Proje
     musicCues: pkg.shots.filter((shot) => typeof shot.musicCue === 'string' && shot.musicCue.trim()).length,
     sfxCues: pkg.shots.filter((shot) => typeof shot.sfxCue === 'string' && shot.sfxCue.trim()).length,
     plannedTransitions: pkg.shots.filter((shot) => typeof shot.plannedTransition === 'string' && shot.plannedTransition.trim()).length,
+    leaveOuts: pkg.shots.filter((shot) => typeof shot.leaveOut === 'string' && shot.leaveOut.trim()).length,
     moodboardNotes: pkg.story.moodboardNotes && typeof pkg.story.moodboardNotes === 'object'
       ? Object.values(pkg.story.moodboardNotes as Record<string, unknown>).filter((note) => typeof note === 'string' && note.trim()).length
       : 0,

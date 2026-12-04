@@ -214,7 +214,7 @@ products[], shotTypePresetId, lightingPresetId, cameraAngle,
 imageUrl, videoUrl,
 voiceoverText, voiceCharacterId, voiceChangerEnabled, voiceoverUrl,
 textCardMode ('app' | 'model'), musicCue, sfxCue, plannedTransition,
-creativeDNAOverride (per-shot override of §7's profile)
+leaveOut, creativeDNAOverride (per-shot override of §7's profile)
 ```
 
 Mapping from your generator's fields:
@@ -495,7 +495,7 @@ Covers: `shot`, `sceneNumber`, `sceneShotNumber`, `shotLabel`,
 `motionPrompt`, `cameraMovementPreset`, `voiceoverText`,
 `voiceCharacterId`, `voiceChangerEnabled`, `speakerType`,
 `voiceoverDurationSeconds`, `keyMessage`, `directorPersonaOverride`,
-`creativeDNAOverride` (merged, not replaced), `analysisNotes[]`
+`leaveOut`, `creativeDNAOverride` (merged, not replaced), `analysisNotes[]`
 (**appended**, not replaced — so an agent's notes never erase the
 AI-generated continuity notes already in that array), `visualTriggers[]`,
 `imageUrl`/`imagePath`, `videoUrl`/`videoPath`, `resetContinuity`.
@@ -847,6 +847,14 @@ just the handful of flagship fields.
   same film can come out in different typefaces (a serif on one chapter
   card, a plain sans on the next; seen in a 38-shot test). When one
   typeface matters across all the cards, write `drawn: app`.
+- **leaveOut** — optional (APP-248). What the picture of this shot must not
+  show, written as things, not rules: `text, a logo, a second person` (a
+  leading "no" or "without" is dropped). The app adds it to the end of the
+  shot's picture prompt as `Do not include: text, a logo, a second
+  person.`, the same way as a prop's `leaveOut` (§5). Never write a
+  "no ..." rule inside `prompt`: the image model draws what it is told about,
+  even in a rule. A package line `leaveOut:` in the shot block fills it;
+  title, chapter and end cards do not carry one.
 - **musicCue / sfxCue / plannedTransition** — notes, not tracks. In a
   package, the shot lines `Sound — Music cue` and `Sound — SFX / ambience`
   fill `musicCue` and `sfxCue`; `transitionOut.type` (for example

@@ -39,7 +39,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   prompt: W('5_Shots.md'), description: W('5_Shots.md'), characters: W('5_Shots.md'), environment: W('5_Shots.md'), products: W('5_Shots.md'),
   shotTypePresetId: W('5_Shots.md'), lightingPresetId: W('5_Shots.md'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
   cameraAngle: W('5_Shots.md'), cameraYaw: W('5_Shots.md'), cameraPitch: W('5_Shots.md'),
-  visualTriggers: W('5_Shots.md'), analysisNotes: S('runtime'),
+  visualTriggers: W('5_Shots.md'), leaveOut: W('5_Shots.md'), analysisNotes: S('runtime'),
   motionPrompt: W('5_Shots.md'), cameraMovementPreset: W('5_Shots.md'), cameraMovementPreset2: W('5_Shots.md'),
   focusStyle: W('5_Shots.md'), cameraStability: W('5_Shots.md'), cameraPace: W('5_Shots.md'),
   usePreviousShotContext: W('5_Shots.md "Continuity context"'), previousShotContextReason: S('runtime'),

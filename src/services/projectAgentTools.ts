@@ -271,7 +271,7 @@ export const upsertReference = (references: ReferenceItem[], input: Record<strin
   return { references: [...references, created], reference: created, created: true };
 };
 
-const SHOT_TEXT_FIELDS = ['prompt', 'description', 'shotLabel', 'sceneSlugline', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'keyMessage', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText', 'voiceCharacterId', 'directorPersonaOverride'] as const;
+const SHOT_TEXT_FIELDS = ['prompt', 'description', 'shotLabel', 'sceneSlugline', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'keyMessage', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText', 'voiceCharacterId', 'directorPersonaOverride', 'leaveOut'] as const;
 const SPEAKER_TYPES = ['narrator', 'character'] as const;
 
 /** Merge shot edits by shot number; new numbers become new shots. `replace` swaps the whole list. */
@@ -570,6 +570,7 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   cameraPitch: full ? shot.cameraPitch : shot.cameraPitch || undefined,
   speakerType: shot.speakerType,
   voiceoverDurationSeconds: shot.voiceoverDurationSeconds,
+  leaveOut: shot.leaveOut || undefined,
   musicCue: full ? shot.musicCue : undefined,
   sfxCue: full ? shot.sfxCue : undefined,
   plannedTransition: full ? shot.plannedTransition : undefined,
@@ -685,6 +686,7 @@ const SHOT_SCHEMA = {
     cameraPitch: num('Camera pitch in degrees (-60..60).'),
     speakerType: str('Who speaks the voiceover: "narrator" (no on-screen presence) or "character" (an on-screen character).'),
     voiceoverDurationSeconds: num('Planned voiceover length in seconds, before the shot is placed on the Timeline (where clip duration becomes authoritative).'),
+    leaveOut: str('Things the picture of this shot must not show, written as things ("text, a logo"). Added to the picture prompt as "Do not include: ...".'),
     musicCue: str('Planned music for the shot. A note for the edit; not sent to any generator.'),
     sfxCue: str('Planned sound effects and ambience for the shot. A note for the edit; not sent to any generator.'),
     plannedTransition: str('Planned transition into the next shot, e.g. "cross fade, 1 s". A note for the edit.'),
