@@ -1149,6 +1149,9 @@ function App() {
         primaryError: string;
         readOnlyUntilExplicitSave: boolean;
     } | null>(null);
+    // Set when the opened project.json was written by a newer build than this one. The project is shown read-only:
+    // saving it with this build could drop what the newer build added.
+    const [projectNewerVersion, setProjectNewerVersion] = useState<{ fileVersion: number; supported: number } | null>(null);
     const [showDesignSystem, setShowDesignSystem] = useState(false);
     const [uiMode, setUiMode] = useState<UIMode>(getInitialUIMode);
     const [theme, setTheme] = useState<Theme>(getInitialTheme);
@@ -3387,6 +3390,7 @@ ${recoveredPath}`, {
             setIsProjectLoading(true);
             const project = await loadProjectFromFolder(folderPath);
             setProjectRecovery(project.recovery || null);
+            setProjectNewerVersion(project.schemaStatus?.state === 'newer' ? { fileVersion: project.schemaStatus.fileVersion, supported: project.schemaStatus.supported } : null);
             setStoryBible(project.storyBible || INITIAL_BIBLE);
             const loadedCollaboration = project.collaboration || DEFAULT_PROJECT_COLLABORATION;
             setProjectCollaboration({
@@ -3775,6 +3779,12 @@ It may have been moved or deleted.`);
 
     /** Save the project; a new project goes to targetFolder (agents) or a folder the user picks. */
     const saveProjectAt = async (targetFolder?: string, opts?: { name?: string; throwOnError?: boolean; asNew?: boolean }) => {
+        if (projectNewerVersion && !opts?.asNew) {
+            const message = `This project was saved by a newer version of the editor (format ${projectNewerVersion.fileVersion}; this build reads up to ${projectNewerVersion.supported}). It is open read-only so nothing is lost. Update the editor, or use Save As to keep a copy.`;
+            if (opts?.throwOnError) throw new Error(message);
+            notify(message, { tone: 'warning' });
+            return null;
+        }
         try {
             const sourceAssistantProjectId = assistantProjectId;
             const sourceWasSaved = Boolean(projectPath);
@@ -3938,6 +3948,7 @@ It may have been moved or deleted.`);
         localStorage.setItem(ASSISTANT_UNSAVED_ID_KEY, nextUnsavedAssistantId);
         setAssistantUnsavedProjectId(nextUnsavedAssistantId);
         setProjectRecovery(null);
+        setProjectNewerVersion(null);
         setProjectName(null);
         setLastAgentApplyBatch(null);
         setLastSavedAt(null);
@@ -3983,7 +3994,7 @@ It may have been moved or deleted.`);
 
     const runAutoSave = useCallback(async () => {
         if (!autosaveSettings.enabled) return;
-        if (projectRecovery) return;
+        if (projectRecovery || projectNewerVersion) return;
         if (!projectPath || isProjectSaving || isProjectLoading || isAutoSaving) return;
         if (projectSyncStatus.state === 'incoming') return;
         const now = Date.now();
@@ -4077,6 +4088,7 @@ It may have been moved or deleted.`);
     }, [
         projectPath,
         projectRecovery,
+        projectNewerVersion,
         storyBible,
         references,
         avatars,
@@ -4120,14 +4132,14 @@ It may have been moved or deleted.`);
             }
             return;
         }
-        if (!projectPath || projectRecovery || isProjectSaving || isProjectLoading || isAutoSaving) return;
+        if (!projectPath || projectRecovery || projectNewerVersion || isProjectSaving || isProjectLoading || isAutoSaving) return;
         if (autosaveTimerRef.current) {
             window.clearTimeout(autosaveTimerRef.current);
         }
         autosaveTimerRef.current = window.setTimeout(() => {
             runAutoSave();
         }, autosaveSettings.debounceMs);
-    }, [projectPath, projectRecovery, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
+    }, [projectPath, projectRecovery, projectNewerVersion, isProjectSaving, isProjectLoading, isAutoSaving, runAutoSave, autosaveSettings]);
 
     useEffect(() => {
         if (suppressAutosaveRef.current) {
@@ -10267,6 +10279,24 @@ Or add the new clips after the last one?`,
                         onClick={() => void saveProjectAt()}
                     >
                         Repair primary file
+                    </button>
+                </div>
+            )}
+            {projectNewerVersion && (
+                <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-3 border-b border-warn bg-amber-50 px-4 py-3 text-sm text-amber-950"
+                >
+                    <div className="min-w-0 flex-1">
+                        <strong>Read-only:</strong> this project was saved by a newer version of the editor (format {projectNewerVersion.fileVersion};
+                        this build reads up to {projectNewerVersion.supported}). Saving is paused so nothing the newer version added is lost.
+                    </div>
+                    <button
+                        type="button"
+                        className="rounded-lg border border-warn bg-white px-3 py-1.5 font-semibold hover:bg-amber-100"
+                        onClick={() => void saveProjectAt(undefined, { asNew: true })}
+                    >
+                        Save a copy
                     </button>
                 </div>
             )}

@@ -5,6 +5,7 @@ import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
 import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
 import { sanitizeProfile } from './characterVoice.ts';
+import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPassthrough, readFileVersion, recalledPassthrough, rememberPassthrough, runMigrations, type SchemaStatus } from './projectSchema.ts';
 import type {
   ElectronProjectApi,
   AngleMetadata,
@@ -201,6 +202,7 @@ export type ProjectRecoveryInfo = {
 
 export type LoadedProject = ProjectLoadResult & {
   recovery?: ProjectRecoveryInfo | null;
+  schemaStatus?: SchemaStatus;
 };
 
 type CollectProjectMediaInput = {
@@ -1465,8 +1467,8 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     return next;
   })();
 
-  const projectFile: ProjectFile = {
-    version: 2,
+  const knownProjectFile: ProjectFile = {
+    version: PROJECT_SCHEMA_VERSION,
     name: projectName,
     savedAt,
     storyBible,
@@ -1492,6 +1494,8 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     sceneWall: snapshot.sceneWall,
     worldGen: snapshot.worldGen,
   };
+  // Keys this build does not know (added by a newer build) are written back unchanged instead of being dropped.
+  const projectFile = applyPassthrough(knownProjectFile as unknown as Record<string, unknown>, recalledPassthrough(folderPath)) as unknown as ProjectFile;
 
   // Say so when a picture is left inside project.json (a field the saver does not know). The save goes ahead as it is.
   const inlineData = summarizeInlineData(findInlinePictureData(projectFile));
@@ -1506,10 +1510,19 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
 export const loadProjectFromFolder = async (folderPath: string) => {
   const api = ensureProjectApi();
   const resolvedFolderPath = resolveProjectFolderPath(folderPath);
-  const { project, recovery } = (await api.loadProject({ folderPath: resolvedFolderPath })) as {
+  const loaded = (await api.loadProject({ folderPath: resolvedFolderPath })) as {
     project: ProjectLoadResult;
     recovery?: ProjectRecoveryInfo | null;
   };
+  const { recovery } = loaded;
+  const schemaStatus: SchemaStatus = checkSchemaVersion(readFileVersion(loaded.project));
+  // A newer file is opened as it is (read-only in the app); an older one is brought up to date step by step.
+  const project = (schemaStatus.state === 'ok'
+    ? runMigrations(loaded.project as unknown as Record<string, unknown>).project
+    : loaded.project) as unknown as ProjectLoadResult;
+  const passthrough = extractPassthrough(loaded.project);
+  rememberPassthrough(folderPath, passthrough);
+  rememberPassthrough(resolvedFolderPath, passthrough);
   const resolveAssetUrl = (value?: string | null) => {
     if (!value) return null;
     if (/^https?:|^data:|^file:/.test(value)) return value;
@@ -1711,6 +1724,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     sceneWall: project.sceneWall,
     worldGen: project.worldGen,
     recovery: recovery || null,
+    schemaStatus,
   };
 };
 
