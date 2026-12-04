@@ -1,5 +1,6 @@
 
 import { MediaItem } from '../types';
+import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
 import { registerBlobUrl } from '../utils/blobRegistry';
 import { recordUsage } from '../utils/usageTracker';
@@ -528,7 +529,7 @@ const runReplicateInner = async (model: string, input: any, isCancelled?: () => 
         const status = predictionResponse.status;
         const retryable = status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
         if (!retryable || attempt >= maxRetries) {
-            throw new Error(`Replicate API Error (${status}): ${errorText}`);
+            throw new Error(`Replicate API Error (${status}): ${errorText}${providerKeyHint('Replicate', token, status)}`);
         }
 
         const delay = Math.min(1000 * Math.pow(2, attempt), 8000);

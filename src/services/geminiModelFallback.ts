@@ -1,4 +1,5 @@
 import type { GoogleGenAI } from '@google/genai';
+import { withProviderKeyHint } from './providerKeyHint.ts';
 
 /**
  * Model names in Google's API move (preview suffixes, new generations) and not
@@ -76,16 +77,22 @@ export const withModelFallback = (ai: GoogleGenAI): GoogleGenAI => {
     const requested = params?.model;
     const known = requested ? resolved.get(requested) : undefined;
     const first = known ? { ...params, model: known } : params;
+    // A 401, 402 or 403 gets the key's last four characters added, so a stale key in Settings can be told apart.
+    const keyHint = (error: unknown) => withProviderKeyHint(error, 'Google Gemini', (ai as unknown as { apiKey?: string }).apiKey);
     try {
       return await original(first);
     } catch (error) {
-      if (!requested || !isModelNotFoundError(error)) throw error;
+      if (!requested || !isModelNotFoundError(error)) throw keyHint(error);
       const available = await listAvailableModels(ai);
       const fallback = pickFallbackModel(known || requested, available);
-      if (!fallback || fallback === (known || requested)) throw error;
+      if (!fallback || fallback === (known || requested)) throw keyHint(error);
       console.warn(`[gemini] ${requested} is not available for this key; using ${fallback} instead.`);
       resolved.set(requested, fallback);
-      return original({ ...params, model: fallback });
+      try {
+        return await original({ ...params, model: fallback });
+      } catch (retryError) {
+        throw keyHint(retryError);
+      }
     }
   };
   marked.__modelFallback = true;
