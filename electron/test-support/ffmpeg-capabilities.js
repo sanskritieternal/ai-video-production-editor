@@ -24,4 +24,23 @@ const skipUnlessFilters = (binary, ...needed) => {
   return missing.length ? `this ffmpeg build has no ${missing.join(', ')} filter` : false;
 };
 
-module.exports = { filterNames, skipUnlessFilters };
+/** The major version of an ffmpeg binary (6, 7, ...), or 0 when it cannot be read. */
+const ffmpegMajorVersion = (binary) => {
+  if (!binary || !fs.existsSync(binary)) return 0;
+  const result = spawnSync(binary, ['-version'], { encoding: 'utf8' });
+  const match = /ffmpeg version [nN]?(\d+)\./.exec(String(result.stdout || ''));
+  return match ? Number(match[1]) : 0;
+};
+
+/**
+ * Whether a font family is installed on this computer. The caption tests that compare a bundled stand-in with the real Windows
+ * font need that font; Windows has it, other systems usually do not.
+ */
+const systemHasFontFamily = (family) => {
+  if (process.platform === 'win32') return true;
+  const result = spawnSync('fc-list', [':', 'family'], { encoding: 'utf8' });
+  if (result.error || result.status !== 0) return false;
+  return String(result.stdout).split('\n').some((line) => line.split(',').some((name) => name.trim().toLowerCase() === family.toLowerCase()));
+};
+
+module.exports = { filterNames, skipUnlessFilters, ffmpegMajorVersion, systemHasFontFamily };

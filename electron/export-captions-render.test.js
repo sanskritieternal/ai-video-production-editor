@@ -108,7 +108,8 @@ test('a part of the timeline is exported: the captions stay on their words', { s
   const late = makeProject([subtitle('s2', 3, 'Later words here', [['Later', 0, 0.4], ['words', 0.4, 0.8], ['here', 0.8, 1]])]);
   const out2 = await renderTimeline(late.dir, late.project, settings({ range: { start: 2, end: 3.9 }, captions: { styleId: 'plain-yellow' } }, 'late.mp4'));
   assert.equal(count(frame(out2, 0.5), yellow), 0, 'nothing at 2.5 s');
-  assert.ok(count(frame(out2, 1.3), yellow) > 40, 'on at 3.3 s');
+  // Present, not absent: how many yellow pixels a short line draws depends on the font the computer has (33 with the fallback face), so the bar is low; absent is 0.
+  assert.ok(count(frame(out2, 1.3), yellow) > 15, 'on at 3.3 s');
 });
 
 test('a profile folder with an apostrophe in its name does not break the export', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
