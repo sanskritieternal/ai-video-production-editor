@@ -348,12 +348,17 @@ export const checkpointFromSnapshot = (snapshot: BatchSnapshot, page: string, pr
   return { page, projectKey, mode: snapshot.mode, total: snapshot.total, pending, completed: snapshot.completed, failed: snapshot.failed, savedAt };
 };
 
+/** When set, every saved or cleared checkpoint is also written to the project folder (see projectQueueFiles.ts). */
+let checkpointMirror: ((storageKey: string, checkpoint: BatchCheckpoint | null) => void) | null = null;
+export const setCheckpointMirror = (mirror: ((storageKey: string, checkpoint: BatchCheckpoint | null) => void) | null) => { checkpointMirror = mirror; };
+
 export const saveBatchCheckpoint = (checkpoint: BatchCheckpoint | null, page: string, projectKey: string, storage: CheckpointStorage | null = defaultStorage()) => {
   if (!storage || !projectKey) return;
   try {
     if (checkpoint) storage.setItem(batchCheckpointKey(projectKey, page), JSON.stringify(checkpoint));
     else storage.removeItem(batchCheckpointKey(projectKey, page));
   } catch { /* storage full or unavailable: the batch itself is not affected */ }
+  try { checkpointMirror?.(batchCheckpointKey(projectKey, page), checkpoint); } catch { /* the file copy is a bonus */ }
 };
 
 export const loadBatchCheckpoint = (page: string, projectKey: string, storage: CheckpointStorage | null = defaultStorage()): BatchCheckpoint | null => {

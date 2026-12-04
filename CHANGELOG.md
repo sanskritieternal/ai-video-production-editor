@@ -8,6 +8,8 @@ Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it ha
 
 ### Added
 
+- The Bulk queue and the batch checkpoints are kept in the project folder (bulk-queue.json, batch-checkpoints.json): one queue per project, up to 5,000 rows, and a batch can be resumed on another computer. The queue from the old global storage moves into the first project you open (APP-319).
+- Storyboard and Filming offer 'Redo N out of date' to make new versions of only the pictures or clips that no longer match their shot (APP-318).
 - Edit: press D (or use the clip menu) to disable a clip: it stays on the timeline but is not played, mixed or exported, so the track below shows through; agents can do the same with timeline_clip_enable (APP-315, from upstream).
 - Agents can take screenshots of the editor (the window, pages, one element or a region) and list the elements on screen (APP-316, from upstream).
 - Each shot has a stable id, and the Storyboard shows 'Out of date' on a shot whose picture or clip no longer matches its prompt, camera, cast, place or motion; an agent tool lists those shots (APP-313, APP-314).

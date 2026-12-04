@@ -1,6 +1,10 @@
 
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
 import ProjectHistoryDialog from './components/ProjectHistoryDialog';
+import { bindBulkQueueToProject } from './services/bulkQueue';
+import { getBulkRunState, stopBulkQueue } from './services/bulkQueueRunner';
+import { setCheckpointMirror } from './services/batchRun';
+import { CHECKPOINTS_LOADED_EVENT, attachCheckpointFile } from './services/projectQueueFiles';
 import { reconcileShotTracking } from './services/shotIdentity';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
@@ -8111,6 +8115,30 @@ It may have been moved or deleted.`);
         window.addEventListener(SAVE_SOON_EVENT, onSaveSoon);
         return () => window.removeEventListener(SAVE_SOON_EVENT, onSaveSoon);
     }, []);
+    // The Bulk queue and the batch checkpoints belong to the open project and are kept in its folder (projectQueueFiles.ts).
+    useEffect(() => {
+        let cancelled = false;
+        const folder = projectPath;
+        void (async () => {
+            // A run that is going belongs to the project that started it: stop it before the queue changes hands.
+            if (getBulkRunState() !== 'idle') stopBulkQueue();
+            if (!folder) {
+                setCheckpointMirror(null);
+                await bindBulkQueueToProject(null);
+                return;
+            }
+            const io = {
+                read: (relativePath: string) => readProjectMetaFile(folder, relativePath),
+                write: async (relativePath: string, text: string) => { await writeProjectMetaFile(folder, relativePath, text); },
+            };
+            await bindBulkQueueToProject(folder, io);
+            const mirror = await attachCheckpointFile(io, typeof window !== 'undefined' ? window.localStorage : null);
+            if (cancelled) return;
+            setCheckpointMirror(mirror.save);
+            window.dispatchEvent(new Event(CHECKPOINTS_LOADED_EVENT));
+        })().catch((error) => console.warn('[queue] could not attach the project queue:', error instanceof Error ? error.message : error));
+        return () => { cancelled = true; };
+    }, [projectPath]);
     // A bulk change (an import, an agent's edits) keeps the saved project as an earlier version first (at most one per reason every 5 minutes).
     useEffect(() => {
         const onSnapshot = (event: Event) => {

@@ -189,3 +189,76 @@ test('a per-run spending limit stops the bulk run: later rows stay queued and no
     resetSessionSpend();
   }
 });
+
+const projectIo = () => {
+  const files = new Map<string, string>();
+  const order: string[] = [];
+  return { files, order, io: { read: async (p: string) => files.get(p) ?? null, write: async (p: string, t: string) => { order.push(p); files.set(p, t); } } };
+};
+
+test('each project has its own queue in its own folder, and switching writes the old one first', async () => {
+  const { bindBulkQueueToProject, flushBulkQueue } = await import('./bulkQueue.ts');
+  resetBulkQueueForTests();
+  const a = projectIo(); const b = projectIo();
+  await bindBulkQueueToProject('/p/a', a.io);
+  addBulkPrompts([{ prompt: 'a1' }, { prompt: 'a2' }]);
+  await bindBulkQueueToProject('/p/b', b.io); // the pending (debounced) write of A is flushed by the switch
+  assert.equal(getBulkQueue().rows.length, 0, 'B starts empty, not with A\'s rows');
+  addBulkPrompts([{ prompt: 'b1' }]);
+  await flushBulkQueue();
+  assert.deepEqual(JSON.parse(a.files.get('bulk-queue.json') as string).rows.map((r: { prompt: string }) => r.prompt), ['a1', 'a2']);
+  assert.deepEqual(JSON.parse(b.files.get('bulk-queue.json') as string).rows.map((r: { prompt: string }) => r.prompt), ['b1']);
+  await bindBulkQueueToProject('/p/a', a.io);
+  assert.deepEqual(getBulkQueue().rows.map((r) => r.prompt), ['a1', 'a2'], 'coming back to A brings its queue back');
+  resetBulkQueueForTests();
+});
+
+test('the first project opened takes over a queue left in the old global storage, once', async () => {
+  const { bindBulkQueueToProject } = await import('./bulkQueue.ts');
+  const mem = new Map<string, string>();
+  const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); } };
+  resetBulkQueueForTests(storage as never);
+  addBulkPrompts([{ prompt: 'old queue row' }]);
+  flushBulkQueue();
+  assert.ok(mem.get(BULK_QUEUE_STORAGE_KEY));
+  const first = projectIo(); const second = projectIo();
+  await bindBulkQueueToProject('/p/first', first.io);
+  assert.deepEqual(getBulkQueue().rows.map((r) => r.prompt), ['old queue row']);
+  assert.equal(mem.has(BULK_QUEUE_STORAGE_KEY), false, 'the global copy is gone');
+  assert.ok(first.files.has('bulk-queue.json'));
+  await bindBulkQueueToProject('/p/second', second.io);
+  assert.equal(getBulkQueue().rows.length, 0, 'the second project does not inherit it');
+  resetBulkQueueForTests();
+});
+
+test('inside a project the queue may hold far more than the old 1,000 rows; with no project the old limit still applies', async () => {
+  const { bindBulkQueueToProject, MAX_ROWS, MAX_ROWS_UNBOUND } = await import('./bulkQueue.ts');
+  resetBulkQueueForTests();
+  addBulkPrompts(Array.from({ length: 1200 }, (_, i) => ({ prompt: `p${i}` })));
+  assert.equal(getBulkQueue().rows.length, MAX_ROWS_UNBOUND);
+  resetBulkQueueForTests();
+  const p = projectIo();
+  await bindBulkQueueToProject('/p/big', p.io);
+  addBulkPrompts(Array.from({ length: 1200 }, (_, i) => ({ prompt: `p${i}` })));
+  assert.equal(getBulkQueue().rows.length, 1200);
+  assert.ok(MAX_ROWS > MAX_ROWS_UNBOUND);
+  resetBulkQueueForTests();
+});
+
+test('a failing project write does not crash the queue, and a row that was running comes back as an interrupted error', async () => {
+  const { bindBulkQueueToProject } = await import('./bulkQueue.ts');
+  resetBulkQueueForTests();
+  const warn = console.warn; console.warn = () => undefined;
+  try {
+    await bindBulkQueueToProject('/p/x', { read: async () => null, write: async () => { throw new Error('disk full'); } });
+    addBulkPrompts([{ prompt: 'x' }]);
+    await flushBulkQueue();
+  } finally { console.warn = warn; }
+  const p = projectIo();
+  const rows = makeRows([{ prompt: 'r' }], DEFAULT_BULK_SETTINGS);
+  p.files.set('bulk-queue.json', serializeQueue({ rows: [{ ...rows[0], status: 'running' }], settings: { ...DEFAULT_BULK_SETTINGS } }));
+  await bindBulkQueueToProject('/p/y', p.io);
+  assert.equal(getBulkQueue().rows[0].status, 'error');
+  assert.match(getBulkQueue().rows[0].error || '', /may already have charged/);
+  resetBulkQueueForTests();
+});

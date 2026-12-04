@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CHECKPOINTS_LOADED_EVENT } from '../services/projectQueueFiles';
 import { checkSpend, recordSpend, isPaidKind } from '../services/spendGuard';
 import {
   createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint, suggestNextStep,
@@ -93,8 +94,14 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
 
   // A batch cut short by closing the editor left a checkpoint behind.
   useEffect(() => {
-    const snapshot = liveFor(key).snapshot;
-    setCheckpoint(snapshot && ACTIVE.includes(snapshot.status) ? null : loadBatchCheckpoint(page, projectKey));
+    const look = () => {
+      const snapshot = liveFor(key).snapshot;
+      setCheckpoint(snapshot && ACTIVE.includes(snapshot.status) ? null : loadBatchCheckpoint(page, projectKey));
+    };
+    look();
+    // The project's own checkpoint file is read a moment after the project opens (see App); look again when it has been.
+    window.addEventListener(CHECKPOINTS_LOADED_EVENT, look);
+    return () => window.removeEventListener(CHECKPOINTS_LOADED_EVENT, look);
   }, [key, page, projectKey]);
 
   const snapshot = entry.snapshot;
