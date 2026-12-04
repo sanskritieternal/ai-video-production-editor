@@ -20,6 +20,17 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.204] - 2026-12-04
+
+### Changed
+
+- **Script Generator frame rules are read now (Library, Structures, Frame rules).** Two things you can set there reach the shots. (1) **"Shots one card takes"**: when the brief gives a card no seconds of its own, a title card, chapter banner or end card lasts that many shots of the usual length (one by default, as before), and the shot budget counts them the same way. The brief's own card seconds still win. (2) **The wording of a card**: if you change the text of "What is added" for the title card, the chapter banner or the end card, that text becomes the ACTION line of that kind of card in 5_Shots.md. While the wording is the generator's own, the files are exactly as before. The "Where" column stays a note: the structure decides where cards go. The page now says what is read (APP-252).
+
+### Checked and not checked
+
+- Checked: new tests (with the generator's own wording and one shot a card the files do not change; a changed wording becomes the ACTION of that card kind only; two shots a card doubles a card's seconds and the budget; the brief's own card seconds win), and the existing shot and script tests; the full test suite and the typecheck.
+- Not checked live: the new behaviour in the real editor.
+
 ## [3.2.203] - 2026-12-04
 
 ### Changed
