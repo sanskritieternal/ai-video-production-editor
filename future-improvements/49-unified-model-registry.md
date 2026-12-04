@@ -112,3 +112,5 @@ The registry (`MODEL_CAPABILITY_RECORDS`) is filled at module load: the 10 image
 - **Robbyant** (Ant Group's robotics unit): LingBot-World, LingBot-Video, LingBot-Depth, LingBot-VLA, LingBot-Map. Open weights and a demo, no hosted API found, so nothing can be called from here. Waiting for the user (APP-282). **Experimental Labs** could not be identified.
 - **Planned makers** (APP-283): fal lists Luma Ray 2 and Ray 2 Flash, SkyReels i2v, VEED Fabric 1.0, Recraft v3 and Bria 3.2. The input fields could not be read (fal's schema URLs returned 404), so none was wired. Blocked on a fal key and permission to spend credits for one test run each.
 - **Real-key and packaged-app checks:** need the user's keys; not run.
+
+- **2026-12-04:** the six label-only provider entries (five "maker label" ones and "Node graph") were removed once nothing used them (APP-284).

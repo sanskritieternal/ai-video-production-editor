@@ -28,8 +28,8 @@ export type ModelProviderRecord = {
   baseUrl?: string;
   /** How text is requested. Only `openai-compatible` (POST {baseUrl}/chat/completions with a Bearer key) is built. */
   protocol?: 'openai-compatible';
-  /** `integrated` = at least one model runs through it. `planned` = listed only. `unmapped` = a maker or group label found in a catalog, not a service with its own key (APP-281). */
-  status: 'integrated' | 'planned' | 'unmapped';
+  /** `integrated` = at least one model runs through it. `planned` = listed only. */
+  status: 'integrated' | 'planned';
   /** Other spellings seen in records and saved settings. */
   aliases?: readonly string[];
   notes?: string;
@@ -84,12 +84,6 @@ export const BUILTIN_PROVIDERS: readonly ModelProviderRecord[] = [
   { id: 'robbyant', label: 'Robbyant', kind: 'direct', media: ['world'], status: 'planned', notes: 'Not wired, and not confirmed what model or API you mean. Tell me which model.' },
   { id: 'experimental-labs', label: 'Experimental Labs', kind: 'direct', media: ['image', 'video'], status: 'planned', notes: 'Not wired, and not confirmed what provider you mean. Tell me which model.' },
   { id: 'deepgram', label: 'Deepgram', kind: 'direct', media: ['transcription'], keyStorage: 'deepgram_api_key', baseUrl: 'https://api.deepgram.com/v1', status: 'integrated', notes: 'Speech-to-text (Nova-3) with word times and speakers, for subtitles and captions. Choose it under Subtitle transcription. Built from the documented API; not run with a real key yet.' },
-  { id: 'node-graph', label: 'Node graph (by model name)', kind: 'direct', media: ['image', 'video', 'music', 'sound', 'text', '3d'], status: 'unmapped', aliases: ['node provider'], notes: 'Node models are chosen by name and the graph sends each name to the service that runs it, so the key it needs is not tracked here yet.' },
-  { id: 'maker-bytedance', label: 'ByteDance (maker label)', kind: 'direct', media: ['image', 'video'], status: 'unmapped', aliases: ['bytedance'], notes: 'Project Hub names the maker, not the service that runs the model.' },
-  { id: 'maker-qwen', label: 'Qwen (maker label)', kind: 'direct', media: ['image'], status: 'unmapped', aliases: ['qwen'], notes: 'Project Hub names the maker, not the service that runs the model.' },
-  { id: 'maker-seedream', label: 'Seedream (maker label)', kind: 'direct', media: ['image'], status: 'unmapped', aliases: ['seedream'], notes: 'Project Hub names the maker, not the service that runs the model.' },
-  { id: 'maker-banana', label: 'Nano Banana (maker label)', kind: 'direct', media: ['image'], status: 'unmapped', aliases: ['banana'], notes: 'Project Hub names the model family, not the service that runs it.' },
-  { id: 'maker-openai', label: 'OpenAI (maker label)', kind: 'direct', media: ['image'], status: 'unmapped', aliases: ['openai'], notes: 'Project Hub names the maker, not the service that runs the model.' },
   { id: 'midjourney', label: 'Midjourney (browser agent)', kind: 'agent', media: ['image'], status: 'integrated', notes: 'Your own Midjourney account, driven by a background browser agent; no API key.' },
 ];
 
