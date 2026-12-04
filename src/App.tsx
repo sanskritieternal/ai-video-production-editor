@@ -1,6 +1,7 @@
 
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
 import ProjectHistoryDialog from './components/ProjectHistoryDialog';
+import { reconcileShotTracking } from './services/shotIdentity';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
@@ -1195,7 +1196,8 @@ function App() {
     }, [setReferencesWithHistory]);
     const setShotPrompts = useCallback<React.Dispatch<React.SetStateAction<ShotPrompt[]>>>((nextShotPrompts) => {
         lastHistoryDomainRef.current = 'shots';
-        setShotPromptsWithHistory(nextShotPrompts);
+        // Every change to the shots passes through here, so each shot always has its id and up-to-date out-of-date tracking (Release 1b).
+        setShotPromptsWithHistory((previous) => reconcileShotTracking(typeof nextShotPrompts === 'function' ? nextShotPrompts(previous) : nextShotPrompts));
     }, [setShotPromptsWithHistory]);
     // Scene Map (Kameraplan) ↔ project state for UI and MCP tools (scene_map_*).
     useSceneMapBridge({
@@ -2531,7 +2533,7 @@ function App() {
                 return;
             }
             skipCollaborativePushSignatureRef.current = nextSignature;
-            resetShotPrompts(normalizeShotPromptList(next.shotPrompts));
+            resetShotPrompts(reconcileShotTracking(normalizeShotPromptList(next.shotPrompts)));
             setReviewData(normalizeReviewData(next.reviewData));
             resetTimelineClips(next.timelineClips);
             setTimelineTracks(next.timelineTracks.length > 0 ? next.timelineTracks : INITIAL_TRACKS);
@@ -3408,7 +3410,7 @@ ${recoveredPath}`, {
             setProjectSyncStatus({ state: 'idle' });
             resetReferences(project.references || []);
             setAvatars(project.avatars || []);
-            resetShotPrompts(normalizeShotPrompts(project.projectHub?.shotPrompts));
+            resetShotPrompts(reconcileShotTracking(normalizeShotPrompts(project.projectHub?.shotPrompts)));
             setReviewData(normalizeReviewData(project.reviewData));
             setNamingTemplates(Array.isArray(project.namingTemplates) ? project.namingTemplates : []);
             setUsageLedger(project.usageLedger ?? INITIAL_USAGE_LEDGER);

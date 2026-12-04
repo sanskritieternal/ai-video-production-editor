@@ -5,6 +5,7 @@ import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
 import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
 import { sanitizeProfile } from './characterVoice.ts';
+import { baselineForSavedPaths, type ShotTracking } from './shotIdentity.ts';
 import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPassthrough, readFileVersion, recalledPassthrough, rememberPassthrough, runMigrations, type SchemaStatus } from './projectSchema.ts';
 import type {
   ElectronProjectApi,
@@ -1416,6 +1417,9 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         }
       }
 
+      // The out-of-date baseline follows the paths the saver chose for the picture and the clip (see shotIdentity.baselineForSavedPaths).
+      const savedBaseline = baselineForSavedPaths((record as { mediaBaseline?: ShotTracking }).mediaBaseline, { imagePath: record.imagePath, videoPath: record.videoPath });
+      if (savedBaseline) (record as { mediaBaseline?: ShotTracking }).mediaBaseline = savedBaseline; else delete (record as { mediaBaseline?: ShotTracking }).mediaBaseline;
       projectHub?.shotPrompts.push(record);
     }
   }

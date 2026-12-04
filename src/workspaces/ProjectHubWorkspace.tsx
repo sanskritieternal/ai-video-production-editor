@@ -68,6 +68,7 @@ import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify } from '../services/appDialogs';
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
+import { shotStaleness } from '../services/shotIdentity';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -4630,6 +4631,7 @@ const ShotTile: React.FC<{
     const hasVideo = Boolean(shot.videoUrl);
     // Set when this shot failed in the last batch on this page.
     const failure = useBatchFailure(mode, shot.shot);
+    const stale = shotStaleness(shot);
     const critique = shot.cinematographyCritique;
     const score = critique ? Math.round(((critique.lightingScore + critique.compositionScore) / 2) * 10) : null;
     return (
@@ -4651,6 +4653,8 @@ const ShotTile: React.FC<{
                     {!busy && !hasVideo && image && mode === 'filming' && <span className="pk-chip">Frame ready</span>}
                     {!busy && !hasVideo && !image && mode === 'filming' && <span className="pk-chip pk-chip--warn">No frame</span>}
                     {!busy && mode === 'storyboard' && score !== null && <span className="pk-chip" title="Cinematography score">{score}%</span>}
+                    {!busy && stale.image && image && <span className="pk-chip pk-chip--warn" title="The prompt, camera, lens, characters or place changed after this picture was made. Make it again to match.">Out of date</span>}
+                    {!busy && !stale.image && stale.video && <span className="pk-chip pk-chip--warn" title="The motion or the starting picture changed after this clip was made. Film it again to match.">Clip out of date</span>}
                     {shot.burstFrame && <span className="pk-chip pk-chip--accent" title="Burst Frame: Filming uses the 20-shot burst prompt (5 s, no audio)">Burst</span>}
                 </span>
             </span>

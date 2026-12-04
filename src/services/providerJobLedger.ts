@@ -7,6 +7,8 @@
  * submitting a new one. Once a job finishes or fails, its entry is removed, so asking again later makes a fresh one.
  */
 
+import { hashText } from '../utils/hashText.ts';
+
 export type LedgerStore = { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void };
 
 export type PendingJob = {
@@ -37,22 +39,8 @@ const stableStringify = (value: unknown): string => {
   return `{${Object.keys(object).sort().map((k) => `${JSON.stringify(k)}:${stableStringify(object[k])}`).join(',')}}`;
 };
 
-/** 53-bit string hash (cyrb53): small, synchronous, stable. Not for security. */
-const hash = (text: string): string => {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-};
-
 /** The same model and the same input always give the same key, whatever order the input's fields were built in. */
-export const requestKey = (provider: string, model: string, input: unknown): string => `${provider}:${model}:${hash(stableStringify(input))}`;
+export const requestKey = (provider: string, model: string, input: unknown): string => `${provider}:${model}:${hashText(stableStringify(input))}`;
 
 const read = (store: LedgerStore | null, now: number): PendingJob[] => {
   try {

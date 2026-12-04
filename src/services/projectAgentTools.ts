@@ -7,6 +7,7 @@
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
 import { beginBatchGuard } from './batchGuard.ts';
+import { isShotStale, shotStaleness, staleShots } from './shotIdentity.ts';
 import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
 import { CUSTOM_LOOK_PREFIX, normalizeLoreCategory } from '../data/loreGuide.ts';
@@ -556,6 +557,8 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
 
 export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   shot: shot.shot,
+  shotId: shot.shotId,
+  outOfDate: isShotStale(shot) ? shotStaleness(shot) : undefined,
   scene: shot.sceneNumber,
   label: shot.shotLabel,
   slugline: shot.sceneSlugline,
@@ -630,6 +633,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_upsert_reference: 'Editing cast and locations',
   project_delete_reference: 'Removing a reference',
   project_list_shots: 'Reading the storyboard',
+  project_stale_shots: 'Checking which pictures are out of date',
   project_upsert_shots: 'Writing shots',
   project_delete_shots: 'Removing shots',
   project_view_image: 'Looking at an image',
@@ -987,6 +991,11 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_list_looks',
     description: 'The looks you can put in lookStyleIds of project_update_world: the built-in looks (id, name, group) and the styles of the Script Generator Library (look id such as sg-vs-12, Library id VS-12, name, group, summary, how many variations). Filter with query and group. Pass style (a look id, Library id or name from the list) to also get that style\'s variations (ids such as sg-vs-12--dawn-pastel). A Script Generator style or variation chosen in lookStyleIds is copied into the project as a look of its own, with its look line and its "keep out of the picture" line.',
     parameters: { type: 'object', properties: { query: str('Only looks whose id, name, group or summary contains this text.'), group: str('Only looks of this group (exact name).'), style: str('A Script Generator style (look id, Library id or name): also list its variations.'), limit: num('At most this many looks of each list (default 40, at most 200).') } },
+  },
+  {
+    name: 'project_stale_shots',
+    description: 'Shots whose picture or clip no longer matches what the shot now says (the prompt, camera, lens, cast, place or motion changed after the picture or clip was made). Read-only. These are the only shots worth making again after a script or storyboard edit; do not regenerate the rest. Each entry has the shot number, its stable shotId and whether the picture, the clip or both are out of date.',
+    parameters: { type: 'object', properties: {} },
   },
   {
     name: 'project_list_shots',
@@ -1771,6 +1780,11 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       ctx.setReferences((latest) => latest.filter((ref) => ref.id !== target.id));
       settle();
       return { ok: true, deleted: { id: target.id, name: target.name } };
+    },
+
+    project_stale_shots: async () => {
+      const stale = staleShots(state().shotPrompts);
+      return { count: stale.length, total: state().shotPrompts.length, shots: stale };
     },
 
     project_list_shots: async (args: Record<string, unknown>) => {

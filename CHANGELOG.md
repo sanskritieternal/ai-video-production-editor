@@ -8,6 +8,10 @@ Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it ha
 
 ### Added
 
+- Each shot has a stable id, and the Storyboard shows 'Out of date' on a shot whose picture or clip no longer matches its prompt, camera, cast, place or motion; an agent tool lists those shots (APP-313, APP-314).
+- Spending limits (paid items per run and per session) on the Bulk queue page, enforced in batch runs, the bulk queue, agent paid tools and the fal queue; the first paid agent tool call per session now asks you in the editor (APP-306, APP-308).
+- A fal video job that was submitted is remembered, so a retry or a restart polls it instead of submitting and paying again (APP-307).
+- Project menu > Restore Earlier Version, and a copy of the project kept before a package import and before an agent's timeline edits (APP-296).
 - Project files now carry a checked format version. A project saved by a newer editor opens read-only with a banner and "Save a copy", and keys this editor does not know are written back unchanged (APP-295).
 - A rolling history of `project.json` (`.history` folder: the previous version, at most one per 10 minutes, newest 10 kept) next to the single backup. The restore screen is not built yet (APP-296).
 - A page error boundary: when one page fails to draw, a panel offers Try again, Save project now and Go to Dashboard, and the sidebar and header keep working (APP-294).
@@ -24,6 +28,9 @@ Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it ha
 
 ### Fixed
 
+- The Director's Apply button now sets the shot's movement dropdown, like the agent tools do (APP-310); Auto model choice on the Video page finds its models (APP-311); written shots stay with their scene when scenes are moved, added or removed (APP-312).
+- After a restart the bulk queue no longer runs a row again by itself when it was running at the time: it shows that the provider may have charged, and runs again on Retry (APP-309).
+- Opening or closing another project from a read-only (newer-format) project no longer tries to save it first.
 - The export filename cleaner now strips Windows-style separators on every system (APP-303).
 
 ### Removed
