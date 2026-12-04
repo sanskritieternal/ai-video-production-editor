@@ -3,7 +3,10 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 
-const ROOT = path.join('C:', 'Projects', 'MyVideo');
+// A Windows-style root only means something on Windows; elsewhere use a POSIX one, so the same assertions hold on both.
+const WIN = process.platform === 'win32';
+const ROOT = WIN ? path.join('C:', 'Projects', 'MyVideo') : path.join(path.sep, 'projects', 'MyVideo');
+const OUTSIDE = WIN ? path.join('C:', 'Windows', 'System32', 'config') : path.join(path.sep, 'etc', 'passwd');
 
 test('resolveProjectPath accepts an ordinary relative path inside the project', () => {
   const target = resolveProjectPath(ROOT, path.join('media', 'clip.mp4'));
@@ -15,7 +18,7 @@ test('resolveProjectPath rejects a path that escapes the project folder with ../
 });
 
 test('resolveProjectPath rejects an absolute path outside the project folder', () => {
-  assert.throws(() => resolveProjectPath(ROOT, path.join('C:', 'Windows', 'System32', 'config')), /escapes the project folder/);
+  assert.throws(() => resolveProjectPath(ROOT, OUTSIDE), /escapes the project folder/);
 });
 
 test('resolveProjectPath rejects a path that only looks like a sibling (prefix match, not a real subdirectory)', () => {
@@ -25,7 +28,7 @@ test('resolveProjectPath rejects a path that only looks like a sibling (prefix m
 
 test('toFileUrl returns a real file:// URL for a path inside the project', () => {
   const url = toFileUrl(ROOT, path.join('media', 'clip.mp4'));
-  assert.match(url, /^file:\/\/\/?C:\/Projects\/MyVideo\/media\/clip\.mp4$/);
+  assert.match(url, WIN ? /^file:\/\/\/?C:\/Projects\/MyVideo\/media\/clip\.mp4$/ : /^file:\/\/\/projects\/MyVideo\/media\/clip\.mp4$/);
 });
 
 test('toFileUrl falls back to an empty string instead of ever pointing outside the project, e.g. for a path taken from someone else\'s project.json', () => {

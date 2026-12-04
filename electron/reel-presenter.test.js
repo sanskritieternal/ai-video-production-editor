@@ -29,7 +29,7 @@ test('the presenter audio is the voice clips at their places in one mono file, a
   const last = track.clips[track.clips.length - 1];
   assert.equal(made.seconds, Math.round((last.offset + last.duration) * 100) / 100);
   const info = spawnSync(FFMPEG, ['-i', out], { encoding: 'utf8' }).stderr;
-  assert.match(info, /Audio: pcm_s16le.*44100 Hz, 1 channels/);
+  assert.match(info, /Audio: pcm_s16le.*44100 Hz, (mono|1 channels)/);
   const length = /Duration: 00:00:([\d.]+)/.exec(info);
   assert.ok(length && Math.abs(Number(length[1]) - made.seconds) < 0.1, `length ${length && length[1]} vs ${made.seconds}`);
   // Silence before the first clip: the speech starts at its offset, not at zero.

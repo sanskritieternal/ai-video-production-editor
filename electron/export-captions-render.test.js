@@ -9,6 +9,8 @@ const { execFileSync, spawnSync } = require('child_process');
 const ffmpegStatic = require('ffmpeg-static');
 
 const hasFfmpeg = Boolean(ffmpegStatic) && fs.existsSync(ffmpegStatic);
+const { skipUnlessFilters } = require('./test-support/ffmpeg-capabilities');
+const noDrawtext = skipUnlessFilters(ffmpegStatic, 'drawtext');
 const { renderTimeline } = require('./ffmpeg-handler');
 const { normalizeDeliveryOptions } = require('./export-settings');
 
@@ -67,7 +69,7 @@ test('the delivery option is read safely: a known look and clean changes, nothin
   assert.equal(normalizeDeliveryOptions({ outputKind: 'audio', captions: { styleId: 'plain-yellow' } }).captions.styleId, null, 'video output only');
 });
 
-test('a chosen look is burned in over the picture, and the plain text line is not drawn as well', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
+test('a chosen look is burned in over the picture, and the plain text line is not drawn as well', { skip: !hasFfmpeg ? true : noDrawtext, timeout: 180000 }, async () => {
   const plain = makeProject([LATIN]);
   const looked = makeProject([LATIN]);
   const a = await renderTimeline(plain.dir, plain.project, settings({}, 'plain.mp4'));
@@ -126,7 +128,7 @@ test('a profile folder with an apostrophe in its name does not break the export'
   }
 });
 
-test('plain text overlays export with an apostrophe in the temp folder (APP-210)', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
+test('plain text overlays export with an apostrophe in the temp folder (APP-210)', { skip: !hasFfmpeg ? true : noDrawtext, timeout: 180000 }, async () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-apos2-'));
   const apos = path.join(base, "O'Brien's temp");
   fs.mkdirSync(apos);

@@ -491,7 +491,8 @@ const ensureFilenameExtension = (filename, ext) => {
     // filename is a renderer-supplied export setting; without stripping to its basename first,
     // "../../../Windows/System32/evil" (or an absolute path) would carry straight through into
     // path.join(folderPath, 'exports', filename) below and write the render outside the project.
-    const base = path.basename(String(filename || `export.${ext}`).trim()) || `export.${ext}`;
+    // path.win32.basename understands both / and \\ on every platform, so a project moved between systems cannot smuggle a separator through.
+    const base = path.win32.basename(String(filename || `export.${ext}`).trim()) || `export.${ext}`;
     return base.replace(/\.[^/.]+$/, '') + `.${ext}`;
 };
 
