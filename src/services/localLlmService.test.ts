@@ -173,3 +173,30 @@ test('a hosted provider chosen on the Models page is called over HTTPS with its 
     delete (globalThis as any).localStorage;
   }
 });
+
+test('a failed chat request keeps the reason a gateway hides in error.metadata.raw, and says which provider failed', async () => {
+  const { describeServerError, generateContentWithLocalLlm } = await import('./localLlmService.ts');
+  const limited = { error: { message: 'Provider returned error', code: 429, metadata: { raw: 'google/gemma:free is temporarily rate-limited upstream. Please retry shortly.', provider_name: 'Google AI Studio' } } };
+  assert.equal(describeServerError(limited, '', 429), 'Provider returned error: Google AI Studio says google/gemma:free is temporarily rate-limited upstream. Please retry shortly.');
+  assert.equal(describeServerError({ error: { message: 'bad key' } }, '', 401), 'bad key');
+  assert.equal(describeServerError({ error: 'plain text error' }, '', 500), 'plain text error');
+  assert.equal(describeServerError(null, 'raw body', 502), 'raw body');
+  assert.equal(describeServerError(null, '', 503), 'HTTP 503');
+  assert.equal(describeServerError({ error: { message: 'x', metadata: { raw: { a: 1 } } } }, '', 400), 'x: {"a":1}');
+  assert.ok(describeServerError({ error: { message: 'm', metadata: { raw: 'r'.repeat(2000) } } }, '', 400).length <= 600);
+
+  const data: Record<string, string> = { openrouter_api_key: 'sk-test' };
+  (globalThis as any).window = { localStorage: { getItem: (k: string) => data[k] ?? null, setItem: () => {}, removeItem: () => {} } };
+  (globalThis as any).localStorage = (globalThis as any).window.localStorage;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify(limited), { status: 429, headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch;
+  try {
+    const config = { provider: 'openai-compatible' as const, baseUrl: 'https://openrouter.ai/api/v1', model: 'google/gemma:free', textProvider: 'local' as const, remoteProviderId: 'openrouter' };
+    await assert.rejects(generateContentWithLocalLlm({ contents: 'hi' }, config), /^Error: OpenRouter \(google\/gemma:free\): Provider returned error: Google AI Studio says .*rate-limited/);
+    await assert.rejects(generateContentWithLocalLlm({ contents: 'hi' }, { ...config, remoteProviderId: undefined, baseUrl: 'https://x.example.com' }), /^Error: Local model \(/);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete (globalThis as any).window;
+    delete (globalThis as any).localStorage;
+  }
+});
