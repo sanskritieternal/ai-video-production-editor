@@ -68,6 +68,7 @@ const {
 } = require('./project-file-recovery');
 const { shutdownJsonWorker } = require('./json-worker-pool');
 const comfyLaunchApproval = require('./comfyui-launch-approval');
+const { sensitiveReadReason } = require('./sensitive-paths');
 const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = require('./project-history');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
@@ -668,12 +669,30 @@ ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) 
   }
 });
 
+// The page may ask for any media file the user keeps anywhere, so this refuses places that hold secrets instead of
+// listing places that hold media (see sensitive-paths.js). Checked before and after resolving symlinks.
+const assertNotSensitivePath = async (filePath) => {
+  const context = { home: app.getPath('home'), userData: app.getPath('userData') };
+  const candidates = [filePath];
+  try {
+    candidates.push(await fs.realpath(filePath));
+  } catch {
+    // Missing file: the read below reports that.
+  }
+  for (const candidate of candidates) {
+    const reason = sensitiveReadReason(candidate, context);
+    if (reason) throw new Error(`That file cannot be read from the editor: ${reason}`);
+  }
+};
+
 ipcMain.handle('project:readFile', async (_event, { filePath }) => {
+  await assertNotSensitivePath(filePath);
   const data = await fs.readFile(filePath);
   return data;
 });
 
 ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, fileName }) => {
+  await assertNotSensitivePath(filePath);
   const cacheRoot = path.join(app.getPath('userData'), 'media-cache', 'video-proxies');
   const sourcePath = path.resolve(filePath);
   const sourceInfo = await prepareVideoProxy({
@@ -710,6 +729,12 @@ ipcMain.handle('batch:freeSpace', async (_event, { folderPath } = {}) => batchGu
 app.on('before-quit', () => batchGuard.releaseAll());
 
 ipcMain.handle('project:openFolder', async (_event, { folderPath }) => {
+  // shell.openPath on a file would launch it (an .exe, an .app, a script), so only folders are opened.
+  try {
+    if (!(await fs.stat(folderPath)).isDirectory()) return { ok: false, error: 'Only folders can be opened from here.' };
+  } catch {
+    return { ok: false, error: 'That folder does not exist.' };
+  }
   const result = await shell.openPath(folderPath);
   return { ok: !result, error: result || null };
 });
