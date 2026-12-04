@@ -34,10 +34,10 @@ const fresh = () => {
 };
 
 test('which names count as secrets', () => {
-  for (const name of ['fal_api_key', 'gemini_api_key', 'brave_search_api_key', 'sketchfab_token', 'cloud_google_auth_v1', 'cloud_dropbox_auth_v1', 'cloud_client_config_v1', 'cloud_oauth_verifier_v1']) {
+  for (const name of ['fal_api_key', 'gemini_api_key', 'brave_search_api_key', 'sketchfab_token', 'cloud_google_auth_v1', 'cloud_dropbox_auth_v1', 'cloud_client_config_v1', 'cloud_oauth_verifier_v1', 'unsplash_access_key', 'custom_endpoint_key_ep-my-gateway', 'custom_video_adapter_auth_v1']) {
     assert.equal(isSecretKey(name), true, name);
   }
-  for (const name of ['theme', 'custom_endpoints_v1', 'api_key_hint', 'fal_api_key_note', 'projects']) assert.equal(isSecretKey(name), false, name);
+  for (const name of ['theme', 'custom_endpoints_v1', 'custom_video_adapter_v1', 'api_key_hint', 'fal_api_key_note', 'projects']) assert.equal(isSecretKey(name), false, name);
 });
 
 test('plain-text keys from an older version move to the encrypted store and leave localStorage', async () => {

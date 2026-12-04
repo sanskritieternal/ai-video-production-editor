@@ -21,6 +21,10 @@ export type SecretBridge = {
 const SECRET_KEY_PATTERNS: RegExp[] = [
   /_api_key$/,
   /^sketchfab_token$/,
+  /^unsplash_access_key$/,
+  // A custom endpoint's key and a custom video server's auth value are kept in slots of their own (customEndpoints.ts, customVideoAdapter.ts).
+  /^custom_endpoint_key_[A-Za-z0-9_.:-]+$/,
+  /^custom_video_adapter_auth_v1$/,
   /^cloud_(?:dropbox|google)_auth_v1$/,
   /^cloud_client_config_v1$/,
   /^cloud_oauth_(?:verifier|state)_v1$/,

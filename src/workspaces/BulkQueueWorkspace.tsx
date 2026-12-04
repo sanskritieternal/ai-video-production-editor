@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { visibleRowWindow } from '../services/rowWindow';
 import type { MediaItem } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -43,6 +44,20 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
   const { rows, settings } = queue;
   const [spendLimits, setSpendLimits] = useState(() => getSpendSettings());
   const [paste, setPaste] = useState('');
+  // Thousands of rows: only the rows near the visible part of the table exist (spacer rows keep the scroll height). Small queues render everything.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [view, setView] = useState({ top: 0, height: 600 });
+  const rowWindow = visibleRowWindow(rows.length, view.top, view.height);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const update = () => setView({ top: el.scrollTop, height: el.clientHeight || 600 });
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    observer?.observe(el);
+    return () => { el.removeEventListener('scroll', update); observer?.disconnect(); };
+  });
   const fileRef = useRef<HTMLInputElement>(null);
   const counts = summarizeRows(rows);
   const running = runState !== 'idle';
@@ -249,7 +264,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
               The queue is empty. Paste prompts on the left, import a file, or use “Send to Bulk queue” on the ScriptFlow page.
             </div>
           ) : (
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="min-h-0 flex-1 overflow-auto" ref={scrollRef}>
               <table className="w-full min-w-[860px] border-collapse text-xs" aria-label="Bulk queue rows">
                 <thead className="sticky top-0 bg-panel text-left text-[11px] text-fg-muted">
                   <tr>
@@ -259,7 +274,8 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => {
+                  {rowWindow.spaceAbove > 0 ? <tr aria-hidden="true" style={{ height: rowWindow.spaceAbove }}><td colSpan={8} /></tr> : null}
+                  {rows.slice(rowWindow.start, rowWindow.end).map((row) => {
                     const rowRoute = getBulkRoute(row.route);
                     const locked = row.status === 'running';
                     return (
@@ -319,6 +335,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
                       </tr>
                     );
                   })}
+                  {rowWindow.spaceBelow > 0 ? <tr aria-hidden="true" style={{ height: rowWindow.spaceBelow }}><td colSpan={8} /></tr> : null}
                 </tbody>
               </table>
             </div>

@@ -11,6 +11,8 @@ import { buildStyleFilterForEffect, getClipEffectLayers, hasOverlayRenderer, mer
 import { applyFxStack, FX_PREVIEW_UPDATED_EVENT } from '../fx/preview';
 import { interpolateKeyframes } from '../fx/keyframes';
 import { slideFrame } from '../utils/slideTransitions';
+import { FrameMeter, type FrameMeterSnapshot } from '../playback/frameMeter';
+import { getActiveFrameRate, timelineFps } from '../utils/timecode';
 import { normalizeSpeedRamp, speedRampAt, speedRampAverage } from '../utils/speedRamp';
 
 export interface PreviewPlayerHandle {
@@ -319,6 +321,9 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     const grainCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const lutCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const playheadRef = useRef(playheadPosition);
+    // Dropped-frame meter (UP-019): counts the sequence frames playback skipped, shown on the monitor while playing.
+    const frameMeterRef = useRef<FrameMeter>(new FrameMeter(timelineFps()));
+    const [meter, setMeter] = useState<FrameMeterSnapshot | null>(null);
     const [frameRevision, setFrameRevision] = useState(0);
     const requestRedraw = useCallback(() => {
         setFrameRevision((prev) => prev + 1);
@@ -1184,14 +1189,23 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
         }
 
         let isActive = true;
+        const frameMeter = frameMeterRef.current;
+        frameMeter.sequenceFps = Math.max(1, getActiveFrameRate().fps);
+        frameMeter.setPlaying(true);
+        const readout = window.setInterval(() => setMeter(frameMeter.snapshot()), 500);
         const animate = () => {
             if (!isActive) return;
+            const started = performance.now();
             draw();
+            const finished = performance.now();
+            frameMeter.record({ now: finished, playhead: playheadRef.current, drawMs: finished - started });
             requestRef.current = requestAnimationFrame(animate);
         };
         requestRef.current = requestAnimationFrame(animate);
         return () => {
             isActive = false;
+            window.clearInterval(readout);
+            frameMeter.setPlaying(false);
             if (requestRef.current) cancelAnimationFrame(requestRef.current);
         };
     }, [timelineClips, isPlaying, mediaItems]);
@@ -1222,6 +1236,17 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 />
                 {showBrandKit && brandKit && <BrandLogoOverlay logos={brandKit.logos} frameWidth={canvasWidth} frameHeight={canvasHeight} />}
                 {showBrandKit && brandKit && <BrandClipPreview kit={brandKit} />}
+                {isPlaying && meter && meter.shownFrames > 0 && (
+                    <button
+                        type="button"
+                        className={`absolute right-2 top-2 rounded px-1.5 py-0.5 font-mono text-[10px] ${meter.droppedPercent <= 0.5 ? 'bg-black/60 text-success' : meter.droppedPercent <= 5 ? 'bg-black/60 text-warn' : 'bg-danger/80 text-white'}`}
+                        title={`Playback: ${meter.displayFps} of ${meter.sequenceFps} frames per second (${meter.realtimeFactor}x), ${meter.droppedFrames} skipped frames (${meter.droppedPercent} %), drawing on average ${meter.avgDrawMs} ms, at most ${meter.maxDrawMs} ms. Click to reset.`}
+                        onClick={() => { frameMeterRef.current.reset(); setMeter(frameMeterRef.current.snapshot()); }}
+                        data-automation-id="pp.program.droppedFrames"
+                    >
+                        {meter.displayFps} fps · {meter.droppedFrames} dropped
+                    </button>
+                )}
             </div>
             {showControls && (
                 <div className="flex items-center justify-between bg-card/50 p-2 rounded-lg border border-line">

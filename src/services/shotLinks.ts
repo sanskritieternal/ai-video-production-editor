@@ -1,0 +1,60 @@
+// Links from other parts of the project to a shot are written as shot numbers (review tasks and annotations, scene map elements, scene wall
+// scenes, extra assets). The shot number can change when shots are renumbered or one is inserted; the shot's own id (shotId, Release 1b) does not.
+// This finds which numbers changed, by id, and rewrites the links, so a task or an annotation stays with its shot (audit A-002, A-004; L-08).
+import type { ReviewData, ShotPrompt } from '../types';
+
+/** Old number to new number for the shots whose number changed. Matched by shotId; a shot without an id on either side is left out. */
+export const shotNumberChanges = (before: ShotPrompt[], after: ShotPrompt[]): Map<number, number> => {
+  const nowById = new Map<string, number>();
+  for (const shot of after) if (shot.shotId) nowById.set(shot.shotId, shot.shot);
+  const changes = new Map<number, number>();
+  for (const shot of before) {
+    if (!shot.shotId) continue;
+    const now = nowById.get(shot.shotId);
+    if (now !== undefined && now !== shot.shot) changes.set(shot.shot, now);
+  }
+  return changes;
+};
+
+const mapNumber = (value: unknown, map: Map<number, number>): unknown => (typeof value === 'number' && map.has(value) ? map.get(value) : value);
+
+/** A copy of `value` in which every `linkedShotNumbers` list is rewritten. Returns the same object when nothing changed. */
+export const remapLinkedShotNumbers = <T>(value: T, map: Map<number, number>): T => {
+  if (map.size === 0 || value === null || typeof value !== 'object') return value;
+  let changed = false;
+  const visit = (node: unknown): unknown => {
+    if (Array.isArray(node)) {
+      const next = node.map(visit);
+      return next.some((entry, index) => entry !== node[index]) ? next : node;
+    }
+    if (node && typeof node === 'object') {
+      const record = node as Record<string, unknown>;
+      let copy: Record<string, unknown> | null = null;
+      for (const [key, entry] of Object.entries(record)) {
+        let replaced: unknown = entry;
+        if (key === 'linkedShotNumbers' && Array.isArray(entry)) {
+          const mapped = entry.map((number) => mapNumber(number, map));
+          if (mapped.some((number, index) => number !== entry[index])) replaced = mapped;
+        } else if (entry && typeof entry === 'object') {
+          replaced = visit(entry);
+        }
+        if (replaced !== entry) { copy = copy ?? { ...record }; copy[key] = replaced; }
+      }
+      if (copy) { changed = true; return copy; }
+    }
+    return node;
+  };
+  const result = visit(value) as T;
+  return changed ? result : value;
+};
+
+/** Review tasks and annotations that name a shot by its number. */
+export const remapReviewShotLinks = (review: ReviewData, map: Map<number, number>): ReviewData => {
+  if (map.size === 0) return review;
+  const tasks = review.shotTasks?.map((task) => (map.has(task.shotNumber) ? { ...task, shotNumber: map.get(task.shotNumber)! } : task));
+  const annotations = review.shotAnnotations?.map((note) => (map.has(note.shotNumber) ? { ...note, shotNumber: map.get(note.shotNumber)! } : note));
+  const tasksChanged = tasks?.some((task, index) => task !== review.shotTasks![index]);
+  const notesChanged = annotations?.some((note, index) => note !== review.shotAnnotations![index]);
+  if (!tasksChanged && !notesChanged) return review;
+  return { ...review, ...(tasksChanged ? { shotTasks: tasks } : {}), ...(notesChanged ? { shotAnnotations: annotations } : {}) };
+};

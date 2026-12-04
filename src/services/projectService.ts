@@ -774,7 +774,11 @@ export const initializeProjectFolder = async (folderPath: string) => {
   return api.initFolder({ folderPath });
 };
 
-export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectSnapshot, nameOverride?: string) => {
+/**
+ * `carryUnknownKeysFrom`: for Save As, the folder the project was open from. Keys this build does not know (added by a newer build) are carried to
+ * the new folder too, so the copy does not lose what the original keeps.
+ */
+export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectSnapshot, nameOverride?: string, carryUnknownKeysFrom?: string) => {
   const api = ensureProjectApi();
   const savedAt = new Date().toISOString();
   const projectName = nameOverride || snapshot.storyBible.title || 'Untitled Project';
@@ -1499,13 +1503,15 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     worldGen: snapshot.worldGen,
   };
   // Keys this build does not know (added by a newer build) are written back unchanged instead of being dropped.
-  const projectFile = applyPassthrough(knownProjectFile as unknown as Record<string, unknown>, recalledPassthrough(folderPath)) as unknown as ProjectFile;
+  const passthrough = recalledPassthrough(folderPath) ?? (carryUnknownKeysFrom ? recalledPassthrough(carryUnknownKeysFrom) : undefined);
+  const projectFile = applyPassthrough(knownProjectFile as unknown as Record<string, unknown>, passthrough) as unknown as ProjectFile;
 
   // Say so when a picture is left inside project.json (a field the saver does not know). The save goes ahead as it is.
   const inlineData = summarizeInlineData(findInlinePictureData(projectFile));
   if (inlineData) console.warn(`[project save] ${describeInlineData(inlineData)}`);
 
   await api.saveProject({ folderPath, project: projectFile, assets });
+  if (passthrough && !recalledPassthrough(folderPath)) rememberPassthrough(folderPath, passthrough);
   // Only now are the embedded images known to be on disk.
   ledger.commit();
   return { savedAt, inlineData };

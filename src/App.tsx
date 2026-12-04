@@ -7,6 +7,7 @@ import { getBulkRunState, stopBulkQueue } from './services/bulkQueueRunner';
 import { setCheckpointMirror } from './services/batchRun';
 import { CHECKPOINTS_LOADED_EVENT, attachCheckpointFile } from './services/projectQueueFiles';
 import { reconcileShotTracking } from './services/shotIdentity';
+import { remapLinkedShotNumbers, remapReviewShotLinks, shotNumberChanges } from './services/shotLinks';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
@@ -1225,6 +1226,22 @@ function App() {
         // Every change to the shots passes through here, so each shot always has its id and up-to-date out-of-date tracking (Release 1b).
         setShotPromptsWithHistory((previous) => reconcileShotTracking(typeof nextShotPrompts === 'function' ? nextShotPrompts(previous) : nextShotPrompts));
     }, [setShotPromptsWithHistory]);
+    // When shots are renumbered or one is inserted, the links that name a shot by its number follow the shot (by its id): review tasks and
+    // annotations, scene map elements, scene wall scenes, extra assets.
+    const shotsForLinksRef = useRef<ShotPrompt[]>([]);
+    useEffect(() => {
+        const before = shotsForLinksRef.current;
+        shotsForLinksRef.current = shotPrompts;
+        const changes = shotNumberChanges(before, shotPrompts);
+        if (changes.size === 0) return;
+        setReviewData((previous) => remapReviewShotLinks(previous, changes));
+        setSceneMapState((previous) => remapLinkedShotNumbers(previous, changes));
+        setSceneWallState((previous) => remapLinkedShotNumbers(previous, changes));
+        setStoryBible((previous) => {
+            const extra = remapLinkedShotNumbers(previous.extraAssets, changes);
+            return extra === previous.extraAssets ? previous : { ...previous, extraAssets: extra };
+        });
+    }, [shotPrompts]);
     // Scene Map (Kameraplan) ↔ project state for UI and MCP tools (scene_map_*).
     useSceneMapBridge({
         setDesign: setDesignState,
@@ -3407,6 +3424,8 @@ ${recoveredPath}`, {
                         : null;
                 });
                 if (!saved) return;
+                // A copy of what was just saved, kept in the project's history before the editor moves to another project.
+                if (saved !== 'discard') void snapshotProjectNow(projectPath, 'switch', 10 * 60 * 1000).catch(() => undefined);
             }
             isHydratingRef.current = true;
             suppressAutosaveRef.current = true;
@@ -3821,6 +3840,7 @@ It may have been moved or deleted.`);
         try {
             const sourceAssistantProjectId = assistantProjectId;
             const sourceWasSaved = Boolean(projectPath);
+            if (opts?.asNew && projectPath) void snapshotProjectNow(projectPath, 'save-as', 10 * 60 * 1000).catch(() => undefined);
             // asNew: "Save as" — write the current project into targetFolder and keep working there.
             let folderPath = opts?.asNew ? null : projectPath;
             if (!folderPath) {
@@ -3885,6 +3905,7 @@ It may have been moved or deleted.`);
                     costSettings,
                 },
                 savedName,
+                opts?.asNew ? projectPath || undefined : undefined,
             );
             const targetAssistantProjectId = hashAssistantProjectPath(folderPath);
             if (targetAssistantProjectId !== sourceAssistantProjectId) {

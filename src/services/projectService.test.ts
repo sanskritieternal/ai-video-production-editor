@@ -378,3 +378,27 @@ test('a version 2 file loads as ok and unchanged', async () => {
     assert.equal(loaded.name, 'P');
   });
 });
+
+test('Save As carries the keys this build does not know to the new folder, and the new folder keeps them on its next save (L-11)', async () => {
+  const { rememberPassthrough, recalledPassthrough, forgetPassthroughForTests } = await import('./projectSchema.ts');
+  forgetPassthroughForTests();
+  rememberPassthrough('/tmp/source-project', { futureThing: { from: 'a newer editor' } });
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const saved: any[] = [];
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { electron: { project: { saveProject: async ({ project }: { project: any }) => { saved.push(project); return { ok: true }; } } } } });
+  const snapshot = { storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' }, references: [], avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], waveformCache: {} } as any;
+  try {
+    await saveProjectToFolder('/tmp/copy-project', snapshot, 'Copy', '/tmp/source-project');
+    assert.deepEqual(saved[0].futureThing, { from: 'a newer editor' }, 'the copy has the unknown key');
+    assert.deepEqual(recalledPassthrough('/tmp/copy-project'), { futureThing: { from: 'a newer editor' } });
+    // the next plain save of the copy needs no source any more
+    await saveProjectToFolder('/tmp/copy-project', snapshot, 'Copy');
+    assert.deepEqual(saved[1].futureThing, { from: 'a newer editor' });
+    // a plain save to some other folder never picks them up
+    await saveProjectToFolder('/tmp/unrelated-project', snapshot, 'Other');
+    assert.equal('futureThing' in saved[2], false);
+  } finally {
+    forgetPassthroughForTests();
+    if (original) Object.defineProperty(globalThis, 'window', original); else delete (globalThis as { window?: unknown }).window;
+  }
+});
