@@ -1,6 +1,7 @@
 
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
 import ProjectHistoryDialog from './components/ProjectHistoryDialog';
+import MediaHealthDialog from './components/MediaHealthDialog';
 import { bindBulkQueueToProject } from './services/bulkQueue';
 import { getBulkRunState, stopBulkQueue } from './services/bulkQueueRunner';
 import { setCheckpointMirror } from './services/batchRun';
@@ -3807,6 +3808,7 @@ It may have been moved or deleted.`);
 
     const handleSaveProject = () => saveProjectAt();
     const [showProjectHistory, setShowProjectHistory] = useState(false);
+    const [showMediaHealth, setShowMediaHealth] = useState(false);
 
     /** Save the project; a new project goes to targetFolder (agents) or a folder the user picks. */
     const saveProjectAt = async (targetFolder?: string, opts?: { name?: string; throwOnError?: boolean; asNew?: boolean }) => {
@@ -10246,6 +10248,7 @@ Or add the new clips after the last one?`,
                 onSelectProjectFolder={handleSelectProjectFolder}
                 onSaveProject={handleSaveProject}
                 onOpenHistory={() => setShowProjectHistory(true)}
+                onOpenMediaHealth={() => setShowMediaHealth(true)}
                 onOpenProjectFolder={handleOpenProjectFolder}
                 onCloseProject={handleCloseProjectFromMenu}
                 user={user}
@@ -10359,6 +10362,9 @@ Or add the new clips after the last one?`,
                     onClose={() => setShowProjectHistory(false)}
                     onRestored={async () => { await handleLoadProject(projectPath, { skipSaveCurrent: true }); }}
                 />
+            )}
+            {showMediaHealth && projectPath && (
+                <MediaHealthDialog folderPath={projectPath} onClose={() => setShowMediaHealth(false)} />
             )}
             {projectNewerVersion && (
                 <div

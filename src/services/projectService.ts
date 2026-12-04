@@ -1741,6 +1741,37 @@ export const listProjectHistory = async (folderPath: string): Promise<ProjectHis
   return api.listProjectHistory({ folderPath: resolveProjectFolderPath(folderPath) });
 };
 
+/** What is unused, missing or copied in the saved project's media folder. */
+export const scanProjectMediaHealth = async (folderPath: string) => {
+  const api = ensureProjectApi();
+  if (!api.mediaScan) throw new Error('Media health is not available in this build.');
+  return api.mediaScan({ folderPath: resolveProjectFolderPath(folderPath) });
+};
+export const moveProjectMediaToTrash = async (folderPath: string, paths: string[]) => {
+  const api = ensureProjectApi();
+  if (!api.mediaCleanup) throw new Error('Media cleanup is not available in this build.');
+  return api.mediaCleanup({ folderPath: resolveProjectFolderPath(folderPath), paths });
+};
+export const listProjectMediaTrash = async (folderPath: string) => {
+  const api = ensureProjectApi();
+  return api.mediaTrashList ? api.mediaTrashList({ folderPath: resolveProjectFolderPath(folderPath) }) : [];
+};
+export const restoreProjectMediaFromTrash = async (folderPath: string, stamp: string) => {
+  const api = ensureProjectApi();
+  if (!api.mediaRestore) throw new Error('Media restore is not available in this build.');
+  return api.mediaRestore({ folderPath: resolveProjectFolderPath(folderPath), stamp });
+};
+export const searchProjectMediaRelinks = async (folderPath: string, searchFolder?: string) => {
+  const api = ensureProjectApi();
+  if (!api.mediaRelinkSearch) throw new Error('Relinking is not available in this build.');
+  return api.mediaRelinkSearch({ folderPath: resolveProjectFolderPath(folderPath), searchFolder });
+};
+export const applyProjectMediaRelinks = async (folderPath: string, pairs: Array<{ path: string; found: string }>) => {
+  const api = ensureProjectApi();
+  if (!api.mediaRelinkApply) throw new Error('Relinking is not available in this build.');
+  return api.mediaRelinkApply({ folderPath: resolveProjectFolderPath(folderPath), pairs });
+};
+
 /** Keep a copy of the saved project now, e.g. before an import or an agent's changes. */
 export const snapshotProjectNow = async (folderPath: string, reason: string, minIntervalMs = 0): Promise<void> => {
   const api = ensureProjectApi();

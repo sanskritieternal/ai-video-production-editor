@@ -1357,6 +1357,15 @@ export type StyleReference = {
   source: 'moodboard' | 'upload' | 'library' | 'project';
 };
 
+/** What the media health scan reports about a project folder (electron/project-media.js). */
+export type ProjectMediaReport = {
+  files: number; bytes: number; referenced: number;
+  orphans: Array<{ path: string; size: number }>; orphanBytes: number;
+  missing: string[];
+  duplicates: Array<{ hash: string; size: number; keep: string; copies: Array<{ path: string; referenced: boolean }> }>;
+  reclaimableDuplicateBytes: number;
+};
+
 export type ReferenceItem = {
   id: string;
   /** Sign-off of the reference picture: draft, approved or locked (a locked one is not regenerated). See services/referenceApproval. */
@@ -2169,6 +2178,12 @@ export interface ElectronProjectApi {
   probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
   initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
   saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
+  mediaScan?: (payload: { folderPath: string }) => Promise<ProjectMediaReport>;
+  mediaCleanup?: (payload: { folderPath: string; paths: string[] }) => Promise<{ stamp: string | null; moved: string[]; skipped: Array<{ path: string; reason: string }> }>;
+  mediaTrashList?: (payload: { folderPath: string }) => Promise<Array<{ stamp: string; movedAt: string; files: string[] }>>;
+  mediaRestore?: (payload: { folderPath: string; stamp: string }) => Promise<{ restored: string[]; kept: Array<{ path: string; reason: string }> }>;
+  mediaRelinkSearch?: (payload: { folderPath: string; searchFolder?: string }) => Promise<{ cancelled: boolean; searchFolder?: string; matches: Array<{ path: string; found: string[] }> }>;
+  mediaRelinkApply?: (payload: { folderPath: string; pairs: Array<{ path: string; found: string }> }) => Promise<{ done: Array<{ path: string }>; failed: Array<{ path: string; error: string }> }>;
   listProjectHistory?: (payload: { folderPath: string }) => Promise<Array<{ file: string; savedAt: string; reason: string; size: number }>>;
   snapshotProject?: (payload: { folderPath: string; reason?: string; minIntervalMs?: number }) => Promise<{ ok: boolean }>;
   restoreProjectVersion?: (payload: { folderPath: string; file: string }) => Promise<{ ok: boolean }>;

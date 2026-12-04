@@ -444,6 +444,32 @@ ipcMain.handle('secrets:set', async (_event, { name, value }) => { secrets().set
 ipcMain.handle('secrets:remove', async (_event, { name }) => { secrets().remove(name); return { ok: true }; });
 ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => secrets().migrate(entries));
 
+// Media health (see project-media.js): what is unused, what is missing, what is a copy; cleanup moves files to <project>/.trash and can be undone.
+const projectMedia = require('./project-media');
+const readSavedProject = async (folderPath) => JSON.parse(await fs.readFile(projectFilePath(folderPath), 'utf8'));
+ipcMain.handle('project:mediaScan', async (_event, { folderPath }) => projectMedia.scanProjectMedia(folderPath, await readSavedProject(folderPath)));
+ipcMain.handle('project:mediaCleanup', async (_event, { folderPath, paths }) => projectMedia.moveMediaToTrash(folderPath, Array.isArray(paths) ? paths.map(String) : [], await readSavedProject(folderPath)));
+ipcMain.handle('project:mediaTrashList', async (_event, { folderPath }) => projectMedia.listTrash(folderPath));
+ipcMain.handle('project:mediaRestore', async (_event, { folderPath, stamp }) => projectMedia.restoreFromTrash(folderPath, String(stamp)));
+ipcMain.handle('project:mediaRelinkSearch', async (_event, { folderPath, searchFolder }) => {
+  let root = typeof searchFolder === 'string' && searchFolder ? searchFolder : null;
+  if (!root) {
+    const picked = await dialog.showOpenDialog({ title: 'Folder to search for the missing files', properties: ['openDirectory'] });
+    if (picked.canceled || !picked.filePaths.length) return { cancelled: true, matches: [] };
+    root = picked.filePaths[0];
+  }
+  const report = await projectMedia.scanProjectMedia(folderPath, await readSavedProject(folderPath));
+  return { cancelled: false, searchFolder: root, matches: await projectMedia.findRelinkCandidates(root, report.missing) };
+});
+ipcMain.handle('project:mediaRelinkApply', async (_event, { folderPath, pairs }) => {
+  const done = [];
+  const failed = [];
+  for (const pair of Array.isArray(pairs) ? pairs : []) {
+    try { done.push(await projectMedia.relinkFile(folderPath, String(pair.path), String(pair.found))); } catch (error) { failed.push({ path: String(pair.path), error: error instanceof Error ? error.message : String(error) }); }
+  }
+  return { done, failed };
+});
+
 // Restorable history of project.json (see project-history.js). Reads and writes only inside the project folder.
 ipcMain.handle('project:historyList', async (_event, { folderPath }) => listProjectSnapshots(folderPath));
 
