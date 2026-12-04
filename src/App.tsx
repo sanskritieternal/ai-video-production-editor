@@ -79,6 +79,7 @@ import { useTaskCenter } from './hooks/useTaskCenter';
 import { useAgentTaskBridge } from './hooks/useAgentTaskBridge';
 import { estimateProgress, setTaskCenterContext, startTask, summarizeTasks } from './services/taskCenter';
 import { confirmAction, getPendingConfirmations, notify } from './services/appDialogs';
+import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
 import ApiKeyModal from './components/ApiKeyModal';
@@ -10317,7 +10318,14 @@ Or add the new clips after the last one?`,
                         </div>
                     )}
                     <main ref={mainSurfaceRef} className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
-                        {renderWorkspace()}
+                        <WorkspaceErrorBoundary
+                            name="This page"
+                            resetKey={activeWorkspace}
+                            onSaveProject={() => saveProjectAtRef.current(undefined, { throwOnError: true })}
+                            onGoHome={() => setActiveWorkspace('DASHBOARD', 'error-boundary')}
+                        >
+                            {renderWorkspace()}
+                        </WorkspaceErrorBoundary>
                     </main>
                     {isPostPage(activeWorkspace) && (
                         <PostPageBar

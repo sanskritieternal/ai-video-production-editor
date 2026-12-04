@@ -4,6 +4,8 @@ import SplashHost from './splash/SplashHost';
 import { installDesktopNetworkProxy } from './desktopNetworkProxy';
 import { installInPageUrlFetch } from './utils/blobRegistry';
 import { registerCustomEndpoints } from './services/customEndpoints';
+import { decideFatalErrorAction, describeError, isIgnorableWindowError, markAppMounted } from './services/fatalErrorPolicy';
+import { notify } from './services/appDialogs';
 
 // The page's policy refuses fetch() of its own blob: and data: addresses, so a clip or an image that was made as a Blob could not be read
 // back by anything that does fetch(media.url). This answers those two kinds of address from memory and leaves every other request alone.
@@ -37,12 +39,25 @@ const renderFatalError = (error: unknown) => {
   overlay.textContent = `Renderer error:\n${message}\n\n${stack}`.trim();
 };
 
+// Once the app is running, an uncaught error or rejection is reported and logged but never wipes the page:
+// the open project and its unsaved work stay on screen. Only a failure to start shows the full-page overlay.
+const handleUncaught = (error: unknown) => {
+  if (decideFatalErrorAction() === 'overlay') {
+    renderFatalError(error);
+    return;
+  }
+  const message = describeError(error);
+  if (isIgnorableWindowError(message)) return;
+  console.error('[uncaught]', error);
+  notify(`Something went wrong in the background: ${message}`, { tone: 'warning' });
+};
+
 window.addEventListener('error', (event) => {
-  renderFatalError(event.error || event.message);
+  handleUncaught(event.error || event.message);
 });
 
 window.addEventListener('unhandledrejection', (event) => {
-  renderFatalError(event.reason);
+  handleUncaught(event.reason);
 });
 
 const applyPlatformAttributes = () => {
@@ -78,6 +93,7 @@ if (!rootElement) {
           <App />
         </React.StrictMode>
       );
+      markAppMounted();
     })
     .catch(renderFatalError);
 }
