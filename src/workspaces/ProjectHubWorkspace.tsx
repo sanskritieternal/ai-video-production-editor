@@ -66,6 +66,7 @@ import { editImageWithFalGptImage2, editImageWithFalNanoBanana2, editImageWithFa
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify } from '../services/appDialogs';
+import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -9971,8 +9972,36 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     };
 
+    // Shots find their references by name. A name typed into a card is applied to the shots once typing pauses,
+    // so every keystroke does not rewrite them (APP-297).
+    const latestReferencesRef = useRef(references);
+    latestReferencesRef.current = references;
+    const pendingRenamesRef = useRef(new Map<string, { type: ReferenceItem['type']; original: string; timer: number }>());
+    const scheduleShotRename = (id: string) => {
+        const pending = pendingRenamesRef.current.get(id);
+        const current = latestReferencesRef.current.find(ref => ref.id === id);
+        if (!pending && !current) return;
+        const original = pending?.original ?? current!.name;
+        const type = pending?.type ?? current!.type;
+        if (pending) window.clearTimeout(pending.timer);
+        const timer = window.setTimeout(() => {
+            pendingRenamesRef.current.delete(id);
+            const latest = latestReferencesRef.current;
+            const target = latest.find(ref => ref.id === id);
+            if (!target) return;
+            const clash = findNameCollision(latest, id, type, target.name);
+            if (clash) {
+                notify(`"${target.name.trim()}" is already the name of another ${clash.type}. Shots that use "${original.trim()}" were left as they are; give the two different names.`, { tone: 'warning' });
+                return;
+            }
+            setShotPrompts(prev => renameReferenceInShots(prev, { type, oldName: original, newName: target.name }).shots);
+        }, 700);
+        pendingRenamesRef.current.set(id, { type, original, timer });
+    };
+
     /** Edits from a reference card. Ticking "Voice only" also takes the character out of the context saved on shots. */
     const updateReferenceFields = (id: string, updates: Partial<ReferenceItem>) => {
+        if (typeof updates.name === 'string') scheduleShotRename(id);
         setReferences(prev => prev.map(ref => ref.id === id ? { ...ref, ...updates } : ref));
         if (updates.voiceOnly === true) {
             const target = references.find(ref => ref.id === id);
