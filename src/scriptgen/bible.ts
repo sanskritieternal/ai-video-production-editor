@@ -13,6 +13,7 @@ import { parseFilmLookFields } from '../services/filmLookPackage.ts';
 import { formatAgeVariants, formatOutfits, parseAgeVariants, parseOutfits } from '../services/characterWardrobe.ts';
 import { checkProject, type CheckContext } from './checker/index.ts';
 import { researchOf, researchToText } from './research.ts';
+import { bibleRulesForPart } from './nicheRules.ts';
 import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Niche, Research, ResearchSource, Run, Structure, WorldRow } from './types.ts';
 import { slugify } from './types.ts';
 
@@ -244,13 +245,14 @@ const researchDigest = (research: Research): string => [
 
 const rules = (title: string, items: string[]): string => (items.length ? `${title}:\n${items.map((i) => `- ${i}`).join('\n')}` : '');
 
-const sharedContext = (run: Run, context: BibleAiContext): string => [
+/** `part` is the part of the bible being written: the niche's bible rules are cut to the ones about it and the ones for every part (APP-252). */
+const sharedContext = (run: Run, context: BibleAiContext, part?: BibleSection): string => [
   `Topic: ${run.brief.topic}`,
   `Look: ${run.brief.visualStyle}`,
   `Format: ${run.brief.productionFormat}; aspect ratio ${run.brief.aspectRatio}; tone: ${run.brief.tone}; narration language: ${run.brief.narrationLanguage}.`,
   run.brief.mustInclude ? `Must include: ${run.brief.mustInclude}` : '',
   run.brief.mustAvoid ? `Must avoid: ${run.brief.mustAvoid}` : '',
-  context.niche ? rules(`Niche (${context.niche.name}) rules for the bible — follow them`, context.niche.sections.bible) : '',
+  context.niche ? rules(`Niche (${context.niche.name}) rules for the bible — follow them`, part ? bibleRulesForPart(context.niche.sections.bible, part) : context.niche.sections.bible) : '',
   context.niche ? rules('The content must', context.niche.sections.must) : '',
   context.niche ? rules('The content never', context.niche.sections.never) : '',
   context.structure ? `Structure: ${context.structure.name}: ${context.structure.beats.map((b) => b.name).join(', ')}.` : '',
@@ -279,7 +281,7 @@ const filmLookPromptLines = (wish: string | undefined): string[] => {
 };
 
 export const buildBiblePrompt = (section: BibleSection, run: Run, context: BibleAiContext): string => {
-  const head = ['You are writing part of the production bible for a video made with an AI production editor.', JSON_RULE, '', sharedContext(run, context), ''];
+  const head = ['You are writing part of the production bible for a video made with an AI production editor.', JSON_RULE, '', sharedContext(run, context, section), ''];
   if (section === 'world') {
     return [...head,
       'Write the world and the direction:',
