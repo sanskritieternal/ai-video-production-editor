@@ -106,6 +106,7 @@ tools …) plus the Project Space tools in `src/services/projectAgentTools.ts`:
 | `project_get_overview` | Title, logline, style, cast/locations/props, shots with frame/video URLs, current phase |
 | `project_get_story` / `project_update_story` | Story bible and script (the previous script is kept as a revision), production format (microdrama = 9:16 storyboard) and project type |
 | `project_update_world` | World phase: universe, tone, era, core conflict, rules, history, look, factions, places, glossary (merged by name) |
+| `project_list_looks` | The looks `lookStyleIds` can name: the built-in looks and the Script Generator Library's styles (look id `sg-vs-12`, Library id `VS-12`, name) with their variations (`sg-vs-12--dawn-pastel`); filter with `query`, `group`, `style`. A Library look chosen in `project_update_world` is copied into the project as a custom look with its look line and its keep-out line |
 | `project_list_references` / `project_upsert_reference` / `project_delete_reference` | Characters, environments, products, props; `imageUrl` / `imagePath` adds a selected image version |
 | `project_list_shots` / `project_upsert_shots` / `project_delete_shots` | Storyboard shots; merge by shot number or `replace: true`; attach frames and videos |
 | `project_view_image` | Returns a frame or reference image (≤1024 px) as MCP image content |

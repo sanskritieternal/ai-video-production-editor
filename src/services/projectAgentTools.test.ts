@@ -982,3 +982,67 @@ test('project_check_film_look_drift measures the shot pictures and names the sho
   assert.equal(few.enough, false);
   assert.match(few.summary, /at least 4 are needed/);
 });
+
+test('the project agent can list the looks and choose a Script Generator Library style or one of its variations (APP-246)', async () => {
+  const state: any = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [], shotPrompts: [], sceneWall: null, projectPath: null, projectName: 'Test', activePhase: 'script', activeWorkspace: 'PROJECT',
+  };
+  const library = {
+    styles: [
+      { id: 'VS-02', name: 'Two Style', group: 'Painted', summary: 'wet paint', line: 'wet paint look, thick strokes', avoid: 'neon, text', variationIds: ['dawn-pastel'], variationLines: { 'dawn-pastel': 'wet paint at dawn, pale pink sky' }, details: {}, suitsNiches: [], watchOut: '' },
+      { id: 'VS-10', name: 'Ten Style', group: 'Night', summary: 'neon streets', line: 'neon night look', avoid: '', variationIds: [], details: {}, suitsNiches: [], watchOut: '' },
+    ],
+    variations: [{ id: 'dawn-pastel', name: 'Dawn Pastel', changes: 'Colours and light', words: 'pale dawn palette' }],
+  };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: (update: any) => { state.storyBible = update(state.storyBible); },
+    setReferences: (update: any) => { state.references = update(state.references); },
+    setShotPrompts: (update: any) => { state.shotPrompts = update(state.shotPrompts); },
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({} as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+    knownLookIds: async () => ['ink-wash', 'watercolor'],
+    builtInLooks: async () => [{ id: 'ink-wash', label: 'Ink Wash', group: 'Painted' }, { id: 'watercolor', label: 'Watercolor', group: 'Painted' }],
+    libraryLooks: async () => library,
+  } as any);
+
+  // The agent can see what it may choose from.
+  const all = await executor.project_list_looks({}) as any;
+  assert.deepEqual(all.builtIn.map((look: any) => look.id), ['ink-wash', 'watercolor']);
+  assert.deepEqual(all.scriptGenerator.map((look: any) => look.id), ['sg-vs-02', 'sg-vs-10']);
+  assert.equal(all.scriptGenerator[0].variations, 1);
+  assert.deepEqual((await executor.project_list_looks({ query: 'wash' }) as any).builtIn, [{ id: 'ink-wash', name: 'Ink Wash', group: 'Painted' }]);
+  assert.deepEqual((await executor.project_list_looks({ query: 'wash' }) as any).scriptGenerator, []);
+  const detail = await executor.project_list_looks({ style: 'VS-02' }) as any;
+  assert.deepEqual(detail.variationsOf.variations, [{ id: 'sg-vs-02--dawn-pastel', name: 'Dawn Pastel', changes: 'Colours and light' }]);
+
+  // A built-in look stays as it is; a Library style by Library id and a variation by id become looks of the project.
+  const first = await executor.project_update_world({ lookStyleIds: ['ink-wash', 'VS-02', 'sg-vs-02--dawn-pastel'] }) as any;
+  assert.equal(first.warning, undefined, 'nothing left unknown');
+  assert.deepEqual(first.libraryLooksAdded, ['Two Style', 'Two Style - Dawn Pastel']);
+  const world = state.storyBible.worldbuilding;
+  assert.deepEqual(world.lookStyleIds, ['ink-wash', 'sg-vs-02', 'sg-vs-02--dawn-pastel']);
+  assert.deepEqual(world.customLooks.map((look: any) => look.id), ['sg-vs-02', 'sg-vs-02--dawn-pastel']);
+  assert.equal(world.customLooks[0].prompt, 'wet paint look, thick strokes');
+  assert.equal(world.customLooks[0].avoid, 'neon, text', 'the style\'s keep-out line travels with the copy');
+  assert.equal(world.customLooks[1].prompt, 'wet paint at dawn, pale pink sky');
+  assert.equal(world.customLooks[1].avoid, 'neon, text');
+
+  // Naming the same style again (by name) uses the copy already in the project and adds nothing.
+  const again = await executor.project_update_world({ lookStyleIds: ['Two Style'] }) as any;
+  assert.equal(again.libraryLooksAdded, undefined);
+  assert.deepEqual(state.storyBible.worldbuilding.lookStyleIds, ['sg-vs-02']);
+  assert.equal(state.storyBible.worldbuilding.customLooks.length, 2);
+
+  // A name that is neither built in nor in the Library is still reported.
+  const bad = await executor.project_update_world({ lookStyleIds: ['sg-vs-02', 'no-such-look'] }) as any;
+  assert.deepEqual(bad.unknownLookIds, ['no-such-look']);
+});

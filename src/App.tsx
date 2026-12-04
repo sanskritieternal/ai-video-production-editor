@@ -8140,6 +8140,8 @@ It may have been moved or deleted.`);
         automation: (phase) => ensureProjectHubAutomationRef.current(phase),
         settle: async () => { await nextPaint(); await nextPaint(); },
         knownLookIds: async () => (await import('./data/styleData')).STYLE_PRESETS.map((style) => style.id),
+        builtInLooks: async () => (await import('./data/styleData')).STYLE_PRESETS.map((style) => ({ id: style.id, label: style.label, group: style.group })),
+        libraryLooks: async () => (await import('./services/libraryStylePresets')).loadLibraryLookSource(),
         saveProject: async (folderPath, name) => {
             const result = await saveProjectAtRef.current(folderPath, { name, throwOnError: true });
             if (!result) throw new Error('The project was not saved.');
