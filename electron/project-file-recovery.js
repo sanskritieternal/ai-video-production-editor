@@ -2,6 +2,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const { parseProjectJson } = require('./json-validate');
 const { parseInWorker, stringifyAndWriteInWorker } = require('./json-worker-pool');
+const { snapshotProjectText, DEFAULT_MIN_INTERVAL_MS } = require('./project-history');
 
 const PROJECT_FILE_NAME = 'project.json';
 const PROJECT_FILE_BACKUP_NAME = 'project.backup.json';
@@ -106,6 +107,13 @@ const writeProjectJsonAtomic = async (rootPath, project) => {
     await yieldToEventLoop();
     if (previousPrimary) {
       await writeTextAtomic(backupPath, previousPrimary.raw, 'backup-write');
+      // A restorable history beside the single backup: at most one compressed copy per interval, newest few kept.
+      // A failure here must never stop the save itself.
+      try {
+        await snapshotProjectText(rootPath, previousPrimary.raw, { reason: 'auto', minIntervalMs: DEFAULT_MIN_INTERVAL_MS });
+      } catch (historyError) {
+        console.warn(`[project-file-recovery] history snapshot failed: ${historyError instanceof Error ? historyError.message : historyError}`);
+      }
     }
 
     await fs.rm(primaryPath, { force: true });

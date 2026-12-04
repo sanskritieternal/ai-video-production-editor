@@ -1728,6 +1728,29 @@ export const loadProjectFromFolder = async (folderPath: string) => {
   };
 };
 
+export type ProjectHistoryEntry = { file: string; savedAt: string; reason: string; size: number };
+
+/** Older saved versions of this project, newest first. Empty when this build has no history API. */
+export const listProjectHistory = async (folderPath: string): Promise<ProjectHistoryEntry[]> => {
+  const api = ensureProjectApi();
+  if (!api.listProjectHistory) return [];
+  return api.listProjectHistory({ folderPath: resolveProjectFolderPath(folderPath) });
+};
+
+/** Keep a copy of the saved project now, e.g. before an import or an agent's changes. */
+export const snapshotProjectNow = async (folderPath: string, reason: string): Promise<void> => {
+  const api = ensureProjectApi();
+  if (!api.snapshotProject) return;
+  await api.snapshotProject({ folderPath: resolveProjectFolderPath(folderPath), reason });
+};
+
+/** Replace project.json with an older version (the current one is kept in history first). The caller reloads the project. */
+export const restoreProjectVersion = async (folderPath: string, file: string): Promise<void> => {
+  const api = ensureProjectApi();
+  if (!api.restoreProjectVersion) throw new Error('Restoring older versions is not available in this build.');
+  await api.restoreProjectVersion({ folderPath: resolveProjectFolderPath(folderPath), file });
+};
+
 export const openProjectFolder = async (folderPath: string) => {
   const api = ensureProjectApi();
   if (!api.openFolder) {

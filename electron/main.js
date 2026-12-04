@@ -67,6 +67,7 @@ const {
   loadProjectJsonWithRecovery,
 } = require('./project-file-recovery');
 const { shutdownJsonWorker } = require('./json-worker-pool');
+const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = require('./project-history');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
 const { unsafeToTrashReason } = require('./trash-guard');
@@ -425,6 +426,31 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
   }
 
   await writeProjectJsonAtomic(folderPath, project);
+  return { ok: true };
+});
+
+// Restorable history of project.json (see project-history.js). Reads and writes only inside the project folder.
+ipcMain.handle('project:historyList', async (_event, { folderPath }) => listProjectSnapshots(folderPath));
+
+ipcMain.handle('project:historySnapshot', async (_event, { folderPath, reason }) => {
+  const raw = await fs.readFile(projectFilePath(folderPath), 'utf8');
+  await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
+  const entry = await snapshotProjectText(folderPath, raw, { reason: typeof reason === 'string' ? reason : 'manual' });
+  return { ok: true, snapshot: entry };
+});
+
+ipcMain.handle('project:historyRestore', async (_event, { folderPath, file }) => {
+  const raw = await readProjectSnapshot(folderPath, file);
+  const restored = await parseProjectJsonAsync(raw, String(file));
+  // Keep what is there now, so a restore can itself be undone.
+  try {
+    const current = await fs.readFile(projectFilePath(folderPath), 'utf8');
+    await parseProjectJsonAsync(current, PROJECT_FILE_NAME);
+    await snapshotProjectText(folderPath, current, { reason: 'before-restore' });
+  } catch {
+    // A missing or damaged current file has nothing worth keeping; the backup copy still exists.
+  }
+  await writeProjectJsonAtomic(folderPath, restored);
   return { ok: true };
 });
 
