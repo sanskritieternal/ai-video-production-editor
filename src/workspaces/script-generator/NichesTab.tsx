@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { confirmAction, notify, promptText } from '../../services/appDialogs';
 import { runsUsing } from '../../scriptgen/libraryUse.ts';
 import { NICHE_SECTIONS, type Niche, type NicheSectionKey } from '../../scriptgen/types.ts';
+import { BibleRulesBox } from './BibleRulesBox';
 import { Field, LinesBox, MasterDetail, OriginNote, UsedByRuns, useDraft } from './ui';
 import { getScriptGenStore, notifyLibraryChanged, type Library } from './useLibrary';
 
@@ -85,16 +86,23 @@ export const NichesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
               </select>
             </Field>
           </div>
-          {NICHE_SECTIONS.map((info) => (
+          {NICHE_SECTIONS.map((info) => (info.key === 'bible' ? (
+            <BibleRulesBox
+              key={`${draft.id}:${info.key}`}
+              value={draft.sections.bible}
+              onChange={(next) => patch({ sections: { ...draft.sections, bible: next } })}
+            />
+          ) : (
             <LinesBox
               key={`${draft.id}:${info.key}`}
               label={info.label}
               hint={`${info.help} One line each.`}
               value={draft.sections[info.key]}
               rows={info.key === 'useWhen' ? 2 : 4}
+              addLabel={info.key === 'must' || info.key === 'never' ? 'Add a rule' : undefined}
               onChange={(next) => patch({ sections: { ...draft.sections, [info.key]: next } })}
             />
-          ))}
+          )))}
           <UsedByRuns uses={runsUsing(library.runs, 'niche', draft.id)} onOpen={(id) => onOpenRun?.(id)} />
           <p className="sg-hint">
             Editing a niche changes new runs only; a run keeps the rules it started with.
