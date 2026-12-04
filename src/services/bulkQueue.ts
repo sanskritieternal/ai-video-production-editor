@@ -252,7 +252,13 @@ export const serializeQueue = (state: BulkQueueState): string => JSON.stringify(
   rows: state.rows.map((row) => ({ ...row, resultUrl: row.resultUrl?.startsWith('data:') ? undefined : row.resultUrl })),
 });
 
-/** Reads a stored queue. A row that was running when the app closed goes back to "queued". */
+/**
+ * Said on a row that was running when the app closed. The provider may already have charged for it, so it is NOT started
+ * again by itself: the user decides with Retry.
+ */
+export const INTERRUPTED_MESSAGE = 'The editor closed while this row was running, so the provider may already have charged for it. Check your provider account, then use Retry to run it again.';
+
+/** Reads a stored queue. A row that was running when the app closed becomes an error row (see INTERRUPTED_MESSAGE), not a queued one. */
 export const deserializeQueue = (raw: string | null | undefined): BulkQueueState => {
   const empty: BulkQueueState = { rows: [], settings: { ...DEFAULT_BULK_SETTINGS } };
   if (!raw) return empty;
@@ -267,7 +273,8 @@ export const deserializeQueue = (raw: string | null | undefined): BulkQueueState
       number: typeof row.number === 'number' ? row.number : index + 1,
       kind: row.kind === 'image' ? 'image' as const : 'video' as const,
       attempts: typeof row.attempts === 'number' ? row.attempts : 0,
-      status: row.status === 'running' ? 'queued' as const : (['queued', 'done', 'error'].includes(row.status) ? row.status : 'queued' as const),
+      status: row.status === 'running' ? 'error' as const : (['queued', 'done', 'error'].includes(row.status) ? row.status : 'queued' as const),
+      error: row.status === 'running' ? INTERRUPTED_MESSAGE : row.error,
     }));
   return { rows, settings };
 };

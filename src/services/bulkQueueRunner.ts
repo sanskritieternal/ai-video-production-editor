@@ -6,6 +6,7 @@ import type { StudioToolContext } from '../mcp/toolModules';
 import { bulkFileName, getBulkQueue, patchBulkRow, resultExtension, type BulkRow } from './bulkQueue.ts';
 import { getBulkRoute } from './bulkQueueRoutes.ts';
 import { runLimited } from './scriptFlow.ts';
+import { checkSpend, recordSpend } from './spendGuard.ts';
 
 export type BulkRunState = 'idle' | 'running' | 'paused' | 'stopping';
 
@@ -67,6 +68,8 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
   let done = 0;
   let failed = 0;
   let firstError: string | undefined;
+  let submitted = 0;
+  let spendStop: string | undefined;
   try {
     for (;;) {
       const todo = getBulkQueue().rows.filter((row) => row.status === 'queued' && !attempted.has(row.id) && (!options.ids || options.ids.includes(row.id)));
@@ -77,6 +80,14 @@ export const runBulkQueue = async (hooks: BulkRunHooks, options: { ids?: string[
         if (current() === 'stopping') return;
         const row = getBulkQueue().rows.find((entry) => entry.id === queued.id);
         if (!row || row.status !== 'queued') return;
+        // A spending limit stops the whole run: this row stays queued, nothing is sent for it.
+        if (!spendStop) {
+          const gate = checkSpend({ runItems: submitted, provider: row.route });
+          if (!gate.ok) { spendStop = gate.reason || 'The spending limit was reached.'; firstError ??= spendStop; stopBulkQueue(); }
+        }
+        if (spendStop) return;
+        submitted += 1;
+        recordSpend({ provider: row.route });
         patchBulkRow(row.id, { status: 'running', error: undefined, attempts: row.attempts + 1 });
         progress = `Row ${row.number}: starting…`;
         emit();

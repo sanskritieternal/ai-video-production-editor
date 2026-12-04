@@ -94,6 +94,13 @@ export type BatchRunOptions = {
   retryDelayMs?: (attempt: number) => number;
   sleep?: (ms: number) => Promise<void>;
   onRetry?: (id: string, attempt: number, error?: string) => void;
+  /**
+   * Asked before each submission (the first try and every retry) with how many this run has already started.
+   * When it says no, the batch pauses with that reason instead of starting the item, so a spending limit holds.
+   */
+  spendCheck?: (startedInRun: number) => { ok: boolean; reason?: string };
+  /** Called once for each submission that was allowed to start (the caller counts it). */
+  onAttempt?: () => void;
 };
 
 export type BatchRun = {
@@ -149,6 +156,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
   let status: BatchStatus = 'idle';
   let pauseReason: string | undefined;
   let failuresInARow = 0;
+  let started = 0;
   let wake: (() => void) | null = null;
   let finish: ((snapshot: BatchSnapshot) => void) | null = null;
   let lanes = 0;
@@ -182,11 +190,27 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         if (status !== 'running') return;
         const id = pending.shift();
         if (id === undefined) return;
+        const firstGate = options.spendCheck?.(started);
+        if (firstGate && !firstGate.ok) {
+          // Nothing was sent for this item: put it back, and hold the whole batch with the reason.
+          pending.unshift(id);
+          status = 'pausing';
+          pauseReason = firstGate.reason || 'The spending limit was reached.';
+          settle();
+          emit();
+          continue;
+        }
         active.push(id);
         emit();
         const began = now();
         let result: BatchItemResult = false;
         for (let attempt = 0; ; attempt += 1) {
+          if (attempt > 0) {
+            const retryGate = options.spendCheck?.(started);
+            if (retryGate && !retryGate.ok) { result = { ok: false, error: retryGate.reason || 'The spending limit was reached.', fatal: true }; break; }
+          }
+          started += 1;
+          options.onAttempt?.();
           try { result = await options.runItem(id); }
           catch (error) { result = { ok: false, error: error instanceof Error ? error.message : String(error) }; }
           const failedNow = typeof result === 'boolean' ? !result : !result.ok;

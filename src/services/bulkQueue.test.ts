@@ -70,12 +70,14 @@ test('rows number on from the queue and requeue only failures', () => {
   assert.deepEqual(requeueRows(rows).map((row) => row.status), ['queued', 'done']);
 });
 
-test('the queue survives a restart; running rows come back queued and data URLs are not stored', () => {
+test('the queue survives a restart; a row that was running is NOT run again by itself, and data URLs are not stored', () => {
   const rows = makeRows([{ prompt: 'a' }, { prompt: 'b' }], DEFAULT_BULK_SETTINGS);
   rows[0] = { ...rows[0], status: 'running' };
   rows[1] = { ...rows[1], status: 'done', resultUrl: 'data:video/mp4;base64,AAAA', mediaId: 'm1' };
   const restored = deserializeQueue(serializeQueue({ rows, settings: { ...DEFAULT_BULK_SETTINGS, concurrency: 99 } }));
-  assert.equal(restored.rows[0].status, 'queued');
+  assert.equal(restored.rows[0].status, 'error');
+  assert.match(restored.rows[0].error || '', /may already have charged/);
+  assert.equal(requeueRows(restored.rows)[0].status, 'queued', 'the user can still Retry it');
   assert.equal(restored.rows[1].resultUrl, undefined);
   assert.equal(restored.rows[1].mediaId, 'm1');
   assert.equal(restored.settings.concurrency, 6);
@@ -158,4 +160,32 @@ test('pause holds new rows, resume continues, stop leaves the rest queued', asyn
   assert.equal((await again).done, 2);
   resetBulkQueueForTests();
   resetBulkRunnerForTests();
+});
+
+test('a per-run spending limit stops the bulk run: later rows stay queued and nothing is sent for them', async () => {
+  const { setSpendSettings, resetSessionSpend } = await import('./spendGuard.ts');
+  resetBulkQueueForTests();
+  resetBulkRunnerForTests();
+  resetSessionSpend();
+  const memory = new Map<string, string>();
+  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => { memory.set(k, v); } } });
+  try {
+    setSpendSettings({ maxItemsPerRun: 2 });
+    addBulkPrompts([{ prompt: 'a' }, { prompt: 'b' }, { prompt: 'c' }, { prompt: 'd' }]);
+    const { setBulkQueue } = await import('./bulkQueue.ts');
+    setBulkQueue((previous) => ({ ...previous, settings: { ...previous.settings, concurrency: 1 } }));
+    const sent: number[] = [];
+    const result = await runBulkQueue({ addMedia: () => undefined, generate: async (row) => { sent.push(row.number); return fakeItem(row); } });
+    assert.deepEqual(sent, [1, 2], 'only two rows were sent to the provider');
+    assert.equal(result.done, 2);
+    assert.equal(result.stopped, true);
+    assert.match(result.firstError || '', /limit of 2 paid items/);
+    assert.deepEqual(getBulkQueue().rows.map((row) => row.status), ['done', 'done', 'queued', 'queued']);
+  } finally {
+    if (originalLocalStorage) Object.defineProperty(globalThis, 'localStorage', originalLocalStorage); else delete (globalThis as { localStorage?: unknown }).localStorage;
+    resetBulkQueueForTests();
+    resetBulkRunnerForTests();
+    resetSessionSpend();
+  }
 });

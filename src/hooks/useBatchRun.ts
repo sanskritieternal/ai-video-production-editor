@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { checkSpend, recordSpend, isPaidKind } from '../services/spendGuard';
 import {
   createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint, suggestNextStep,
   type StartGate, type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
@@ -140,6 +141,9 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     });
     const run = createBatchRun({
       queue, mode, total, parallel: current.parallel,
+      // Paid kinds are held to the spending limits (spendGuard); each submission, retries included, counts as one item.
+      spendCheck: isPaidKind(current.kind) ? (started) => checkSpend({ runItems: started, provider: current.provider }) : undefined,
+      onAttempt: isPaidKind(current.kind) ? () => recordSpend({ provider: current.provider }) : undefined,
       retries: current.retries, pauseAfterFailures: current.pauseAfterFailures,
       onRetry: (id, attempt, error) => {
         const total = current.retries || 0;

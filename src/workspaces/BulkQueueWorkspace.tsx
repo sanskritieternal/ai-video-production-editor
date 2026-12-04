@@ -10,6 +10,7 @@ import { getBulkRoute, normalizeImportedRoutes, routesFor } from '../services/bu
 import {
   getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, subscribeBulkRun,
 } from '../services/bulkQueueRunner';
+import { getSpendSettings, setSpendSettings } from '../services/spendGuard';
 import { ListIcon, PlayIcon, PauseIcon, UploadIcon, TrashIcon, VideoIcon, ImageIcon, FolderIcon } from '../components/icons';
 
 type Props = {
@@ -40,6 +41,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
   const runState = useSyncExternalStore(subscribeBulkRun, getBulkRunState);
   const progress = useSyncExternalStore(subscribeBulkRun, getBulkRunProgress);
   const { rows, settings } = queue;
+  const [spendLimits, setSpendLimits] = useState(() => getSpendSettings());
   const [paste, setPaste] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const counts = summarizeRows(rows);
@@ -215,7 +217,16 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
             <input type="checkbox" checked={settings.placeOnTimeline} onChange={(event) => update({ placeOnTimeline: event.target.checked })} />
             Place results on the Timeline in row order
           </label>
-          <p className="text-[11px] text-fg-subtle">Files are named 001_first-words-of-the-prompt. A row that was running when the app closed is queued again.</p>
+          <span className={labelClass}>Spending limit</span>
+          <label className="flex items-center justify-between gap-2 text-xs text-fg-muted" title="The run stops before sending more rows than this. 0 = no limit.">Rows per run
+            <input type="number" min={0} className="app-input w-16 text-xs" value={spendLimits.maxItemsPerRun} aria-label="Most rows sent in one run (0 = no limit)"
+              onChange={(event) => setSpendLimits(setSpendSettings({ maxItemsPerRun: Number(event.target.value) || 0 }))} />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-xs text-fg-muted" title="Everything the batches, this queue and agents start since the editor opened. 0 = no limit.">Items per session
+            <input type="number" min={0} className="app-input w-16 text-xs" value={spendLimits.maxItemsPerSession} aria-label="Most paid items in one session (0 = no limit)"
+              onChange={(event) => setSpendLimits(setSpendSettings({ maxItemsPerSession: Number(event.target.value) || 0 }))} />
+          </label>
+          <p className="text-[11px] text-fg-subtle">Files are named 001_first-words-of-the-prompt. A row that was running when the app closed is not run again by itself (the provider may have charged for it); use Retry. Limits are counted in items, since the editor does not know a provider's prices.</p>
         </section>
 
         <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Queue">
