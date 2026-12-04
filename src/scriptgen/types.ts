@@ -303,6 +303,11 @@ export type Bible = {
   places: BibleEnvironment[];
   /** Section 7. */
   characters: BibleCharacter[];
+  /**
+   * The model was asked for the characters and wrote none besides the narrator, which is right for a film the narrator tells alone, for example an
+   * explainer about an object (APP-289). Run all then treats the characters section as done instead of asking again. Optional: older runs have none.
+   */
+  charactersNone?: boolean;
   /** Section 8. */
   props: BibleProp[];
   /** Section 9. */

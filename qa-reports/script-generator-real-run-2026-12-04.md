@@ -50,3 +50,7 @@ The editor left the wizard three times while I was not clicking in the sidebar. 
 ## Where the files are
 
 Scratch files (scripts, the dumped run, screenshots, the test profile) are in `F:\ai-video-build-temp\sg230`; the test editor was stopped by its pid and nothing is left running.
+
+## After the run: APP-289 fixed
+
+The fix is on the branch `fix/run-all-no-characters-289` (see the APP-289 row). A second full Run all on the Codex CLI with the fixed build did not meet the case, because the model wrote a character (Smith) that time and went on by itself; the live check was therefore made through the app's own agent tools: before the answer the next step was `bible:characters`, an answer of `{"characters": []}` was accepted with the note, and the next step became `bible:props`. The page shows the note on the Characters tab (`app-289-no-characters-note.png`). That run then stopped at step 4 with "The shots still have errors": one of its 69 shot prompts had 41 words, over the limit of 40 (APP-291). So item (5) of APP-230, a prompt over 40 words, does still happen now and then; the first run had none.

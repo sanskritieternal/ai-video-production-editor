@@ -262,7 +262,8 @@ const bibleSectionEmpty = (run: Run, section: BibleSection): boolean => {
   const bible = bibleOf(run);
   if (section === 'world') return !bible.universe.universeName && !bible.dna.directorMode;
   if (section === 'places') return bible.places.length === 0;
-  if (section === 'characters') return bible.characters.filter((c) => c.id !== 'CH-NARRATOR').length === 0;
+  // A film told by the narrator alone has nothing to write here once the model has said so (APP-289).
+  if (section === 'characters') return !bible.charactersNone && bible.characters.filter((c) => c.id !== 'CH-NARRATOR').length === 0;
   return bible.props.length === 0;
 };
 

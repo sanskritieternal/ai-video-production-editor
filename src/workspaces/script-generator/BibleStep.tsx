@@ -256,6 +256,9 @@ export const BibleStep: React.FC<Props> = ({ run, library, commit }) => {
               <div className="sg-editor__head"><h3>Characters</h3><div className="sg-actions">{aiButton('characters', 'Draft characters with AI')}<button type="button" className="app-button app-secondary" disabled={locked} onClick={() => { void addCharacter(); }}>Add character</button></div></div>
               <p className="sg-hint">Every person, deity or creature seen in more than one shot, and every voice. The narrator is added by the app from the brief.</p>
               {bible.characters.length === 0 && <p className="sg-hint">No characters yet.</p>}
+              {bible.charactersNone && !bible.characters.some((c) => c.id !== 'CH-NARRATOR') && (
+                <p className="sg-hint" data-testid="sg-no-characters">The model wrote no character besides the narrator: nothing in the research is a character, so the narrator tells this film alone. Add a character if the film needs one; Run all carries on without one.</p>
+              )}
               {bible.characters.length > 0 && (
                 <div className="sg-chars">
                   <ul className="sg-chars__list" aria-label="Characters">
