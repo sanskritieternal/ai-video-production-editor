@@ -66,9 +66,10 @@ export const beatRows = (run: Run): BeatRow[] => {
     // Cards of the beat count toward its share ("cards included").
     let cards = 0;
     if (framed) {
-      if (beat.card === 'title') cards = cardShotCount(run.brief, 'title');
-      else if (beat.card === 'banner') cards = cardShotCount(run.brief, 'chapter') * chapters.length;
-      else if (beat.card === 'end' && index === beats.length - 1) cards = cardShotCount(run.brief, 'end');
+      const perCard = run.snapshots.frameRules.shotsPerCard;
+      if (beat.card === 'title') cards = cardShotCount(run.brief, 'title', perCard);
+      else if (beat.card === 'banner') cards = cardShotCount(run.brief, 'chapter', perCard) * chapters.length;
+      else if (beat.card === 'end' && index === beats.length - 1) cards = cardShotCount(run.brief, 'end', perCard);
     }
     const min = Math.floor((budget.total * beat.shareMin) / 100);
     const max = Math.ceil((budget.total * beat.shareMax) / 100);

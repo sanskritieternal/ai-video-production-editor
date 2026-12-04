@@ -83,10 +83,11 @@ const largestRemainder = (total: number, weights: number[], minEach = 1): number
 const cardKey: Record<CardKind, string> = { title: 'titleCardSeconds', chapter: 'bannerSeconds', end: 'endCardSeconds' };
 
 /** Shots one card takes: its seconds over the seconds per shot (one shot when the brief sets none). */
-export const cardShotCount = (brief: Brief, kind: CardKind): number => {
+export const cardShotCount = (brief: Brief, kind: CardKind, shotsPerCard = 1): number => {
   const per = parseNumber(brief.secondsPerShot ?? '') || 8;
   const seconds = parseNumber(brief[cardKey[kind]] ?? '');
-  return seconds ? Math.max(1, Math.ceil(seconds / per)) : 1;
+  // The brief's own card seconds decide; without them the Library's "Shots one card takes" does (one by default; APP-252).
+  return seconds ? Math.max(1, Math.ceil(seconds / per)) : Math.max(1, Math.round(shotsPerCard) || 1);
 };
 
 export type Budget = {
@@ -108,10 +109,10 @@ export const budgetFor = (run: Pick<Run, 'brief' | 'snapshots'>, script: Script)
     slots.forEach((beatIndex, i) => {
       const kind = beatCard(beats[beatIndex]);
       const first = slots.indexOf(beatIndex) === i;
-      if (kind === 'title' && first) cards += cardShotCount(run.brief, 'title');
-      if (kind === 'banner') cards += cardShotCount(run.brief, 'chapter');
+      if (kind === 'title' && first) cards += cardShotCount(run.brief, 'title', run.snapshots.frameRules.shotsPerCard);
+      if (kind === 'banner') cards += cardShotCount(run.brief, 'chapter', run.snapshots.frameRules.shotsPerCard);
     });
-    if (beatCard(beats[beats.length - 1]) === 'end') cards += cardShotCount(run.brief, 'end');
+    if (beatCard(beats[beats.length - 1]) === 'end') cards += cardShotCount(run.brief, 'end', run.snapshots.frameRules.shotsPerCard);
   }
   const narrated = Math.max(0, total - cards);
   const beatWeights = beats.map((beat) => (beat.shareMin + beat.shareMax) / 2 || 1);
