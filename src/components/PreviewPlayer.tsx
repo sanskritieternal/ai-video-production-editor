@@ -525,6 +525,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
             const track = trackMap.get(clip.trackId);
             const media = mediaMapRef.current.get(clip.mediaId);
             if (!media || !isTrackActiveForMedia(track, media.type)) continue;
+            if (clip.disabled === true) continue; // a disabled clip (Edit page "D") is skipped: the track below shows through
             if (playhead >= clip.start && playhead < clip.end) {
                 activeClips.push(clip);
             }

@@ -8,6 +8,8 @@ Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it ha
 
 ### Added
 
+- Edit: press D (or use the clip menu) to disable a clip: it stays on the timeline but is not played, mixed or exported, so the track below shows through; agents can do the same with timeline_clip_enable (APP-315, from upstream).
+- Agents can take screenshots of the editor (the window, pages, one element or a region) and list the elements on screen (APP-316, from upstream).
 - Each shot has a stable id, and the Storyboard shows 'Out of date' on a shot whose picture or clip no longer matches its prompt, camera, cast, place or motion; an agent tool lists those shots (APP-313, APP-314).
 - Spending limits (paid items per run and per session) on the Bulk queue page, enforced in batch runs, the bulk queue, agent paid tools and the fal queue; the first paid agent tool call per session now asks you in the editor (APP-306, APP-308).
 - A fal video job that was submitted is remembered, so a retry or a restart polls it instead of submitting and paying again (APP-307).

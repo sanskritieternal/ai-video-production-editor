@@ -13,7 +13,7 @@ const handlers = new Map();
 const electronStub = {
   app: { getPath: () => path.join(tmp, 'userData') },
   ipcMain: { handle: (channel, fn) => handlers.set(channel, fn), on: () => undefined },
-  BrowserWindow: { getAllWindows: () => [] },
+  BrowserWindow: { getAllWindows: () => [], fromWebContents: () => null },
 };
 const originalLoad = Module._load;
 Module._load = function patched(request, ...rest) {
@@ -37,7 +37,7 @@ const call = ({ port, path: urlPath, method = 'GET', headers = {}, body }) => ne
 let info;
 test.before(async () => {
   // The renderer registers its tools; without them an API call would wait for them.
-  handlers.get('studioTools:register')({ sender: { id: 1 } }, [{ name: 'demo_tool', description: 'd' }]);
+  handlers.get('studioTools:register')({ sender: { id: 1, isDestroyed: () => false } }, [{ name: 'demo_tool', description: 'd' }]);
   info = await server.start();
 });
 test.after(() => {
@@ -114,4 +114,34 @@ test('regenerating the token locks out the old one at once', async () => {
   assert.notEqual(fresh, old);
   assert.equal((await call({ port: info.port, path: '/api/tools', headers: { authorization: `Bearer ${old}` } })).status, 401);
   assert.equal((await call({ port: info.port, path: '/api/tools', headers: { authorization: `Bearer ${fresh}` } })).status, 200);
+});
+
+const rpc = (port, token, method, params) => call({
+  port, path: '/mcp', method: 'POST',
+  headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+});
+
+test('the screenshot tools are listed over MCP next to the editor tools', async () => {
+  const token = server.getToken();
+  const res = await rpc(info.port, token, 'tools/list', {});
+  assert.equal(res.status, 200);
+  const names = res.body.result.tools.map((tool) => tool.name);
+  assert.ok(names.includes('studio_screenshot'));
+  assert.ok(names.includes('studio_ui_elements'));
+  assert.ok(names.includes('demo_tool'), 'the editor\'s own tools are still there');
+});
+
+test('a screenshot with no editor window open is an error the agent can read, not a crash', async () => {
+  const token = server.getToken();
+  const res = await rpc(info.port, token, 'tools/call', { name: 'studio_screenshot', arguments: {} });
+  assert.equal(res.status, 200);
+  const result = res.body.result;
+  assert.equal(result.isError, true);
+  assert.match(JSON.stringify(result.content), /No editor window|not available|window/i);
+});
+
+test('the screenshot tools need the token like every other MCP call', async () => {
+  const res = await call({ port: info.port, path: '/mcp', method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'studio_screenshot', arguments: {} } }) });
+  assert.equal(res.status, 401);
 });

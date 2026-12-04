@@ -19,6 +19,7 @@ import {
   TRACK_HEIGHT_MIN,
 } from '../workspaces/edit-pro/editOps';
 import { resolveEditShortcut } from '../workspaces/edit-pro/editShortcuts';
+import { clipIdsForEnableToggle, toggleClipsEnabled } from '../workspaces/edit-pro/clipEnable';
 import TimecodeField from '../workspaces/edit-pro/TimecodeField';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { EDIT_LIVE } from '../mcp/modules/timelineTools';
@@ -1069,6 +1070,17 @@ const Timeline: React.FC<TimelineProps> = (props) => {
     if (target !== null) onPlayheadUpdate(target);
   }, [editPoints, playheadPosition, onPlayheadUpdate]);
 
+  /** Clip enable / disable (D): selected clip plus linked partners when linked selection is on. Locked tracks are left alone. */
+  const toggleClipEnabled = useCallback((clipId: string) => {
+    const lockedTracks = new Set(tracks.filter((entry) => entry.isLocked).map((entry) => entry.id));
+    const ids = clipIdsForEnableToggle(clips, [clipId], linkedSelection)
+      .filter((id) => !lockedTracks.has(clips.find((clip) => clip.id === id)?.trackId ?? ''));
+    if (ids.length === 0) return;
+    const { clips: next } = toggleClipsEnabled(clips, ids);
+    if (next !== clips) applyClipSet(next);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clips, tracks, linkedSelection, onBatchUpdateClips, onUpdateClip]);
+
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -1084,6 +1096,10 @@ const Timeline: React.FC<TimelineProps> = (props) => {
         return;
       }
       if (event.altKey) return;
+      if (!event.shiftKey && event.key.toLowerCase() === 'd') {
+        if (selected) { event.preventDefault(); toggleClipEnabled(selected.id); }
+        return;
+      }
       if (event.key === 'ArrowUp') { event.preventDefault(); goToEditPoint(-1); return; }
       if (event.key === 'ArrowDown') { event.preventDefault(); goToEditPoint(1); return; }
       // Zoom (= / - / backslash) and track heights (Shift+= / Shift+-), layout-aware.
@@ -1099,7 +1115,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [clips, tracks, trackHeight, selectedClipId, copyClip, pasteClip, duplicateClip, goToEditPoint, onDeleteClip]);
+  }, [clips, tracks, trackHeight, selectedClipId, copyClip, pasteClip, duplicateClip, goToEditPoint, onDeleteClip, toggleClipEnabled]);
 
   useEffect(() => {
     if (!clipMenu) return;
@@ -1755,10 +1771,10 @@ const Timeline: React.FC<TimelineProps> = (props) => {
                             }
                           }}
                           style={{ width: `${clipWidth}px`, left: `${clip.start * pxPerSec}px`, height: `${laneHeight}px` }}
-                          className={`clip-item tl-clip tl-clip--${kind} ${isSelected ? 'tl-clip--selected' : ''} ${linkedIds.has(clip.id) ? 'tl-clip--linked' : ''} ${track.isLocked ? 'tl-clip--locked' : ''} ${laneHeight < 40 ? 'tl-clip--compact' : ''}`}
+                          className={`clip-item tl-clip tl-clip--${kind} ${isSelected ? 'tl-clip--selected' : ''} ${linkedIds.has(clip.id) ? 'tl-clip--linked' : ''} ${track.isLocked ? 'tl-clip--locked' : ''} ${clip.disabled ? 'tl-clip--disabled' : ''} ${laneHeight < 40 ? 'tl-clip--compact' : ''}`}
                           data-timeline-clip-id={clip.id}
                           data-automation-id={`pp.timeline.clip.${clip.id}`}
-                          title={`${media.name} · ${formatTimecode(clip.start)} → ${formatTimecode(clip.end)}`}
+                          title={`${media.name} · ${formatTimecode(clip.start)} → ${formatTimecode(clip.end)}${clip.disabled ? ' · disabled (D)' : ''}`}
                         >
                           <div className="tl-clip__media">
                             {mountMediaPreview && (media.type === 'image' ? (
@@ -1856,6 +1872,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
               requestAnimationFrame(() => { if (timelineContainerRef.current) timelineContainerRef.current.scrollLeft = Math.max(0, clip.start * (available / Math.max(0.5, clip.end - clip.start)) - 24); });
             }, { icon: <FitViewIcon className="w-3.5 h-3.5" /> })}
             <div className="tl-menu__sep" />
+            {item(clip.disabled ? 'Enable clip' : 'Disable clip', () => toggleClipEnabled(clip.id), { disabled: track(clip)?.isLocked, shortcut: 'D' })}
             {item('Duplicate', () => duplicateClip(clip), { disabled: track(clip)?.isLocked, shortcut: 'Ctrl+D' })}
             {item('Copy', () => copyClip(clip), { shortcut: 'Ctrl+C' })}
             {item('Paste at playhead', () => pasteClip(), { disabled: !timelineClipboard, shortcut: 'Ctrl+V' })}

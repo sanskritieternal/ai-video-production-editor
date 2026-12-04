@@ -42,6 +42,7 @@ import PremiereExportView from './export-pro/PremiereExportView';
 import DavinciDeliverView from './export-pro/DavinciDeliverView';
 import { assertInterchangeCompatible } from './export-pro/interchangeCompatibility';
 import './export-pro/exportPro.css';
+import { enabledClips } from './edit-pro/clipEnable';
 
 interface ExportWorkspaceProps {
     mediaItems: MediaItem[];
@@ -104,7 +105,9 @@ const useSourceInfo = (mediaItems: MediaItem[], timelineClips: TimelineClip[]): 
     return info;
 };
 
-const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineClips, timelineTracks, projectPath, projectTitle, soundMix }) => {
+const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineClips: allTimelineClips, timelineTracks, projectPath, projectTitle, soundMix }) => {
+    // Disabled clips (Edit page "D") are not exported; the sequence length still counts them.
+    const timelineClips = useMemo(() => enabledClips(allTimelineClips), [allTimelineClips]);
     const state = useSyncExternalStore(subscribeExportState, getExportState, getExportState);
     const { settings } = state;
     const [previewTime, setPreviewTime] = useState(0);
@@ -118,8 +121,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const hasElectron = Boolean(project?.exportVideo);
 
     const timelineDuration = useMemo(
-        () => (timelineClips.length === 0 ? 0 : Math.max(...timelineClips.map((clip) => clip.end || 0))),
-        [timelineClips],
+        () => (allTimelineClips.length === 0 ? 0 : Math.max(...allTimelineClips.map((clip) => clip.end || 0))),
+        [allTimelineClips],
     );
     const timelineName = useMemo(() => {
         const base = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
