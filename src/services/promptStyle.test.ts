@@ -183,3 +183,13 @@ test('film rules in the negatives are not sent as things to avoid (the pigeons i
   assert.ok(avoid.includes('text in the picture') && !/title card/i.test(avoid), out);
   assert.ok(!/bird|beeping/i.test(out), out);
 });
+
+test('negatives a caller passes as one comma list are read as terms, so a term the prompt already says is not repeated (APP-246)', () => {
+  const prompt = 'A red kite over a rooftop. Avoid: blurry hands, neon signs, watermark.';
+  const out = adaptPromptForModel('nano', prompt, { kind: 'image', aspectRatio: '16:9', negatives: ['blurry hands, neon signs, watermark'] });
+  assert.equal(out.match(/blurry hands/g)?.length, 1, out);
+  assert.equal(out.match(/neon signs/g)?.length, 1, out);
+  const more = adaptPromptForModel('nano', prompt, { kind: 'image', aspectRatio: '16:9', negatives: ['blurry hands, modern clothing'] });
+  assert.equal(more.match(/blurry hands/g)?.length, 1, more);
+  assert.match(more, /modern clothing/, 'a new term from the list is added');
+});

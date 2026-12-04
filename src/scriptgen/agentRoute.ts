@@ -11,7 +11,7 @@ import { approveAllExtras, customHasText, customIssues, customOf, customWanted, 
 import { draftYoutubeWithAi, extrasIssues, withYoutube, youtubeHasText, youtubeWanted } from './extras.ts';
 import { fixShotPrompt, fixesFor, type FixKind } from './fixes.ts';
 import { approveCheck, packageReport } from './package.ts';
-import { approveResearch, draftResearchWithAi, researchIssues, researchOf, withResearch } from './research.ts';
+import { approveResearch, draftResearchWithAi, keepNotes, researchIssues, researchOf, withResearch } from './research.ts';
 import { approveScript, chapterShotTotal, draftChapterWithAi, draftPlanWithAi, scriptIssues, scriptOf, withScript } from './script.ts';
 import { approveShots, chapterShots, draftShotsWithAi, isWritten, shotsApproved, shotsIssues, withShots } from './shots.ts';
 import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Structure, VisualStyle } from './types.ts';
@@ -99,8 +99,8 @@ const drive = async (ask: (prompt: string, schema: Record<string, unknown>) => P
       return { run: withBrief(run, { brief: result.brief, defaulted: result.defaulted, styleId: result.styleId, variationId: result.variationId }, runLibraryOf(library)), ignored: result.ignored, applied: result.applied };
     }
     case 'research': {
-      const result = await draftResearchWithAi(ask, run.brief, niche);
-      return { run: withResearch(run, result.research), ignored: result.ignored };
+      const result = await draftResearchWithAi(ask, run.brief, niche, researchOf(run).notes);
+      return { run: withResearch(run, keepNotes(result.research, researchOf(run))), ignored: result.ignored };
     }
     case 'bible': {
       const result = await draftBibleSection(ask, ref.section, run, { niche: run.snapshots.niche ?? null, structure: run.snapshots.structure });
