@@ -400,6 +400,13 @@ export type ShotDraft = {
   transitionSeconds?: string;
   /** Who wears which outfit in this shot, by name: `Meera = Festival wrap; Nora = Rooftop jacket`. Empty = everyone in their base look. */
   outfits?: string;
+  // APP-248, chosen on the shot card. Drafts saved before it have none of these; empty follows the scene and the script.
+  /** Who is in frame in this shot: bible codes separated by commas (`CH-PIP, PROP-KITE`), `none` for nobody, empty = the scene's characters and props. */
+  cast?: string;
+  /** Whose voice says this shot's line: a bible character code (`CH-NARRATOR`), or empty = the speaker of the line in the script. */
+  voice?: string;
+  /** What the picture of this shot must not show, written as things (`text, a logo`). The app adds it to the picture prompt as "Do not include: ...". Written as leaveOut only when filled. */
+  leaveOut?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */

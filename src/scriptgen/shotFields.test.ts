@@ -30,7 +30,7 @@ const ALL: Partial<ShotDraft> = {
 
 test('a shot that leaves the new choices out is written exactly as before: no new lines', () => {
   const text = shotsToText(fill(scriptedRun()));
-  for (const key of ['cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'Continuity context', 'voiceSource']) assert.ok(!text.includes(`${key}:`), `${key} must not be written when empty`);
+  for (const key of ['cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'Continuity context', 'voiceSource', 'leaveOut']) assert.ok(!text.includes(`${key}:`), `${key} must not be written when empty`);
   assert.match(text, /transitionOut\.duration: 1\n/);
 });
 
@@ -117,7 +117,7 @@ test('the field guide: every field marked written is read back from a package, a
   const base = scriptedRun();
   const bible = bibleOf(base);
   bible.characters.find((c) => c.id === 'CH-MEERA')!.fields.outfits = 'Festival wrap = saffron wrap';
-  const run = fill(withBible(base, bible), { ...ALL, outfits: 'Meera = Festival wrap', filmLookOverride: 'off | flashback' });
+  const run = fill(withBible(base, bible), { ...ALL, outfits: 'Meera = Festival wrap', filmLookOverride: 'off | flashback', leaveOut: 'text, a logo' });
   const files = packageOf(run);
   const parsed = parseProjectPackage([
     { name: '1_Brief.md', text: files.brief }, { name: '2_Research.md', text: files.research }, { name: '3_Production_Bible.md', text: files.bible },

@@ -9,9 +9,11 @@ import { formatOutfitPicks, parseOutfitPicks } from '../../services/characterWar
 import { cueAfterPicking, musicStyleOfCue } from '../../scriptgen/music.ts';
 import { DIRECTOR_PERSONA_IDS } from '../../scriptgen/shotIds.ts';
 import { aliasDraft } from '../../scriptgen/presetAliases.ts';
+import { bibleOf } from '../../scriptgen/bible.ts';
+import { castChoices, readCast, toggleCast, voiceChoices } from '../../scriptgen/shotCast.ts';
 import { frameApplies, scriptOf } from '../../scriptgen/script.ts';
 import {
-  TRANSITION_IDS, wardrobeOfScene, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, redoShotWithAi, reopenShots, shotCast, shotPlan, shotTotals, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
+  TRANSITION_IDS, wardrobeOfScene, approveShots, bibleTextOf, chapterShots, draftShotsWithAi, emptyDraft, isWritten, packageOf, redoShotWithAi, reopenShots, shotCast, shotCodes, shotPlan, shotTotals, shotsApproved, shotsIssues, shotsOf, shotsToText, thumbnailShotOf, withShots,
 } from '../../scriptgen/shots.ts';
 import type { Run, ShotDraft, Shots } from '../../scriptgen/types.ts';
 import { BeatsCard } from './SidePanels';
@@ -189,6 +191,34 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                         <button type="button" className="app-button app-secondary" disabled={locked || Boolean(busy) || !availability.available} title={availability.available ? 'Writes this one shot again; the others stay' : availability.reason} onClick={() => { void redoOne(s.key, s.label); }}>{busy === `shot:${s.key}` ? 'Writing...' : 'Redo shot'}</button></div>
                       <p className="sg-hint">{s.text ? <>Spoken by {s.speaker}: “{s.text}”</> : 'Silent shot.'}</p>
                       {(() => { const cast = shotCast(run, s); return <p className="sg-hint">In frame: {cast.inFrame.length ? cast.inFrame.join(', ') : 'nobody'}. Voice: {cast.voice || 'none (silent)'}.</p>; })()}
+                      {(() => {
+                        const bible = bibleOf(run);
+                        const sceneCodes = script.scenes[s.sceneIndex]?.characters ?? [];
+                        const inFrame = shotCodes(run, s.sceneIndex, d);
+                        const own = readCast(d.cast) !== null;
+                        return (
+                          <div className="sg-grid">
+                            <div className="sg-field sg-field--wide" role="group" aria-label={`${s.label} in frame`}>
+                              <span className="sg-field__label">In frame in this shot {own ? '(your choice, not the scene\'s)' : '(as the scene has it; click to change this shot only)'}</span>
+                              <div className="sg-chips">
+                                {castChoices(bible).map((choice) => (
+                                  <label key={choice.code} className="sg-chip" title={choice.code}>
+                                    <input type="checkbox" aria-label={`${s.label} in frame ${choice.name}`} disabled={locked} checked={inFrame.includes(choice.code)} onChange={() => setDraft(s.key, { cast: toggleCast(sceneCodes, d.cast, choice.code) })} /> {choice.name}
+                                  </label>
+                                ))}
+                                {own && <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => setDraft(s.key, { cast: '' })}>Back to the scene's cast</button>}
+                              </div>
+                            </div>
+                            {s.text && (
+                              <label className="sg-field"><span className="sg-field__label">Voice of this line</span>
+                                <select className="sg-input" aria-label={`${s.label} voice`} disabled={locked} value={d.voice ?? ''} onChange={(event) => setDraft(s.key, { voice: event.target.value })}>
+                                  <option value="">As the script says ({s.speaker})</option>
+                                  {voiceChoices(bible).map((choice) => <option key={choice.code} value={choice.code}>{choice.name}</option>)}
+                                </select></label>
+                            )}
+                          </div>
+                        );
+                      })()}
                       <label className="sg-field sg-field--wide"><span className="sg-field__label">Picture prompt ({words} of 40 words; repeat the locked look of everyone in frame)</span>
                         <textarea className="sg-input sg-textarea" rows={3} aria-label={`${s.label} prompt`} disabled={locked} value={d.prompt} onChange={(event) => setDraft(s.key, { prompt: event.target.value })} /></label>
                       <label className="sg-field sg-field--wide"><span className="sg-field__label">Action (what is seen in this shot)</span>
@@ -219,6 +249,8 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                         )}
                         <label className="sg-field sg-field--wide"><span className="sg-field__label">Sounds and ambience</span>
                           <input className="sg-input" aria-label={`${s.label} sounds`} disabled={locked} value={d.sfx} onChange={(event) => setDraft(s.key, { sfx: event.target.value })} /></label>
+                        <label className="sg-field sg-field--wide"><span className="sg-field__label">Leave out (things this picture must not show, comma separated; the app adds "Do not include: ...")</span>
+                          <input className="sg-input" aria-label={`${s.label} leave out`} placeholder="text, a logo" disabled={locked} value={d.leaveOut ?? ''} onChange={(event) => setDraft(s.key, { leaveOut: event.target.value })} /></label>
                         <label className="sg-field"><span className="sg-field__label">Film look for this shot (optional)</span>
                           <input className="sg-input" aria-label={`${s.label} film look`} placeholder="off | flashback, or strength 90 | night" disabled={locked} value={d.filmLookOverride ?? ''} onChange={(event) => setDraft(s.key, { filmLookOverride: event.target.value })} /></label>
                         <label className="sg-field"><span className="sg-field__label">Transition out</span>
@@ -248,7 +280,7 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                                   <option value="">Follow the project</option><option value="auto">Auto</option><option value="model">The video model</option><option value="provider">A voice provider</option><option value="none">Nobody (silent)</option>
                                 </select></label>
                             )}
-                            {[...wardrobeOfScene(run, s.sceneIndex).values()].filter((who) => who.outfits.length).map((who) => {
+                            {[...wardrobeOfScene(run, s.sceneIndex, shotCodes(run, s.sceneIndex, d)).values()].filter((who) => who.outfits.length).map((who) => {
                               const picks = parseOutfitPicks(d.outfits ?? '').picks;
                               const now = picks.find((p) => p.character.toLowerCase() === who.name.toLowerCase())?.outfit ?? '';
                               const change = (outfit: string) => setDraft(s.key, { outfits: formatOutfitPicks([...picks.filter((p) => p.character.toLowerCase() !== who.name.toLowerCase()), ...(outfit ? [{ character: who.name, outfit }] : [])]) });

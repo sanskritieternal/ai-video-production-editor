@@ -15,6 +15,7 @@ import { formatOutfitPicks, parseOutfitPicks, parseOutfits } from '../services/c
 import { researchOf, researchToText } from './research.ts';
 import { SHOT_FIELDS_PROMPT, continuityText, readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds } from './shotFields.ts';
 import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
+import { castOf, chosenVoice } from './shotCast.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import { musicCueFor, musicForNiche } from './music.ts';
 import type { MusicStyle, Niche, Run, ScriptLine, ShotDraft, Shots } from './types.ts';
@@ -123,6 +124,12 @@ const speakerCode = (run: Run, speaker: string): { id: string; type: string } =>
   return { id: match?.id ?? '', type: 'character' };
 };
 
+/** Whose voice says a shot's line: the character chosen on the shot card when the bible has it, else the speaker named in the script (APP-248). */
+const voiceFor = (run: Run, speaker: string, voice: string | undefined): { id: string; type: string } => chosenVoice(bibleOf(run), voice) ?? speakerCode(run, speaker);
+
+/** Who is in frame in a narrated shot: its own choice, else the scene's characters and props (APP-248). */
+export const shotCodes = (run: Run, sceneIndex: number, draft?: Pick<ShotDraft, 'cast'> | null): string[] => castOf(scriptOf(run).scenes[sceneIndex]?.characters ?? [], draft?.cast);
+
 /** The source lines (url | title | tags) a scene's narration rests on: the research sources of its facts that have a link and were opened. */
 export const sourceLinesFor = (run: Run, facts: string[]): string[] => {
   const research = researchOf(run);
@@ -173,8 +180,8 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
     const scene = script.scenes[s.sceneIndex];
     const draft = draftOf(shots, s.key) ?? emptyDraft();
     const card = s.kind !== 'narrated';
-    const voice = speakerCode(run, s.speaker);
-    const codes = card ? [] : scene.characters;
+    const voice = voiceFor(run, s.speaker, card ? undefined : draft.voice);
+    const codes = card ? [] : castOf(scene.characters, draft.cast);
     const characters = codes.filter((c) => /^(CH|DV)-/.test(c));
     const products = codes.filter((c) => /^PROP-/.test(c));
     const chapterTitle = (script.chapters[scene.chapter]?.title || '').toUpperCase();
@@ -211,7 +218,8 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
       field('cameraAngle', card ? 'wide, locked' : draft.cameraAngle),
       field('shotTypePresetId', typeId), field('lightingPresetId', card ? '' : draft.lighting), field('cameraPresetId', card ? '' : draft.camera), field('lensPresetId', card ? '' : draft.lens),
       `cameraYaw / cameraPitch: ${card ? '0 / 0' : `${num(draft.yaw)} / ${num(draft.pitch)}`}`,
-      field('visualTriggers', card ? '' : (draft.triggers ?? '').trim()), field('directorPersonaOverride', card ? '' : (draft.persona ?? '').trim()), field('creativeDNAOverride', card ? '' : (draft.dna ?? '').trim()), 'analysisNotes:', '',
+      field('visualTriggers', card ? '' : (draft.triggers ?? '').trim()), field('directorPersonaOverride', card ? '' : (draft.persona ?? '').trim()), field('creativeDNAOverride', card ? '' : (draft.dna ?? '').trim()),
+      ...(!card && (draft.leaveOut ?? '').trim() ? [field('leaveOut', draft.leaveOut ?? '')] : []), 'analysisNotes:', '',
       '# Filming',
       field('motionPrompt', card ? (s.kind === 'end' ? 'Locked camera, no movement, the picture holds still.' : 'Locked camera, no movement, the text stays still and fully visible.') : draft.motionPrompt),
       field('cameraMovementPreset', card ? 'none' : draft.movement || 'none'),
@@ -280,11 +288,13 @@ export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
     const groups = groupLines(scene.lines, scene.shots);
     if (groups.length > scene.shots) issues.push({ level: 'warning', text: `Scene ${index + 1}: ${groups.length} speakers or turns need ${groups.length} shots (one speaker to a shot) but the script gives it ${scene.shots}; the shot list has ${groups.length}.` });
   });
-  for (const s of plan) if (s.text && !speakerCode(run, s.speaker).id) issues.push({ level: 'error', text: `${s.label}: the speaker "${s.speaker}" is not a character in the bible, so the shot has no voice.` });
+  for (const s of plan) if (s.text && !voiceFor(run, s.speaker, s.kind === 'narrated' ? shotsOf(run).drafts[s.key]?.voice : undefined).id) issues.push({ level: 'error', text: `${s.label}: the speaker "${s.speaker}" is not a character in the bible, so the shot has no voice.` });
   for (const s of narrated) {
-    const picked = (shotsOf(run).drafts[s.key]?.outfits ?? '').trim();
+    const draft = shotsOf(run).drafts[s.key];
+    if ((draft?.voice ?? '').trim() && !chosenVoice(bibleOf(run), draft?.voice)) issues.push({ level: 'warning', text: `${s.label}: the voice ${draft!.voice!.trim()} chosen for this shot is not a character of the bible any more, so the speaker of the line is used.` });
+    const picked = (draft?.outfits ?? '').trim();
     if (!picked) continue;
-    for (const problem of checkOutfitPicks(run, s.sceneIndex, picked).problems) issues.push({ level: 'error', text: `${s.label}: the outfit choice ${problem}.` });
+    for (const problem of checkOutfitPicks(run, s.sceneIndex, picked, shotCodes(run, s.sceneIndex, draft)).problems) issues.push({ level: 'error', text: `${s.label}: the outfit choice ${problem}.` });
   }
   // Replaced preset ids (Library > Shot presets > Replace) are rewritten first, so the check only sees ids the app has.
   const checked = ctx.presetAliases && Object.keys(ctx.presetAliases).length ? withShots(run, { ...shotsOf(run), drafts: aliasDrafts(shotsOf(run).drafts, ctx.presetAliases) }, run.updatedAt) : run;
@@ -323,7 +333,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
   const lines = list.map((s) => {
     const scene = script.scenes[s.sceneIndex];
     const place = bible.places.find((p) => p.id === scene.environment);
-    const inFrame = scene.characters.map((code) => {
+    const inFrame = shotCodes(run, s.sceneIndex, shotsOf(run).drafts[s.key]).map((code) => {
       const c = bible.characters.find((x) => x.id === code);
       if (c) {
         const names = parseOutfits(c.fields.outfits ?? '').outfits.map((o) => o.name);
@@ -377,10 +387,10 @@ const text = (value: unknown, max = 600): string => (typeof value === 'string' ?
 const clamp = (value: unknown, lo: number, hi: number): number => { const n = Number(value); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 10) / 10)) : 0; };
 
 /** The characters in frame in a scene with the outfit names each has (by lower-case character name). */
-export const wardrobeOfScene = (run: Run, sceneIndex: number): Map<string, { name: string; outfits: string[] }> => {
+export const wardrobeOfScene = (run: Run, sceneIndex: number, codes?: string[]): Map<string, { name: string; outfits: string[] }> => {
   const bible = bibleOf(run);
   const map = new Map<string, { name: string; outfits: string[] }>();
-  for (const code of scriptOf(run).scenes[sceneIndex]?.characters ?? []) {
+  for (const code of codes ?? scriptOf(run).scenes[sceneIndex]?.characters ?? []) {
     const c = bible.characters.find((x) => x.id === code);
     if (c) map.set((c.fields.name ?? '').toLowerCase(), { name: c.fields.name ?? '', outfits: parseOutfits(c.fields.outfits ?? '').outfits.map((o) => o.name) });
   }
@@ -388,8 +398,8 @@ export const wardrobeOfScene = (run: Run, sceneIndex: number): Map<string, { nam
 };
 
 /** The outfit choices of a shot against the scene's characters and their outfits: what is kept (spelled as the bible spells it) and what is wrong. */
-export const checkOutfitPicks = (run: Run, sceneIndex: number, raw: string): { text: string; problems: string[] } => {
-  const wardrobe = wardrobeOfScene(run, sceneIndex);
+export const checkOutfitPicks = (run: Run, sceneIndex: number, raw: string, codes?: string[]): { text: string; problems: string[] } => {
+  const wardrobe = wardrobeOfScene(run, sceneIndex, codes);
   const parsed = parseOutfitPicks(raw);
   const problems = parsed.skipped.map((entry) => `"${entry}" needs the form "Character = Outfit"`);
   const kept: Array<{ character: string; outfit: string }> = [];
@@ -447,7 +457,7 @@ export const mergeAiShots = (run: Run, chapterIndex: number, answer: unknown): S
     if (dna.dropped.length) ignored.push(`${label}: Creative DNA ${dna.dropped.slice(0, 3).join('; ')} is not a field and value the app knows, so it was left out`);
     const seconds = readTransitionSeconds(text(raw?.transitionSeconds, 10));
     if (seconds === undefined) ignored.push(`${label}: transition length "${text(raw?.transitionSeconds, 10)}" is not a number of seconds, so it is 1`);
-    const wearing = checkOutfitPicks(run, known.get(key)!.sceneIndex, text(raw?.outfits, 300));
+    const wearing = checkOutfitPicks(run, known.get(key)!.sceneIndex, text(raw?.outfits, 300), shotCodes(run, known.get(key)!.sceneIndex, drafts[key]));
     for (const problem of wearing.problems) ignored.push(`${label}: outfit choice ${problem}, so it was left out`);
     const prev = drafts[key] ?? emptyDraft();
     drafts[key] = {
@@ -505,10 +515,13 @@ export const shotTotals = (run: Run): ShotTotals => {
 
 /** Who is in a narrated shot and who speaks it, for the line under the shot: the scene's characters and props by name, and the voice. */
 export const shotCast = (run: Run, shot: PlanShot): { inFrame: string[]; voice: string } => {
-  const scene = scriptOf(run).scenes[shot.sceneIndex];
+  const draft = shotsOf(run).drafts[shot.key];
   const bible = bibleOf(run);
-  const inFrame = (scene?.characters ?? []).map((code) => bible.characters.find((c) => c.id === code)?.fields.name || bible.props.find((p) => p.id === code)?.name || code);
-  return { inFrame, voice: shot.text ? shot.speaker : '' };
+  const inFrame = shotCodes(run, shot.sceneIndex, draft).map((code) => bible.characters.find((c) => c.id === code)?.fields.name || bible.props.find((p) => p.id === code)?.name || code);
+  // A voice chosen on the shot card shows by its character's name; otherwise the speaker of the line in the script.
+  const chosen = chosenVoice(bible, draft?.voice);
+  const voice = !shot.text ? '' : chosen ? bible.characters.find((c) => c.id === chosen.id)?.fields.name || chosen.id : shot.speaker;
+  return { inFrame, voice };
 };
 
 // ---- the run ------------------------------------------------------------------------------------------------------------------------

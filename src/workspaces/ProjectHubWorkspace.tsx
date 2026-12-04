@@ -182,6 +182,7 @@ import { FilmLookDriftCheck } from '../components/FilmLookDriftCheck';
 import { appendChanges, CHANGE_SCOPES, describeChange, lockChangeEntries, makeChange, pictureVersionEntry, type ChangeScope } from '../services/characterHistory';
 import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
 import { characterMotionLinesForShot, characterReferenceNoteLines, characterRuleLinesForShot } from '../services/characterPromptNotes';
+import { leaveOutLine } from '../services/shotLeaveOut';
 import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty, normalizeFilmLook } from '../services/filmLook';
 import { buildShotFilmLookPrompt, describeFilmLookOverride, normalizeFilmLookOverride, projectFilmLookStrength } from '../services/shotFilmLook';
@@ -12385,6 +12386,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             // What each character in frame must never do or look like, for the characters whose notes are switched on (APP-205).
             contextPromptBits.push(...characterRuleLinesForShot(alignedShot.characters || [], references));
 
+            // What this shot's picture must not show, from the shot's own Leave out (APP-248).
+            const shotLeaveOut = leaveOutLine(shot.leaveOut);
+            if (shotLeaveOut) contextPromptBits.push(shotLeaveOut);
+
             let poseData: { base64: string; mimeType: string } | undefined;
             if (shot.openPoseReferenceUrl) {
                 poseData = await getBase64FromUrl(shot.openPoseReferenceUrl);
@@ -20156,6 +20161,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, keyMessage: e.target.value } : s))}
                                                                             placeholder="What this scene is meant to convey..."
                                                                             rows={1}
+                                                                            className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                        />
+                                                                    </div>
+                                                                    <div>
+                                                                        <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Leave out (things this picture must not show)</label>
+                                                                        <input
+                                                                            value={shot.leaveOut || ''}
+                                                                            onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, leaveOut: e.target.value } : s))}
+                                                                            placeholder="e.g. text, a logo, a second person"
+                                                                            aria-label="Leave out of the picture"
+                                                                            title="Added to the end of the picture's prompt as 'Do not include: ...'"
                                                                             className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                                         />
                                                                     </div>
