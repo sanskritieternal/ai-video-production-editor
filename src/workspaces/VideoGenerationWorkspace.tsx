@@ -1244,7 +1244,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         : '';
       const activeFormat = productionFormatId ? getProductionFormat(productionFormatId) : null;
       const structured = !burstMode && smartPromptStructure && prompt.trim()
-        ? structurePromptForModel(`${modelId} ${modelOption?.label || ''}`, prompt.trim(), 'video', { formatSuffix: activeFormat?.lookSuffix, appendDefaultStyle: !activeFormat })
+        ? structurePromptForModel(`${modelId} ${modelOption?.label || ''}`, prompt.trim(), 'video', { formatSuffix: activeFormat?.lookSuffix, appendDefaultStyle: !activeFormat, keepOrder: true })
         : null;
       // Burst Frame prompts carry their own numbered shot list: never append or reshape.
       const filmLookText = burstMode ? '' : standaloneFilmLookText(useProjectFilmLook, projectFilmLook);

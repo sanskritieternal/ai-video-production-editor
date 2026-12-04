@@ -15,8 +15,9 @@ import {
 } from '../data/shotPresetIds.ts';
 import { COMPOSITION_PRESETS } from '../data/compositionData.ts';
 import { WEATHER_PRESETS } from '../data/weatherData.ts';
+import { EYELINE_PRESETS, SCREEN_SIDE_PRESETS } from '../data/eyelineData.ts';
 
-export type KnowledgeKind = 'shotType' | 'lighting' | 'camera' | 'lens' | 'movement' | 'composition' | 'weather';
+export type KnowledgeKind = 'shotType' | 'lighting' | 'camera' | 'lens' | 'movement' | 'composition' | 'weather' | 'eyeline' | 'screenSide';
 
 export type KnowledgeEntry = {
   kind: KnowledgeKind;
@@ -41,6 +42,8 @@ export const KNOWLEDGE: Record<KnowledgeKind, KnowledgeEntry[]> = {
   movement: CAMERA_MOVEMENT_PRESETS.map((entry) => ({ kind: 'movement' as const, id: entry.id, label: entry.label, aliases: [], prompt: entry.prompt || undefined })),
   composition: COMPOSITION_PRESETS.map((entry) => ({ kind: 'composition' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
   weather: WEATHER_PRESETS.map((entry) => ({ kind: 'weather' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
+  eyeline: EYELINE_PRESETS.map((entry) => ({ kind: 'eyeline' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
+  screenSide: SCREEN_SIDE_PRESETS.map((entry) => ({ kind: 'screenSide' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
 };
 
 export const KNOWLEDGE_KINDS = Object.keys(KNOWLEDGE) as KnowledgeKind[];
@@ -87,6 +90,10 @@ export const CONFLICT_RULES: Rule[] = [
   { id: 'fog-hard-light', severity: 'check', when: [['weather', ['fog', 'haze', 'smoke']], ['lighting', ['hard', 'direct_flash', 'high_key']]], message: 'Fog and haze soften light; hard or flash light will look flat or glare. Soft or backlight shows fog best.' },
   { id: 'negative-space-tight', severity: 'avoid', when: [['composition', ['negative_space']], ['shotType', ['closeup', 'extreme_closeup', 'big_closeup']]], message: 'Negative space needs room around a small subject; a close-up fills the frame.' },
   { id: 'symmetry-dutch', severity: 'avoid', when: [['composition', ['symmetrical']], ['shotType', ['dutch']]], message: 'A tilted (Dutch) frame breaks symmetry on purpose; pick one of the two.' },
+  { id: 'direct-eyeline-pov', severity: 'avoid', when: [['eyeline', ['direct']], ['shotType', ['pov', 'ots']]], message: 'A point-of-view or over-the-shoulder shot sees through someone; a subject looking into the lens breaks that. Pick one.' },
+  { id: 'direct-eyeline-reaction', severity: 'check', when: [['eyeline', ['direct']], ['shotType', ['reaction']]], message: 'A reaction shot usually follows what the person looks at; a look straight into the lens reads as addressing the audience.' },
+  { id: 'at-subject-wide', severity: 'check', when: [['eyeline', ['at_subject']], ['shotType', ['extreme_wide', 'establishing']]], message: 'In a very wide shot an eyeline to another character cannot be read; check that the other character is in frame or the shot is not meant to show it.' },
+  { id: 'center-side-rule-of-thirds', severity: 'check', when: [['screenSide', ['center']], ['composition', ['rule_of_thirds']]], message: 'The subject in the centre of the frame does not follow the rule of thirds; pick a side or another composition.' },
   { id: 'crash-zoom-calm', severity: 'check', when: [['movement', ['crash-zoom']], ['lighting', ['soft_mist', 'candle']]], message: 'A crash zoom is abrupt; with soft, calm light it can feel out of place.' },
 ];
 
@@ -124,6 +131,12 @@ export type ShotKnowledgeFields = {
   focalLengthMm?: number;
   apertureStop?: number;
   lensPresetId?: string;
+  /** Where the subject looks (data/eyelineData). */
+  eyelinePresetId?: string;
+  /** Which side of the frame the subject is on (data/eyelineData). */
+  screenSideId?: string;
+  /** Distance to the point in focus, in metres. */
+  focusDistanceM?: number;
 };
 
 /**
@@ -140,11 +153,31 @@ export const shotKnowledgePrompt = (shot: ShotKnowledgeFields): string[] => {
   const lensChosen = Boolean(shot.lensPresetId && shot.lensPresetId !== 'auto');
   const focal = Number(shot.focalLengthMm);
   if (!lensChosen && Number.isFinite(focal) && focal >= 8 && focal <= 800) parts.push(`shot on a ${Math.round(focal)}mm lens`);
+  const eyeline = getKnowledge('eyeline', shot.eyelinePresetId) || resolveKnowledge('eyeline', shot.eyelinePresetId);
+  if (eyeline?.prompt) parts.push(eyeline.prompt);
+  const side = getKnowledge('screenSide', shot.screenSideId) || resolveKnowledge('screenSide', shot.screenSideId);
+  if (side?.prompt) parts.push(side.prompt);
+  const focus = Number(shot.focusDistanceM);
+  if (Number.isFinite(focus) && focus >= 0.1 && focus <= 1000) {
+    parts.push(focus <= 1 ? `focus on something very close, about ${focus} m from the camera` : focus >= 30 ? `focus far away, about ${Math.round(focus)} m from the camera` : `focus on a point about ${focus} m from the camera`);
+  }
   const stop = Number(shot.apertureStop);
   if (Number.isFinite(stop) && stop >= 0.95 && stop <= 32) {
     parts.push(stop <= 2.8 ? `wide aperture f/${stop}, shallow depth of field` : stop >= 8 ? `narrow aperture f/${stop}, deep depth of field` : `aperture f/${stop}`);
   }
   return parts;
+};
+
+/**
+ * Adds a shot's structured choices (composition, weather, eyeline, screen side, focal length, aperture, focus distance) to a video prompt, once
+ * (audit B-019: the video request got none of them before). Words the prompt already contains are not repeated.
+ */
+export const appendShotKnowledge = (prompt: string, shot: ShotKnowledgeFields): string => {
+  const base = String(prompt || '').trim();
+  const lower = base.toLowerCase();
+  const parts = shotKnowledgePrompt(shot).filter((part) => !lower.includes(part.toLowerCase()));
+  if (parts.length === 0) return base;
+  return `${base}${base && !/[.!?]$/.test(base) ? '.' : ''} Framing and focus: ${parts.join('; ')}.`.trim();
 };
 
 /** A readable summary of what the registry holds, for the agent tool and the generated coverage document. */

@@ -5,7 +5,7 @@ import { CONFLICT_RULES, KNOWLEDGE, KNOWLEDGE_KINDS, directorVocabulary, getKnow
 test('every kind has entries, ids are unique inside a kind, and no alias points at two entries of the same kind', () => {
   for (const kind of KNOWLEDGE_KINDS) {
     const entries = listKnowledge(kind);
-    assert.ok(entries.length >= 5, `${kind} has entries`);
+    assert.ok(entries.length >= 3, `${kind} has entries`);
     const ids = entries.map((entry) => entry.id);
     assert.equal(new Set(ids).size, ids.length, `${kind}: duplicate ids`);
     const names = new Map<string, string>();
@@ -77,4 +77,25 @@ test('the summary counts every kind', () => {
   assert.equal(summary.length, KNOWLEDGE_KINDS.length);
   assert.ok(summary.find((s) => s.kind === 'composition')!.withPrompt === KNOWLEDGE.composition.length);
   assert.ok(summary.find((s) => s.kind === 'movement')!.withPrompt > 10);
+});
+
+test('eyeline, screen side and focus distance add their words to the picture prompt, and their conflicts are found (Release 3)', () => {
+  const words = shotKnowledgePrompt({ eyelinePresetId: 'direct', screenSideId: 'left', focusDistanceM: 0.5 });
+  assert.deepEqual(words, ['looking straight into the lens', 'subject on the left side of the frame', 'focus on something very close, about 0.5 m from the camera']);
+  assert.ok(shotKnowledgePrompt({ focusDistanceM: 3 })[0].includes('about 3 m'));
+  assert.ok(shotKnowledgePrompt({ focusDistanceM: 80 })[0].includes('focus far away'));
+  assert.deepEqual(shotKnowledgePrompt({ focusDistanceM: 5000 }), [], 'a value out of range is ignored');
+  assert.equal(resolveKnowledge('eyeline', 'Looking Away')?.id, 'away');
+  assert.equal(resolveKnowledge('screenSide', 'screen right')?.id, 'right');
+  assert.deepEqual(knowledgeConflicts({ eyeline: 'direct', shotType: 'pov' }).map((c) => c.id), ['direct-eyeline-pov']);
+  assert.deepEqual(knowledgeConflicts({ screenSide: 'center', composition: 'thirds' }).map((c) => c.id), ['center-side-rule-of-thirds']);
+});
+
+test('a video prompt gets the shot\'s framing and focus words once (audit B-019)', async () => {
+  const { appendShotKnowledge } = await import('./registry.ts');
+  const once = appendShotKnowledge('The detective turns.', { compositionPresetId: 'thirds', eyelinePresetId: 'away', focusDistanceM: 2 });
+  assert.match(once, /^The detective turns\. Framing and focus: composed on the rule of thirds/);
+  assert.match(once, /looking away from the camera/);
+  assert.equal(appendShotKnowledge(once, { compositionPresetId: 'thirds', eyelinePresetId: 'away', focusDistanceM: 2 }), once.replace(/\.$/, '.'), 'words already in the prompt are not repeated');
+  assert.equal(appendShotKnowledge('Plain.', {}), 'Plain.');
 });

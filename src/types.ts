@@ -1682,6 +1682,12 @@ export type ShotPrompt = {
   compositionPresetId?: string;
   /** What sound this shot may have (set per shot, scene or project); see services/audioPolicy. Auto follows the scene, then the project. */
   audioPolicy?: import('./services/audioPolicy').AudioPolicy;
+  /** Where the subject looks: an id of data/eyelineData (Release 3). */
+  eyelinePresetId?: string;
+  /** Which side of the frame the subject is on: an id of data/eyelineData (Release 3). */
+  screenSideId?: string;
+  /** Distance to the point in focus, in metres (Release 3). Added to the picture prompt as words. */
+  focusDistanceM?: number;
   /** Weather or atmosphere in the shot: an id of data/weatherData (Release 2). */
   weatherPresetId?: string;
   /** A focal length in mm written as a number; used in the picture prompt when no lens preset is chosen. */

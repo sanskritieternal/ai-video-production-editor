@@ -1,7 +1,6 @@
 /**
  * Camera direction warnings: plain-text notes for a shot list, never errors and never blocking.
- * Pure functions with no UI imports. NOT wired into the UI yet; a later step shows the text next
- * to the shot cards. Call `cameraDirectionWarnings(shots)` with the shots of a project or of a
+ * Pure functions with no UI imports. The storyboard's Coverage review panel shows them (Release 3). Call `cameraDirectionWarnings(shots)` with the shots of a project or of a
  * scene (it groups them by `sceneNumber` itself, in screen order).
  *
  * What it checks, per scene, on consecutive shots:
@@ -22,10 +21,14 @@ export type CameraLintShot = {
   shotNumber?: number;
   cameraMovementPreset?: string;
   shotTypePresetId?: string;
+  /** Which side of the frame the subject is on ('left', 'center', 'right') and where it looks (data/eyelineData). */
+  screenSideId?: string;
+  eyelinePresetId?: string;
+  characters?: string[];
 };
 
 export type CameraWarning = {
-  code: 'opposite-direction' | 'needs-wide-frame';
+  code: 'opposite-direction' | 'needs-wide-frame' | 'screen-side-flip' | 'same-eyeline-direction';
   /** The shot the note belongs to (the later one of a pair). */
   shot: string;
   text: string;
@@ -69,6 +72,20 @@ export const cameraDirectionWarnings = (shots: CameraLintShot[]): CameraWarning[
     const ordered = [...list].sort((a, b) =>
       (a.shot.sceneShotNumber ?? a.shot.shotNumber ?? a.index) - (b.shot.sceneShotNumber ?? b.shot.shotNumber ?? b.index) || a.index - b.index);
     ordered.forEach(({ shot, index }, position) => {
+      // Screen direction and eyelines between neighbouring shots of one scene (the base of the 180-degree rule).
+      const previous = ordered[position - 1];
+      if (previous) {
+        const sharedSubject = (shot.characters ?? []).some((name) => (previous.shot.characters ?? []).includes(name));
+        const sides = [previous.shot.screenSideId, shot.screenSideId];
+        if (sharedSubject && sides.every((side) => side === 'left' || side === 'right') && sides[0] !== sides[1]) {
+          warnings.push({ code: 'screen-side-flip', shot: labelOf(shot, index), text: `${labelOf(shot, index)}: the same character is on the ${sides[0]} of the frame in ${labelOf(previous.shot, previous.index)} and on the ${sides[1]} here. Without a reason (the camera crossed the line, the character moved) this reads as a jump across the 180-degree line.` });
+        }
+        const looks = [previous.shot.eyelinePresetId, shot.eyelinePresetId];
+        const differentPeople = (previous.shot.characters ?? []).length > 0 && (shot.characters ?? []).length > 0 && !(shot.characters ?? []).some((name) => (previous.shot.characters ?? []).includes(name));
+        if (differentPeople && looks.every((look) => look === 'off_left' || look === 'off_right') && looks[0] === looks[1]) {
+          warnings.push({ code: 'same-eyeline-direction', shot: labelOf(shot, index), text: `${labelOf(shot, index)}: two different people in a row both look ${looks[0] === 'off_left' ? 'to the left' : 'to the right'}. In a conversation they look toward each other, so one eyeline should face the other way.` });
+        }
+      }
       const movement = presetOf(shot.cameraMovementPreset);
       if (!movement || movement.id === 'none') return;
       const label = labelOf(shot, index);

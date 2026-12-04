@@ -14,6 +14,8 @@ export const DIRECTOR_SHOT_TYPES: readonly string[] = directorVocabulary('shotTy
 export const DIRECTOR_LIGHTING: readonly string[] = directorVocabulary('lighting');
 export const DIRECTOR_COMPOSITION: readonly string[] = listKnowledge('composition').map((entry) => entry.id);
 export const DIRECTOR_WEATHER: readonly string[] = listKnowledge('weather').map((entry) => entry.id);
+export const DIRECTOR_EYELINE: readonly string[] = listKnowledge('eyeline').map((entry) => entry.id);
+export const DIRECTOR_SCREEN_SIDE: readonly string[] = listKnowledge('screenSide').map((entry) => entry.id);
 export const DIRECTOR_CAMERA_MOVES = ['static', 'pan', 'tilt', 'dolly in', 'dolly out', 'tracking', 'handheld', 'crane', 'drone'] as const;
 
 export const DIRECTOR_COUNT_RULE = 'Aim for about the target shot count of each scene (more for dialogue and action, fewer for simple transitions). List shots in screen order. For a scene split into parts, cover only what happens in that part.';
@@ -299,6 +301,12 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
     const rawWeather = str(input.weather) || str(input.weatherPresetId);
     const weather = rawWeather ? resolveKnowledge('weather', rawWeather)?.id : undefined;
     if (rawWeather && !weather) warnings.push(`Shot ${index + 1}: weather "${rawWeather}" is not in the library (use one of ${DIRECTOR_WEATHER.join(', ')}).`);
+    const rawEyeline = str(input.eyeline) || str(input.eyelinePresetId);
+    const eyeline = rawEyeline ? resolveKnowledge('eyeline', rawEyeline)?.id : undefined;
+    if (rawEyeline && !eyeline) warnings.push(`Shot ${index + 1}: eyeline "${rawEyeline}" is not in the library (use one of ${DIRECTOR_EYELINE.join(', ')}).`);
+    const rawScreenSide = str(input.screenSide) || str(input.screenSideId);
+    const screenSide = rawScreenSide ? resolveKnowledge('screenSide', rawScreenSide)?.id : undefined;
+    if (rawScreenSide && !screenSide) warnings.push(`Shot ${index + 1}: screen side "${rawScreenSide}" is not in the library (use one of ${DIRECTOR_SCREEN_SIDE.join(', ')}).`);
     // Wardrobe per shot: { "Nora Vale": "Boardroom black dress" } → outfitSelections { characterId: outfitId }.
     const outfitSelections: Record<string, string> = {};
     if (input.outfits && typeof input.outfits === 'object' && !Array.isArray(input.outfits)) {
@@ -310,7 +318,7 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
       }
     }
     const movementFields = directorMovementFields(str(input.cameraMovement));
-    for (const conflict of knowledgeConflicts({ shotType, lighting, composition, weather, movement: movementFields.cameraMovementPreset })) {
+    for (const conflict of knowledgeConflicts({ shotType, lighting, composition, weather, eyeline, screenSide, movement: movementFields.cameraMovementPreset })) {
       warnings.push(`Shot ${index + 1}: ${conflict.message}`);
     }
     return {
@@ -329,6 +337,8 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
       ...(lighting ? { lightingPresetId: lighting } : {}),
       ...(composition ? { compositionPresetId: composition } : {}),
       ...(weather ? { weatherPresetId: weather } : {}),
+      ...(eyeline ? { eyelinePresetId: eyeline } : {}),
+      ...(screenSide ? { screenSideId: screenSide } : {}),
       ...(str(input.cameraAngle) ? { cameraAngle: str(input.cameraAngle) } : {}),
       // A word that names one preset sets the Filming dropdown and writes the same line the dropdown writes; the other words stay free text.
       ...movementFields,

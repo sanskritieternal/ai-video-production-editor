@@ -6,6 +6,7 @@
  */
 import { COMPOSITION_PRESETS } from './compositionData.ts';
 import { WEATHER_PRESETS } from './weatherData.ts';
+import { EYELINE_PRESETS, SCREEN_SIDE_PRESETS } from './eyelineData.ts';
 
 export type PresetOption = { id: string; label: string };
 
@@ -224,6 +225,8 @@ export const SHOT_PRESET_FIELDS = {
   cameraMovementPreset: CAMERA_MOVEMENT_PRESETS as PresetOption[],
   compositionPresetId: COMPOSITION_PRESETS as PresetOption[],
   weatherPresetId: WEATHER_PRESETS as PresetOption[],
+  eyelinePresetId: EYELINE_PRESETS as PresetOption[],
+  screenSideId: SCREEN_SIDE_PRESETS as PresetOption[],
 } as const;
 export type ShotPresetField = keyof typeof SHOT_PRESET_FIELDS;
 

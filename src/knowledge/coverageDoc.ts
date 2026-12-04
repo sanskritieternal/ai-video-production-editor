@@ -10,6 +10,8 @@ export const KIND_USE: Record<KnowledgeKind, { director: boolean; conflicts: boo
   movement: { director: false, conflicts: true, promptFromRegistry: true, note: 'The Director maps a few words to a preset (directorMovementFields).' },
   composition: { director: true, conflicts: true, promptFromRegistry: true, note: 'New in Release 2. Reaches the storyboard picture prompt.' },
   weather: { director: true, conflicts: true, promptFromRegistry: true, note: 'New in Release 2. Reaches the storyboard picture prompt.' },
+  eyeline: { director: false, conflicts: true, promptFromRegistry: true, note: 'New in Release 3. Where the subject looks; reaches the picture prompt.' },
+  screenSide: { director: false, conflicts: true, promptFromRegistry: true, note: 'New in Release 3. Which side of the frame the subject is on; reaches the picture prompt.' },
 };
 
 const yes = (value: boolean) => (value ? 'yes' : 'no');

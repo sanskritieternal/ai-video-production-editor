@@ -9,6 +9,8 @@ import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSe
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
+import ShotLookPanel from '../components/ShotLookPanel';
+import CoverageReviewPanel from '../components/CoverageReviewPanel';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
@@ -71,7 +73,7 @@ import { confirmAction, getPendingConfirmations, notify } from '../services/appD
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
 import { shotStaleness } from '../services/shotIdentity';
-import { shotKnowledgePrompt } from '../knowledge/registry';
+import { appendShotKnowledge, shotKnowledgePrompt } from '../knowledge/registry';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -13735,7 +13737,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasRecording: Boolean(voiceoverPayload),
                     });
                 const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
-                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(baseMotionPrompt, voicePlan, shot.voiceoverText, {
+                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(burstPrompt ? baseMotionPrompt : appendShotKnowledge(baseMotionPrompt, shot), voicePlan, shot.voiceoverText, {
                     type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
                     name: narrationSpeaker?.name,
                     voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
@@ -19476,6 +19478,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {shotPrompts.length > 0 && canGenerateStoryboard && storyboardVisibleShots.length > 0 && (
                                             <>
                                                 <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
+                                                <CoverageReviewPanel script={storyBible.script || ''} shots={shotPrompts} references={references} format={storyBible.productionFormat} />
                                                 <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                             </>
                                         )}
@@ -20462,6 +20465,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     <option value="character">Character</option>
                                                                                 </select>
                                                                             </div>
+                                                                            <ShotLookPanel shot={shot} onChange={(patch) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...patch } : s))} />
                                                                             <div className="col-span-2">
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Sound policy (this shot)</label>
                                                                                 <PolicySelect

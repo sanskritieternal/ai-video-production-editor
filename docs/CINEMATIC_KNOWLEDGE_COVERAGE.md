@@ -13,6 +13,8 @@ Generated from `src/knowledge/registry.ts` by `node scripts/generate-knowledge-c
 | movement | 73 | 72 | no | yes | yes | The Director maps a few words to a preset (directorMovementFields). |
 | composition | 14 | 14 | yes | yes | yes | New in Release 2. Reaches the storyboard picture prompt. |
 | weather | 14 | 14 | yes | yes | yes | New in Release 2. Reaches the storyboard picture prompt. |
+| eyeline | 7 | 7 | no | yes | yes | New in Release 3. Where the subject looks; reaches the picture prompt. |
+| screenSide | 3 | 3 | no | yes | yes | New in Release 3. Which side of the frame the subject is on; reaches the picture prompt. |
 
 ## Conflict rules
 
@@ -29,6 +31,10 @@ Generated from `src/knowledge/registry.ts` by `node scripts/generate-knowledge-c
 | fog-hard-light | check | weather: fog / haze / smoke + lighting: hard / direct_flash / high_key | Fog and haze soften light; hard or flash light will look flat or glare. Soft or backlight shows fog best. |
 | negative-space-tight | avoid | composition: negative_space + shotType: closeup / extreme_closeup / big_closeup | Negative space needs room around a small subject; a close-up fills the frame. |
 | symmetry-dutch | avoid | composition: symmetrical + shotType: dutch | A tilted (Dutch) frame breaks symmetry on purpose; pick one of the two. |
+| direct-eyeline-pov | avoid | eyeline: direct + shotType: pov / ots | A point-of-view or over-the-shoulder shot sees through someone; a subject looking into the lens breaks that. Pick one. |
+| direct-eyeline-reaction | check | eyeline: direct + shotType: reaction | A reaction shot usually follows what the person looks at; a look straight into the lens reads as addressing the audience. |
+| at-subject-wide | check | eyeline: at_subject + shotType: extreme_wide / establishing | In a very wide shot an eyeline to another character cannot be read; check that the other character is in frame or the shot is not meant to show it. |
+| center-side-rule-of-thirds | check | screenSide: center + composition: rule_of_thirds | The subject in the centre of the frame does not follow the rule of thirds; pick a side or another composition. |
 | crash-zoom-calm | check | movement: crash-zoom + lighting: soft_mist / candle | A crash zoom is abrupt; with soft, calm light it can feel out of place. |
 
 ## Ids
@@ -60,3 +66,11 @@ Generated from `src/knowledge/registry.ts` by `node scripts/generate-knowledge-c
 ### weather (14)
 
 `clear`, `overcast`, `light_rain`, `heavy_rain`, `storm`, `fog`, `haze`, `snow`, `blizzard`, `wind`, `dust`, `heat_shimmer`, `after_rain`, `smoke`
+
+### eyeline (7)
+
+`direct`, `off_left`, `off_right`, `up`, `down`, `away`, `at_subject`
+
+### screenSide (3)
+
+`left`, `center`, `right`

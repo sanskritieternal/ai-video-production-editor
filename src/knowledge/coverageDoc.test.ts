@@ -21,7 +21,7 @@ test('every kind is described, and what the document says about the Director and
   assert.match(director, /listKnowledge\('weather'\)/);
   assert.match(hub, /shotKnowledgePrompt\(shot\)/, 'the storyboard prompt uses the registry words');
   assert.match(tools, /knowledgeConflicts\(/, 'the agent tools report conflicts');
-  for (const kind of KNOWLEDGE_KINDS) if (KIND_USE[kind].promptFromRegistry) assert.ok(['movement', 'composition', 'weather'].includes(kind), `${kind}: only kinds whose phrase the registry holds may say so`);
+  for (const kind of KNOWLEDGE_KINDS) if (KIND_USE[kind].promptFromRegistry) assert.ok(['movement', 'composition', 'weather', 'eyeline', 'screenSide'].includes(kind), `${kind}: only kinds whose phrase the registry holds may say so`);
 });
 
 test('no library file imports an image or other asset, so the registry runs in plain Node', () => {

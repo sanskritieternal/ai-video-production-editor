@@ -18,7 +18,7 @@ import type { StyleVariation, VisualStyle } from '../scriptgen/types.ts';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes } from '../utils/directorScenes.ts';
 import {
   buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
-  DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
+  DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_COMPOSITION, DIRECTOR_EYELINE, DIRECTOR_SCREEN_SIDE, DIRECTOR_WEATHER, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
 } from '../utils/directorAgent.ts';
 import { directorRulesFor } from '../data/commercialSubjects.ts';
 // Used only inside functions: projectPackage.ts imports helpers back from this file.
@@ -315,6 +315,8 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (focalLengthMm !== undefined) next.focalLengthMm = Math.max(8, Math.min(800, focalLengthMm));
     const apertureStop = asNumber(input.apertureStop);
     if (apertureStop !== undefined) next.apertureStop = Math.max(0.95, Math.min(32, apertureStop));
+    const focusDistanceM = asNumber(input.focusDistanceM);
+    if (focusDistanceM !== undefined) next.focusDistanceM = Math.max(0.1, Math.min(1000, focusDistanceM));
     const cameraYaw = asNumber(input.cameraYaw);
     if (cameraYaw !== undefined) next.cameraYaw = Math.max(-180, Math.min(180, cameraYaw));
     const cameraPitch = asNumber(input.cameraPitch);
@@ -375,7 +377,7 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (image) next = withImageVersion(next, image);
     const video = mediaFrom(input, 'video');
     if (video) next = withVideoVersion(next, video);
-    for (const conflict of knowledgeConflicts({ shotType: next.shotTypePresetId, lighting: next.lightingPresetId, lens: next.lensPresetId, movement: next.cameraMovementPreset, composition: next.compositionPresetId, weather: next.weatherPresetId })) {
+    for (const conflict of knowledgeConflicts({ shotType: next.shotTypePresetId, lighting: next.lightingPresetId, lens: next.lensPresetId, movement: next.cameraMovementPreset, composition: next.compositionPresetId, weather: next.weatherPresetId, eyeline: next.eyelinePresetId, screenSide: next.screenSideId })) {
       conflictWarnings.push(`Shot ${number}: ${conflict.message}`);
     }
     byNumber.set(number, next);
@@ -570,6 +572,9 @@ export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   shotId: shot.shotId,
   composition: shot.compositionPresetId,
   weather: shot.weatherPresetId,
+  eyelinePresetId: shot.eyelinePresetId,
+  screenSideId: shot.screenSideId,
+  focusDistanceM: shot.focusDistanceM,
   focalLengthMm: shot.focalLengthMm,
   apertureStop: shot.apertureStop,
   outOfDate: isShotStale(shot) ? shotStaleness(shot) : undefined,
@@ -720,6 +725,9 @@ const SHOT_SCHEMA = {
     compositionPresetId: str('How the frame is built: an id or word from project_cinematic_vocabulary kind composition (e.g. "rule_of_thirds", "thirds", "leading_lines"). Added to the storyboard picture prompt.'),
     weatherPresetId: str('Weather or atmosphere: an id or word from project_cinematic_vocabulary kind weather (e.g. "fog", "drizzle"). Added to the storyboard picture prompt.'),
     focalLengthMm: num('A focal length in mm (8 to 800), used in the picture prompt when no lens preset is chosen. A request in words, not a setting the image model enforces.'),
+    eyelinePresetId: str('Where the subject looks: an id or word from project_cinematic_vocabulary kind eyeline (e.g. "direct", "off_left", "looking away"). Added to the storyboard picture prompt.'),
+    screenSideId: str('Which side of the frame the subject is on: an id or word from project_cinematic_vocabulary kind screenSide ("left", "center", "right").'),
+    focusDistanceM: num('Distance to the point in focus, in metres (0.1 to 1000); adds a focus phrase to the picture prompt.'),
     apertureStop: num('An aperture as an f-stop number (0.95 to 32); adds a shallow or deep depth-of-field phrase to the picture prompt.'),
     motionPrompt: str('Imperative, present-tense camera movement description for Filming, e.g. "Camera slowly pushes in...". <=2 sentences.'),
     cameraMovementPreset: str('Camera-movement preset: its id (e.g. "dolly-in") or displayed name ("Dolly In"); stored as the id. See project_list_presets. Leave unset to rely on motionPrompt alone.'),
@@ -1014,13 +1022,13 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_cinematic_vocabulary',
-    description: 'The cinematic library the shot tools understand, by kind: shotType, lighting, camera, lens, movement, composition, weather. Each entry has a stable id, a label and the other words that also work (aliases). Use these ids in project_upsert_shots; an unknown word is reported, not guessed. Optional kind and query narrow the list. Read-only.',
-    parameters: { type: 'object', properties: { kind: { type: 'string', description: 'One of shotType, lighting, camera, lens, movement, composition, weather. Omit for a summary of every kind.' }, query: { type: 'string', description: 'Only entries whose id, label or alias contains this text.' } } },
+    description: 'The cinematic library the shot tools understand, by kind: shotType, lighting, camera, lens, movement, composition, weather, eyeline, screenSide. Each entry has a stable id, a label and the other words that also work (aliases). Use these ids in project_upsert_shots; an unknown word is reported, not guessed. Optional kind and query narrow the list. Read-only.',
+    parameters: { type: 'object', properties: { kind: { type: 'string', description: 'One of shotType, lighting, camera, lens, movement, composition, weather, eyeline, screenSide. Omit for a summary of every kind.' }, query: { type: 'string', description: 'Only entries whose id, label or alias contains this text.' } } },
   },
   {
     name: 'project_check_shot_knowledge',
-    description: 'Checks choices against each other for conflicts before spending anything: pass shotType, lighting, lens, movement, composition, weather (ids or the words people use) and get back the pairs that work against each other (for example a fisheye lens on a close-up face), with a severity (avoid or check) and the reason. Or pass shot (a shot number) to check the shot as it is now. Read-only.',
-    parameters: { type: 'object', properties: { shot: num('A shot number to check as it is now.'), shotType: str('Shot type.'), lighting: str('Lighting.'), lens: str('Lens.'), movement: str('Camera movement.'), composition: str('Composition.'), weather: str('Weather.') } },
+    description: 'Checks choices against each other for conflicts before spending anything: pass shotType, lighting, lens, movement, composition, weather, eyeline, screenSide (ids or the words people use) and get back the pairs that work against each other (for example a fisheye lens on a close-up face), with a severity (avoid or check) and the reason. Or pass shot (a shot number) to check the shot as it is now. Read-only.',
+    parameters: { type: 'object', properties: { shot: num('A shot number to check as it is now.'), shotType: str('Shot type.'), lighting: str('Lighting.'), lens: str('Lens.'), movement: str('Camera movement.'), composition: str('Composition.'), weather: str('Weather.'), eyeline: str('Eyeline.'), screenSide: str('Screen side.') } },
   },
   {
     name: 'project_stale_shots',
@@ -1154,6 +1162,10 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
               prompt: str('Self-contained English image prompt for the still frame.'),
               shotType: str(`One of: ${DIRECTOR_SHOT_TYPES.join(', ')}.`),
               lighting: str(`One of: ${DIRECTOR_LIGHTING.join(', ')}.`),
+              composition: str(`How the frame is built, one of: ${DIRECTOR_COMPOSITION.join(', ')}.`),
+              weather: str(`Weather or atmosphere, one of: ${DIRECTOR_WEATHER.join(', ')}.`),
+              eyeline: str(`Where the subject looks, one of: ${DIRECTOR_EYELINE.join(', ')}.`),
+              screenSide: str(`Which side of the frame the subject is on, one of: ${DIRECTOR_SCREEN_SIDE.join(', ')}.`),
               cameraAngle: str('e.g. eye-level, low angle, high angle, overhead, dutch.'),
               cameraMovement: str(`One of: ${DIRECTOR_CAMERA_MOVES.join(', ')}.`),
               characters: strList('Cast names in frame.'),
@@ -1829,9 +1841,9 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       if (number !== undefined) {
         const found = state().shotPrompts.find((entry) => entry.shot === number);
         if (!found) throw new Error(`No shot ${number}.`);
-        selection = { shotType: found.shotTypePresetId, lighting: found.lightingPresetId, lens: found.lensPresetId, movement: found.cameraMovementPreset, composition: found.compositionPresetId, weather: found.weatherPresetId };
+        selection = { shotType: found.shotTypePresetId, lighting: found.lightingPresetId, lens: found.lensPresetId, movement: found.cameraMovementPreset, composition: found.compositionPresetId, weather: found.weatherPresetId, eyeline: found.eyelinePresetId, screenSide: found.screenSideId };
       } else {
-        selection = { shotType: asString(args.shotType), lighting: asString(args.lighting), lens: asString(args.lens), movement: asString(args.movement), composition: asString(args.composition), weather: asString(args.weather) };
+        selection = { shotType: asString(args.shotType), lighting: asString(args.lighting), lens: asString(args.lens), movement: asString(args.movement), composition: asString(args.composition), weather: asString(args.weather), eyeline: asString(args.eyeline), screenSide: asString(args.screenSide) };
       }
       const conflicts = knowledgeConflicts(selection);
       return { checked: clean({ ...selection }), conflicts, ok: conflicts.length === 0 };

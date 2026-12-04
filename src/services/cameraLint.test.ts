@@ -104,3 +104,31 @@ test('orbit clockwise then counter-clockwise is flagged as opposite, and either 
   assert.equal(cameraDirectionWarnings([shot(1, 1, 'orbit-clockwise'), shot(1, 2, 'orbit-clockwise')]).length, 0);
   assert.ok(movementPairWarnings('orbit-clockwise', 'orbit-counter-clockwise').length >= 1);
 });
+
+test('screen side flips and matching eyelines between neighbouring shots are noted (Release 3)', async () => {
+  const { cameraDirectionWarnings } = await import('./cameraLint.ts');
+  const flip = cameraDirectionWarnings([
+    { sceneNumber: 1, sceneShotNumber: 1, characters: ['Mira'], screenSideId: 'left' },
+    { sceneNumber: 1, sceneShotNumber: 2, characters: ['Mira'], screenSideId: 'right' },
+  ]);
+  assert.deepEqual(flip.map((w) => w.code), ['screen-side-flip']);
+  assert.match(flip[0].text, /180-degree/);
+  // another scene, another character, or a centred subject: no note
+  assert.deepEqual(cameraDirectionWarnings([
+    { sceneNumber: 1, sceneShotNumber: 1, characters: ['Mira'], screenSideId: 'left' },
+    { sceneNumber: 2, sceneShotNumber: 1, characters: ['Mira'], screenSideId: 'right' },
+  ]), []);
+  assert.deepEqual(cameraDirectionWarnings([
+    { sceneNumber: 1, sceneShotNumber: 1, characters: ['Mira'], screenSideId: 'center' },
+    { sceneNumber: 1, sceneShotNumber: 2, characters: ['Mira'], screenSideId: 'right' },
+  ]), []);
+  const same = cameraDirectionWarnings([
+    { sceneNumber: 1, sceneShotNumber: 1, characters: ['Mira'], eyelinePresetId: 'off_left' },
+    { sceneNumber: 1, sceneShotNumber: 2, characters: ['Joel'], eyelinePresetId: 'off_left' },
+  ]);
+  assert.deepEqual(same.map((w) => w.code), ['same-eyeline-direction']);
+  assert.deepEqual(cameraDirectionWarnings([
+    { sceneNumber: 1, sceneShotNumber: 1, characters: ['Mira'], eyelinePresetId: 'off_left' },
+    { sceneNumber: 1, sceneShotNumber: 2, characters: ['Joel'], eyelinePresetId: 'off_right' },
+  ]), []);
+});
