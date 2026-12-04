@@ -3,6 +3,7 @@
 
 import { plannedShots, type Brief } from './brief.ts';
 import type { Niche, Research, ResearchFact, ResearchShowItem, ResearchSource, ResearchTerm, Run } from './types.ts';
+import type { ResearchHit } from '../types.ts';
 
 export const SOURCE_TYPES = ['primary', 'reference', 'journalism', 'official', 'original'];
 export const CONFIDENCE_LEVELS = ['high', 'medium', 'canon'];
@@ -122,6 +123,14 @@ export const researchIssues = (research: Research, brief: Brief): ResearchIssue[
   const real = research.facts.filter((fact) => fact.confidence !== 'canon').length;
   if (shots && real < Math.floor(shots / 4)) warn(`${real} facts for about ${shots} shots. One fact for every two shots is the guide; the script may run short of things to say.`);
   if (!research.doNotClaim.some((line) => line.trim())) warn('Write at least one thing the script must not claim.');
+  // A disputed point is worth only as much as the source of each view (APP-250): name the source (S2) or give its link in the line.
+  research.disputed.map((line) => line.trim()).filter(Boolean).forEach((line, index) => {
+    const named = [...new Set(line.match(/\bS\d+\b/g) ?? [])];
+    const hasLink = /https?:\/\/\S+/i.test(line);
+    const label = `Disputed point ${index + 1} ("${line.slice(0, 40)}${line.length > 40 ? '...' : ''}")`;
+    if (!named.length && !hasLink) warn(`${label} does not name a source. Write the source id, such as S2, with each view.`);
+    for (const id of named) if (!ids.has(id)) warn(`${label} names ${id}, which is not in the sources.`);
+  });
   return issues;
 };
 
@@ -155,7 +164,7 @@ export const buildResearchPrompt = (brief: Brief, niche: Pick<Niche, 'name' | 's
     `- sources: the sources you rely on. type is one of ${SOURCE_TYPES.join(', ')}. why: one line on why it is trusted. tags: a few lowercase words.`,
     `- facts: about ${facts} facts, each in your own words (no long quotations), each tied to the sources that support it by their number in your sources list (1 is the first source). confidence: "high" needs two independent sources or one primary source; "medium" is one secondary source. Weaker facts do not go in.`,
     '- If the film is a made-up story, also give the story\'s own invented facts as facts with canon true and no source numbers; the real things it touches (a craft, an animal, a festival) still need real sources.',
-    '- disputed: points where traditions or experts disagree, with each view and its source. doNotClaim: statements the script must avoid, and why.',
+    '- disputed: points where traditions or experts disagree, one line each, with each view and the id of its source (S1, S2 ...). doNotClaim: statements the script must avoid, and why.',
     '- terms: names, terms and pronunciations that will need spelling out (sourceNumber 0 when from no source). show: the people, places and things worth showing, each with kind character, environment or prop, why it matters, and the numbers of the facts it rests on (1 is the first fact). List a person ONCE with a short plain name, even when the film shows them in different clothes or at different ages: costume changes and ages are written later as outfits and age variants of that one character, so do not make one item per look.',
     '- openItems: anything you could not confirm, or a source the user must supply.',
   ].filter((line) => line !== '').join('\n');
@@ -264,6 +273,29 @@ export const draftResearchWithAi = async (ask: AskStructured, brief: Brief, nich
 
 /** "Solar calendar, Tamil Nadu" becomes "solar-calendar, tamil-nadu": lowercase, a hyphen where a tag has a space (the checker asks for this). */
 export const normalizeTags = (tags: string): string => tags.split(',').map((tag) => tag.trim().toLowerCase().replace(/\s+/g, '-')).filter(Boolean).join(', ');
+
+/** The host of a link without "www.", or an empty string when it is not a link. */
+const hostOf = (url: string): string => { try { return new URL(url).hostname.replace(/^www\./i, '').toLowerCase(); } catch { return ''; } };
+
+/** The link written one way, so the same page is not added twice (host in lower case, no #part, no closing slash). */
+export const sameLinkKey = (url: string): string => { try { const u = new URL(url.trim()); return `${u.hostname.replace(/^www\./i, '').toLowerCase()}${u.pathname.replace(/\/+$/, '')}${u.search}`; } catch { return url.trim().toLowerCase(); } };
+
+/** official for a government or university site, reference for the rest; the person can change it in the table. */
+export const sourceTypeOfUrl = (url: string): string => (/(^|\.)(gov|edu|ac)(\.[a-z]{2})?$/.test(hostOf(url)) || /\.(gov|edu)\./.test(hostOf(url)) ? 'official' : 'reference');
+
+/**
+ * A web search result as a source of the research (APP-250): a new row with its link and title and the search snippet as the reason it is trusted
+ * (to be read and corrected), never ticked as opened. The same page is not added twice.
+ */
+export const addSourceFromHit = (research: Research, hit: Pick<ResearchHit, 'url' | 'title' | 'snippet' | 'source'>): { research: Research; added: boolean } => {
+  const url = (hit.url || '').trim();
+  if (!isRealLookingUrl(url)) return { research, added: false };
+  if (research.sources.some((source) => source.url.trim() && sameLinkKey(source.url) === sameLinkKey(url))) return { research, added: false };
+  const id = nextId('S', [...research.sources.map((source) => source.id), ...research.facts.map((fact) => fact.id)]);
+  const why = (hit.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 240) || (hit.source ? `Found by a web search (${hit.source}).` : 'Found by a web search; say why it can be trusted.');
+  const source: ResearchSource = { id, url, title: (hit.title || hostOf(url)).replace(/<[^>]+>/g, '').trim().slice(0, 160), type: sourceTypeOfUrl(url), why, tags: '', checked: false };
+  return { research: { ...research, sources: [...research.sources, source] }, added: true };
+};
 
 export const researchOf = (run: Run): Research => run.research ?? emptyResearch();
 

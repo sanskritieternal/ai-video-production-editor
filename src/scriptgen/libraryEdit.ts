@@ -45,6 +45,16 @@ export const copyName = (name: string, taken: string[]): string => {
   return candidate;
 };
 
+export type StyleFilter = { group?: string; mineOnly?: boolean };
+
+/** The styles the list shows: one group, and/or only the ones that are yours (made by you, or a built-in one you edited). */
+export const filterStyles = <T extends { group: string; origin: string; edited?: boolean }>(styles: T[], filter: StyleFilter): T[] =>
+  styles.filter((style) => (!filter.group || style.group === filter.group) && (!filter.mineOnly || style.origin === 'user' || Boolean(style.edited)));
+
+/** The names of the styles that offer one variation, for the "Offered by" column. */
+export const offeredBy = (styles: Array<{ name: string; variationIds: string[] }>, variationId: string): string[] =>
+  styles.filter((style) => style.variationIds.includes(variationId)).map((style) => style.name);
+
 export type PresetRunUse = { runId: string; runName: string; shots: number };
 
 /** Where each preset id of one field is used: the runs whose shots hold it and how many shots. Ids no shot holds are not in the map. */

@@ -20,6 +20,37 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.202] - 2026-12-04
+
+### Added
+
+- **Script Generator step 4 (shots): a live seconds count, Redo shot, Redo all shots, and who is in frame.** A card above the chapters says "N s in M shots" with the narrated shots and the cards, and compares it with the length the brief asked for ("120 s over" or "30 s short"). Each narrated shot has a **Redo shot** button: the model writes only that shot again (the other shots of the chapter stay even if the model answers for them), and an answer with nothing usable changes nothing. **Redo all shots with AI** writes every chapter's shots again, one chapter at a time, after one confirmation; the chapters done before a failure are kept. Each shot also says who is in frame and who speaks it (APP-248).
+
+- **Script Generator Library, Visual styles: a group dropdown, "Mine only" and a real "Offered by" column.** Under the search box the list of styles can be cut to one group and to the styles that are yours (made by you, or a built-in one you edited). On the Variation types page the "Offered by" column names the styles that offer each variation ("3 styles: Ink Wash, Oil Glow ..."), where it showed the variation's own id (APP-252).
+- **The niche's music styles reach the shots.** The shot prompt now lists the music styles the Library suggests for the run's niche (up to four) as a starting point for each scene's music cue; nothing is added when none is suggested for the niche. It is used by Redo shot, Redo all, Draft the shots of a chapter and Run all (APP-252).
+
+- **Script Generator step 2 (research): a "Search the web" card.** It searches with Brave Search (the key you add in Settings, API keys; without it the card says so) for the box's words, or for the research question or the topic when the box is empty. Each result shows its title, link and snippet with **Open** and **Add as source**. An added result becomes the next source (S1, S2 ...) with its link, a clean title, the snippet as the reason it is trusted and a type (official for a government or university site, reference otherwise); it is never ticked as opened, so you still open the link and tick it yourself. The same page is not added twice, however its link is written (APP-250).
+
+- **The image page's style picker offers the Script Generator styles too (APP-246, second step).** "Select Cinematic Style" on the image page shows a **Script Generator** group after the app's own looks: every Library style that has a look line, with its sample picture or a soft lettered tile. A style picked there puts its look line into the picture prompt, like an app look; it has the same id as the copy the World page makes, so both pages mean the same style. The two lists are still not merged.
+
+- **Step 2 asks for a source for each disputed point.** A line in "Disputed or uncertain" that names no source (an id such as S2, or a link) now gets a warning ("Disputed point 1 (...) does not name a source. Write the source id, such as S2, with each view."), and one that names an id that is not in the sources gets a warning too. They do not stop the approval. The research draft is now asked to write each disputed point with the id of its source (APP-250).
+
+- **The project's own shot editor picks the music cue from the Library music styles.** On a shot card (Storyboard and Filming), above the "Music cue" box, a list of the Script Generator Library's music styles ("Write my own" keeps your text) fills the cue with the style's words; the box is still free to edit, and the list shows the style whose words the cue holds. Before, only the Script Generator wizard read the music styles (APP-252).
+
+### Checked and not checked
+
+- Checked live on 2026-12-04 in a packaged build of this code (isolated editor, its own profile, Claude Code as the model, on the run of the last round): step 4 showed "600 s in 75 shots ... That is the 600 s the brief asked for", 75 "Redo shot" buttons and a line "In frame: nobody. Voice: NARRATOR (V.O.)." under each shot; Redo shot on shot 2 took 22 seconds, changed shot 2 only (35 words, the other 74 prompts identical) and said "Wrote S02-01 again."; Redo all asked "Write every shot of every chapter again?" with Cancel and "Replace them all", and Cancel changed nothing; the Visual styles list had a Group dropdown (8 groups, "Animation" gave 21 styles) and "Mine only" (none in that group were mine); the Variation types "Offered by" column read "74 styles: 2D Storybook, 3D Family Animation (Pixar-like), Aerial Drone ..."; the image page's "Select Cinematic Style" listed 251 options with a "Script Generator" group, and picking "Tanjore Gold" from it showed in the Visual Style slot; the step 2 "Search the web" card showed "Searching the web needs a Brave Search key: add it in Settings, API keys." (no key saved here).
+
+- Checked: new tests for Redo shot (one shot asked, one shot changed, a model answer for another shot ignored, a bad answer, an answer for another key and a card change nothing), the seconds total and the cast line; the full test suite and the typecheck.
+- Not checked live: Redo all with the model (only its question was seen), and a picture made with the picked Library style.
+- Also tested: the group and "Mine only" filter, "Offered by" and the music line of the shot prompt. Not checked live: whether a real shot answer uses the music line.
+- Also tested (search): adding a result, a clean title and reason, no duplicates by link, a link that is not usable, the type of a link. Not checked live: the search itself (it needs a Brave Search key, which is not saved on this PC).
+- Also tested (style picker): a Library style as a preset (its id, look line, avoid line, picture or placeholder), the Library order, a style with no look line left out. Not checked live: a picture made with a Library style.
+- Also tested (disputed points): a point with an id, with a link, with none, with an unknown id, empty lines, and that it only warns. Not checked live: the warning on the real step 2 page.
+- Music list in the shot editor: it reuses the tested cue functions of the wizard; not checked live in the packaged app.
+- Not built (still APP-250): importing notes from the Research page of the project.
+- Not built (still APP-248): the "Leave out" field of a shot, and an editor for the cast and voice of a shot (they are shown, not edited).
+
 ## [3.2.201] - 2026-12-04
 
 ### Added

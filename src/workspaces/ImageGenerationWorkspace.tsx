@@ -81,6 +81,7 @@ import { adaptPromptForModel } from '../services/promptStyle';
 import PromptPreview from '../components/PromptPreview';
 
 import { StyleSelection } from '../components/StyleSelection';
+import { findLibraryStylePreset, useLibraryStylePresets } from '../services/libraryStylePresets';
 import { isPictureCheckViaClaude } from '../services/pictureCheckProvider';
 import { STYLE_PRESETS } from '../data/styleData';
 import { ShotTypeSelection } from '../components/ShotTypeSelection';
@@ -1059,11 +1060,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     recentProjects,
   });
 
+  const libraryStylePresets = useLibraryStylePresets();
   const stylePrompt = useMemo(() => {
-    const preset = STYLE_PRESETS.find((p) => p.id === selectedStyleId);
+    const preset = STYLE_PRESETS.find((p) => p.id === selectedStyleId) ?? findLibraryStylePreset(selectedStyleId);
     const custom = customStyle.trim();
     return [preset?.prompt, custom, standaloneFilmLookText(useProjectFilmLook, projectFilmLook)].filter(Boolean).join(', ');
-  }, [customStyle, selectedStyleId, useProjectFilmLook, projectFilmLook]);
+  }, [customStyle, selectedStyleId, useProjectFilmLook, projectFilmLook, libraryStylePresets]);
 
   const shotTypePrompt = useMemo(() => {
     return SHOT_TYPE_PRESETS.find((s) => s.id === selectedShotTypeId)?.prompt || '';

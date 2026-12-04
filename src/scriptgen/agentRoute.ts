@@ -14,10 +14,10 @@ import { approveCheck, packageReport } from './package.ts';
 import { approveResearch, draftResearchWithAi, researchIssues, researchOf, withResearch } from './research.ts';
 import { approveScript, chapterShotTotal, draftChapterWithAi, draftPlanWithAi, scriptIssues, scriptOf, withScript } from './script.ts';
 import { approveShots, chapterShots, draftShotsWithAi, isWritten, shotsApproved, shotsIssues, withShots } from './shots.ts';
-import type { ExtraDefinition, Niche, Run, ScriptGenSettings, Structure, VisualStyle } from './types.ts';
+import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Structure, VisualStyle } from './types.ts';
 
 /** What the Library holds that the steps need. */
-export type AgentLibrary = { niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; settings: ScriptGenSettings; /** The extras of the Library (their numbers are the limits the check reads). Optional: a caller without them gets the generator's own numbers. */ extras?: ExtraDefinition[] };
+export type AgentLibrary = { music?: MusicStyle[]; niches: Niche[]; structures: Structure[]; styles: VisualStyle[]; settings: ScriptGenSettings; /** The extras of the Library (their numbers are the limits the check reads). Optional: a caller without them gets the generator's own numbers. */ extras?: ExtraDefinition[] };
 
 export type StepRef =
   | { kind: 'brief' }
@@ -115,7 +115,7 @@ const drive = async (ask: (prompt: string, schema: Record<string, unknown>) => P
       return { run: withScript(run, result.script), ignored: result.ignored };
     }
     case 'shots': {
-      const result = await draftShotsWithAi(ask, run, ref.index, { niche });
+      const result = await draftShotsWithAi(ask, run, ref.index, { niche, music: library.music });
       return { run: withShots(run, result.shots), ignored: result.ignored };
     }
     case 'youtube': {

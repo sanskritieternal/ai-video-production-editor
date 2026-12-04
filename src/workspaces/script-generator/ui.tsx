@@ -41,7 +41,9 @@ export const MasterDetail: React.FC<{
   empty: string;
   children: React.ReactNode;
   listFooter?: React.ReactNode;
-}> = ({ title, entries, selectedId, onSelect, onNew, newLabel = 'New', empty, children, listFooter }) => {
+  /** Filters or other controls shown under the search box. */
+  listHeader?: React.ReactNode;
+}> = ({ title, entries, selectedId, onSelect, onNew, newLabel = 'New', empty, children, listFooter, listHeader }) => {
   const [query, setQuery] = useState('');
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -60,6 +62,7 @@ export const MasterDetail: React.FC<{
           {onNew && <button type="button" className="app-button app-primary" onClick={onNew}><AddIcon className="w-4 h-4" /> {newLabel}</button>}
         </div>
         <input className="sg-input" type="search" placeholder="Search" aria-label={`Search ${title}`} value={query} onChange={(event) => setQuery(event.target.value)} />
+        {listHeader}
         {entries.length === 0 && <p className="sg-hint">{empty}</p>}
         <div className="sg-list__scroll">
           {grouped.map(([group, items]) => (

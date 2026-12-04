@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
-  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, approveResearch, draftResearchWithAi, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
+  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, addSourceFromHit, approveResearch, draftResearchWithAi, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
 } from '../../scriptgen/research.ts';
 import { fixConfidence, fixFor } from '../../scriptgen/fixes.ts';
 import type { Research, ResearchFact, ResearchShowItem, ResearchSource, ResearchTerm, Run } from '../../scriptgen/types.ts';
@@ -34,6 +34,10 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
   const research = researchOf(run);
   const locked = run.approved.includes(2);
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [hits, setHits] = useState<Array<{ url: string; title: string; snippet?: string; source?: string }>>([]);
+  const [searchNote, setSearchNote] = useState('');
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const agent = useAgentRoute(library.settings, run, commit);
   const availability = agent.availability(getPipelineTextAvailability());
@@ -68,6 +72,27 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
     }
   };
 
+  const searchWeb = async () => {
+    const asked = (query || research.question || run.brief.topic || '').trim();
+    if (!asked) { setSearchNote('Write what to search for, or fill in the research question first.'); return; }
+    setSearching(true); setSearchNote(''); setHits([]);
+    try {
+      const { isBraveSearchConfigured, searchBrave } = await import('../../services/braveSearchService');
+      if (!isBraveSearchConfigured()) { setSearchNote('Searching the web needs a Brave Search key: add it in Settings, API keys.'); return; }
+      const result = await searchBrave(asked, 'web', { count: 8 });
+      if (!result.ok) { setSearchNote(result.error || 'The search did not work.'); return; }
+      setHits(result.hits);
+      setSearchNote(result.hits.length ? `${result.hits.length} results. Add the ones you trust as sources, then open each link and tick it.` : 'The search found nothing. Try other words.');
+    } catch (error) {
+      setSearchNote(error instanceof Error ? error.message : String(error));
+    } finally { setSearching(false); }
+  };
+  const addHit = (hit: { url: string; title: string; snippet?: string; source?: string }) => {
+    const result = addSourceFromHit(research, hit);
+    if (!result.added) { notify('That page is already a source, or its link is not usable.', { tone: 'warning' }); return; }
+    update({ sources: result.research.sources });
+  };
+
   const fixRating = (text: string) => {
     const fix = fixFor(text);
     if (!fix || fix.kind !== 'confidence' || run.approved.includes(2)) return null;
@@ -96,6 +121,25 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit }) => {
               <textarea className="sg-input sg-textarea" rows={2} disabled={locked} value={research.question} onChange={(event) => update({ question: event.target.value })} />
               <span className="sg-hint">One or two sentences made from the topic and the promise.</span>
             </label>
+          </section>
+
+          <section className="sg-card" aria-label="Search the web">
+            <div className="sg-editor__head"><h3>Search the web</h3>
+              <button type="button" className="app-button app-secondary" disabled={locked || searching} onClick={() => { void searchWeb(); }}>{searching ? 'Searching...' : 'Search the web'}</button></div>
+            <input className="sg-input" aria-label="What to search for" placeholder={research.question || run.brief.topic || 'What to search for'} disabled={locked} value={query} onChange={(event) => setQuery(event.target.value)} />
+            <p className="sg-hint">Real search results (Brave Search), so the links are real. A result becomes a source when you add it; it is never ticked for you: open the link, check that it says what the facts claim, then tick it.</p>
+            {searchNote && <p className="sg-notice" role="status">{searchNote}</p>}
+            {hits.length > 0 && (
+              <ul className="sg-list" aria-label="Search results">
+                {hits.map((hit, index) => (
+                  <li key={`${hit.url}-${index}`}>
+                    <strong>{hit.title || hit.url}</strong> <a className="sg-link" href={hit.url} target="_blank" rel="noopener noreferrer">Open</a> <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => addHit(hit)}>Add as source</button>
+                    <span className="sg-hint"> {hit.url}</span>
+                    {hit.snippet && <span className="sg-hint"> {hit.snippet.replace(/<[^>]+>/g, '')}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <section className="sg-card">

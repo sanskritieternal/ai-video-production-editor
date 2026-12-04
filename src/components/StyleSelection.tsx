@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { STYLE_PRESETS } from '../data/styleData';
 import { SelectionModal } from './SelectionModal';
 import { usePresets, PRESET_KEYS } from '../services/presetService';
+import { useLibraryStylePresets } from '../services/libraryStylePresets';
 
 interface StyleSelectionProps {
     selectedStyleId: string | null;
@@ -17,7 +18,10 @@ export const StyleSelection: React.FC<StyleSelectionProps> = ({
     // Checking previous context: I updated styleData.ts to include images. So we are good.
     const { allPresets, addPreset, removePreset } = usePresets(PRESET_KEYS.STYLE, STYLE_PRESETS as any[]);
 
-    const selectedPreset = allPresets.find(p => p.id === selectedStyleId);
+    // The Script Generator Library's styles are one more group of the picker (APP-246).
+    const libraryPresets = useLibraryStylePresets();
+    const pickerPresets = [...allPresets, ...libraryPresets.filter((preset) => !allPresets.some((entry) => entry.id === preset.id))];
+    const selectedPreset = pickerPresets.find(p => p.id === selectedStyleId);
 
     return (
         <div className="space-y-2">
@@ -67,7 +71,7 @@ export const StyleSelection: React.FC<StyleSelectionProps> = ({
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 title="Select Cinematic Style"
-                presets={allPresets}
+                presets={pickerPresets as typeof allPresets}
                 selectedId={selectedStyleId}
                 onSelect={(id) => {
                     setSelectedStyleId(id);
