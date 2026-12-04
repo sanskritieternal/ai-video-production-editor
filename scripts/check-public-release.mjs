@@ -68,6 +68,18 @@ allowedPhrases.push(new RegExp('/' + 'Users/(?:me|ana|u|x|you|name|user|username
 // Tests state third-party names on purpose (to check that a prompt filter removes them), so test files are not scanned for
 // the name patterns. They are still scanned for local paths and the brand name.
 const testFilePattern = /\.test\.(?:ts|tsx|js|mjs)$/u;
+// Descriptive style names (a studio's look named in a style list), world-template names and the written history of this project state
+// third-party names as plain description, not as branding. They are allowed by path, and ONLY for the name patterns: these files are
+// still scanned for local paths and the brand name. Add a path here only with the owner's agreement (tracker/OWNER_TODO.md, O-06).
+const nameAllowedPaths = [
+  'CHANGELOG.md',
+  'future-improve/',
+  'qa-reports/reference-coverage/',
+  'src/analysisTools/guards.ts',
+  'src/services/styleLock.ts',
+  'src/data/worldTemplatesExtra.ts',
+  'src/scriptgen/seed/librarySeed.json',
+];
 const withoutAllowed = (line) => allowedPhrases.reduce((text, pattern) => text.replace(pattern, ''), line);
 
 const findings = [];
@@ -108,7 +120,7 @@ const walk = (dir) => {
     let patterns = brandMarkDirs.some((dir) => normalizedPath.startsWith(dir))
       ? forbiddenPatterns.filter((pattern) => pattern !== brandPattern)
       : forbiddenPatterns;
-    if (testFilePattern.test(normalizedPath)) patterns = patterns.filter((pattern) => alwaysApplied.has(pattern));
+    if (testFilePattern.test(normalizedPath) || nameAllowedPaths.some((allowed) => normalizedPath === allowed || (allowed.endsWith('/') && normalizedPath.startsWith(allowed)))) patterns = patterns.filter((pattern) => alwaysApplied.has(pattern));
     lines.forEach((line, index) => {
       if (patterns.some((pattern) => pattern.test(withoutAllowed(line)))) {
         findings.push(`${relPath}:${index + 1}: ${line.trim()}`);

@@ -12,9 +12,6 @@ const { layoutVoiceTrack } = require('../src/reel/reelVoice.ts');
 const { presenterBoxFor } = require('../src/reel/presenter.ts');
 
 const FFMPEG = resolveFfmpegPath();
-const { ffmpegMajorVersion } = require('./test-support/ffmpeg-capabilities');
-// With ffmpeg 7.0.2 (the Linux static build) the speech is heard about 0.13 s before its offset; with 6.1 it starts on time. Not yet explained (APP-303).
-const voiceStartUnexplained = ffmpegMajorVersion(FFMPEG) >= 7 ? 'ffmpeg 7 starts the speech early (APP-303, not yet explained)' : false;
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'reel-presenter-test-'));
 
 const tone = (dir, name, hz, seconds) => {
@@ -23,7 +20,7 @@ const tone = (dir, name, hz, seconds) => {
   return file;
 };
 
-test('the presenter audio is the voice clips at their places in one mono file, as long as the speech', { skip: voiceStartUnexplained }, async () => {
+test('the presenter audio is the voice clips at their places in one mono file, as long as the speech', async () => {
   const dir = tmp();
   const lines = ownScriptToLines('Stop scrolling right now. Plan the night before.', 4);
   const track = layoutVoiceTrack(lines, [{ url: tone(dir, 'a.wav', 330, 1.5), duration: 1.5 }, { url: tone(dir, 'b.wav', 440, 2) , duration: 2 }]);
@@ -35,10 +32,13 @@ test('the presenter audio is the voice clips at their places in one mono file, a
   assert.match(info, /Audio: pcm_s16le.*44100 Hz, (mono|1 channels)/);
   const length = /Duration: 00:00:([\d.]+)/.exec(info);
   assert.ok(length && Math.abs(Number(length[1]) - made.seconds) < 0.1, `length ${length && length[1]} vs ${made.seconds}`);
-  // Silence before the first clip: the speech starts at its offset, not at zero.
-  const early = spawnSync(FFMPEG, ['-i', out, '-t', '0.2', '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
-  const mean = /mean_volume: (-?[\d.]+|-inf) dB/.exec(early);
-  assert.ok(mean && (mean[1] === '-inf' || Number(mean[1]) < -60), `start is silent, got ${mean && mean[1]}`);
+  // Silence before the first clip: the speech starts at its offset, not at zero. Measured by where the first silence ends in the whole
+  // file (a seek into a WAV is not sample-accurate in every ffmpeg build, which made an earlier window-based check fail on ffmpeg 7.0.2
+  // although the audio was identical, APP-303).
+  const probe = spawnSync(FFMPEG, ['-hide_banner', '-i', out, '-af', 'silencedetect=noise=-50dB:d=0.05', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const onset = /silence_end: ([\d.]+)/.exec(probe);
+  assert.ok(onset, 'the file starts with silence');
+  assert.ok(Math.abs(Number(onset[1]) - track.clips[0].offset) < 0.05, `speech starts at ${onset[1]} s, the first clip is placed at ${track.clips[0].offset} s`);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
