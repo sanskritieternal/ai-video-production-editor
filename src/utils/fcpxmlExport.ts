@@ -14,6 +14,8 @@ type FcpxmlClipEntry = {
 export type FcpxmlTimelineInput = {
   projectName?: string;
   fps?: number;
+  /** Drop-frame timecode for the sequence (29.97 and 59.94 only). */
+  dropFrame?: boolean;
   width?: number;
   height?: number;
   mediaItems: MediaItem[];
@@ -37,18 +39,25 @@ const escapeXml = (value: string) => String(value || '')
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&apos;');
 
-const normalizeFps = (fps?: number) => {
+type Timebase = { nominal: number; exact: number; ntsc: boolean };
+
+/** 23.976, 29.97 and 59.94 are written as 1001/24000s, 1001/30000s and 1001/60000s; every other rate as 1/N s. */
+const resolveTimebase = (fps?: number): Timebase => {
   const numeric = Number(fps);
-  if (!Number.isFinite(numeric) || numeric <= 0) return 30;
-  return Math.round(numeric);
+  if (!Number.isFinite(numeric) || numeric <= 0) return { nominal: 30, exact: 30, ntsc: false };
+  const nominal = Math.round(numeric);
+  const ntsc = [24, 30, 60].includes(nominal) && Math.abs(numeric * 1.001 - nominal) < 0.003;
+  return { nominal, exact: ntsc ? (nominal * 1000) / 1001 : nominal, ntsc };
 };
 
-const framesForSeconds = (seconds: number, fps: number) => {
+const framesForSeconds = (seconds: number, base: Timebase) => {
   if (!Number.isFinite(seconds) || seconds <= 0) return 0;
-  return Math.max(1, Math.round(seconds * fps));
+  return Math.max(1, Math.round(seconds * base.exact));
 };
 
-const frameDuration = (seconds: number, fps: number) => `${framesForSeconds(seconds, fps)}/${fps}s`;
+/** A count of frames as the rational seconds Final Cut XML uses. */
+const framesToTime = (frames: number, base: Timebase) => (base.ntsc ? `${frames * 1001}/${base.nominal * 1000}s` : `${frames}/${base.nominal}s`);
+const frameDuration = (seconds: number, base: Timebase) => framesToTime(framesForSeconds(seconds, base), base);
 
 const resolveXmlMediaSource = (media: MediaItem) => {
   const candidates = [media.sourceUrl, media.url, media.originUrl, media.sourceUrl]
@@ -82,13 +91,15 @@ const createTrackActivityResolver = (tracks?: TimelineTrack[]) => {
 
 const buildFcpxml = ({
   projectName,
-  fps,
+  fps: base,
+  dropFrame = false,
   width,
   height,
   entries,
 }: {
   projectName: string;
-  fps: number;
+  fps: Timebase;
+  dropFrame?: boolean;
   width: number;
   height: number;
   entries: FcpxmlClipEntry[];
@@ -96,17 +107,18 @@ const buildFcpxml = ({
   if (entries.length === 0) {
     throw new Error('No exportable clips found for XML export.');
   }
+  const fps = base.nominal;
 
   const assets = entries.map((entry, index) => {
     const assetId = `r${index + 2}`;
     const hasVideo = entry.mediaType === 'audio' ? '0' : '1';
     const hasAudio = entry.mediaType === 'image' ? '0' : '1';
-    return `    <asset id="${assetId}" name="${escapeXml(entry.name)}" src="${escapeXml(entry.sourceUrl)}" start="0/${fps}s" duration="${frameDuration(entry.sourceDuration, fps)}" hasVideo="${hasVideo}" hasAudio="${hasAudio}"/>`;
+    return `    <asset id="${assetId}" name="${escapeXml(entry.name)}" src="${escapeXml(entry.sourceUrl)}" start="0/${fps}s" duration="${frameDuration(entry.sourceDuration, base)}" hasVideo="${hasVideo}" hasAudio="${hasAudio}"/>`;
   });
 
   const clips = entries.map((entry, index) => {
     const assetId = `r${index + 2}`;
-    return `            <asset-clip name="${escapeXml(entry.name)}" ref="${assetId}" offset="${frameDuration(entry.timelineStart, fps)}" start="${frameDuration(entry.sourceStart, fps)}" duration="${frameDuration(entry.duration, fps)}"/>`;
+    return `            <asset-clip name="${escapeXml(entry.name)}" ref="${assetId}" offset="${frameDuration(entry.timelineStart, base)}" start="${frameDuration(entry.sourceStart, base)}" duration="${frameDuration(entry.duration, base)}"/>`;
   });
 
   const totalDuration = entries.reduce(
@@ -118,13 +130,13 @@ const buildFcpxml = ({
 <!DOCTYPE fcpxml>
 <fcpxml version="1.10">
   <resources>
-    <format id="r1" name="FFVideoFormat${height}p${fps}" frameDuration="1/${fps}s" width="${width}" height="${height}"/>
+    <format id="r1" name="FFVideoFormat${height}p${base.ntsc ? String(Math.round(base.exact * 100) / 100).replace(".", "") : fps}" frameDuration="${framesToTime(1, base)}" width="${width}" height="${height}"/>
 ${assets.join('\n')}
   </resources>
   <library>
     <event name="AI Video Production Editor">
       <project name="${escapeXml(projectName)}">
-        <sequence duration="${frameDuration(totalDuration, fps)}" format="r1" tcStart="0/${fps}s" tcFormat="NDF">
+        <sequence duration="${frameDuration(totalDuration, base)}" format="r1" tcStart="0/${fps}s" tcFormat="${dropFrame && base.ntsc ? 'DF' : 'NDF'}">
           <spine>
 ${clips.join('\n')}
           </spine>
@@ -139,13 +151,14 @@ ${clips.join('\n')}
 export const buildFcpxmlFromTimeline = ({
   projectName = 'Timeline Export',
   fps: rawFps = 30,
+  dropFrame = false,
   width = 1920,
   height = 1080,
   mediaItems,
   timelineClips,
   timelineTracks,
 }: FcpxmlTimelineInput) => {
-  const fps = normalizeFps(rawFps);
+  const fps = resolveTimebase(rawFps);
   const mediaById = new Map(mediaItems.map((item) => [item.id, item]));
   const trackActivity = createTrackActivityResolver(timelineTracks);
 
@@ -187,6 +200,7 @@ export const buildFcpxmlFromTimeline = ({
   return buildFcpxml({
     projectName,
     fps,
+    dropFrame,
     width: Math.max(16, Math.round(Number(width) || 1920)),
     height: Math.max(16, Math.round(Number(height) || 1080)),
     entries,
@@ -201,7 +215,7 @@ export const buildFcpxmlFromShotPrompts = async ({
   shots,
   getDuration,
 }: FcpxmlShotPromptInput) => {
-  const fps = normalizeFps(rawFps);
+  const fps = resolveTimebase(rawFps);
   const entries: FcpxmlClipEntry[] = [];
   let timelineStart = 0;
 

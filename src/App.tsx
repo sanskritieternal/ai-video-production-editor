@@ -73,6 +73,7 @@ import {
 } from './types';
 import { useHistoryState } from './hooks/useHistoryState';
 import { selectAppHistoryDomain, type AppHistoryDomain } from './utils/appHistoryDomain';
+import { setActiveFrameRate, subscribeFrameRate } from './utils/timecode';
 import Header from './components/Header';
 import PresenceBar from './components/PresenceBar';
 import RemoteCursorOverlay from './components/RemoteCursorOverlay';
@@ -1038,6 +1039,12 @@ function App() {
     const [sequenceMarkers, setSequenceMarkers] = useState<SequenceMarker[]>([]);
     /** Module data published to MCP and saved with the project (compositions, soundMix …). */
     const [mcpExtras, setMcpExtras] = useState<Record<string, unknown>>({});
+    // The project's frame rate lives in the saved module data (timelineFrameRate, timelineDropFrame); the timecode helpers read it from a small store.
+    useEffect(() => { setActiveFrameRate(mcpExtras.timelineFrameRate, mcpExtras.timelineDropFrame === true); }, [mcpExtras.timelineFrameRate, mcpExtras.timelineDropFrame]);
+    useEffect(() => subscribeFrameRate((id, dropFrame, source) => {
+        if (source !== 'user') return;
+        setMcpExtras(prev => (prev.timelineFrameRate === id && (prev.timelineDropFrame === true) === dropFrame ? prev : { ...prev, timelineFrameRate: id, timelineDropFrame: dropFrame }));
+    }), []);
     const handleSoundMixChange = useCallback((mix: unknown) => setMcpExtras(prev => ({ ...prev, soundMix: mix })), []);
     const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
     const [activeTrackId, setActiveTrackId] = useState<string | null>(INITIAL_TRACKS[0]?.id || null);

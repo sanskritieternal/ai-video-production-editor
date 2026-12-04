@@ -221,3 +221,27 @@ test('buildAudioGraph can put a peak limiter on the mix, and export settings tur
     assert.equal(ds.normalizeDeliveryOptions({ audio: { enabled: true } }).audio.limiter, true);
     assert.equal(ds.normalizeDeliveryOptions({ audio: { enabled: true, limiter: false } }).audio.limiter, false);
 });
+
+test('a loudness target puts loudnorm on the mix and is read from the export settings (audit E-006)', () => {
+  const ds = require('./export-settings');
+  const range = { start: 0, end: 2, duration: 2 };
+  const entries = [{ inputIndex: 0, start: 0, end: 2, sourceIn: 0, sourceOut: 2, speed: 1, volume: 1 }];
+  const off = ds.buildAudioGraph({ range, entries });
+  assert.doesNotMatch(off.filters.join(';'), /loudnorm/);
+  const on = ds.buildAudioGraph({ range, entries, loudnessLufs: -14 });
+  assert.match(on.filters.join(';'), /loudnorm=I=-14:TP=-1:LRA=11/);
+  assert.equal(ds.normalizeDeliveryOptions({ audio: { loudnessLufs: -23 } }).audio.loudnessLufs, -23);
+  assert.equal(ds.normalizeDeliveryOptions({ audio: {} }).audio.loudnessLufs, null);
+  assert.equal(ds.normalizeDeliveryOptions({ audio: { loudnessLufs: 'abc' } }).audio.loudnessLufs, null);
+  assert.equal(ds.normalizeDeliveryOptions({ audio: { loudnessLufs: -100 } }).audio.loudnessLufs, -40);
+});
+
+test('NTSC frame rates are snapped to the exact 1001 fractions before they reach FFmpeg (audit E-014)', () => {
+  const { exactFps } = require('./ffmpeg-handler');
+  assert.equal(exactFps(29.97), 30000 / 1001);
+  assert.equal(exactFps(23.976), 24000 / 1001);
+  assert.equal(exactFps(59.94), 60000 / 1001);
+  assert.equal(exactFps(30), 30);
+  assert.equal(exactFps(25), 25);
+  assert.equal(exactFps(undefined), 30);
+});

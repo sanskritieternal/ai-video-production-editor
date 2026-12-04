@@ -23,6 +23,16 @@ if (ffmpegBinaryPath) {
     ffmpeg.setFfmpegPath(ffmpegBinaryPath);
 }
 
+// 23.976, 29.97 and 59.94 are 24, 30 and 60 divided by 1.001. A typed 29.97 would be read as 2997/100 by FFmpeg, so the NTSC rates are
+// snapped to the exact number (30000/1001), which FFmpeg turns back into the exact fraction.
+const exactFps = (value) => {
+    const fps = Math.max(1, Number(value) || 30);
+    for (const nominal of [24, 30, 60]) {
+        if (Math.abs(fps - (nominal * 1000) / 1001) < 0.01) return (nominal * 1000) / 1001;
+    }
+    return fps;
+};
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const formatNumber = (value, precision = 6) => Number(value || 0).toFixed(precision).replace(/\.?0+$/, '');
 
@@ -268,6 +278,17 @@ const buildClipBaseFilters = (rawFilters) => {
     }
 
     return filters;
+};
+
+// The same numbers the preview uses (PreviewPlayer drawGlowOverlay), with the blur scaled from a 1280 px wide preview to the export width.
+const buildGlowFilters = (kind, strength, width) => {
+    const intensity = clamp((Number(strength) || 0) / 100, 0, 1);
+    if (intensity <= 0) return null;
+    const halation = kind === 'halation';
+    const blur = (halation ? 8 + intensity * 18 : 6 + intensity * 20) * (Math.max(16, Number(width) || 1280) / 1280);
+    const opacity = Math.min(0.45, intensity * (halation ? 0.4 : 0.5));
+    const chain = `gblur=sigma=${formatNumber(Math.max(0.5, blur), 3)}${halation ? ',eq=saturation=1.4,hue=h=-8' : ''}`;
+    return { chain, opacity };
 };
 
 const fileUrlToPath = (value) => {
@@ -1002,8 +1023,8 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
             }
 
 
-            if (clip.blendMode && clip.blendMode !== 'normal') {
-                issues.push(`${clipLabel}: blend mode "${clip.blendMode}" is not supported in HQ FFmpeg export yet.`);
+            if (clip.blendMode && clip.blendMode !== 'normal' && !BLEND_MODES[clip.blendMode]) {
+                issues.push(`${clipLabel}: blend mode "${clip.blendMode}" is not known to the HQ FFmpeg export.`);
                 continue;
             }
 
@@ -1055,6 +1076,19 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
         totalDuration: Math.max(0.05, totalDuration),
         hasActiveAudio,
     };
+};
+
+// Blend modes: the clip is flattened onto a layer of the colour that leaves the picture unchanged for that mode (black for screen, white for
+// multiply, mid grey for overlay), then the blend filter mixes the layer with the canvas only while the clip is on screen.
+const BLEND_MODES = {
+    screen: { mode: 'screen', neutral: '0x000000' },
+    multiply: { mode: 'multiply', neutral: '0xffffff' },
+    overlay: { mode: 'overlay', neutral: '0x808080' },
+    darken: { mode: 'darken', neutral: '0xffffff' },
+    lighten: { mode: 'lighten', neutral: '0x000000' },
+    'color-dodge': { mode: 'dodge', neutral: '0x000000' },
+    'soft-light': { mode: 'softlight', neutral: '0x808080' },
+    difference: { mode: 'difference', neutral: '0x000000' },
 };
 
 const CLASSIC_FIT_FILTER = (width, height) => `scale=${width}:${height}:force_original_aspect_ratio=decrease,setsar=1`;
@@ -1286,6 +1320,21 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
             }
         }
 
+        // Halation (warm glow round bright areas) and bloom (soft glow): a blurred copy screened over the picture, like the preview draws them.
+        const glowFilters = normalizeClipFilters(clip.filters);
+        [['halation', glowFilters.halation], ['bloom', glowFilters.bloom]].forEach(([kind, strength], glowIndex) => {
+            const glow = buildGlowFilters(kind, strength, width);
+            if (!glow) return;
+            const baseLabel = `${clipTag}_g${glowIndex}_base`;
+            const glowIn = `${clipTag}_g${glowIndex}_in`;
+            const glowOut = `${clipTag}_g${glowIndex}_fx`;
+            const outLabel = `${clipTag}_g${glowIndex}_out`;
+            complexFilter.push(`[${currentLabel}]format=gbrap,split[${baseLabel}][${glowIn}]`);
+            complexFilter.push(`[${glowIn}]${glow.chain}[${glowOut}]`);
+            complexFilter.push(`[${baseLabel}][${glowOut}]blend=all_mode=screen:all_opacity=${formatNumber(glow.opacity, 4)}[${outLabel}]`);
+            currentLabel = outLabel;
+        });
+
         const effectLayers = getClipEffectLayers(clip)
             .filter((layer) => layer.enabled !== false && layer.intensity > 0.001);
 
@@ -1323,6 +1372,24 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         stepCounter += 1;
 
         const nextCanvas = `canvas${clipIndex + 1}`;
+        const blend = clip.blendMode && clip.blendMode !== 'normal' ? BLEND_MODES[clip.blendMode] : null;
+        if (blend) {
+            const layerBase = `blendbase${clipIndex}`;
+            const layer = `blendlayer${clipIndex}`;
+            complexFilter.push(`color=c=${blend.neutral}:s=${width}x${height}:r=${formatNumber(fps, 4)}:d=${formatNumber(end + 0.1, 5)},format=gbrap[${layerBase}]`);
+            complexFilter.push(
+                `[${layerBase}][${currentLabel}]overlay=`
+                + `x='(main_w*(${xExpr})/100)-overlay_w/2${motion.x ? `+main_w*(${motion.x})` : ''}':`
+                + `y='(main_h*(${yExpr})/100)-overlay_h/2${motion.y ? `+main_h*(${motion.y})` : ''}':`
+                + `eof_action=pass:format=auto,format=gbrap[${layer}]`,
+            );
+            // The blend filter mixes the colour planes wrongly on packed rgba, so it runs on planar RGB with alpha (gbrap).
+            complexFilter.push(`[${canvasLabel}]format=gbrap[${nextCanvas}in]`);
+            complexFilter.push(`[${nextCanvas}in][${layer}]blend=all_mode=${blend.mode}:enable='between(t,${formatNumber(start, 5)},${formatNumber(end, 5)})':repeatlast=1[${nextCanvas}]`);
+            canvasLabel = nextCanvas;
+            inputIndex += 1;
+            return;
+        }
         complexFilter.push(
             `[${canvasLabel}][${currentLabel}]overlay=`
             + `x='(main_w*(${xExpr})/100)-overlay_w/2${motion.x ? `+main_w*(${motion.x})` : ''}':`
@@ -1516,6 +1583,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
             sampleRate: options.audio.sampleRate,
             channels: options.audio.channels,
             limiter: options.audio.limiter,
+            loudnessLufs: options.audio.loudnessLufs,
         });
         complexFilter.push(...graph.filters);
         audioLabel = graph.outLabel;
@@ -1590,7 +1658,7 @@ const buildAudioOnlyCommand = ({ deliveryJob, outputPath }) => {
     if (graphEntries.length === 0) {
         throw new Error('The selected range contains no audible clips, so audio-only export is unavailable.');
     }
-    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels, limiter: options.audio.limiter });
+    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels, limiter: options.audio.limiter, loudnessLufs: options.audio.loudnessLufs });
     cmd.complexFilter(graph.filters);
     cmd.outputOptions(['-map', `[${graph.outLabel}]`, '-vn']);
     cmd.outputOptions(...delivery.buildAudioEncodingOptions(options.audio, 'audio'));
@@ -1653,7 +1721,7 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     const options = delivery.normalizeDeliveryOptions(settings.delivery);
     const width = Math.max(16, Math.round((Number(settings?.width) || 1920) / 2) * 2);
     const height = Math.max(16, Math.round((Number(settings?.height) || 1080) / 2) * 2);
-    const fps = Math.max(1, Number(settings?.fps) || 30);
+    const fps = exactFps(settings?.fps);
     const bitrateKbps = Math.max(500, Number(settings?.bitrateKbps) || 12000);
     const isAudio = options.outputKind === 'audio';
     const isImage = options.outputKind === 'still' || options.outputKind === 'sequence';
@@ -1835,7 +1903,7 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
     }
     const width = Math.max(16, Number(settings?.width) || 1920);
     const height = Math.max(16, Number(settings?.height) || 1080);
-    const fps = Math.max(1, Number(settings?.fps) || 30);
+    const fps = exactFps(settings?.fps);
     const bitrateKbps = Math.max(500, Number(settings?.bitrateKbps) || 12000);
     const requestedCodec = normalizeOutputCodec(settings?.videoCodec || 'h264');
     const requestedContainer = normalizeOutputContainer(settings?.container || 'mp4', requestedCodec);
@@ -1983,4 +2051,7 @@ module.exports = {
     setSoundMixdownForTests,
     getSoundMixdownForTests: getSoundMixdown,
     buildAnimatedValueExpression,
+    buildGlowFilters,
+    exactFps,
+    BLEND_MODES,
 };

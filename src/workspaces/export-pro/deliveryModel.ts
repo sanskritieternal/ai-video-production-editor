@@ -62,6 +62,8 @@ export type AudioSettings = {
     fromMixer: boolean;
     /** Peak limiter on the mix so loud clips do not clip. On unless turned off. */
     limiter?: boolean;
+    /** Target programme loudness in LUFS (-14 streaming, -23 broadcast). Empty leaves the mix as it is. */
+    loudnessLufs?: number | null;
 };
 
 /** A caption look from the library, burned in from the project's subtitle clips. `styleId` null keeps the plain text lines. */
@@ -96,6 +98,12 @@ export type DeliverySettings = {
     sequence: { format: ImageFormat };
     audioOnly: Omit<AudioSettings, 'enabled'>;
     range: { mode: RangeMode; inPoint: number | null; outPoint: number | null };
+};
+
+/** A whole number of frames per second, except 23.976, 29.97 and 59.94, which stay exact. */
+const snapFps = (fps: number): number => {
+    const ntsc = [24, 30, 60].map((nominal) => (nominal * 1000) / 1001).find((rate) => Math.abs(fps - rate) < 0.01);
+    return ntsc ?? Math.round(fps);
 };
 
 export type SourceInfo = { width: number; height: number; fps?: number } | null;
@@ -247,7 +255,7 @@ export const applyPreset = (settings: DeliverySettings, presetId: string, source
             video.width = even(source?.width || settings.video.width || 1920);
             video.height = even(source?.height || settings.video.height || 1080);
         }
-        if (source?.fps && matchSource) video.fps = Math.round(source.fps);
+        if (source?.fps && matchSource) video.fps = snapFps(source.fps);
         next.video = video;
         next.audio = { ...settings.audio, ...(preset.audio || {}) };
     } else if (preset.kind === 'audio') {
@@ -276,7 +284,7 @@ export const constrainVideo = (video: VideoSettings): VideoSettings => {
     }
     next.width = even(next.width);
     next.height = even(next.height);
-    next.fps = Math.max(1, Math.min(120, Math.round(next.fps)));
+    next.fps = Math.max(1, Math.min(120, snapFps(next.fps)));
     next.bitrateKbps = Math.max(500, Math.round(next.bitrateKbps));
     next.maxBitrateKbps = Math.max(next.bitrateKbps, Math.round(next.maxBitrateKbps));
     return next;
@@ -470,6 +478,6 @@ export const EFFECT_CAPABILITIES: EffectCapability[] = [
     { id: 'name', label: 'Name burn-in', supported: true },
     { id: 'outputLut', label: 'Output LUT (.cube)', supported: true },
     { id: 'hdr', label: 'HDR-to-SDR conversion', supported: false, reason: 'No tonemapping in the render path – set color tags under "Video".' },
-    { id: 'loudness', label: 'Loudness normalization', supported: false, reason: "Comes with the sound mixdown (project.soundMix)." },
+    { id: 'loudness', label: 'Loudness target (LUFS)', supported: true },
     { id: 'captions', label: 'Burn in subtitles', supported: false, reason: 'Text clips are not yet rendered in the HQ export.' },
 ];

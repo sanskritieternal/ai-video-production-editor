@@ -73,3 +73,18 @@ test('text that would break a cue is made safe, and hours roll over correctly', 
   assert.equal(buildSrt([]), '');
   assert.equal(buildVtt([]), 'WEBVTT\n\n');
 });
+
+test('a 29.97 list is counted at the real rate and can be written as drop-frame', async () => {
+  const { buildEdl, secondsToTimecode } = await import('./edlExport.ts');
+  // 60 real seconds at 29.97 is 1798.2 frames: non-drop counts it as 00:00:59:28, drop-frame as 00:01:00;00 is frame 1800 so one second short
+  assert.equal(secondsToTimecode(60, 29.97), '00:00:59:28');
+  assert.equal(secondsToTimecode(1800 / (30000 / 1001), 29.97, 0, true), '00:01:00;02');
+  assert.equal(secondsToTimecode(1, 25), '00:00:01:00');
+  assert.equal(secondsToTimecode(1, 12), '00:00:01:00');
+  const media = [{ id: 'm', name: 'A.mp4', type: 'video' as const, url: '', source: 'upload' as const }];
+  const clips = [{ id: 'c', mediaId: 'm', trackId: 'v', start: 0, end: 2, duration: 2, speed: 1, effect: null, sourceIn: 0, sourceOut: 2 }];
+  const tracks = [{ id: 'v', name: 'V1', type: 'video' as const, isLocked: false, isMuted: false }];
+  assert.match(buildEdl({ fps: 29.97, dropFrame: true, mediaItems: media, timelineClips: clips as never, timelineTracks: tracks }).text, /FCM: DROP FRAME/);
+  assert.match(buildEdl({ fps: 29.97, mediaItems: media, timelineClips: clips as never, timelineTracks: tracks }).text, /NON-DROP FRAME/);
+  assert.match(buildEdl({ fps: 25, dropFrame: true, mediaItems: media, timelineClips: clips as never, timelineTracks: tracks }).text, /NON-DROP FRAME/);
+});

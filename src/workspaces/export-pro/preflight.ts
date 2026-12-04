@@ -20,7 +20,9 @@ export const ffmpegPreflight = (clips: TimelineClip[], media: MediaItem[], track
         if (clip.textConfig) continue;
         if (!item) { add('Media missing.'); continue; }
         if (item.type === 'audio') continue;
-        if (clip.blendMode && clip.blendMode !== 'normal') add(`Blend mode "${clip.blendMode}" is not yet rendered by the FFmpeg export.`);
+        // Blend modes are rendered by the export (blend filter on a neutral layer); only an unknown mode cannot be.
+        const KNOWN_BLEND = ['normal', 'screen', 'overlay', 'multiply', 'darken', 'lighten', 'color-dodge', 'soft-light', 'difference'];
+        if (clip.blendMode && !KNOWN_BLEND.includes(clip.blendMode)) add(`Blend mode "${clip.blendMode}" is not known to the FFmpeg export.`);
         // A custom clip LUT needs a usable 3D table to be written as a .cube file.
         if (clip.filters?.lut === 'custom' && Number(clip.filters?.lutIntensity) > 0) {
             const lut = clip.filters?.customLut;

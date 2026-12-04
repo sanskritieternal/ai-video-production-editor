@@ -105,6 +105,8 @@ const normalizeDeliveryOptions = (raw = {}) => {
             enabled: outputKind === 'audio' ? true : Boolean(audioIn.enabled) && (outputKind === 'video'),
             fromMixer: Boolean(audioIn.fromMixer),
             limiter: audioIn.limiter !== false,
+            // Target programme loudness in LUFS (for example -14 for streaming, -23 for broadcast); null leaves the mix as it is.
+            loudnessLufs: audioIn.loudnessLufs === null || audioIn.loudnessLufs === undefined || audioIn.loudnessLufs === '' || !Number.isFinite(Number(audioIn.loudnessLufs)) ? null : clamp(Number(audioIn.loudnessLufs), -40, -5),
             codec: audioCodec,
             sampleRate: [44100, 48000, 96000].includes(Number(audioIn.sampleRate)) ? Number(audioIn.sampleRate) : 48000,
             channels: Number(audioIn.channels) === 1 ? 1 : 2,
@@ -350,7 +352,7 @@ const filterEntriesForRange = (entries, range) => (Array.isArray(entries) ? entr
  * volume, volumeExpr? }. Times are timeline seconds; the result is trimmed to `range` and
  * padded to exactly range.duration so it lines up with the picture.
  */
-const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout', limiter = false }) => {
+const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout', limiter = false, loudnessLufs = null }) => {
     const layout = channels === 1 ? 'mono' : 'stereo';
     const filters = [];
     const labels = [];
@@ -385,6 +387,8 @@ const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, out
     filters.push(
         `${mix}${labels.length > 1 ? '' : 'anull,'}`
         // Summed clips and loud model audio can pass 0 dB; a peak limiter keeps the export from clipping.
+        // Loudness target: one loudnorm pass towards the chosen LUFS with a -1 dBTP ceiling (single pass is within about 1 LU).
+        + `${Number.isFinite(loudnessLufs) && loudnessLufs !== null ? `loudnorm=I=${fmt(loudnessLufs, 2)}:TP=-1:LRA=11,aresample=${sampleRate},` : ''}`
         + `${limiter ? 'alimiter=limit=0.95:attack=5:release=50:level=false,' : ''}`
         + `atrim=start=${fmt(range.start)}:end=${fmt(range.end)},asetpts=PTS-STARTPTS,`
         + `apad=whole_dur=${duration},atrim=duration=${duration}[${outLabel}]`,

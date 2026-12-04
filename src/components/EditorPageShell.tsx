@@ -5,7 +5,7 @@ import PreviewPlayer from './PreviewPlayer';
 import Timeline from './Timeline';
 import EditTransportBar from './EditTransportBar';
 import { ChevronLeftIcon, ChevronRightIcon, EditIcon, MaximizeIcon } from './icons';
-import { DEFAULT_TIMELINE_FPS, formatTimecode } from '../utils/timecode';
+import { timelineFps, formatTimecode } from '../utils/timecode';
 
 export type TrimMode = 'normal' | 'ripple' | 'roll' | 'slip' | 'slide';
 
@@ -177,7 +177,7 @@ const EditorPageShell: React.FC<EditorPageShellProps> = (props) => {
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (event.target as HTMLElement)?.isContentEditable) return;
             if (event.ctrlKey || event.metaKey || event.altKey) return;
             const { position, update, duration } = playheadRef.current;
-            const frame = 1 / DEFAULT_TIMELINE_FPS;
+            const frame = 1 / timelineFps();
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
                 event.preventDefault();
                 const delta = (event.shiftKey ? 1 : frame) * (event.key === 'ArrowLeft' ? -1 : 1);
@@ -193,7 +193,7 @@ const EditorPageShell: React.FC<EditorPageShellProps> = (props) => {
 
     const selectFromStrip = (clip: TimelineClip) => {
         onSelectClip(clip.id);
-        if (playheadPosition < clip.start || playheadPosition >= clip.end) onPlayheadUpdate(clip.start + 1 / DEFAULT_TIMELINE_FPS);
+        if (playheadPosition < clip.start || playheadPosition >= clip.end) onPlayheadUpdate(clip.start + 1 / timelineFps());
     };
 
     const handleDividerDown = (event: React.MouseEvent) => {
@@ -217,7 +217,7 @@ const EditorPageShell: React.FC<EditorPageShellProps> = (props) => {
             disabled={timelineClips.length === 0}
             onTogglePlayback={onTogglePlayback}
             onSeek={(time) => onPlayheadUpdate(clampPlayhead(time))}
-            onStepFrame={(direction) => onPlayheadUpdate(clampPlayhead(playheadPosition + direction / DEFAULT_TIMELINE_FPS))}
+            onStepFrame={(direction) => onPlayheadUpdate(clampPlayhead(playheadPosition + direction / timelineFps()))}
             showScrubber={transportPlacement === 'viewer'}
             trailing={transportPlacement === 'bar' ? (
                 <button type="button" className="edit-icon-btn" onClick={() => setFullscreen(true)} title="Fullscreen program monitor (F11)"><MaximizeIcon className="w-4 h-4" /></button>

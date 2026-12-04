@@ -7,10 +7,13 @@
  * record side starting at 01:00:00:00 (the usual convention).
  */
 import type { MediaItem, TimelineClip, TimelineTrack } from '../types';
+import { nearestFrameRate, secondsToTimecode as frameRateTimecode } from './frameRate.ts';
 
 export type EdlInput = {
   title?: string;
   fps: number;
+  /** Drop-frame timecode (29.97 and 59.94 only). */
+  dropFrame?: boolean;
   mediaItems: MediaItem[];
   timelineClips: TimelineClip[];
   timelineTracks: TimelineTrack[];
@@ -20,13 +23,19 @@ export type EdlResult = { text: string; events: number; skipped: string[] };
 
 const pad = (n: number, width = 2) => String(Math.max(0, Math.floor(n))).padStart(width, '0');
 
-/** Non-drop-frame timecode `HH:MM:SS:FF` for a time in seconds. */
-export const secondsToTimecode = (seconds: number, fps: number, offsetSeconds = 0): string => {
+/**
+ * Timecode `HH:MM:SS:FF` (`HH:MM:SS;FF` in drop-frame) for a time in seconds. A known rate (23.976, 29.97, 59.94 included) is counted at its real
+ * frame rate; any other rate is rounded to a whole number as before.
+ */
+export const secondsToTimecode = (seconds: number, fps: number, offsetSeconds = 0, dropFrame = false): string => {
+  const total = Math.max(0, Math.max(0, seconds) + offsetSeconds);
+  const known = nearestFrameRate(fps);
+  if (Math.abs(known.fps - fps) < 0.01) return frameRateTimecode(total, known, dropFrame);
   const rate = Math.max(1, Math.round(fps));
-  const total = Math.max(0, Math.round((Math.max(0, seconds) + offsetSeconds) * rate));
-  const frames = total % rate;
-  const wholeSeconds = Math.floor(total / rate);
-  return `${pad(Math.floor(wholeSeconds / 3600))}:${pad(Math.floor(wholeSeconds / 60) % 60)}:${pad(wholeSeconds % 60)}:${pad(frames)}`;
+  const frames = Math.round(total * rate);
+  const frameInSecond = frames % rate;
+  const wholeSeconds = Math.floor(frames / rate);
+  return `${pad(Math.floor(wholeSeconds / 3600))}:${pad(Math.floor(wholeSeconds / 60) % 60)}:${pad(wholeSeconds % 60)}:${pad(frameInSecond)}`;
 };
 
 /** A reel name the format allows: up to 8 letters and digits. */
@@ -39,6 +48,7 @@ const comment = (text: string) => String(text || '').replace(/[\r\n]+/g, ' ').tr
 
 export const buildEdl = (input: EdlInput): EdlResult => {
   const { fps, mediaItems, timelineClips, timelineTracks } = input;
+  const drop = Boolean(input.dropFrame);
   const mediaById = new Map(mediaItems.map((item) => [item.id, item]));
   const trackById = new Map(timelineTracks.map((track) => [track.id, track]));
   const skipped: string[] = [];
@@ -49,7 +59,7 @@ export const buildEdl = (input: EdlInput): EdlResult => {
   const videoTrack = firstWithClips('video');
   const audioTrack = firstWithClips('audio');
 
-  const lines: string[] = [`TITLE: ${comment(input.title || 'Sequence')}`, 'FCM: NON-DROP FRAME', ''];
+  const lines: string[] = [`TITLE: ${comment(input.title || 'Sequence')}`, (input.dropFrame && nearestFrameRate(fps).canDropFrame && Math.abs(nearestFrameRate(fps).fps - fps) < 0.01) ? 'FCM: DROP FRAME' : 'FCM: NON-DROP FRAME', ''];
   let event = 0;
   const writeTrack = (trackId: string | undefined, kind: 'V' | 'A') => {
     if (!trackId) return;
@@ -64,10 +74,10 @@ export const buildEdl = (input: EdlInput): EdlResult => {
       const reel = reelName(media.name, event);
       lines.push(
         `${pad(event, 3)}  ${reel.padEnd(8)} ${kind.padEnd(5)} C        `
-        + `${secondsToTimecode(sourceIn, fps)} ${secondsToTimecode(sourceIn + sourceLength, fps)} `
-        + `${secondsToTimecode(clip.start, fps, 3600)} ${secondsToTimecode(clip.end, fps, 3600)}`,
+        + `${secondsToTimecode(sourceIn, fps, 0, drop)} ${secondsToTimecode(sourceIn + sourceLength, fps, 0, drop)} `
+        + `${secondsToTimecode(clip.start, fps, 3600, drop)} ${secondsToTimecode(clip.end, fps, 3600, drop)}`,
       );
-      if (Math.abs(speed - 1) > 0.0001) lines.push(`M2   ${reel.padEnd(8)} ${(fps * speed).toFixed(1).padStart(5, '0')}                ${secondsToTimecode(sourceIn, fps)}`);
+      if (Math.abs(speed - 1) > 0.0001) lines.push(`M2   ${reel.padEnd(8)} ${(fps * speed).toFixed(1).padStart(5, '0')}                ${secondsToTimecode(sourceIn, fps, 0, drop)}`);
       lines.push(`* FROM CLIP NAME: ${comment(media.name)}`);
       lines.push('');
       void index;

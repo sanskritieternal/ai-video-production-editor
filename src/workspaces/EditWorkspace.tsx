@@ -32,7 +32,7 @@ import TitlesPanel, { TitlePreset } from '../components/TitlesPanel';
 import { useEditLegacyLiveCommands, type EditLegacyLiveProps } from './edit-pro/useEditLegacyLiveCommands';
 import { ChevronLeftIcon, ChevronRightIcon, BrushIcon, MaximizeIcon, KeyboardIcon, PaletteIcon, FilmIcon, TextIcon, EffectsIcon, TransitionsIcon, MusicNoteIcon, ScissorsIcon, BrainIcon } from '../components/icons';
 import EditTransportBar from '../components/EditTransportBar';
-import { formatTimecode, DEFAULT_TIMELINE_FPS } from '../utils/timecode';
+import { formatTimecode, timelineFps } from '../utils/timecode';
 import AutoCutPanel from '../components/AutoCutPanel';
 import LookbookPanel from '../components/LookbookPanel';
 import MusicAssistantPanel from '../components/MusicAssistantPanel';
@@ -97,6 +97,7 @@ import {
 } from './edit-pro/markers';
 import { extractRange, liftRange, rangeEditTracks } from './edit-pro/editOps';
 import { registerLiveCommands } from '../mcp/liveCommands';
+import FrameRateSelect from '../components/FrameRateSelect';
 import { EDIT_LIVE } from '../mcp/modules/timelineTools';
 import { EDIT_SHORTCUT_DOCS, formatShuttleRate, nextShuttleRate, resolveEditShortcut, shuttleStepFrames } from './edit-pro/editShortcuts';
 
@@ -793,7 +794,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             if (e.key === 'F11') { e.preventDefault(); setIsFullscreen(prev => !prev); }
             if (e.key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey && !isProRef.current) { e.preventDefault(); toggleFocus(); }
             if (e.ctrlKey || e.metaKey || e.altKey) return;
-            const frame = 1 / DEFAULT_TIMELINE_FPS;
+            const frame = 1 / timelineFps();
             const sequenceEnd = timelineClipsRef.current.reduce((max, clip) => Math.max(max, clip.end), 0);
             if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                 e.preventDefault();
@@ -1404,7 +1405,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
 
     const sequenceDuration = timelineClips.reduce((max, clip) => Math.max(max, clip.end), 0);
     const clampPlayhead = (value: number) => Math.max(0, Math.min(Math.max(sequenceDuration, 0), value));
-    const stepProgramFrame = (direction: -1 | 1) => props.onPlayheadUpdate(clampPlayhead(props.playheadPosition + direction / DEFAULT_TIMELINE_FPS));
+    const stepProgramFrame = (direction: -1 | 1) => props.onPlayheadUpdate(clampPlayhead(props.playheadPosition + direction / timelineFps()));
     const canThreePointEdit = Boolean(srcSource);
 
     const previewRatio = preview.width > 0 && preview.height > 0 ? preview.width / preview.height : 16 / 9;
@@ -1474,18 +1475,18 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     }, [proNotice]);
 
     const addMarkerAtPlayhead = useCallback(() => {
-        const result = addMarker(markersRef.current, playheadRef.current.position, { fps: DEFAULT_TIMELINE_FPS });
+        const result = addMarker(markersRef.current, playheadRef.current.position, { fps: timelineFps() });
         setMarkers(() => result.markers);
         setSelectedMarkerId(result.marker.id);
         // Second M on the same frame opens the marker for editing (like an NLE marker dialog).
         if (!result.created) dispatchPro({ type: 'openPanel', panel: 'markers' });
         else setProNotice(`Marker set · ${formatTimecode(result.marker.time)}`);
     }, [setMarkers]);
-    const updateMarkerById = useCallback((id: string, patch: MarkerPatch) => setMarkers((prev) => updateMarker(prev, id, patch, DEFAULT_TIMELINE_FPS)), [setMarkers]);
+    const updateMarkerById = useCallback((id: string, patch: MarkerPatch) => setMarkers((prev) => updateMarker(prev, id, patch, timelineFps())), [setMarkers]);
     const removeMarkerById = useCallback((id: string) => setMarkers((prev) => removeMarker(prev, id)), [setMarkers]);
     const jumpMarker = useCallback((direction: -1 | 1) => {
         const time = playheadRef.current.position;
-        const target = direction > 0 ? nextMarker(markersRef.current, time, DEFAULT_TIMELINE_FPS) : previousMarker(markersRef.current, time, DEFAULT_TIMELINE_FPS);
+        const target = direction > 0 ? nextMarker(markersRef.current, time, timelineFps()) : previousMarker(markersRef.current, time, timelineFps());
         if (!target) return;
         setSelectedMarkerId(target.id);
         playheadRef.current.update(target.time);
@@ -1504,7 +1505,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         const trackIds = rangeEditTracks(timelineTracks);
         const makeId = () => `clip-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
         const op = mode === 'lift' ? liftRange : extractRange;
-        const result = op(timelineClipsRef.current, trackIds, start, end, { makeId, minLength: 1 / DEFAULT_TIMELINE_FPS });
+        const result = op(timelineClipsRef.current, trackIds, start, end, { makeId, minLength: 1 / timelineFps() });
         if (!result.changed) {
             setProNotice('The In/Out range contains no media on the target tracks');
             return;
@@ -1574,7 +1575,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             setShuttleRate(0);
             if (isPlayingRef.current) togglePlaybackRef.current();
             const end = timelineClipsRef.current.reduce((max, clip) => Math.max(max, clip.end), 0);
-            const next = Math.max(0, Math.min(end, playheadRef.current.position + shuttleStepFrames(key) / DEFAULT_TIMELINE_FPS));
+            const next = Math.max(0, Math.min(end, playheadRef.current.position + shuttleStepFrames(key) / timelineFps()));
             playheadRef.current.position = next; // taps faster than a render still accumulate
             playheadRef.current.update(next);
             return;
@@ -1897,6 +1898,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                     <small>{props.projectName || 'Untitled sequence'}</small>
                 </div>
                 <div className="flex items-center gap-1">
+                    <FrameRateSelect />
                     <select value={guides} onChange={(e) => setGuides(e.target.value as typeof guides)} className="edit-select" title="Overlay guides">
                         <option value="off">No guides</option>
                         <option value="thirds">Thirds</option>

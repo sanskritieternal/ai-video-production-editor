@@ -22,7 +22,7 @@ import FxStackPanel from '../../fx/ui/FxStackPanel';
 import { createFxInstance, listFxDefinitions, resolveParams, subscribeFxRegistry } from '../../fx/registry';
 import { normalizeFilters } from '../../utils/colorGrading';
 import { extractFrameFromVideo } from '../../utils/helpers';
-import { DEFAULT_TIMELINE_FPS } from '../../utils/timecode';
+import { timelineFps } from '../../utils/timecode';
 import { registerLiveCommands } from '../../mcp/liveCommands';
 import { PRIMARY_GRADE_ID } from '../../fx/effects/primaryGrade/index';
 import ColorViewer, { type ViewerHandle, type WindowOverlay } from './ColorViewer';
@@ -426,7 +426,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
                   disabled={timelineClips.length === 0}
                   onTogglePlayback={onTogglePlayback}
                   onSeek={(time) => onPlayheadUpdate(Math.max(0, Math.min(sequenceDuration, time)))}
-                  onStepFrame={(direction) => onPlayheadUpdate(Math.max(0, Math.min(sequenceDuration, playheadPosition + direction / DEFAULT_TIMELINE_FPS)))}
+                  onStepFrame={(direction) => onPlayheadUpdate(Math.max(0, Math.min(sequenceDuration, playheadPosition + direction / timelineFps())))}
                   showScrubber={false}
                   automationId="color.transport"
                 />
@@ -467,7 +467,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
               }
               setMarked(new Set());
               onSelectClip(clip.id);
-              if (playheadPosition < clip.start || playheadPosition >= clip.end) onPlayheadUpdate(clip.start + 1 / DEFAULT_TIMELINE_FPS);
+              if (playheadPosition < clip.start || playheadPosition >= clip.end) onPlayheadUpdate(clip.start + 1 / timelineFps());
             }}
             onApplyCurrentGrade={(clip) => { if (selectedClip && clip.id !== selectedClip.id) applyGrade(extractGrade(selectedClip), [clip.id], 'Grade applied'); }}
             onContextMenu={(clip, x, y) => setMenu({ clip, x, y })}
