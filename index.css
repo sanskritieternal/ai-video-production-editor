@@ -7623,6 +7623,55 @@ body[data-theme="light"] .settings select { color-scheme: light; }
 .settings .pk-hint, .settings .pk-chip, .settings .pk-card__title, .settings .pk-row__title, .settings .pk-row__meta, .settings .pk-field > span { color: inherit; }
 .settings .pk-hint, .settings .pk-row__meta, .settings .pk-field > span { color: var(--app-muted); }
 
+/* ─── AI providers tab: breathing room and grouping (APP-294) ─── */
+/* The edit-* tokens are defined only inside the Edit workspace; the Settings modal sits outside it, so its outline buttons and soft surfaces had no border or tint. */
+.settings { --edit-hairline: rgb(var(--app-muted-rgb) / 0.14); --edit-hairline-strong: rgb(var(--app-muted-rgb) / 0.28); --edit-control-bg: rgb(var(--app-muted-rgb) / 0.08); --edit-control-hover: rgb(var(--app-muted-rgb) / 0.16); --edit-surface-soft: rgb(var(--app-card-rgb) / 0.55); --edit-accent-soft: rgb(var(--app-accent-rgb) / 0.14); }
+
+.settings__scroll { padding: 1.4rem 1.6rem 1.8rem; }
+.settings__scroll > .pk-stack { gap: 1.1rem; }
+.settings__head h3 { margin-bottom: 0.35rem; }
+.settings__head .pk-hint { font-size: var(--fs-xs); line-height: 1.5; }
+.settings__providers { gap: 0.85rem; }
+.settings-provider { gap: 0.7rem; padding: 0.95rem 1.05rem; }
+.settings-provider__head { gap: 0.6rem 0.75rem; min-height: 1.75rem; }
+.settings-provider__name { gap: 0.5rem; }
+.settings-provider__name strong { font-size: var(--fs-sm); }
+.settings-provider__field { height: 2.3rem; }
+.settings-provider__test { margin-top: 0; gap: 0.6rem 0.85rem; min-height: 1.9rem; }
+.settings-provider__test .edit-text-btn { flex: none; height: 1.9rem; padding: 0 0.85rem; border: 1px solid var(--edit-hairline-strong, rgb(var(--app-muted-rgb) / 0.3)); border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); font-size: var(--fs-xs); font-weight: 600; }
+.settings-provider__test .edit-text-btn:hover:not(:disabled) { border-color: var(--app-accent); }
+.settings-provider__test .edit-text-btn:disabled { opacity: 0.5; cursor: default; }
+.settings-provider__test-result { flex: 1 1 12rem; min-width: 0; font-size: var(--fs-2xs); font-weight: 600; line-height: 1.4; }
+.settings-provider > .pk-hint { line-height: 1.5; max-width: 62ch; }
+.settings-provider__extra { padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.settings-seg { max-width: 20rem; }
+.settings-provider .pk-chip, .settings-group__title .pk-chip { height: 1.3rem; font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+/* Default providers card: sections with their own heading, fields in two columns */
+.settings-defaults { display: flex; flex-direction: column; gap: 1.2rem; padding-top: 0.2rem; }
+.settings-group { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.settings-group + .settings-group { padding-top: 1.1rem; border-top: 1px solid var(--edit-hairline, rgb(var(--app-muted-rgb) / 0.14)); }
+.settings-group__title { margin: 0; font-size: var(--fs-sm); font-weight: 650; letter-spacing: -0.005em; color: var(--app-text); text-transform: none; }
+.settings-group__title--page { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.4rem; padding-top: 1.1rem; border-top: 1px solid var(--edit-hairline, rgb(var(--app-muted-rgb) / 0.14)); font-size: var(--fs-md, 1rem); }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; align-items: start; }
+.settings-grid__wide { grid-column: 1 / -1; }
+.settings-grid .pk-field, .settings-defaults .pk-field { gap: 0.4rem; min-width: 0; }
+.settings-defaults .pk-field > span { font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.04em; }
+.settings-defaults .pk-field > small, .settings-defaults .pk-field > .model-capability-status { align-self: flex-start; }
+.settings-defaults .pk-hint { line-height: 1.5; }
+.settings-value { font-size: var(--fs-xs); font-weight: 600; color: var(--app-text); text-transform: none; letter-spacing: 0; }
+.settings-check { display: inline-flex; align-items: center; gap: 0.5rem; align-self: flex-start; font-size: var(--fs-xs); font-weight: 500; color: var(--app-text); cursor: pointer; }
+.settings .settings-check input[type="checkbox"] { width: auto; flex: none; margin: 0; padding: 0; accent-color: var(--app-accent); }
+.settings-defaults details.pk-field { padding: 0.65rem 0.8rem; border: 1px solid var(--edit-hairline, rgb(var(--app-muted-rgb) / 0.14)); border-radius: var(--radius-md); background: rgb(var(--app-muted-rgb) / 0.04); gap: 0.6rem; }
+.settings-defaults details.pk-field > summary { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--app-text); cursor: pointer; }
+.settings-defaults details.pk-field > summary small { font-weight: 500; color: var(--app-muted); }
+.settings-defaults details.pk-field[open] > summary { margin-bottom: 0.2rem; }
+@media (max-width: 640px) {
+  .settings__scroll { padding: 1rem 0.9rem 1.4rem; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .settings-provider { padding: 0.8rem 0.85rem; }
+}
+
 /* Keep this after the base Settings declarations so compact navigation wins
    the cascade instead of being silently reset to the desktop column. */
 @media (max-width: 760px) {
