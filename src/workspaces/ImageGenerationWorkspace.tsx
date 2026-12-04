@@ -82,6 +82,7 @@ import PromptPreview from '../components/PromptPreview';
 
 import { StyleSelection } from '../components/StyleSelection';
 import { findLibraryStylePreset, useLibraryStylePresets } from '../services/libraryStylePresets';
+import { mergeAvoid } from '../scriptgen/styleLooks';
 import { isPictureCheckViaClaude } from '../services/pictureCheckProvider';
 import { STYLE_PRESETS } from '../data/styleData';
 import { ShotTypeSelection } from '../components/ShotTypeSelection';
@@ -1067,6 +1068,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     return [preset?.prompt, custom, standaloneFilmLookText(useProjectFilmLook, projectFilmLook)].filter(Boolean).join(', ');
   }, [customStyle, selectedStyleId, useProjectFilmLook, projectFilmLook, libraryStylePresets]);
 
+  // A picked Library style's "Keep out of the picture" line is added to what the picture must avoid (APP-246). The text typed in the field stays as typed.
+  const effectiveNegative = useMemo(() => mergeAvoid(negativePrompt, findLibraryStylePreset(selectedStyleId)?.avoid), [negativePrompt, selectedStyleId, libraryStylePresets]);
+
   const shotTypePrompt = useMemo(() => {
     return SHOT_TYPE_PRESETS.find((s) => s.id === selectedShotTypeId)?.prompt || '';
   }, [selectedShotTypeId]);
@@ -1106,7 +1110,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     const format = productionFormatId ? getProductionFormat(productionFormatId) : null;
     if (!smartPromptStructure) {
       const parts = [styleReferenceHint, stylePrompt, shotTypePrompt, lightingPrompt, prompt.trim(), cameraLensPrompt, lensAspectHint, format?.lookSuffix];
-      if (negativePrompt.trim()) parts.push(`Avoid: ${negativePrompt.trim()}`);
+      if (effectiveNegative) parts.push(`Avoid: ${effectiveNegative}`);
       return { prompt: parts.filter(Boolean).join('. '), notes: [] as string[], guideLabel: 'Plain' };
     }
     const modelLabel = MODEL_OPTIONS.find((option) => option.id === modelId)?.label || modelId;
@@ -1116,10 +1120,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       lighting: lightingPrompt || undefined,
       subject: prompt.trim(),
       camera: [cameraLensPrompt, lensAspectHint].filter(Boolean).join(', ') || undefined,
-      negative: negativePrompt.trim() || undefined,
+      negative: effectiveNegative || undefined,
     }, 'image', { formatSuffix: format?.lookSuffix, appendDefaultStyle: !format });
     return { prompt: result.prompt, notes: result.notes, guideLabel: result.guide.label };
-  }, [modelId, negativePrompt, prompt, stylePrompt, shotTypePrompt, lightingPrompt, styleReferenceHint, cameraLensPrompt, lensAspectHint, productionFormatId, smartPromptStructure]);
+  }, [modelId, effectiveNegative, prompt, stylePrompt, shotTypePrompt, lightingPrompt, styleReferenceHint, cameraLensPrompt, lensAspectHint, productionFormatId, smartPromptStructure]);
   const finalPrompt = structuredPrompt?.prompt || '';
 
   const supportsAspect = availableAspectRatios.length > 1;
@@ -2127,7 +2131,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const buildExportWorkflow = () => createComfyWorkflow({
       baseUrl: normalizeComfyUrl(comfyUrl),
       prompt: finalPrompt || 'Your prompt here',
-      negativePrompt,
+      negativePrompt: effectiveNegative,
       ...resolveComfyDimensions(effectiveAspectRatio, imageSize),
       steps: comfySteps,
       cfg: comfyCfg,
@@ -2473,7 +2477,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       const resolvedModelId: ImageModelId = autoPick ? autoPick.model : modelId;
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
-      const shapedPrompt = adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: negativePrompt.trim() ? [negativePrompt.trim()] : undefined });
+      const shapedPrompt = adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: effectiveNegative ? [effectiveNegative] : undefined });
       switch (resolvedModelId) {
         case 'veo-studio-image': {
           const veoAspectRatio = (
@@ -2611,7 +2615,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           item = await generateImageWithFalKrea3(shapedPrompt, {
             aspectRatio: qwenMaxAspectRatio,
             variant: imageSize === '1K' ? 'jam' : 'berry',
-            negativePrompt: negativePrompt.trim() || undefined,
+            negativePrompt: effectiveNegative || undefined,
           });
           break;
         case 'krea-3-fal-edit':
@@ -2709,7 +2713,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           item = await generateImageWithFalQwenImage21(shapedPrompt, {
             aspectRatio: qwenMaxAspectRatio,
             imageSize: imageSize === '1K' ? '1K' : '2K',
-            negativePrompt: negativePrompt.trim() || undefined,
+            negativePrompt: effectiveNegative || undefined,
           });
           break;
         case 'qwen-21-fal-edit':
@@ -2719,7 +2723,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           item = (await editImageWithFalQwenImage21(shapedPrompt, referenceImages.slice(0, 10), {
             aspectRatio: qwenMaxAspectRatio,
             imageSize: imageSize === '1K' ? '1K' : '2K',
-            negativePrompt: negativePrompt.trim() || undefined,
+            negativePrompt: effectiveNegative || undefined,
           }))[0];
           break;
         case 'gpt-image-2-fal':
@@ -2800,7 +2804,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           const localModelId = resolvedModelId;
           item = await runLocalModel(localModelId, referenceImages.length > 0 ? 'edit' : 't2i', {
             prompt: shapedPrompt,
-            negativePrompt: negativePrompt.trim() || undefined,
+            negativePrompt: effectiveNegative || undefined,
             width,
             height,
             images: referenceImages,
@@ -2813,7 +2817,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           const [width, height] = sizeForAspect(effectiveAspectRatio, imageSize);
           item = await generateImageWithDrawThings({
             prompt: shapedPrompt,
-            negativePrompt: negativePrompt.trim() || undefined,
+            negativePrompt: effectiveNegative || undefined,
             width,
             height,
             image: referenceImages[0],
@@ -2849,7 +2853,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           const workflowOptions = {
             baseUrl,
             prompt: shapedPrompt,
-            negativePrompt,
+            negativePrompt: effectiveNegative,
             width,
             height,
             steps: comfySteps,
@@ -2879,7 +2883,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
               const parsed = JSON.parse(comfyWorkflowJson);
               workflowOverride = buildWorkflowOverrides(parsed, {
                 prompt: shapedPrompt,
-                negativePrompt,
+                negativePrompt: effectiveNegative,
                 width,
                 height,
                 steps: comfySteps,
@@ -2927,7 +2931,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                 const parsed = JSON.parse(step.workflowJson);
                 stepOverride = buildWorkflowOverrides(parsed, {
                   prompt: shapedPrompt,
-                  negativePrompt,
+                  negativePrompt: effectiveNegative,
                   width,
                   height,
                   steps: comfySteps,
@@ -3468,7 +3472,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             placeholder="Describe the scene, subject, mood, and setting..."
                             className="app-textarea mt-2 h-32"
                           />
-                          <PromptPreview modelId={modelId} modelLabel={MODEL_OPTIONS.find((option) => option.id === modelId)?.label} prompt={finalPrompt} kind="image" aspectRatio={effectiveAspectRatio} negatives={negativePrompt.trim() ? [negativePrompt.trim()] : undefined} />
+                          <PromptPreview modelId={modelId} modelLabel={MODEL_OPTIONS.find((option) => option.id === modelId)?.label} prompt={finalPrompt} kind="image" aspectRatio={effectiveAspectRatio} negatives={effectiveNegative ? [effectiveNegative] : undefined} />
                         </div>
                         <div>
                           <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">What Should It Avoid?</label>
@@ -4294,7 +4298,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                         createComfyWorkflow({
                                           baseUrl: normalizeComfyUrl(comfyUrl),
                                           prompt: finalPrompt || 'Your prompt here',
-                                          negativePrompt,
+                                          negativePrompt: effectiveNegative,
                                           ...resolveComfyDimensions(effectiveAspectRatio, imageSize),
                                           steps: comfySteps,
                                           cfg: comfyCfg,

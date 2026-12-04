@@ -11,6 +11,8 @@ import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, Re
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
 import { CUSTOM_LOOK_PREFIX, normalizeLoreCategory } from '../data/loreGuide.ts';
 import { unknownLookIds } from './styleLock.ts';
+import { listLibraryLooks, resolveLibraryLooks } from '../scriptgen/styleLooks.ts';
+import type { StyleVariation, VisualStyle } from '../scriptgen/types.ts';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes } from '../utils/directorScenes.ts';
 import {
   buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
@@ -620,6 +622,7 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_upsert_reels: 'Writing chapters',
   project_import_package: 'Importing project files',
   project_list_presets: 'Reading presets',
+  project_list_looks: 'Reading looks',
   project_list_reels: 'Reading chapters',
   project_set_scene_wall: 'Switching the Scene Wall',
   project_list_references: 'Reading cast and locations',
@@ -786,7 +789,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         factionsSummary: str('How the factions relate.'),
         lookNotes: str('Art direction for the whole world.'),
         mapLegend: str('How travel/connectivity works on the map; schematic-vs-geographic disclaimers.'),
-        lookStyleIds: strList('Ids of selected looks, up to 4: built-in Look style preset ids and/or custom looks (their "custom:…" id or their label). Replaces the selection.'),
+        lookStyleIds: strList('Ids of selected looks, up to 4: built-in Look style preset ids, custom looks (their "custom:…" id or their label) and/or looks of the Script Generator Library (a style by look id sg-vs-12, Library id VS-12 or name; a variation by its id sg-vs-12--dawn-pastel; project_list_looks lists them). A Library look is copied into the project as a custom look. Replaces the selection.'),
         customLooks: { type: 'array', items: { type: 'object', properties: { label: str('Name of the look.'), prompt: str('Style text added to every image prompt while the look is selected: medium, palette, light, texture.'), avoid: str('Comma-separated things that must never appear with this look.') } }, description: 'Project-defined looks to add or edit, matched by label. Select one by listing its label or id in lookStyleIds.' },
         mapRegions: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), kind: str('continent, kingdom, city, wildlands, landmark, sea or route.'), climate: str('Climate, short phrase.'), terrain: str('Terrain, short phrase.'), summary: str('Why this region matters narratively.'), notes: str('Notes.') } }, description: 'Map regions to add or edit, matched by name. Position/color are set visually in the app.' },
         factions: { type: 'array', items: { type: 'object', properties: { name: str('Name.'), archetype: str('Archetype.'), influence: str('Influence.'), leader: str('Leader.'), baseRegionId: str('Id or exact name of the home region (from mapRegions above, in this or an earlier call), or omit for none.'), agenda: str('Agenda.'), beliefs: str('Beliefs.'), allies: str('Allies.'), rivals: str('Rivals.'), notes: str('Notes.'), color: str('Hex color.') } }, description: 'Factions to add or edit.' },
@@ -977,6 +980,11 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_list_presets',
     description: 'The ids and display names of the per-shot presets: camera, lens, camera movement, shot type and lighting. Use these ids in project_upsert_shots and in a Shots file.',
     parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'project_list_looks',
+    description: 'The looks you can put in lookStyleIds of project_update_world: the built-in looks (id, name, group) and the styles of the Script Generator Library (look id such as sg-vs-12, Library id VS-12, name, group, summary, how many variations). Filter with query and group. Pass style (a look id, Library id or name from the list) to also get that style\'s variations (ids such as sg-vs-12--dawn-pastel). A Script Generator style or variation chosen in lookStyleIds is copied into the project as a look of its own, with its look line and its "keep out of the picture" line.',
+    parameters: { type: 'object', properties: { query: str('Only looks whose id, name, group or summary contains this text.'), group: str('Only looks of this group (exact name).'), style: str('A Script Generator style (look id, Library id or name): also list its variations.'), limit: num('At most this many looks of each list (default 40, at most 200).') } },
   },
   {
     name: 'project_list_shots',
@@ -1285,6 +1293,10 @@ export type ProjectAgentContext = {
   settle: () => Promise<void>;
   /** Ids of the looks this editor has built in, so project_update_world can say which listed look ids it cannot find. */
   knownLookIds?: () => Promise<string[]>;
+  /** The built-in looks with their names and groups, for project_list_looks. */
+  builtInLooks?: () => Promise<Array<{ id: string; label: string; group?: string }>>;
+  /** The Script Generator Library's styles and variation types, so a Library style can be chosen as a look (project_update_world, project_list_looks). */
+  libraryLooks?: () => Promise<{ styles: VisualStyle[]; variations: StyleVariation[] }>;
   /** Image URL → base64 JPEG (downscaled), for project_view_image. */
   loadImage: (url: string, maxSize: number) => Promise<{ base64: string; mimeType: string }>;
   /** Measures a picture's colour numbers, for project_check_film_look_drift. Needs a browser; absent in tests and in the plain server. */
@@ -1454,16 +1466,25 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
 
     project_update_world: async (args: Record<string, unknown>) => {
       const prev = state().storyBible;
-      const world = mergeWorld(prev.worldbuilding, args, (prefix) => `${prefix}-agent-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`);
+      let world = mergeWorld(prev.worldbuilding, args, (prefix) => `${prefix}-agent-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`);
+      const knownLooks = ctx.knownLookIds ? await ctx.knownLookIds() : undefined;
+      // A look named from the Script Generator Library (VS-12, sg-vs-12, a style name, or one of its variations) becomes a look of this project, as it does when it is picked on the Look page (APP-246).
+      let libraryAdded: string[] = [];
+      if (ctx.libraryLooks && (world.lookStyleIds ?? []).length > 0) {
+        const resolved = resolveLibraryLooks(world, await ctx.libraryLooks(), knownLooks ?? []);
+        if (resolved.lookStyleIds.join('|') !== (world.lookStyleIds ?? []).join('|') || resolved.added.length > 0) {
+          world = { ...world, lookStyleIds: resolved.lookStyleIds, ...(resolved.customLooks.length ? { customLooks: resolved.customLooks } : {}) };
+          libraryAdded = resolved.added;
+        }
+      }
       const next: StoryBible = { ...prev, worldbuilding: world };
       pending.storyBible = next;
       ctx.setStoryBible((latest) => ({ ...latest, worldbuilding: world }));
       settle();
       // A look id this editor does not have is skipped when images are made: say so instead of leaving it silent.
-      const knownLooks = ctx.knownLookIds ? await ctx.knownLookIds() : undefined;
       const missingLooks = knownLooks ? unknownLookIds(world.lookStyleIds, [...(world.customLooks || []).map((look) => look.id), ...knownLooks]) : [];
       const unknownLooks = missingLooks.length ? { unknownLookIds: missingLooks, warning: `${missingLooks.length === 1 ? 'This look is' : 'These looks are'} not in this version of the editor and will be left out of image prompts: ${missingLooks.join(', ')}. Use a built-in look id, or define it in customLooks.` } : {};
-      return { ok: true, ...unknownLooks, universeName: world.universeName, mapRegions: world.mapRegions.map((region) => region.name), factions: world.factions.map((faction) => faction.name), environments: world.environments.map((env) => env.name), glossary: world.glossary.length };
+      return { ok: true, ...unknownLooks, ...(libraryAdded.length ? { libraryLooksAdded: libraryAdded } : {}), universeName: world.universeName, mapRegions: world.mapRegions.map((region) => region.name), factions: world.factions.map((faction) => faction.name), environments: world.environments.map((env) => env.name), glossary: world.glossary.length };
     },
 
     project_update_creative_dna: async (args: Record<string, unknown>) => {
@@ -1775,6 +1796,24 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         shotTypePresetId: options(SHOT_TYPE_PRESET_OPTIONS),
         lightingPresetId: options(LIGHTING_PRESET_OPTIONS),
         note: 'For camera, lens and camera movement the id or the label is accepted and the id is stored. Shot type and lighting take the id.',
+      };
+    },
+
+    project_list_looks: async (args: Record<string, unknown>) => {
+      const query = asString(args.query)?.trim() ?? '';
+      const group = asString(args.group)?.trim() ?? '';
+      const cap = Math.max(1, Math.min(200, Math.round(asNumber(args.limit) ?? 40) || 40));
+      const needle = query.toLowerCase();
+      const builtIn = (ctx.builtInLooks ? await ctx.builtInLooks() : []).filter((look) => (!group || (look.group ?? '').toLowerCase() === group.toLowerCase()) && (!needle || `${look.id} ${look.label} ${look.group ?? ''}`.toLowerCase().includes(needle)));
+      const library = ctx.libraryLooks ? await ctx.libraryLooks() : { styles: [], variations: [] };
+      const listing = listLibraryLooks(library, { query, group, style: asString(args.style), limit: cap });
+      return {
+        builtIn: builtIn.slice(0, cap).map((look) => clean({ id: look.id, name: look.label, group: look.group })),
+        builtInTotal: builtIn.length,
+        scriptGenerator: listing.scriptGenerator,
+        scriptGeneratorTotal: listing.scriptGeneratorTotal,
+        ...(listing.variationsOf ? { variationsOf: listing.variationsOf } : {}),
+        note: 'Put the ids in lookStyleIds of project_update_world (up to 4). A built-in id is used as it is; a Script Generator style or variation is copied into the project as a custom look the first time it is chosen. When a total is bigger than its list, narrow it with query or group.',
       };
     },
 

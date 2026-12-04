@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { STYLE_PRESETS } from '../data/styleData';
 import { SelectionModal } from './SelectionModal';
 import { usePresets, PRESET_KEYS } from '../services/presetService';
-import { useLibraryStylePresets } from '../services/libraryStylePresets';
+import { findLibraryStylePreset, useLibraryStylePresets, useLibraryVariationPresets } from '../services/libraryStylePresets';
 
 interface StyleSelectionProps {
     selectedStyleId: string | null;
@@ -21,7 +21,10 @@ export const StyleSelection: React.FC<StyleSelectionProps> = ({
     // The Script Generator Library's styles are one more group of the picker (APP-246).
     const libraryPresets = useLibraryStylePresets();
     const pickerPresets = [...allPresets, ...libraryPresets.filter((preset) => !allPresets.some((entry) => entry.id === preset.id))];
-    const selectedPreset = pickerPresets.find(p => p.id === selectedStyleId);
+    // A variation of a Library style is not listed in the picker (900 more tiles), it is chosen on the style's own card below; it still resolves here.
+    const selectedPreset = pickerPresets.find(p => p.id === selectedStyleId) ?? findLibraryStylePreset(selectedStyleId);
+    const styleLookId = selectedStyleId ? selectedStyleId.split('--')[0] : '';
+    const variations = useLibraryVariationPresets(styleLookId);
 
     return (
         <div className="space-y-2">
@@ -66,6 +69,23 @@ export const StyleSelection: React.FC<StyleSelectionProps> = ({
                     </div>
                 )}
             </div>
+
+            {variations.length > 0 && selectedStyleId && (
+                <label className="block text-[10px] uppercase tracking-[0.12em] text-fg-subtle">
+                    Variation of this style
+                    <select
+                        className="app-select mt-1 normal-case tracking-normal"
+                        aria-label="Variation of this style"
+                        value={selectedStyleId.includes('--') ? selectedStyleId : styleLookId}
+                        onChange={(event) => setSelectedStyleId(event.target.value)}
+                    >
+                        <option value={styleLookId}>The style itself</option>
+                        {variations.map((variation) => (
+                            <option key={variation.id} value={variation.id}>{variation.label.replace(/^.* - /, '')}</option>
+                        ))}
+                    </select>
+                </label>
+            )}
 
             <SelectionModal
                 isOpen={isModalOpen}
