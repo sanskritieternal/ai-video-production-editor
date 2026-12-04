@@ -12,6 +12,7 @@ dist
 dist-ssr
 dist-electron
 release
+release-*/
 *.local
 
 # Local environment and credentials
