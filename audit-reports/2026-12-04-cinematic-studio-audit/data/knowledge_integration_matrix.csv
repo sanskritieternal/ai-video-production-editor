@@ -1,0 +1,34 @@
+consumer,library,integration_class,evidence,notes
+AI Script Writer,"shotPresetIds (camera, lens, shot type, lighting, 73 movements) + cameraRules",6,src/scriptgen/shots.ts:376-383; src/scriptgen/checker/core.ts:293; src/scriptgen/shots.ts:452,"Prompt lists ids; checker validates ids; camera grammar not checked (B-038). Class 6 for ids, 4 for rules."
+AI Script Writer,cameraFeel (focus/stability/pace),6,src/scriptgen/shotIds.ts; src/scriptgen/checker/core.ts:65,Ids accepted and checked.
+AI Script Writer,"Script Generator Library (26 niches, 22 structures, 100 styles, 8 music styles)",4,src/scriptgen/seed.ts:1; src/scriptgen/music.ts:9; src/scriptgen/nicheRules.ts,Seeded library feeds prompts; style overlap with app looks (B-006).
+AI Director,DIRECTOR_SHOT_TYPES (15) + DIRECTOR_LIGHTING (7) + 9 movement words,4,src/utils/directorAgent.ts:11-13; src/services/geminiService.ts:4429,Subset of libraries (B-013); 3 copies.
+AI Director,cameraRules (10),4,src/utils/directorAgent.ts:23; src/services/geminiService.ts:4436,Scene-by-scene prompt only; core generateViMaxStoryboard lacks it.
+AI Director,directorAgent reviewScene/reviewStoryboard (deterministic coverage),5,src/utils/directorAgent.ts:192; src/services/projectAgentTools.ts:2044,Only via MCP tools; DISCONNECTED from UI (B-011).
+AI Director,emotionCamera (50),2,src/data/emotionCamera.ts:38; src/services/cameraAdvice.ts:40,Not given to Director (B-007).
+AI Director,Creative DNA (7 modes),4,src/services/creativeDnaService.ts:222; src/services/lookAgentService.ts:63,"Guidance text for look agent/studio automation, not Director pass (B-016/B-017)."
+AI Director,Director personas (7),4,"src/workspaces/ProjectHubWorkspace.tsx:656,5446",Style words appended to prompts.
+Scene Breakdown,"directorScenes (split, targetShotCount)",7,src/utils/directorScenes.ts:100; src/utils/directorAgent.ts:150,"Deterministic, tested (directorScenes.test.ts); count heuristic = chars/350."
+Shot Designer,"stageModel/shotGeometry (sensor, focal, fStop, 180 line)",3,src/shotdesigner/shotGeometry.ts:232; src/shotdesigner/storyboardLink.ts:24,Real maths in Scene Map; only text cameraAngle reaches storyboard (B-024).
+Shot Designer,shotTypeData (34) + lightingData (39) + cameraData (9/19),4,"src/workspaces/ProjectHubWorkspace.tsx:12419-12422,12413",Prompt text per shot; hub holds duplicate camera/lens copy (B-003).
+Camera Director,shotPresetIds movements (73) + cameraMovementPrompt,4,src/services/cameraMovementPrompt.ts:48; src/workspaces/ProjectHubWorkspace.tsx:13490,Text line in motion prompt; replaced on change.
+Camera Director,cinematicPresets (29 + 27) + cinematicPresetApply,3,src/components/CinematicPresetPicker.tsx:2; src/services/cinematicPresetApply.ts:17,UI preset; applies three shot fields.
+Camera Director,cameraLint + cameraAdvice,6,src/services/cameraAdvice.ts:57; src/components/CameraAdviceNotes.tsx,Warnings on the Filming card only (B-010).
+Camera Director,cameraFeel (20 options),4,src/services/cameraFeelPrompt.ts; src/workspaces/ProjectHubWorkspace.tsx:13498,One text line per control.
+Character Studio,"characterSheetPrompts (32 expressions, 12 poses, 3 turnaround views)",4,"src/services/characterSheetPrompts.ts:14-22,63",Prompt builders; character notes/motion lines reach prompts via characterPromptNotes.
+Storyboard,shotType + lighting + cameraAngle + lens + yaw/pitch,4,src/workspaces/ProjectHubWorkspace.tsx:12454-12464,Text only except lens aspect override.
+Storyboard,filmLookData (79),6,src/services/filmLook.ts:208; src/services/filmLookDrift.ts; src/components/FilmLookDriftCheck.tsx,Validated by clash table and pixel drift.
+Storyboard,styleData (150 looks),3,src/components/StyleSelection.tsx; src/workspaces/ProjectHubWorkspace.tsx:5466,UI + prompt; 0 baked user presets.
+Storyboard,worldChipLists/worldbuildingPresets,4,src/components/ProjectWorldbuildingPanel.tsx; src/workspaces/ProjectHubWorkspace.tsx:5448,Genre/tone/era labels join look.
+Prompt Compiler,promptStyle.adaptPromptForModel (17 recipes),4,src/services/promptStyle.ts:324; src/workspaces/ProjectHubWorkspace.tsx:12474,Regex sentence classifier; no structured intent (B-021).
+Prompt Compiler,modelPromptGuides.structurePromptForModel (13 guides),4,src/utils/modelPromptGuides.ts:267; src/workspaces/ImageGenerationWorkspace.tsx:1117,Second system; double shaping on standalone pages.
+Model Router,modelAutoSelect + smartModelRouter,4,"src/utils/modelAutoSelect.ts:138,188; src/workspaces/ProjectHubWorkspace.tsx:12470",Keyword category; no camera capability (B-020/B-037).
+Model Router,productionFormats preferredImage/VideoModels,2,src/data/productionFormats.ts:14,No reader found by grep (B-032).
+Node Space,(none: no cinematic library imported),1,src/data/nodeSpaceBlueprints.ts:1; src/workspaces/NodeWorkspace.tsx,DISCONNECTED (B-036).
+Image Gen,"cameraData, shotTypeData, lightingData, styleData, productionFormats",3,src/workspaces/ImageGenerationWorkspace.tsx:1107-1122,Mini-tile pickers; structure+adapt double shaping.
+Video Gen,productionFormats lookSuffix + filmLook (no movement/lens pickers),4,src/workspaces/VideoGenerationWorkspace.tsx:1243-1268,No cinematic pickers (B-036).
+Video Gen,"Project Hub Filming (movement, feel, persona, aspect)",4,src/workspaces/ProjectHubWorkspace.tsx:13490-13560,Prompt text only; shot type/lens/lighting not in the video prompt.
+Continuity,visualContinuity + Gemini review + autoCutService,5,src/utils/visualContinuity.ts:35; src/services/autoCutService.ts:796,LLM-vision after render (B-028).
+AI Editor,roughCut + editorAgentService + cuePlan (14 transitions),4,src/services/roughCut.ts:1; src/services/cuePlan.ts:6,No shot-size/emotion-driven cut logic (B-029).
+Sound,Music styles (8) + musicCue/sfxCue + CuePlanPanel,3,src/scriptgen/music.ts:9; src/components/CuePlanPanel.tsx:77,"Free-text cues, no SFX library (B-030)."
+Quality Inspector,"shotChecks (audio, card text, age) + cinematographyRubric",6,src/services/shotChecks.ts:18-68; src/utils/cinematographyRubric.ts:46,No framing/movement conformance (B-027).

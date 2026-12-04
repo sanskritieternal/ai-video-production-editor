@@ -1,0 +1,222 @@
+{
+ "generated": "2026-12-04",
+ "workspace": "src/workspaces/NodeWorkspace.tsx (4,451 lines; upstream 4,014)",
+ "capabilities": {
+  "node_kinds": 19,
+  "palette_groups": 6,
+  "quick_templates": 12,
+  "typed_ports": "NO. NODE_PORTS (nodeSpaceBlueprints.ts:285) maps node kind to input/output NAME strings, not data types. UI onConnect (NodeWorkspace.tsx:1521) calls addEdge without validation; only the MCP connect tool checks handle names (NodeWorkspace.tsx:3760-3761). Run-time validation memo (NodeWorkspace.tsx:1905+) reports missing connections.",
+  "cycle_detection": "at run time only: resolveNodeOutput throws \"Graph has a cycle\" (NodeWorkspace.tsx:3021)",
+  "execution_model": "sequential for-loop over sink pipelines (NodeWorkspace.tsx:3394); per-run in-memory Map cache (3386) so shared upstream nodes run once per run; no cross-run cache",
+  "parallel": "none (for-await loop; Promise.all only for loading images/videos in unrelated helpers :2684,:4198)",
+  "conditional_loop_subgraph": "none found (no node kinds for them; grep for loop/conditional/subgraph in NodeWorkspace.tsx returned no node implementation)",
+  "retry": "job-level only: retryOf job record re-runs the whole graph (NodeWorkspace.tsx:3360, nodeJobQueue.ts canRetryNodeJob); no per-node retry/backoff",
+  "cancel": "cooperative: cancelRequestedRef checked between pipelines (3390); active provider step is allowed to settle (3488)",
+  "resume": "NO resume: recoverInterruptedNodeJobs marks queued/running jobs \"interrupted\", nothing auto-resubmitted (nodeJobQueue.ts:58-71); retry restarts",
+  "history_limit": "NODE_JOB_HISTORY_LIMIT = 50 jobs (nodeJobQueue.ts:3)",
+  "safety_gate": "safetyMode draft|review|locked; executionMode local|hybrid|cloud; local blocks provider nodes (nodeRunPolicy.ts:14-31)",
+  "import_export": "graph persisted in project (types.ts:1843 NodeGraphState); ComfyUI workflow JSON export exists on the Image page (docs/mcp-coverage.md) not on Node Space; no standalone node-graph import/export file found in NodeWorkspace.tsx",
+  "plugin_nodes": "none (NodeKind is a closed union nodeSpaceBlueprints.ts:1-20)",
+  "shared_project_data": "props receive references, shotPrompts, mediaItems, recentProjects (NodeWorkspace.tsx:1037-1041); outputs added to Media via onAddGeneratedMedia; graph is not linked to ShotPrompt fields (no node reads/writes shot cards)",
+  "mcp": "nodesTools.ts: add_node, update_node, select_node, duplicate_node, delete_node, connect, disconnect, insert_template, auto_layout, use_library_asset, run, nodes_get_graph (12 tools)",
+  "tests": "nodeJobQueue.test.ts, nodeRunPolicy.test.ts, nodeSpaceBlueprints.test.ts, nodeCapabilityAudit.test.ts, nodesTools.test.ts exist; nodeJobQueue.test.ts ran in this audit (pass); NodeWorkspace.tsx itself (4,451 lines) has no unit test",
+  "model_name_storage": "node data.selected stores a label string, not a registry id (future-improvements/49, APP-281)"
+ },
+ "nodes": [
+  {
+   "kind": "prompt",
+   "inputs": [
+    "text"
+   ],
+   "output": "prompt",
+   "executes": "structural",
+   "note": "text holder; no operation",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "imageInput",
+   "inputs": [],
+   "output": "image",
+   "executes": "structural",
+   "note": "media source (upload/URL/library)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "model",
+   "inputs": [
+    "prompt",
+    "image"
+   ],
+   "output": "model",
+   "executes": "provider-backed",
+   "note": "provider image generation via runImagePipeline (:2710); 22 names",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "sampler",
+   "inputs": [
+    "model",
+    "prompt"
+   ],
+   "output": "sampled",
+   "executes": "pass-through",
+   "note": "PASS-THROUGH: description says \"Passes the model image through unchanged\" (nodeSpaceBlueprints.ts:89); no sampling behavior",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "output",
+   "inputs": [
+    "image"
+   ],
+   "output": null,
+   "executes": "structural",
+   "note": "sink; marks a result to capture",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "video",
+   "inputs": [
+    "image",
+    "prompt"
+   ],
+   "output": "video",
+   "executes": "provider-backed",
+   "note": "provider video via runVideoPipeline (:2806); 6 names only",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "upscale",
+   "inputs": [
+    "image"
+   ],
+   "output": "upscaled",
+   "executes": "provider-backed",
+   "note": "provider upscale (:2858)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "filter",
+   "inputs": [
+    "image"
+   ],
+   "output": "filtered",
+   "executes": "local",
+   "note": "local canvas processing (runFilterPipeline NodeWorkspace.tsx:2899)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "chroma",
+   "inputs": [
+    "image"
+   ],
+   "output": "keyed",
+   "executes": "local",
+   "note": "local canvas chroma key (:2904)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "blend",
+   "inputs": [
+    "base",
+    "overlay"
+   ],
+   "output": "composited",
+   "executes": "local",
+   "note": "local canvas composite (:2914)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "sketch",
+   "inputs": [
+    "image"
+   ],
+   "output": "sketch",
+   "executes": "local",
+   "note": "local edge map (:2909)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "openpose",
+   "inputs": [
+    "image"
+   ],
+   "output": "pose",
+   "executes": "provider-backed",
+   "note": "provider (:2923)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "depth",
+   "inputs": [
+    "image"
+   ],
+   "output": "depth",
+   "executes": "provider-backed",
+   "note": "provider (:2934)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "faceRestore",
+   "inputs": [
+    "image"
+   ],
+   "output": "restored",
+   "executes": "provider-backed",
+   "note": "provider (:2944)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "bgRemove",
+   "inputs": [
+    "image"
+   ],
+   "output": "cutout",
+   "executes": "provider-backed",
+   "note": "provider (:2955)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "rife",
+   "inputs": [
+    "video"
+   ],
+   "output": "video",
+   "executes": "provider-backed",
+   "note": "provider frame interpolation (:2963)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "music",
+   "inputs": [
+    "video",
+    "prompt"
+   ],
+   "output": "audio",
+   "executes": "provider-backed",
+   "note": "Sonilo video-to-music (:2971)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "sfx",
+   "inputs": [
+    "video",
+    "prompt"
+   ],
+   "output": "audio",
+   "executes": "provider-backed",
+   "note": "Sonilo video-to-SFX (:2983)",
+   "port_types_enforced_in_ui": false
+  },
+  {
+   "kind": "llm",
+   "inputs": [
+    "prompt"
+   ],
+   "output": "text",
+   "executes": "provider-backed",
+   "note": "text provider incl. Codex CLI (:2995)",
+   "port_types_enforced_in_ui": false
+  }
+ ],
+ "templates_file": "src/data/nodeSpaceBlueprints.ts:207"
+}

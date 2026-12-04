@@ -1,0 +1,1356 @@
+[
+ {
+  "id": "F-001",
+  "title": "Renderer hardening baseline is solid (contextIsolation, no nodeIntegration, webSecurity, nav/window-open guards, permission handler)",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/main.js",
+  "origin": "CUSTOM_REPLACED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "electron/main.js:152-154",
+   "electron/main.js:268-272",
+   "electron/main.js:360-374",
+   "electron/navigation-guard.js:1-20",
+   "electron/main.js:791-813",
+   "electron/navigation-guard.test.js"
+  ],
+  "current_behavior": "Main window: nodeIntegration false, contextIsolation true, webSecurity true; permission handler grants only audio-only media and clipboard-sanitized-write to the studio frame; will-navigate and window.open are routed to a https-only, no-IP, no-port external URL check; the storyboard PDF window is sandbox:true with script-src none CSP and all permissions denied. Upstream v3.4.0 has sandbox:false on its PDF window.",
+  "limitation": "Main window does not set sandbox explicitly (relies on Electron default).",
+  "user_or_cinematic_impact": "Protects the user's machine and API keys from hostile web content or compromised pages loaded in the editor.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep the guards; add the explicit sandbox flag (F-002).",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "navigation-guard and ipc-sender-guard unit tests stay green"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-002",
+  "title": "Set sandbox:true explicitly on the main BrowserWindow",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/main.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/main.js:148-160",
+   "electron/preload.js:1"
+  ],
+  "current_behavior": "webPreferences omit sandbox; Electron >=20 defaults to a sandboxed renderer when nodeIntegration is false, and the preload only requires 'electron'.",
+  "limitation": "Security posture depends on an implicit default; a future preload that needs Node would silently change semantics.",
+  "user_or_cinematic_impact": "Low direct user impact; prevents regressions.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Add sandbox:true and a test asserting the webPreferences object.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "webPreferences has sandbox:true",
+   "packaged smoke test still loads studio.html and preload bridge"
+  ],
+  "dependencies": [
+   "F-001"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-003",
+  "title": "Global IPC sender guard on every handler (main frame of the studio window only)",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/ipc-sender-guard.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "electron/ipc-sender-guard.js:1-17",
+   "electron/main.js:23-26",
+   "electron/ipc-sender-guard.test.js"
+  ],
+  "current_behavior": "ipcMain.handle/on are wrapped before any module registers, so helper windows (Midjourney, site capture) and subframes cannot call privileged channels.",
+  "limitation": "Does not validate payload shapes; only the sender identity.",
+  "user_or_cinematic_impact": "Blocks the most common Electron privilege-escalation path (untrusted frame calling IPC).",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep; make sure new modules register after line 26 (add a lint/test).",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "unit test passes (ran: pass)"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-004",
+  "title": "IPC surface is large (171+ channels) with no central payload schema validation",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/*.js, electron/preload.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "electron/preload.js (170 ipcRenderer.invoke lines)",
+   "electron/main.js:378-1110",
+   "electron/ipc-sender-guard.js:7-14"
+  ],
+  "current_behavior": "Regex inventory of non-test electron/**/*.js finds 171 unique literal channel names (lower bound; helper-registered or templated channels are not matched). Preload exposes one named method per channel (no generic invoke), which is a good pattern. Each handler validates ad hoc.",
+  "limitation": "No shared schema layer; validation quality varies per handler (see F-005..F-007).",
+  "user_or_cinematic_impact": "A single compromised renderer can reach file, process and network primitives with weak argument checks.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Introduce a tiny per-channel validator (zod-like or hand-rolled) in the guard wrapper and require registration to declare a schema.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "every ipcMain.handle declares an argument validator",
+   "unit test enumerates channels and fails on missing validator"
+  ],
+  "dependencies": [
+   "F-003"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-005",
+  "title": "project:readFile / project:*ProjectFile accept renderer-supplied absolute paths and folder roots (no main-process root registry)",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/main.js, electron/projectPaths.js",
+  "origin": "CUSTOM_REPLACED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "electron/main.js:644-647",
+   "electron/main.js:477-502",
+   "electron/main.js:417-429",
+   "electron/projectPaths.js:9-17"
+  ],
+  "current_behavior": "resolveProjectPath blocks '..' escape relative to the folderPath it is given, but folderPath itself comes from the renderer; project:readFile reads any absolute filePath and returns the Buffer.",
+  "limitation": "Traversal protection is relative, not absolute: a compromised or agent-driven renderer can read or write any path the OS user can. Local MCP tools also reach these APIs.",
+  "user_or_cinematic_impact": "Credential or media theft from the user's disk if the renderer is ever compromised; accidental destructive writes by an agent.",
+  "recommended_action": "FIX",
+  "recommendation": "Keep a main-process set of user-approved roots (filled by selectFolder/selectFile/drag-drop/recent-projects) and require every path-taking channel to resolve inside one; whitelist media-cache and userData reads separately.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "reading /etc/passwd or ~/.ssh via project:readFile is rejected",
+   "opening a project via dialog still works",
+   "unit tests for approved-root registry"
+  ],
+  "dependencies": [
+   "F-004"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-006",
+  "title": "comfyui:start spawns a renderer/project-supplied command (shell disabled, but any executable and args)",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/main.js",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/main.js:1026-1057",
+   "(upstream v3.4.0 electron/main.js:711-713 uses shell:true)"
+  ],
+  "current_behavior": "Fork removed shell:true (comment explains the metacharacter risk) but command, args and cwd still come from settings that can arrive through the image_gen_set MCP tool or an opened project.",
+  "limitation": "Arbitrary local executable launch with attacker-chosen arguments; no confirmation dialog or allowlist.",
+  "user_or_cinematic_impact": "A shared project or a prompt-injected agent could make the editor run a program on the user's machine.",
+  "recommended_action": "FIX",
+  "recommendation": "Show a native confirmation with the full command line (same pattern as networkProxy:approveHost), store the launch command only in userData (never in project.json), and optionally restrict to python/python3/known ComfyUI launchers.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "starting ComfyUI from project-supplied settings prompts natively",
+   "settings in project.json are ignored for command/args/cwd"
+  ],
+  "dependencies": [
+   "F-003"
+  ],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-007",
+  "title": "project:openFolder and local-ai openPath hand arbitrary paths to shell.openPath",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/main.js, electron/local-ai.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/main.js:685-688",
+   "electron/local-ai.js:334"
+  ],
+  "current_behavior": "shell.openPath(folderPath) is called with the renderer string; on Windows/macOS a path to an executable or app bundle is launched.",
+  "limitation": "No check that the path is a directory inside a known root.",
+  "user_or_cinematic_impact": "Low but real code-launch primitive for a compromised renderer.",
+  "recommended_action": "FIX",
+  "recommendation": "stat() and require isDirectory() inside an approved root before openPath; use showItemInFolder for files.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "openFolder on a file path is refused"
+  ],
+  "dependencies": [
+   "F-005"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-008",
+  "title": "Local MCP/REST tool server: loopback-only, bearer token, Host/Origin checks, 0600 discovery file, but token stored in plaintext and no automated auth tests",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/studio-mcp-server.js",
+  "origin": "CUSTOM_REPLACED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "electron/studio-mcp-server.js:8-10",
+   "electron/studio-mcp-server.js:225-229",
+   "electron/studio-mcp-server.js:282-289",
+   "electron/studio-mcp-server.js:309-323",
+   "electron/studio-mcp-server.js:340-352",
+   "electron/studio-mcp-server.js:354-358",
+   "electron/agent-connect.js:158"
+  ],
+  "current_behavior": "Listens on 127.0.0.1 (default port 47820, fallback random), requires Authorization: Bearer or X-Studio-Token with timingSafeEqual, rejects browser Origins other than 'null' and non-localhost Host headers, /api/health is the only unauthenticated route. Token (24 random bytes hex) is persisted in userData/studio-connect.json and ~/.ai-video-production-editor/studio-connect.json (mode 0600). Paid tools need confirm:true (src/mcp/paidGuard.ts).",
+  "limitation": "No studio-mcp-server test file exists; Origin 'null' is accepted; any same-user process that reads the discovery file controls ~400+ editor tools; token is exposed to the renderer through studioConnect:status.",
+  "user_or_cinematic_impact": "Agent integration (Claude Code/Codex) is a headline feature; a weak spot here affects every project.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Add node:test cases (no token, wrong token, bad Host, browser Origin, health); consider per-client tokens with revoke and a tool-risk tier (read / write / spend / filesystem) surfaced in the approval UI.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "tests cover 401/403/200 paths",
+   "token rotation invalidates old token"
+  ],
+  "dependencies": [
+   "F-005"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-009",
+  "title": "One-click agent connection edits other apps' config via fixed-arg execFile and a 0700 bridge script",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/agent-connect.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "electron/agent-connect.js:30-36",
+   "electron/agent-connect.js:88-115",
+   "electron/agent-connect.test.js"
+  ],
+  "current_behavior": "Uses execFile with fixed arguments (no shell), writes the bridge copy to a stable path outside app.asar, never puts the token in client configs (bridge reads discovery file), backs up Claude Desktop config before editing.",
+  "limitation": "Modifies ~/.claude.json, ~/.codex/config.toml and Claude Desktop config on the user's behalf; bridge script is a persistent executable run by third-party agents.",
+  "user_or_cinematic_impact": "Smooth agent onboarding; acceptable because user-initiated.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep; show exact files changed in the confirm UI and add a 'remove everything' action test.",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "disconnect removes all three entries"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-010",
+  "title": "External CLI agents (Claude Code, Codex, Gemini) spawned with permission policy 'ask' by default",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/local-agents.js, claude-text.js, codex-text.js, gemini-text.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/local-agents.js:160-179",
+   "electron/local-agents.js:244-256",
+   "electron/codex-text.js:10"
+  ],
+  "current_behavior": "ACP sessions default to permissionPolicy 'ask' with a 10-minute waiter and an 'allow' mode; one-shot codex text runs use --ephemeral --sandbox read-only; spawn uses argument arrays with no shell.",
+  "limitation": "'allow' policy removes the human gate; cwd is renderer supplied; no per-session audit export.",
+  "user_or_cinematic_impact": "Prompt injection through imported scripts/web pages could drive an agent with file access.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Make 'allow' per-session and visible in the UI; restrict cwd to approved project roots; log permission decisions.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "cwd outside approved roots is refused",
+   "permission decisions appear in an activity log"
+  ],
+  "dependencies": [
+   "F-005"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-011",
+  "title": "Custom voice server proxy sends to any http/https URL (loopback, LAN, link-local) without private-range approval",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/custom-voice-server.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E4",
+  "evidence": [
+   "electron/custom-voice-server.js:1-12",
+   "electron/custom-voice-server.js:20-45",
+   "electron/custom-voice-server.js:112-116",
+   "electron/custom-voice-server.test.js"
+  ],
+  "current_behavior": "Runs in the main process to bypass CORS/Host checks; http(s) only, no userinfo, GET/POST only, redirects refused, 2 MB request / 200 MB response cap, timeout capped at 10 minutes.",
+  "limitation": "No SSRF restriction: a compromised renderer can use it to reach 169.254.169.254, router admin pages or localhost services (the MCP server needs its token, others may not).",
+  "user_or_cinematic_impact": "Intentional feature (user's own GPU box) but a pivot if the renderer is compromised.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Require native approval (like networkProxy:approveHost) the first time a private-range or non-HTTPS host is used; keep it remembered per host.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "first request to a LAN IP prompts",
+   "metadata IPs blocked outright"
+  ],
+  "dependencies": [
+   "F-004"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-012",
+  "title": "Provider network bridge: allowlist + native approval + DNS-pinned public addresses + redirect re-validation",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/secure-network-proxy.js, src/desktopNetworkProxy.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "electron/secure-network-proxy.js:13-48",
+   "electron/secure-network-proxy.js:60-130",
+   "electron/secure-network-proxy.js:157-167",
+   "electron/main.js:1097-1140",
+   "src/desktopNetworkProxy.ts:1-45",
+   "electron/secure-network-proxy.test.js"
+  ],
+  "current_behavior": "HTTPS fetches from the renderer are rewritten to a loopback proxy with a per-launch 64-hex token; main enforces an exact-host/suffix allowlist, a user-approved host list gated by a native dialog, unicast-only addresses resolved at connect time (anti-rebinding), manual redirects with credential stripping.",
+  "limitation": "Allowlist includes broad suffixes (.amazonaws.com, .googleapis.com, .cloudfront.net) that any attacker can host content on.",
+  "user_or_cinematic_impact": "Strong containment of a compromised renderer's network egress and of SSRF.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep; review wide suffixes and consider per-provider scoping of credential headers.",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "tests pass (ran: pass)"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-013",
+  "title": "Provider API keys and cloud OAuth tokens are stored in plaintext renderer localStorage (safeStorage unused)",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "src/services/keyStorageService.ts, src/components/ApiKeyModal.tsx, src/services/cloudAuthService.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/services/keyStorageService.ts:1-13",
+   "src/components/ApiKeyModal.tsx:307-400",
+   "src/components/OnboardingModal.tsx:180",
+   "src/services/cloudAuthService.ts:60-77",
+   "src/services/cloudAuthService.ts:224-235",
+   "(grep: no safeStorage/encryptString in electron/ or src/)"
+  ],
+  "current_behavior": "Keys such as gemini_api_key, replicate_api_key, fal_api_key, elevenlabs_api_key are written with localStorage.setItem; Dropbox/Google access and refresh tokens are JSON in localStorage. Electron keeps these unencrypted in the profile's Local Storage leveldb. keyStorageService.ts is identical to upstream.",
+  "limitation": "Any renderer script (or any local process reading the profile) can read all keys; keys are not tied to OS keychain; backups of the profile copy them.",
+  "user_or_cinematic_impact": "Users commonly hold keys with real spend (video/voice generation); leakage means billed usage.",
+  "recommended_action": "FIX",
+  "recommendation": "Move secrets to the main process: store with safeStorage.encryptString in userData, expose set/has/delete (never get) to the renderer, and have the network bridge attach the key by provider so the page never sees it. Migrate existing localStorage keys on first launch.",
+  "priority": "P1",
+  "effort": "L",
+  "acceptance_criteria": [
+   "no *_api_key entries remain in localStorage after migration",
+   "bridge injects the key server-side",
+   "redactSecrets covers new log paths"
+  ],
+  "dependencies": [
+   "F-012"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-014",
+  "title": "VITE_-prefixed secrets (Hocuspocus token, Gemini/Brave keys) are compiled into the public client bundle by design",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "src/config/env.ts, .env.example",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/config/env.ts:12-30",
+   ".env.example (VITE_GEMINI_API_KEY, VITE_BRAVE_SEARCH_API_KEY, VITE_HOCUSPOCUS_TOKEN)",
+   "SECURITY.md:33-36"
+  ],
+  "current_behavior": "env.ts reads import.meta.env.VITE_*; Vite inlines these into dist at build. A developer who sets them locally and runs electron:build ships them to every installer.",
+  "limitation": "No build-time guard; SECURITY.md says client vars must never contain server secrets but nothing enforces it.",
+  "user_or_cinematic_impact": "Accidental key publication in installers.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Add a build step that fails when VITE_*KEY|TOKEN|SECRET is set during a release build, and rename the Hocuspocus token to a per-session value from the server.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "release build fails if such a var is present"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-015",
+  "title": "CSP is meta-tag only and permissive on https img/media/frame, any localhost port, no wss for realtime",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "studio.html",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "studio.html:5",
+   "src/services/realtimeCollaborationService.ts"
+  ],
+  "current_behavior": "script-src 'self' (good), style-src 'unsafe-inline', img-src/media-src/frame-src allow https:, connect-src allows http(s)/ws on 127.0.0.1:* and localhost:* only.",
+  "limitation": "https image/frame permissions give an exfiltration channel; wss:// to Supabase/Hocuspocus is not allowed by connect-src so realtime collaboration is probably blocked in the packaged app (UNVERIFIED, not run).",
+  "user_or_cinematic_impact": "Defence in depth only.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Tighten frame-src (none unless needed), pin connect-src to the bridge port, and test collaboration in a packaged build.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "packaged smoke test passes with the tighter CSP"
+  ],
+  "dependencies": [
+   "F-012"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-016",
+  "title": "ffmpeg is always invoked with argument arrays (no shell) but untrusted media/playlists are not protocol-restricted",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/ffmpeg-handler.js, electron/*-render.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "electron/ffmpeg-handler.js:1-20",
+   "electron/ffmpeg-handler.js:1102-1110",
+   "(grep: no 'shell: true' in non-test electron/*.js; no -protocol_whitelist anywhere)"
+  ],
+  "current_behavior": "fluent-ffmpeg and spawn/execFile with arrays; filenames normalised by ensureFilenameExtension; no -protocol_whitelist or rejection of .m3u8/.ffconcat inputs.",
+  "limitation": "A crafted media file referencing file:/http: sub-resources (HLS/concat) could make ffmpeg read local files or fetch URLs during probe/transcode (not tested). Text going into drawtext/ass filters not fuzzed.",
+  "user_or_cinematic_impact": "Opening untrusted client footage is routine in editing.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Add -protocol_whitelist file,pipe,fd (and crypto only where needed) to every input and reject playlist/concat containers from user media; add a fuzz test for caption text.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "a crafted .m3u8 pointing at file:///etc/passwd fails to probe"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-017",
+  "title": "mcp-client launches 'uv tool run --from notebooklm-mcp-server' (unpinned PyPI package executed at runtime)",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/mcp-client.js",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/mcp-client.js:49",
+   "electron/main.js:971-984"
+  ],
+  "current_behavior": "mcp:init spawns uv to download and run a PyPI package on demand; byte-identical to upstream.",
+  "limitation": "Runtime supply-chain execution with no version pin or hash; availability depends on uv.",
+  "user_or_cinematic_impact": "NotebookLM workspace users run third-party code with their user rights.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Pin version and hash in the uv invocation, confirm natively before first run, or DEPRECATE if the workspace is unused.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "command line contains a pinned version",
+   "first run prompts"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-018",
+  "title": "Plugins workspace is an asset catalog (LUT/DCTL/OFX/installers from GitHub), not an in-app code plugin system",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "src/workspaces/PluginsWorkspace.tsx, src/services/pluginService.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/PluginsWorkspace.tsx:1-30",
+   "src/services/pluginService.ts:190-200",
+   "src/services/pluginService.ts:297",
+   "electron/ofx/registerOfxIpc.js:79-171",
+   "native/ofx-host/README.md:131-139"
+  ],
+  "current_behavior": "Plugins are downloaded files (.cube, .dctl, installers) saved to disk; no eval/new Function in src; OFX plugins are loaded by a separate native host process, only 1 dangerouslySetInnerHTML (ShotDesigner SVG).",
+  "limitation": "No checksum or signature check on downloaded installers; OFX plugins run native code in the host.",
+  "user_or_cinematic_impact": "Users could install tampered third-party installers from a repo they trust.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Show publisher/SHA-256 from studio-plugin.json and verify; never auto-open installers.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "asset with mismatching hash is refused"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-019",
+  "title": "Windows installer is unsigned and macOS signing/notarization depends on five CI secrets",
+  "category": "release",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "package.json, .github/workflows/desktop-release.yml",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "package.json:187-190",
+   ".github/workflows/desktop-release.yml:106-113",
+   ".github/workflows/desktop-release.yml:150-160",
+   "scripts/notarize.js:1-40"
+  ],
+  "current_behavior": "Windows build sets CSC_IDENTITY_AUTO_DISCOVERY=false (no Authenticode); macOS notarizes only when all secrets exist and tag builds fail without them; non-tag macOS builds fall back to an unsigned test DMG.",
+  "limitation": "SmartScreen warnings on Windows; no code-signing cert configured.",
+  "user_or_cinematic_impact": "First-run friction and trust loss for studio clients.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add Authenticode (EV or Azure Trusted Signing) to the Windows job.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "signed .exe verifies with signtool"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-020",
+  "title": "No auto-update mechanism (electron-updater absent) although updater metadata files are uploaded",
+  "category": "release",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "package.json, .github/workflows/desktop-release.yml",
+  "origin": "UNKNOWN_ORIGIN",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "package.json:109-149 (dependencies)",
+   "(grep: no electron-updater/autoUpdater in package.json, electron/, src/)",
+   ".github/workflows/desktop-release.yml:129-135"
+  ],
+  "current_behavior": "Workflows upload latest.yml/latest-mac.yml and blockmaps, but nothing consumes them; users must reinstall manually.",
+  "limitation": "Security fixes (including Electron CVEs, F-025) cannot reach users promptly.",
+  "user_or_cinematic_impact": "Studios on old builds stay exposed.",
+  "recommended_action": "ADD",
+  "recommendation": "Add electron-updater behind a user setting with signature verification after signing is in place.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "installed build detects, downloads and installs a newer signed release"
+  ],
+  "dependencies": [
+   "F-019"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-021",
+  "title": "macOS entitlements are broad and lack microphone entitlement / usage string",
+  "category": "release",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/entitlements.mac.plist, package.json",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/entitlements.mac.plist:5-10",
+   "package.json:179-184",
+   "electron/main.js:268-272",
+   "(grep: no NSMicrophoneUsageDescription or audio-input anywhere)"
+  ],
+  "current_behavior": "Hardened runtime with allow-jit, allow-unsigned-executable-memory and disable-library-validation; the app grants audio-only media permission (voice-over recording) but the plist has no com.apple.security.device.audio-input and no NSMicrophoneUsageDescription.",
+  "limitation": "Microphone capture is likely denied/crashes in a notarized macOS build (UNVERIFIED, no macOS run).",
+  "user_or_cinematic_impact": "Voice-over recording could silently fail on Mac installs.",
+  "recommended_action": "FIX",
+  "recommendation": "Add audio-input entitlement and mac.extendInfo.NSMicrophoneUsageDescription; justify or drop disable-library-validation.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "notarized build prompts for microphone and records"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-022",
+  "title": "CI is switched off and, when enabled, runs tests/audit only on tags",
+  "category": "quality-gate",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "RELEASE_PROCESS.md, .github/workflows/",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "BROKEN",
+  "evidence_level": "E1",
+  "evidence": [
+   "RELEASE_PROCESS.md:42-52",
+   ".github/workflows/repository-guard.yml:3-25",
+   ".github/workflows/desktop-release.yml:3-35"
+  ],
+  "current_behavior": "RELEASE_PROCESS.md records that both workflows ended in startup_failure since 2026-11-06 (checked 2026-11-18). repository-guard runs only check-public-release; npm test, tsc, icons and npm audit run only on v* tags or manual dispatch.",
+  "limitation": "No automated gate on push/PR: typecheck, tests, fieldGuide gate, tracker check never run remotely. Status could not be re-verified from this sandbox (no GitHub query run).",
+  "user_or_cinematic_impact": "Regressions land unseen across 1,400+ custom commits.",
+  "recommended_action": "FIX",
+  "recommendation": "Resolve the Actions account issue, then add a PR workflow (tsc -p tsconfig.build.json, npm test on Windows+Linux, build_master --check, check-public-release).",
+  "priority": "P1",
+  "effort": "S",
+  "acceptance_criteria": [
+   "PR workflow shows green/red on every push"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-023",
+  "title": "check-public-release fails on the current tree (22 findings) and is a release gate",
+  "category": "quality-gate",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "scripts/check-public-release.mjs",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "BROKEN",
+  "evidence_level": "E5",
+  "evidence": [
+   "scripts/check-public-release.mjs:1-80",
+   ".github/workflows/desktop-release.yml:33-34",
+   ".github/workflows/repository-guard.yml:25",
+   "audit-reports run: node scripts/check-public-release.mjs --strict-artifacts exit=1"
+  ],
+  "current_behavior": "I ran it: exit 1, 22 hits (strict and non-strict identical), mostly test fixtures with '/Users/...' paths or the words Pixar/Disney, CHANGELOG lines, styleLock.ts and librarySeed.json. The script file is identical to upstream's, its forbidden-word list is not tuned to this fork's content.",
+  "limitation": "Tag releases would fail at release-checks; Repository Guard would fail on every push once Actions runs.",
+  "user_or_cinematic_impact": "Release pipeline cannot pass without edits.",
+  "recommended_action": "FIX",
+  "recommendation": "Allow-list test fixtures (path-based) or rewrite them; keep the guard otherwise.",
+  "priority": "P1",
+  "effort": "S",
+  "acceptance_criteria": [
+   "node scripts/check-public-release.mjs --strict-artifacts exits 0"
+  ],
+  "dependencies": [
+   "F-022"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-024",
+  "title": "Test suite fails on Linux CI: Windows-path tests, ffmpeg/electron binaries; 110 of 3,974 failed in my full run",
+  "category": "quality-gate",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/*.test.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E5",
+  "evidence": [
+   "electron/projectPaths.test.js",
+   "electron/ffmpeg-handler-paths.test.js:8",
+   "electron/local-ai-request-retry.test.js",
+   ".github/workflows/desktop-release.yml:12-31",
+   "audit-reports data/test_results.json"
+  ],
+  "current_behavior": "node scripts/run-tests.mjs: 3,974 tests, 3,780 pass, 110 fail, 84 skipped, 150 s. Confirmed causes: spawn ENOENT for node_modules/ffmpeg-static/ffmpeg (binary not downloaded: npm ci --ignore-scripts), 'Electron failed to install correctly', and 6 Windows-path assertions (C:\\ paths, backslash traversal) that fail on Linux. 94 other assertion failures (mostly caption/Devanagari tests) were not individually root-caused.",
+  "limitation": "The release-checks job runs 'npm test' on ubuntu-latest; the Windows-path tests would fail there even with full installs.",
+  "user_or_cinematic_impact": "CI could never go green on Linux as written.",
+  "recommended_action": "FIX",
+  "recommendation": "Guard Windows-only assertions with process.platform checks (or run the suite on windows-latest), and make binary-dependent tests skip with a clear reason.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "npm test is green on ubuntu-latest with npm ci"
+  ],
+  "dependencies": [
+   "F-022"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-025",
+  "title": "npm audit reports 10 vulnerabilities: 1 critical, 3 high (Electron, tar, ws), 6 moderate",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "package.json, package-lock.json",
+  "origin": "SHARED_MODIFICATION",
+  "status": "BROKEN",
+  "evidence_level": "E5",
+  "evidence": [
+   "package.json:139-141 (electron ^41.3.0)",
+   "package.json:152-154",
+   "audit-reports data/test_results.json (npm audit run)"
+  ],
+  "current_behavior": "npm audit --json via the proxy worked (exit 1, 2 s): critical cross-spawn 7.0.6 (Windows command/argument injection, transitive via @modelcontextprotocol/sdk and codex-acp), high electron <=42.11.15 (direct, installed 41.10.7, fix is major 45.6.1), high tar, high ws 8.22.0, moderate minimatch/electron-builder chain. 339 prod / 392 dev deps. Exploitability not assessed per advisory.",
+  "limitation": "desktop-release.yml runs 'npm audit --audit-level=low', so tag builds fail on this tree.",
+  "user_or_cinematic_impact": "Electron patch lag matters because the editor opens third-party media and web captures.",
+  "recommended_action": "FIX",
+  "recommendation": "Upgrade Electron to a patched line and re-run the packaged verify scripts; bump cross-spawn/ws/tar via overrides; accept dev-only items explicitly.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "npm audit --omit=dev shows no high/critical",
+   "packaged smoke passes on new Electron"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-026",
+  "title": "Local-first project storage: folder on disk, atomic writes, validated JSON, one rolling backup, load-time recovery",
+  "category": "storage",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/project-file-recovery.js, electron/main.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "electron/project-file-recovery.js:58-146",
+   "electron/main.js:417-470",
+   "electron/project-asset-writer.js",
+   "electron/trash-guard.js",
+   "electron/project-file-recovery.test.js"
+  ],
+  "current_behavior": "Projects live in ~/Documents/AI Video Projects/<name>/ with project.json, media/ and exports/; saves go tmp -> validate -> rename, the last good primary becomes project.backup.json, damaged primaries fall back to the backup and report recoveredFromBackup; trashFolder refuses broad folders; beforeClose flushes autosave.",
+  "limitation": "Only one backup generation; recovery logic tested only in unit tests (I ran the file's tests: pass).",
+  "user_or_cinematic_impact": "Strong protection against corrupted saves and crashes mid-edit.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep as the storage baseline.",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "unit tests stay green"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-027",
+  "title": "No project schema version or migration framework",
+  "category": "storage",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "src/services/projectService.ts, electron/main.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "(grep schemaVersion|SCHEMA_VERSION|migrateProject|projectSchema across src and electron: no matches)",
+   "src/scriptgen/fieldGuide.ts:3-8",
+   "electron/main.js:431-470"
+  ],
+  "current_behavior": "project.json is loaded as-is and fields are tolerated by normalizers; the fieldGuide gate tracks which saved fields the Script Generator handles, not file-format versions.",
+  "limitation": "Breaking changes to saved fields cannot be detected or migrated; older app versions open newer files without warning.",
+  "user_or_cinematic_impact": "Long-running film projects across 200+ patch releases risk silent data loss.",
+  "recommended_action": "ADD",
+  "recommendation": "Add schemaVersion to project.json, a migration chain with tests per step, and a refuse-newer-version prompt.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "opening a v-future file warns instead of overwriting",
+   "migration fixtures per version"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-028",
+  "title": "Large pictures can still end up inline as base64/data URLs; the saver only warns",
+  "category": "storage",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "src/services/projectInlineData.ts, src/services/projectService.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/services/projectInlineData.ts:1-25",
+   "src/services/projectService.ts:664-665",
+   "electron/main.js:644-647"
+  ],
+  "current_behavior": "findInlinePictureData flags data: strings >=100k chars (APP-096 hit a 14 MB project.json); media bytes cross IPC as base64 strings and project:readFile returns whole Buffers.",
+  "limitation": "No streaming; base64 inflates by ~33% and doubles memory for 4K/video assets; unknown fields stay inline.",
+  "user_or_cinematic_impact": "Heavy projects slow autosave and can OOM the renderer.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Externalise any >=75 KB data URL at save time and stream large assets via file paths, not IPC payloads.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "a 20 MB inline image is written to media/ and replaced by a path"
+  ],
+  "dependencies": [
+   "F-027"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-029",
+  "title": "Single backup generation, no snapshot history or restore UI verified",
+  "category": "storage",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/project-file-recovery.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/project-file-recovery.js:86-123"
+  ],
+  "current_behavior": "Only project.backup.json (the previous valid primary) is kept; I did not find timestamped snapshots.",
+  "limitation": "A bad save followed by a good-looking save overwrites the only backup.",
+  "user_or_cinematic_impact": "Lost creative work after a logic error propagates two saves.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Keep N rolling timestamped snapshots (e.g. hourly, last 20) and surface a restore list.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "restore from a snapshot two saves old works"
+  ],
+  "dependencies": [
+   "F-026"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-030",
+  "title": "Cloud sync means the user's own Dropbox/Google Drive; Supabase RLS policies are docs-only and likely self-recursive",
+  "category": "storage",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "src/services/cloudSyncService.ts, docs/supabase-rls.sql",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "UNVERIFIED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/services/cloudSyncService.ts:53-70",
+   "src/services/cloudSyncService.ts:256-285",
+   "src/services/cloudSyncService.ts:460-478",
+   "docs/supabase-rls.sql:30-50",
+   "src/lib/supabase.ts:6-22"
+  ],
+  "current_behavior": "What leaves the machine: provider calls via the bridge, optional project.json and asset upload to Dropbox/Drive (OAuth PKCE in the renderer), optional Supabase auth/portal and Hocuspocus collaboration. All three sync files are identical to upstream. team_members_select/team_members_manage query team_members inside their own policy, which Postgres typically rejects as 'infinite recursion detected in policy' (not run against a database). No storage-bucket policies in docs.",
+  "limitation": "Sync has no conflict resolution beyond rev/modifiedAt; policies not validated; hosted api/ routes not tested.",
+  "user_or_cinematic_impact": "Team/portal features may be broken or over-permissive on a real Supabase project.",
+  "recommended_action": "FIX",
+  "recommendation": "Rewrite membership checks with security-definer helper functions, add pgTAP or SQL tests, and mark the portal DEFER until a test tenant exists.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "policies apply without recursion on a scratch Supabase project"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-031",
+  "title": "Offline operation is partly real: local voice/OCR/Whisper models, but marketing pages ride in the desktop package",
+  "category": "storage",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "vite.config.ts, package.json",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "vite.config.ts:14-37",
+   "package.json:159-166",
+   "NOTICE:24-47"
+  ],
+  "current_behavior": "Vite builds 18 HTML entries (landing, pricing, docs, portal...) into the same dist that electron-builder packages; offline models are fetched on demand with pinned SHA-256 and the libraries ship in the app.",
+  "limitation": "Generation providers need the network; website pages bloat the app (dist 62 MB unpacked, my build).",
+  "user_or_cinematic_impact": "Larger downloads and a bigger attack surface than a studio tool needs.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Build a studio-only entry set for electron-builder (studio.html + embed if needed).",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "desktop dist excludes landing/pricing/legal pages"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-032",
+  "title": "Monolithic renderer bundle: 6.7 MB App chunk, 2.6 MB ProjectHub chunk, 40 statically imported workspaces",
+  "category": "performance",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "vite.config.ts, src/App.tsx",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E5",
+  "evidence": [
+   "vite.config.ts:14-37",
+   "src/App.tsx (40 workspace imports, 0 React.lazy)",
+   "src/workspaces/StudioToolHost.tsx",
+   "(my vite build to scratch: exit 0, 9 s)"
+  ],
+  "current_behavior": "vite build (outDir in scratch): dist/assets/App-*.js 6,673,508 bytes, ProjectHubWorkspace-*.js 2,580,120, pdf.worker 2,209,730; Rollup warns of chunks over 500 kB; no manualChunks; only 2 files use React.lazy.",
+  "limitation": "Everything parses at startup; the whole app competes for one main thread.",
+  "user_or_cinematic_impact": "Slower cold start and more memory, felt most on mid-range laptops and when agents open the studio headless.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Lazy-load workspaces by route and group vendor libs (three, reactflow, pdfjs) with manualChunks.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "initial JS < 2 MB gz",
+   "workspace switch shows a skeleton then loads"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-033",
+  "title": "Giant source files: ProjectHubWorkspace.tsx is 22,815 lines (1.6 MB)",
+  "category": "tech-debt",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx, src/App.tsx",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E5",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "src/App.tsx (10,542)",
+   "src/workspaces/ImageGenerationWorkspace.tsx (5,552)",
+   "src/services/geminiService.ts (4,743)",
+   "src/workspaces/NodeWorkspace.tsx (4,451)"
+  ],
+  "current_behavior": "Top by wc -l over tracked .ts/.tsx/.js: ProjectHub 22,815; App 10,542; ImageGeneration 5,552; geminiService 4,743; NodeWorkspace 4,451; root workspaces/ProjectHub 3,886 (legacy); replicateService 3,466; SetDesign 3,270; falAi 3,068; VideoGeneration 2,904; Photo 2,835; Edit 2,499; projectAgentTools 2,381; types 2,374; ffmpeg-handler 1,955. src: 280,449 non-test LOC, 998 files.",
+  "limitation": "Review, merge and type-check cost grows; renderers recompute large trees.",
+  "user_or_cinematic_impact": "Slows every cinematic feature that touches the project hub and raises regression risk.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Split by tab/panel into hooks plus presentational modules; extract App.tsx state into contexts/stores.",
+  "priority": "P2",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "no file >3,000 lines in src/workspaces",
+   "unchanged behaviour under existing tests"
+  ],
+  "dependencies": [
+   "F-032"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-034",
+  "title": "Heavy work mostly offloaded to main/child processes; renderer has 2 Web Workers and no virtualization library",
+  "category": "performance",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/json-worker-pool.js, src/splash",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/json-worker-pool.js",
+   "electron/local-voice-worker.js",
+   "electron/local-ocr-worker.js",
+   "src/splash/SplashOverlay.tsx",
+   "(grep new Worker in src: 2 files; no react-window/virtuoso)"
+  ],
+  "current_behavior": "JSON parse/stringify, voice, OCR and renders run off the renderer thread; renderer canvases, timeline and media bin run on the main thread; long lists are not virtualized (not measured).",
+  "limitation": "Not profiled by me; scripts/profile-p2-20-*.mjs exist but were not run.",
+  "user_or_cinematic_impact": "Large projects/timelines may stutter.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Run the existing profile scripts on a 500-shot project and virtualise the largest lists.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "profiling baseline recorded in qa-reports"
+  ],
+  "dependencies": [
+   "F-032"
+  ],
+  "confidence": "low",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-035",
+  "title": "Duplicate legacy root-level components/, workspaces/, services/, hooks/, utils/, index.tsx, constants.tsx (12,462+ LOC) are unreachable from the build",
+  "category": "tech-debt",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "components/, workspaces/, services/, hooks/, utils/",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "DUPLICATE",
+  "evidence_level": "E3",
+  "evidence": [
+   "studio.html:14",
+   "tsconfig.build.json:2-3",
+   "workspaces/ProjectHubWorkspace.tsx",
+   "(script: 0 imports from src/ resolve outside src/ except one font asset)"
+  ],
+  "current_behavior": "Tracked root dirs hold 37 files: components 22 (3,471 LOC), workspaces 8 (5,765), services 5 (2,984), hooks 1, utils 1; the real app is src/ (entry /src/index.tsx). Upstream still has the same root dirs; versions have drifted (root ProjectHub 3,886 vs src 22,815 lines).",
+  "limitation": "Confusing for agents and contributors, double grep results, risk of editing the wrong copy.",
+  "user_or_cinematic_impact": "Wasted audit/effort across the team.",
+  "recommended_action": "DEPRECATE",
+  "recommendation": "Delete the root copies and root index.tsx/constants.tsx after one confirmation build.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "npm run build and tsc pass after removal"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-036",
+  "title": "future-improve/ tracks 211 MB (five ~42 MB review HTML files) beside future-improvements/ (52 small plans)",
+  "category": "tech-debt",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "future-improve/, future-improvements/",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "DUPLICATE",
+  "evidence_level": "E3",
+  "evidence": [
+   "future-improve/layout-playful-review.html",
+   "future-improve/layout-white-scroll-review.html",
+   "RELEASE_PROCESS.md:13",
+   "CLAUDE.md (plans in future-improvements/)"
+  ],
+  "current_behavior": "git ls-files future-improve = 123 files, 211 MB on disk; RELEASE_PROCESS.md points proposals at future-improve/README.md while CLAUDE.md names future-improvements/. A regex scan flagged a Google-API-key-shaped string inside two of those HTML files (path and type only: layout-playful-review.html and layout-white-scroll-review.html, pattern AIza...); it sits inside a 43 MB base64 blob and is probably a false positive (not verified, value not printed).",
+  "limitation": "Repo clone weight; two plan locations; secret scanners will keep tripping.",
+  "user_or_cinematic_impact": "Slows clones/CI and muddies where plans live.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Move large HTML reviews out of git (release assets/LFS), merge the two dirs and fix the doc links.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "repo working tree < 60 MB",
+   "single plans directory"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-037",
+  "title": "Type safety is partial: tsconfig has no 'strict', 537 'any' tokens across 79 of 998 src files",
+  "category": "tech-debt",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "tsconfig.json",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E5",
+  "evidence": [
+   "tsconfig.json:1-30",
+   "tsconfig.build.json:1-5",
+   "(I ran: npx tsc -p tsconfig.build.json --noEmit exit 0, 43 s)"
+  ],
+  "current_behavior": "tsc passes with zero errors, zero @ts-ignore/@ts-expect-error; Record<keyof ...> gates (fieldGuide.ts) do work under it; but strictNullChecks and noImplicitAny are off and tests are excluded from the build config.",
+  "limitation": "Null/undefined bugs are not caught; tests are not type-checked in CI.",
+  "user_or_cinematic_impact": "Subtle bugs in long project-state code paths.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Enable noImplicitAny then strictNullChecks per folder with // @ts-strict islands; add a tsconfig for tests.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "strict on for src/services and src/mcp"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-038",
+  "title": "Test coverage shape: 497 test files, strong on services/electron/scriptgen, none for components, hooks, portal, sdk, contexts, lib, api/ and server/",
+  "category": "quality-gate",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "tests",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E5",
+  "evidence": [
+   "scripts/run-tests.mjs:1-45",
+   "src/services (161 test files)",
+   "electron (93)",
+   "src/scriptgen (56)",
+   "src/mcp (37)",
+   "src/utils (34)",
+   "src/workspaces (33)",
+   "(src/components 102 files, 0 tests)"
+  ],
+  "current_behavior": "git ls-files finds 497 test files (57,919 LOC). Folders with source but no tests: src/components (102 files), src/portal (15), src/hooks (7), src/sdk (5), src/brand (4), contexts, lib, types; also api/ and server/byok. run-tests.mjs runs files serially (--test-concurrency=1).",
+  "limitation": "UI behaviour relies on live QA reports; no component or visual tests; the serial run takes 150 s here.",
+  "user_or_cinematic_impact": "UI regressions in cinematic workflows surface only manually.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add smoke render tests for the top 10 components and API route tests with mock Supabase; allow parallel runs for pure unit tests.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "component smoke tests exist",
+   "api routes have auth tests"
+  ],
+  "dependencies": [
+   "F-024"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-039",
+  "title": "Licensing: GPL-3.0-or-later and upstream attribution are intact, but the product name is still the upstream's reserved name",
+  "category": "licensing",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "LICENSE, NOTICE, AUTHORS.md, TRADEMARK.md, package.json",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E1",
+  "evidence": [
+   "LICENSE:1-10",
+   "NOTICE:1-15",
+   "AUTHORS.md:5-7",
+   "TRADEMARK.md:3-44",
+   "package.json:5-9",
+   "package.json:160-162"
+  ],
+  "current_behavior": "NOTICE keeps Ludwig Maximilian Kienle's copyright and repo links; package.json author is 'Eternal' and the repo is sanskritieternal/...; TRADEMARK.md reserves the name 'AI Video Production Editor', its logos and release branding and asks forks to use a distinct name with a 'Based on ... by Ludwig Maximilian Kienle' line; build.productName and appId remain com.aivideoproductioneditor.app / 'AI Video Production Editor'. Not legal advice.",
+  "limitation": "Distributing builds under the reserved name without permission conflicts with the stated policy; AUTHORS.md omits fork authors.",
+  "user_or_cinematic_impact": "Branding/permission risk if the fork is published or sold.",
+  "recommended_action": "DEFER",
+  "recommendation": "Obtain written permission from the upstream owner or rename the product, appId and window titles; add fork authors to AUTHORS.md and keep the attribution line.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "TRADEMARK-compliant name and attribution in About dialog and installer"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-040",
+  "title": "Third-party notices are incomplete (FFmpeg, OpenFX, npm dependency licences)",
+  "category": "licensing",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "NOTICE, package.json",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "NOTICE:17-75",
+   "node_modules/ffmpeg-static/package.json (license GPL-3.0-or-later, binary-release-tag b6.1.1)",
+   "native/ofx-host/README.md:131-139",
+   "package.json:113 (ffmpeg-static)"
+  ],
+  "current_behavior": "NOTICE covers edge-tts (LGPL-3.0 port, compatible with GPL-3.0), sherpa-onnx, Kokoro, pyannote, WeSpeaker (CC-BY-4.0), Whisper, Tesseract and the OFL fonts with licence texts; it does not mention FFmpeg (GPL build shipped through ffmpeg-static), OpenFX BSD-3 headers (only in the OFX README) or an aggregate of npm dependency licences.",
+  "limitation": "GPL-3.0 distribution requires corresponding-source access for the bundled GPL ffmpeg binary and licence notices.",
+  "user_or_cinematic_impact": "Compliance gap on distribution.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Add FFmpeg/OpenFX entries and a source-offer line, and generate THIRD_PARTY_LICENSES from the lockfile at build time.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "NOTICE lists ffmpeg and OpenFX",
+   "license report generated in CI"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-041",
+  "title": "Models and binaries: nothing heavy tracked; offline models download on demand with pinned SHA-256",
+  "category": "licensing",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "NOTICE, electron/local-models.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E3",
+  "evidence": [
+   "NOTICE:24-47",
+   "electron/local-models.js:12-39",
+   "(git ls-files: no .onnx/.bin/.gguf/.safetensors/.dll/.dylib/.so/.exe tracked)"
+  ],
+  "current_behavior": "Model archives are fetched from official releases after the user presses Install and checked against SHA-256; each keeps its licence (Apache-2.0, MIT, CC-BY-4.0); fonts are OFL with manifests.",
+  "limitation": "Midjourney agent automates a logged-in browser session (ToS/brittleness risk, electron/midjourney-agent.js:56-66).",
+  "user_or_cinematic_impact": "Clean redistribution story for the offline kit.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep; add a notice about Midjourney ToS in the UI.",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "UI note present"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-042",
+  "title": "Quality gates: fieldGuide Record<keyof ...> build gate and tracker discipline work locally but are not enforced remotely",
+  "category": "quality-gate",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "src/scriptgen/fieldGuide.ts, tracker/",
+  "origin": "CUSTOM_ADDED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E5",
+  "evidence": [
+   "src/scriptgen/fieldGuide.ts:3-8",
+   "src/scriptgen/fieldGuide.ts:37-124",
+   "tracker/build_master.py:1-85",
+   "tracker/README.md:10-20",
+   "CLAUDE.md",
+   "(I ran: python3 tracker/build_master.py --check -> up to date, exit 0)"
+  ],
+  "current_behavior": "tsc enforces one guide entry per key of ShotPrompt, ReferenceItem, StoryBible and world types; tracker/APP.md (295 table lines) and SCRIPT_GENERATOR.md feed a generated MASTER.md that is currently up to date; qa-reports/ holds 53 reports; CHANGELOG has [3.2.208] - 2026-12-04.",
+  "limitation": "No CI executes tsc or build_master --check (F-022); git tags vX.Y.Z could not be checked (shallow clone, 0 local tags).",
+  "user_or_cinematic_impact": "Process rules exist but rely on agent discipline.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Wire tsc, build_master --check and a CHANGELOG-version check into the PR workflow.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "PR workflow fails when MASTER.md is stale"
+  ],
+  "dependencies": [
+   "F-022"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-043",
+  "title": "Packaged-app details unverified: ffmpeg-static binary unpack, diagnostics.log growth, deep-link/protocol handlers",
+  "category": "release",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "package.json, electron/ffmpeg-handler.js, electron/main.js",
+  "origin": "UNKNOWN_ORIGIN",
+  "status": "UNVERIFIED",
+  "evidence_level": "E2",
+  "evidence": [
+   "package.json:167-172",
+   "electron/ffmpeg-handler.js:20",
+   "electron/main.js:36-46"
+  ],
+  "current_behavior": "ffmpeg-handler rewrites app.asar to app.asar.unpacked but asarUnpack does not list ffmpeg-static (electron-builder may auto-unpack executables; not run here); diagnostics.log is appended to forever with no rotation; no custom protocol or deep-link registration found in main.js.",
+  "limitation": "I did not run electron-builder or a packaged app.",
+  "user_or_cinematic_impact": "Missing ffmpeg would break all exports in the installer.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Add explicit asarUnpack for ffmpeg-static and a size-capped rotating log.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "packaged build exports a clip; log capped at 5 MB"
+  ],
+  "dependencies": [],
+  "confidence": "low",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-044",
+  "title": "Upstream v3.4.0 lacks this fork's hardening; selective porting only",
+  "category": "security",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/main.js, electron/studio-mcp-server.js (upstream)",
+  "origin": "UPSTREAM_NEW",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "evidence": [
+   "/home/user/ludwigkienle/ai-video-production-editor/electron/main.js:506-507",
+   "/home/user/ludwigkienle/ai-video-production-editor/electron/main.js:711-713",
+   "electron/ipc-sender-guard.js (absent upstream)",
+   "electron/secure-network-proxy.js (absent upstream)"
+  ],
+  "current_behavior": "Upstream has no ipc-sender-guard, secure-network-proxy, navigation-guard, trash-guard or project-file-recovery; its PDF window has sandbox:false and comfyui:start uses shell:true; its studio-mcp-server.js is longer (570 vs 392 lines) so it may hold features worth reading. The fork's repo is shallow, so the 31 upstream-only commits cannot be diffed here.",
+  "limitation": "Whole-file merges from upstream would regress the security work.",
+  "user_or_cinematic_impact": "Protects the investment in the custom shell.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port upstream features by hand into the fork's modules; keep a list of intentionally diverged files.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "divergence list committed"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-045",
+  "title": "Single studio window with single-instance lock; multi-window and multi-process editing of one project is not supported",
+  "category": "storage",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "module": "electron/main.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/main.js:19-28",
+   "electron/main.js:1165"
+  ],
+  "current_behavior": "requestSingleInstanceLock quits a second copy and focuses the first; the MCP server falls back to a random port only if 47820 is busy; localStorage and the discovery file are shared per profile.",
+  "limitation": "STUDIO_USER_DATA_DIR/STUDIO_CONNECT_FILE exist for tests but a second human-facing window or two projects at once is not a supported flow.",
+  "user_or_cinematic_impact": "Studios cannot compare two projects side by side.",
+  "recommended_action": "DEFER",
+  "recommendation": "Document the limit; revisit only if requested.",
+  "priority": "P4",
+  "effort": "M",
+  "acceptance_criteria": [
+   "documented in Guide"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ }
+]

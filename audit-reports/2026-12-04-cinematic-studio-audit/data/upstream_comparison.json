@@ -1,0 +1,657 @@
+{
+ "generated": "2026-12-04",
+ "merge_base": {
+  "sha": "a368af45b6cfd35e22bd3b5e101db198e1ac89a9",
+  "date": "2026-10-28",
+  "subject": "Merge pull request #28 ... burst-frame-project-space",
+  "package_version": "3.2.0"
+ },
+ "refs": {
+  "custom_main": "1b46f14ba40a25c6b96be5049655d43575260b6e",
+  "custom_version": "3.2.208",
+  "custom_total_commits": 1555,
+  "upstream_main": "fbfd0d550cbc02aa0c53d5dd779698187e6ced41",
+  "upstream_version": "3.4.0",
+  "upstream_total_commits_in_shallow_clone": 182
+ },
+ "counts": {
+  "custom_only_commits": 1404,
+  "custom_only_non_merge": 858,
+  "custom_only_merges": 546,
+  "upstream_only_commits": 31,
+  "upstream_only_merges": 3,
+  "files_changed_custom": 1930,
+  "files_changed_upstream": 143,
+  "upstream_files_added": 70,
+  "upstream_files_modified": 73,
+  "files_in_custom_tree": 2788,
+  "files_in_upstream_tree": 1398,
+  "custom_only_files": 1495,
+  "upstream_only_files": 105
+ },
+ "shortstat": {
+  "merge_base_to_custom": "1930 files changed, 238142 insertions(+), 11260 deletions(-)",
+  "merge_base_to_upstream": "143 files changed, 14781 insertions(+), 1803 deletions(-)"
+ },
+ "version_timeline": [
+  {
+   "version": "3.2.0",
+   "commit": "a368af4",
+   "date": "2026-10-28",
+   "note": "merge-base"
+  },
+  {
+   "version": "3.3.0",
+   "commit": "5d6ae7b",
+   "date": "2026-12-02",
+   "note": "Release v3.3.0"
+  },
+  {
+   "version": "3.3.1",
+   "commit": "5708cc9",
+   "date": "2026-12-02",
+   "note": "Release v3.3.1"
+  },
+  {
+   "version": "3.4.0",
+   "commit": "fdcbd6c",
+   "date": "2026-12-02",
+   "note": "bumped inside Photo agent selection tools commit; upstream main fbfd0d5"
+  },
+  {
+   "version": "custom 3.2.208",
+   "commit": "1b46f14",
+   "date": "2026-12-04",
+   "note": "custom keeps its own 3.2.x patch series, 206 CHANGELOG sections"
+  }
+ ],
+ "upstream_dependency_delta": {
+  "added": [
+   "onnxruntime-web ^1.31.1 (fcd4c88)"
+  ],
+  "version": "3.2.0 -> 3.4.0",
+  "command": "git diff a368af4 origin/main -- package.json"
+ },
+ "conflict_risk_files": {
+  "files_touched_by_both": 65,
+  "textually_conflicting": 33,
+  "conflict_hunks_total": 81,
+  "auto_merged_but_semantic_risk": 32,
+  "files": [
+   {
+    "path": "electron/export-render.test.js",
+    "upstream_commits": 1,
+    "custom_commits": 2,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "electron/ffmpeg-handler.js",
+    "upstream_commits": 2,
+    "custom_commits": 14,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "electron/main.js",
+    "upstream_commits": 1,
+    "custom_commits": 42,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "electron/preload.js",
+    "upstream_commits": 1,
+    "custom_commits": 36,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "electron/sound/mixdown.js",
+    "upstream_commits": 2,
+    "custom_commits": 3,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "electron/studio-mcp-server.js",
+    "upstream_commits": 3,
+    "custom_commits": 4,
+    "textual_conflict": true,
+    "conflict_hunks": 2
+   },
+   {
+    "path": "index.css",
+    "upstream_commits": 1,
+    "custom_commits": 48,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "package-lock.json",
+    "upstream_commits": 4,
+    "custom_commits": 174,
+    "textual_conflict": true,
+    "conflict_hunks": 4
+   },
+   {
+    "path": "package.json",
+    "upstream_commits": 4,
+    "custom_commits": 224,
+    "textual_conflict": true,
+    "conflict_hunks": 2
+   },
+   {
+    "path": "src/App.tsx",
+    "upstream_commits": 6,
+    "custom_commits": 58,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/components/ApiKeyModal.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 19,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/components/PreviewPlayer.tsx",
+    "upstream_commits": 2,
+    "custom_commits": 7,
+    "textual_conflict": true,
+    "conflict_hunks": 5
+   },
+   {
+    "path": "src/components/Timeline.tsx",
+    "upstream_commits": 2,
+    "custom_commits": 4,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/config/uiModes.ts",
+    "upstream_commits": 1,
+    "custom_commits": 11,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/config/workspaceNav.ts",
+    "upstream_commits": 1,
+    "custom_commits": 13,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/electron.d.ts",
+    "upstream_commits": 1,
+    "custom_commits": 34,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/mcp/modules/exportAiTools.ts",
+    "upstream_commits": 1,
+    "custom_commits": 3,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/mcp/modules/fusionTools.test.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/mcp/modules/fusionTools.ts",
+    "upstream_commits": 1,
+    "custom_commits": 3,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/mcp/modules/imageGenTools.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/mcp/modules/photoAiTools.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/mcp/modules/photoTools.ts",
+    "upstream_commits": 5,
+    "custom_commits": 4,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/mcp/modules/soundMediaTools.test.ts",
+    "upstream_commits": 2,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/mcp/modules/soundMediaTools.ts",
+    "upstream_commits": 2,
+    "custom_commits": 5,
+    "textual_conflict": true,
+    "conflict_hunks": 6
+   },
+   {
+    "path": "src/mcp/modules/timelineTools.test.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/mcp/modules/timelineTools.ts",
+    "upstream_commits": 2,
+    "custom_commits": 2,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/services/elevenLabsService.ts",
+    "upstream_commits": 1,
+    "custom_commits": 6,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/services/falAiService.ts",
+    "upstream_commits": 5,
+    "custom_commits": 2,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/services/geminiService.ts",
+    "upstream_commits": 2,
+    "custom_commits": 24,
+    "textual_conflict": true,
+    "conflict_hunks": 2
+   },
+   {
+    "path": "src/services/higgsfieldService.ts",
+    "upstream_commits": 1,
+    "custom_commits": 2,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/services/projectAgentTools.test.ts",
+    "upstream_commits": 1,
+    "custom_commits": 29,
+    "textual_conflict": true,
+    "conflict_hunks": 2
+   },
+   {
+    "path": "src/services/projectAgentTools.ts",
+    "upstream_commits": 1,
+    "custom_commits": 49,
+    "textual_conflict": true,
+    "conflict_hunks": 5
+   },
+   {
+    "path": "src/services/projectService.ts",
+    "upstream_commits": 1,
+    "custom_commits": 15,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/types.ts",
+    "upstream_commits": 3,
+    "custom_commits": 57,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/utils/helpers.ts",
+    "upstream_commits": 1,
+    "custom_commits": 4,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/utils/modelAutoSelect.ts",
+    "upstream_commits": 3,
+    "custom_commits": 2,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/AssetLibraryWorkspace.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/AvatarWorkspace.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 4,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/EditWorkspace.tsx",
+    "upstream_commits": 2,
+    "custom_commits": 6,
+    "textual_conflict": true,
+    "conflict_hunks": 3
+   },
+   {
+    "path": "src/workspaces/ExportWorkspace.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 9,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/ImageGenerationWorkspace.tsx",
+    "upstream_commits": 5,
+    "custom_commits": 13,
+    "textual_conflict": true,
+    "conflict_hunks": 8
+   },
+   {
+    "path": "src/workspaces/PhotoWorkspace.tsx",
+    "upstream_commits": 7,
+    "custom_commits": 5,
+    "textual_conflict": true,
+    "conflict_hunks": 8
+   },
+   {
+    "path": "src/workspaces/ProjectHubWorkspace.tsx",
+    "upstream_commits": 4,
+    "custom_commits": 108,
+    "textual_conflict": true,
+    "conflict_hunks": 10
+   },
+   {
+    "path": "src/workspaces/VideoGenerationWorkspace.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 7,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/cut-pro/cutPage.css",
+    "upstream_commits": 1,
+    "custom_commits": 3,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/edit-pro/editShortcuts.ts",
+    "upstream_commits": 1,
+    "custom_commits": 2,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/edit-pro/playbackResolution.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/fusion-ae/AeViewer.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 3,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/fusion-nuke/NukeView.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 3,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/fusion-pro/CompShell.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 4,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/fusion-pro/CompViewer.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 2,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/fusion-pro/FusionView.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 3,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/fusion-pro/ParamEditor.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 3,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/fusion-pro/renderToMedia.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/fusion-shared/compModel.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/fusion-shared/compModelExt.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/fusion-shared/paramSchema.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/fusion-shared/toolCatalog.ts",
+    "upstream_commits": 1,
+    "custom_commits": 2,
+    "textual_conflict": true,
+    "conflict_hunks": 2
+   },
+   {
+    "path": "src/workspaces/photo-pro/OptionsBar.tsx",
+    "upstream_commits": 2,
+    "custom_commits": 1,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/photo-pro/ToolsPanel.tsx",
+    "upstream_commits": 1,
+    "custom_commits": 3,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/photo-pro/canvasOps.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/photo-pro/photoPro.css",
+    "upstream_commits": 2,
+    "custom_commits": 3,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/photo-pro/tools.ts",
+    "upstream_commits": 2,
+    "custom_commits": 1,
+    "textual_conflict": true,
+    "conflict_hunks": 1
+   },
+   {
+    "path": "src/workspaces/photo-pro/usePhotoAiLiveCommands.ts",
+    "upstream_commits": 1,
+    "custom_commits": 1,
+    "textual_conflict": false,
+    "conflict_hunks": 0
+   },
+   {
+    "path": "src/workspaces/sound-pro/SoundBrowser.tsx",
+    "upstream_commits": 2,
+    "custom_commits": 6,
+    "textual_conflict": true,
+    "conflict_hunks": 3
+   }
+  ]
+ },
+ "merge_tree_dry_run": {
+  "command": "git merge-tree --write-tree --name-only custom/main origin/main (run in /home/user/ludwigkienle/ai-video-production-editor, writes objects only)",
+  "exit_code": 1,
+  "result_tree": "615ea193a4c4aae6c3ce812f8637fd579411c165",
+  "conflicted_files": [
+   "electron/preload.js",
+   "electron/studio-mcp-server.js",
+   "package-lock.json",
+   "package.json",
+   "src/App.tsx",
+   "src/components/PreviewPlayer.tsx",
+   "src/components/Timeline.tsx",
+   "src/electron.d.ts",
+   "src/mcp/modules/fusionTools.test.ts",
+   "src/mcp/modules/photoAiTools.ts",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/falAiService.ts",
+   "src/services/geminiService.ts",
+   "src/services/projectAgentTools.test.ts",
+   "src/services/projectAgentTools.ts",
+   "src/services/projectService.ts",
+   "src/types.ts",
+   "src/workspaces/AvatarWorkspace.tsx",
+   "src/workspaces/EditWorkspace.tsx",
+   "src/workspaces/ExportWorkspace.tsx",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "src/workspaces/edit-pro/editShortcuts.ts",
+   "src/workspaces/edit-pro/playbackResolution.ts",
+   "src/workspaces/fusion-pro/FusionView.tsx",
+   "src/workspaces/fusion-pro/ParamEditor.tsx",
+   "src/workspaces/fusion-pro/renderToMedia.ts",
+   "src/workspaces/fusion-shared/toolCatalog.ts",
+   "src/workspaces/photo-pro/OptionsBar.tsx",
+   "src/workspaces/photo-pro/photoPro.css",
+   "src/workspaces/photo-pro/tools.ts",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "conflicted_count": 33,
+  "note": "Clean auto-merges are not proof of correctness (UPSTREAM_UPDATE_POLICY rule 5)."
+ },
+ "toplevel_dirstat_custom": "git diff --dirstat=files,3 a368af4 custom/main: src/services 18.4%, src 18.0%, src/workspaces 10.0%, electron 8.4%, looks 6.9%, scriptgen 6.8%, future-improve 6.3%, qa-reports 4.5%, components 4.5%, scripts 4.4%",
+ "toplevel_dirstat_upstream": "git diff --dirstat=files,3 a368af4 origin/main: photo-pro 13.2%, mcp/modules 10.4%, workspaces 10.4%, services 9.7%, playback 8.3%, fusion-shared 8.3%, electron 6.2%, previs 5.5%, utils 5.5%",
+ "custom_commit_areas_non_merge": [
+  [
+   "tracker",
+   400
+  ],
+  [
+   "src/services",
+   235
+  ],
+  [
+   "src/workspaces (top)",
+   172
+  ],
+  [
+   "src/components",
+   122
+  ],
+  [
+   "electron",
+   99
+  ],
+  [
+   "src/scriptgen",
+   71
+  ],
+  [
+   "qa-reports",
+   70
+  ],
+  [
+   "future-improve*",
+   104
+  ],
+  [
+   "src/mcp/modules",
+   57
+  ],
+  [
+   "src/workspaces/script-generator",
+   53
+  ],
+  [
+   "src/data",
+   49
+  ],
+  [
+   "scripts",
+   40
+  ],
+  [
+   "docs",
+   36
+  ],
+  [
+   "src/reel",
+   26
+  ],
+  [
+   "src/captionStyles",
+   15
+  ],
+  [
+   "src/explainer",
+   14
+  ],
+  [
+   "src/promo",
+   11
+  ],
+  [
+   "src/analysisTools",
+   2
+  ]
+ ],
+ "area_note": "Counts = number of the 858 custom-only non-merge commits that touch the area (git log --no-merges --name-only a368af4..custom/main). A commit can touch several areas."
+}

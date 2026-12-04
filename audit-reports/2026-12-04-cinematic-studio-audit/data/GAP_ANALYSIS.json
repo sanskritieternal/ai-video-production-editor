@@ -1,0 +1,1802 @@
+[
+ {
+  "id": "A-001",
+  "title": "Unhandled rejection or window error replaces the whole app with a stack-trace overlay; no error boundary around workspaces",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "priority": "P0",
+  "workspace": "App shell",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-002",
+  "title": "Renaming a character/environment/prop does not update the shots that reference it (name-based join)",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "priority": "P0",
+  "workspace": "Project Hub (Concept)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-003",
+  "title": "Project file has no schema version gate or migration; saver whitelists top-level keys so unknown keys are dropped",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P0",
+  "workspace": "Persistence",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-004",
+  "title": "Shot identity is a plain integer used as file name, join key and (by string regex) the link to timeline clips",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Project Hub / Edit",
+  "recommended_action": "REFACTOR",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-005",
+  "title": "Only one backup generation (project.backup.json) and no restorable project history",
+  "status": "LIMITED",
+  "evidence_level": "E4",
+  "priority": "P1",
+  "workspace": "Persistence",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-006",
+  "title": "No stale-output tracking: editing a script, prompt or reference leaves generated pictures and clips unmarked",
+  "status": "MISSING",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Project Hub",
+  "recommended_action": "ADD",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-007",
+  "title": "ProjectHubWorkspace is a single ~18,000-line component (177 useState, 156 imports) hosting 11 phases",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "Project Hub",
+  "recommended_action": "REFACTOR",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-008",
+  "title": "No list virtualization for shots, media, references or projects",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P4",
+  "workspace": "Project Hub / Media / Projects",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-009",
+  "title": "Undo/redo covers only timeline, references, shots and media; no undo for Story Bible, Scene Wall, World, Review, Node, Set Design, and history is memory-only",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P2",
+  "workspace": "App shell",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-010",
+  "title": "Approval state is not on shots or scenes; Review approvals attach to variants only",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Review / Project Hub",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-011",
+  "title": "Take management is two parallel URL arrays (imageVersions, videoVersions) with no per-take metadata",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub / Image & Video Gen",
+  "recommended_action": "REDESIGN",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-012",
+  "title": "Scene is only an optional integer; three divergent scene concepts (Scene Wall card, Scene Map scene, DNA override)",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub / Scene Wall / Scene Map",
+  "recommended_action": "CONSOLIDATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-013",
+  "title": "Hierarchy above shot is missing: no Season, Episode, Sequence, Beat entities; series are many folders",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Projects / Dashboard",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-014",
+  "title": "Project duplication from the list, templates, archive and portable export are missing",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Projects",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-015",
+  "title": "Project registry and UI preferences live only in localStorage",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Dashboard / Projects",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-016",
+  "title": "Editor UI is English-only; i18n dictionaries serve only the marketing pages",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P5",
+  "workspace": "App shell",
+  "recommended_action": "DEFER",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-017",
+  "title": "No command palette and only 8 configurable shortcuts; editor-page shortcuts are hard-coded",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "App shell",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-018",
+  "title": "Accessibility is partial: no skip link, few reduced-motion rules, unverified focus trapping, pointer-first canvases",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "App shell",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-019",
+  "title": "Notifications have no history and tone is guessed from message text",
+  "status": "LIMITED",
+  "evidence_level": "E4",
+  "priority": "P3",
+  "workspace": "App shell",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-021",
+  "title": "Dead and vestigial workspace ids: SCENE_WALL shows the 'Script Workspace' placeholder, OUTFIT is hidden, SCRIPT is a placeholder",
+  "status": "PLACEHOLDER",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "App shell",
+  "recommended_action": "DEPRECATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-022",
+  "title": "Legacy duplicate source tree at repo root (workspaces/, components/, hooks/, services/, utils/, index.tsx) outside the build",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Repository",
+  "recommended_action": "DEPRECATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-023",
+  "title": "All workspaces are statically bundled into one app chunk; only Studio Tools are lazy",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "App shell",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-024",
+  "title": "Settings and model configuration are modal-only; no Settings workspace",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Settings",
+  "recommended_action": "CONSOLIDATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-025",
+  "title": "Prompt Studio (cross-asset prompt library, versions, diff, A/B) is missing",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Prompts",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-026",
+  "title": "Casting has no dedicated surface (candidate shortlist, approval, voice and look lock in one board)",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub (Concept)",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-027",
+  "title": "Character tooling is split across Hub Concept, AVATAR and a hidden OUTFIT page",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Project Hub / Avatar / Outfit",
+  "recommended_action": "CONSOLIDATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-028",
+  "title": "Upstream 3D Previs workspace (storyboard to 3D animatic) is not present",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Previs",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-029",
+  "title": "Upstream Clip enable/disable (D), Photo Copilot/Shot Matcher and 3D compositing not ported",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Edit / Photo / Compositing",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-031",
+  "title": "App.tsx is a 10,542-line shell holding 91 useState and all project state",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "App shell",
+  "recommended_action": "REFACTOR",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-033",
+  "title": "Dashboard cannot show production progress by scene/episode or stale/approved counts",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Dashboard",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-002",
+  "title": "Shot type list (34) conflates size, angle, movement, focus and framing in one axis",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub / Storyboard",
+  "recommended_action": "REFACTOR",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-003",
+  "title": "Lens and camera-body libraries: text-only, brand-name prompts, and a duplicate copy inside ProjectHub",
+  "status": "DUPLICATE",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub / Image Generation",
+  "recommended_action": "CONSOLIDATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-004",
+  "title": "Lighting library: 39 single-choice presets, no direction, ratio or colour temperature",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub / Image Generation",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-006",
+  "title": "Style looks: 150 app looks plus 100 Script Generator styles overlap",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Project Hub / Script Generator",
+  "recommended_action": "CONSOLIDATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-007",
+  "title": "Emotion-to-camera table (50 emotions) is advice-only and matched by English whole-word search",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P2",
+  "workspace": "Project Hub / Filming",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-009",
+  "title": "Camera rules (10 lines) exist only as LLM prompt text",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P2",
+  "workspace": "Script Generator / Director / Filming",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-010",
+  "title": "cameraLint checks only opposite-movement pairs and wide-frame needs; header says 'NOT wired' but it is wired to one card",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P2",
+  "workspace": "Project Hub / Filming",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-011",
+  "title": "Deterministic Director coverage review is reachable only through MCP agent tools",
+  "status": "DISCONNECTED",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub / Director",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-012",
+  "title": "In-app Director apply writes 'Camera: <word>' and never sets cameraMovementPreset (APP-193 closed only for the MCP path)",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Project Hub / Director",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-013",
+  "title": "Director vocabulary is a small subset of the libraries and is declared in three places",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub / Director",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-014",
+  "title": "Director plan validation does not check preset ids and silently defaults them",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P2",
+  "workspace": "Project Hub / Director",
+  "recommended_action": "CONSOLIDATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-015",
+  "title": "AI Director is LLM prompting only, bound to Gemini; no deterministic coverage planner",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Project Hub / Director",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-016",
+  "title": "Director personas are seven strings; Creative DNA (7 modes x 6 axes) is advisory and not in the Director pass",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Project Hub / Director",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-017",
+  "title": "Creative DNA cameraBehavior/pacing/editRhythm are not connected to camera presets or the editor",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Project Hub / Edit",
+  "recommended_action": "INTEGRATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-018",
+  "title": "ShotPrompt lacks most professional camera/composition/lighting fields",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub / Shot Designer",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-019",
+  "title": "Control-to-request audit: shot controls reach generation only as prompt text; video request gets no lens, shot type or lighting",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub / Storyboard + Filming",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-020",
+  "title": "Video providers: no provider-native camera parameters and no camera-capability flags in the model registry",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Video Generation",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-021",
+  "title": "Prompt compiler: two competing shaping systems, double-shaped on the standalone pages",
+  "status": "DUPLICATE",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Image Generation / Video Generation",
+  "recommended_action": "REDESIGN",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-022",
+  "title": "Prompt assembly is duplicated across at least four paths in ProjectHub plus two workspaces",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "REFACTOR",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-023",
+  "title": "Prompt length, negative prompts and provenance are weakly handled",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Image/Video Generation",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-025",
+  "title": "Upstream 3D Previs (src/previs) is not in our fork",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P4",
+  "workspace": "Previs",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-026",
+  "title": "Upstream acting-driven per-shot video prompt guide and linter (shotVideoPrompt.ts) not ported",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Project Hub / Filming",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-027",
+  "title": "Quality inspection has no cinematic conformance check; cinematography critique is manual and LLM-only",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P3",
+  "workspace": "Project Hub / Review",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-028",
+  "title": "Continuity: LLM-vision checks exist (neighbour movement/lens, Gemini review, autoCut 30/180/eyeline) but are separate from the storyboard rules",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Edit / Review",
+  "recommended_action": "INTEGRATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-029",
+  "title": "AI Editor and edit rhythm: narration-driven rough cut with cross fades; no cut grammar",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Edit",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-030",
+  "title": "Sound and music knowledge: 8 starter music styles, free-text cues, no SFX/ambience library",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Script Generator / Sound",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-031",
+  "title": "Genre/niche vocabulary is fragmented across six lists",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "World / Script Generator / Filming",
+  "recommended_action": "CONSOLIDATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-032",
+  "title": "Production formats carry five fields nothing reads",
+  "status": "PLACEHOLDER",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Project Hub",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-033",
+  "title": "Composition has no library: only inline regexes in the critique rubric",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-034",
+  "title": "Costume/props/set and weather: no preset libraries (worldbuilding presets are lore, not production design)",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Project Hub / World / Outfit",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-036",
+  "title": "Node Space and the standalone Video page do not expose cinematic controls",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Node Space / Video Generation",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-037",
+  "title": "Model router ignores cinematic requirements and relies on keyword categories",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Image/Video Generation, Project Hub",
+  "recommended_action": "INTEGRATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-038",
+  "title": "Script Generator checks preset ids but not camera grammar; message text is stale",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P2",
+  "workspace": "Script Generator",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-040",
+  "title": "Knowledge sources are duplicated and drift-guarded by source scraping; a thin registry is justified, a vector database is not",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Cross-cutting",
+  "recommended_action": "REFACTOR",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-041",
+  "title": "Validation tests exist for camera, movement, emotion, presets and film look; none for lighting, styles, formats content",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P2",
+  "workspace": "Cross-cutting",
+  "recommended_action": "ADD",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-001",
+  "title": "Shot drafts are keyed by scene index and drift when scenes are moved, added or removed",
+  "status": "BROKEN",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "Script Generator",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-002",
+  "title": "No dependency graph: editing an upstream step marks nothing stale downstream",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Script Generator",
+  "recommended_action": "REDESIGN",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-003",
+  "title": "Shots are requested one whole chapter at a time with no continuation or chunking",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "Script Generator",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-005",
+  "title": "Re-import keeps old pictures and clips when a shot's prompt or description changed (no stale-media marker)",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "Project Hub / Storyboard",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-006",
+  "title": "Per-shot duration cannot be planned; one global secondsPerShot drives everything",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Script Generator",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-007",
+  "title": "ProductionFormat.shotDuration is defined for 13 formats but read by no code",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-008",
+  "title": "Narrations, durations and shot counts are tuned only for English and Hindi rates",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Script Generator",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-009",
+  "title": "Niche rules (must/never/disclaimers/camera) are prompt text only; the checker validates only the niche name",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Script Generator",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-010",
+  "title": "Niche 'checklist' and 'stopAndAsk' sections are barely used",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Script Generator",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-011",
+  "title": "Starter music styles carry no niche suggestions, so niche-based music suggestion is empty by default",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Script Generator",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-012",
+  "title": "Production format rules cover only 7 of 13 formats",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-013",
+  "title": "Genre does not set lighting, colour, transition or audio defaults; camera starters and feel are click-only suggestions",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "REDESIGN",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-014",
+  "title": "Arch-viz, travel and wellness/devotional have no production format profile",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-015",
+  "title": "Cultural-accuracy support for devotional work is advisory; no iconography or verse verification",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Script Generator",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-016",
+  "title": "Source links are usually missing because the model cannot browse; the step blocks on manual ticking",
+  "status": "LIMITED",
+  "evidence_level": "E1",
+  "priority": "P3",
+  "workspace": "Script Generator",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-017",
+  "title": "Script format in the project is flat text; scenes found by regex and structure/beats are lost on import",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Project Hub",
+  "recommended_action": "REFACTOR",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-018",
+  "title": "No CSV, JSON, Final Draft or real Fountain import of a scene/shot breakdown",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Import",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-020",
+  "title": "Scene Wall move/reorder does not reorder storyboard shots",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Scene Wall",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-022",
+  "title": "Scene Wall caps scenes at 2000 and renders all cards without windowing",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P4",
+  "workspace": "Scene Wall",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-023",
+  "title": "No equivalent of upstream 3D Previs (script to 3D scenes, mannequins, camera per shot, animatic)",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "3D Previs",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-024",
+  "title": "Storyboard to 3D link is one-shot manual: 'camera from storyboard shot' and sync back; no sequence-level staging",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Scene Map / Set Design",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-026",
+  "title": "Microdrama 'AI script draft' is a mock: three hardcoded scripts, no model call",
+  "status": "MOCK",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Microdrama",
+  "recommended_action": "REDESIGN",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-027",
+  "title": "Microdrama audio and checklist panels do not drive any sound or QA chain",
+  "status": "UI_ONLY",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Microdrama",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-031",
+  "title": "Generator tracker rows GEN-006 and GEN-010 deferred (narrator voice id, narrator as cast member)",
+  "status": "PARTIAL",
+  "evidence_level": "E1",
+  "priority": "P4",
+  "workspace": "Script Generator",
+  "recommended_action": "DEFER",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-033",
+  "title": "Dialogue and multi-speaker scenes are limited to one speaker per shot",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Script Generator",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-035",
+  "title": "Reusable genre/niche profiles exist for 26 content niches and 22 structures but not for cinematic genres",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Script Generator",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-036",
+  "title": "Story bible lore terms are intentionally not sent to prompts; no check that narration terms are in the glossary",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Story Bible / World",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-038",
+  "title": "No animatic or sequence playback of storyboard stills with timing",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-001",
+  "title": "Registry type is unified but the data is still many lists",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Settings / all generation workspaces",
+  "recommended_action": "CONSOLIDATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-002",
+  "title": "Registry capability vocabulary has no durations, resolutions, aspect ratios, reference limits, cost or latency",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "All generation",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-004",
+  "title": "Video workspace 'Auto' routing mostly cannot match its ranking table (id namespace mismatch)",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Video Generation",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-005",
+  "title": "Model routing is keyword + static-list based, not capability-aware",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Video / Image / Project Hub",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-006",
+  "title": "Same model has different ids on each surface",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Video / Project Hub / Bulk / Node",
+  "recommended_action": "CONSOLIDATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-009",
+  "title": "19 of 49 provider records are 'planned' (not wired); BytePlus ModelArk and fal audio exist upstream",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Settings Models page",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-010",
+  "title": "Provider failure handling is uneven: only Gemini has quota classification and backoff",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "All generation",
+  "recommended_action": "ADD",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-011",
+  "title": "Fal, Replicate, Higgsfield, MachGen, xAI, Runway, LTX and ComfyUI generation calls have no AbortController; stop cannot abort an in-flight request",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Batch / Node / Agent",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-012",
+  "title": "fal job ids are not persisted, timeouts are treated as retryable: resubmission can double-bill",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Project Hub filming / Bulk",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-013",
+  "title": "No spend cap, budget or per-run cost ceiling anywhere in the app",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "Batch / Bulk / Agent / Self-refine",
+  "recommended_action": "ADD",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-014",
+  "title": "Batch cost estimate uses a user-typed price per item, not the repo's own pricing data",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub batches",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-017",
+  "title": "Node Space has 19 node kinds; 8 run locally, 11 call providers, 'Sampler' is a pass-through",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Nodes",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-018",
+  "title": "Node ports are named, not typed; UI connections are not validated",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Nodes",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-019",
+  "title": "Node execution is sequential with per-run cache, job-level retry, no resume, 50-job history",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Nodes",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-021",
+  "title": "Node graph is not linked to shots; models stored as label strings; no graph import/export",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Nodes",
+  "recommended_action": "INTEGRATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-023",
+  "title": "Paid-tool gate is advisory: the agent supplies confirm:true itself",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "All agent tools",
+  "recommended_action": "ADD",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-025",
+  "title": "Studio Agent task builder is a fixed 6-step plan; no review, assembly or export step",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Project Hub Studio Agent strip",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-026",
+  "title": "Agent writes have limited undo; destructive tool text claims editor undo",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "External agents",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-028",
+  "title": "Batch checkpoints live in localStorage and re-queue in-flight items after a crash",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-029",
+  "title": "Bulk queue is global, localStorage-based, max 1,000 rows, no estimate, no keep-awake, no retry, running rows re-run after restart",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Bulk Queue",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-030",
+  "title": "Filming runs one clip at a time; repo default is 216 s per video item",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Project Hub filming",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-031",
+  "title": "Project storage is one project.json plus asset files; every save serialises the whole project; shots live in one React component state",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P4",
+  "workspace": "Project Hub / save",
+  "recommended_action": "REDESIGN",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-032",
+  "title": "No benchmark or load test exists for scene/asset scale",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "All",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-035",
+  "title": "A cross-shot continuity reviewer exists, but it scores embedding similarity, not specific defects",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub / Review",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-037",
+  "title": "Vision 'Check frames' finds extra text and wrong age only; not wired into regeneration",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub filming",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "D-040",
+  "title": "Reference selection per shot is name-match/Gemini ranking with small caps; no explicit priority or weights",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "D-041",
+  "title": "Minimal viable continuity + QA loop with spend caps (proposal)",
+  "status": "MISSING",
+  "evidence_level": "E1",
+  "priority": "P2",
+  "workspace": "Project Hub",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-001",
+  "title": "HQ FFmpeg export hard-fails on chroma key, blend modes, custom .cube LUT and opacity keyframes that the preview renders",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Export",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-002",
+  "title": "Export silently drops halation and bloom, uses a fixed vignette strength, and approximates film 'LUTs' by brightness/contrast/saturation/hue deltas",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Color / Export",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-004",
+  "title": "Classic renderTimeline (no delivery block) ignores audio and FX bake; the agent Review draft uses it",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Review / Export",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-005",
+  "title": "Two audio render paths: ffmpeg amix graph vs TypeScript mixer engine; which one runs depends on whether project.soundMix exists",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Sound / Export",
+  "recommended_action": "CONSOLIDATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-006",
+  "title": "No delivery loudness target: export only applies a 0.95 peak limiter; loudness is measured by the mixdown but never enforced",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "Export / Sound",
+  "recommended_action": "ADD",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-007",
+  "title": "Interchange preflight blocks the entire FCPXML/OTIO export when any clip has a transition, speed change, effect, text, transform or gain",
+  "status": "LIMITED",
+  "evidence_level": "E4",
+  "priority": "P1",
+  "workspace": "Export",
+  "recommended_action": "REDESIGN",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-008",
+  "title": "No EDL, AAF, Premiere XML/xmeml, SRT/VTT/ASS sidecar or media-manifest export; implemented set is FCPXML 1.10, OTIO, Nuke, Natron, VFX manifest, OCIO manifest",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "Export",
+  "recommended_action": "ADD",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-010",
+  "title": "No disk-space check or sleep guard for Export; the existing batch guard serves generation batches only",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Export",
+  "recommended_action": "INTEGRATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-011",
+  "title": "No automatic post-render check of the exported file (duration, streams, black frames, loudness)",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Export",
+  "recommended_action": "ADD",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-012",
+  "title": "Delivery presets and codecs are narrow: 12 presets, H.264/HEVC/ProRes only, hardware encode only VideoToolbox and NVENC",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Export",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-013",
+  "title": "Render queue is sequential and persisted in localStorage; cancellation uses a sentinel file; partial-file recovery after a crash is not evidenced",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Export",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-014",
+  "title": "No project or sequence frame rate: timeline times are float seconds, timecode is fixed 24 fps, export fps is rounded to an integer; no 23.976/29.97/drop-frame",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P1",
+  "workspace": "Edit / Cut",
+  "recommended_action": "REDESIGN",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-015",
+  "title": "Timeline model has no compound/nested sequences, multicam, freeze frame, reverse, or keyframed time-remap; speed ramp is a single from/to curve and mutes the clip audio",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Edit",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-016",
+  "title": "Clip enable/disable (Resolve-style D key) does not exist; upstream added it with an export/mixdown filter",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Edit",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-017",
+  "title": "Upstream render cache, proxy toggle, playback resolution and dropped-frame meter have no equivalent here; our proxy is import-time, analysis-only and lives in userData",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Edit",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-019",
+  "title": "Undo/redo and autosave: snapshot history (limit 100) for timelineClips, mediaItems, references and shotPrompts; one rolling project.backup.json, no named versions",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P3",
+  "workspace": "Edit / Project",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-022",
+  "title": "Pacing analysis, B-roll and coverage suggestions are heuristics (duration buckets, unused-media ranking) plus a Gemini review of a draft; no measured pacing metrics",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Edit / Review",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-023",
+  "title": "Audio policy (narration-only, dialogue-only, no music, silent, model-generated audio) is not a setting; it is inferred from prompt text per shot",
+  "status": "MISSING",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Project Hub / Sound",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-025",
+  "title": "Ducking exists only as volume keyframes for dubs (voiceDuck) and as a Sound-page command; there is no dialogue-aware automatic music/ambience ducking in export",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "priority": "P2",
+  "workspace": "Sound / Voice",
+  "recommended_action": "INTEGRATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-028",
+  "title": "Lip-sync is not part of the editor; the only lip-synced output is the paid Creatify presenter in Reel Maker, and dubbed audio is not re-synced to faces",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P4",
+  "workspace": "Voice / Reel",
+  "recommended_action": "DEFER",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-029",
+  "title": "Music and stem tools depend on paid cloud services; library music is only a list of style names and SAM-Audio separation from upstream is absent",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Sound",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-032",
+  "title": "Colour management is metadata tagging only: no colour-space transform, ACES/OCIO application, HDR tone-map or gamut conversion in the render; OCIO exists as a text manifest",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Export / Color",
+  "recommended_action": "REDESIGN",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-033",
+  "title": "Film look layer is prompt text only (storyBible.filmLook added to image/video prompts, with a pixel-statistics drift hint); it is not connected to Color/FX grades or LUTs",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Project Hub / Color",
+  "recommended_action": "INTEGRATE",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-034",
+  "title": "Node Studio 'Tracker', 'Stabilize', 'Match Move' and AI Inpaint nodes are catalog entries that only switch a preview overlay flag; no tracking, stabilisation or inpainting runs",
+  "status": "PLACEHOLDER",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Compositing",
+  "recommended_action": "DEPRECATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-035",
+  "title": "Fusion compositor (node graph, After-Effects and Nuke views) is real and renders to media, but lacks upstream's 3D compositing and depth estimation; Photo editor lacks upstream's SAM-3 selection tools",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Fusion / Photo",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-036",
+  "title": "Upscaling, interpolation and other finishing are cloud calls (Replicate Topaz, RIFE, Wan, Kling) with no local fallback and no cost gate in the queue",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Upscale",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-037",
+  "title": "Media management is thin: no relink, orphan/duplicate detection, media delete or cleanup tool, so cleanup cannot remove media that is still used because it does not exist; proxies live outside the project",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Library / Media",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-038",
+  "title": "Provenance is partial: MediaItem keeps source/generatedBy/prompt, the usage ledger keeps provider/model/units but is not linked to the media it produced; no seed, params, cost or parent asset",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Library / Project",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-040",
+  "title": "Stale or inconsistent user-facing export notes: clipExportWarnings says rotation is not applied (export does apply it); German text remains in export notes",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Export / Edit",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-004",
+  "title": "IPC surface is large (171+ channels) with no central payload schema validation",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-005",
+  "title": "project:readFile / project:*ProjectFile accept renderer-supplied absolute paths and folder roots (no main-process root registry)",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-006",
+  "title": "comfyui:start spawns a renderer/project-supplied command (shell disabled, but any executable and args)",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-007",
+  "title": "project:openFolder and local-ai openPath hand arbitrary paths to shell.openPath",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-011",
+  "title": "Custom voice server proxy sends to any http/https URL (loopback, LAN, link-local) without private-range approval",
+  "status": "LIMITED",
+  "evidence_level": "E4",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-013",
+  "title": "Provider API keys and cloud OAuth tokens are stored in plaintext renderer localStorage (safeStorage unused)",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "priority": "P1",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-014",
+  "title": "VITE_-prefixed secrets (Hocuspocus token, Gemini/Brave keys) are compiled into the public client bundle by design",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-015",
+  "title": "CSP is meta-tag only and permissive on https img/media/frame, any localhost port, no wss for realtime",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-016",
+  "title": "ffmpeg is always invoked with argument arrays (no shell) but untrusted media/playlists are not protocol-restricted",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-017",
+  "title": "mcp-client launches 'uv tool run --from notebooklm-mcp-server' (unpinned PyPI package executed at runtime)",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-019",
+  "title": "Windows installer is unsigned and macOS signing/notarization depends on five CI secrets",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "EXTEND",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-020",
+  "title": "No auto-update mechanism (electron-updater absent) although updater metadata files are uploaded",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-022",
+  "title": "CI is switched off and, when enabled, runs tests/audit only on tags",
+  "status": "BROKEN",
+  "evidence_level": "E1",
+  "priority": "P1",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-023",
+  "title": "check-public-release fails on the current tree (22 findings) and is a release gate",
+  "status": "BROKEN",
+  "evidence_level": "E5",
+  "priority": "P1",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-024",
+  "title": "Test suite fails on Linux CI: Windows-path tests, ffmpeg/electron binaries; 110 of 3,974 failed in my full run",
+  "status": "PARTIAL",
+  "evidence_level": "E5",
+  "priority": "P1",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-025",
+  "title": "npm audit reports 10 vulnerabilities: 1 critical, 3 high (Electron, tar, ws), 6 moderate",
+  "status": "BROKEN",
+  "evidence_level": "E5",
+  "priority": "P1",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "FIX",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-027",
+  "title": "No project schema version or migration framework",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "ADD",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-028",
+  "title": "Large pictures can still end up inline as base64/data URLs; the saver only warns",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-029",
+  "title": "Single backup generation, no snapshot history or restore UI verified",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-031",
+  "title": "Offline operation is partly real: local voice/OCR/Whisper models, but marketing pages ride in the desktop package",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "priority": "P4",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "REFACTOR",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-032",
+  "title": "Monolithic renderer bundle: 6.7 MB App chunk, 2.6 MB ProjectHub chunk, 40 statically imported workspaces",
+  "status": "LIMITED",
+  "evidence_level": "E5",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-033",
+  "title": "Giant source files: ProjectHubWorkspace.tsx is 22,815 lines (1.6 MB)",
+  "status": "LIMITED",
+  "evidence_level": "E5",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "REFACTOR",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-034",
+  "title": "Heavy work mostly offloaded to main/child processes; renderer has 2 Web Workers and no virtualization library",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-035",
+  "title": "Duplicate legacy root-level components/, workspaces/, services/, hooks/, utils/, index.tsx, constants.tsx (12,462+ LOC) are unreachable from the build",
+  "status": "DUPLICATE",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "DEPRECATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-036",
+  "title": "future-improve/ tracks 211 MB (five ~42 MB review HTML files) beside future-improvements/ (52 small plans)",
+  "status": "DUPLICATE",
+  "evidence_level": "E3",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "CONSOLIDATE",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-037",
+  "title": "Type safety is partial: tsconfig has no 'strict', 537 'any' tokens across 79 of 998 src files",
+  "status": "PARTIAL",
+  "evidence_level": "E5",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-038",
+  "title": "Test coverage shape: 497 test files, strong on services/electron/scriptgen, none for components, hooks, portal, sdk, contexts, lib, api/ and server/",
+  "status": "PARTIAL",
+  "evidence_level": "E5",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "EXTEND",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-039",
+  "title": "Licensing: GPL-3.0-or-later and upstream attribution are intact, but the product name is still the upstream's reserved name",
+  "status": "PARTIAL",
+  "evidence_level": "E1",
+  "priority": "P2",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "DEFER",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-040",
+  "title": "Third-party notices are incomplete (FFmpeg, OpenFX, npm dependency licences)",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "IMPROVE",
+  "type": "confirmed"
+ },
+ {
+  "id": "F-044",
+  "title": "Upstream v3.4.0 lacks this fork's hardening; selective porting only",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "priority": "P3",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "SELECTIVELY_PORT",
+  "type": "opportunity"
+ },
+ {
+  "id": "F-045",
+  "title": "Single studio window with single-instance lock; multi-window and multi-process editing of one project is not supported",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "priority": "P4",
+  "workspace": "Platform (Electron shell / storage / release)",
+  "recommended_action": "DEFER",
+  "type": "opportunity"
+ }
+]

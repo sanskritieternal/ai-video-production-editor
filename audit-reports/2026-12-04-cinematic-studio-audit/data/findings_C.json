@@ -1,0 +1,1148 @@
+[
+ {
+  "id": "C-001",
+  "title": "Shot drafts are keyed by scene index and drift when scenes are moved, added or removed",
+  "category": "Script pipeline",
+  "workspace": "Script Generator",
+  "module": "scriptgen/shots.ts + script-generator/ScriptStep.tsx",
+  "origin": "CUSTOM_ADDED",
+  "status": "BROKEN",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/shots.ts:37",
+   "src/workspaces/script-generator/ScriptStep.tsx:40-52",
+   "src/workspaces/script-generator/ScriptStep.tsx:38",
+   "src/scriptgen/shots.ts:436"
+  ],
+  "current_behavior": "Written shot sheets live in Shots.drafts keyed '<scene index>.<n>'. ScriptStep moveScene/addScene/remove change scene array positions and only set approved=false.",
+  "limitation": "No re-keying of drafts on scene reorder/insert/delete, so later scenes inherit another scene's prompt, camera, music, SFX and transition.",
+  "user_or_cinematic_impact": "Silent mismatch between script and shot sheets; user may approve and import wrong shot content (data integrity, wasted generation).",
+  "recommended_action": "FIX",
+  "recommendation": "Give each ScriptScene a stable id and key drafts by it (or re-key drafts on every structural edit); add a test that moves/inserts/removes a scene and asserts drafts follow.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Moving scene 3 above scene 2 keeps each scene's written shot draft attached to it",
+   "Inserting a scene does not shift later drafts",
+   "Old saved runs migrate (index to id) without losing drafts",
+   "Unit test covers move, insert, delete"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-002",
+  "title": "No dependency graph: editing an upstream step marks nothing stale downstream",
+  "category": "Script pipeline",
+  "workspace": "Script Generator",
+  "module": "scriptgen/agentRoute.ts, brief.ts, bible.ts, script.ts, shots.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/scriptgen/agentRoute.ts:159-169",
+   "src/scriptgen/brief.ts:250-252",
+   "src/scriptgen/bible.ts:625",
+   "src/scriptgen/script.ts:457",
+   "src/scriptgen/shots.ts:553"
+  ],
+  "current_behavior": "Steps are gated by approval; reopening a step un-approves later steps but keeps their content. Regeneration is possible per chapter or per shot but chosen by the user.",
+  "limitation": "No content hash, edge or stale flag between bible item -> scene -> shot -> prompt. The app cannot say which shots an edited character, place or script line affects.",
+  "user_or_cinematic_impact": "Changing one character lock or one scene means manual hunting or redoing a whole chapter; large films make this expensive.",
+  "recommended_action": "REDESIGN",
+  "recommendation": "Add a derived dependency index (scene -> codes used, shot -> scene/lines/codes) plus per-item input hashes; show 'N shots need redo' and offer redo of only those.",
+  "priority": "P3",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "Editing a character lock lists exactly the shots whose prompts reference that character",
+   "Editing one scene line flags only that scene's shots",
+   "Redo stale only regenerates flagged shots",
+   "Hash survives save/reload"
+  ],
+  "dependencies": [
+   "C-001"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-003",
+  "title": "Shots are requested one whole chapter at a time with no continuation or chunking",
+  "category": "Scale",
+  "workspace": "Script Generator",
+  "module": "scriptgen/shots.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/shots.ts:500-508",
+   "src/scriptgen/script.ts:420-444"
+  ],
+  "current_behavior": "draftShotsWithAi sends one request per chapter and accepts the answer if at least one shot has a prompt. The script step has up to 3 continuation passes (MAX_CHAPTER_CONTINUATIONS=3) but shots have none.",
+  "limitation": "A chapter with 100+ shots (a 3 h film at 8 s is ~1,350 shots in ~8-12 chapters) will be truncated by output limits; partial answers are accepted silently.",
+  "user_or_cinematic_impact": "Feature-length or series runs leave many shots empty; the user finds out at the check step.",
+  "recommended_action": "FIX",
+  "recommendation": "Chunk shots into batches of ~20 with continuation until every shot key is written; report coverage per chapter.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "A 120-shot chapter is fully drafted via batches in a test with a stub model that returns 20 at a time",
+   "Missing keys are retried then reported",
+   "Progress shows shots written / planned"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-004",
+  "title": "No performance or load evidence above ~75 shots",
+  "category": "Scale",
+  "workspace": "Script Generator",
+  "module": "scriptgen tests, qa-reports",
+  "origin": "CUSTOM_ADDED",
+  "status": "UNVERIFIED",
+  "evidence_level": "E1",
+  "evidence": [
+   "qa-reports/script-generator-real-run-2026-12-04.md",
+   "src/scriptgen/store.ts"
+  ],
+  "current_behavior": "Largest documented run: 75 shots, 69 scenes, 8 chapters, 600 s (real model, about 14 min). No test builds hundreds/thousands of scenes (grep length >= 3 digits found none).",
+  "limitation": "Whole Run is one IndexedDB record saved per approval; lists render without virtualization; checker and package parse cost unknown at 1,000+ shots.",
+  "user_or_cinematic_impact": "Unknown behaviour for features/series; risk of UI jank or save latency.",
+  "recommended_action": "ADD",
+  "recommendation": "Add synthetic-run perf tests (500/2,000 shots) for checkProject, packageFiles, parseProjectPackage, applyProjectPackage and the shots step render; set budgets.",
+  "priority": "P4",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Benchmarks for 500 and 2,000 shots recorded in a qa-report",
+   "checkProject under an agreed time budget",
+   "UI remains responsive (list windowing if needed)"
+  ],
+  "dependencies": [
+   "C-003"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-005",
+  "title": "Re-import keeps old pictures and clips when a shot's prompt or description changed (no stale-media marker)",
+  "category": "Change propagation",
+  "workspace": "Project Hub / Storyboard",
+  "module": "services/projectAgentTools.ts upsertShots",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/services/projectAgentTools.ts:278-305",
+   "src/services/projectAgentTools.ts:358-361",
+   "src/scriptgen/importStep.ts:35-41"
+  ],
+  "current_behavior": "upsertShots matches by shot number, overwrites text fields, keeps media fields. Only a motion edit clears the filming refinement; a prompt edit clears the continuity refinement.",
+  "limitation": "No flag that imageUrl/videoUrl no longer match the prompt; combined with C-001 and renumbering, pictures can sit on shots whose text changed.",
+  "user_or_cinematic_impact": "User ships a clip generated from an old prompt believing it matches the script.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "On upsert, compare old and new prompt/description/cast/environment; set a 'stale' marker on the shot and show it on storyboard and filming; offer regenerate-stale batch.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "A changed prompt on re-import sets stale on that shot only",
+   "Unchanged shots keep media and are not flagged",
+   "Stale count shown in Project Hub with a regenerate action"
+  ],
+  "dependencies": [
+   "C-001"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-006",
+  "title": "Per-shot duration cannot be planned; one global secondsPerShot drives everything",
+  "category": "Durations",
+  "workspace": "Script Generator",
+  "module": "scriptgen/brief.ts, script.ts, shots.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/brief.ts:32",
+   "src/scriptgen/brief.ts:69",
+   "src/scriptgen/shots.ts:55",
+   "src/scriptgen/types.ts"
+  ],
+  "current_behavior": "Planning divides lengthSeconds by secondsPerShot (default 8). Cards can have their own seconds (end card 5-20 s). A scene may take 1-3 shots.",
+  "limitation": "ShotDraft has no duration field; importer writes no planned clip duration; no variable-length shot or user-defined clip length per shot/scene; narration fit uses only EN 2.5 / HI 2 words per second.",
+  "user_or_cinematic_impact": "Cannot express a 3 s insert beside a 12 s hold, or model-specific clip limits (5 s/10 s/15 s) in the plan; timeline length drifts from plan.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add optional per-shot seconds to ShotDraft, the package (| 8s | line already read for cards), and ShotPrompt; budget by sum of seconds; make words-per-second per language configurable.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "A shot can carry 4 s while neighbours carry 8 s and the total still reconciles",
+   "Checker flags narration longer than the shot's seconds using the language rate",
+   "Importer stores plannedDuration on ShotPrompt"
+  ],
+  "dependencies": [
+   "C-007"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-007",
+  "title": "ProductionFormat.shotDuration is defined for 13 formats but read by no code",
+  "category": "Genre/format",
+  "workspace": "Project Hub",
+  "module": "data/productionFormats.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/productionFormats.ts:18",
+   "src/scriptgen/brief.ts:69"
+  ],
+  "current_behavior": "Each format holds a typical shot length (3-15 s) and the generator brief defaults to 8 s regardless of format.",
+  "limitation": "The value is dead data (grep outside the data file: none). Microdrama (4), documentary and social do not influence planning.",
+  "user_or_cinematic_impact": "Format choice does not change pacing; user gets 8 s shots for a microdrama.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Use shotDuration as the brief default and Director/shot count guidance per format; surface it in the format tips.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Choosing format microdrama sets secondsPerShot default 4",
+   "Format value appears in Director prompt count rules"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-008",
+  "title": "Narrations, durations and shot counts are tuned only for English and Hindi rates",
+  "category": "Durations",
+  "workspace": "Script Generator",
+  "module": "scriptgen/script.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/script.ts:191",
+   "src/scriptgen/script.ts:325",
+   "src/scriptgen/script.ts:341"
+  ],
+  "current_behavior": "wordsPerSecond returns 2 for text matching /hindi/i else 2.5.",
+  "limitation": "Bengali, Arabic, German, Sanskrit chants, slow devotional/meditation delivery all use 2.5; no measured TTS duration feedback.",
+  "user_or_cinematic_impact": "Narration overruns or leaves dead air in non-English and contemplative films.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Per-language and per-niche speaking rate in the Library; optionally measure from a TTS probe.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Library has a speaking-rate table",
+   "Meditation niche can set slower rate",
+   "Check warns when estimated narration exceeds shot seconds"
+  ],
+  "dependencies": [
+   "C-006"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-009",
+  "title": "Niche rules (must/never/disclaimers/camera) are prompt text only; the checker validates only the niche name",
+  "category": "Genre/niche",
+  "workspace": "Script Generator",
+  "module": "scriptgen/checker/core.ts + niche sections",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/scriptgen/checker/core.ts:100-104",
+   "src/scriptgen/script.ts:268-271",
+   "src/scriptgen/shots.ts:374",
+   "src/scriptgen/seed/librarySeed.json"
+  ],
+  "current_behavior": "Seed has 26 niches with sections must/never/scriptAndShots/disclaimers/stopAndAsk/checklist injected into model prompts.",
+  "limitation": "Nothing verifies compliance: Meditation 'no orbit/handheld' and Sanatan 'no orbit or aerial on a deity' can be violated and step 5 passes; required disclaimers are not detected; checklist section has no reader; shots prompt gets scriptAndShots only (no must/never).",
+  "user_or_cinematic_impact": "Devotional, health and children's films depend on model compliance for safety-critical rules.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add machine-readable niche constraints (forbidden movements per subject type, required disclaimer text, required locks) evaluated by the checker; send must/never to the shots step.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "A Sanatan run with orbit on a DV- character fails check",
+   "Missing Ayurveda disclaimer produces an error",
+   "Checklist items map to automated or manual-tick checks"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-010",
+  "title": "Niche 'checklist' and 'stopAndAsk' sections are barely used",
+  "category": "Genre/niche",
+  "workspace": "Script Generator",
+  "module": "scriptgen/briefAi.ts, types.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/briefAi.ts:35",
+   "src/scriptgen/types.ts"
+  ],
+  "current_behavior": "stopAndAsk is read only by briefAi.ts:35; no code reads sections.checklist.",
+  "limitation": "The 'checklist before finishing' written for every niche never reaches a UI gate or check.",
+  "user_or_cinematic_impact": "Users believe niche checklists protect them; they do not.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Show niche checklist at step 5/6 as tick items required before approval; make stopAndAsk raise a pause in Run all.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Run all stops with the niche's stop-and-ask question when triggered",
+   "Step 5 shows niche checklist; approval needs ticks"
+  ],
+  "dependencies": [
+   "C-009"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-011",
+  "title": "Starter music styles carry no niche suggestions, so niche-based music suggestion is empty by default",
+  "category": "Audio",
+  "workspace": "Script Generator",
+  "module": "scriptgen/music.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/music.ts:9-18",
+   "src/scriptgen/music.ts:23",
+   "src/scriptgen/music.ts:52-55",
+   "src/scriptgen/shots.ts:341"
+  ],
+  "current_behavior": "8 starter styles seeded with suitsNiches: []; shots prompt offers up to 4 'suggested for this niche'.",
+  "limitation": "musicForNiche returns an empty suggested list until the user tags styles.",
+  "user_or_cinematic_impact": "Sanatan or horror films get no genre-fit music starting point.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Seed suitsNiches (e.g. Sanatan -> sitar-tabla, soft-flute; Meditation -> ambient-pad) and add more styles per genre.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Sanatan niche lists at least 2 suggested styles on a fresh library",
+   "Test asserts suggestions for 5 niches"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-012",
+  "title": "Production format rules cover only 7 of 13 formats",
+  "category": "Genre/format",
+  "workspace": "Project Hub",
+  "module": "utils/directorAgent.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/utils/directorAgent.ts:28-40",
+   "src/data/productionFormats.ts:42"
+  ],
+  "current_behavior": "DIRECTOR_FORMAT_RULES has microdrama, commercial, music-video (upstream) plus explainer, audiobook, animated-series, game-trailer (ours).",
+  "limitation": "No rules for feature, short, documentary, social, podcast, corporate; no travel, arch-viz or YouTube long-form format.",
+  "user_or_cinematic_impact": "Director guidance is thin where most users work (feature, documentary).",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add format rules and new formats (arch-viz walkthrough, travel, devotional, wellness) as reusable profile objects.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Every ProductionFormat has at least 2 Director rules",
+   "Profile object lists defaults for duration, DNA, camera feel, transitions"
+  ],
+  "dependencies": [
+   "C-007",
+   "C-013"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-013",
+  "title": "Genre does not set lighting, colour, transition or audio defaults; camera starters and feel are click-only suggestions",
+  "category": "Genre intelligence",
+  "workspace": "Project Hub",
+  "module": "data/cinematicPresets.ts, cameraFeel.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/data/cinematicPresets.ts:74-135",
+   "src/data/cameraFeel.ts:58-76",
+   "src/components/CinematicPresetPicker.tsx:15",
+   "src/components/CameraFeelControls.tsx:38",
+   "src/services/styleLock.ts:267-269"
+  ],
+  "current_behavior": "9 genre starter groups x 3 starters (27), 13 camera-feel families, emotion->camera recipes; genre labels join the style look line.",
+  "limitation": "Starters cover horror, action, historical, sci-fi, fantasy, animation, nature, noir, drama only; no comedy, romance, devotional, documentary, music video, travel, arch-viz starters; nothing auto-sets Creative DNA, lighting, grade, transitions, edit rhythm or music from genre.",
+  "user_or_cinematic_impact": "Genre choice gives hints, not a consistent cinematic language across a whole film.",
+  "recommended_action": "REDESIGN",
+  "recommendation": "Introduce a genre profile (data) bundling DNA values, camera feel, starters, lighting intent, grade preset, transition set, rhythm and music tags; apply with one click and record override.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Selecting a genre can apply a full profile to a project with undo",
+   "Profile shows what it changes before applying",
+   "Profiles are user-editable and exportable"
+  ],
+  "dependencies": [
+   "C-035"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-014",
+  "title": "Arch-viz, travel and wellness/devotional have no production format profile",
+  "category": "Genre intelligence",
+  "workspace": "Project Hub",
+  "module": "data/productionFormats.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/productionFormats.ts",
+   "src/data/worldChipLists.ts",
+   "src/data/commercialSubjects.ts:12"
+  ],
+  "current_behavior": "Real-estate exists as a commercial subject; wellness/devotional/architecture exist as genre chips and niches.",
+  "limitation": "No format or profile for arch-viz walkthroughs (slow dolly, rectilinear lens, golden hour, no characters), travel, or devotional.",
+  "user_or_cinematic_impact": "These niches rely on prompts rather than reusable defaults.",
+  "recommended_action": "ADD",
+  "recommendation": "Add format profiles with defaults and Director rules.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Three new formats selectable and persisted",
+   "Director prompt includes their rules"
+  ],
+  "dependencies": [
+   "C-013"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-015",
+  "title": "Cultural-accuracy support for devotional work is advisory; no iconography or verse verification",
+  "category": "Cultural accuracy",
+  "workspace": "Script Generator",
+  "module": "seed Sanatan niche, research.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/seed/librarySeed.json",
+   "src/scriptgen/research.ts:105",
+   "src/scriptgen/research.ts:238",
+   "src/scriptgen/runAll.ts:47-50",
+   "src/scriptgen/bible.ts:311"
+  ],
+  "current_behavior": "Strong niche text (source order, no invented verse, deity forms, framing, disclaimer, stop-and-ask) and a human gate: linked sources start unchecked and Run all stops until each is opened and ticked.",
+  "limitation": "No check that a deity's locks repeat in each shot (only general lock check), no verse-vs-research text match, no reviewer sign-off, no variant tracker; most model-written sources have no link (4 of 5 in the real run).",
+  "user_or_cinematic_impact": "Sacred content can pass automated checks with iconography errors.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add a culture-review step: per-deity iconography checklist, verse exact-match against research, reviewer name/date stamp, export a review sheet.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Verse shown on a card must match a research quote exactly or fail",
+   "Deity shots must repeat the DV- locks",
+   "Reviewer sign-off stored in the run and shown in the package"
+  ],
+  "dependencies": [
+   "C-009"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-016",
+  "title": "Source links are usually missing because the model cannot browse; the step blocks on manual ticking",
+  "category": "Research",
+  "workspace": "Script Generator",
+  "module": "scriptgen/research.ts, researchSearch",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E1",
+  "evidence": [
+   "qa-reports/script-generator-real-run-2026-12-04.md",
+   "src/scriptgen/research.ts:238",
+   "src/scriptgen/runAll.ts:47-50"
+  ],
+  "current_behavior": "Run all stops at research when links are unticked; a Search the web card exists (APP-250).",
+  "limitation": "4 of 5 sources had no link in the real run; the tester typed stand-in links.",
+  "user_or_cinematic_impact": "Run all cannot complete unattended for sourced niches.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Search-assisted source filling with one-click candidate verification, and a way to mark 'offline book source' as accepted with citation instead of a link.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Book/manuscript sources can be accepted without link when cited with edition and page",
+   "Search results can be attached and ticked in one view"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-017",
+  "title": "Script format in the project is flat text; scenes found by regex and structure/beats are lost on import",
+  "category": "Story model",
+  "workspace": "Project Hub",
+  "module": "docs/SCRIPT_FORMAT_RULES.md, utils/directorScenes.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "docs/SCRIPT_FORMAT_RULES.md:8-12",
+   "src/types.ts:1291",
+   "src/services/projectPackage.ts:948-957"
+  ],
+  "current_behavior": "storyBible.script is a string; plotBeats is a string; structure beats become Scene Wall reel names only.",
+  "limitation": "No scene/beat/shot object model in the project, so beat shares, chapter roles and pacing rules cannot be used by Edit, Review or Director after import.",
+  "user_or_cinematic_impact": "Pacing governance stops at step 7; later tools cannot reason about beats.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Persist a lightweight scene/beat index in the project (ids, beat, chapter, slugline, shot numbers) and let Scene Wall and Director read it.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Project holds beat ids per scene after import",
+   "Scene Wall and Director display beat names and shares"
+  ],
+  "dependencies": [
+   "C-001"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-018",
+  "title": "No CSV, JSON, Final Draft or real Fountain import of a scene/shot breakdown",
+  "category": "Import",
+  "workspace": "Import",
+  "module": "services/scriptFileImport.ts, scriptFlow.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/services/scriptFileImport.ts:31",
+   "src/services/scriptFlow.ts:345-361"
+  ],
+  "current_behavior": "Script import accepts .txt .md .fountain .docx .pdf .epub (fountain read as plain text); script flow can export txt/numbered/json/csv.",
+  "limitation": "No importer for shot-list CSV/JSON, .fdx, structured Fountain elements, or round-trip of exports; markdown package is the only structured import.",
+  "user_or_cinematic_impact": "Users with existing breakdowns in spreadsheets or screenwriting tools must retype.",
+  "recommended_action": "ADD",
+  "recommendation": "Add Fountain parser (scene headings, character cues, dialogue, transitions) and CSV/JSON shot list import with mapping UI.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "A Fountain file yields scenes, speakers and dialogue",
+   "A CSV with shot,description,duration imports as ShotPrompts with preview"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-019",
+  "title": "Two checkers must stay in parity: Python in an external folder and the TypeScript port",
+  "category": "Maintainability",
+  "workspace": "Script Generator",
+  "module": "scriptgen/checker, generator folder",
+  "origin": "CUSTOM_ADDED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/scriptgen/checker/filmLookCases.ts",
+   "src/scriptgen/folderImport.ts:23",
+   "tracker/SCRIPT_GENERATOR.md"
+  ],
+  "current_behavior": "Frozen cases compare TS to output of check_project.py; generator folder at D:\\AI Video Production Editor Script Generator Main Files has local git only.",
+  "limitation": "Parity depends on manual re-freezing; the Python side is outside the repo and not in this audit.",
+  "user_or_cinematic_impact": "Drift or loss of the generator folder breaks the contract.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Choose one checker as source of truth (TS), generate the Python or retire it; keep the generator workflow files in the repo or a mirrored remote.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "One checker implementation remains authoritative",
+   "Generator folder content is versioned in a remote or the repo"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-020",
+  "title": "Scene Wall move/reorder does not reorder storyboard shots",
+  "category": "Storyboard / Scene Wall",
+  "workspace": "Scene Wall",
+  "module": "workspaces/SceneWallWorkspace.tsx, data/sceneWallTypes.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/SceneWallWorkspace.tsx:260-286",
+   "src/data/sceneWallTypes.ts:644-675"
+  ],
+  "current_behavior": "Dragging scene cards between reels/parked updates SceneWallState order and reelId.",
+  "limitation": "moveSceneWallScene touches only SceneWallState; no call updates shot numbers or sceneNumber on ShotPrompts (not traced in ProjectHub; storyboard drag order UNVERIFIED).",
+  "user_or_cinematic_impact": "Reordering scenes on the wall does not change the film order that filming and export use.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Define whether the wall order is the film order; if so, renumber shots/scene numbers on move with undo.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Moving a scene on the wall updates storyboard order",
+   "Undo restores both"
+  ],
+  "dependencies": [
+   "C-001"
+  ],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-021",
+  "title": "Scene Wall sync keeps card identity by slugline and parks missing scenes (good model, wall only)",
+  "category": "Storyboard / Scene Wall",
+  "workspace": "Scene Wall",
+  "module": "data/sceneWallTypes.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/sceneWallTypes.ts:425-440",
+   "src/data/sceneWallTypes.test.ts"
+  ],
+  "current_behavior": "buildSceneWallFromProjectContext matches existing cards by normalized source slugline, falls back to number only for migration, parks disappeared scenes instead of deleting.",
+  "limitation": "Same identity logic is not used for shots/drafts.",
+  "user_or_cinematic_impact": "None; this is a preserved pattern.",
+  "recommended_action": "KEEP",
+  "recommendation": "Reuse this slugline-identity approach for shot drafts (see C-001).",
+  "priority": "P5",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Pattern documented and reused by C-001 fix"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-022",
+  "title": "Scene Wall caps scenes at 2000 and renders all cards without windowing",
+  "category": "Scale",
+  "workspace": "Scene Wall",
+  "module": "data/sceneWallTypes.ts, SceneWallWorkspace.tsx",
+  "origin": "SHARED_MODIFICATION",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/sceneWallTypes.ts:30-32",
+   "src/data/sceneWallTypes.ts:691"
+  ],
+  "current_behavior": "Reels of 20 scenes; Math.min(2000, ...) in normalizeSceneWallState.",
+  "limitation": "No virtualization; large walls re-render everything; cap is silent.",
+  "user_or_cinematic_impact": "Series with thousands of scenes truncate silently.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Warn on cap, window the lists, raise cap with perf test.",
+  "priority": "P4",
+  "effort": "M",
+  "acceptance_criteria": [
+   "A 2,500-scene import shows a clear warning",
+   "1,000 cards scroll smoothly"
+  ],
+  "dependencies": [
+   "C-004"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-023",
+  "title": "No equivalent of upstream 3D Previs (script to 3D scenes, mannequins, camera per shot, animatic)",
+  "category": "Previs",
+  "workspace": "3D Previs",
+  "module": "upstream src/previs, PrevisWorkspace.tsx",
+  "origin": "UPSTREAM_NEW",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "/home/user/ludwigkienle/ai-video-production-editor/src/previs/staging.ts:1-12",
+   "/home/user/ludwigkienle/ai-video-production-editor/src/config/workspaceNav.ts:80",
+   "src/setdesign/commands.ts:1065-1074"
+  ],
+  "current_behavior": "Upstream commit 096000a (2026-12-02, 15 files, +1,756 lines) builds one scene per slugline from the storyboard, mannequins, a camera per shot sized from text on one side of the 180-degree line, plays camera to camera, renders frames into the storyboard, records a WebM animatic, retargets Mixamo clips, makes Trellis props, exposes previs_* MCP tools. Ours: manual Set Design + Scene Map + storyboard sync.",
+  "limitation": "We cannot turn a script into blocked 3D scenes, preview a sequence, or output an animatic.",
+  "user_or_cinematic_impact": "Pro previs (shot size, line of action, sequence timing) is manual and slow.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port previs/staging.ts (pure, tested) to emit commands for our setdesign/shotdesigner bus; evaluate PrevisEngine/mannequin/retarget afterwards.",
+  "priority": "P2",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "Script -> storyboard -> blocked scenes with a camera per shot in Set Design",
+   "Animatic playback of shot sequence",
+   "MCP tool to restage one shot"
+  ],
+  "dependencies": [
+   "C-024"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-024",
+  "title": "Storyboard to 3D link is one-shot manual: 'camera from storyboard shot' and sync back; no sequence-level staging",
+  "category": "Previs",
+  "workspace": "Scene Map / Set Design",
+  "module": "setdesign + shotdesigner",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/shotdesigner/storyboardLink.ts:33",
+   "src/setdesign/commands.ts:1065-1074",
+   "src/scene/setDesignAdapter.ts:1-12",
+   "src/setdesign/useSetDesignAppBridge.ts:1-6"
+  ],
+  "current_behavior": "One document (SetDesignState) shared by Scene Map and Set Design; shot list from cameras; syncStoryboard writes description, angle, lens, characters and viewfinder as composition reference; frames can be rendered back onto shots.",
+  "limitation": "No script-driven auto-blocking; stage stand-in people are primitives; character movement from text absent.",
+  "user_or_cinematic_impact": "Good manual round-trip; high effort per scene.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add auto-block from shot text (see C-022) and sequence playback.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Round-trip keeps ids stable across edits",
+   "Frame render back to storyboard documented in a test"
+  ],
+  "dependencies": [
+   "C-023"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-025",
+  "title": "Set Design / Scene Map are upstream code with a large English localisation pass; keep ours when merging",
+  "category": "Merge risk",
+  "workspace": "Scene Map / Set Design",
+  "module": "setdesign, shotdesigner, scene",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/shotdesigner/commands.ts:53",
+   "src/setdesign/sceneModel.ts:40-47",
+   "tracker/APP.md:174-176"
+  ],
+  "current_behavior": "Diffs vs upstream are translations (e.g. group 'Grundriss' -> 'Floor plan'); 135 differing lines in commands.ts all label text.",
+  "limitation": "Upstream newer fixes in these files may conflict textually.",
+  "user_or_cinematic_impact": "Merge conflicts risk reverting to German UI.",
+  "recommended_action": "KEEP",
+  "recommendation": "Port upstream logic fixes by hand; keep English strings; run language audit tests after merge.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Language audit passes after merge"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-026",
+  "title": "Microdrama 'AI script draft' is a mock: three hardcoded scripts, no model call",
+  "category": "Microdrama",
+  "workspace": "Microdrama",
+  "module": "workspaces/MicrodramaWorkspace.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "MOCK",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/MicrodramaWorkspace.tsx:233-258",
+   "src/workspaces/MicrodramaWorkspace.tsx:1-3",
+   "src/utils/directorAgent.ts:29-35"
+  ],
+  "current_behavior": "handleAIScriptDraft fills Hook/Escalation/Freeze with canned text by subgenre id; imports contain no model service.",
+  "limitation": "Button labelled AI draft does not use AI; hardcoded names (Evelyn, Damian); the shot added to the storyboard hardcodes environment 'Rainy City Street' and puts a subgenre id into lightingPresetId; audio spec is text appended to guidelines only.",
+  "user_or_cinematic_impact": "Misleading control; data written to ShotPrompt fields with wrong meaning.",
+  "recommended_action": "REDESIGN",
+  "recommendation": "Wire it to the Script Generator microdrama format (hook/jolt at 40 and 80 s/freeze) with real model drafting; remove canned text; fix field mapping.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Draft uses the configured text model",
+   "Added shot has real environment and a valid lightingPresetId or none",
+   "Mock text removed"
+  ],
+  "dependencies": [
+   "C-006"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-027",
+  "title": "Microdrama audio and checklist panels do not drive any sound or QA chain",
+  "category": "Microdrama",
+  "workspace": "Microdrama",
+  "module": "workspaces/MicrodramaWorkspace.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "UI_ONLY",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/MicrodramaWorkspace.tsx:322-337",
+   "src/workspaces/MicrodramaWorkspace.tsx:339-345"
+  ],
+  "current_behavior": "EQ/loudness settings are written as text into productionGuidelines; script validations are keyword checks.",
+  "limitation": "Not applied by Sound/Export; validations depend on words like 'slap'.",
+  "user_or_cinematic_impact": "False sense of mobile-first audio treatment.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Map to Sound/Export loudness targets or label as notes.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "-10 LUFS target reaches export settings or UI says notes only"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "C-028",
+  "title": "Reel Maker, Explainer and Promo are standalone and do not read the Story Bible, shots or references",
+  "category": "Reel/Explainer/Promo",
+  "workspace": "Reel / Explainer / Promo",
+  "module": "src/reel, src/explainer, src/promo",
+  "origin": "CUSTOM_ADDED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/reel/ReelMakerWorkspace.tsx:379",
+   "src/explainer/ExplainerWorkspace.tsx:374",
+   "src/promo/PromoWorkspace.tsx:180",
+   "tracker/APP.md:162-165"
+  ],
+  "current_behavior": "Each produces a video through ffmpeg and adds it to the media library via onAddGeneratedMedia; 0 references to storyBible/shotPrompts in each folder; 16+7+7 test files.",
+  "limitation": "No use of characters, bible, style lock or Script Generator packages; no MCP tools found for them.",
+  "user_or_cinematic_impact": "Brand/character consistency from the main project does not carry into reels or explainers; agents cannot drive them.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Let reels/explainers import a Script Generator package or story bible style lock; expose MCP tools.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Reel can start from a project script and bible style",
+   "MCP tool lists reel jobs"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-029",
+  "title": "Reel Maker presenter and ad paths wait on two paid checks",
+  "category": "Reel/Explainer/Promo",
+  "workspace": "Reel Maker",
+  "module": "src/reel",
+  "origin": "CUSTOM_ADDED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E1",
+  "evidence": [
+   "tracker/APP.md:175",
+   "src/reel/presenter.ts"
+  ],
+  "current_behavior": "Tracker says everything is built; two paid provider checks remain (presenter video).",
+  "limitation": "Not live-verified by me; I did not call providers.",
+  "user_or_cinematic_impact": "Presenter output quality unverified in this audit.",
+  "recommended_action": "KEEP",
+  "recommendation": "Run the paid checks when budgeted.",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Presenter clip produced and recorded in qa-reports"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-030",
+  "title": "Avatar workspace is wired to real providers but not audited live",
+  "category": "Avatar",
+  "workspace": "Avatar",
+  "module": "workspaces/AvatarWorkspace.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/AvatarWorkspace.tsx:5-6",
+   "src/workspaces/AvatarWorkspace.tsx:219",
+   "src/workspaces/AvatarWorkspace.tsx:286",
+   "src/mcp/modules/avatarTools.ts"
+  ],
+  "current_behavior": "generateAvatarVideo + ElevenLabs TTS, model capability registry, MCP avatarTools module.",
+  "limitation": "Not traced past the service call; no live test; ElevenLabs key deferred (GEN-006).",
+  "user_or_cinematic_impact": "Unknown output reliability.",
+  "recommended_action": "KEEP",
+  "recommendation": "Include in the provider live-QA round.",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "One avatar clip rendered per mode and logged"
+  ],
+  "dependencies": [],
+  "confidence": "low",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-031",
+  "title": "Generator tracker rows GEN-006 and GEN-010 deferred (narrator voice id, narrator as cast member)",
+  "category": "Voice",
+  "workspace": "Script Generator",
+  "module": "tracker/SCRIPT_GENERATOR.md",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E1",
+  "evidence": [
+   "tracker/SCRIPT_GENERATOR.md:GEN-006",
+   "tracker/SCRIPT_GENERATOR.md:GEN-010",
+   "src/scriptgen/shotCast.ts:7-12"
+  ],
+  "current_behavior": "Narrator is CH-NARRATOR and voice is per shot; ElevenLabs voice id/model/format are skipped in fieldGuide as set-in-app.",
+  "limitation": "Narrator voice identity is not carried by the package.",
+  "user_or_cinematic_impact": "User re-selects the narrator voice after import.",
+  "recommended_action": "DEFER",
+  "recommendation": "Decide cast-member behaviour then write voice settings through the package.",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Decision recorded; package carries voice id when chosen"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-032",
+  "title": "fieldGuide contract: 0 planned fields, every saved field decided; strong quality control",
+  "category": "Contract",
+  "workspace": "Script Generator",
+  "module": "scriptgen/fieldGuide.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/scriptgen/fieldGuide.ts:36-120",
+   "src/scriptgen/shotFields.test.ts"
+  ],
+  "current_behavior": "Typed Record<keyof AppType, Entry> tables fail the build when a field has no written/planned/skipped decision; grep of planned entries: 0.",
+  "limitation": "Skipped 'set-in-app' fields (camera yaw on references, outfit garment pieces) cannot be authored from a script.",
+  "user_or_cinematic_impact": "Preserve; extend when new fields land.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep the rule from CLAUDE.md; revisit skipped set-in-app decisions as pro features grow.",
+  "priority": "P5",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Build fails on an undeclared field (existing)"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-033",
+  "title": "Dialogue and multi-speaker scenes are limited to one speaker per shot",
+  "category": "Dialogue",
+  "workspace": "Script Generator",
+  "module": "scriptgen/shots.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/shots.ts:73-100",
+   "src/scriptgen/seed/librarySeed.json"
+  ],
+  "current_behavior": "groupLines splits a scene's lines among its 1-3 shots by sentence; Cartoon niche rule: never two voices in one voiceoverText.",
+  "limitation": "Overlapping dialogue, cross-talk and timed lip-sync windows are not represented; scene max 3 shots.",
+  "user_or_cinematic_impact": "Dialogue-heavy scenes are artificially cut.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Allow more shots per scene and timed speaker lines with durations.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "A 6-line conversation can span 6 shots with per-line seconds"
+  ],
+  "dependencies": [
+   "C-003"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-034",
+  "title": "Production format influences aspect and look only; character suffix and colour preset consumption unverified",
+  "category": "Genre/format",
+  "workspace": "Project Hub",
+  "module": "data/productionFormats.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "UNVERIFIED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/ImageGenerationWorkspace.tsx:917-920",
+   "src/workspaces/VideoGenerationWorkspace.tsx:633-634",
+   "src/data/productionFormats.ts:35-45"
+  ],
+  "current_behavior": "Aspect ratio applied on format change; lookSuffix read in ImageGeneration line 1110 region.",
+  "limitation": "I did not trace colorPresetId, preferred models or emphasisPhases consumers.",
+  "user_or_cinematic_impact": "Possible further dead fields.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Trace and wire or remove dead fields.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Each ProductionFormat field has a consumer or is removed"
+  ],
+  "dependencies": [
+   "C-007"
+  ],
+  "confidence": "low",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-035",
+  "title": "Reusable genre/niche profiles exist for 26 content niches and 22 structures but not for cinematic genres",
+  "category": "Genre intelligence",
+  "workspace": "Script Generator",
+  "module": "scriptgen/seed/librarySeed.json",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/scriptgen/seed/librarySeed.json",
+   "src/data/worldChipLists.ts:35-52"
+  ],
+  "current_behavior": "Niches are topic domains (Sanatan, Ayurveda, Meditation, Cartoon, Nature, Security_Crime...), 22 structures (Story_Arc 8 beats, Song_Bhajan 3), 100 styles in 7 groups.",
+  "limitation": "No niche for horror, thriller, romance, comedy, action, anime or music video; those exist only as chips, starters and format.",
+  "user_or_cinematic_impact": "User picking horror gets chips but no must/never/camera rules or structure.",
+  "recommended_action": "ADD",
+  "recommendation": "Create cinematic-genre niches/structures reusing the Library editor (horror, thriller, romance, comedy, action, mystery, music video, anime).",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Library lists those niches with rules and default structure",
+   "Run with niche horror gets camera notes"
+  ],
+  "dependencies": [
+   "C-009",
+   "C-013"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-036",
+  "title": "Story bible lore terms are intentionally not sent to prompts; no check that narration terms are in the glossary",
+  "category": "Story Bible",
+  "workspace": "Story Bible / World",
+  "module": "data/loreGuide.ts, services/styleLock.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "tracker/APP.md:15",
+   "src/data/loreGuide.ts:1-20",
+   "src/services/styleLock.ts:248-269"
+  ],
+  "current_behavior": "Lore entries have category, details, visualCue, usage; Suggest from script helper; lore not forwarded to frame prompts by design.",
+  "limitation": "Only the Sanatan niche asks (prompt) that narrated Sanskrit terms be glossary entries; no check.",
+  "user_or_cinematic_impact": "Lore drift between narration and glossary.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Checker warning for capitalised/Devanagari terms in the script not in the glossary; optionally attach visualCue to shots that mention the term.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Warning lists terms missing from glossary",
+   "visualCue offered as shot hint"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-037",
+  "title": "Storyboard shot ordering drag-and-drop, start/end frames and filming animatic behaviour not verified in this audit",
+  "category": "Storyboard",
+  "workspace": "Project Hub",
+  "module": "workspaces/ProjectHubWorkspace.tsx",
+  "origin": "SHARED_MODIFICATION",
+  "status": "UNVERIFIED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "tracker/APP.md:89",
+   "tracker/APP.md:103"
+  ],
+  "current_behavior": "ProjectHub is 22,815 lines; I read only targeted greps; tracker rows APP-081/095 cover per-shot camera view and storyboard tabs.",
+  "limitation": "No 'animatic' symbol exists in our src (grep). Start/end frame logic (startFrameUrl/endFrameUrl are media in fieldGuide) not traced.",
+  "user_or_cinematic_impact": "Unknown ordering and frame-chain behaviour.",
+  "recommended_action": "DEFER",
+  "recommendation": "Dedicated storyboard/filming audit slice.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Documented trace of reorder, start/end frame and playback paths"
+  ],
+  "dependencies": [],
+  "confidence": "low",
+  "type": "opportunity"
+ },
+ {
+  "id": "C-038",
+  "title": "No animatic or sequence playback of storyboard stills with timing",
+  "category": "Previs",
+  "workspace": "Project Hub",
+  "module": "src",
+  "origin": "CUSTOM_ADDED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "/home/user/ludwigkienle/ai-video-production-editor/src/previs/PrevisEngine.ts"
+  ],
+  "current_behavior": "grep -ril animatic in src returns nothing; upstream records a WebM animatic from previs.",
+  "limitation": "Users cannot preview timing of stills + VO before video generation except through rough-cut assembly (scenesToRoughCut in scriptFlow.ts:400).",
+  "user_or_cinematic_impact": "Late discovery of pacing problems after paid generation.",
+  "recommended_action": "ADD",
+  "recommendation": "Animatic from storyboard stills with VO timing and planned shot seconds, exportable as WebM/MP4.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Animatic plays with VO and planned durations",
+   "Export to file"
+  ],
+  "dependencies": [
+   "C-006"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ }
+]

@@ -1,0 +1,487 @@
+{
+ "generated": "2026-12-04",
+ "note": "Provider facts are from repo source/docs only; not verified against provider documentation.",
+ "registry_note": "src/services/modelProviderRegistry.ts lists 49 provider records (status integrated vs planned); this inventory groups them by implementation file.",
+ "providers": [
+  {
+   "id": "gemini",
+   "label": "Google Gemini / Imagen / Veo (Gemini API)",
+   "files": [
+    "src/services/geminiService.ts",
+    "src/services/googleModelProvider.ts",
+    "src/services/geminiModelFallback.ts",
+    "src/services/geminiRetry.ts",
+    "src/services/geminiEmbeddingService.ts"
+   ],
+   "files_exist": {
+    "src/services/geminiService.ts": true,
+    "src/services/googleModelProvider.ts": true,
+    "src/services/geminiModelFallback.ts": true,
+    "src/services/geminiRetry.ts": true,
+    "src/services/geminiEmbeddingService.ts": true
+   },
+   "modalities": [
+    "text",
+    "image",
+    "video",
+    "voice",
+    "transcription",
+    "embeddings (continuity review)"
+   ],
+   "auth_model": "BYOK key in localStorage gemini_api_key (modelProviderRegistry.ts:40); optional hosted BYOK proxy",
+   "local_vs_cloud": "cloud",
+   "how_selected": "default text provider (aiProviderDefaults.ts) or per-workspace picker; withModelFallback on 404"
+  },
+  {
+   "id": "fal",
+   "label": "fal.ai queue",
+   "files": [
+    "src/services/falAiService.ts",
+    "src/services/falVideoCatalog.ts",
+    "src/services/userFalVideoModels.ts",
+    "src/services/videoCatalogRouter.ts"
+   ],
+   "files_exist": {
+    "src/services/falAiService.ts": true,
+    "src/services/falVideoCatalog.ts": true,
+    "src/services/userFalVideoModels.ts": true,
+    "src/services/videoCatalogRouter.ts": true
+   },
+   "modalities": [
+    "image",
+    "video",
+    "3d"
+   ],
+   "auth_model": "BYOK fal_api_key (Authorization: Key); or hosted proxy (byokProxyClient.shouldUseByokProxy)",
+   "local_vs_cloud": "cloud aggregator",
+   "how_selected": "model id chosen in Video/Image/Project Hub/Bulk pickers; catalog entries declare fields (falVideoCatalog.ts:15-43)"
+  },
+  {
+   "id": "replicate",
+   "label": "Replicate",
+   "files": [
+    "src/services/replicateService.ts"
+   ],
+   "files_exist": {
+    "src/services/replicateService.ts": true
+   },
+   "modalities": [
+    "image",
+    "video",
+    "voice",
+    "music",
+    "text (GPT-5 nano / Gemini via Replicate in Node)"
+   ],
+   "auth_model": "BYOK replicate_api_key",
+   "local_vs_cloud": "cloud aggregator",
+   "how_selected": "model slug per picker entry; 52 recordUsage call sites"
+  },
+  {
+   "id": "xai",
+   "label": "xAI Grok (Imagine image/video, text)",
+   "files": [
+    "src/services/xaiService.ts"
+   ],
+   "files_exist": {
+    "src/services/xaiService.ts": true
+   },
+   "modalities": [
+    "text",
+    "image",
+    "video"
+   ],
+   "auth_model": "BYOK xai_api_key; openai-compatible baseUrl api.x.ai/v1",
+   "local_vs_cloud": "cloud",
+   "how_selected": "picker entry grok-image / grok-video"
+  },
+  {
+   "id": "runway",
+   "label": "Runway",
+   "files": [
+    "src/services/runwayService.ts"
+   ],
+   "files_exist": {
+    "src/services/runwayService.ts": true
+   },
+   "modalities": [
+    "video"
+   ],
+   "auth_model": "BYOK runway_api_key",
+   "local_vs_cloud": "cloud",
+   "how_selected": "picker entries"
+  },
+  {
+   "id": "ltx",
+   "label": "LTX (Lightricks API)",
+   "files": [
+    "src/services/ltxService.ts"
+   ],
+   "files_exist": {
+    "src/services/ltxService.ts": true
+   },
+   "modalities": [
+    "video"
+   ],
+   "auth_model": "BYOK ltx_api_key",
+   "local_vs_cloud": "cloud",
+   "how_selected": "picker entries ltx*"
+  },
+  {
+   "id": "higgsfield",
+   "label": "Higgsfield (Soul/DoP + second host for shared vendor models)",
+   "files": [
+    "src/services/higgsfieldService.ts",
+    "src/services/videoCatalogRouter.ts"
+   ],
+   "files_exist": {
+    "src/services/higgsfieldService.ts": true,
+    "src/services/videoCatalogRouter.ts": true
+   },
+   "modalities": [
+    "image",
+    "video"
+   ],
+   "auth_model": "BYOK KEY_ID:KEY_SECRET (docs/model-providers.md)",
+   "local_vs_cloud": "cloud",
+   "how_selected": "Settings Video host: Auto/fal/Higgsfield; Auto prefers fal when a fal key exists (videoCatalogRouter.ts)"
+  },
+  {
+   "id": "machgen",
+   "label": "MachGen (open-weights on hosted stack)",
+   "files": [
+    "src/services/machgenService.ts",
+    "src/services/machgenModels.ts"
+   ],
+   "files_exist": {
+    "src/services/machgenService.ts": true,
+    "src/services/machgenModels.ts": true
+   },
+   "modalities": [
+    "video",
+    "image"
+   ],
+   "auth_model": "BYOK MGA_<id>:<secret>, direct, not via hosted proxy",
+   "local_vs_cloud": "cloud",
+   "how_selected": "Video/Image workspace entries machgen-*"
+  },
+  {
+   "id": "elevenlabs",
+   "label": "ElevenLabs",
+   "files": [
+    "src/services/elevenLabsService.ts",
+    "src/services/elevenLabsModels.ts",
+    "src/services/elevenLabsAccount.ts",
+    "src/services/elevenLabsClone.ts",
+    "src/services/elevenLabsDesign.ts"
+   ],
+   "files_exist": {
+    "src/services/elevenLabsService.ts": true,
+    "src/services/elevenLabsModels.ts": true,
+    "src/services/elevenLabsAccount.ts": true,
+    "src/services/elevenLabsClone.ts": true,
+    "src/services/elevenLabsDesign.ts": true
+   },
+   "modalities": [
+    "voice",
+    "music",
+    "sound",
+    "transcription"
+   ],
+   "auth_model": "BYOK elevenlabs_api_key; model list fetched live from API",
+   "local_vs_cloud": "cloud",
+   "how_selected": "Sound workspace / voice profiles"
+  },
+  {
+   "id": "sonauto",
+   "label": "Sonauto",
+   "files": [
+    "src/services/sonautoService.ts"
+   ],
+   "files_exist": {
+    "src/services/sonautoService.ts": true
+   },
+   "modalities": [
+    "music"
+   ],
+   "auth_model": "BYOK sonauto_api_key",
+   "local_vs_cloud": "cloud",
+   "how_selected": "Sound workspace"
+  },
+  {
+   "id": "sonilo",
+   "label": "Sonilo (video-to-music/SFX)",
+   "files": [
+    "src/services/soniloService.ts"
+   ],
+   "files_exist": {
+    "src/services/soniloService.ts": true
+   },
+   "modalities": [
+    "music",
+    "sound"
+   ],
+   "auth_model": "BYOK sonilo_api_key",
+   "local_vs_cloud": "cloud",
+   "how_selected": "Node music/sfx nodes, Sound workspace"
+  },
+  {
+   "id": "worldlabs",
+   "label": "World Labs (Marble)",
+   "files": [
+    "src/services/worldLabsService.ts",
+    "src/services/worldModelProviderRegistry.ts"
+   ],
+   "files_exist": {
+    "src/services/worldLabsService.ts": true,
+    "src/services/worldModelProviderRegistry.ts": true
+   },
+   "modalities": [
+    "world"
+   ],
+   "auth_model": "BYOK worldlabs_api_key",
+   "local_vs_cloud": "cloud",
+   "how_selected": "World workspace; duplicate lists noted in future-improvements/49"
+  },
+  {
+   "id": "deepgram",
+   "label": "Deepgram Nova-3 (subtitle transcription)",
+   "files": [
+    "src/services/transcriptionService.ts"
+   ],
+   "files_exist": {
+    "src/services/transcriptionService.ts": true
+   },
+   "modalities": [
+    "transcription"
+   ],
+   "auth_model": "BYOK deepgram_api_key",
+   "local_vs_cloud": "cloud",
+   "how_selected": "fixture-tested only (future-improvements/49)"
+  },
+  {
+   "id": "hosted-text",
+   "label": "OpenAI, Anthropic, OpenRouter, DeepSeek, Kimi, GLM, Qwen, Mistral, Grok, MiniMax text APIs",
+   "files": [
+    "src/services/hostedTextModels.ts",
+    "src/services/localLlmService.ts",
+    "src/services/modelProviderRegistry.ts"
+   ],
+   "files_exist": {
+    "src/services/hostedTextModels.ts": true,
+    "src/services/localLlmService.ts": true,
+    "src/services/modelProviderRegistry.ts": true
+   },
+   "modalities": [
+    "text"
+   ],
+   "auth_model": "BYOK per provider key slot; openai-compatible protocol",
+   "local_vs_cloud": "cloud",
+   "how_selected": "Models page \"Use for text and planning\"; remoteProviderId in localLlmService"
+  },
+  {
+   "id": "custom-endpoints",
+   "label": "User-added OpenAI-compatible endpoints (several, each with own key)",
+   "files": [
+    "src/services/customEndpoints.ts",
+    "src/components/ProviderConnections.tsx",
+    "electron/secure-network-proxy.js"
+   ],
+   "files_exist": {
+    "src/services/customEndpoints.ts": true,
+    "src/components/ProviderConnections.tsx": true,
+    "electron/secure-network-proxy.js": true
+   },
+   "modalities": [
+    "text"
+   ],
+   "auth_model": "user key per endpoint; host must be approved via native dialog (secure-network-proxy)",
+   "local_vs_cloud": "cloud or self-hosted",
+   "how_selected": "Models page"
+  },
+  {
+   "id": "custom-video",
+   "label": "Custom self-hosted video (JSON mapping or VEO Studio profile)",
+   "files": [
+    "src/services/customVideoAdapter.ts",
+    "src/services/customVideoEndpoint.ts",
+    "src/services/veoStudioVideo.ts",
+    "src/services/veoStudioImage.ts"
+   ],
+   "files_exist": {
+    "src/services/customVideoAdapter.ts": true,
+    "src/services/customVideoEndpoint.ts": true,
+    "src/services/veoStudioVideo.ts": true,
+    "src/services/veoStudioImage.ts": true
+   },
+   "modalities": [
+    "video",
+    "image (VEO Studio)"
+   ],
+   "auth_model": "optional API key for loopback server",
+   "local_vs_cloud": "local/self-hosted",
+   "how_selected": "provider \"custom\" in Settings default video; VEO resume job id"
+  },
+  {
+   "id": "local-comfyui",
+   "label": "ComfyUI local (open-weights catalog)",
+   "files": [
+    "src/services/comfyUiService.ts",
+    "src/services/localModelService.ts",
+    "src/data/localModelCatalog.ts",
+    "src/data/localModelCatalog.generated.json"
+   ],
+   "files_exist": {
+    "src/services/comfyUiService.ts": true,
+    "src/services/localModelService.ts": true,
+    "src/data/localModelCatalog.ts": true,
+    "src/data/localModelCatalog.generated.json": true
+   },
+   "modalities": [
+    "image",
+    "video"
+   ],
+   "auth_model": "none; Hugging Face token for gated downloads",
+   "local_vs_cloud": "local",
+   "how_selected": "Local AI pane; 8 catalog models (5 image, 3 video)"
+  },
+  {
+   "id": "local-drawthings",
+   "label": "Draw Things (Mac)",
+   "files": [
+    "src/services/drawThingsService.ts"
+   ],
+   "files_exist": {
+    "src/services/drawThingsService.ts": true
+   },
+   "modalities": [
+    "image"
+   ],
+   "auth_model": "none",
+   "local_vs_cloud": "local",
+   "how_selected": "picker entry draw-things"
+  },
+  {
+   "id": "local-llm",
+   "label": "Ollama / LM Studio",
+   "files": [
+    "src/services/localLlmService.ts",
+    "electron/local-models.js"
+   ],
+   "files_exist": {
+    "src/services/localLlmService.ts": true,
+    "electron/local-models.js": true
+   },
+   "modalities": [
+    "text"
+   ],
+   "auth_model": "none",
+   "local_vs_cloud": "local",
+   "how_selected": "Settings default text provider \"local\""
+  },
+  {
+   "id": "agents",
+   "label": "Claude Code / Codex / Gemini CLI agents (text + picture checks)",
+   "files": [
+    "electron/local-agents.js",
+    "electron/agent-connect.js",
+    "electron/claude-text.js",
+    "electron/codex-text.js",
+    "src/services/localAgentsService.ts",
+    "src/services/pictureCheckProvider.ts"
+   ],
+   "files_exist": {
+    "electron/local-agents.js": true,
+    "electron/agent-connect.js": true,
+    "electron/claude-text.js": true,
+    "electron/codex-text.js": true,
+    "src/services/localAgentsService.ts": true,
+    "src/services/pictureCheckProvider.ts": true
+   },
+   "modalities": [
+    "text",
+    "vision checks"
+   ],
+   "auth_model": "user own CLI login (no key stored by app)",
+   "local_vs_cloud": "local CLI",
+   "how_selected": "Assistant provider picker; picture checks Gemini|Claude Code (no fallback)"
+  },
+  {
+   "id": "midjourney",
+   "label": "Midjourney via Jeff browser agent",
+   "files": [
+    "src/services/midjourneyAgentService.ts",
+    "docs/midjourney-agent.md"
+   ],
+   "files_exist": {
+    "src/services/midjourneyAgentService.ts": true,
+    "docs/midjourney-agent.md": true
+   },
+   "modalities": [
+    "image"
+   ],
+   "auth_model": "user own Midjourney account (browser automation)",
+   "local_vs_cloud": "cloud via browser",
+   "how_selected": "Project Hub reference model \"midjourney\""
+  },
+  {
+   "id": "byok-proxy",
+   "label": "Hosted BYOK proxy / billing",
+   "files": [
+    "src/services/byokProxyClient.ts",
+    "server/byok/vault.js",
+    "server/byok/limits.js",
+    "server/byok/pricing.js",
+    "api/usage/record.js"
+   ],
+   "files_exist": {
+    "src/services/byokProxyClient.ts": true,
+    "server/byok/vault.js": true,
+    "server/byok/limits.js": true,
+    "server/byok/pricing.js": true,
+    "api/usage/record.js": true
+   },
+   "modalities": [
+    "routing for fal/gemini/replicate"
+   ],
+   "auth_model": "hosted credits (cents balance) with 2% margin (docs/model-pricing-reference.md:3-4)",
+   "local_vs_cloud": "hosted",
+   "how_selected": "shouldUseByokProxy(provider) when no local key"
+  },
+  {
+   "id": "byteplus-upstream",
+   "label": "BytePlus ModelArk (Seedream/Seedance)",
+   "files": [
+    "(upstream only) src/services/byteplusService.ts"
+   ],
+   "files_exist": {},
+   "modalities": [
+    "image",
+    "video"
+   ],
+   "auth_model": "Bearer key",
+   "local_vs_cloud": "cloud",
+   "how_selected": "NOT PRESENT in our repo; exists in upstream v3.4.0 (235 lines)"
+  }
+ ],
+ "planned_not_wired_in_registry": [
+  "meta-llama",
+  "sakana",
+  "xiaomi",
+  "amazon",
+  "tencent",
+  "bytedance-ark",
+  "ling",
+  "recraft",
+  "luma",
+  "skyreels",
+  "decart",
+  "topaz",
+  "bria",
+  "veed",
+  "heygen",
+  "mirelo",
+  "magi",
+  "robbyant",
+  "experimental-labs"
+ ]
+}
