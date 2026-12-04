@@ -43,8 +43,11 @@ const registerExplainerIpc = ({ ipcMain, app, dialog, BrowserWindow }) => {
       }
       const audio = preparePromoAudio(payload.audio, dir);
       const win = BrowserWindow.fromWebContents(event.sender);
+      // -1 tells the page the save window is open (the button says so instead of 0%); 0 that the render is starting.
+      try { event.sender.send('explainer:progress', { jobId, fraction: -1 }); } catch { /* window closed */ }
       const save = await chooseOutput({ win, dialog, app, name: payload.suggestedName || 'Explainer video' });
       if (save.canceled || !save.filePath) return { ok: false, canceled: true };
+      try { event.sender.send('explainer:progress', { jobId, fraction: 0 }); } catch { /* window closed */ }
       running.set(jobId, controller);
       // Render beside the target under another name and move it into place when it is whole, so a cancel or a failure never replaces a good file.
       const partial = `${save.filePath}.rendering.mp4`;

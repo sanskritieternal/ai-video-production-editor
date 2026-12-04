@@ -31,6 +31,28 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Checked: new tests (with the generator's own wording and one shot a card the files do not change; a changed wording becomes the ACTION of that card kind only; two shots a card doubles a card's seconds and the budget; the brief's own card seconds win), and the existing shot and script tests; the full test suite and the typecheck.
 - Not checked live: the new behaviour in the real editor.
 
+## [3.2.204] - 2026-12-04
+
+Stickman videos: keep the figure steady across clips, and an export button that says what it is waiting for (APP-268, APP-286, APP-287). Unit-tested; see "Checked and not checked" for what was seen live.
+
+### Added
+
+- Keep the figure steady (VEO Studio). On the clips step of a stickman video, a tick box (on by default, saved with the work) makes the clips one at a time: each clip starts from the last picture of the clip before it, so the same plain stick figure carries from scene to scene. A clip whose picture cannot be taken starts from the words alone. Other video models run two at a time as before.
+
+### Changed
+
+- A clip that starts from a picture is told to keep only the stick figure from it: any vehicle, bag, building or pile of things in the picture goes away at once and the new scene plays on the plain white ground. In a real run the bus of one scene was still blurring past at the start of the next.
+
+### Fixed
+
+- Make the video (whiteboard and stickman) said "Making the video… 0%" for as long as the Save window was open. It now says "Choose where to save the video…" while the window is open, then the percentage.
+
+### Checked and not checked
+
+- Checked: the full test suite and the typecheck pass on this tree.
+- Checked in the packaged 3.2.204 (the QA copy, your own profile, real text model): an 8-scene script in the tall 9:16 shape was planned (one action sentence per scene, no props named), the voice recorded, and the clips step showed '8 clips, 48 s of video: 8 requests to VEO Studio (Custom video)'; the tick box Keep the figure steady was on; with VEO Studio's API Engine off all 8 clips failed at once with the raw socket error and Try the failed ones again was offered.
+- Not checked: a real VEO Studio run in this build (the API Engine was off and was not switched on), so the effect of the new 'keep only the figure' note on chained clips, a 9:16 video and an 8-scene chain are not seen; the new 'Choose where to save the video…' label while the Save window is open (a native window the test harness cannot see); the other video models.
+
 ## [3.2.203] - 2026-12-04
 
 ### Changed
