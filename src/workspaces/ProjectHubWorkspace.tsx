@@ -14747,6 +14747,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         label: formatShotLabel(shot),
         group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
         done: Boolean(shot.imageUrl),
+        stale: shotStaleness(shot).image,
     })), [storyboardVisibleShots, formatShotLabel]);
     const filmingBatchItems = useMemo<BatchItem[]>(() => filmingVisibleShots.map((shot) => {
         const needsFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
@@ -14760,6 +14761,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             label: formatShotLabel(shot),
             group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
             done: Boolean(shot.videoUrl),
+            stale: shotStaleness(shot).video,
             blocked,
         };
     }), [filmingVisibleShots, formatShotLabel, isTextOnlyVideoModel, videoModel, klingUseReferenceVideoForO3, requiresShotAudio, canAutoResolveFilmingMotionReference]);

@@ -12,11 +12,13 @@ export type BatchItem = {
   group?: string;
   /** Already has a result. */
   done: boolean;
+  /** Has a result that no longer matches what the item now says (see shotIdentity): worth making again. */
+  stale?: boolean;
   /** Cannot run now, with the reason shown to the user. */
   blocked?: string;
 };
 
-export type BatchPlanMode = 'remaining' | 'all' | 'from' | 'selected' | 'failed';
+export type BatchPlanMode = 'remaining' | 'all' | 'from' | 'selected' | 'failed' | 'outOfDate';
 
 export type BatchPlanOptions = {
   fromId?: string;
@@ -37,6 +39,7 @@ export const planBatchQueue = (items: BatchItem[], mode: BatchPlanMode, options:
   let wanted: BatchItem[];
   if (mode === 'remaining') wanted = items.filter((item) => !item.done);
   else if (mode === 'all') wanted = items;
+  else if (mode === 'outOfDate') wanted = items.filter((item) => item.stale);
   else if (mode === 'from') {
     const start = items.findIndex((item) => item.id === options.fromId);
     wanted = start < 0 ? [] : items.slice(start).filter((item) => options.redoDone || !item.done);
