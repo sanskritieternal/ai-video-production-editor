@@ -8,6 +8,7 @@ Release 1a (safety floor), from the 2026-12-04 audit. Unit-tested; none of it ha
 
 ### Added
 
+- Cinematic library: composition (14) and weather (14) presets, a conflict check between choices (for example a fisheye lens on a close-up), and the Director now draws on the whole shot-type and lighting library. Shots can carry a composition, weather, focal length and f-stop that go into the storyboard picture prompt; agents get project_cinematic_vocabulary and project_check_shot_knowledge. No picker in the shot inspector yet (APP-323, APP-324).
 - Export: EDL (CMX 3600 cut list), SRT and WebVTT subtitle files; FCPXML and OpenTimelineIO now export timelines with transitions, speed changes, effects or titles as plain cuts and list what was left out instead of refusing (APP-321).
 - The HQ video export now draws chroma key, custom clip LUTs and opacity keyframes like the preview (APP-320).
 - The Bulk queue and the batch checkpoints are kept in the project folder (bulk-queue.json, batch-checkpoints.json): one queue per project, up to 5,000 rows, and a batch can be resumed on another computer. The queue from the old global storage moves into the first project you open (APP-319).

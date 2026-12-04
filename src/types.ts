@@ -1678,6 +1678,14 @@ export type ShotPrompt = {
   products?: string[];
   shotTypePresetId?: string;
   lightingPresetId?: string;
+  /** How the frame is built (rule of thirds, leading lines ...): an id of data/compositionData (Release 2). */
+  compositionPresetId?: string;
+  /** Weather or atmosphere in the shot: an id of data/weatherData (Release 2). */
+  weatherPresetId?: string;
+  /** A focal length in mm written as a number; used in the picture prompt when no lens preset is chosen. */
+  focalLengthMm?: number;
+  /** An aperture as an f-stop number (for example 1.8); adds a depth-of-field phrase to the picture prompt. */
+  apertureStop?: number;
   cameraAngle?: string;
   visualTriggers?: string[];
   imageUrl?: string;

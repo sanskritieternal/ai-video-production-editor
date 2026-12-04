@@ -4,6 +4,9 @@
  * so the agent tools and the package importer can check what they are given and so tests run
  * in plain Node. `shotPresetIds.test.ts` fails when these lists drift from the editor's own.
  */
+import { COMPOSITION_PRESETS } from './compositionData.ts';
+import { WEATHER_PRESETS } from './weatherData.ts';
+
 export type PresetOption = { id: string; label: string };
 
 export const CAMERA_PRESET_OPTIONS: PresetOption[] = [
@@ -210,7 +213,8 @@ export const resolvePresetId = (options: PresetOption[], value: string | undefin
   if (exact) return exact.id;
   const folded = fold(written);
   if (!folded) return undefined;
-  return options.find((option) => fold(option.id) === folded || fold(option.label) === folded)?.id;
+  return options.find((option) => fold(option.id) === folded || fold(option.label) === folded
+    || ((option as PresetOption & { aliases?: string[] }).aliases || []).some((alias) => fold(alias) === folded))?.id;
 };
 
 /** Shot fields that hold a preset id the editor looks up exactly. */
@@ -218,6 +222,8 @@ export const SHOT_PRESET_FIELDS = {
   cameraPresetId: CAMERA_PRESET_OPTIONS,
   lensPresetId: LENS_PRESET_OPTIONS,
   cameraMovementPreset: CAMERA_MOVEMENT_PRESETS as PresetOption[],
+  compositionPresetId: COMPOSITION_PRESETS as PresetOption[],
+  weatherPresetId: WEATHER_PRESETS as PresetOption[],
 } as const;
 export type ShotPresetField = keyof typeof SHOT_PRESET_FIELDS;
 

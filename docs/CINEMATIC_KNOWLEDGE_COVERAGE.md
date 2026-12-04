@@ -1,0 +1,62 @@
+# Cinematic knowledge coverage
+
+Generated from `src/knowledge/registry.ts` by `node scripts/generate-knowledge-coverage.mjs`; do not edit by hand. A test fails when this file is out of date.
+
+## What each kind does today
+
+| Kind | Entries | With a prompt phrase | In the Director's vocabulary | Used by conflict rules | Prompt phrase from the registry | Note |
+|---|---|---|---|---|---|---|
+| shotType | 34 | 0 | yes | yes | no | Its prompt phrase still comes from the editor's own shot-type list. |
+| lighting | 39 | 0 | yes | yes | no | Its prompt phrase still comes from the editor's own lighting list. |
+| camera | 9 | 0 | no | no | no | Camera bodies are set per shot or per project; no rule uses them yet. |
+| lens | 19 | 0 | no | yes | no | Lens presets add their own prompt; a typed focal length (focalLengthMm) is used when none is chosen. |
+| movement | 73 | 72 | no | yes | yes | The Director maps a few words to a preset (directorMovementFields). |
+| composition | 14 | 14 | yes | yes | yes | New in Release 2. Reaches the storyboard picture prompt. |
+| weather | 14 | 14 | yes | yes | yes | New in Release 2. Reaches the storyboard picture prompt. |
+
+## Conflict rules
+
+| Rule | Severity | Between | Why |
+|---|---|---|---|
+| fisheye-closeup | avoid | lens: fisheye-8 + shotType: closeup / extreme_closeup / big_closeup / medium_closeup / profile / reaction | A fisheye lens stretches a face in a close-up. Use it for wide, environmental shots, or pick a normal lens for faces. |
+| macro-wide | avoid | lens: macro-100 / probe-24 + shotType: wide / extreme_wide / establishing | A macro lens cannot make a wide or establishing shot; it frames very small things up close. |
+| telephoto-two-shot | check | lens: 135mm / 200mm + shotType: group / two_shot / establishing | A long lens compresses a group or a place: people look stacked and the space looks shallow. Check that is the look you want. |
+| wide-lens-big-closeup | check | lens: 14mm / 20mm + shotType: big_closeup / extreme_closeup | A very wide lens very close distorts what it frames. Fine for a deliberate look, unflattering for a face. |
+| static-camera-dynamic-move | avoid | shotType: tracking / panning / tilt / dolly_zoom + movement: none | The shot type needs camera movement but the movement is set to none. Choose a movement or a still shot type. |
+| rack-focus-deep-focus | avoid | shotType: rack_focus + composition: deep_focus | A rack focus needs a shallow field; deep focus keeps everything sharp, so nothing can shift. |
+| silhouette-detail | check | lighting: silhouette + shotType: insert / extreme_closeup / b_roll | A silhouette hides detail; an insert or detail shot is usually about the detail. |
+| night-light-clear-day | check | lighting: moonlight / candle / firelight / neon + weather: clear | This light implies night, and the weather says clear sky. A clear night works; check it is not meant to be daytime. |
+| fog-hard-light | check | weather: fog / haze / smoke + lighting: hard / direct_flash / high_key | Fog and haze soften light; hard or flash light will look flat or glare. Soft or backlight shows fog best. |
+| negative-space-tight | avoid | composition: negative_space + shotType: closeup / extreme_closeup / big_closeup | Negative space needs room around a small subject; a close-up fills the frame. |
+| symmetry-dutch | avoid | composition: symmetrical + shotType: dutch | A tilted (Dutch) frame breaks symmetry on purpose; pick one of the two. |
+| crash-zoom-calm | check | movement: crash-zoom + lighting: soft_mist / candle | A crash zoom is abrupt; with soft, calm light it can feel out of place. |
+
+## Ids
+
+### shotType (34)
+
+`closeup`, `extreme_closeup`, `medium`, `full_body`, `ots`, `wide`, `extreme_wide`, `low_angle`, `overhead`, `b_roll`, `cowboy`, `pov`, `dutch`, `high_angle`, `worms_eye`, `rack_focus`, `dolly_zoom`, `tracking`, `panning`, `tilt`, `establishing`, `medium_closeup`, `big_closeup`, `medium_long`, `two_shot`, `group`, `profile`, `insert`, `reaction`, `environmental_portrait`, `frame_within_frame`, `dirty_single`, `knee_level`, `waist_level`
+
+### lighting (39)
+
+`golden`, `studio`, `cinematic`, `neon`, `dramatic`, `fantasy`, `natural`, `rembrandt`, `split`, `butterfly`, `rim`, `silhouette`, `practical`, `volumetric`, `biolum`, `candle`, `hard`, `blue_hour`, `chiaroscuro`, `soft_mist`, `even_daylight`, `overcast`, `sunrise`, `sunset`, `moonlight`, `tungsten`, `fluorescent`, `spotlight`, `high_key`, `firelight`, `color_gel`, `loop`, `top`, `underlight`, `bounce`, `diffused`, `direct_flash`, `strobe`, `laser`
+
+### camera (9)
+
+`auto`, `arri-alexa35`, `red-vraptor`, `sony-venice2`, `blackmagic-6k`, `film-35mm`, `film-16mm`, `imax-70mm`, `iphone-15`
+
+### lens (19)
+
+`auto`, `14mm`, `20mm`, `24mm`, `28mm`, `35mm`, `40mm`, `50mm`, `65mm`, `70mm`, `85mm`, `macro-100`, `135mm`, `200mm`, `anamorphic-40`, `tilt-shift-45`, `probe-24`, `vintage-58`, `fisheye-8`
+
+### movement (73)
+
+`none`, `zoom-in`, `zoom-out`, `dolly-in`, `dolly-out`, `crash-zoom`, `snap-zoom`, `whip-zoom`, `pull-back-reveal`, `pan-left`, `pan-right`, `pan-up`, `pan-down`, `tilt-up`, `tilt-down`, `whip-pan`, `pan-reveal`, `tilt-reveal`, `truck-left`, `truck-right`, `orbit`, `arc-left`, `arc-right`, `orbit-reveal`, `orbit-clockwise`, `orbit-counter-clockwise`, `orbit-quarter`, `orbit-half`, `spiral-up`, `spiral-in`, `parallax`, `crane-up`, `crane-down`, `jib-up`, `jib-down`, `pedestal-up`, `pedestal-down`, `aerial-rise`, `aerial-descent`, `drone-top-down`, `drone-flyover`, `low-angle-rise`, `handheld`, `camera-shake`, `fpv-drone`, `fpv-dive`, `fpv-gap-pass`, `fpv-close-pass`, `shoulder-follow`, `snorricam`, `side-tracking`, `backward-tracking`, `forward-tracking`, `lead-shot`, `follow-shot`, `tracking-360`, `slow-motion`, `speed-ramp`, `time-lapse`, `hyperlapse`, `bullet-time`, `pov-hands`, `pov-walking`, `pov-driving`, `pov-visor`, `pov-swimming`, `pov-handlebars`, `pov-peephole`, `pov-binoculars`, `pov-night-vision`, `pov-thermal`, `pov-bodycam`, `pov-dashcam`
+
+### composition (14)
+
+`rule_of_thirds`, `centered`, `symmetrical`, `golden_ratio`, `leading_lines`, `layered_depth`, `deep_focus`, `frame_within_frame`, `over_shoulder_foreground`, `negative_space`, `headroom_tight`, `looking_room`, `low_horizon`, `high_horizon`
+
+### weather (14)
+
+`clear`, `overcast`, `light_rain`, `heavy_rain`, `storm`, `fog`, `haze`, `snow`, `blizzard`, `wind`, `dust`, `heat_shimmer`, `after_rain`, `smoke`

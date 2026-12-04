@@ -69,6 +69,7 @@ import { confirmAction, getPendingConfirmations, notify } from '../services/appD
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
 import { shotStaleness } from '../services/shotIdentity';
+import { shotKnowledgePrompt } from '../knowledge/registry';
 import type { StyleReference, CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -12485,11 +12486,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 && useGeminiContextMemory
                 && isGeminiEmbedding2Configured();
 
+            // Composition, weather and a typed focal length or f-stop (Release 2): the words the cinematic library adds for this shot.
+            const knowledgePromptBits = shotKnowledgePrompt(shot);
             const buildStoryboardPrompt = (promptCore: string) => [
                 stylePromptForShot(shot),
                 promptCore,
                 shotTypePrompt,
                 lightingPrompt,
+                ...knowledgePromptBits,
                 directorAngleHint,
                 cameraLensPrompt,
                 aspectRatioHint,

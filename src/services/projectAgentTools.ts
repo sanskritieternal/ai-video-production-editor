@@ -7,6 +7,7 @@
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
 import { beginBatchGuard } from './batchGuard.ts';
+import { KNOWLEDGE_KINDS, knowledgeConflicts, knowledgeSummary, listKnowledge, type KnowledgeKind, type KnowledgeSelection } from '../knowledge/registry.ts';
 import { isShotStale, shotStaleness, staleShots } from './shotIdentity.ts';
 import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
@@ -282,6 +283,7 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
   let nextNumber = Math.max(0, ...base.map((shot) => shot.shot)) + 1;
   const touched: number[] = [];
   const unknownPresets: Array<{ shot: number; field: ShotPresetField; value: string }> = [];
+  const conflictWarnings: string[] = [];
   for (const input of inputs) {
     const number = asNumber(input.shot) ?? nextNumber;
     nextNumber = Math.max(nextNumber, number + 1);
@@ -308,6 +310,11 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (sceneNumber !== undefined) next.sceneNumber = sceneNumber;
     const sceneShotNumber = asNumber(input.sceneShotNumber);
     if (sceneShotNumber !== undefined) next.sceneShotNumber = sceneShotNumber;
+    // A focal length and an f-stop written as numbers (Release 2): they join the picture prompt when no lens preset is chosen.
+    const focalLengthMm = asNumber(input.focalLengthMm);
+    if (focalLengthMm !== undefined) next.focalLengthMm = Math.max(8, Math.min(800, focalLengthMm));
+    const apertureStop = asNumber(input.apertureStop);
+    if (apertureStop !== undefined) next.apertureStop = Math.max(0.95, Math.min(32, apertureStop));
     const cameraYaw = asNumber(input.cameraYaw);
     if (cameraYaw !== undefined) next.cameraYaw = Math.max(-180, Math.min(180, cameraYaw));
     const cameraPitch = asNumber(input.cameraPitch);
@@ -368,10 +375,13 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (image) next = withImageVersion(next, image);
     const video = mediaFrom(input, 'video');
     if (video) next = withVideoVersion(next, video);
+    for (const conflict of knowledgeConflicts({ shotType: next.shotTypePresetId, lighting: next.lightingPresetId, lens: next.lensPresetId, movement: next.cameraMovementPreset, composition: next.compositionPresetId, weather: next.weatherPresetId })) {
+      conflictWarnings.push(`Shot ${number}: ${conflict.message}`);
+    }
     byNumber.set(number, next);
     touched.push(number);
   }
-  return { shots: [...byNumber.values()].sort((a, b) => a.shot - b.shot), touched, warnings: describeUnknownPresets(unknownPresets) };
+  return { shots: [...byNumber.values()].sort((a, b) => a.shot - b.shot), touched, warnings: [...describeUnknownPresets(unknownPresets), ...conflictWarnings] };
 };
 
 const WORLD_TEXT_FIELDS = ['universeName', 'genre', 'subGenre', 'tone', 'era', 'coreConflict', 'magicSystem', 'technologyLevel', 'rules', 'history', 'factionsSummary', 'lookNotes', 'mapLegend'] as const;
@@ -558,6 +568,10 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
 export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   shot: shot.shot,
   shotId: shot.shotId,
+  composition: shot.compositionPresetId,
+  weather: shot.weatherPresetId,
+  focalLengthMm: shot.focalLengthMm,
+  apertureStop: shot.apertureStop,
   outOfDate: isShotStale(shot) ? shotStaleness(shot) : undefined,
   scene: shot.sceneNumber,
   label: shot.shotLabel,
@@ -634,6 +648,8 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_delete_reference: 'Removing a reference',
   project_list_shots: 'Reading the storyboard',
   project_stale_shots: 'Checking which pictures are out of date',
+  project_cinematic_vocabulary: 'Reading the cinematic library',
+  project_check_shot_knowledge: 'Checking the shot choices',
   project_upsert_shots: 'Writing shots',
   project_delete_shots: 'Removing shots',
   project_view_image: 'Looking at an image',
@@ -701,6 +717,10 @@ const SHOT_SCHEMA = {
     lightingPresetId: str('Lighting preset id (e.g. "golden", "natural"); project_list_presets lists them.'),
     cameraPresetId: str('Camera preset: its id (e.g. "arri-alexa35") or the name shown in the editor ("ARRI Alexa 35"); stored as the id. project_list_presets lists them. An unknown value is kept but reported in warnings.'),
     lensPresetId: str('Lens preset: its id (e.g. "24mm") or displayed name ("24mm Wide"); stored as the id. See project_list_presets.'),
+    compositionPresetId: str('How the frame is built: an id or word from project_cinematic_vocabulary kind composition (e.g. "rule_of_thirds", "thirds", "leading_lines"). Added to the storyboard picture prompt.'),
+    weatherPresetId: str('Weather or atmosphere: an id or word from project_cinematic_vocabulary kind weather (e.g. "fog", "drizzle"). Added to the storyboard picture prompt.'),
+    focalLengthMm: num('A focal length in mm (8 to 800), used in the picture prompt when no lens preset is chosen. A request in words, not a setting the image model enforces.'),
+    apertureStop: num('An aperture as an f-stop number (0.95 to 32); adds a shallow or deep depth-of-field phrase to the picture prompt.'),
     motionPrompt: str('Imperative, present-tense camera movement description for Filming, e.g. "Camera slowly pushes in...". <=2 sentences.'),
     cameraMovementPreset: str('Camera-movement preset: its id (e.g. "dolly-in") or displayed name ("Dolly In"); stored as the id. See project_list_presets. Leave unset to rely on motionPrompt alone.'),
     cameraMovementPreset2: str('Optional second movement that follows cameraMovementPreset in the same shot ("then ..."), a preset id such as "tilt-down". Stored as written, not checked against the list.'),
@@ -991,6 +1011,16 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_list_looks',
     description: 'The looks you can put in lookStyleIds of project_update_world: the built-in looks (id, name, group) and the styles of the Script Generator Library (look id such as sg-vs-12, Library id VS-12, name, group, summary, how many variations). Filter with query and group. Pass style (a look id, Library id or name from the list) to also get that style\'s variations (ids such as sg-vs-12--dawn-pastel). A Script Generator style or variation chosen in lookStyleIds is copied into the project as a look of its own, with its look line and its "keep out of the picture" line.',
     parameters: { type: 'object', properties: { query: str('Only looks whose id, name, group or summary contains this text.'), group: str('Only looks of this group (exact name).'), style: str('A Script Generator style (look id, Library id or name): also list its variations.'), limit: num('At most this many looks of each list (default 40, at most 200).') } },
+  },
+  {
+    name: 'project_cinematic_vocabulary',
+    description: 'The cinematic library the shot tools understand, by kind: shotType, lighting, camera, lens, movement, composition, weather. Each entry has a stable id, a label and the other words that also work (aliases). Use these ids in project_upsert_shots; an unknown word is reported, not guessed. Optional kind and query narrow the list. Read-only.',
+    parameters: { type: 'object', properties: { kind: { type: 'string', description: 'One of shotType, lighting, camera, lens, movement, composition, weather. Omit for a summary of every kind.' }, query: { type: 'string', description: 'Only entries whose id, label or alias contains this text.' } } },
+  },
+  {
+    name: 'project_check_shot_knowledge',
+    description: 'Checks choices against each other for conflicts before spending anything: pass shotType, lighting, lens, movement, composition, weather (ids or the words people use) and get back the pairs that work against each other (for example a fisheye lens on a close-up face), with a severity (avoid or check) and the reason. Or pass shot (a shot number) to check the shot as it is now. Read-only.',
+    parameters: { type: 'object', properties: { shot: num('A shot number to check as it is now.'), shotType: str('Shot type.'), lighting: str('Lighting.'), lens: str('Lens.'), movement: str('Camera movement.'), composition: str('Composition.'), weather: str('Weather.') } },
   },
   {
     name: 'project_stale_shots',
@@ -1780,6 +1810,31 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       ctx.setReferences((latest) => latest.filter((ref) => ref.id !== target.id));
       settle();
       return { ok: true, deleted: { id: target.id, name: target.name } };
+    },
+
+    project_cinematic_vocabulary: async (args: Record<string, unknown>) => {
+      const kind = asString(args.kind);
+      const query = (asString(args.query) || '').toLowerCase();
+      if (!kind) return { kinds: knowledgeSummary(), hint: 'Pass kind to list the entries of one kind.' };
+      if (!(KNOWLEDGE_KINDS as string[]).includes(kind)) throw new Error(`kind must be one of ${KNOWLEDGE_KINDS.join(', ')}.`);
+      const entries = listKnowledge(kind as KnowledgeKind)
+        .filter((entry) => !query || [entry.id, entry.label, ...entry.aliases].some((text) => text.toLowerCase().includes(query)))
+        .map((entry) => clean({ id: entry.id, label: entry.label, aliases: entry.aliases.length ? entry.aliases : undefined, adds: entry.prompt }));
+      return { kind, count: entries.length, entries };
+    },
+
+    project_check_shot_knowledge: async (args: Record<string, unknown>) => {
+      const number = asNumber(args.shot);
+      let selection: KnowledgeSelection;
+      if (number !== undefined) {
+        const found = state().shotPrompts.find((entry) => entry.shot === number);
+        if (!found) throw new Error(`No shot ${number}.`);
+        selection = { shotType: found.shotTypePresetId, lighting: found.lightingPresetId, lens: found.lensPresetId, movement: found.cameraMovementPreset, composition: found.compositionPresetId, weather: found.weatherPresetId };
+      } else {
+        selection = { shotType: asString(args.shotType), lighting: asString(args.lighting), lens: asString(args.lens), movement: asString(args.movement), composition: asString(args.composition), weather: asString(args.weather) };
+      }
+      const conflicts = knowledgeConflicts(selection);
+      return { checked: clean({ ...selection }), conflicts, ok: conflicts.length === 0 };
     },
 
     project_stale_shots: async () => {

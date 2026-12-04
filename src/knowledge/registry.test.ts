@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CONFLICT_RULES, KNOWLEDGE, KNOWLEDGE_KINDS, directorVocabulary, getKnowledge, knowledgeConflicts, knowledgeSummary, listKnowledge, resolveKnowledge, shotKnowledgePrompt } from './registry.ts';
+
+test('every kind has entries, ids are unique inside a kind, and no alias points at two entries of the same kind', () => {
+  for (const kind of KNOWLEDGE_KINDS) {
+    const entries = listKnowledge(kind);
+    assert.ok(entries.length >= 5, `${kind} has entries`);
+    const ids = entries.map((entry) => entry.id);
+    assert.equal(new Set(ids).size, ids.length, `${kind}: duplicate ids`);
+    const names = new Map<string, string>();
+    for (const entry of entries) {
+      for (const name of [entry.id, entry.label, ...entry.aliases]) {
+        const key = name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+        if (!key) continue;
+        const owner = names.get(key);
+        assert.ok(!owner || owner === entry.id, `${kind}: "${name}" names both ${owner} and ${entry.id}`);
+        names.set(key, entry.id);
+      }
+    }
+  }
+});
+
+test('the resolver finds an entry by id, label or alias, in any case and spacing; unknown text finds nothing', () => {
+  assert.equal(resolveKnowledge('movement', 'Dolly In')?.id, 'dolly-in');
+  assert.equal(resolveKnowledge('movement', 'dolly-in')?.id, 'dolly-in');
+  assert.equal(resolveKnowledge('composition', 'Rule of thirds')?.id, 'rule_of_thirds');
+  assert.equal(resolveKnowledge('composition', 'thirds')?.id, 'rule_of_thirds');
+  assert.equal(resolveKnowledge('weather', 'DRIZZLE')?.id, 'light_rain');
+  assert.equal(resolveKnowledge('shotType', 'Over The Shoulder')?.id, 'ots');
+  assert.equal(resolveKnowledge('lens', '85mm Portrait')?.id, '85mm');
+  assert.equal(resolveKnowledge('weather', 'no such weather'), undefined);
+  assert.equal(resolveKnowledge('weather', ''), undefined);
+  assert.equal(resolveKnowledge('weather', null), undefined);
+});
+
+test('every id used by a conflict rule exists in its library (a rule about a renamed or removed preset fails here)', () => {
+  for (const rule of CONFLICT_RULES) {
+    assert.ok(rule.message.length > 20, rule.id);
+    for (const [kind, ids] of rule.when) for (const id of ids) assert.ok(getKnowledge(kind, id), `${rule.id}: ${kind} "${id}" is not in the library`);
+  }
+  assert.equal(new Set(CONFLICT_RULES.map((rule) => rule.id)).size, CONFLICT_RULES.length, 'rule ids are unique');
+});
+
+test('conflicts are found from ids or wordings, and a harmless combination has none', () => {
+  const fisheye = knowledgeConflicts({ lens: 'fisheye-8', shotType: 'closeup' });
+  assert.deepEqual(fisheye.map((c) => [c.id, c.severity]), [['fisheye-closeup', 'avoid']]);
+  assert.deepEqual(knowledgeConflicts({ lens: '8mm Fisheye', shotType: 'Close Up' }).map((c) => c.id), ['fisheye-closeup']);
+  assert.deepEqual(knowledgeConflicts({ shotType: 'tracking', movement: 'none' }).map((c) => c.id), ['static-camera-dynamic-move']);
+  assert.deepEqual(knowledgeConflicts({ composition: 'symmetrical', shotType: 'dutch' }).map((c) => c.id), ['symmetry-dutch']);
+  assert.deepEqual(knowledgeConflicts({ lens: '50mm', shotType: 'medium', lighting: 'golden', composition: 'rule_of_thirds', weather: 'clear' }), []);
+  assert.deepEqual(knowledgeConflicts({}), []);
+  assert.equal(knowledgeConflicts({ lens: 'fisheye-8' }).length, 0, 'one half of a rule is not a conflict');
+});
+
+test('the Director vocabulary is the whole library, not a shorter copy', () => {
+  assert.deepEqual(directorVocabulary('shotType'), KNOWLEDGE.shotType.map((e) => e.id));
+  assert.deepEqual(directorVocabulary('lighting'), KNOWLEDGE.lighting.map((e) => e.id));
+  assert.ok(directorVocabulary('shotType').length >= 34 && directorVocabulary('lighting').length >= 39);
+});
+
+test('composition, weather and numbers add words to a prompt; a lens preset beats a typed focal length', () => {
+  assert.deepEqual(shotKnowledgePrompt({}), []);
+  assert.deepEqual(shotKnowledgePrompt({ compositionPresetId: 'leading_lines', weatherPresetId: 'fog' }), [
+    'strong leading lines draw the eye to the subject', 'thick fog softening the distance',
+  ]);
+  assert.deepEqual(shotKnowledgePrompt({ focalLengthMm: 35, apertureStop: 1.8 }), ['shot on a 35mm lens', 'wide aperture f/1.8, shallow depth of field']);
+  assert.deepEqual(shotKnowledgePrompt({ focalLengthMm: 35, lensPresetId: '85mm' }), [], 'the lens preset already says it');
+  assert.deepEqual(shotKnowledgePrompt({ focalLengthMm: 35, lensPresetId: 'auto' }), ['shot on a 35mm lens']);
+  assert.deepEqual(shotKnowledgePrompt({ apertureStop: 11 }), ['narrow aperture f/11, deep depth of field']);
+  assert.deepEqual(shotKnowledgePrompt({ focalLengthMm: 5000, apertureStop: 0.1 }), [], 'out-of-range numbers are ignored');
+  assert.deepEqual(shotKnowledgePrompt({ compositionPresetId: 'Rule of Thirds' }), ['composed on the rule of thirds, the subject placed on a third line'], 'a wording works too');
+});
+
+test('the summary counts every kind', () => {
+  const summary = knowledgeSummary();
+  assert.equal(summary.length, KNOWLEDGE_KINDS.length);
+  assert.ok(summary.find((s) => s.kind === 'composition')!.withPrompt === KNOWLEDGE.composition.length);
+  assert.ok(summary.find((s) => s.kind === 'movement')!.withPrompt > 10);
+});
