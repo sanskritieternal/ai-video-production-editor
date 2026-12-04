@@ -14,7 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Nothing recorded yet.
+- **A failed text call says why.** Through OpenRouter and similar gateways the answer "Provider returned error" hid the real reason (for example a free model rate-limited upstream) and was labelled a "Local model" error. The message now adds the reason the gateway gives and names the provider (APP-285).
 
 ### Removed
 
@@ -22,7 +22,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [3.2.204] - 2026-12-04
 
-Stickman videos: keep the figure steady across clips, and an export button that says what it is waiting for (APP-268, APP-285, APP-286). Unit-tested; see "Checked and not checked" for what was seen live.
+Stickman videos: keep the figure steady across clips, and an export button that says what it is waiting for (APP-268, APP-286, APP-287). Unit-tested; see "Checked and not checked" for what was seen live.
 
 ### Added
 
