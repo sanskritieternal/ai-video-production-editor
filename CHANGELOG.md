@@ -20,6 +20,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Nothing recorded yet.
 
+## [3.2.203] - 2026-12-04
+
+### Changed
+
+- **A rejected or empty-balance key is named in the error.** When Google Gemini, Replicate, xAI, ElevenLabs or fal.ai answers 401, 402 or 403 (including Google's "API key not valid"), the error now ends with the provider and the key's last four characters, for example "Google Gemini key ending …-L8w was used. Settings → AI providers → Test key shows whether it is accepted and has credit." The key itself is never shown. Gemini errors are annotated in the shared client, so text and picture calls get it; the other four at their request error sites. Not covered: Gemini Imagen calls and the video routes of other providers (APP-279). Checked with unit tests and by the full suite; not yet seen with a real failing key.
+
 ## [3.2.202] - 2026-12-04
 
 ### Added
