@@ -1470,7 +1470,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       const knownLooks = ctx.knownLookIds ? await ctx.knownLookIds() : undefined;
       // A look named from the Script Generator Library (VS-12, sg-vs-12, a style name, or one of its variations) becomes a look of this project, as it does when it is picked on the Look page (APP-246).
       let libraryAdded: string[] = [];
-      if (ctx.libraryLooks && (world.lookStyleIds ?? []).length > 0) {
+      if (ctx.libraryLooks && Array.isArray(args.lookStyleIds) && (world.lookStyleIds ?? []).length > 0) {
         const resolved = resolveLibraryLooks(world, await ctx.libraryLooks(), knownLooks ?? []);
         if (resolved.lookStyleIds.join('|') !== (world.lookStyleIds ?? []).join('|') || resolved.added.length > 0) {
           world = { ...world, lookStyleIds: resolved.lookStyleIds, ...(resolved.customLooks.length ? { customLooks: resolved.customLooks } : {}) };
