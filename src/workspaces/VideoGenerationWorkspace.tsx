@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { findEndpointChoice, isEndpointModelId, listEndpointChoices, type EndpointChoice } from '../services/customEndpoints';
-import { endpointTakesImage, endpointVideoShape } from '../services/endpointRunner';
+import { endpointPictureSupport, endpointTakesImage, endpointVideoShape } from '../services/endpointRunner';
 import { generateWithEndpoint } from '../services/endpointGenerate';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
@@ -258,10 +258,11 @@ const isVideoModelId = (value: string): value is VideoModelId =>
 
 /** A video model of one of the user's own endpoints, shaped like a built-in option (APP-398). Auto never picks one by itself. */
 const endpointModelOption = (choice: EndpointChoice): ModelOption => ({
-  id: choice.id as VideoModelId, label: choice.modelLabel, provider: choice.endpoint.label, supportsImage: endpointTakesImage(choice.endpoint),
+  id: choice.id as VideoModelId, label: choice.modelLabel, provider: choice.endpoint.label, supportsImage: endpointTakesImage(choice.endpoint, choice.modelId),
+  supportsEndFrame: endpointPictureSupport(choice.endpoint, choice.modelId).endFrame,
 });
-const endpointDurationConfig = (choice: EndpointChoice) => {
-  const shape = endpointVideoShape(choice.endpoint, choice.modelId);
+const endpointDurationConfig = (choice: EndpointChoice, withReferences: boolean) => {
+  const shape = endpointVideoShape(choice.endpoint, choice.modelId, withReferences);
   return { supported: true, options: shape.durations, fallback: shape.fallbackDuration };
 };
 
@@ -714,7 +715,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const supportsKlingAdvanced = modelId === 'kling-o3-pro-fal' || modelId === 'kling-v3-pro-i2v-fal' || modelId === 'kling-v3-pro-t2v-fal';
   const supportsStoryboardRefs = modelId === 'seedance' || isSeedanceI2V(modelId) || isSeedanceOmni(modelId) || modelId === 'pixverse-c1-ref-fal';
   const usesStoryboardCollageFallback = modelId === 'seedance' || isSeedanceI2V(modelId);
-  const supportsElements = supportsVeoElements || supportsKlingAdvanced;
+  /** How many element reference pictures the model takes: the built-in Veo routes, or a model of an added endpoint. */
+  const elementImageLimit = supportsVeoElements ? 3 : endpointChoice ? endpointPictureSupport(endpointChoice.endpoint, endpointChoice.modelId).references : 0;
+  const supportsElementImages = elementImageLimit > 0;
+  const supportsElements = supportsElementImages || supportsKlingAdvanced;
   const needsMotionRef = modelId === 'kling-motion' || (modelId === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
   const supportsMotionReference = needsMotionRef || modelId === 'kling-o3-pro-fal' || isSeedanceOmni(modelId);
   const needsAudio = modelOption?.requiresAudio === true || modelId === 'aurora-fal';
@@ -722,7 +726,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const supportsEndFrame = modelOption?.supportsEndFrame === true
     || modelId === 'kling-o3-pro-fal'
     || modelId === 'kling-v3-pro-i2v-fal';
-  const durationConfig = endpointChoice ? endpointDurationConfig(endpointChoice) : modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
+  const durationConfig = endpointChoice ? endpointDurationConfig(endpointChoice, supportsElementImages && elementReferenceAssets.length > 0) : modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
   const hasPrompt = prompt.trim().length > 0;
   const hasStartFrame = Boolean(referenceFile || referenceUrl);
   const hasEndFrame = Boolean(endFrameFile || endFrameUrl);
@@ -772,7 +776,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     supportsEndFrame && hasEndFrame ? 'end' : null,
     supportsMotionReference && hasMotionReference ? 'video' : null,
     hasStoryboardReferences ? `${storyboardReferenceAssets.length} storyboard` : null,
-    supportsVeoElements && elementReferenceAssets.length ? `${elementReferenceAssets.length} element` : null,
+    supportsElementImages && elementReferenceAssets.length ? `${Math.min(elementReferenceAssets.length, elementImageLimit)} element` : null,
   ].filter(Boolean).join(', ') || 'none';
   const estimatedDurationSeconds = useMemo(() => {
     return normalizedDurationSeconds;
@@ -824,7 +828,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   }, [durationConfig, modelId, modelOption, needsAudio, supportsAudioInput, supportsEndFrame]);
   const selectedModelGuidance = useMemo(() => {
     if (!modelOption) return 'Select a model to see required inputs before you generate.';
-    if (modelId.startsWith('ep-')) return `Sent to your endpoint ${modelOption.provider}. ${modelOption.supportsImage ? 'It takes one start frame.' : 'It takes a prompt only.'} The editor does not know its price.`;
+    if (modelId.startsWith('ep-')) return `Sent to your endpoint ${modelOption.provider}. ${!modelOption.supportsImage ? 'It takes a prompt only.' : elementImageLimit > 0 ? `It takes a start frame${modelOption.supportsEndFrame ? ' (and an end frame)' : ''}, or up to ${elementImageLimit} element reference pictures, not both.` : 'It takes one start frame.'} The editor does not know its price.`;
     if (modelId === 'custom-video') return 'Uses your self-hosted API mapping in Settings → AI providers. Supported durations, ratios and reference images depend on your API.';
     if (modelId === 'wan-30-t2v-fal') {
       return 'Wan 3.0 renders 2–30 s in one pass at up to 1080p with native audio; describe the shot beat by beat for long takes.';
@@ -861,7 +865,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     if (modelOption.supportsImage === false) return 'Prompt-only model: frame guides are ignored for this engine.';
     if (supportsAudioInput) return 'A prompt is enough; add a frame or audio track only when you need tighter control.';
     return 'A prompt is enough for the first pass. Add a frame when composition or character continuity matters.';
-  }, [modelId, modelOption, supportsAudioInput, supportsEndFrame]);
+  }, [elementImageLimit, modelId, modelOption, supportsAudioInput, supportsEndFrame]);
   const generationReadinessItems = useMemo<GenerationReadinessItem[]>(() => {
     const items: GenerationReadinessItem[] = [
       {
@@ -1069,7 +1073,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
   useEffect(() => {
     const added = findEndpointChoice(modelId, 'video');
-    const config = added ? endpointDurationConfig(added) : modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
+    const config = added ? endpointDurationConfig(added, supportsElementImages && elementReferenceAssets.length > 0) : modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
     if (!config) return;
     const nextValue = config.supported
       ? modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' && !config.options.includes(videoDurationSeconds)
@@ -1079,7 +1083,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     if (nextValue !== videoDurationSeconds) {
       setVideoDurationSeconds(nextValue);
     }
-  }, [modelId, videoDurationSeconds]);
+  }, [elementReferenceAssets.length, modelId, supportsElementImages, videoDurationSeconds]);
 
   useEffect(() => {
     if (!seedImage?.url) return;
@@ -1242,16 +1246,16 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           name: item.name || `Reference ${index + 1}`,
         })),
       ]).slice(0, 4);
-      const veoElementReferences = supportsVeoElements && elementReferenceAssets.length > 0
+      const veoElementReferences = supportsElementImages && elementReferenceAssets.length > 0
         ? await Promise.all(
-          elementReferenceAssets.slice(0, 3).map((item) => getBase64FromUrl(item.url))
+          elementReferenceAssets.slice(0, elementImageLimit).map((item) => getBase64FromUrl(item.url))
         )
         : [];
-      const elementHint = supportsVeoElements && elements.length > 0
+      const elementHint = supportsElementImages && elements.length > 0
         ? `Include elements: ${elements.join(', ')}.`
         : '';
-      const elementReferenceHint = supportsVeoElements && elementReferenceAssets.length > 0
-        ? `Element reference anchors: ${elementReferenceAssets.slice(0, 3).map((item, index) => `${index + 1}) ${item.name}`).join('; ')}.`
+      const elementReferenceHint = supportsElementImages && elementReferenceAssets.length > 0
+        ? `Element reference anchors: ${elementReferenceAssets.slice(0, elementImageLimit).map((item, index) => `${index + 1}) ${item.name}`).join('; ')}.`
         : '';
       const klingMultiPrompt = parseKlingMultiPrompt(klingMultiPromptText);
       const klingVoiceIds = parseCsvIds(klingVoiceIdsText);
@@ -1293,6 +1297,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           aspectRatio,
           imageBase64: reference?.base64,
           imageMimeType: reference?.mimeType,
+          endImage: supportsEndFrame ? endFrameReference : undefined,
+          references: veoElementReferences.map((picture, index) => ({ ...picture, name: elementReferenceAssets[index]?.name })),
         }, { onProgress: setStatus });
       } else switch (resolvedModelId) {
         case 'custom-video':
@@ -1797,7 +1803,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       remove_storyboard_reference: (args) => setStoryboardReferenceAssets((prev) => prev.filter((item) => item.id !== args.mediaId)),
       add_element_reference: (args) => {
         const asset = libraryRef(args.mediaId);
-        setElementReferenceAssets((prev) => (prev.some((item) => item.id === asset.id) ? prev : [...prev, asset].slice(0, 3)));
+        setElementReferenceAssets((prev) => (prev.some((item) => item.id === asset.id) ? prev : [...prev, asset].slice(0, elementImageLimit || 3)));
       },
       remove_element_reference: (args) => setElementReferenceAssets((prev) => prev.filter((item) => item.id !== args.mediaId)),
       burst_analyze: async () => {
@@ -2064,7 +2070,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               <div className="app-panel p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Elements</div>
-                  <span className="text-[10px] text-fg-subtle">{supportsVeoElements ? 'Veo hint + Kling bindings' : 'Kling bindings'}</span>
+                  <span className="text-[10px] text-fg-subtle">{supportsElementImages ? 'Prompt hint + reference pictures' : 'Kling bindings'}</span>
                 </div>
                 <div className="flex gap-2">
                   <input
@@ -2099,14 +2105,14 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     ))}
                   </div>
                 )}
-                {supportsVeoElements && (
+                {supportsElementImages && (
                   <div className="rounded-lg border border-line bg-panel/40 p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Veo Element References</div>
-                      <span className="text-[10px] text-fg-subtle">{elementReferenceAssets.length}/3</span>
+                      <div className="text-[11px] uppercase tracking-[0.2em] text-fg-subtle">Element References</div>
+                      <span className="text-[10px] text-fg-subtle">{elementReferenceAssets.length}/{elementImageLimit}</span>
                     </div>
                     <div className="text-[11px] text-fg-subtle">
-                      Add up to 3 image references from the library using “Add as Element Ref”.
+                      Add up to {elementImageLimit} image references from the library using “Add as Element Ref”.
                     </div>
                     {elementReferenceAssets.length > 0 && (
                       <div className="flex flex-wrap gap-2">
@@ -2854,14 +2860,14 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                                   : 'Add to Storyboard'}
                             </button>
                           )}
-                          {supportsVeoElements && (
+                          {supportsElementImages && (
                             <button
                               className="app-button app-secondary text-xs"
                               onClick={() => {
                                 if (!asset.url) return;
                                 setElementReferenceAssets((prev) => {
                                   if (prev.some((entry) => entry.url === asset.url)) return prev;
-                                  if (prev.length >= 3) return prev;
+                                  if (prev.length >= elementImageLimit) return prev;
                                   return [...prev, {
                                     id: `${asset.id}-${Date.now()}`,
                                     name: asset.name,
@@ -2869,7 +2875,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                                   }];
                                 });
                               }}
-                              disabled={elementReferenceAssets.length >= 3}
+                              disabled={elementReferenceAssets.length >= elementImageLimit}
                             >
                               Add as Element Ref
                             </button>

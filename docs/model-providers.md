@@ -41,7 +41,11 @@ the card.
 OpenAI-compatible image, video or voice endpoint with your key. The editor recognises the address
 (`src/services/veoStudioOnline.ts`) and sends VEO Studio's own requests, offering only the models of that type (Nano
 Banana; Veo 3.1 Lite at 4, 6 or 8 seconds and Omni 10 at 10; one Voiceover model). Voice needs at least 20 characters;
-the voice is the endpoint's voice name, or `en-us-andrew`. It has no text API, and reference pictures are not sent yet.
+the voice is the endpoint's voice name, or `en-us-andrew`. It has no text API. Pictures are uploaded first (`POST uploads`,
+PNG, JPG or WebP up to 8 MB): Make Image sends up to 5 reference pictures; Make Video sends a start frame, a start and an
+end frame (Veo 3.1 Lite only), or element references (up to 3 with Veo 3.1 Lite, then 8 seconds; up to 10 with Omni 10),
+not frames and references together. A frame of another shape is cut to the clip's shape from the middle. The Bulk queue
+sends a start frame. Picture uploads are only unit-tested so far.
 Not run with a real key yet. It is separate from the VEO Studio desktop app's local API Engine, described below.
 
 Test sends no prompt (it asks for the model list, or only whether the server answers). Paths stay on the endpoint's own

@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- VEO Studio online models take pictures: up to 5 reference pictures on Make Image; a start frame, an end frame (Veo 3.1 Lite) or element references on Make Video; a start frame in the Bulk queue. Not yet run with a real key (APP-417).
+
 ### Changed
 
 - The editing pages (Timeline, Cut, Color, Composite, Export, Upscale, Set Design, Photo, Sound and the media page) take their greys from the chosen style. Classic keeps their own colours.

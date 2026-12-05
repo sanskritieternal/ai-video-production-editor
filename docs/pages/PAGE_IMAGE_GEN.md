@@ -5,7 +5,7 @@
 Use the Images page to make stills and reference pictures with AI models. Results are shown beside the form and added to your media bin.
 
 ## What you can do here
-- **Generate**: describe a picture, choose the engine, format and output size, and add reference images.
+- **Generate**: describe a picture, choose the engine, format and output size, and add reference images. A VEO Studio online model (your own endpoint) takes up to 5.
 - **Moodboard**: upload style references for a consistent look.
 - **Relight**: change the lighting of an uploaded or pasted image.
 - **Photoreal Check**: ask how real an image looks and how to fix it.

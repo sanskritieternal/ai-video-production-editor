@@ -13,7 +13,10 @@ import { endpointFormat, endpointMedia, fetchEndpointModels, isLocalHostName, va
 import { readCustomVideoField, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
 import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping } from './endpointMapping.ts';
 import type { LocalHttpResult } from './localLlmService.ts';
-import { isVeoStudioOnline, veoStudioAspectRatios, veoStudioDurations, veoStudioInput, veoStudioMapping, veoStudioReply } from './veoStudioOnline.ts';
+import {
+  isVeoStudioOnline, veoStudioAspectRatios, veoStudioDurations, veoStudioInput, veoStudioMapping, veoStudioPicturePlan, veoStudioPictureSupport, veoStudioReply,
+  VEO_STUDIO_UPLOAD_LIMIT, VEO_STUDIO_UPLOAD_PATH, VEO_STUDIO_UPLOAD_TYPES, type EndpointPicture, type PictureSupport, type VeoPicturePlan,
+} from './veoStudioOnline.ts';
 
 export type EndpointHttp = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number }) => Promise<LocalHttpResult>;
 
@@ -27,6 +30,9 @@ export type EndpointInput = {
   speed?: number;
   imageBase64?: string;
   imageMimeType?: string;
+  /** A frame the clip should end on, and pictures that show who or what is in it. Only some services take them. */
+  endImage?: EndpointPicture;
+  references?: readonly EndpointPicture[];
 };
 
 export type EndpointRunOptions = {
@@ -35,6 +41,8 @@ export type EndpointRunOptions = {
   sleep?: (ms: number) => Promise<void>;
   onProgress?: (message: string) => void;
   isCancelled?: () => boolean;
+  /** Fits a picture to what the service accepts (type, size and, for frames, shape). The app's version draws on a canvas. */
+  preparePicture?: (picture: EndpointPicture, wanted: { fitAspect?: string; maxBytes: number; types: readonly string[] }) => Promise<EndpointPicture>;
 };
 
 export type EndpointMediaResult = { base64: string; mimeType: string };
@@ -50,14 +58,24 @@ export const mappingFor = (endpoint: CustomEndpoint): EndpointMapping => {
   return endpoint.mapping;
 };
 
+/** Which pictures a model of the endpoint takes. */
+export const endpointPictureSupport = (endpoint: CustomEndpoint, modelId?: string): PictureSupport => {
+  const media = endpointMedia(endpoint);
+  if (isVeoStudioOnline(endpoint)) return veoStudioPictureSupport(media, modelId);
+  const one = endpointFormat(endpoint) === 'json' && Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}'));
+  return { startFrame: one && media === 'video', endFrame: false, references: one && media !== 'video' ? 1 : 0 };
+};
+
 /** Whether the endpoint's request has a place for a start or reference picture. */
-export const endpointTakesImage = (endpoint: CustomEndpoint): boolean =>
-  endpointFormat(endpoint) === 'json' && Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}'));
+export const endpointTakesImage = (endpoint: CustomEndpoint, modelId?: string): boolean => {
+  const support = endpointPictureSupport(endpoint, modelId);
+  return support.startFrame || support.references > 0;
+};
 
 /** The lengths and shapes a video endpoint is offered with. */
-export const endpointVideoShape = (endpoint: CustomEndpoint, modelId?: string): { durations: number[]; fallbackDuration: number; aspectRatios: string[] } => {
+export const endpointVideoShape = (endpoint: CustomEndpoint, modelId?: string, withReferences = false): { durations: number[]; fallbackDuration: number; aspectRatios: string[] } => {
   if (isVeoStudioOnline(endpoint)) {
-    const lengths = veoStudioDurations(modelId);
+    const lengths = veoStudioDurations(modelId, withReferences);
     return { durations: lengths, fallbackDuration: lengths[lengths.length - 1], aspectRatios: veoStudioAspectRatios('video') };
   }
   const mapping = endpointFormat(endpoint) === 'openai' ? OPENAI_MAPPINGS.video : endpoint.mapping;
@@ -136,7 +154,33 @@ const valuesFor = (endpoint: CustomEndpoint, input: EndpointInput): Record<strin
   imageMimeType: input.imageMimeType || '',
 });
 
-const submit = async (endpoint: CustomEndpoint, mapping: EndpointMapping, input: EndpointInput, options: EndpointRunOptions) => {
+/** Uploads the pictures of a VEO Studio request, one by one, and answers with the request fields that name them. */
+const uploadPictures = async (endpoint: CustomEndpoint, mapping: EndpointMapping, plan: VeoPicturePlan, options: EndpointRunOptions): Promise<Record<string, unknown>> => {
+  const checked = validateEndpointBaseUrl(endpoint.baseUrl);
+  if (checked.ok === false) throw new Error(`${endpoint.label}: ${checked.error}`);
+  // Every picture is prepared before the first one leaves, so a bad one sends nothing.
+  const ready: EndpointPicture[] = [];
+  for (const { picture, fitAspect } of plan.uploads) {
+    const prepared = options.preparePicture ? await options.preparePicture(picture, { fitAspect, maxBytes: VEO_STUDIO_UPLOAD_LIMIT, types: VEO_STUDIO_UPLOAD_TYPES }) : picture;
+    if (!VEO_STUDIO_UPLOAD_TYPES.includes(prepared.mimeType)) throw new Error(`${endpoint.label} takes PNG, JPG or WebP pictures, not ${prepared.mimeType}.`);
+    if (Math.floor((prepared.base64.length * 3) / 4) > VEO_STUDIO_UPLOAD_LIMIT) throw new Error(`${endpoint.label} takes pictures up to 8 MB. Use a smaller one.`);
+    ready.push(prepared);
+  }
+  const ids: string[] = [];
+  for (const [index, picture] of ready.entries()) {
+    if (options.isCancelled?.()) throw new Error('Cancelled.');
+    options.onProgress?.(`Uploading picture ${index + 1} of ${ready.length} to ${endpoint.label}…`);
+    const result = await options.http(resolveEndpointPath(checked.baseUrl, VEO_STUDIO_UPLOAD_PATH), {
+      method: 'POST', headers: endpointAuthHeaders(mapping, options.apiKey), body: { image_base64: picture.base64 }, timeoutMs: 120000,
+    });
+    const id = fieldString(parseJson(endpoint, result, 'error', options.apiKey), 'id');
+    if (!id) throw new Error(`${endpoint.label} did not answer the picture upload with an id.`);
+    ids.push(id);
+  }
+  return plan.fields(ids);
+};
+
+const submit = async (endpoint: CustomEndpoint, mapping: EndpointMapping, input: EndpointInput, options: EndpointRunOptions, extra?: Record<string, unknown>) => {
   const checked = validateEndpointBaseUrl(endpoint.baseUrl);
   if (checked.ok === false) throw new Error(`${endpoint.label}: ${checked.error}`);
   if (!input.prompt.trim()) throw new Error('Enter a prompt.');
@@ -144,7 +188,7 @@ const submit = async (endpoint: CustomEndpoint, mapping: EndpointMapping, input:
   const headers = endpointAuthHeaders(mapping, options.apiKey);
   const timeoutMs = (mapping.requestTimeoutSec || 300) * 1000;
   const result = await options.http(resolveEndpointPath(checked.baseUrl, renderTemplate(mapping.submitPath, values)), {
-    method: 'POST', headers, body: renderBody(mapping.requestBody, values), timeoutMs,
+    method: 'POST', headers, body: extra ? { ...(renderBody(mapping.requestBody, values) as Record<string, unknown>), ...extra } : renderBody(mapping.requestBody, values), timeoutMs,
   });
   return { baseUrl: checked.baseUrl, values, headers, timeoutMs, result };
 };
@@ -183,11 +227,21 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   const media = endpointMedia(endpoint);
   if (media === 'text') throw new Error(`${endpoint.label} is a text endpoint.`);
   const mapping = mappingFor(endpoint);
-  if (input.imageBase64 && !endpointTakesImage(endpoint)) throw new Error(`${endpoint.label} does not take a reference picture. Remove it, or pick another model.`);
   const veo = isVeoStudioOnline(endpoint);
-  const request = veo ? veoStudioInput(endpoint, media, input) : input;
+  const referenceCount = input.references?.length || 0;
+  if (!veo) {
+    if (input.endImage) throw new Error(`${endpoint.label} does not take an end frame. Remove it, or pick another model.`);
+    if (referenceCount > 1) throw new Error(`${endpoint.label} takes one reference picture. Remove the others, or pick another model.`);
+    if ((input.imageBase64 || referenceCount) && !endpointTakesImage(endpoint)) throw new Error(`${endpoint.label} does not take a reference picture. Remove it, or pick another model.`);
+  }
+  // A custom JSON endpoint has one picture slot: a single reference fills it.
+  const single = !veo && referenceCount && !input.imageBase64 ? { ...input, imageBase64: input.references![0].base64, imageMimeType: input.references![0].mimeType } : input;
+  const request = veo ? veoStudioInput(endpoint, media, input) : single;
+  if (!request.prompt.trim()) throw new Error('Enter a prompt.');
+  const pictures = veo ? veoStudioPicturePlan(media, request.model, request.aspectRatio || '16:9', request) : undefined;
+  const extra = pictures?.uploads.length ? await uploadPictures(endpoint, mapping, pictures, options) : undefined;
   options.onProgress?.(`Sending to ${endpoint.label}…`);
-  const sent = await submit(endpoint, mapping, request, options);
+  const sent = await submit(endpoint, mapping, request, options, extra);
   if (sent.result.base64) {
     if (!sent.result.ok) throw new Error(`${endpoint.label} returned HTTP ${sent.result.status}.`);
     return asMedia(endpoint, media, sent.result.base64, sent.result.contentType);
