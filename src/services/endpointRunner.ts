@@ -12,13 +12,13 @@
 import { endpointFormat, endpointMedia, fetchEndpointModels, isLocalHostName, validateEndpointBaseUrl, type CustomEndpoint } from './customEndpoints.ts';
 import { readCustomVideoField, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
 import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping } from './endpointMapping.ts';
-import type { LocalHttpResult } from './localLlmService.ts';
+import type { LocalHttpResult, RawBody } from './localLlmService.ts';
 import {
   isVeoStudioOnline, veoStudioAspectRatios, veoStudioDurations, veoStudioInput, veoStudioMapping, veoStudioPicturePlan, veoStudioPictureSupport, veoStudioReply,
   VEO_STUDIO_UPLOAD_LIMIT, VEO_STUDIO_UPLOAD_PATH, VEO_STUDIO_UPLOAD_TYPES, type EndpointPicture, type PictureSupport, type VeoPicturePlan,
 } from './veoStudioOnline.ts';
 
-export type EndpointHttp = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number }) => Promise<LocalHttpResult>;
+export type EndpointHttp = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: unknown; rawBody?: RawBody; timeoutMs?: number }) => Promise<LocalHttpResult>;
 
 export type EndpointInput = {
   prompt: string;
@@ -42,7 +42,7 @@ export type EndpointRunOptions = {
   onProgress?: (message: string) => void;
   isCancelled?: () => boolean;
   /** Fits a picture to what the service accepts (type, size and, for frames, shape). The app's version draws on a canvas. */
-  preparePicture?: (picture: EndpointPicture, wanted: { fitAspect?: string; maxBytes: number; types: readonly string[] }) => Promise<EndpointPicture>;
+  preparePicture?: (picture: EndpointPicture, wanted: { fitAspect?: string; exactSize?: string; maxBytes: number; types: readonly string[] }) => Promise<EndpointPicture>;
 };
 
 export type EndpointMediaResult = { base64: string; mimeType: string };
@@ -58,10 +58,35 @@ export const mappingFor = (endpoint: CustomEndpoint): EndpointMapping => {
   return endpoint.mapping;
 };
 
+/** What the picture of an OpenAI-compatible request may be. */
+const OPENAI_PICTURE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
+const OPENAI_PICTURE_LIMIT = 20 * 1024 * 1024;
+
+/** A multipart/form-data body, built here so it goes the same way through the local bridge and the page's fetch. */
+export const buildMultipart = (
+  fields: Record<string, unknown>,
+  file: { field: string; filename: string; mimeType: string; base64: string },
+  boundary = `----studio-endpoint-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+): RawBody => {
+  const text = new TextEncoder();
+  const parts: Uint8Array[] = Object.entries(fields).map(([name, value]) => text.encode(`--${boundary}\r\nContent-Disposition: form-data; name="${name.replace(/["\r\n]/g, '')}"\r\n\r\n${String(value)}\r\n`));
+  parts.push(
+    text.encode(`--${boundary}\r\nContent-Disposition: form-data; name="${file.field}"; filename="${file.filename}"\r\nContent-Type: ${file.mimeType}\r\n\r\n`),
+    Uint8Array.from(atob(file.base64), (character) => character.charCodeAt(0)),
+    text.encode(`\r\n--${boundary}--\r\n`),
+  );
+  const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) { bytes.set(part, at); at += part.length; }
+  return { contentType: `multipart/form-data; boundary=${boundary}`, bytes };
+};
+
 /** Which pictures a model of the endpoint takes. */
 export const endpointPictureSupport = (endpoint: CustomEndpoint, modelId?: string): PictureSupport => {
   const media = endpointMedia(endpoint);
   if (isVeoStudioOnline(endpoint)) return veoStudioPictureSupport(media, modelId);
+  // OpenAI-compatible: one reference picture for an image (images/edits), one start picture for a clip (input_reference).
+  if (endpointFormat(endpoint) === 'openai') return { startFrame: media === 'video', endFrame: false, references: media === 'image' ? 1 : 0 };
   const one = endpointFormat(endpoint) === 'json' && Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}'));
   return { startFrame: one && media === 'video', endFrame: false, references: one && media !== 'video' ? 1 : 0 };
 };
@@ -180,16 +205,36 @@ const uploadPictures = async (endpoint: CustomEndpoint, mapping: EndpointMapping
   return plan.fields(ids);
 };
 
-const submit = async (endpoint: CustomEndpoint, mapping: EndpointMapping, input: EndpointInput, options: EndpointRunOptions, extra?: Record<string, unknown>) => {
+/**
+ * The OpenAI-compatible request with a picture: the same fields as without one, sent as a form with the file. An image
+ * goes to images/edits as `image`; a clip stays on videos with `input_reference`, redrawn at the clip's own size.
+ */
+const openAiPictureRequest = async (endpoint: CustomEndpoint, mapping: EndpointMapping, input: EndpointInput, options: EndpointRunOptions): Promise<{ path: string; rawBody: RawBody }> => {
+  const video = endpointMedia(endpoint) === 'video';
+  const values = valuesFor(endpoint, input);
+  const picture: EndpointPicture = { base64: input.imageBase64!.replace(/^data:[^;,]+;base64,/i, ''), mimeType: input.imageMimeType || 'image/png' };
+  const ready = options.preparePicture
+    ? await options.preparePicture(picture, { ...(video ? { exactSize: String(values.size) } : {}), maxBytes: OPENAI_PICTURE_LIMIT, types: OPENAI_PICTURE_TYPES })
+    : picture;
+  if (!OPENAI_PICTURE_TYPES.includes(ready.mimeType)) throw new Error(`${endpoint.label} takes PNG, JPG or WebP pictures, not ${ready.mimeType}.`);
+  if (Math.floor((ready.base64.length * 3) / 4) > OPENAI_PICTURE_LIMIT) throw new Error(`${endpoint.label} takes pictures up to 20 MB. Use a smaller one.`);
+  const extension = ready.mimeType === 'image/jpeg' ? 'jpg' : ready.mimeType.split('/')[1];
+  return {
+    path: video ? mapping.submitPath : 'images/edits',
+    rawBody: buildMultipart(renderBody(mapping.requestBody, values) as Record<string, unknown>, { field: video ? 'input_reference' : 'image', filename: `reference.${extension}`, mimeType: ready.mimeType, base64: ready.base64 }),
+  };
+};
+
+const submit = async (endpoint: CustomEndpoint, mapping: EndpointMapping, input: EndpointInput, options: EndpointRunOptions, extra?: Record<string, unknown>, form?: { path: string; rawBody: RawBody }) => {
   const checked = validateEndpointBaseUrl(endpoint.baseUrl);
   if (checked.ok === false) throw new Error(`${endpoint.label}: ${checked.error}`);
   if (!input.prompt.trim()) throw new Error('Enter a prompt.');
   const values = valuesFor(endpoint, input);
   const headers = endpointAuthHeaders(mapping, options.apiKey);
   const timeoutMs = (mapping.requestTimeoutSec || 300) * 1000;
-  const result = await options.http(resolveEndpointPath(checked.baseUrl, renderTemplate(mapping.submitPath, values)), {
-    method: 'POST', headers, body: extra ? { ...(renderBody(mapping.requestBody, values) as Record<string, unknown>), ...extra } : renderBody(mapping.requestBody, values), timeoutMs,
-  });
+  const result = await options.http(resolveEndpointPath(checked.baseUrl, renderTemplate(form?.path ?? mapping.submitPath, values)), form
+    ? { method: 'POST', headers, rawBody: form.rawBody, timeoutMs }
+    : { method: 'POST', headers, body: extra ? { ...(renderBody(mapping.requestBody, values) as Record<string, unknown>), ...extra } : renderBody(mapping.requestBody, values), timeoutMs });
   return { baseUrl: checked.baseUrl, values, headers, timeoutMs, result };
 };
 
@@ -232,6 +277,8 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   if (!veo) {
     if (input.endImage) throw new Error(`${endpoint.label} does not take an end frame. Remove it, or pick another model.`);
     if (referenceCount > 1) throw new Error(`${endpoint.label} takes one reference picture. Remove the others, or pick another model.`);
+    if (referenceCount && media === 'video' && endpointFormat(endpoint) === 'openai') throw new Error(`${endpoint.label} takes a start picture, not reference pictures. Use it as the start frame, or remove it.`);
+    if (referenceCount && input.imageBase64) throw new Error(`${endpoint.label} takes one picture. Remove the start frame or the reference.`);
     if ((input.imageBase64 || referenceCount) && !endpointTakesImage(endpoint)) throw new Error(`${endpoint.label} does not take a reference picture. Remove it, or pick another model.`);
   }
   // A custom JSON endpoint has one picture slot: a single reference fills it.
@@ -240,8 +287,11 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   if (!request.prompt.trim()) throw new Error('Enter a prompt.');
   const pictures = veo ? veoStudioPicturePlan(media, request.model, request.aspectRatio || '16:9', request) : undefined;
   const extra = pictures?.uploads.length ? await uploadPictures(endpoint, mapping, pictures, options) : undefined;
+  const form = !veo && endpointFormat(endpoint) === 'openai' && media !== 'audio' && request.imageBase64
+    ? await openAiPictureRequest(endpoint, mapping, request, options)
+    : undefined;
   options.onProgress?.(`Sending to ${endpoint.label}…`);
-  const sent = await submit(endpoint, mapping, request, options, extra);
+  const sent = await submit(endpoint, mapping, request, options, extra, form);
   if (sent.result.base64) {
     if (!sent.result.ok) throw new Error(`${endpoint.label} returned HTTP ${sent.result.status}.`);
     return asMedia(endpoint, media, sent.result.base64, sent.result.contentType);

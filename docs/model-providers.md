@@ -32,7 +32,8 @@ server on your own computer or network), a request format and its model ids; **T
 the card.
 
 - **OpenAI-compatible**: text uses `POST chat/completions`; image `POST images/generations`; voice `POST audio/speech`;
-  video `POST videos`, then `videos/{id}` and `videos/{id}/content`. Image and video take a prompt only. The image,
+  video `POST videos`, then `videos/{id}` and `videos/{id}/content`. An image can take one reference picture and a video
+  one start picture (see below). The image,
   voice and video shapes are built from the documented API and have not been run against a paid service.
 - **Custom JSON**: you give the submit path, a JSON body with `{{placeholders}}` and the names of the fields in the
   answer, plus a status path for queued jobs.
@@ -51,8 +52,12 @@ Not run with a real key yet. It is separate from the VEO Studio desktop app's lo
 Test sends no prompt (it asks for the model list, or only whether the server answers). Paths stay on the endpoint's own
 server and the key is never sent anywhere else. On the desktop an internet address must be https, and you are asked once
 to allow its host. Endpoint models appear in the Settings default pickers, Make Image, Make Video, the Bulk queue, the
-Voice page (Custom server → Saved voice endpoint) and, for text, under Models → "Use for text and planning". Project Hub
-and Node Space do not offer added endpoints yet; they use the **main video connection** below.
+Voice page (Custom server → Saved voice endpoint) and, for text, under Models → "Use for text and planning". Project
+Hub (Concept, Storyboard, Marketing, Filming and shot voiceovers) and the Model and Video nodes of Node Space offer them
+too; Auto never picks one. With a reference picture an OpenAI-compatible image request goes to `POST images/edits` as a
+form with one `image` file, and a video request sends its start picture as `input_reference`, redrawn at the clip size;
+a server without these answers with its own error. The picture requests are built from the documented API and have not
+been run against a paid service. The older **main video connection** below stays a separate choice.
 
 ## Default providers and self-hosted video
 

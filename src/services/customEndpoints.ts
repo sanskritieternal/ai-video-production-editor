@@ -147,21 +147,25 @@ export const buildEndpointProvider = (endpoint: CustomEndpoint): ModelProviderRe
   };
 };
 
-/** The workspace, besides Settings, where models of each kind can be picked. */
-const WORKSPACE_ENTRY: Record<Exclude<EndpointMedia, 'text'>, ModelEntryPoint> = { image: 'image-workspace', video: 'video-workspace', audio: 'sound-workspace' };
+/** The pages, besides Settings, where models of each kind can be picked. */
+const PAGE_ENTRIES: Record<Exclude<EndpointMedia, 'text'>, readonly ModelEntryPoint[]> = {
+  image: ['image-workspace', 'project-hub', 'nodes'],
+  video: ['video-workspace', 'project-hub', 'nodes'],
+  audio: ['sound-workspace', 'project-hub'],
+};
 
 export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityRecord[] => {
   const media = endpointMedia(endpoint);
   const notes = `Custom endpoint ${endpoint.label}. Not run with a real key yet.`;
   const availability = { kind: 'custom-configuration' as const, providerSetting: endpoint.id };
   if (media === 'text') return endpointModels(endpoint).map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, { availability, notes }));
-  const takesImage = media !== 'audio' && (isVeoStudioOnline(endpoint) || Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}')));
+  const takesImage = media !== 'audio' && (isVeoStudioOnline(endpoint) || endpointFormat(endpoint) === 'openai' || Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}')));
   const tasks: ModelTask[] = media === 'audio' ? ['voice-synthesis']
     : media === 'image' ? ['text-to-image', ...(takesImage ? ['image-edit' as const] : [])]
       : ['text-to-video', ...(takesImage ? ['image-to-video' as const] : [])];
   return endpointModels(endpoint).map((model) => {
     const alias = hostedTextAlias(endpoint.id, model.id);
-    const entry = WORKSPACE_ENTRY[media];
+    const entries = PAGE_ENTRIES[media];
     return {
       key: `${endpoint.id}:${media}:${model.id}`,
       label: model.label,
@@ -172,8 +176,8 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
       status: 'integrated',
       verification: 'not-verified',
       availability,
-      entryPoints: ['settings', entry],
-      aliases: { settings: [alias], [entry]: [alias] },
+      entryPoints: ['settings', ...entries],
+      aliases: { settings: [alias], ...Object.fromEntries(entries.map((entry) => [entry, [alias]])) },
       notes,
     };
   });

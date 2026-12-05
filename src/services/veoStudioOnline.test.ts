@@ -97,7 +97,9 @@ test('which pictures each model takes', () => {
   assert.deepEqual(endpointPictureSupport(saved('video'), 'omni-10'), { startFrame: true, endFrame: false, references: 10 });
   assert.deepEqual(endpointPictureSupport(saved('image'), 'nano-banana-pro'), { startFrame: false, endFrame: false, references: 5 });
   assert.equal(endpointTakesImage(saved('audio'), 'voiceover'), false);
-  assert.equal(endpointTakesImage(saved('image', { baseUrl: 'https://api.example.com/v1' })), false);
+  // Any other OpenAI-compatible server takes one picture for an image; a custom JSON one only where its body has a place.
+  assert.equal(endpointPictureSupport(saved('image', { baseUrl: 'https://api.example.com/v1' })).references, 1);
+  assert.equal(endpointTakesImage(saved('image', { baseUrl: 'https://api.example.com/v1', format: 'json', mapping: { submitPath: 'g', requestBody: '{}' } })), false);
   assert.ok(buildEndpointRecords(saved('video'))[0].tasks.includes('image-to-video'));
 });
 

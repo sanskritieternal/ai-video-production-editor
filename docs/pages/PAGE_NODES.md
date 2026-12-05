@@ -24,6 +24,7 @@ Nodes lets you build multi-step AI workflows for images, video, text agents, com
 ## Good to know
 - Nodes that call a provider need that provider set up. If setup is missing, that route fails, while local branches can still run.
 - Provider nodes can use credits.
+- **Model** and **Video** nodes also list your own endpoint models from Settings, AI providers. A connected picture needs a model that takes one.
 - **Native finishing** needs the desktop app, a saved project and at least two saved videos from one run.
 - **Locked** stops the graph from running.
 - **VEO jobs** shows a summary of VEO Studio jobs.

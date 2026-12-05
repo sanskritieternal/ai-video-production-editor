@@ -77,3 +77,23 @@ test('gives up after one retry when nothing is listening', async () => {
   assert.match(result.error, /ECONNREFUSED|connect/i);
   assert.ok(elapsedMs < 2000, `expected the single retry to resolve quickly, took ${elapsedMs}ms`);
 });
+
+test('an already encoded body (a form with a file) arrives byte for byte with its content type', async () => {
+  const sent = Buffer.from([0, 255, 13, 10, 45, 45, 200]);
+  let got;
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (chunk) => chunks.push(chunk));
+    req.on('end', () => { got = { type: req.headers['content-type'], length: req.headers['content-length'], body: Buffer.concat(chunks) }; res.writeHead(200); res.end('ok'); });
+  });
+  const port = await listen(server);
+  try {
+    const result = await request({ url: `http://127.0.0.1:${port}/x`, method: 'POST', headers: { 'Content-Type': 'multipart/form-data; boundary=b' }, bodyBase64: sent.toString('base64') });
+    assert.equal(result.ok, true);
+    assert.equal(got.type, 'multipart/form-data; boundary=b');
+    assert.equal(got.length, String(sent.length));
+    assert.deepEqual(got.body, sent);
+  } finally {
+    server.close();
+  }
+});

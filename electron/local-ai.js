@@ -39,13 +39,15 @@ const clientFor = (url) => (url.protocol === 'https:' ? https : http);
 // own answer, not a transport fault.
 const TRANSIENT_ERROR_CODES = new Set(['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'EAI_AGAIN']);
 
-const attemptRequest = ({ url, method = 'GET', headers = {}, body, timeoutMs = 120000 } = {}) => new Promise((resolve) => {
+const attemptRequest = ({ url, method = 'GET', headers = {}, body, bodyBase64, timeoutMs = 120000 } = {}) => new Promise((resolve) => {
   if (!isAllowedLocalUrl(url)) {
     resolve({ ok: false, status: 0, error: 'Only local or LAN addresses are allowed.' });
     return;
   }
   const target = new URL(url);
-  const payload = body === undefined || body === null ? null : (typeof body === 'string' ? body : JSON.stringify(body));
+  // bodyBase64 is an already encoded body (a form with a file); its Content-Type comes in the headers.
+  const payload = typeof bodyBase64 === 'string' ? Buffer.from(bodyBase64, 'base64')
+    : body === undefined || body === null ? null : (typeof body === 'string' ? body : JSON.stringify(body));
   // Settle exactly once: relying only on `req.destroy(error)` to re-emit 'error' left a
   // window (e.g. a response already in flight) where the timeout handler fired but the
   // promise never settled, hanging a generation job forever. `agent: false` opens a fresh
