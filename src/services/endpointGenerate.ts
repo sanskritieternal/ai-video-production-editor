@@ -46,8 +46,10 @@ export const generateWithEndpoint = async (
       isCancelled: () => cancelled,
       onProgress: (message) => { task.update({ message }); options.onProgress?.(message); },
     });
-    const bytes = Uint8Array.from(atob(result.base64), (character) => character.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: result.mimeType }));
+    // A picture is kept as a data address, so it is still there after the project is saved and opened again, like the other image routes.
+    const url = media === 'image'
+      ? `data:${result.mimeType};base64,${result.base64}`
+      : URL.createObjectURL(new Blob([Uint8Array.from(atob(result.base64), (character) => character.charCodeAt(0))], { type: result.mimeType }));
     const stamp = Date.now();
     return {
       id: `endpoint-${media}-${stamp}-${Math.random().toString(36).slice(2, 6)}`,
