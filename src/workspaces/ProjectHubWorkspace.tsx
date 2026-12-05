@@ -10022,8 +10022,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 throw new Error(`The Director returned an invalid plan. Nothing was changed. ${validation.errors.join(' ')}`);
             }
             const validatedTreatment = validation.treatment;
-            if (remappedTreatment.warnings?.length) {
-                setError(remappedTreatment.warnings.join(' '));
+            if (validatedTreatment.warnings?.length) {
+                setError(validatedTreatment.warnings.join(' '));
             }
             setDirectorTreatment(validatedTreatment);
             persistDirectorStoryboardSnapshot({

@@ -1,4 +1,4 @@
-import { MediaItem } from '../types';
+import type { MediaItem } from '../types.ts';
 
 const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'm4v', 'webm', 'avi', 'mkv', 'mxf', 'mts', 'm2ts']);
 const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'm4a', 'aac', 'ogg', 'flac']);
@@ -27,9 +27,11 @@ export const inferImportedMediaType = (file: File): MediaItem['type'] => {
     return 'image';
 };
 
+/** Electron 32 removed `File.path`; the preload asks `webUtils` for it. Empty for a file that is not on disk. */
+const desktopPathOf = (file: File): string => window.electron?.analysisTools?.pathForFile?.(file) || '';
+
 export const shouldCreateDesktopVideoProxy = (file: File) => {
-    const desktopPath = (file as File & { path?: string }).path;
-    if (!desktopPath || !window.electron?.project?.prepareVideoForEditing) {
+    if (!window.electron?.project?.prepareVideoForEditing || !desktopPathOf(file)) {
         return false;
     }
 
@@ -43,7 +45,7 @@ export const shouldCreateDesktopVideoProxy = (file: File) => {
 };
 
 export const prepareDesktopVideoForEditing = async (file: File) => {
-    const filePath = (file as File & { path?: string }).path;
+    const filePath = desktopPathOf(file);
     if (!filePath || !window.electron?.project?.prepareVideoForEditing) {
         return null;
     }
@@ -56,6 +58,7 @@ export const prepareDesktopVideoForEditing = async (file: File) => {
     return {
         previewUrl: result.proxyUrl || result.sourceUrl,
         sourceUrl: result.sourceUrl,
+        proxyPreview: Boolean(result.proxyUrl) && result.proxyUrl !== result.sourceUrl,
         durationSeconds: typeof result.durationSeconds === 'number' ? result.durationSeconds : null,
     };
 };

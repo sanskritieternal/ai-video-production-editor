@@ -31,7 +31,7 @@ test('a snapshot round-trips through gzip and is listed newest first', async () 
     assert.equal(await readProjectSnapshot(root, list[0].file), '{"v":2}');
     assert.equal(await readProjectSnapshot(root, list[1].file), '{"v":1}');
     assert.ok(list[0].size > 0);
-  } finally { await fs.rm(root, { recursive: true, force: true }); }
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 test('only the newest N snapshots are kept, so disk use stays bounded', async () => {
@@ -41,7 +41,7 @@ test('only the newest N snapshots are kept, so disk use stays bounded', async ()
     const list = await listProjectSnapshots(root);
     assert.equal(list.length, DEFAULT_KEEP);
     assert.equal(await readProjectSnapshot(root, list[0].file), `{"i":${DEFAULT_KEEP + 4}}`);
-  } finally { await fs.rm(root, { recursive: true, force: true }); }
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 test('a snapshot is skipped when the newest one is younger than the minimum interval', async () => {
@@ -51,7 +51,7 @@ test('a snapshot is skipped when the newest one is younger than the minimum inte
     assert.equal(await snapshotProjectText(root, '{"a":2}', { now: at(5), minIntervalMs: 600000 }), null);
     assert.ok(await snapshotProjectText(root, '{"a":3}', { now: at(11), minIntervalMs: 600000 }));
     assert.equal((await listProjectSnapshots(root)).length, 2);
-  } finally { await fs.rm(root, { recursive: true, force: true }); }
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 test('the interval counts per reason: a recent autosave copy does not stop the copy before an import', async () => {
@@ -62,7 +62,7 @@ test('the interval counts per reason: a recent autosave copy does not stop the c
     assert.equal(await snapshotProjectText(root, '{"a":3}', { now: at(2), reason: 'before-import', minIntervalMs: 300000 }), null);
     assert.ok(await snapshotProjectText(root, '{"a":4}', { now: at(3), reason: 'before-agent', minIntervalMs: 300000 }));
     assert.deepEqual((await listProjectSnapshots(root)).map((entry) => entry.reason), ['before-agent', 'before-import', 'auto']);
-  } finally { await fs.rm(root, { recursive: true, force: true }); }
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 test('reading a snapshot refuses anything that is not a snapshot file name', async () => {
@@ -71,7 +71,7 @@ test('reading a snapshot refuses anything that is not a snapshot file name', asy
     for (const bad of ['../project.json', 'project.json', '/etc/passwd', 'project-x-auto.json.gz', '', null, undefined]) {
       await assert.rejects(() => readProjectSnapshot(root, bad));
     }
-  } finally { await fs.rm(root, { recursive: true, force: true }); }
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 test('file names parse back to their time and reason; odd reasons are made safe', () => {
@@ -108,5 +108,5 @@ test('saving a project keeps the previous version in history, throttled, without
     assert.equal(loaded.recovery, null);
     const backup = JSON.parse(await fs.readFile(path.join(root, 'project.backup.json'), 'utf8'));
     assert.equal(backup.name, 'two');
-  } finally { await fs.rm(root, { recursive: true, force: true }); }
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });

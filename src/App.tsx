@@ -226,6 +226,7 @@ import {
 } from './services/replicateService';
 import { registerMediaFile } from './services/mediaSourceService';
 import { inferImportedMediaType, prepareDesktopVideoForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
+import { bakeFxForExport, clipsNeedingBake } from './fx/bake';
 import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl, revokeMediaItemObjectUrls } from './utils/helpers';
 import { normalizeFilters } from './utils/colorGrading';
 import { normalizeDesignState } from './utils/designCanvas';
@@ -4654,19 +4655,25 @@ It may have been moved or deleted.`);
             let duration = 5;
             let url = '';
             let sourceUrl: string | undefined = undefined;
+            let proxyPreview: boolean | undefined = undefined;
 
             if (type === 'video') {
                 if (shouldCreateDesktopVideoProxy(file)) {
+                    // Converting a large file takes minutes: say so in the Activity drawer.
+                    const task = startTask({ label: `Preview copy · ${file.name}`, kind: 'other', message: 'Converting the video for editing…' });
                     try {
                         const prepared = await prepareDesktopVideoForEditing(file);
+                        task.complete();
                         if (prepared) {
                             url = prepared.previewUrl;
                             sourceUrl = prepared.sourceUrl;
+                            proxyPreview = prepared.proxyPreview || undefined;
                             if (typeof prepared.durationSeconds === 'number' && Number.isFinite(prepared.durationSeconds) && prepared.durationSeconds > 0) {
                                 duration = prepared.durationSeconds;
                             }
                         }
                     } catch (e) {
+                        task.fail(e);
                         console.error('Failed to create desktop proxy for imported video', e);
                     }
                 }
@@ -4700,6 +4707,7 @@ It may have been moved or deleted.`);
                 type,
                 url,
                 sourceUrl,
+                proxyPreview,
                 source: 'upload',
                 duration
             });
@@ -6268,13 +6276,12 @@ It may have been moved or deleted.`);
         if (canRenderDraft && projectPath) {
             try {
                 const filename = `agent-review-${Date.now()}.mp4`;
+                // The review hears and sees what an export would: effects baked in, sound mixed (E-004).
+                let draftProject = { timelineClips, timelineTracks, mediaItems };
+                if (clipsNeedingBake(draftProject).length > 0) draftProject = await bakeFxForExport(draftProject, { folderPath: projectPath, fps: 24 });
                 const renderResult = await window.electron.project.exportVideo({
                     folderPath: projectPath,
-                    project: {
-                        timelineClips,
-                        timelineTracks,
-                        mediaItems,
-                    },
+                    project: draftProject,
                     settings: {
                         filename,
                         width: 1280,
@@ -6282,6 +6289,7 @@ It may have been moved or deleted.`);
                         fps: 24,
                         bitrateKbps: 8000,
                         gpuAcceleration: 'auto',
+                        delivery: { outputKind: 'video', audio: { enabled: true } },
                     },
                 });
 

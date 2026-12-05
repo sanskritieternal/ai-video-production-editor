@@ -402,3 +402,49 @@ test('Save As carries the keys this build does not know to the new folder, and t
     if (original) Object.defineProperty(globalThis, 'window', original); else delete (globalThis as { window?: unknown }).window;
   }
 });
+
+test('a proxy-backed video saves the original and the preview apart, and loads them back (APP-391)', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const folderPath = '/tmp/project-proxy';
+  let saved: any = null;
+  let assets: any[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      electron: {
+        project: {
+          saveProject: async (payload: any) => { saved = payload.project; assets = payload.assets; return { ok: true }; },
+          loadProject: async () => ({ project: JSON.parse(JSON.stringify(saved)) }),
+        },
+      },
+    },
+  });
+  const snapshot = (mediaItems: any[]) => ({
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
+    references: [], avatars: [], timelineClips: [], timelineTracks: [], waveformCache: {}, mediaItems,
+  }) as any;
+  try {
+    await saveProjectToFolder(folderPath, snapshot([{ id: 'v1', name: 'take.mov', type: 'video', source: 'upload', proxyPreview: true, url: 'file:///tmp/cache/take-abc.mp4', sourceUrl: 'file:///tmp/footage/take.mov' }]), 'Proxy');
+    const record = saved.mediaItems[0];
+    assert.match(record.path, /^media\/videos\/.*\.mov$/);
+    assert.match(record.previewPath, /^media\/proxies\/.*\.mp4$/);
+    assert.equal(record.proxyPreview, true);
+    assert.equal('sourceUrl' in record, false);
+    assert.deepEqual(assets.filter((a) => a.copyFrom).map((a) => [a.relativePath, a.copyFrom, a.data]), [
+      [record.path, '/tmp/footage/take.mov', undefined],
+      [record.previewPath, '/tmp/cache/take-abc.mp4', undefined],
+    ]);
+    const loaded = await loadProjectFromFolder(folderPath);
+    const item = (loaded as any).snapshot?.mediaItems?.[0] ?? (loaded as any).mediaItems?.[0] ?? (loaded as any).project.mediaItems[0];
+    assert.equal(item.url, toFileUrl(folderPath, record.previewPath));
+    assert.equal(item.sourceUrl, toFileUrl(folderPath, record.path));
+    // Saving the opened project again copies nothing: both files are already where they belong.
+    await saveProjectToFolder(folderPath, snapshot([item]), 'Proxy');
+    assert.equal(assets.filter((a) => a.relativePath.startsWith('media/')).length, 0);
+    assert.equal(saved.mediaItems[0].path, record.path);
+    assert.equal(saved.mediaItems[0].previewPath, record.previewPath);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else delete (globalThis as { window?: unknown }).window;
+  }
+});

@@ -3,7 +3,7 @@ type ProjectRecord = {
     posterUrl?: string;
     moodboard?: Array<{ url?: string }>;
   };
-  mediaItems?: Array<{ path?: string }>;
+  mediaItems?: Array<{ path?: string; previewPath?: string }>;
   references?: Array<{ imagePath?: string | null; imageVersionPaths?: string[]; multiAnglePaths?: string[] }>;
   avatars?: Array<{ imagePath?: string | null }>;
   projectHub?: {
@@ -48,7 +48,10 @@ export const collectAssetPathsFromProjectJson = (raw: string) => {
   pushPath(set, project.storyBible?.posterUrl);
   project.storyBible?.moodboard?.forEach((entry) => pushPath(set, entry.url || null));
 
-  project.mediaItems?.forEach((item) => pushPath(set, item.path || null));
+  project.mediaItems?.forEach((item) => {
+    pushPath(set, item.path || null);
+    pushPath(set, item.previewPath || null);
+  });
   project.references?.forEach((ref) => {
     pushPath(set, ref.imagePath || null);
     ref.imageVersionPaths?.forEach((path) => pushPath(set, path || null));

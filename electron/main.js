@@ -58,6 +58,7 @@ const logProcessMetrics = (tag) => {
 };
 const { pathToFileURL } = require('url');
 const { writeProjectAssetIfChanged } = require('./project-asset-writer');
+const { copyProjectAsset } = require('./project-asset-copy');
 const {
   PROJECT_FILE_NAME,
   parseProjectJsonAsync,
@@ -425,6 +426,11 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
     for (const asset of assets) {
       const targetPath = resolveProjectPath(folderPath, asset.relativePath);
       await assertNotSensitivePath(targetPath);
+      if (asset.copyFrom) {
+        await assertNotSensitivePath(asset.copyFrom);
+        if (await copyProjectAsset(asset.copyFrom, targetPath) === 'missing') writeDiagnostics(`save: source file missing for ${asset.relativePath}`);
+        continue;
+      }
       await writeProjectAssetIfChanged(targetPath, asset.data, asset.encoding || 'utf8');
     }
   }
@@ -871,15 +877,21 @@ app.on('will-quit', () => ofxIpc.dispose());
 registerMediaBrowseIpc(ipcMain, { getPath: (name) => app.getPath(name) });
 
 ipcMain.handle('project:exportVideo', async (event, { folderPath, project, settings }) => {
+  // The machine stays awake while a render runs (E-010).
+  batchGuard.acquire();
   try {
+    const warnings = [];
     const outputPath = await renderTimeline(folderPath, project, settings, (progress) => {
+      if (Array.isArray(progress?.warnings)) warnings.push(...progress.warnings);
       const percent = typeof progress?.percent === 'number' ? progress.percent : 0;
       event.sender.send('export:progress', { ...progress, percent });
     });
-    return { ok: true, outputPath };
+    return { ok: true, outputPath, warnings };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { ok: false, error: reason };
+  } finally {
+    batchGuard.release();
   }
 });
 

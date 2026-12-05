@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Importing a MOV, MKV or very large video now makes a smaller preview copy that plays in the editor; export and the saved project keep using your original file (APP-391).
+- Retrying SAM Audio or Mirelo on a file from your computer picks up the job already running instead of paying for a second one (APP-393).
+- The agent review draft has sound and effects; export keeps the computer awake, stops early when the drive is too full, and checks the finished file; an imported shot plan names preset names the editor does not know (APP-394).
+
 ## [3.2.210] - 2026-12-05
 
 ### Settings

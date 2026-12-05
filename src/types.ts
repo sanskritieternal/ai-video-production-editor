@@ -145,6 +145,8 @@ export type MediaItem = {
   type: 'video' | 'image' | 'audio';
   url: string;
   sourceUrl?: string;
+  /** `url` is a smaller preview copy; `sourceUrl` is the original, which export and the saved project use. */
+  proxyPreview?: boolean;
   source: 'upload' | 'generated' | 'unsplash';
   generatedBy?: string;
   prompt?: string;
@@ -2227,7 +2229,7 @@ export interface ElectronProjectApi {
   }>;
   openFolder?: (payload: { folderPath: string }) => Promise<{ ok: boolean; error: string | null }>;
   listSystemFonts?: () => Promise<{ fonts: string[]; error?: string }>;
-  exportVideo: (payload: { folderPath: string; project: any; settings: any }) => Promise<{ ok: boolean; outputPath?: string; error?: string }>;
+  exportVideo: (payload: { folderPath: string; project: any; settings: any }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[] }>;
   exportStoryboardPdf?: (payload: { folderPath?: string | null; defaultFileName?: string; html: string }) => Promise<{ ok: boolean; canceled?: boolean; outputPath?: string; error?: string }>;
   onExportProgress: (callback: (progress: any) => void) => void;
   removeExportProgressListener: () => void;

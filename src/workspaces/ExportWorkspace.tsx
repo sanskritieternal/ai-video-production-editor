@@ -58,7 +58,7 @@ interface ExportWorkspaceProps {
 
 const CANCELLED = 'Export cancelled.';
 type ElectronProject = {
-    exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string }>;
+    exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[] }>;
     onExportProgress?: (callback: (progress: Record<string, unknown>) => void) => void;
     removeExportProgressListener?: () => void;
     writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string }) => Promise<unknown>;
@@ -213,6 +213,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const runningRef = useRef(false);
     const cancelRef = useRef(false);
     const currentJobRef = useRef<ExportJob | null>(null);
+    /** What the check of the last FFmpeg export found wrong with the file. */
+    const exportWarningsRef = useRef<string[]>([]);
     const bakeCacheRef = useRef<{ key: string; project: { timelineClips: TimelineClip[]; timelineTracks: TimelineTrack[]; mediaItems: MediaItem[] } } | null>(null);
 
     const patchJob = useCallback((jobId: string, patch: Partial<ExportJob>) => setExportState((s) => updateJob(s, jobId, patch)), []);
@@ -403,6 +405,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 settings: normalizedSettings,
             });
             if (!result.ok || !result.outputPath) throw new Error(result.error || 'Unknown error.');
+            exportWarningsRef.current = result.warnings || [];
             return result.outputPath;
         } finally {
             ipc.removeExportProgressListener?.();
@@ -432,12 +435,16 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 outputPath = await snapshotInBrowser(job);
                 detail = 'PNG downloaded from the preview.';
             } else {
+                exportWarningsRef.current = [];
                 outputPath = await renderWithFfmpeg(job, onProgress);
                 detail = 'Saved.';
             }
+            const warnings = job.kind === 'interchange' ? [] : exportWarningsRef.current;
+            exportWarningsRef.current = [];
+            if (warnings.length) detail = `Saved, but check the file. ${warnings.join(' ')}`;
             patchJob(job.id, { status: 'done', progress: 100, detail, outputPath });
-            task.complete(`Saved: ${outputPath}`);
-            setMessage({ text: `Finished: ${outputPath}`, tone: 'info' });
+            task.complete(warnings.length ? `${detail} (${outputPath})` : `Saved: ${outputPath}`);
+            setMessage(warnings.length ? { text: `${detail} ${outputPath}`, tone: 'error' } : { text: `Finished: ${outputPath}`, tone: 'info' });
         } catch (error) {
             const text = error instanceof Error ? error.message : String(error);
             const cancelled = cancelRef.current || text === CANCELLED;
