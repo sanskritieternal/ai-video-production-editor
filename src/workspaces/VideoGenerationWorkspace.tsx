@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
+import { findEndpointChoice, isEndpointModelId, listEndpointChoices, type EndpointChoice } from '../services/customEndpoints';
+import { endpointTakesImage, endpointVideoShape } from '../services/endpointRunner';
+import { generateWithEndpoint } from '../services/endpointGenerate';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '../types';
 import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
@@ -98,6 +101,7 @@ interface VideoGenerationWorkspaceProps {
 }
 
 type VideoModelId =
+  | `ep-${string}`
   | 'auto'
   | 'custom-video'
   | 'gemini-omni'
@@ -250,7 +254,16 @@ type VideoWorkspaceUiPrefs = {
 };
 
 const isVideoModelId = (value: string): value is VideoModelId =>
-  MODEL_OPTIONS.some((option) => option.id === value);
+  MODEL_OPTIONS.some((option) => option.id === value) || isEndpointModelId(value, 'video');
+
+/** A video model of one of the user's own endpoints, shaped like a built-in option (APP-398). Auto never picks one by itself. */
+const endpointModelOption = (choice: EndpointChoice): ModelOption => ({
+  id: choice.id as VideoModelId, label: choice.modelLabel, provider: choice.endpoint.label, supportsImage: endpointTakesImage(choice.endpoint),
+});
+const endpointDurationConfig = (choice: EndpointChoice) => {
+  const shape = endpointVideoShape(choice.endpoint);
+  return { supported: true, options: shape.durations, fallback: shape.fallbackDuration };
+};
 
 const buildWorkspaceUiPrefsScope = (projectPath?: string | null, projectName?: string | null) =>
   (projectPath || projectName || 'default').trim().toLowerCase();
@@ -688,11 +701,15 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     recentProjects,
   });
 
-  const modelOption = useMemo(() => MODEL_OPTIONS.find((option) => option.id === modelId), [modelId]);
+  const endpointChoices = listEndpointChoices('video');
+  const endpointChoice = findEndpointChoice(modelId, 'video');
+  const allModelOptions = [...MODEL_OPTIONS, ...endpointChoices.map(endpointModelOption)];
+  const modelOption = allModelOptions.find((option) => option.id === modelId);
   const readyForGeneration = apiKeyReady !== false;
-  const availableAspectRatios = modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio'
+  const availableAspectRatios = endpointChoice ? endpointVideoShape(endpointChoice.endpoint).aspectRatios as AspectRatioOption[]
+    : modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio'
     ? MODEL_ASPECT_RATIOS['veo-fast'] : MODEL_ASPECT_RATIOS[modelId] || ASPECT_RATIOS;
-  const supportsAspectRatioControl = MODELS_WITH_ASPECT_RATIO_CONTROL.has(modelId);
+  const supportsAspectRatioControl = Boolean(endpointChoice) || MODELS_WITH_ASPECT_RATIO_CONTROL.has(modelId);
   const supportsVeoElements = modelId === 'veo-fast' || modelId === 'veo';
   const supportsKlingAdvanced = modelId === 'kling-o3-pro-fal' || modelId === 'kling-v3-pro-i2v-fal' || modelId === 'kling-v3-pro-t2v-fal';
   const supportsStoryboardRefs = modelId === 'seedance' || isSeedanceI2V(modelId) || isSeedanceOmni(modelId) || modelId === 'pixverse-c1-ref-fal';
@@ -705,7 +722,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const supportsEndFrame = modelOption?.supportsEndFrame === true
     || modelId === 'kling-o3-pro-fal'
     || modelId === 'kling-v3-pro-i2v-fal';
-  const durationConfig = modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
+  const durationConfig = endpointChoice ? endpointDurationConfig(endpointChoice) : modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
   const hasPrompt = prompt.trim().length > 0;
   const hasStartFrame = Boolean(referenceFile || referenceUrl);
   const hasEndFrame = Boolean(endFrameFile || endFrameUrl);
@@ -807,6 +824,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   }, [durationConfig, modelId, modelOption, needsAudio, supportsAudioInput, supportsEndFrame]);
   const selectedModelGuidance = useMemo(() => {
     if (!modelOption) return 'Select a model to see required inputs before you generate.';
+    if (modelId.startsWith('ep-')) return `Sent to your endpoint ${modelOption.provider}. ${modelOption.supportsImage ? 'It takes one start frame.' : 'It takes a prompt only.'} The editor does not know its price.`;
     if (modelId === 'custom-video') return 'Uses your self-hosted API mapping in Settings → AI providers. Supported durations, ratios and reference images depend on your API.';
     if (modelId === 'wan-30-t2v-fal') {
       return 'Wan 3.0 renders 2–30 s in one pass at up to 1080p with native audio; describe the shot beat by beat for long takes.';
@@ -1050,7 +1068,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   }, [availableAspectRatios, aspectRatio]);
 
   useEffect(() => {
-    const config = modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
+    const added = findEndpointChoice(modelId, 'video');
+    const config = added ? endpointDurationConfig(added) : modelId === 'custom-video' ? getCustomVideoDurationConfig() : VIDEO_DURATION_OPTIONS[modelId];
     if (!config) return;
     const nextValue = config.supported
       ? modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio' && !config.options.includes(videoDurationSeconds)
@@ -1102,7 +1121,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       return;
     }
     // MachGen runs on the user's own key, so hosted credits do not apply.
-    if (billingMode === 'hosted' && !MACHGEN_VIDEO_IDS[modelId] && onValidateHostedGeneration) {
+    if (billingMode === 'hosted' && !MACHGEN_VIDEO_IDS[modelId] && !modelId.startsWith('ep-') && onValidateHostedGeneration) {
       const pricing = VIDEO_MODEL_PRICING[modelId];
       if (pricing) {
         const validation = await onValidateHostedGeneration({
@@ -1118,7 +1137,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         }
       }
     }
-    if (!readyForGeneration) {
+    if (!readyForGeneration && !modelId.startsWith('ep-')) {
       setStatus('Connect your API keys to generate video.');
       return;
     }
@@ -1267,7 +1286,15 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       const shapedPrompt = burstMode ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds });
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
-      switch (resolvedModelId) {
+      if (resolvedModelId.startsWith('ep-')) {
+        item = await generateWithEndpoint(resolvedModelId, 'video', {
+          prompt: shapedPrompt,
+          durationSeconds: normalizedDurationSeconds,
+          aspectRatio,
+          imageBase64: reference?.base64,
+          imageMimeType: reference?.mimeType,
+        }, { onProgress: setStatus });
+      } else switch (resolvedModelId) {
         case 'custom-video':
           item = await generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
             prompt: shapedPrompt,
@@ -1695,7 +1722,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   useLivePage('video_gen', {
     settings: {
       prompt: { value: prompt, set: setPrompt, type: 'string' },
-      modelId: { value: modelId, set: setModelId, type: 'string', options: MODEL_OPTIONS.map((option) => option.id) },
+      modelId: { value: modelId, set: setModelId, type: 'string', options: allModelOptions.map((option) => option.id) },
       aspectRatio: { value: aspectRatio, set: setAspectRatio, type: 'string', options: ASPECT_RATIOS },
       videoDurationSeconds: { value: videoDurationSeconds, set: setVideoDurationSeconds, type: 'number', min: 1, max: modelId === 'custom-video' ? Math.max(...durationConfig.options) : 60 },
       burstMode: { value: burstMode, set: setBurstMode, type: 'boolean' },
@@ -1737,7 +1764,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       latestResults: latestResults.map(({ id, name, url, generatedBy }) => ({ id, name, url, generatedBy })),
       library: filteredLibraryAssets.slice(0, 40).map(({ id, name, url, kind, projectName }) => ({ id, name, url, kind, projectName })),
       catalogs: {
-        models: MODEL_OPTIONS.map((option) => {
+        models: allModelOptions.map((option) => {
           const capability = findModelCapability(option.id, 'video-workspace');
           return { ...option, tasks: capability?.tasks || [], availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded', aspectRatios: MODEL_ASPECT_RATIOS[option.id] ?? ASPECT_RATIOS, durations: VIDEO_DURATION_OPTIONS[option.id] ?? null, pricing: VIDEO_MODEL_PRICING[option.id] ?? null };
         }),
@@ -1911,6 +1938,13 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     <optgroup key={provider} label={provider}>
                       {options.map((option) => (
                         <option key={option.id} value={option.id}>{option.label}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                  {[...new Map(endpointChoices.map((choice) => [choice.endpoint.id, choice.endpoint.label])).entries()].map(([endpointId, label]) => (
+                    <optgroup key={endpointId} label={label}>
+                      {endpointChoices.filter((choice) => choice.endpoint.id === endpointId && isModelOptionVisible(choice.id, 'video-workspace', modelId)).map((choice) => (
+                        <option key={choice.id} value={choice.id}>{choice.modelLabel}</option>
                       ))}
                     </optgroup>
                   ))}

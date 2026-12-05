@@ -13,9 +13,13 @@ import { ModelsPanel } from './ModelsPanel';
 import { ModelPicker } from './ModelPicker';
 import { buildModelVerificationInventory, describeModelStatus, findModelCapability, summarizeModelVerificationInventory } from '../services/modelCapabilityRegistry';
 import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
-import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig, pingCustomVideoAdapter } from '../services/customVideoAdapter';
-import { createVeoStudioConfig } from '../services/veoStudioVideo';
-import { UNSPLASH_ACCESS_KEY_STORAGE_KEY } from '../services/unsplashService';
+import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig } from '../services/customVideoAdapter';
+import { CUSTOM_ENDPOINT_PREFIX, listEndpointChoices } from '../services/customEndpoints';
+import { getModelProvider, getProvidersWithSavedKey } from '../services/modelProviderRegistry';
+import { CustomEndpointsSection } from './CustomEndpointsSection';
+import { ProviderModelFetch } from './ProviderModelFetch';
+import { KEY_CARDS, KEY_GROUPS, providersWithoutCard, type KeyCard } from '../services/providerKeyCards';
+import { MainVideoConnection } from './MainVideoConnection';
 import { connectMidjourney, disconnectMidjourney, getMidjourneyConcurrency, getMidjourneyStatus, isMidjourneyAgentAvailable, onMidjourneyEvent, setMidjourneyConcurrency, toggleMidjourneyWindow, type MidjourneyStatus } from '../services/midjourneyAgentService';
 import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
 import {
@@ -29,8 +33,7 @@ import {
 import { getPictureCheckProvider, PICTURE_CHECK_PROVIDERS, setPictureCheckProvider, type PictureCheckProvider } from '../services/pictureCheckProvider';
 import StudioConnectPanel from './StudioConnectPanel';
 import SplashSettingsSection from '../splash/SplashSettingsSection';
-import { MACHGEN_API_KEY_STORAGE_KEY } from '../services/machgenService';
-import { HIGGSFIELD_API_KEY_STORAGE_KEY, getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
+import { getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
 import { getTranscriptionProvider, setTranscriptionProvider, type TranscriptionProvider } from '../services/transcriptionService';
 
 type AutosaveSettings = {
@@ -60,6 +63,10 @@ interface ApiKeyModalProps {
     onUpdateStartupPreferences?: (settings: StartupPreferences) => void;
     onRestartOnboarding?: () => void;
 }
+
+const GEMINI_KEY = 'gemini_api_key';
+
+const readStoredKeys = (): Record<string, string> => Object.fromEntries(KEY_CARDS.map((card) => [card.storageKey, window.localStorage.getItem(card.storageKey) || '']));
 
 /** Opt-in: keep provider keys out of the page. The page gets a placeholder and the desktop app adds the key to requests (needs a restart). */
 const ManagedKeysToggle: React.FC = () => {
@@ -109,7 +116,6 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         const result = await checkApiKey(provider, value);
         setKeyChecks((current) => ({ ...current, [id]: { result } }));
     };
-    const [googleKey, setGoogleKey] = useState('');
     const [googleProvider, setGoogleProvider] = useState<GoogleModelProvider>('gemini');
     const [aiDefaults, setAiDefaults] = useState<AiProviderDefaults>(() => ({ ...getAiProviderDefaults(), text: getLocalLlmConfig().textProvider }));
     const [aiModels, setAiModels] = useState<AiModelDefaults>(() => getAiModelDefaults());
@@ -119,119 +125,27 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [pictureCheckProvider, setPictureCheckProviderState] = useState<PictureCheckProvider>(() => getPictureCheckProvider());
     const [customVideo, setCustomVideo] = useState(() => getCustomVideoAdapterConfig());
     const [customVideoDurationInput, setCustomVideoDurationInput] = useState(() => getCustomVideoAdapterConfig().durationOptions?.join(', ') || '');
-    const [customVideoPing, setCustomVideoPing] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message?: string }>({ status: 'idle' });
-    const [replicateKey, setReplicateKey] = useState('');
-    const [xaiKey, setXaiKey] = useState('');
-    const [elevenLabsKey, setElevenLabsKey] = useState('');
-    const [sonautoKey, setSonautoKey] = useState('');
-    const [soniloKey, setSoniloKey] = useState('');
-    const [falKey, setFalKey] = useState('');
-    const [ltxKey, setLtxKey] = useState('');
-    const [runwayKey, setRunwayKey] = useState('');
-    const [worldLabsKey, setWorldLabsKey] = useState('');
-    const [braveSearchKey, setBraveSearchKey] = useState('');
-    const [unsplashKey, setUnsplashKey] = useState('');
-    const [higgsfieldKey, setHiggsfieldKey] = useState('');
-    const [higgsfieldSaved, setHiggsfieldSaved] = useState(false);
-    const [machgenKey, setMachgenKey] = useState('');
-    const [machgenSaved, setMachgenSaved] = useState(false);
+    const [, setEndpointRevision] = useState(0);
+    const [keys, setKeys] = useState<Record<string, string>>(() => readStoredKeys());
+    /** Storage keys whose value on screen is the saved one. */
+    const [savedKeys, setSavedKeys] = useState<ReadonlySet<string>>(() => new Set(Object.entries(readStoredKeys()).filter(([, value]) => value).map(([name]) => name)));
+    const googleKey = keys[GEMINI_KEY] || '';
+    const elevenLabsKey = keys.elevenlabs_api_key || '';
     const [videoProvider, setVideoProvider] = useState<VideoProviderPreference>(() => getVideoProviderPreference());
     const [dropboxClientId, setDropboxClientId] = useState('');
     const [googleDriveClientId, setGoogleDriveClientId] = useState('');
     const [error, setError] = useState('');
     const [cloudError, setCloudError] = useState('');
-    const [googleSaved, setGoogleSaved] = useState(false);
-    const [replicateSaved, setReplicateSaved] = useState(false);
-    const [xaiSaved, setXaiSaved] = useState(false);
-    const [elevenLabsSaved, setElevenLabsSaved] = useState(false);
-    const [sonautoSaved, setSonautoSaved] = useState(false);
-    const [soniloSaved, setSoniloSaved] = useState(false);
-    const [falSaved, setFalSaved] = useState(false);
-    const [ltxSaved, setLtxSaved] = useState(false);
-    const [runwaySaved, setRunwaySaved] = useState(false);
-    const [worldLabsSaved, setWorldLabsSaved] = useState(false);
-    const [braveSearchSaved, setBraveSearchSaved] = useState(false);
-    const [unsplashSaved, setUnsplashSaved] = useState(false);
     const [dropboxSaved, setDropboxSaved] = useState(false);
     const [googleDriveSaved, setGoogleDriveSaved] = useState(false);
     const [dropboxConnected, setDropboxConnected] = useState(false);
     const [googleDriveConnected, setGoogleDriveConnected] = useState(false);
 
     useEffect(() => {
-        const storedGoogle = localStorage.getItem('gemini_api_key');
-        const storedReplicate = localStorage.getItem('replicate_api_key');
-        const storedXai = localStorage.getItem('xai_api_key');
-        const storedElevenLabs = localStorage.getItem('elevenlabs_api_key');
-        const storedSonauto = localStorage.getItem('sonauto_api_key');
-        const storedSonilo = localStorage.getItem('sonilo_api_key');
-        const storedFal = localStorage.getItem('fal_api_key');
-        const storedLtx = localStorage.getItem('ltx_api_key');
-        const storedRunway = localStorage.getItem('runway_api_key');
-        const storedWorldLabs = localStorage.getItem('worldlabs_api_key');
-        const storedBraveSearch = localStorage.getItem('brave_search_api_key');
-        const storedUnsplash = localStorage.getItem(UNSPLASH_ACCESS_KEY_STORAGE_KEY);
         const storedDropboxClient = getCloudClientId('dropbox');
         const storedGoogleDriveClient = getCloudClientId('google-drive');
 
-        if (storedGoogle) {
-            setGoogleKey(storedGoogle);
-            setGoogleSaved(true);
-        }
         setGoogleProvider(getGoogleModelProvider());
-        if (storedReplicate) {
-            setReplicateKey(storedReplicate);
-            setReplicateSaved(true);
-        }
-        if (storedXai) {
-            setXaiKey(storedXai);
-            setXaiSaved(true);
-        }
-        if (storedElevenLabs) {
-            setElevenLabsKey(storedElevenLabs);
-            setElevenLabsSaved(true);
-        }
-        if (storedSonauto) {
-            setSonautoKey(storedSonauto);
-            setSonautoSaved(true);
-        }
-        if (storedSonilo) {
-            setSoniloKey(storedSonilo);
-            setSoniloSaved(true);
-        }
-        if (storedFal) {
-            setFalKey(storedFal);
-            setFalSaved(true);
-        }
-        if (storedLtx) {
-            setLtxKey(storedLtx);
-            setLtxSaved(true);
-        }
-        if (storedRunway) {
-            setRunwayKey(storedRunway);
-            setRunwaySaved(true);
-        }
-        if (storedWorldLabs) {
-            setWorldLabsKey(storedWorldLabs);
-            setWorldLabsSaved(true);
-        }
-        if (storedBraveSearch) {
-            setBraveSearchKey(storedBraveSearch);
-            setBraveSearchSaved(true);
-        }
-        if (storedUnsplash) {
-            setUnsplashKey(storedUnsplash);
-            setUnsplashSaved(true);
-        }
-        const storedHiggsfield = localStorage.getItem(HIGGSFIELD_API_KEY_STORAGE_KEY);
-        if (storedHiggsfield) {
-            setHiggsfieldKey(storedHiggsfield);
-            setHiggsfieldSaved(true);
-        }
-        const storedMachgen = localStorage.getItem(MACHGEN_API_KEY_STORAGE_KEY);
-        if (storedMachgen) {
-            setMachgenKey(storedMachgen);
-            setMachgenSaved(true);
-        }
         if (storedDropboxClient) {
             setDropboxClientId(storedDropboxClient);
             setDropboxSaved(true);
@@ -313,10 +227,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         }
     };
 
-    const handleSaveKey = () => {
-        setError('');
-        setCloudError('');
-
+    /** Saves the main video connection. Returns why it could not, or null. */
+    const saveMainVideo = (requireComplete: boolean): string | null => {
         try {
             const customVideoToSave = {
                 ...customVideo,
@@ -324,32 +236,31 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                     ? customVideoDurationInput.split(',').map((value) => Number(value.trim()))
                     : undefined,
             };
-            validateCustomVideoAdapterConfig(customVideoToSave, aiDefaults.video === 'custom');
+            validateCustomVideoAdapterConfig(customVideoToSave, requireComplete);
             setCustomVideoAdapterConfig(customVideoToSave);
+            return null;
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Invalid custom video configuration.');
+            return cause instanceof Error ? cause.message : 'Invalid custom video configuration.';
+        }
+    };
+
+    const handleSaveKey = () => {
+        setError('');
+        setCloudError('');
+
+        // The main video connection must be complete only when "custom" video would really use it, not an added endpoint.
+        const usesMainVideo = aiDefaults.video === 'custom' && (aiModels.video === 'custom-video' || (!aiModels.video && listEndpointChoices('video').length === 0));
+        const videoProblem = saveMainVideo(usesMainVideo);
+        if (videoProblem) {
+            setError(videoProblem);
             return;
         }
 
-        if (googleKey.trim()) {
-            localStorage.setItem('gemini_api_key', googleKey.trim());
-        } else {
-            // Allow clearing if intended, but warn if main app features depend on it?
-            // For now, assume if they empty it, they want to clear it.
-            localStorage.removeItem('gemini_api_key');
+        for (const card of KEY_CARDS) {
+            const value = (keys[card.storageKey] || '').trim();
+            if (value) localStorage.setItem(card.storageKey, value); else localStorage.removeItem(card.storageKey);
         }
-
-        if (replicateKey.trim()) {
-            localStorage.setItem('replicate_api_key', replicateKey.trim());
-        } else {
-            localStorage.removeItem('replicate_api_key');
-        }
-
-        if (xaiKey.trim()) {
-            localStorage.setItem('xai_api_key', xaiKey.trim());
-        } else {
-            localStorage.removeItem('xai_api_key');
-        }
+        setSavedKeys(new Set(KEY_CARDS.filter((card) => (keys[card.storageKey] || '').trim()).map((card) => card.storageKey)));
 
         setGoogleModelProvider(googleProvider);
         setAppWideProviderPreference(preferredProvider);
@@ -357,80 +268,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         setAiModelDefaults(aiModels);
         setTranscriptionProvider(transcriptionProvider);
 
-        if (elevenLabsKey.trim()) {
-            localStorage.setItem('elevenlabs_api_key', elevenLabsKey.trim());
-        } else {
-            localStorage.removeItem('elevenlabs_api_key');
-        }
-
-        if (sonautoKey.trim()) {
-            localStorage.setItem('sonauto_api_key', sonautoKey.trim());
-        } else {
-            localStorage.removeItem('sonauto_api_key');
-        }
-
-        if (soniloKey.trim()) {
-            localStorage.setItem('sonilo_api_key', soniloKey.trim());
-        } else {
-            localStorage.removeItem('sonilo_api_key');
-        }
-
-        if (falKey.trim()) {
-            localStorage.setItem('fal_api_key', falKey.trim());
-        } else {
-            localStorage.removeItem('fal_api_key');
-        }
-
-        if (ltxKey.trim()) {
-            localStorage.setItem('ltx_api_key', ltxKey.trim());
-        } else {
-            localStorage.removeItem('ltx_api_key');
-        }
-
-        if (runwayKey.trim()) {
-            localStorage.setItem('runway_api_key', runwayKey.trim());
-        } else {
-            localStorage.removeItem('runway_api_key');
-        }
-
-        if (worldLabsKey.trim()) {
-            localStorage.setItem('worldlabs_api_key', worldLabsKey.trim());
-        } else {
-            localStorage.removeItem('worldlabs_api_key');
-        }
-
-        if (braveSearchKey.trim()) {
-            localStorage.setItem('brave_search_api_key', braveSearchKey.trim());
-            setBraveSearchSaved(true);
-        } else {
-            localStorage.removeItem('brave_search_api_key');
-            setBraveSearchSaved(false);
-        }
-
-        if (higgsfieldKey.trim()) {
-            localStorage.setItem(HIGGSFIELD_API_KEY_STORAGE_KEY, higgsfieldKey.trim());
-            setHiggsfieldSaved(true);
-        } else {
-            localStorage.removeItem(HIGGSFIELD_API_KEY_STORAGE_KEY);
-            setHiggsfieldSaved(false);
-        }
         setVideoProviderPreference(videoProvider);
-
-        if (machgenKey.trim()) {
-            localStorage.setItem(MACHGEN_API_KEY_STORAGE_KEY, machgenKey.trim());
-            setMachgenSaved(true);
-        } else {
-            localStorage.removeItem(MACHGEN_API_KEY_STORAGE_KEY);
-            setMachgenSaved(false);
-        }
-
-        if (unsplashKey.trim()) {
-            localStorage.setItem(UNSPLASH_ACCESS_KEY_STORAGE_KEY, unsplashKey.trim());
-            setUnsplashSaved(true);
-        } else {
-            localStorage.removeItem(UNSPLASH_ACCESS_KEY_STORAGE_KEY);
-            setUnsplashSaved(false);
-        }
 
         if (dropboxClientId.trim()) {
             setCloudClientId('dropbox', dropboxClientId.trim());
@@ -480,46 +318,24 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         try { setMjStatus(await disconnectMidjourney()); } finally { setMjBusy(null); }
     };
 
-    type ProviderRow = {
-        id: string;
-        label: string;
-        value: string;
-        setValue: (value: string) => void;
-        saved: boolean;
-        setSaved: (value: boolean) => void;
-        placeholder: string;
-        usedFor: string;
-        href: string;
-        hrefLabel: string;
-        essential?: boolean;
+    type ProviderRow = KeyCard & { value: string; saved: boolean };
+    const providers: ProviderRow[] = KEY_CARDS.map((card) => ({ ...card, value: keys[card.storageKey] || '', saved: savedKeys.has(card.storageKey) }));
+    const setKey = (storageKey: string, value: string) => {
+        setKeys((current) => ({ ...current, [storageKey]: value }));
+        setSavedKeys((current) => { const next = new Set(current); next.delete(storageKey); return next; });
     };
-    const providers: ProviderRow[] = [
-        { id: 'google', label: 'Google Gemini', value: googleKey, setValue: setGoogleKey, saved: googleSaved, setSaved: setGoogleSaved, placeholder: 'AIzaSy…', usedFor: 'Script, Imagen, TTS, subtitle transcription and the AI Writer.', href: 'https://aistudio.google.com/app/apikey', hrefLabel: 'aistudio.google.com', essential: true },
-        { id: 'fal', label: 'fal.ai', value: falKey, setValue: setFalKey, saved: falSaved, setSaved: setFalSaved, placeholder: 'fal_…', usedFor: 'GPT Image, Seedream, Wan, Kling, Seedance and most video models.', href: 'https://fal.ai/dashboard/api-keys', hrefLabel: 'fal.ai', essential: true },
-        { id: 'replicate', label: 'Replicate', value: replicateKey, setValue: setReplicateKey, saved: replicateSaved, setSaved: setReplicateSaved, placeholder: 'r8_…', usedFor: 'Flux, upscaling, Lyria music, Demucs stems.', href: 'https://replicate.com/account/api-tokens', hrefLabel: 'replicate.com', essential: true },
-        { id: 'elevenlabs', label: 'ElevenLabs', value: elevenLabsKey, setValue: setElevenLabsKey, saved: elevenLabsSaved, setSaved: setElevenLabsSaved, placeholder: 'sk-…', usedFor: 'Voiceovers and Scribe subtitle transcription.', href: 'https://elevenlabs.io/app/settings/api-keys', hrefLabel: 'elevenlabs.io', essential: true },
-        { id: 'xai', label: 'xAI Grok', value: xaiKey, setValue: setXaiKey, saved: xaiSaved, setSaved: setXaiSaved, placeholder: 'xai_…', usedFor: 'Grok image and video generation.', href: 'https://console.x.ai/', hrefLabel: 'console.x.ai' },
-        { id: 'sonauto', label: 'Sonauto', value: sonautoKey, setValue: setSonautoKey, saved: sonautoSaved, setSaved: setSonautoSaved, placeholder: 'sa_…', usedFor: 'Full-song music generation.', href: 'https://sonauto.ai/developers', hrefLabel: 'sonauto.ai' },
-        { id: 'sonilo', label: 'Sonilo', value: soniloKey, setValue: setSoniloKey, saved: soniloSaved, setSaved: setSoniloSaved, placeholder: 'sk-…', usedFor: 'Licensed music and SFX nodes in Node Space.', href: 'https://platform.sonilo.com/dashboard/api-keys', hrefLabel: 'platform.sonilo.com' },
-        { id: 'ltx', label: 'LTX', value: ltxKey, setValue: setLtxKey, saved: ltxSaved, setSaved: setLtxSaved, placeholder: 'LTX API key', usedFor: 'Color Science upscale to ACES HDR EXR.', href: 'https://console.ltx.video', hrefLabel: 'console.ltx.video' },
-        { id: 'runway', label: 'Runway', value: runwayKey, setValue: setRunwayKey, saved: runwaySaved, setSaved: setRunwaySaved, placeholder: 'Runway API key', usedFor: 'Ruby: SDR video to true HDR.', href: 'https://dev.runwayml.com', hrefLabel: 'dev.runwayml.com' },
-        { id: 'worldlabs', label: 'World Labs', value: worldLabsKey, setValue: setWorldLabsKey, saved: worldLabsSaved, setSaved: setWorldLabsSaved, placeholder: 'WLT-…', usedFor: '3D world generation (Marble).', href: 'https://platform.worldlabs.ai/', hrefLabel: 'platform.worldlabs.ai' },
-        { id: 'brave', label: 'Brave Search', value: braveSearchKey, setValue: setBraveSearchKey, saved: braveSearchSaved, setSaved: setBraveSearchSaved, placeholder: 'BSA_…', usedFor: 'Web, news and image research for the Studio Agent.', href: 'https://api-dashboard.search.brave.com/', hrefLabel: 'api-dashboard.search.brave.com' },
-        { id: 'higgsfield', label: 'Higgsfield', value: higgsfieldKey, setValue: setHiggsfieldKey, saved: higgsfieldSaved, setSaved: setHiggsfieldSaved, placeholder: 'KEY_ID:KEY_SECRET', usedFor: 'Soul / Soul Cinema / DoP, and a second host for Kling 3, MiniMax, Wan 3, LTX 2.5, PixVerse.', href: 'https://console.higgsfield.ai', hrefLabel: 'console.higgsfield.ai' },
-        { id: 'machgen', label: 'MachGen', value: machgenKey, setValue: setMachgenKey, saved: machgenSaved, setSaved: setMachgenSaved, placeholder: 'MGA_<key_id>:<secret>', usedFor: 'MiniMax H3 Turbo (fast, cheap video with audio), MiniMax H3, LTX-2.3 Pro, Vidu Q3 Turbo, Wan 2.2, FLUX.2 dev, HiDream O1.', href: 'https://www.machgen.ai/profile/api-keys', hrefLabel: 'machgen.ai' },
-        { id: 'unsplash', label: 'Unsplash', value: unsplashKey, setValue: setUnsplashKey, saved: unsplashSaved, setSaved: setUnsplashSaved, placeholder: 'Unsplash Access Key', usedFor: 'Stock library search. Access Key only, never the Secret Key.', href: 'https://unsplash.com/developers', hrefLabel: 'unsplash.com/developers' },
-    ];
     // Keys saved, plus Claude Code / Codex when their sign-in is found: both are ways to reach a model.
     const connectedCount = providers.filter((row) => row.value.trim()).length + localAgents.filter(isLocalAgentConnected).length;
     const providerTotal = providers.length + localAgents.length;
     const essentialMissing = providers.filter((row) => row.essential && !row.value.trim()).length;
     const configuredCapabilityProviders = new Set([
-        googleSaved && 'gemini', replicateSaved && 'replicate', xaiSaved && 'xai', elevenLabsSaved && 'elevenlabs',
-        sonautoSaved && 'sonauto', soniloSaved && 'sonilo', falSaved && 'fal', ltxSaved && 'ltx', runwaySaved && 'runway',
-        worldLabsSaved && 'world labs', higgsfieldSaved && 'higgsfield', machgenSaved && 'machgen',
+        ...providers.filter((row) => row.saved && row.value.trim() && row.providerId).map((row) => row.providerId!),
+        // Some records name this provider with a space.
+        savedKeys.has('worldlabs_api_key') && 'world labs',
         customVideo.authValue?.trim() && customVideo.protocol === 'veo-studio' && 'veo studio',
         localAgents.some((agent) => agent.id === 'codex' && agent.installed) && 'codex',
         localAgents.some((agent) => agent.id === 'gemini-cli' && agent.installed) && 'gemini-cli',
+        ...[...getProvidersWithSavedKey()].filter((id) => id.startsWith(CUSTOM_ENDPOINT_PREFIX)),
     ].filter(Boolean) as string[]);
     const capabilityInventorySummary = summarizeModelVerificationInventory(buildModelVerificationInventory(configuredCapabilityProviders));
     const workflowFallback = (workflow: PreferredWorkflow): { provider: string; modelId: string } => {
@@ -539,6 +355,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
 
     const renderProvider = (row: ProviderRow) => {
         const has = row.value.trim().length > 0;
+        const fetchable = Boolean(row.providerId && getModelProvider(row.providerId)?.protocol);
+        const check = keyCheckProviderForRow(row.id);
         return (
             <div key={row.id} className={`settings-provider ${has ? 'settings-provider--on' : ''}`}>
                 <div className="settings-provider__head">
@@ -548,6 +366,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                         {row.essential && !has && <span className="pk-chip pk-chip--warn">recommended</span>}
                         {has && row.saved && <span className="pk-chip pk-chip--ok"><CheckCircleIcon className="w-3 h-3" />saved</span>}
                         {has && !row.saved && <span className="pk-chip pk-chip--accent">unsaved</span>}
+                        {!has && !row.essential && <span className="pk-chip">no key</span>}
                     </div>
                     <a className="settings-provider__link" href={row.href} target="_blank" rel="noreferrer">Get a key ↗</a>
                 </div>
@@ -556,7 +375,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                     <input
                         type={revealedKeys[row.id] ? 'text' : 'password'}
                         value={row.value}
-                        onChange={(e) => { row.setValue(e.target.value); row.setSaved(false); clearKeyCheck(row.id); }}
+                        onChange={(e) => { setKey(row.storageKey, e.target.value); clearKeyCheck(row.id); }}
                         placeholder={row.placeholder}
                         aria-label={`${row.label} API key`}
                         autoComplete="off"
@@ -574,28 +393,32 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                         {revealedKeys[row.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
                 </label>
-                {keyCheckProviderForRow(row.id) && (
-                    <div className="settings-provider__test">
-                        <button
-                            type="button"
-                            className="edit-text-btn edit-text-btn--outline"
-                            disabled={!has || Boolean(keyChecks[row.id]?.busy)}
-                            onClick={() => { void runKeyCheck(row.id, row.value); }}
-                            data-automation-id={`settings.key.${row.id}.test`}
-                        >
-                            {keyChecks[row.id]?.busy ? 'Testing…' : 'Test key'}
-                        </button>
-                        {keyChecks[row.id]?.result && (
-                            <span
-                                className={`settings-provider__test-result settings-provider__test-result--${keyChecks[row.id]!.result!.status}`}
-                                role="status"
-                                data-automation-id={`settings.key.${row.id}.test-result`}
+                {(() => {
+                    const test = check && (
+                        <>
+                            <button
+                                type="button"
+                                className="edit-text-btn edit-text-btn--outline"
+                                disabled={!has || Boolean(keyChecks[row.id]?.busy)}
+                                onClick={() => { void runKeyCheck(row.id, row.value); }}
+                                data-automation-id={`settings.key.${row.id}.test`}
                             >
-                                {keyChecks[row.id]!.result!.message}
-                            </span>
-                        )}
-                    </div>
-                )}
+                                {keyChecks[row.id]?.busy ? 'Testing…' : 'Test key'}
+                            </button>
+                            {keyChecks[row.id]?.result && (
+                                <span
+                                    className={`settings-provider__test-result settings-provider__test-result--${keyChecks[row.id]!.result!.status}`}
+                                    role="status"
+                                    data-automation-id={`settings.key.${row.id}.test-result`}
+                                >
+                                    {keyChecks[row.id]!.result!.message}
+                                </span>
+                            )}
+                        </>
+                    );
+                    if (fetchable) return <ProviderModelFetch providerId={row.providerId!} label={row.label} apiKey={row.value} onChanged={() => setEndpointRevision((value) => value + 1)}>{test}</ProviderModelFetch>;
+                    return test ? <div className="settings-provider__test">{test}</div> : null;
+                })()}
                 <p className="pk-hint">{row.usedFor}</p>
                 {row.id === 'higgsfield' && (
                     <div className="pk-field settings-provider__extra">
@@ -621,6 +444,44 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
             </div>
         );
     };
+
+    const midjourneyCard = (
+                        <div className={`settings-provider ${mjStatus.connected ? 'settings-provider--on' : ''}`}>
+                            <div className="settings-provider__head">
+                                <div className="settings-provider__name">
+                                    <span className={`settings-provider__dot ${mjStatus.connected ? 'settings-provider__dot--on' : ''}`} aria-hidden="true" />
+                                    <strong>Midjourney · Jeff</strong>
+                                    <span className={`pk-chip ${mjStatus.connected ? 'pk-chip--ok' : ''}`}>{!mjStatus.available ? 'desktop app only' : mjStatus.connected ? 'signed in' : 'not signed in'}</span>
+                                    {mjStatus.busy && <span className="pk-chip pk-chip--accent">{mjStatus.running ? `${mjStatus.running} rendering` : 'working'}{mjStatus.waiting ? ` · ${mjStatus.waiting} waiting` : ''}</span>}
+                                </div>
+                                <span className="pk-actions">
+                                    {mjStatus.available && mjStatus.connected && (
+                                        <button type="button" className="edit-text-btn" onClick={async () => setMjWindowOpen((await toggleMidjourneyWindow(!mjWindowOpen)).visible)}>{mjWindowOpen ? 'Hide window' : 'Show window'}</button>
+                                    )}
+                                    {mjStatus.available && (mjStatus.connected ? (
+                                        <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleMidjourneyDisconnect} disabled={mjBusy !== null}>{mjBusy === 'disconnect' ? 'Signing out…' : 'Sign out'}</button>
+                                    ) : (
+                                        <button type="button" className="edit-text-btn edit-text-btn--primary" onClick={handleMidjourneyConnect} disabled={mjBusy !== null}>{mjBusy === 'connect' ? 'Waiting for sign-in…' : 'Sign in'}</button>
+                                    ))}
+                                </span>
+                            </div>
+                            <p className="pk-hint">
+                                No API key — Jeff is a background browser that uses your own Midjourney account. Sign in once (Google or Discord) in the window that opens; after that Concept and Storyboard can pick “Midjourney · Jeff” as the image model and everything runs unattended. Automation is against Midjourney’s terms; use at your own risk.
+                            </p>
+                            {mjStatus.error && <p className="pk-hint" style={{ color: 'var(--app-danger)' }}>{mjStatus.error}</p>}
+                            {mjStatus.available && (
+                                <div className="pk-field settings-provider__extra">
+                                    <span>Parallel jobs</span>
+                                    <div className="pk-seg settings-seg" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
+                                        {[1, 2, 3, 4, 5, 6].map((count) => (
+                                            <button key={count} type="button" aria-pressed={mjConcurrency === count} onClick={() => setMjConcurrency(setMidjourneyConcurrency(count))}>{count}</button>
+                                        ))}
+                                    </div>
+                                    <span className="pk-hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>How many jobs Jeff keeps rendering at once. Basic and Standard plans allow 3 fast jobs, Pro 12; more than your plan allows just queues at Midjourney.</span>
+                                </div>
+                            )}
+                        </div>
+    );
 
     const renderCloud = (kind: 'dropbox' | 'google-drive', label: string, value: string, setValue: (v: string) => void, saved: boolean, setSaved: (v: boolean) => void, connected: boolean) => (
         <div className={`settings-provider ${connected ? 'settings-provider--on' : ''}`}>
@@ -729,9 +590,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <section className="settings-group">
                                         <h4 className="settings-group__title">Images and video</h4>
                                         <div className="settings-grid">
-                                        <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="auto">Auto</option></select></label>
+                                        <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom endpoint</option><option value="auto">Auto</option></select></label>
                                         {aiDefaults.image !== 'auto' && <label className="pk-field"><span>Image model</span><ModelPicker entryPoint="settings" media="image" provider={aiDefaults.image} value={aiModels.image} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, image: id }))} />{aiModels.image && findModelCapability(aiModels.image, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.image, 'settings')!)}</small>}</label>}
-                                        <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted API</option><option value="auto">Auto</option></select></label>
+                                        <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted or added endpoint</option><option value="auto">Auto</option></select></label>
                                         {aiDefaults.video !== 'auto' && <label className="pk-field"><span>Video model</span><ModelPicker entryPoint="settings" media="video" provider={aiDefaults.video} value={aiModels.video} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, video: id }))} />{aiModels.video && findModelCapability(aiModels.video, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.video, 'settings')!)}</small>}</label>}
                                         </div>
                                         </section>
@@ -740,7 +601,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <div className="settings-grid">
                                         <label className="pk-field"><span>Voice</span><select value={aiDefaults.voice} onChange={(event) => { setAiDefaults((current) => ({ ...current, voice: event.target.value as AiProviderDefaults['voice'] })); setAiModels((current) => ({ ...current, voice: '' })); }}><option value="elevenlabs">ElevenLabs</option><option value="minimax">Minimax (Replicate)</option></select></label>
                                         {aiDefaults.voice === 'elevenlabs' && <label className="pk-field"><span>ElevenLabs voice model</span><input value={aiModels.voice} maxLength={100} placeholder="eleven_multilingual_v2 (provider preset)" onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))} /></label>}
-                                        <label className="pk-field settings-grid__wide" data-testid="transcription-provider-setting"><span>Subtitle transcription</span><select value={transcriptionProvider} onChange={(event) => setTranscriptionProviderState(event.target.value as TranscriptionProvider)}><option value="gemini">Gemini Flash (existing)</option><option value="elevenlabs-scribe-v3">ElevenLabs Scribe v3 (evaluation)</option><option value="deepgram">Deepgram Nova-3 (key in Models)</option><option value="local-whisper">Whisper on this computer (offline, free)</option></select><small className="model-capability-status">{transcriptionProvider === 'local-whisper' ? 'Needs the desktop app and the model: install it on the Voice page (Offline transcription). English is read well; Hindi is poor with this small model; word times are placed on the speech, not measured.' : transcriptionProvider === 'elevenlabs-scribe-v3' ? (elevenLabsKey.trim() ? 'Configured for release-gate evaluation · output not yet live verified' : 'Requires an ElevenLabs key · output not yet live verified') : (googleKey.trim() ? 'Configured / ready' : 'Requires a Gemini key')}</small></label>
+                                        <label className="pk-field settings-grid__wide" data-testid="transcription-provider-setting"><span>Subtitle transcription</span><select value={transcriptionProvider} onChange={(event) => setTranscriptionProviderState(event.target.value as TranscriptionProvider)}><option value="gemini">Gemini Flash (existing)</option><option value="elevenlabs-scribe-v3">ElevenLabs Scribe v3 (evaluation)</option><option value="deepgram">Deepgram Nova-3</option><option value="local-whisper">Whisper on this computer (offline, free)</option></select><small className="model-capability-status">{transcriptionProvider === 'local-whisper' ? 'Needs the desktop app and the model: install it on the Voice page (Offline transcription). English is read well; Hindi is poor with this small model; word times are placed on the speech, not measured.' : transcriptionProvider === 'elevenlabs-scribe-v3' ? (elevenLabsKey.trim() ? 'Configured for release-gate evaluation · output not yet live verified' : 'Requires an ElevenLabs key · output not yet live verified') : transcriptionProvider === 'deepgram' ? ((keys.deepgram_api_key || '').trim() ? 'Key entered · not run with a real key yet' : 'Requires a Deepgram key') : (googleKey.trim() ? 'Configured / ready' : 'Requires a Gemini key')}</small></label>
                                         <label className="pk-field"><span>Music</span><select value={aiDefaults.music} onChange={(event) => setAiDefaults((current) => ({ ...current, music: event.target.value as AiProviderDefaults['music'] }))}><option value="lyria2">Lyria 2 (Replicate)</option><option value="sonauto-v3">Sonauto v3</option></select></label>
                                         </div>
                                         </section>
@@ -749,100 +610,42 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <details className="pk-field model-capability-panel" data-testid="models-page">
                                             <summary>Models and providers <small>{capabilityInventorySummary.total} registered routes</small></summary>
                                             <p className="model-capability-panel__intro">Current session: {capabilityInventorySummary.byGate['live-output-verified']} live verified · {capabilityInventorySummary.byGate['fixture-tested']} fixture tested · {capabilityInventorySummary.byGate['integrated-unverified']} integrated, output unverified · {capabilityInventorySummary.byGate['blocked-provider-configuration']} need provider setup · {capabilityInventorySummary.byGate['blocked-local-setup']} need local setup.</p>
-                                            <ModelsPanel configuredProviders={configuredCapabilityProviders} defaults={{ image: aiModels.image, video: aiModels.video }} canMakeDefault={(media, providerId) => media === 'image' ? ['gemini', 'fal', 'replicate', 'xai', 'local'].includes(providerId) : ['gemini', 'fal', 'replicate', 'xai', 'local', 'custom'].includes(providerId)} onMakeDefault={(media, settingsId, providerId) => { setAiDefaults((current) => ({ ...current, [media]: providerId as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, [media]: settingsId })); }} />
-                                        </details>
-                                        <details className="pk-field"><summary>Custom self-hosted video API</summary>
-                                            <label className="pk-field"><span>API type</span><select value={customVideo.protocol || 'json'} onChange={(event) => {
-                                                if (event.target.value === 'veo-studio') {
-                                                    setCustomVideo({ ...createVeoStudioConfig(), authValue: customVideo.authValue });
-                                                    setCustomVideoDurationInput('4, 6, 8');
-                                                } else setCustomVideo((current) => ({ ...current, protocol: 'json' }));
-                                            }}><option value="json">Custom JSON API</option><option value="veo-studio">VEO Studio</option></select></label>
-                                            {customVideo.protocol === 'veo-studio' && <span className="pk-hint">Run VEO Studio's API Engine on this computer. Copy its base URL including /v1 and enter its API key below. Video supports 4, 6 or 8 seconds and 16:9 or 9:16. Downloads require the desktop app. For images, choose VEO Studio Nano Banana Pro in Concept, Storyboard or Marketing; it uses this same connection.</span>}
-                                            {customVideo.protocol !== 'veo-studio' && <span className="pk-hint">Configure this from your API documentation. Requests stay on the configured loopback server. Supported placeholders: {'{{prompt}}'}, {'{{model}}'}, {'{{durationSeconds}}'}, {'{{aspectRatio}}'}, {'{{imageBase64}}'}, {'{{imageMimeType}}'}, and {'{{jobId}}'} in the status path.</span>}
-                                            <label className="pk-field"><span>Base URL</span><input value={customVideo.baseUrl} placeholder="http://127.0.0.1:8000" onChange={(event) => { setCustomVideo((current) => ({ ...current, baseUrl: event.target.value })); setCustomVideoPing({ status: 'idle' }); }} /></label>
-                                            <div className="pk-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <button
-                                                    type="button"
-                                                    className="app-button app-tertiary text-xs"
-                                                    disabled={customVideoPing.status === 'testing' || !customVideo.baseUrl.trim()}
-                                                    onClick={async () => {
-                                                        setCustomVideoPing({ status: 'testing' });
-                                                        const result = await pingCustomVideoAdapter(customVideo);
-                                                        setCustomVideoPing({ status: result.ok ? 'ok' : 'error', message: result.message });
-                                                    }}
-                                                >
-                                                    {customVideoPing.status === 'testing' ? 'Testing…' : 'Test connection'}
-                                                </button>
-                                                {customVideoPing.status === 'ok' && <span className="pk-hint" style={{ color: 'var(--app-success)', textTransform: 'none' }}>{customVideoPing.message}</span>}
-                                                {customVideoPing.status === 'error' && <span className="pk-hint" style={{ color: 'var(--app-danger)', textTransform: 'none' }}>{customVideoPing.message}</span>}
-                                            </div>
-                                            {customVideo.protocol === 'veo-studio' ? <label className="pk-field"><span>Video quality</span><select value={customVideo.quality || '1080'} onChange={(event) => setCustomVideo((current) => ({ ...current, quality: event.target.value as '720' | '1080' }))}><option value="720">720p</option><option value="1080">1080p</option></select></label> : <>
-                                            <label className="pk-field"><span>Model ID (optional)</span><input value={customVideo.model || ''} onChange={(event) => setCustomVideo((current) => ({ ...current, model: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>Supported durations in seconds (comma-separated)</span><input value={customVideoDurationInput} placeholder="2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30" onChange={(event) => setCustomVideoDurationInput(event.target.value)} /></label>
-                                            <label className="pk-field"><span>Submit path</span><input value={customVideo.submitPath} placeholder="/generate" onChange={(event) => setCustomVideo((current) => ({ ...current, submitPath: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>JSON request body</span><textarea value={customVideo.requestBody} rows={3} onChange={(event) => setCustomVideo((current) => ({ ...current, requestBody: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>Status path (for queued jobs)</span><input value={customVideo.statusPath || ''} placeholder="/jobs/{{jobId}}" onChange={(event) => setCustomVideo((current) => ({ ...current, statusPath: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>Download path (when the response has no video URL)</span><input value={customVideo.downloadPath || ''} placeholder="/jobs/{{jobId}}/download" onChange={(event) => setCustomVideo((current) => ({ ...current, downloadPath: event.target.value }))} /></label>
-                                            {(['jobIdField', 'statusField', 'videoUrlField', 'videoBase64Field', 'errorField'] as const).map((field) => <label className="pk-field" key={field}><span>{field}</span><input value={customVideo[field] || ''} placeholder={field === 'videoUrlField' ? 'data.output.url' : field === 'jobIdField' ? 'data.id' : ''} onChange={(event) => setCustomVideo((current) => ({ ...current, [field]: event.target.value }))} /></label>)}
-                                            <label className="pk-field"><span>Complete statuses (comma-separated)</span><input value={customVideo.completeValues?.join(', ') || ''} placeholder="complete, completed, succeeded, success" onChange={(event) => setCustomVideo((current) => ({ ...current, completeValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
-                                            <label className="pk-field"><span>Failed statuses (comma-separated)</span><input value={customVideo.failureValues?.join(', ') || ''} placeholder="failed, error, cancelled" onChange={(event) => setCustomVideo((current) => ({ ...current, failureValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
-                                            <label className="pk-field"><span>Auth header name</span><input value={customVideo.authHeader || ''} placeholder="Authorization" onChange={(event) => setCustomVideo((current) => ({ ...current, authHeader: event.target.value }))} /></label>
-                                            </>}
-                                            <label className="pk-field"><span>{customVideo.protocol === 'veo-studio' ? 'VEO Studio API key' : 'Auth header value'}</span><span className="settings-provider__field"><input type={revealedKeys['custom-video-auth'] ? 'text' : 'password'} value={customVideo.authValue || ''} placeholder={customVideo.protocol === 'veo-studio' ? 'veo_…' : 'Bearer …'} autoComplete="off" spellCheck={false} onChange={(event) => setCustomVideo((current) => ({ ...current, authValue: event.target.value }))} /><button type="button" className="settings-provider__eye" onClick={(event) => { event.preventDefault(); toggleRevealed('custom-video-auth'); }} aria-label={revealedKeys['custom-video-auth'] ? 'Hide the video key' : 'Show the video key'} aria-pressed={Boolean(revealedKeys['custom-video-auth'])} title={revealedKeys['custom-video-auth'] ? 'Hide key' : 'Show key'} data-automation-id="settings.key.custom-video-auth.reveal">{revealedKeys['custom-video-auth'] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}</button></span></label>
-                                            <label className="pk-field"><span>Polling interval (seconds)</span><input type="number" min="0" step="0.5" value={customVideo.pollIntervalMs === undefined ? '' : customVideo.pollIntervalMs / 1000} placeholder="3" onChange={(event) => setCustomVideo((current) => ({ ...current, pollIntervalMs: event.target.value === '' ? undefined : Number(event.target.value) * 1000 }))} /></label>
-                                            <label className="pk-field"><span>Maximum status checks</span><input type="number" min="1" step="1" value={customVideo.maxPolls ?? ''} placeholder="120" onChange={(event) => setCustomVideo((current) => ({ ...current, maxPolls: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>
-                                            <label className="pk-field"><span>Request timeout (seconds, 30 to 3600)</span><input type="number" min="30" max="3600" step="10" value={customVideo.requestTimeoutSec ?? ''} placeholder="300" onChange={(event) => setCustomVideo((current) => ({ ...current, requestTimeoutSec: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>
+                                            <ModelsPanel configuredProviders={configuredCapabilityProviders} defaults={{ image: aiModels.image, video: aiModels.video }} canMakeDefault={(media, providerId) => providerId.startsWith(CUSTOM_ENDPOINT_PREFIX) || (media === 'image' ? ['gemini', 'fal', 'replicate', 'xai', 'local'].includes(providerId) : ['gemini', 'fal', 'replicate', 'xai', 'local', 'custom'].includes(providerId))} onMakeDefault={(media, settingsId, providerId) => { setAiDefaults((current) => ({ ...current, [media]: (providerId.startsWith(CUSTOM_ENDPOINT_PREFIX) ? 'custom' : providerId) as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, [media]: settingsId })); }} />
                                         </details>
                                         <span className="pk-hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>Defaults apply where supported. Saved project choices and manual picks take priority. A provider must support the task; connecting a key alone does not add a model.</span>
                                         </section>
                                     </div>
                                 </div>
                                 <h4 className="settings-group__title settings-group__title--page">API keys and sign-ins <span className="pk-chip">{connectedCount} of {providerTotal} connected</span></h4>
-                                <div className="settings__providers">
-                                    <div className={`settings-provider ${mjStatus.connected ? 'settings-provider--on' : ''}`}>
-                                        <div className="settings-provider__head">
-                                            <div className="settings-provider__name">
-                                                <span className={`settings-provider__dot ${mjStatus.connected ? 'settings-provider__dot--on' : ''}`} aria-hidden="true" />
-                                                <strong>Midjourney · Jeff</strong>
-                                                <span className={`pk-chip ${mjStatus.connected ? 'pk-chip--ok' : ''}`}>{!mjStatus.available ? 'desktop app only' : mjStatus.connected ? 'signed in' : 'not signed in'}</span>
-                                                {mjStatus.busy && <span className="pk-chip pk-chip--accent">{mjStatus.running ? `${mjStatus.running} rendering` : 'working'}{mjStatus.waiting ? ` · ${mjStatus.waiting} waiting` : ''}</span>}
+                                {KEY_GROUPS.map((group) => {
+                                    const rows = visibleProviders.filter((row) => row.group === group.id);
+                                    if (!rows.length && group.id !== 'media') return null;
+                                    return (
+                                        <section key={group.id} className="settings-keygroup" data-testid={`key-group-${group.id}`}>
+                                            <h5 className="settings-keygroup__title">{group.label}</h5>
+                                            <div className="settings__providers">
+                                                {group.id === 'media' && midjourneyCard}
+                                                {rows.map(renderProvider)}
                                             </div>
-                                            <span className="pk-actions">
-                                                {mjStatus.available && mjStatus.connected && (
-                                                    <button type="button" className="edit-text-btn" onClick={async () => setMjWindowOpen((await toggleMidjourneyWindow(!mjWindowOpen)).visible)}>{mjWindowOpen ? 'Hide window' : 'Show window'}</button>
-                                                )}
-                                                {mjStatus.available && (mjStatus.connected ? (
-                                                    <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleMidjourneyDisconnect} disabled={mjBusy !== null}>{mjBusy === 'disconnect' ? 'Signing out…' : 'Sign out'}</button>
-                                                ) : (
-                                                    <button type="button" className="edit-text-btn edit-text-btn--primary" onClick={handleMidjourneyConnect} disabled={mjBusy !== null}>{mjBusy === 'connect' ? 'Waiting for sign-in…' : 'Sign in'}</button>
-                                                ))}
-                                            </span>
-                                        </div>
-                                        <p className="pk-hint">
-                                            No API key — Jeff is a background browser that uses your own Midjourney account. Sign in once (Google or Discord) in the window that opens; after that Concept and Storyboard can pick “Midjourney · Jeff” as the image model and everything runs unattended. Automation is against Midjourney’s terms; use at your own risk.
-                                        </p>
-                                        {mjStatus.error && <p className="pk-hint" style={{ color: 'var(--app-danger)' }}>{mjStatus.error}</p>}
-                                        {mjStatus.available && (
-                                            <div className="pk-field settings-provider__extra">
-                                                <span>Parallel jobs</span>
-                                                <div className="pk-seg settings-seg" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
-                                                    {[1, 2, 3, 4, 5, 6].map((count) => (
-                                                        <button key={count} type="button" aria-pressed={mjConcurrency === count} onClick={() => setMjConcurrency(setMidjourneyConcurrency(count))}>{count}</button>
-                                                    ))}
-                                                </div>
-                                                <span className="pk-hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>How many jobs Jeff keeps rendering at once. Basic and Standard plans allow 3 fast jobs, Pro 12; more than your plan allows just queues at Midjourney.</span>
-                                            </div>
-                                        )}
-                                    </div>
-                                    {visibleProviders.map(renderProvider)}
-                                </div>
+                                        </section>
+                                    );
+                                })}
                                 {hiddenCount > 0 && (
                                     <button type="button" className="edit-text-btn edit-text-btn--outline self-start" onClick={() => setShowAllProviders(true)}>Show {hiddenCount} more provider{hiddenCount === 1 ? '' : 's'}</button>
                                 )}
                                 {showAllProviders && hiddenCount === 0 && providers.some((row) => !row.essential && !row.value.trim()) && (
                                     <button type="button" className="edit-text-btn self-start" onClick={() => setShowAllProviders(false)}>Show fewer</button>
                                 )}
+                                <details className="settings-keynotes" data-testid="providers-without-card">
+                                    <summary>Providers without a key card <small>{providersWithoutCard().length}</small></summary>
+                                    <ul>
+                                        {providersWithoutCard().map((provider) => <li key={provider.id}><strong>{provider.label}</strong><span>{provider.note}</span></li>)}
+                                    </ul>
+                                </details>
+                                <CustomEndpointsSection
+                                    onChanged={() => setEndpointRevision((value) => value + 1)}
+                                    mainConnection={<MainVideoConnection config={customVideo} setConfig={setCustomVideo} durationInput={customVideoDurationInput} setDurationInput={setCustomVideoDurationInput} onSave={() => saveMainVideo(false)} />}
+                                />
                             </div>
                         )}
 

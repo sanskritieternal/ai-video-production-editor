@@ -30,7 +30,7 @@ export async function generateVeoStudioImage(input: ImageInput, options: {
   config?: CustomVideoAdapterConfig; http?: typeof localHttp; download?: Download; sleep?: (ms: number) => Promise<void>;
 } = {}): Promise<MediaItem> {
   const config = options.config || getCustomVideoAdapterConfig();
-  if (config.protocol !== 'veo-studio' || !config.authValue?.trim()) throw new Error('Configure VEO Studio and its API key in Settings > AI providers > Custom self-hosted video API.');
+  if (config.protocol !== 'veo-studio' || !config.authValue?.trim()) throw new Error('Configure VEO Studio and its API key in Settings > AI providers > Custom endpoints > Main video connection.');
   if (!input.prompt.trim()) throw new Error('Enter an image prompt.');
   if (!['16:9', '9:16', '1:1', '4:3', '3:4'].includes(input.aspectRatio || '16:9')) throw new Error('VEO Studio image aspect ratio must be 16:9, 9:16, 1:1, 4:3 or 3:4.');
   const images = input.images || [];

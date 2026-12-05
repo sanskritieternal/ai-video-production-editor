@@ -1,5 +1,6 @@
 import type { GoogleGenAI } from '@google/genai';
 import { resolveTextTarget } from './customEndpoints.ts';
+import { runEndpointText } from './endpointRunner.ts';
 
 /**
  * Local LLMs (Ollama, LM Studio, any OpenAI-compatible server).
@@ -119,7 +120,7 @@ export const localHttp = async (url: string, init: { method?: string; headers?: 
       signal: controller.signal,
     });
     const contentType = response.headers.get('content-type') || '';
-    if (/^(image\/|video\/|application\/(octet-stream|mp4|x-mp4))/i.test(contentType)) {
+    if (/^(image\/|video\/|audio\/|application\/(octet-stream|mp4|x-mp4))/i.test(contentType)) {
       const buffer = new Uint8Array(await response.arrayBuffer());
       let binary = '';
       for (let i = 0; i < buffer.length; i += 1) binary += String.fromCharCode(buffer[i]);
@@ -501,8 +502,24 @@ export const generateContentWithLocalLlm = async (params: { model?: string; cont
   const body = buildChatCompletionRequest(params, config.model, config.provider);
   // A hosted provider or custom endpoint chosen on the Models page: its own API root and key, over HTTPS.
   const remote = config.remoteProviderId ? resolveTextTarget(config.remoteProviderId) : undefined;
-  if (config.remoteProviderId && !remote) throw new Error(`The provider ${config.remoteProviderId} is not available any more. Pick another text model in Models.`);
-  if (remote && !remote.apiKey && !remote.local) throw new Error(`Add an API key for ${remote.label} in Models. The Studio did not switch this request to another provider.`);
+  if (config.remoteProviderId && !remote) throw new Error(`The provider ${config.remoteProviderId} is not available any more. Pick another text model in Settings > AI providers > Models and providers.`);
+  if (remote && !remote.apiKey && !remote.local) throw new Error(`Add an API key for ${remote.label} in Settings > AI providers. The Studio did not switch this request to another provider.`);
+  if (remote?.json) {
+    // A custom JSON endpoint takes one prompt and answers with text: no tools, no schema.
+    if (body.tools) throw new Error(`${remote.label} is a custom JSON endpoint, which cannot call tools. Pick another text model for the assistant.`);
+    const text = (message: any) => (typeof message.content === 'string' ? message.content : (message.content || []).map((part: any) => {
+      if (part?.type !== 'text') throw new Error(`${remote.label} is a custom JSON endpoint, which takes text only.`);
+      return part.text;
+    }).join('\n'));
+    const messages: any[] = body.messages || [];
+    const system = messages.filter((message) => message.role === 'system').map(text).join('\n');
+    const turns = messages.filter((message) => message.role !== 'system');
+    const prompt = turns.length === 1 ? text(turns[0]) : turns.map((message) => `${message.role}: ${text(message)}`).join('\n\n');
+    // A mapping without {{system}} would drop the instructions, so they go in front of the prompt instead.
+    const separate = remote.json.mapping?.requestBody.includes('{{system}}');
+    const answer = await runEndpointText(remote.json, { model: config.model, system, prompt: separate || !system ? prompt : `${system}\n\n${prompt}` }, { http: localHttp, apiKey: remote.apiKey });
+    return toGeminiResponse({ choices: [{ message: { content: answer }, finish_reason: 'stop' }], model: config.model }, expectJson);
+  }
   const headers = remote?.apiKey ? { Authorization: `Bearer ${remote.apiKey}` } : undefined;
   const url = remote ? `${remote.baseUrl}/chat/completions` : `${trimUrl(config.baseUrl)}/v1/chat/completions`;
   try {

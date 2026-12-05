@@ -1,6 +1,7 @@
 // Voice studio: text to speech with one place to pick the engine and voice.
 // Engines: free Microsoft Edge neural voices (desktop app only, no key), Azure, Windows, Gemini, ElevenLabs, MiniMax,
 // and a custom voice server (VoiceStudio, voxwell, Mirli, any OpenAI-style server on this computer, your network or the cloud).
+import { isEndpointModelId, isLocalEndpointModel } from './customEndpoints';
 import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
@@ -12,7 +13,7 @@ import { noteLocalSpeed } from './localVoice';
 import { DEFAULT_BACKUP, healthIsStale, nextHealth, type BackupSettings, type EdgeHealth } from './voiceFallback';
 import {
   DEFAULT_VOICE_SERVER, bindKeyToServer, buildDownloadRequest, buildSpeechRequest, buildVoicesRequest, keyForServer, parseSpeechResponse, parseVoiceList, sanitizeVoiceServer,
-  serverHostLabel, voiceServerFailureMessage, voiceServerIsMetered, type ServerVoice, type StoredServerKey, type VoiceServerSettings,
+  serverHostLabel, voiceServerFailureMessage, voiceServerIsMetered, voiceServerProblem, type ServerVoice, type StoredServerKey, type VoiceServerSettings,
 } from './voiceServer';
 
 export type VoiceEngine = 'edge' | 'azure' | 'windows' | 'local' | 'gemini' | 'elevenlabs' | 'minimax' | 'custom';
@@ -188,6 +189,19 @@ export const loadSpeakerVoices = (): Record<string, Record<string, string>> => r
 export const saveSpeakerVoices = (choices: Record<string, Record<string, string>>) => writeStorage(SPEAKER_VOICES_KEY, choices);
 
 const SERVER_KEY = 'voice_studio_server_v1';
+const VOICE_ENDPOINT_KEY = 'voice_studio_endpoint_model_v1';
+/** A model of a saved voice endpoint that the "Custom server" engine uses instead of the address below, or '' for none. */
+export const loadVoiceEndpoint = (): string => {
+  try {
+    const id = window.localStorage.getItem(VOICE_ENDPOINT_KEY) || '';
+    return isEndpointModelId(id, 'audio') ? id : '';
+  } catch { return ''; }
+};
+export const saveVoiceEndpoint = (id: string) => {
+  try { if (id) window.localStorage.setItem(VOICE_ENDPOINT_KEY, id); else window.localStorage.removeItem(VOICE_ENDPOINT_KEY); } catch { /* storage blocked */ }
+};
+/** Why the "Custom server" engine cannot run, or null. */
+export const customVoiceProblem = (): string | null => (loadVoiceEndpoint() ? null : voiceServerProblem(loadVoiceServer()));
 const SERVER_SECRET_KEY = 'voice_studio_server_key_v1';
 const MODELS_FOLDER_KEY = 'voice_studio_models_folder_v1';
 /** The custom voice server's address and routes. */
@@ -312,6 +326,14 @@ const synthesizeDesktop = async (engine: 'edge' | 'azure' | 'windows' | 'local',
  * failure reaches the page as a sentence that says what to do (server not running, wrong key, wrong route…).
  */
 const synthesizeWithServer = async (text: string, settings: VoiceSettings): Promise<MediaItem> => {
+  const endpointModel = loadVoiceEndpoint();
+  if (endpointModel) {
+    const { generateWithEndpoint } = await import('./endpointGenerate');
+    const item = await generateWithEndpoint(endpointModel, 'audio', { prompt: text, voice: settings.voice?.trim() || undefined, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
+    let length: number | undefined;
+    try { length = await getVideoDuration(item.url); } catch { length = undefined; }
+    return { ...item, name: `${slug(settings.voice || 'endpoint')}_${slug(text)}.${item.name.split('.').pop()}`, duration: length };
+  }
   const server = loadVoiceServer();
   const key = loadVoiceServerKey();
   const built = buildSpeechRequest(server, key, { text, voice: settings.voice, rate: settings.rate });
@@ -385,7 +407,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
 };
 
 /** Paid engines spend credits; Edge, Windows and local voices are free, and so is a custom server on your own side. */
-export const engineIsPaid = (engine: VoiceEngine) => (engine === 'custom' ? voiceServerIsMetered(loadVoiceServer()) : engine !== 'edge' && engine !== 'windows' && engine !== 'local');
+export const engineIsPaid = (engine: VoiceEngine) => (engine === 'custom' ? (loadVoiceEndpoint() ? !isLocalEndpointModel(loadVoiceEndpoint(), 'audio') : voiceServerIsMetered(loadVoiceServer())) : engine !== 'edge' && engine !== 'windows' && engine !== 'local');
 
 /** Engines whose voices are Microsoft neural voice names (the Edge voice list applies to both). */
 export const usesNeuralVoiceList = (engine: VoiceEngine) => engine === 'edge' || engine === 'azure';
