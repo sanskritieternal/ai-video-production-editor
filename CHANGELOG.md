@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- The Color page no longer scrolls sideways in a narrow window; its palette and tab strips scroll by themselves (APP-418).
 - Make Video no longer asks for API keys when your own endpoint's key is saved (APP-421).
 - The development editor keeps waiting for a slow dev server (APP-423).
 - The worker that reads project files is included in builds (APP-424).
