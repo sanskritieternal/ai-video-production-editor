@@ -74,9 +74,10 @@ test('reading the text form: other spellings work; a missing "=", an unknown sta
 
 test('the editor builds the prompt from the lock states and puts the recognition signature first among the identity details', async () => {
   const { readFileSync } = await import('node:fs');
-  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(hub, /extras\.push\(\.\.\.lockPromptLines\(reference\.consistencyLocks, reference\.consistencyLockStates\)\);/);
-  assert.match(hub, /extras\.push\(recognitionSignatureLine\(reference\.recognitionSignature\)\);\n\s+extras\.push\(peopleRuleFor\(reference\)\);/);
+  const prompts = readFileSync(new URL('../workspaces/project-hub/referencePrompts.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const hub = readFileSync(new URL('../workspaces/project-hub/CharacterSheetModal.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(prompts, /extras\.push\(\.\.\.lockPromptLines\(reference\.consistencyLocks, reference\.consistencyLockStates\)\);/);
+  assert.match(prompts, /extras\.push\(recognitionSignatureLine\(reference\.recognitionSignature\)\);\n\s+extras\.push\(peopleRuleFor\(reference\)\);/);
   assert.ok(hub.includes('const nextStates = cleanLockStates(nextLocks, character.consistencyLockStates);'));
   assert.ok(hub.includes('consistencyLockStates: nextStates,'));
   assert.match(hub, /withLockState\(character\.consistencyLockStates, lock, e\.target\.value as LockState\)/);

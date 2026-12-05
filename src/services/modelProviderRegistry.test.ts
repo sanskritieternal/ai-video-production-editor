@@ -55,7 +55,7 @@ test('explicit routes win and keep their order', () => {
 test('saved keys are read from the provider key slots only', () => {
   const store: Record<string, string> = { fal_api_key: ' abc ', replicate_api_key: '   ', gemini_api_key: 'g' };
   const found = getProvidersWithSavedKey((key) => store[key]);
-  assert.deepEqual([...found].sort(), ['fal', 'gemini']);
+  assert.deepEqual([...found].sort(), ['fal', 'gemini', 'mirelo']);
   assert.equal(getProvidersWithSavedKey(() => null).size, 0);
 });
 

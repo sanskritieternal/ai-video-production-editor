@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   ArrowLeftRight, Bandage, Blend, Brush, CircleDashed, Crop, Eraser, Flame, Hand, Lasso, LassoSelect,
-  Move, Pipette, SquareDashed, Stamp, Sun, Type, WandSparkles, ZoomIn,
+  Move, Pipette, SquareDashed, Stamp, Sun, Type, Wand, WandSparkles, ZoomIn,
 } from 'lucide-react';
 import { TOOL_GROUPS, TOOL_INFO } from './tools.ts';
 import type { ToolId } from './tools.ts';
@@ -18,6 +18,7 @@ export const TOOL_ICONS: Record<ToolId, LucideIcon> = {
   lasso: Lasso,
   'lasso-poly': LassoSelect,
   'object-select': WandSparkles,
+  'magic-wand': Wand,
   crop: Crop,
   eyedropper: Pipette,
   'spot-heal': Bandage,

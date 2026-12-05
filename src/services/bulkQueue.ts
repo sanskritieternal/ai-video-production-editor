@@ -2,6 +2,8 @@
 // Pure logic and the shared store only. The routes (bulkQueueRoutes.ts) and the runner
 // (bulkQueueRunner.ts) call providers; the page and the agent tools both read this store.
 
+import { BULK_QUEUE_FILE, type ProjectFileIo } from './projectQueueFiles.ts';
+
 export type BulkKind = 'video' | 'image';
 export type BulkRowStatus = 'queued' | 'running' | 'done' | 'error';
 
@@ -34,15 +36,21 @@ export type BulkSettings = {
   aspectRatio: string;
   seconds: number;
   placeOnTimeline: boolean;
+  /** Extra tries for a row that failed in a way that may pass by itself (busy server, rate limit). 0 = none; each try can be billed again. */
+  retries: number;
 };
 
 export type BulkQueueState = { rows: BulkRow[]; settings: BulkSettings };
 
 export const DEFAULT_BULK_SETTINGS: BulkSettings = {
-  concurrency: 2, kind: 'video', videoRoute: 'custom-video', imageRoute: 'veo-studio-image', aspectRatio: '16:9', seconds: 8, placeOnTimeline: false,
+  concurrency: 2, kind: 'video', videoRoute: 'custom-video', imageRoute: 'veo-studio-image', aspectRatio: '16:9', seconds: 8, placeOnTimeline: false, retries: 0,
 };
 export const MAX_CONCURRENCY = 6;
-export const MAX_ROWS = 1000;
+export const MAX_RETRIES = 3;
+/** With no project open the queue lives in localStorage and is kept small; inside a project folder it can be much larger. */
+export const MAX_ROWS_UNBOUND = 1000;
+export const MAX_ROWS = 5000;
+const maxRows = () => (binding ? MAX_ROWS : MAX_ROWS_UNBOUND);
 export const BULK_QUEUE_STORAGE_KEY = 'bulk_queue_v1';
 
 /** One prompt read from a file or a paste, with optional per-row overrides. */
@@ -252,7 +260,13 @@ export const serializeQueue = (state: BulkQueueState): string => JSON.stringify(
   rows: state.rows.map((row) => ({ ...row, resultUrl: row.resultUrl?.startsWith('data:') ? undefined : row.resultUrl })),
 });
 
-/** Reads a stored queue. A row that was running when the app closed goes back to "queued". */
+/**
+ * Said on a row that was running when the app closed. The provider may already have charged for it, so it is NOT started
+ * again by itself: the user decides with Retry.
+ */
+export const INTERRUPTED_MESSAGE = 'The editor closed while this row was running, so the provider may already have charged for it. Check your provider account, then use Retry to run it again.';
+
+/** Reads a stored queue. A row that was running when the app closed becomes an error row (see INTERRUPTED_MESSAGE), not a queued one. */
 export const deserializeQueue = (raw: string | null | undefined): BulkQueueState => {
   const empty: BulkQueueState = { rows: [], settings: { ...DEFAULT_BULK_SETTINGS } };
   if (!raw) return empty;
@@ -260,6 +274,7 @@ export const deserializeQueue = (raw: string | null | undefined): BulkQueueState
   try { data = JSON.parse(raw); } catch { return empty; }
   const settings: BulkSettings = { ...DEFAULT_BULK_SETTINGS, ...(data.settings && typeof data.settings === 'object' ? data.settings : {}) };
   settings.concurrency = clamp(settings.concurrency, 1, MAX_CONCURRENCY, DEFAULT_BULK_SETTINGS.concurrency);
+  settings.retries = clamp(settings.retries, 0, MAX_RETRIES, 0);
   const rows = (Array.isArray(data.rows) ? data.rows : [])
     .filter((row): row is BulkRow => Boolean(row) && typeof row === 'object' && typeof (row as BulkRow).prompt === 'string' && typeof (row as BulkRow).id === 'string')
     .map((row, index) => ({
@@ -267,7 +282,8 @@ export const deserializeQueue = (raw: string | null | undefined): BulkQueueState
       number: typeof row.number === 'number' ? row.number : index + 1,
       kind: row.kind === 'image' ? 'image' as const : 'video' as const,
       attempts: typeof row.attempts === 'number' ? row.attempts : 0,
-      status: row.status === 'running' ? 'queued' as const : (['queued', 'done', 'error'].includes(row.status) ? row.status : 'queued' as const),
+      status: row.status === 'running' ? 'error' as const : (['queued', 'done', 'error'].includes(row.status) ? row.status : 'queued' as const),
+      error: row.status === 'running' ? INTERRUPTED_MESSAGE : row.error,
     }));
   return { rows, settings };
 };
@@ -292,18 +308,64 @@ let state: BulkQueueState | null = null;
 const listeners = new Set<() => void>();
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-const persist = () => {
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    try { storage().setItem(BULK_QUEUE_STORAGE_KEY, serializeQueue(getBulkQueue())); } catch { /* full */ }
-  }, 250);
+/** Where the queue is kept while a project is open: a file in the project folder. */
+type Binding = { folder: string; io: ProjectFileIo };
+let binding: Binding | null = null;
+let writing: Promise<void> = Promise.resolve();
+
+const writeToProject = (target: Binding, text: string): Promise<void> => {
+  // One write at a time per queue, in order, so an older write never lands after a newer one.
+  writing = writing.then(() => target.io.write(BULK_QUEUE_FILE, text)).catch((error) => { console.warn('[bulk queue] could not write the project file:', error instanceof Error ? error.message : error); });
+  return writing;
 };
 
-export const flushBulkQueue = () => {
-  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-  try { storage().setItem(BULK_QUEUE_STORAGE_KEY, serializeQueue(getBulkQueue())); } catch { /* full */ }
+const persistNow = (): Promise<void> => {
+  const text = serializeQueue(getBulkQueue());
+  if (binding) return writeToProject(binding, text);
+  try { storage().setItem(BULK_QUEUE_STORAGE_KEY, text); } catch { /* full */ }
+  return Promise.resolve();
 };
+
+const persist = () => {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveTimer = null; void persistNow(); }, 250);
+};
+
+export const flushBulkQueue = (): Promise<void> => {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  return persistNow();
+};
+
+/**
+ * Makes the queue belong to the project in `folder` (or to nothing, with null). The queue that was in use is written first. The new
+ * project's own file is read; when it has none, a queue left in the old global storage is moved in once (and removed from there).
+ */
+export const bindBulkQueueToProject = async (folder: string | null, io?: ProjectFileIo): Promise<void> => {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  if (state) await persistNow();
+  const previous = binding;
+  binding = folder && io ? { folder, io } : null;
+  if (!binding) {
+    state = null;
+    if (previous) listeners.forEach((listener) => listener());
+    return;
+  }
+  let text: string | null = null;
+  try { text = await binding.io.read(BULK_QUEUE_FILE); } catch { text = null; }
+  if (text === null) {
+    let legacy: string | null = null;
+    try { legacy = storage().getItem(BULK_QUEUE_STORAGE_KEY); } catch { legacy = null; }
+    if (legacy && deserializeQueue(legacy).rows.length > 0) {
+      text = legacy;
+      await writeToProject(binding, legacy);
+      try { (storage() as Storage & { removeItem?: (k: string) => void }).removeItem?.(BULK_QUEUE_STORAGE_KEY); } catch { /* ignore */ }
+    }
+  }
+  state = deserializeQueue(text);
+  listeners.forEach((listener) => listener());
+};
+
+export const getBoundBulkQueueFolder = (): string | null => (binding ? binding.folder : null);
 
 export const getBulkQueue = (): BulkQueueState => {
   if (!state) state = deserializeQueue((() => { try { return storage().getItem(BULK_QUEUE_STORAGE_KEY); } catch { return null; } })());
@@ -313,7 +375,7 @@ export const getBulkQueue = (): BulkQueueState => {
 export const setBulkQueue = (update: (previous: BulkQueueState) => BulkQueueState) => {
   const next = update(getBulkQueue());
   if (next === state) return;
-  state = { rows: next.rows.slice(0, MAX_ROWS), settings: { ...next.settings, concurrency: clamp(next.settings.concurrency, 1, MAX_CONCURRENCY, 2) } };
+  state = { rows: next.rows.slice(0, maxRows()), settings: { ...next.settings, concurrency: clamp(next.settings.concurrency, 1, MAX_CONCURRENCY, 2), retries: clamp(next.settings.retries, 0, MAX_RETRIES, 0) } };
   persist();
   listeners.forEach((listener) => listener());
 };
@@ -328,7 +390,7 @@ export const patchBulkRow = (id: string, patch: Partial<BulkRow>) =>
 
 export const addBulkPrompts = (prompts: ImportedPrompt[], overrides: Partial<BulkSettings> = {}): BulkRow[] => {
   const current = getBulkQueue();
-  const room = MAX_ROWS - current.rows.length;
+  const room = maxRows() - current.rows.length;
   const rows = makeRows(prompts.slice(0, Math.max(0, room)), { ...current.settings, ...overrides }, current.rows);
   setBulkQueue((previous) => ({ ...previous, rows: [...previous.rows, ...rows] }));
   return rows;
@@ -336,6 +398,8 @@ export const addBulkPrompts = (prompts: ImportedPrompt[], overrides: Partial<Bul
 
 /** Tests only: use this storage and forget the loaded queue. */
 export const resetBulkQueueForTests = (custom: Storage | null = null) => {
+  binding = null;
+  writing = Promise.resolve();
   storageOverride = custom;
   state = null;
   memory.clear();

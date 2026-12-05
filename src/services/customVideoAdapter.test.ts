@@ -222,3 +222,27 @@ test('pingCustomVideoAdapter reports an unreachable server distinctly from a mis
   assert.equal(unreachable.ok, false);
   assert.match(unreachable.message, /could not reach|refused|fetch/i);
 });
+
+test('the auth value is kept in its own slot and not inside the settings JSON; an older inline value is moved once (L-10)', async () => {
+  const { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, CUSTOM_VIDEO_AUTH_STORAGE_KEY } = await import('./customVideoAdapter.ts');
+  const memory = new Map<string, string>();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage: { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => { memory.set(k, v); }, removeItem: (k: string) => { memory.delete(k); } } } });
+  try {
+    setCustomVideoAdapterConfig({ baseUrl: 'http://127.0.0.1:8000', submitPath: '/submit', requestBody: '{"prompt":"{{prompt}}"}', authHeader: 'X-Api-Key', authValue: 'sk-secret-123' } as never);
+    assert.doesNotMatch(memory.get('custom_video_adapter_v1') || '', /sk-secret-123/);
+    assert.equal(memory.get(CUSTOM_VIDEO_AUTH_STORAGE_KEY), 'sk-secret-123');
+    assert.equal(getCustomVideoAdapterConfig().authValue, 'sk-secret-123');
+    // an older version stored it inline
+    memory.clear();
+    memory.set('custom_video_adapter_v1', JSON.stringify({ baseUrl: 'http://127.0.0.1:8000', submitPath: '/submit', requestBody: '{}', authHeader: 'X-Api-Key', authValue: 'old-inline' }));
+    assert.equal(getCustomVideoAdapterConfig().authValue, 'old-inline');
+    assert.doesNotMatch(memory.get('custom_video_adapter_v1') || '', /old-inline/);
+    assert.equal(memory.get(CUSTOM_VIDEO_AUTH_STORAGE_KEY), 'old-inline');
+    // clearing it removes the slot
+    setCustomVideoAdapterConfig({ baseUrl: 'http://127.0.0.1:8000', submitPath: '/submit', requestBody: '{}' } as never);
+    assert.equal(memory.has(CUSTOM_VIDEO_AUTH_STORAGE_KEY), false);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original); else delete (globalThis as { window?: unknown }).window;
+  }
+});

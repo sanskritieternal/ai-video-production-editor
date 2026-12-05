@@ -1,0 +1,1052 @@
+[
+ {
+  "id": "UP-001",
+  "upstream_commits": [
+   "81a9859",
+   "83e477b"
+  ],
+  "title": "GPT Image 2.6 (Flare/Sunburst) via fal",
+  "classification": "Useful provider update",
+  "custom_equivalent_paths": [
+   "src/App.tsx (fal-gpt-image-25-* entries, GPT Image 2.5 only)",
+   "src/services/falAiService.ts",
+   "src/services/modelProviderRegistry.ts",
+   "src/services/modelCapabilityRegistry.ts"
+  ],
+  "benefit": "Adds 4 fal endpoints openai/gpt-image-2.6/{flare,sunburst}/{text-to-image,edit}. Custom has only 2.5 and GPT Image 2.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "src/App.tsx",
+   "src/services/falAiService.ts",
+   "src/utils/modelAutoSelect.ts",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/App.tsx",
+   "src/services/falAiService.ts",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "upstream_files_touched": 5,
+  "dependency_impact": "No package.json change in these commits (git diff a368af4 origin/main -- package.json adds only onnxruntime-web and the version bump).",
+  "migration": "Register the four model ids in custom modelProviderRegistry/modelCapabilityRegistry/modelReplacements; keep per-capability provider defaults untouched; do not change default model.",
+  "adoption_method": "selective port (model constants + registry rows), not file merge",
+  "regression_tests": [
+   "npm test (modelCapabilityRegistry, aiProviderDefaults)",
+   "npm run test:provider-defaults:ui",
+   "verify:p1-09:models",
+   "one live fal image call per variant (paid, owner-approved)"
+  ],
+  "priority": "P2",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 81a9859 83e477b"
+  ]
+ },
+ {
+  "id": "UP-002",
+  "upstream_commits": [
+   "612ded7"
+  ],
+  "title": "Seedream 5.5 on fal + BytePlus ModelArk as second host (src/services/byteplusService.ts)",
+  "classification": "Useful provider update",
+  "custom_equivalent_paths": [
+   "src/App.tsx (Seedream v5 lite/pro only)",
+   "src/services/falAiService.ts (SEEDREAM_V5_*)",
+   "src/utils/modelPromptGuides.ts (mentions byteplus)",
+   "src/services/modelProviderRegistry.ts",
+   "src/services/customEndpoints.ts"
+  ],
+  "benefit": "Newer Seedream endpoints plus a second host. BytePlus has no key slot or registry row in custom.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "src/App.tsx",
+   "src/components/ApiKeyModal.tsx",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/elevenLabsService.ts",
+   "src/services/falAiService.ts",
+   "src/services/higgsfieldService.ts",
+   "src/types.ts",
+   "src/utils/modelAutoSelect.ts",
+   "src/workspaces/AvatarWorkspace.tsx",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "src/workspaces/VideoGenerationWorkspace.tsx",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/App.tsx",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/falAiService.ts",
+   "src/types.ts",
+   "src/workspaces/AvatarWorkspace.tsx",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "upstream_files_touched": 16,
+  "dependency_impact": "No package.json change in these commits (git diff a368af4 origin/main -- package.json adds only onnxruntime-web and the version bump). New file byteplusService.ts adds a new key type (UsageProvider adds byteplus).",
+  "migration": "Adapt: add BytePlus as a registry provider with its own key in ApiKeyModal and secure-network-proxy allow list; add fal Seedream 5.5 ids. Auto host choice must respect custom per-capability defaults and project overrides (docs/UPSTREAM_UPDATE_POLICY.md rule 2). Decide fieldGuide status for any new saved field.",
+  "adoption_method": "reimplement over custom registry; port byteplusService.ts body",
+  "regression_tests": [
+   "aiProviderDefaults tests",
+   "test:provider-defaults:ui",
+   "apiKeyCheck tests (new provider)",
+   "secure-network-proxy test (new host)",
+   "live key check (owner key)"
+  ],
+  "priority": "P2",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 612ded7"
+  ]
+ },
+ {
+  "id": "UP-003",
+  "upstream_commits": [
+   "612ded7"
+  ],
+  "title": "Higgsfield Soul 2 model (soul-2-hf, higgsfield-ai/soul/v2/standard)",
+  "classification": "Useful provider update",
+  "custom_equivalent_paths": [
+   "src/services/higgsfieldService.ts (Soul standard only)",
+   "docs/model-providers.md (notes Soul 2 not in public OpenAPI)"
+  ],
+  "benefit": "One-line catalog entry; custom docs say Soul 2 is console-only, so verify the upstream path before adopting.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "src/App.tsx",
+   "src/components/ApiKeyModal.tsx",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/elevenLabsService.ts",
+   "src/services/falAiService.ts",
+   "src/services/higgsfieldService.ts",
+   "src/types.ts",
+   "src/utils/modelAutoSelect.ts",
+   "src/workspaces/AvatarWorkspace.tsx",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "src/workspaces/VideoGenerationWorkspace.tsx",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/App.tsx",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/falAiService.ts",
+   "src/types.ts",
+   "src/workspaces/AvatarWorkspace.tsx",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "upstream_files_touched": 16,
+  "dependency_impact": "No package.json change in these commits (git diff a368af4 origin/main -- package.json adds only onnxruntime-web and the version bump).",
+  "migration": "Verify endpoint path live or against Higgsfield docs first; add as a catalog row only.",
+  "adoption_method": "selective port (single row)",
+  "regression_tests": [
+   "higgsfieldService tests",
+   "test:provider-defaults:ui"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 612ded7"
+  ]
+ },
+ {
+  "id": "UP-004",
+  "upstream_commits": [
+   "612ded7"
+  ],
+  "title": "ElevenLabs v4 (default model id changed to eleven_v4)",
+  "classification": "Useful provider update",
+  "custom_equivalent_paths": [
+   "src/services/elevenLabsService.ts (DEFAULT_MODEL_ID eleven_multilingual_v2)",
+   "src/services/elevenLabsModels.ts",
+   "src/services/elevenLabsSettings.ts",
+   "src/services/voiceModels.ts"
+  ],
+  "benefit": "Adds eleven_v4 but upstream also flips the default. Custom has its own ElevenLabs model list/settings and a manual model-id default per project.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "src/App.tsx",
+   "src/components/ApiKeyModal.tsx",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/elevenLabsService.ts",
+   "src/services/falAiService.ts",
+   "src/services/higgsfieldService.ts",
+   "src/types.ts",
+   "src/utils/modelAutoSelect.ts",
+   "src/workspaces/AvatarWorkspace.tsx",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "src/workspaces/VideoGenerationWorkspace.tsx",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/App.tsx",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/falAiService.ts",
+   "src/types.ts",
+   "src/workspaces/AvatarWorkspace.tsx",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "upstream_files_touched": 16,
+  "dependency_impact": "No package.json change in these commits (git diff a368af4 origin/main -- package.json adds only onnxruntime-web and the version bump).",
+  "migration": "Add eleven_v4 as a selectable model only. Do NOT take the default change (owner rule: keep custom defaults/overrides). Check character voice profiles that store model ids (characterVoice).",
+  "adoption_method": "selective port (model list row), reject default flip",
+  "regression_tests": [
+   "elevenLabsAccount tests",
+   "characterVoice tests",
+   "voiceScriptFlowTools tests",
+   "fuzz:voice"
+  ],
+  "priority": "P2",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 612ded7"
+  ]
+ },
+ {
+  "id": "UP-005",
+  "upstream_commits": [
+   "a52a664"
+  ],
+  "title": "Character sheets (three-view) in upstream utils/characterSheet.ts + CharacterSheetTabs",
+  "classification": "Superior custom implementation exists",
+  "custom_equivalent_paths": [
+   "src/services/characterSheetPrompts.ts",
+   "src/services/characterSheetPrompts.test.ts",
+   "src/components/ProjectWorldbuildingPanel.tsx",
+   "src/services/characterWardrobe.ts",
+   "src/services/characterLocks.ts"
+  ],
+  "benefit": "Custom has turnaround (front/side/back), 32 expressions, 12 poses, swatch and scale prompts since 2026-11-26 (commits 95cb600, 067cc56, b8fbdae). Upstream is a single three-view sheet.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "src/services/geminiService.ts",
+   "src/services/projectAgentTools.test.ts",
+   "src/services/projectAgentTools.ts",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/services/geminiService.ts",
+   "src/services/projectAgentTools.test.ts",
+   "src/services/projectAgentTools.ts",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "upstream_files_touched": 9,
+  "dependency_impact": "None",
+  "migration": "Skip. Optionally compare the upstream prompt wording for the hidden-face front view.",
+  "adoption_method": "skip (reference only)",
+  "regression_tests": [
+   "characterSheetPrompts tests stay green"
+  ],
+  "priority": "P4",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat a52a664"
+  ]
+ },
+ {
+  "id": "UP-006",
+  "upstream_commits": [
+   "a52a664"
+  ],
+  "title": "Creature workshop (clay -> real face -> material swatches -> makeup-test photo; CreatureWorkshop type on ReferenceItem)",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/components/ProjectWorldbuildingPanel.tsx (type creature exists as a category, no workshop)",
+   "src/scriptgen/fieldGuide.ts"
+  ],
+  "benefit": "Absent in custom: no CreatureWorkshop/characterSheetUrl fields anywhere in custom/main src/types.ts.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "src/services/geminiService.ts",
+   "src/services/projectAgentTools.test.ts",
+   "src/services/projectAgentTools.ts",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/services/geminiService.ts",
+   "src/services/projectAgentTools.test.ts",
+   "src/services/projectAgentTools.ts",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "upstream_files_touched": 9,
+  "dependency_impact": "None. But adds saved keys to ReferenceItem (creature, characterSheetUrl, characterSheetVersions): per CLAUDE.md a fieldGuide.ts decision is required in the same PR.",
+  "migration": "Port src/utils/characterSheet.ts creature builders; add ReferenceItem fields; decide written/planned/skipped in src/scriptgen/fieldGuide.ts and the importer; resolve types.ts (1 hunk) and ProjectHubWorkspace (10 hunks).",
+  "adoption_method": "reimplement on custom Project Hub; port prompt builders",
+  "regression_tests": [
+   "npm test (fieldGuide build check)",
+   "scriptgen importer round-trip tests",
+   "projectAgentTools tests"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat a52a664"
+  ]
+ },
+ {
+  "id": "UP-007",
+  "upstream_commits": [
+   "a52a664",
+   "21412e9"
+  ],
+  "title": "Acting-driven shot video prompts (src/utils/shotVideoPrompt.ts) and director-name leak guard",
+  "classification": "Requires adaptation",
+  "custom_equivalent_paths": [
+   "src/utils/motionPromptRequest.ts",
+   "src/services/cameraMovementPrompt.ts",
+   "src/services/cameraFeelPrompt.ts",
+   "src/services/referencePromptRules.ts",
+   "src/services/geminiService.ts"
+  ],
+  "benefit": "Different prompt pipeline in custom (camera feel/movement/lint). Idea (acting beats to video prompt) may help; code path does not map 1:1.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "src/services/geminiService.ts",
+   "src/services/projectAgentTools.test.ts",
+   "src/services/projectAgentTools.ts",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/services/geminiService.ts",
+   "src/services/projectAgentTools.test.ts",
+   "src/services/projectAgentTools.ts",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "upstream_files_touched": 9,
+  "dependency_impact": "No package.json change in these commits (git diff a368af4 origin/main -- package.json adds only onnxruntime-web and the version bump).",
+  "migration": "Review shotVideoPrompt.ts against custom prompt builders; port only the acting-to-prompt step, keep custom brand/director filters.",
+  "adoption_method": "reimplement (idea), do not port files",
+  "regression_tests": [
+   "shot prompt tests",
+   "cameraLint tests",
+   "leak-guard test"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat a52a664 21412e9"
+  ]
+ },
+ {
+  "id": "UP-008",
+  "upstream_commits": [
+   "814d909"
+  ],
+  "title": "Local library AI search (Ludwigs Library format): LocalLibraryPanel, localAssetLibrary, localAssetSearch",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/workspaces/AssetLibraryWorkspace.tsx (auto-merges)",
+   "src/components/MediaBin.tsx (plain text filter only)",
+   "src/services/libraryMusic.ts"
+  ],
+  "benefit": "Absent in custom (no localAssetLibrary / Ludwigs Library match). Self-contained, optional, words-only fallback, talks to 127.0.0.1:8777 only if the user runs the service.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "src/workspaces/AssetLibraryWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [],
+  "upstream_files_touched": 5,
+  "dependency_impact": "None",
+  "migration": "Port the 3 new files plus a mount in AssetLibraryWorkspace. Needs localStorage key local_asset_library_root_v1 and a network allow for 127.0.0.1:8777 in secure-network-proxy if the proxy applies to renderer fetches.",
+  "adoption_method": "selective port",
+  "regression_tests": [
+   "localAssetSearch.test.ts",
+   "secure-network-proxy test",
+   "manual Library workspace check"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 814d909"
+  ]
+ },
+ {
+  "id": "UP-009",
+  "upstream_commits": [
+   "ecef50e",
+   "83e477b"
+  ],
+  "title": "Merge wrapper of PR #33 and an internal merge of feat/gpt-image-2.6",
+  "classification": "Duplicate",
+  "custom_equivalent_paths": [],
+  "benefit": "Pure merge commits. Content is covered by UP-001, UP-002..UP-008.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "src/App.tsx",
+   "src/services/falAiService.ts",
+   "src/utils/modelAutoSelect.ts",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/App.tsx",
+   "src/services/falAiService.ts",
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx"
+  ],
+  "upstream_files_touched": 5,
+  "dependency_impact": "None",
+  "migration": "Never cherry-pick merge commits; port content via the linked entries.",
+  "adoption_method": "skip",
+  "regression_tests": [],
+  "priority": "P4",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat ecef50e 83e477b"
+  ]
+ },
+ {
+  "id": "UP-010",
+  "upstream_commits": [
+   "4016903"
+  ],
+  "title": "Photo editor: selection brush, 14 masked inpaint models, SAM 3 select, voice Copilot (photoInpaintService, inpaintModels, PhotoCopilot)",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/workspaces/photo-pro/ (27 custom files, no inpaintModels/selectionOps)",
+   "src/mcp/modules/photoAiTools.ts",
+   "src/mcp/modules/photoTools.ts (21 photo_ tools vs upstream 31)",
+   "src/workspaces/PhotoWorkspace.tsx"
+  ],
+  "benefit": "Adds masked inpaint (14 fal models) and SAM 3 selection; custom Photo workspace has no inpaint or SAM. Paid fal calls; each model must register in the registry to respect per-capability defaults.",
+  "conflict_risk": "high",
+  "overlapping_files": [
+   "src/mcp/modules/photoAiTools.ts",
+   "src/mcp/modules/photoTools.ts",
+   "src/services/falAiService.ts",
+   "src/services/geminiService.ts",
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/photo-pro/OptionsBar.tsx",
+   "src/workspaces/photo-pro/ToolsPanel.tsx",
+   "src/workspaces/photo-pro/canvasOps.ts",
+   "src/workspaces/photo-pro/photoPro.css",
+   "src/workspaces/photo-pro/tools.ts",
+   "src/workspaces/photo-pro/usePhotoAiLiveCommands.ts"
+  ],
+  "textually_conflicting_files": [
+   "src/mcp/modules/photoAiTools.ts",
+   "src/services/falAiService.ts",
+   "src/services/geminiService.ts",
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/photo-pro/OptionsBar.tsx",
+   "src/workspaces/photo-pro/photoPro.css",
+   "src/workspaces/photo-pro/tools.ts"
+  ],
+  "upstream_files_touched": 17,
+  "dependency_impact": "None (uses fal). Several new fal model ids.",
+  "migration": "Port new files first (inpaintModels.ts + test, photoInpaintService.ts, selection ops), then hand-merge PhotoWorkspace.tsx (8 hunks), OptionsBar, ToolsPanel, tools.ts, photoPro.css, photoAiTools.ts, falAiService.ts.",
+  "adoption_method": "selective port in 2-3 slices",
+  "regression_tests": [
+   "photo-pro tests (tools, selection, brush, mcpModel)",
+   "inpaintModels.test.ts",
+   "photoTools.test.ts",
+   "live Photo run with fal key (owner)"
+  ],
+  "priority": "P2",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 4016903"
+  ]
+ },
+ {
+  "id": "UP-011",
+  "upstream_commits": [
+   "fdcbd6c"
+  ],
+  "title": "Photo agent selection tools: SAM 3 points/box, polygon lasso, magic wand/colour range, grow/shrink/feather/invert (MCP + Copilot); also bumps version to 3.4.0",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/workspaces/photo-pro/selection.ts",
+   "src/mcp/modules/photoTools.ts"
+  ],
+  "benefit": "Adds selectionOps.ts + MCP tools. Depends on UP-010. Version bump in this commit is not to be taken.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "package-lock.json",
+   "package.json",
+   "src/mcp/modules/photoTools.ts",
+   "src/workspaces/PhotoWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "package-lock.json",
+   "package.json",
+   "src/workspaces/PhotoWorkspace.tsx"
+  ],
+  "upstream_files_touched": 9,
+  "dependency_impact": "package-lock/package.json touched (version only here).",
+  "migration": "Port selectionOps.ts(+test), photoTools additions; drop the package.json version bump.",
+  "adoption_method": "selective port after UP-010",
+  "regression_tests": [
+   "selectionOps.test.ts",
+   "photoTools.test.ts",
+   "mcpModel.test.ts"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat fdcbd6c"
+  ]
+ },
+ {
+  "id": "UP-012",
+  "upstream_commits": [
+   "3b8db7b"
+  ],
+  "title": "Photo Copilot live conversation: spoken replies, hands-free mode, photo_view and photo_copilot_run MCP tools",
+  "classification": "Requires adaptation",
+  "custom_equivalent_paths": [
+   "src/workspaces/photo-pro/usePhotoAiLiveCommands.ts",
+   "src/services/voiceSpeak.ts",
+   "src/services/localVoice.ts",
+   "src/mcp/modules/photoTools.ts"
+  ],
+  "benefit": "Needs UP-010 Copilot. Custom has a mature voice stack (offline voice, edge/azure TTS) that should replace the upstream speech path.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "src/mcp/modules/photoTools.ts",
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/photo-pro/photoPro.css"
+  ],
+  "textually_conflicting_files": [
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/photo-pro/photoPro.css"
+  ],
+  "upstream_files_touched": 6,
+  "dependency_impact": "None",
+  "migration": "Defer until UP-010 lands; route speech through custom voiceSpeak instead of upstream audio calls.",
+  "adoption_method": "reimplement over custom voice stack",
+  "regression_tests": [
+   "photoCopilot tests",
+   "voice self-test"
+  ],
+  "priority": "P4",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 3b8db7b"
+  ]
+ },
+ {
+  "id": "UP-013",
+  "upstream_commits": [
+   "a29f269"
+  ],
+  "title": "Photo Shot-Matcher: grade the active document like a reference frame (shotMatch.ts, ShotMatchPanel, shotMatch.css)",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/services/filmLook.ts",
+   "src/services/filmLookDrift.ts",
+   "src/mcp/modules/colorAiTools.ts",
+   "src/workspaces/photo-pro/adjustments.ts"
+  ],
+  "benefit": "New self-contained module, partial overlap with custom film look drift checks. Absent as a Photo tool.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "src/mcp/modules/photoTools.ts",
+   "src/workspaces/PhotoWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/workspaces/PhotoWorkspace.tsx"
+  ],
+  "upstream_files_touched": 6,
+  "dependency_impact": "None",
+  "migration": "Port shotMatch.ts/.css/Panel + test; mount in PhotoWorkspace (conflicts: PhotoWorkspace.tsx) and photo_shot_match MCP tool.",
+  "adoption_method": "selective port",
+  "regression_tests": [
+   "shotMatch.test.ts",
+   "photoTools.test.ts"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat a29f269"
+  ]
+ },
+ {
+  "id": "UP-014",
+  "upstream_commits": [
+   "622c46d"
+  ],
+  "title": "Photo: keep open documents across page switches and hot reloads (documentStore.ts)",
+  "classification": "Useful bug fix",
+  "custom_equivalent_paths": [
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/photo-pro/pixelStore.ts"
+  ],
+  "benefit": "Prevents loss of open photo documents when switching workspace. Absent in custom (no documentStore.ts).",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "src/workspaces/PhotoWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/workspaces/PhotoWorkspace.tsx"
+  ],
+  "upstream_files_touched": 3,
+  "dependency_impact": "None",
+  "migration": "Port documentStore.ts+test and its few lines in PhotoWorkspace.",
+  "adoption_method": "selective port",
+  "regression_tests": [
+   "documentStore.test.ts"
+  ],
+  "priority": "P2",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 622c46d"
+  ]
+ },
+ {
+  "id": "UP-015",
+  "upstream_commits": [
+   "dd35860"
+  ],
+  "title": "Photo: clone stamp samples all layers by default, aligned mode",
+  "classification": "Useful bug fix",
+  "custom_equivalent_paths": [
+   "src/workspaces/photo-pro/tools.ts",
+   "src/workspaces/photo-pro/OptionsBar.tsx"
+  ],
+  "benefit": "Small behavior fix in tools.ts/OptionsBar.tsx.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/photo-pro/OptionsBar.tsx",
+   "src/workspaces/photo-pro/tools.ts"
+  ],
+  "textually_conflicting_files": [
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/photo-pro/OptionsBar.tsx",
+   "src/workspaces/photo-pro/tools.ts"
+  ],
+  "upstream_files_touched": 3,
+  "dependency_impact": "None",
+  "migration": "Hand-apply 63 lines; both files conflict textually (1 hunk each).",
+  "adoption_method": "selective port (hand edit)",
+  "regression_tests": [
+   "tools.test.ts",
+   "brush.test.ts"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat dd35860"
+  ]
+ },
+ {
+  "id": "UP-016",
+  "upstream_commits": [
+   "da24596",
+   "cee20d5"
+  ],
+  "title": "Sound: SAM Audio separation by prompt, Mirelo SFX from video (falAudioService, falAudioHelpers) + leak-guard test fix",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/services/modelProviderRegistry.ts (mirelo status planned, not wired)",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/workspaces/sound-pro/SoundBrowser.tsx",
+   "src/workspaces/sound-pro/audioServices.ts"
+  ],
+  "benefit": "Custom lists Mirelo as planned. Upstream implements it plus SAM Audio via fal. Paid fal calls.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "src/mcp/modules/soundMediaTools.test.ts",
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/falAiService.ts",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/mcp/modules/soundMediaTools.ts",
+   "src/services/falAiService.ts",
+   "src/workspaces/sound-pro/SoundBrowser.tsx"
+  ],
+  "upstream_files_touched": 8,
+  "dependency_impact": "None",
+  "migration": "Port falAudioHelpers/falAudioService (+tests) then hand-merge soundMediaTools.ts (6 hunks) and SoundBrowser.tsx (3 hunks); flip custom registry row mirelo from planned to wired; keep soundProviderPrefs.",
+  "adoption_method": "selective port",
+  "regression_tests": [
+   "falAudioHelpers.test.ts",
+   "soundMediaTools.test.ts",
+   "soundTools tests",
+   "test:provider-defaults:ui (Sound selection)"
+  ],
+  "priority": "P2",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat da24596 cee20d5"
+  ]
+ },
+ {
+  "id": "UP-017",
+  "upstream_commits": [
+   "096000a"
+  ],
+  "title": "3D Previs: storyboard to animated 3D scenes, camera per shot, animatic, Mixamo retargeting, Trellis props, MCP tools (src/previs, PrevisWorkspace, previsTools)",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/setdesign/",
+   "src/scene/setDesignAdapter.ts",
+   "src/components/SceneMap3DView.tsx",
+   "src/mcp/modules/setdesignTools.ts (Trellis-2 via fal)",
+   "src/mcp/modules/sceneMapTools.ts"
+  ],
+  "benefit": "Absent as storyboard-to-3D-animatic (no src/previs, no Mixamo). Custom has set design / scene map 3D (different purpose). Existing dependency three ^0.166.1 on both sides.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "src/App.tsx",
+   "src/config/uiModes.ts",
+   "src/config/workspaceNav.ts",
+   "src/services/projectService.ts",
+   "src/types.ts"
+  ],
+  "textually_conflicting_files": [
+   "src/App.tsx",
+   "src/services/projectService.ts",
+   "src/types.ts"
+  ],
+  "upstream_files_touched": 15,
+  "dependency_impact": "No package.json change (three already present).",
+  "migration": "Port src/previs/* (8 files, mostly new) and PrevisWorkspace/previsTools; hand-wire App.tsx, workspaceNav.ts, uiModes.ts, types.ts, projectService.ts. New saved project data needs a fieldGuide.ts decision. Check overlap with custom setdesign to avoid two 3D stacks.",
+  "adoption_method": "selective port, new workspace",
+  "regression_tests": [
+   "retarget.test.ts",
+   "staging.test.ts",
+   "workspaceTools tests (nav)",
+   "projectService round-trip",
+   "fieldGuide build check"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 096000a"
+  ]
+ },
+ {
+  "id": "UP-018",
+  "upstream_commits": [
+   "fcd4c88"
+  ],
+  "title": "Fusion/Nuke/AE 3D compositing (Text3D, Card, Camera3D, Renderer3D with occlusion) + local depth estimation (Depth Anything V2 small via onnxruntime-web); MCP fusion_3d_title, fusion_depth_estimate",
+  "classification": "Deferred",
+  "custom_equivalent_paths": [
+   "src/workspaces/fusion-shared/ (18 custom files)",
+   "src/workspaces/fusion-pro/",
+   "electron/surface-map-runtime.js (Depth Anything V2 via local python checkout, different path)"
+  ],
+  "benefit": "Large (25 files, +1966). New runtime dependency onnxruntime-web ^1.31.1 and a ~99 MB model fetched from huggingface.co at first use (local-first and network policy decision; CSP/proxy allow-list). Overlaps custom Fusion files edited by custom commits.",
+  "conflict_risk": "high",
+  "overlapping_files": [
+   "package-lock.json",
+   "package.json",
+   "src/mcp/modules/fusionTools.test.ts",
+   "src/mcp/modules/fusionTools.ts",
+   "src/workspaces/fusion-ae/AeViewer.tsx",
+   "src/workspaces/fusion-nuke/NukeView.tsx",
+   "src/workspaces/fusion-pro/CompShell.tsx",
+   "src/workspaces/fusion-pro/CompViewer.tsx",
+   "src/workspaces/fusion-pro/FusionView.tsx",
+   "src/workspaces/fusion-pro/ParamEditor.tsx",
+   "src/workspaces/fusion-pro/renderToMedia.ts",
+   "src/workspaces/fusion-shared/compModel.ts",
+   "src/workspaces/fusion-shared/compModelExt.ts",
+   "src/workspaces/fusion-shared/paramSchema.ts",
+   "src/workspaces/fusion-shared/toolCatalog.ts"
+  ],
+  "textually_conflicting_files": [
+   "package-lock.json",
+   "package.json",
+   "src/mcp/modules/fusionTools.test.ts",
+   "src/workspaces/fusion-pro/FusionView.tsx",
+   "src/workspaces/fusion-pro/ParamEditor.tsx",
+   "src/workspaces/fusion-pro/renderToMedia.ts",
+   "src/workspaces/fusion-shared/toolCatalog.ts"
+  ],
+  "upstream_files_touched": 25,
+  "dependency_impact": "package.json + package-lock.json: adds onnxruntime-web ^1.31.1 (the only dependency delta upstream). Both lock files conflict textually.",
+  "migration": "Decide first on model download policy (ship vs fetch). Then port scene3d/render3d/depthEstimator in a branch; hand-merge FusionView, ParamEditor, renderToMedia, toolCatalog, fusionTools.test.ts.",
+  "adoption_method": "defer; selective port after policy decision",
+  "regression_tests": [
+   "scene3d.test.ts",
+   "fusionTools.test.ts",
+   "compModel tests",
+   "packaged-build check for wasm asset"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat fcd4c88"
+  ]
+ },
+ {
+  "id": "UP-019",
+  "upstream_commits": [
+   "c3555d9",
+   "4ea2521"
+  ],
+  "title": "Edit: render cache, proxy toggle, playback/pause resolution, dropped-frame meter, render bar and playback MCP tools (src/playback, electron/playback-cache.js); PreviewPlayer refactor -1035 lines",
+  "classification": "Useful architecture improvement",
+  "custom_equivalent_paths": [
+   "src/components/PreviewPlayer.tsx",
+   "src/workspaces/edit-pro/playbackResolution.ts",
+   "src/workspaces/edit-pro/PlaybackResolutionContext.ts",
+   "src/mcp/modules/timelineTools.ts (timeline_set_playback_resolution)",
+   "electron/ipc-sender-guard.js"
+  ],
+  "benefit": "Largest quality-of-life item for editing performance, but rewrites PreviewPlayer, which custom also edited (PreviewPlayer 5 conflict hunks). New IPC channels playback:* must pass custom ipc-sender-guard.",
+  "conflict_risk": "high",
+  "overlapping_files": [
+   "electron/main.js",
+   "electron/preload.js",
+   "src/App.tsx",
+   "src/components/PreviewPlayer.tsx",
+   "src/components/Timeline.tsx",
+   "src/electron.d.ts",
+   "src/mcp/modules/timelineTools.ts",
+   "src/workspaces/EditWorkspace.tsx",
+   "src/workspaces/edit-pro/playbackResolution.ts"
+  ],
+  "textually_conflicting_files": [
+   "electron/preload.js",
+   "src/App.tsx",
+   "src/components/PreviewPlayer.tsx",
+   "src/components/Timeline.tsx",
+   "src/electron.d.ts",
+   "src/workspaces/EditWorkspace.tsx",
+   "src/workspaces/edit-pro/playbackResolution.ts"
+  ],
+  "upstream_files_touched": 25,
+  "dependency_impact": "None",
+  "migration": "Do on a dedicated branch: port src/playback/* and electron/playback-cache.js(+test), register ipc via guard, then hand-merge PreviewPlayer/Timeline/EditWorkspace/preload/electron.d.ts/main.js. Keep custom playbackResolution as source of truth for resolution ids.",
+  "adoption_method": "selective port on dedicated branch",
+  "regression_tests": [
+   "playback-cache.test.js",
+   "playbackStore.test.ts",
+   "renderSegments.test.ts",
+   "frameMeter.test.ts",
+   "playbackTools.test.ts",
+   "timelineTools.test.ts",
+   "export-render.test.js",
+   "live Edit playback check"
+  ],
+  "priority": "P2",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat c3555d9 4ea2521"
+  ]
+ },
+ {
+  "id": "UP-020",
+  "upstream_commits": [
+   "01832df"
+  ],
+  "title": "Edit: proxies for path-imported ProRes (alpha kept), song waveforms, 2.39:1, P = fullscreen",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/workspaces/edit-pro/proLayout.ts",
+   "src/data/cameraData.ts (2.39 hint only)",
+   "electron/ffmpeg-handler.js",
+   "src/services/videoIngestService.ts"
+  ],
+  "benefit": "Custom has no 2.39:1 project/preview option (matches only a prompt hint), no ProRes alpha proxy path. Adds fullscreenShortcut.ts.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "electron/ffmpeg-handler.js",
+   "src/App.tsx",
+   "src/components/PreviewPlayer.tsx",
+   "src/utils/helpers.ts",
+   "src/workspaces/EditWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/App.tsx",
+   "src/components/PreviewPlayer.tsx",
+   "src/workspaces/EditWorkspace.tsx"
+  ],
+  "upstream_files_touched": 8,
+  "dependency_impact": "None",
+  "migration": "Port per feature: fullscreenShortcut (new files), ProRes proxy in ffmpeg-handler.js, 2.39 in EditWorkspace/PreviewPlayer after UP-019 decision.",
+  "adoption_method": "selective port",
+  "regression_tests": [
+   "fullscreenShortcut.test.ts",
+   "export-render.test.js",
+   "video ingest tests"
+  ],
+  "priority": "P3",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 01832df"
+  ]
+ },
+ {
+  "id": "UP-021",
+  "upstream_commits": [
+   "cfd1503",
+   "574ec3a",
+   "fbfd0d5"
+  ],
+  "title": "Edit: clip enable/disable with D (Clip.disabled), skipped by playback, export and mixdown",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "src/workspaces/edit-pro/editShortcuts.ts",
+   "src/components/Timeline.tsx",
+   "electron/sound/mixdown.js",
+   "electron/speed-ramp.js (custom)",
+   "src/types.ts"
+  ],
+  "benefit": "Absent in custom: no Clip disabled field. Small (16 files, +252). Upstream already filtered at mixdown entry specifically to avoid conflicts with custom-only speed ramp (574ec3a).",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "electron/ffmpeg-handler.js",
+   "electron/sound/mixdown.js",
+   "index.css",
+   "src/components/Timeline.tsx",
+   "src/mcp/modules/exportAiTools.ts",
+   "src/mcp/modules/timelineTools.test.ts",
+   "src/mcp/modules/timelineTools.ts",
+   "src/types.ts",
+   "src/workspaces/ExportWorkspace.tsx",
+   "src/workspaces/edit-pro/editShortcuts.ts"
+  ],
+  "textually_conflicting_files": [
+   "src/components/Timeline.tsx",
+   "src/types.ts",
+   "src/workspaces/ExportWorkspace.tsx",
+   "src/workspaces/edit-pro/editShortcuts.ts"
+  ],
+  "upstream_files_touched": 16,
+  "dependency_impact": "None. New saved key Clip.disabled: needs a fieldGuide.ts decision (project work field).",
+  "migration": "Port clipEnable.ts + tests, ffmpeg-handler.js and mixdown.js filters, Timeline styling (index.css); hand-merge editShortcuts.ts, Timeline.tsx, types.ts, ExportWorkspace.tsx, exportAiTools.ts, timelineTools.ts. Verify with speed-ramp.",
+  "adoption_method": "selective port",
+  "regression_tests": [
+   "clipEnable.test.ts",
+   "clip-enable-render.test.js",
+   "renderSegments.test.ts",
+   "timelineTools.test.ts",
+   "export-render.test.js",
+   "speed-ramp tests",
+   "live: press D, play, export"
+  ],
+  "priority": "P1",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat cfd1503 574ec3a fbfd0d5"
+  ]
+ },
+ {
+  "id": "UP-022",
+  "upstream_commits": [
+   "170a492",
+   "38f556a",
+   "c621ddd"
+  ],
+  "title": "MCP: studio_screenshot (any page, several pages, UI element, region), list UI elements, photo_paint/photo_fill, window routing to the registering window",
+  "classification": "Useful feature",
+  "custom_equivalent_paths": [
+   "electron/studio-mcp-server.js (no screenshot tool in custom)",
+   "src/mcp/modules/photoTools.ts"
+  ],
+  "benefit": "Gives evidence capture for QA (our qa-reports workflow). Custom has no studio_screenshot.",
+  "conflict_risk": "med",
+  "overlapping_files": [
+   "electron/studio-mcp-server.js",
+   "src/mcp/modules/photoTools.ts",
+   "src/workspaces/PhotoWorkspace.tsx",
+   "src/workspaces/cut-pro/cutPage.css"
+  ],
+  "textually_conflicting_files": [
+   "electron/studio-mcp-server.js",
+   "src/workspaces/PhotoWorkspace.tsx"
+  ],
+  "upstream_files_touched": 5,
+  "dependency_impact": "None",
+  "migration": "Port the tools in studio-mcp-server.js (2 hunks conflict, custom edited +25/-11); review that screenshots cannot leak paths or secrets (custom redactSecrets); take photo_paint/fill with UP-010.",
+  "adoption_method": "selective port",
+  "regression_tests": [
+   "studio-mcp tests",
+   "mcp-coverage doc update",
+   "manual screenshot of two pages"
+  ],
+  "priority": "P1",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 170a492 38f556a c621ddd"
+  ]
+ },
+ {
+  "id": "UP-023",
+  "upstream_commits": [
+   "beb6725",
+   "69ec115"
+  ],
+  "title": "Images page: one-screen flow and style/shot/lighting/camera mini tiles (imageGen/ImageModelPicker, ReferenceTray, PresetMiniTiles)",
+  "classification": "Incompatible with custom architecture",
+  "custom_equivalent_paths": [
+   "src/workspaces/ImageGenerationWorkspace.tsx",
+   "src/components/ModelPicker.tsx",
+   "src/components/ModelsPanel.tsx",
+   "src/services/modelProviderRegistry.ts",
+   "src/services/userStyle*"
+  ],
+  "benefit": "Custom rebuilt this page around a shared ModelPicker, model registry phase 2 (APP-277), film look switch, My lenses and Script Generator style groups. Upstream rewrote the same file (+481/-497) with its own picker.",
+  "conflict_risk": "high",
+  "overlapping_files": [
+   "src/mcp/modules/imageGenTools.ts",
+   "src/workspaces/ImageGenerationWorkspace.tsx"
+  ],
+  "textually_conflicting_files": [
+   "src/workspaces/ImageGenerationWorkspace.tsx"
+  ],
+  "upstream_files_touched": 8,
+  "dependency_impact": "None",
+  "migration": "Do not port. Optionally borrow the mini-tile idea and ReferenceTray later as a separate custom design task.",
+  "adoption_method": "skip",
+  "regression_tests": [
+   "n/a"
+  ],
+  "priority": "P4",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat beb6725 69ec115"
+  ]
+ },
+ {
+  "id": "UP-024",
+  "upstream_commits": [
+   "830bc57"
+  ],
+  "title": "Skip the burn-in delivery test when ffmpeg lacks drawtext/lut3d (Linux CI)",
+  "classification": "Useful bug fix",
+  "custom_equivalent_paths": [
+   "electron/export-render.test.js (burn-in test currently skip: !hasFfmpeg only)"
+  ],
+  "benefit": "Prevents false failures on ffmpeg builds without drawtext/lut3d. Custom test at line 65 lacks the guard.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "electron/export-render.test.js"
+  ],
+  "textually_conflicting_files": [],
+  "upstream_files_touched": 1,
+  "dependency_impact": "None",
+  "migration": "Cherry-pick-style hand port of 8 lines (file auto-merges).",
+  "adoption_method": "selective port",
+  "regression_tests": [
+   "node --test electron/export-render.test.js"
+  ],
+  "priority": "P1",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 830bc57"
+  ]
+ },
+ {
+  "id": "UP-025",
+  "upstream_commits": [
+   "5d6ae7b",
+   "5708cc9"
+  ],
+  "title": "Release v3.3.0 and v3.3.1 version bumps (package.json/package-lock only)",
+  "classification": "Not relevant",
+  "custom_equivalent_paths": [
+   "package.json version 3.2.208"
+  ],
+  "benefit": "Version numbers are ours (3.2.x). Taking them would corrupt tags and CHANGELOG sections.",
+  "conflict_risk": "low",
+  "overlapping_files": [
+   "package-lock.json",
+   "package.json"
+  ],
+  "textually_conflicting_files": [
+   "package-lock.json",
+   "package.json"
+  ],
+  "upstream_files_touched": 2,
+  "dependency_impact": "package.json conflict (version line).",
+  "migration": "Never take; our versions follow RELEASE_PROCESS.md.",
+  "adoption_method": "skip",
+  "regression_tests": [],
+  "priority": "P4",
+  "evidence_commands": [
+   "git -C /home/user/ludwigkienle/ai-video-production-editor show --stat 5d6ae7b 5708cc9"
+  ]
+ }
+]

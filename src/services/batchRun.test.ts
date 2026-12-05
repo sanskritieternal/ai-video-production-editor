@@ -271,3 +271,18 @@ test('the start gate opens again after a start finishes, is cancelled or fails',
   assert.equal(gate.isBusy(), false, 'a failing start does not leave the gate shut');
   assert.equal(await gate.run(async () => true, false), true, 'the next start works');
 });
+
+test('outOfDate runs only items whose result no longer matches, skips blocked ones, and counts the redo', () => {
+  const list: BatchItem[] = [
+    { id: 'a', label: 'A', done: true, stale: true },
+    { id: 'b', label: 'B', done: true },
+    { id: 'c', label: 'C', done: true, stale: true, blocked: 'No storyboard frame yet' },
+    { id: 'd', label: 'D', done: false },
+    { id: 'e', label: 'E', done: true, stale: true },
+  ];
+  const plan = planBatchQueue(list, 'outOfDate');
+  assert.deepEqual(plan.queue, ['a', 'e']);
+  assert.equal(plan.redoCount, 2);
+  assert.deepEqual(plan.blocked.map((entry) => entry.id), ['c']);
+  assert.deepEqual(planBatchQueue(list.map((item) => ({ ...item, stale: false })), 'outOfDate').queue, []);
+});

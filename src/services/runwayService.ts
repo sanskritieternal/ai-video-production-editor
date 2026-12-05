@@ -1,3 +1,4 @@
+import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
 import { recordUsage } from '../utils/usageTracker';
 import { trackTask } from './taskCenter';
@@ -70,7 +71,7 @@ const runwayFetch = async (path: string, init: RequestInit) => {
   if (!apiKey) {
     throw new Error('Runway API key missing. Add it in Settings to use Runway Ruby.');
   }
-  const response = await fetch(proxyUrl(`${RUNWAY_API_BASE_URL}${path}`), {
+  const response = await providerFetch(proxyUrl(`${RUNWAY_API_BASE_URL}${path}`), {
     ...init,
     headers: {
       Authorization: `Bearer ${apiKey}`,

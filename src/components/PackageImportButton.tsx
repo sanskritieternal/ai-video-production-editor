@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { ReferenceItem, SceneWallState, ShotPrompt, StoryBible } from '../types';
 import { applyProjectPackage, parseProjectPackage, summarizeProjectPackage, type ParsedProjectPackage, type ProjectPackageSummary } from '../services/projectPackage';
 import { notify } from '../services/appDialogs';
-import { requestSaveSoon } from '../services/saveSoon';
+import { requestProjectSnapshot, requestSaveSoon } from '../services/saveSoon';
 
 type Props = {
   storyBible: StoryBible;
@@ -80,6 +80,8 @@ export const PackageImportButton: React.FC<Props> = ({ storyBible, setStoryBible
 
   const apply = () => {
     if (!preview) return;
+    // The saved project is kept as a version first, so an import can be undone with Restore Earlier Version.
+    requestProjectSnapshot('before-import');
     const result = applyProjectPackage({ storyBible, references, shotPrompts, sceneWall: sceneWallState ?? null }, preview.pkg);
     setStoryBible(() => result.state.storyBible);
     setReferences(() => result.state.references);

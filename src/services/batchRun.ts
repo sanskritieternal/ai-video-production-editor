@@ -5,6 +5,8 @@
 // state is plain data so a page can show it, and a checkpoint of it is kept in local storage so
 // a batch cut short by closing the editor can be picked up again.
 
+import { classifyFailure } from './providerFailure.ts';
+
 export type BatchItem = {
   id: string;
   label: string;
@@ -12,11 +14,13 @@ export type BatchItem = {
   group?: string;
   /** Already has a result. */
   done: boolean;
+  /** Has a result that no longer matches what the item now says (see shotIdentity): worth making again. */
+  stale?: boolean;
   /** Cannot run now, with the reason shown to the user. */
   blocked?: string;
 };
 
-export type BatchPlanMode = 'remaining' | 'all' | 'from' | 'selected' | 'failed';
+export type BatchPlanMode = 'remaining' | 'all' | 'from' | 'selected' | 'failed' | 'outOfDate';
 
 export type BatchPlanOptions = {
   fromId?: string;
@@ -37,6 +41,7 @@ export const planBatchQueue = (items: BatchItem[], mode: BatchPlanMode, options:
   let wanted: BatchItem[];
   if (mode === 'remaining') wanted = items.filter((item) => !item.done);
   else if (mode === 'all') wanted = items;
+  else if (mode === 'outOfDate') wanted = items.filter((item) => item.stale);
   else if (mode === 'from') {
     const start = items.findIndex((item) => item.id === options.fromId);
     wanted = start < 0 ? [] : items.slice(start).filter((item) => options.redoDone || !item.done);
@@ -94,6 +99,13 @@ export type BatchRunOptions = {
   retryDelayMs?: (attempt: number) => number;
   sleep?: (ms: number) => Promise<void>;
   onRetry?: (id: string, attempt: number, error?: string) => void;
+  /**
+   * Asked before each submission (the first try and every retry) with how many this run has already started.
+   * When it says no, the batch pauses with that reason instead of starting the item, so a spending limit holds.
+   */
+  spendCheck?: (startedInRun: number) => { ok: boolean; reason?: string };
+  /** Called once for each submission that was allowed to start (the caller counts it). */
+  onAttempt?: () => void;
 };
 
 export type BatchRun = {
@@ -110,8 +122,9 @@ export const DEFAULT_PAUSE_AFTER_FAILURES = 3;
 export const isTransientFailure = (error?: string): boolean => {
   const text = String(error || '');
   if (!text) return false;
-  if (/\b(401|403)\b|PERMISSION_DENIED|API key|No storyboard frame|needs a (recorded|reference|start)/i.test(text)) return false;
-  return /timed? ?out|timeout|ETIMEDOUT|ECONNRESET|ECONNREFUSED|socket hang up|fetch failed|failed to fetch|network|overloaded|busy|\b(429|500|502|503|504)\b/i.test(text);
+  // The text of the batch's own messages (a missing frame, a needed recording) never passes by itself.
+  if (/No storyboard frame|needs a (recorded|reference|start)/i.test(text)) return false;
+  return classifyFailure(text).retryable;
 };
 
 /** One line on what to do next, for the notice when a batch pauses by itself. */
@@ -121,6 +134,8 @@ export const suggestNextStep = (error?: string): string => {
   if (/ECONNREFUSED|fetch failed|failed to fetch|ECONNRESET|socket hang up|network/i.test(text)) return 'The video server could not be reached. Start it or check its address in Settings, then Resume.';
   if (/\b429\b|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(text)) return 'The provider is limiting requests. Wait a while and Resume, or switch to another video model.';
   if (/\b(401|403)\b|PERMISSION_DENIED|API key/i.test(text)) return 'The provider refused the key. Check it in Settings, then Resume.';
+  const failure = classifyFailure(text);
+  if (failure.kind === 'quota-exhausted' || failure.kind === 'content-policy' || failure.kind === 'bad-request') return `${failure.summary} ${failure.nextStep}`;
   return 'Open the failed list for the reason on each shot. Fix the cause and Resume, or switch to another video model.';
 };
 
@@ -149,6 +164,7 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
   let status: BatchStatus = 'idle';
   let pauseReason: string | undefined;
   let failuresInARow = 0;
+  let started = 0;
   let wake: (() => void) | null = null;
   let finish: ((snapshot: BatchSnapshot) => void) | null = null;
   let lanes = 0;
@@ -182,11 +198,27 @@ export const createBatchRun = (options: BatchRunOptions): BatchRun => {
         if (status !== 'running') return;
         const id = pending.shift();
         if (id === undefined) return;
+        const firstGate = options.spendCheck?.(started);
+        if (firstGate && !firstGate.ok) {
+          // Nothing was sent for this item: put it back, and hold the whole batch with the reason.
+          pending.unshift(id);
+          status = 'pausing';
+          pauseReason = firstGate.reason || 'The spending limit was reached.';
+          settle();
+          emit();
+          continue;
+        }
         active.push(id);
         emit();
         const began = now();
         let result: BatchItemResult = false;
         for (let attempt = 0; ; attempt += 1) {
+          if (attempt > 0) {
+            const retryGate = options.spendCheck?.(started);
+            if (retryGate && !retryGate.ok) { result = { ok: false, error: retryGate.reason || 'The spending limit was reached.', fatal: true }; break; }
+          }
+          started += 1;
+          options.onAttempt?.();
           try { result = await options.runItem(id); }
           catch (error) { result = { ok: false, error: error instanceof Error ? error.message : String(error) }; }
           const failedNow = typeof result === 'boolean' ? !result : !result.ok;
@@ -321,12 +353,17 @@ export const checkpointFromSnapshot = (snapshot: BatchSnapshot, page: string, pr
   return { page, projectKey, mode: snapshot.mode, total: snapshot.total, pending, completed: snapshot.completed, failed: snapshot.failed, savedAt };
 };
 
+/** When set, every saved or cleared checkpoint is also written to the project folder (see projectQueueFiles.ts). */
+let checkpointMirror: ((storageKey: string, checkpoint: BatchCheckpoint | null) => void) | null = null;
+export const setCheckpointMirror = (mirror: ((storageKey: string, checkpoint: BatchCheckpoint | null) => void) | null) => { checkpointMirror = mirror; };
+
 export const saveBatchCheckpoint = (checkpoint: BatchCheckpoint | null, page: string, projectKey: string, storage: CheckpointStorage | null = defaultStorage()) => {
   if (!storage || !projectKey) return;
   try {
     if (checkpoint) storage.setItem(batchCheckpointKey(projectKey, page), JSON.stringify(checkpoint));
     else storage.removeItem(batchCheckpointKey(projectKey, page));
   } catch { /* storage full or unavailable: the batch itself is not affected */ }
+  try { checkpointMirror?.(batchCheckpointKey(projectKey, page), checkpoint); } catch { /* the file copy is a bonus */ }
 };
 
 export const loadBatchCheckpoint = (page: string, projectKey: string, storage: CheckpointStorage | null = defaultStorage()): BatchCheckpoint | null => {

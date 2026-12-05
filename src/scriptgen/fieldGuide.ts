@@ -35,9 +35,13 @@ const P = (item: string): Entry => ({ how: 'planned', item });
 const S = (why: Why): Entry => ({ how: 'skipped', why });
 
 export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
+  // Identity and out-of-date tracking are made by the editor from the shot itself; a script does not carry them.
+  shotId: S('runtime'), mediaBaseline: S('runtime'), characterIds: S('runtime'), environmentId: S('runtime'), productIds: S('runtime'),
   shot: W('5_Shots.md'), sceneNumber: W('5_Shots.md'), sceneShotNumber: W('5_Shots.md'), shotLabel: W('5_Shots.md'), sceneSlugline: W('5_Shots.md'),
   prompt: W('5_Shots.md'), description: W('5_Shots.md'), characters: W('5_Shots.md'), environment: W('5_Shots.md'), products: W('5_Shots.md'),
-  shotTypePresetId: W('5_Shots.md'), lightingPresetId: W('5_Shots.md'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
+  shotTypePresetId: W('5_Shots.md'), lightingPresetId: W('5_Shots.md'),
+  // The frame, the weather, where the subject looks, the numbers of the lens and the audio policy are written in 5_Shots.md as optional lines (APP-322).
+  audioPolicy: W('5_Shots.md'), eyelinePresetId: W('5_Shots.md'), screenSideId: W('5_Shots.md'), focusDistanceM: W('5_Shots.md'), compositionPresetId: W('5_Shots.md'), weatherPresetId: W('5_Shots.md'), focalLengthMm: W('5_Shots.md'), apertureStop: W('5_Shots.md'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
   cameraAngle: W('5_Shots.md'), cameraYaw: W('5_Shots.md'), cameraPitch: W('5_Shots.md'),
   visualTriggers: W('5_Shots.md'), leaveOut: W('5_Shots.md'), analysisNotes: S('runtime'),
   motionPrompt: W('5_Shots.md'), cameraMovementPreset: W('5_Shots.md'), cameraMovementPreset2: W('5_Shots.md'),
@@ -62,6 +66,8 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
 };
 
 export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
+  // Sign-off and priority are decisions made on the picture in the editor, not written in a script.
+  approval: S('set-in-app'), priority: S('set-in-app'),
   id: W('3_Production_Bible.md'), type: W('3_Production_Bible.md'), name: W('3_Production_Bible.md'), description: W('3_Production_Bible.md'), prompt: W('3_Production_Bible.md'),
   tags: W('3_Production_Bible.md'), consistencyLocks: W('3_Production_Bible.md'), consistencyNotes: W('3_Production_Bible.md'), consistencyLockStates: W('3_Production_Bible.md'),
   recognitionSignature: W('3_Production_Bible.md'), environmentTimeOfDay: W('3_Production_Bible.md'), propStatePrompt: W('3_Production_Bible.md'),

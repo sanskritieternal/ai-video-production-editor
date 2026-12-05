@@ -1,0 +1,32 @@
+Capability,In custom/main,In upstream origin/main,Verdict,Evidence path / command
+"Script Generator (importer, checker, seed, workspace)",yes (132 files under src/scriptgen),no,Custom only,git ls-tree -r origin/main -- src/scriptgen = 0 files; custom = 132
+Tracker + MASTER build,"yes (tracker/, 612 commits)",no,Custom only,git ls-tree origin/main -- tracker = 0 files
+CLAUDE.md / AGENTS.md agent rules,yes,no,Custom only,top-level file diff
+Bulk queue + batch guard,"yes (bulkQueue*.ts, BulkQueueWorkspace)",no,Custom only,src/services/bulkQueue.ts not in upstream
+Film look layer + look library,"yes (filmLook*.ts, src/assets/styles/looks)",no,Custom only,src/services/filmLook.ts; 135 custom-only src/assets/styles files
+Caption styles + OFL fonts,"yes (src/captionStyles, resources/fonts)",no,Custom only,src/captionStyles not in upstream
+"Offline voice (sherpa-onnx, Kokoro, Whisper, OCR, speaker tools)","yes (electron/local-*.js, voice*.ts)",no,Custom only,electron/local-voice-worker.js
+Reel maker / Promo / Explainer,"yes (src/reel, src/promo, src/explainer)",no,Custom only,src dirs not in upstream
+Analysis tools,yes (src/analysisTools),no,Custom only,src/analysisTools not in upstream
+Per-capability provider defaults + custom video endpoint,"yes (aiProviderDefaults.ts, customVideoEndpoint.ts)",no,Custom only (owner rule),docs/UPSTREAM_UPDATE_POLICY.md
+"Model registry (provider, capability, replacements, Models page)",yes,no,Custom only,"src/services/modelProviderRegistry.ts, modelCapabilityRegistry.ts"
+"Electron security guards (ipc sender, navigation, redact, network proxy)",yes,no,Custom only,electron/ipc-sender-guard.js etc.
+Character sheet turnaround/expressions/poses,"yes (characterSheetPrompts.ts, 6 commits)",three-view sheet only (utils/characterSheet.ts),Custom superior,git log custom/main -- src/services/characterSheetPrompts.ts
+"Character wardrobe, locks, voice, relationships",yes,no,Custom only,src/services/characterWardrobe.ts
+Speed ramp,yes (electron/speed-ramp.js),no,Custom only,electron/speed-ramp.js
+Voice Studio workspace,yes,no,Custom only,src/workspaces/VoiceStudioWorkspace.tsx
+i18n catalogue,yes (11 extra files),partial,Custom richer,src/i18n
+"Verification suites (p1-xx scripts, provider-defaults UI test)",yes (69 custom-only scripts),partial,Custom richer,scripts/
+3D Previs / Mixamo retarget,no,"yes (src/previs, 8 files)",Upstream only,git ls-tree origin/main -- src/previs
+"Render cache, proxy toggle, dropped-frame meter, playback MCP tools",no,"yes (src/playback, electron/playback-cache.js)",Upstream only,git ls-tree origin/main -- src/playback
+Clip enable/disable (D key),no,yes (clipEnable.ts),Upstream only,Clip.disabled in upstream types.ts
+"2.39:1 preview, P fullscreen, ProRes alpha proxy",no (2.39 only as prompt hint),yes,Upstream only,src/data/cameraData.ts hint vs upstream 01832df
+"Photo inpaint (14 models), SAM 3 select, selection ops",no,yes,Upstream only,"photo-pro/inpaintModels.ts, selectionOps.ts"
+"Photo Shot-Matcher, documentStore, voice Copilot",no,yes,Upstream only,photo-pro/shotMatch.ts etc.
+MCP studio_screenshot / list UI elements,no,yes,Upstream only,electron/studio-mcp-server.js
+"Fusion 3D (Text3D, Camera3D, Renderer3D) + browser depth estimation",no (local python Depth Anything V2 in surface-map only),yes,Upstream only,"fusion-shared/render3d.ts, depthEstimator.ts"
+"SAM Audio separation, Mirelo SFX",no (Mirelo listed as planned),yes,Upstream only,modelProviderRegistry.ts line 82 vs falAudioService.ts
+"Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, GPT Image 2.6","no (Seedream 5 lite/pro, GPT Image 2.5)",yes,Upstream only (provider updates),falAiService.ts model constants
+Creature workshop,no,yes,Upstream only,types.ts CreatureWorkshop
+Local library AI search (Ludwigs Library),no,yes,Upstream only,src/services/localAssetLibrary.ts
+Images page one-screen flow,shared ModelPicker + film look switch + style groups,own picker + mini tiles,Different architectures,ImageGenerationWorkspace.tsx 8 conflict hunks

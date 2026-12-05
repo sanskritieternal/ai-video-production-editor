@@ -1,0 +1,244 @@
+id,priority,type,status,evidence_level,origin,effort,confidence,recommended_action,workspace,title
+A-001,P0,confirmed,BROKEN,E3,UPSTREAM_INHERITED,M,high,FIX,App shell,Unhandled rejection or window error replaces the whole app with a stack-trace overlay; no error boundary around workspaces
+A-002,P0,confirmed,BROKEN,E3,UPSTREAM_INHERITED,M,high,FIX,Project Hub (Concept),Renaming a character/environment/prop does not update the shots that reference it (name-based join)
+A-003,P0,confirmed,PARTIAL,E3,UPSTREAM_INHERITED,M,high,FIX,Persistence,Project file has no schema version gate or migration; saver whitelists top-level keys so unknown keys are dropped
+A-004,P1,confirmed,LIMITED,E3,UPSTREAM_INHERITED,L,high,REFACTOR,Project Hub / Edit,"Shot identity is a plain integer used as file name, join key and (by string regex) the link to timeline clips"
+A-005,P1,confirmed,LIMITED,E4,CUSTOM_ADDED,M,high,EXTEND,Persistence,Only one backup generation (project.backup.json) and no restorable project history
+A-006,P1,confirmed,MISSING,E3,CUSTOM_ENHANCED,L,high,ADD,Project Hub,"No stale-output tracking: editing a script, prompt or reference leaves generated pictures and clips unmarked"
+A-007,P1,confirmed,LIMITED,E2,SHARED_MODIFICATION,XL,high,REFACTOR,Project Hub,"ProjectHubWorkspace is a single ~18,000-line component (177 useState, 156 imports) hosting 11 phases"
+B-012,P1,confirmed,BROKEN,E3,CUSTOM_ENHANCED,S,high,FIX,Project Hub / Director,In-app Director apply writes 'Camera: <word>' and never sets cameraMovementPreset (APP-193 closed only for the MCP path)
+C-001,P1,confirmed,BROKEN,E2,CUSTOM_ADDED,M,high,FIX,Script Generator,"Shot drafts are keyed by scene index and drift when scenes are moved, added or removed"
+C-003,P1,confirmed,LIMITED,E2,CUSTOM_ADDED,M,high,FIX,Script Generator,Shots are requested one whole chapter at a time with no continuation or chunking
+C-005,P1,confirmed,PARTIAL,E2,CUSTOM_ENHANCED,M,high,IMPROVE,Project Hub / Storyboard,Re-import keeps old pictures and clips when a shot's prompt or description changed (no stale-media marker)
+C-019,P1,opportunity,IMPLEMENTED_UNTESTED,E4,CUSTOM_ADDED,M,medium,CONSOLIDATE,Script Generator,Two checkers must stay in parity: Python in an external folder and the TypeScript port
+D-004,P1,confirmed,BROKEN,E3,SHARED_MODIFICATION,S,high,FIX,Video Generation,Video workspace 'Auto' routing mostly cannot match its ranking table (id namespace mismatch)
+D-010,P1,confirmed,PARTIAL,E2,CUSTOM_ADDED,M,high,ADD,All generation,Provider failure handling is uneven: only Gemini has quota classification and backoff
+D-012,P1,confirmed,PARTIAL,E3,CUSTOM_ENHANCED,M,medium,FIX,Project Hub filming / Bulk,"fal job ids are not persisted, timeouts are treated as retryable: resubmission can double-bill"
+D-013,P1,confirmed,MISSING,E2,CUSTOM_ENHANCED,M,high,ADD,Batch / Bulk / Agent / Self-refine,"No spend cap, budget or per-run cost ceiling anywhere in the app"
+D-023,P1,confirmed,LIMITED,E2,UPSTREAM_INHERITED,M,high,ADD,All agent tools,Paid-tool gate is advisory: the agent supplies confirm:true itself
+D-029,P1,confirmed,PARTIAL,E3,CUSTOM_ADDED,M,high,IMPROVE,Bulk Queue,"Bulk queue is global, localStorage-based, max 1,000 rows, no estimate, no keep-awake, no retry, running rows re-run after restart"
+E-001,P1,confirmed,PARTIAL,E3,UPSTREAM_INHERITED,L,high,FIX,Export,"HQ FFmpeg export hard-fails on chroma key, blend modes, custom .cube LUT and opacity keyframes that the preview renders"
+E-002,P1,confirmed,PARTIAL,E3,UPSTREAM_INHERITED,M,high,FIX,Color / Export,"Export silently drops halation and bloom, uses a fixed vignette strength, and approximates film 'LUTs' by brightness/contrast/saturation/hue deltas"
+E-006,P1,confirmed,MISSING,E2,CUSTOM_ENHANCED,M,high,ADD,Export / Sound,No delivery loudness target: export only applies a 0.95 peak limiter; loudness is measured by the mixdown but never enforced
+E-007,P1,confirmed,LIMITED,E4,CUSTOM_ENHANCED,L,high,REDESIGN,Export,"Interchange preflight blocks the entire FCPXML/OTIO export when any clip has a transition, speed change, effect, text, transform or gain"
+E-008,P1,confirmed,MISSING,E2,CUSTOM_ENHANCED,L,high,ADD,Export,"No EDL, AAF, Premiere XML/xmeml, SRT/VTT/ASS sidecar or media-manifest export; implemented set is FCPXML 1.10, OTIO, Nuke, Natron, VFX manifest, OCIO manifest"
+E-014,P1,confirmed,LIMITED,E2,UPSTREAM_INHERITED,XL,high,REDESIGN,Edit / Cut,"No project or sequence frame rate: timeline times are float seconds, timecode is fixed 24 fps, export fps is rounded to an integer; no 23.976/29.97/drop-frame"
+E-023,P1,opportunity,MISSING,E3,CUSTOM_ADDED,M,high,ADD,Project Hub / Sound,"Audio policy (narration-only, dialogue-only, no music, silent, model-generated audio) is not a setting; it is inferred from prompt text per shot"
+F-013,P1,confirmed,LIMITED,E3,UPSTREAM_INHERITED,L,high,FIX,Platform (Electron shell / storage / release),Provider API keys and cloud OAuth tokens are stored in plaintext renderer localStorage (safeStorage unused)
+F-022,P1,confirmed,BROKEN,E1,CUSTOM_ENHANCED,S,medium,FIX,Platform (Electron shell / storage / release),"CI is switched off and, when enabled, runs tests/audit only on tags"
+F-023,P1,confirmed,BROKEN,E5,CUSTOM_ENHANCED,S,high,FIX,Platform (Electron shell / storage / release),check-public-release fails on the current tree (22 findings) and is a release gate
+F-024,P1,confirmed,PARTIAL,E5,CUSTOM_ENHANCED,M,high,FIX,Platform (Electron shell / storage / release),"Test suite fails on Linux CI: Windows-path tests, ffmpeg/electron binaries; 110 of 3,974 failed in my full run"
+F-025,P1,confirmed,BROKEN,E5,SHARED_MODIFICATION,M,high,FIX,Platform (Electron shell / storage / release),"npm audit reports 10 vulnerabilities: 1 critical, 3 high (Electron, tar, ws), 6 moderate"
+A-009,P2,confirmed,PARTIAL,E4,UPSTREAM_INHERITED,M,high,EXTEND,App shell,"Undo/redo covers only timeline, references, shots and media; no undo for Story Bible, Scene Wall, World, Review, Node, Set Design, and history is memory-only"
+A-010,P2,opportunity,MISSING,E2,UPSTREAM_INHERITED,M,high,ADD,Review / Project Hub,Approval state is not on shots or scenes; Review approvals attach to variants only
+A-011,P2,opportunity,LIMITED,E3,UPSTREAM_INHERITED,L,high,REDESIGN,Project Hub / Image & Video Gen,"Take management is two parallel URL arrays (imageVersions, videoVersions) with no per-take metadata"
+A-012,P2,opportunity,PARTIAL,E3,SHARED_MODIFICATION,L,high,CONSOLIDATE,Project Hub / Scene Wall / Scene Map,"Scene is only an optional integer; three divergent scene concepts (Scene Wall card, Scene Map scene, DNA override)"
+A-013,P2,opportunity,MISSING,E2,UNKNOWN_ORIGIN,L,medium,ADD,Projects / Dashboard,"Hierarchy above shot is missing: no Season, Episode, Sequence, Beat entities; series are many folders"
+A-014,P2,opportunity,MISSING,E2,CUSTOM_ADDED,M,high,ADD,Projects,"Project duplication from the list, templates, archive and portable export are missing"
+A-015,P2,opportunity,LIMITED,E2,UPSTREAM_INHERITED,M,medium,IMPROVE,Dashboard / Projects,Project registry and UI preferences live only in localStorage
+A-017,P2,opportunity,MISSING,E2,UPSTREAM_INHERITED,M,high,ADD,App shell,No command palette and only 8 configurable shortcuts; editor-page shortcuts are hard-coded
+A-024,P2,opportunity,PARTIAL,E2,UPSTREAM_INHERITED,M,medium,CONSOLIDATE,Settings,Settings and model configuration are modal-only; no Settings workspace
+A-026,P2,opportunity,PARTIAL,E2,SHARED_MODIFICATION,M,medium,ADD,Project Hub (Concept),"Casting has no dedicated surface (candidate shortlist, approval, voice and look lock in one board)"
+A-031,P2,confirmed,LIMITED,E2,SHARED_MODIFICATION,XL,high,REFACTOR,App shell,"App.tsx is a 10,542-line shell holding 91 useState and all project state"
+A-036,P2,opportunity,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Project Hub / Edit,"Shot-to-timeline linkage and export replacement is custom, tested and should be preserved"
+A-037,P2,opportunity,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Script Generator / Persistence,Field coverage guard and package importer define the project-work contract with the Script Generator
+B-001,P2,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ENHANCED,S,high,KEEP,Project Hub / Filming,Camera movement library: 73 ids in 9 groups with tested notes
+B-002,P2,confirmed,LIMITED,E2,CUSTOM_ENHANCED,M,high,REFACTOR,Project Hub / Storyboard,"Shot type list (34) conflates size, angle, movement, focus and framing in one axis"
+B-003,P2,confirmed,DUPLICATE,E3,CUSTOM_ENHANCED,S,high,CONSOLIDATE,Project Hub / Image Generation,"Lens and camera-body libraries: text-only, brand-name prompts, and a duplicate copy inside ProjectHub"
+B-004,P2,confirmed,LIMITED,E2,CUSTOM_ENHANCED,M,high,EXTEND,Project Hub / Image Generation,"Lighting library: 39 single-choice presets, no direction, ratio or colour temperature"
+B-007,P2,confirmed,PARTIAL,E4,CUSTOM_ADDED,M,high,INTEGRATE,Project Hub / Filming,Emotion-to-camera table (50 emotions) is advice-only and matched by English whole-word search
+B-009,P2,confirmed,PARTIAL,E4,CUSTOM_ADDED,M,high,INTEGRATE,Script Generator / Director / Filming,Camera rules (10 lines) exist only as LLM prompt text
+B-010,P2,confirmed,PARTIAL,E4,CUSTOM_ADDED,M,high,EXTEND,Project Hub / Filming,cameraLint checks only opposite-movement pairs and wide-frame needs; header says 'NOT wired' but it is wired to one card
+B-011,P2,confirmed,DISCONNECTED,E3,CUSTOM_ENHANCED,S,high,INTEGRATE,Project Hub / Director,Deterministic Director coverage review is reachable only through MCP agent tools
+B-013,P2,confirmed,LIMITED,E3,CUSTOM_ENHANCED,M,high,EXTEND,Project Hub / Director,Director vocabulary is a small subset of the libraries and is declared in three places
+B-014,P2,confirmed,PARTIAL,E4,CUSTOM_ADDED,S,high,CONSOLIDATE,Project Hub / Director,Director plan validation does not check preset ids and silently defaults them
+B-018,P2,confirmed,MISSING,E2,CUSTOM_ENHANCED,L,high,EXTEND,Project Hub / Shot Designer,ShotPrompt lacks most professional camera/composition/lighting fields
+B-019,P2,confirmed,LIMITED,E3,CUSTOM_ENHANCED,M,high,IMPROVE,Project Hub / Storyboard + Filming,"Control-to-request audit: shot controls reach generation only as prompt text; video request gets no lens, shot type or lighting"
+B-021,P2,confirmed,DUPLICATE,E3,SHARED_MODIFICATION,XL,high,REDESIGN,Image Generation / Video Generation,"Prompt compiler: two competing shaping systems, double-shaped on the standalone pages"
+B-022,P2,confirmed,DUPLICATE,E2,CUSTOM_ENHANCED,L,high,REFACTOR,Project Hub,Prompt assembly is duplicated across at least four paths in ProjectHub plus two workspaces
+B-023,P2,opportunity,PARTIAL,E2,SHARED_MODIFICATION,M,medium,IMPROVE,Image/Video Generation,"Prompt length, negative prompts and provenance are weakly handled"
+B-024,P2,confirmed,IMPLEMENTED_UNTESTED,E3,UPSTREAM_INHERITED,M,high,INTEGRATE,Scene Map / Set Design,"Shot Designer / Scene Map has a physical camera model and 180-degree checks, but only text reaches the storyboard"
+B-031,P2,confirmed,DUPLICATE,E2,CUSTOM_ENHANCED,M,high,CONSOLIDATE,World / Script Generator / Filming,Genre/niche vocabulary is fragmented across six lists
+B-033,P2,opportunity,MISSING,E2,CUSTOM_ADDED,M,high,ADD,Project Hub,Composition has no library: only inline regexes in the critique rubric
+B-038,P2,confirmed,PARTIAL,E4,CUSTOM_ADDED,S,high,INTEGRATE,Script Generator,Script Generator checks preset ids but not camera grammar; message text is stale
+B-040,P2,opportunity,PARTIAL,E3,CUSTOM_ENHANCED,L,high,REFACTOR,Cross-cutting,"Knowledge sources are duplicated and drift-guarded by source scraping; a thin registry is justified, a vector database is not"
+B-041,P2,confirmed,PARTIAL,E4,CUSTOM_ADDED,S,high,ADD,Cross-cutting,"Validation tests exist for camera, movement, emotion, presets and film look; none for lighting, styles, formats content"
+C-006,P2,opportunity,LIMITED,E2,CUSTOM_ADDED,L,high,EXTEND,Script Generator,Per-shot duration cannot be planned; one global secondsPerShot drives everything
+C-007,P2,confirmed,DISCONNECTED,E2,CUSTOM_ENHANCED,S,high,INTEGRATE,Project Hub,ProductionFormat.shotDuration is defined for 13 formats but read by no code
+C-008,P2,opportunity,LIMITED,E2,CUSTOM_ADDED,S,medium,IMPROVE,Script Generator,"Narrations, durations and shot counts are tuned only for English and Hindi rates"
+C-009,P2,confirmed,PARTIAL,E3,CUSTOM_ADDED,L,high,EXTEND,Script Generator,Niche rules (must/never/disclaimers/camera) are prompt text only; the checker validates only the niche name
+C-010,P2,confirmed,DISCONNECTED,E2,CUSTOM_ADDED,M,high,INTEGRATE,Script Generator,Niche 'checklist' and 'stopAndAsk' sections are barely used
+C-011,P2,confirmed,PARTIAL,E2,CUSTOM_ADDED,S,high,IMPROVE,Script Generator,"Starter music styles carry no niche suggestions, so niche-based music suggestion is empty by default"
+C-012,P2,confirmed,PARTIAL,E2,SHARED_MODIFICATION,M,high,EXTEND,Project Hub,Production format rules cover only 7 of 13 formats
+C-013,P2,opportunity,PARTIAL,E3,CUSTOM_ADDED,L,high,REDESIGN,Project Hub,"Genre does not set lighting, colour, transition or audio defaults; camera starters and feel are click-only suggestions"
+C-014,P2,opportunity,MISSING,E2,CUSTOM_ENHANCED,M,medium,ADD,Project Hub,"Arch-viz, travel and wellness/devotional have no production format profile"
+C-018,P2,opportunity,MISSING,E2,CUSTOM_ADDED,L,high,ADD,Import,"No CSV, JSON, Final Draft or real Fountain import of a scene/shot breakdown"
+C-020,P2,confirmed,PARTIAL,E2,SHARED_MODIFICATION,M,medium,INTEGRATE,Scene Wall,Scene Wall move/reorder does not reorder storyboard shots
+C-023,P2,opportunity,MISSING,E2,UPSTREAM_NEW,XL,high,SELECTIVELY_PORT,3D Previs,"No equivalent of upstream 3D Previs (script to 3D scenes, mannequins, camera per shot, animatic)"
+C-024,P2,opportunity,PARTIAL,E3,UPSTREAM_INHERITED,L,high,EXTEND,Scene Map / Set Design,Storyboard to 3D link is one-shot manual: 'camera from storyboard shot' and sync back; no sequence-level staging
+C-026,P2,confirmed,MOCK,E2,UPSTREAM_INHERITED,M,high,REDESIGN,Microdrama,"Microdrama 'AI script draft' is a mock: three hardcoded scripts, no model call"
+C-035,P2,opportunity,PARTIAL,E2,CUSTOM_ADDED,M,high,ADD,Script Generator,Reusable genre/niche profiles exist for 26 content niches and 22 structures but not for cinematic genres
+C-038,P2,opportunity,MISSING,E2,CUSTOM_ADDED,M,medium,ADD,Project Hub,No animatic or sequence playback of storyboard stills with timing
+D-001,P2,confirmed,PARTIAL,E3,CUSTOM_ADDED,L,high,CONSOLIDATE,Settings / all generation workspaces,Registry type is unified but the data is still many lists
+D-002,P2,confirmed,LIMITED,E2,CUSTOM_ADDED,M,high,EXTEND,All generation,"Registry capability vocabulary has no durations, resolutions, aspect ratios, reference limits, cost or latency"
+D-003,P2,confirmed,UNVERIFIED,E2,CUSTOM_ADDED,L,high,ADD,Settings Models page,Almost every registry entry is 'not-verified'; only VEO Studio and Codex are live-output-verified
+D-006,P2,confirmed,DUPLICATE,E2,CUSTOM_ENHANCED,M,high,CONSOLIDATE,Video / Project Hub / Bulk / Node,Same model has different ids on each surface
+D-007,P2,confirmed,IMPLEMENTED_UNTESTED,E2,SHARED_MODIFICATION,M,high,EXTEND,Project Hub filming / Bulk / Models page,FAL video catalog is a good declarative pattern but small and not surfaced everywhere
+D-011,P2,confirmed,LIMITED,E2,CUSTOM_ENHANCED,M,high,IMPROVE,Batch / Node / Agent,"Fal, Replicate, Higgsfield, MachGen, xAI, Runway, LTX and ComfyUI generation calls have no AbortController; stop cannot abort an in-flight request"
+D-014,P2,confirmed,PARTIAL,E3,CUSTOM_ADDED,S,high,INTEGRATE,Project Hub batches,"Batch cost estimate uses a user-typed price per item, not the repo's own pricing data"
+D-018,P2,confirmed,PARTIAL,E3,CUSTOM_ENHANCED,M,high,FIX,Nodes,"Node ports are named, not typed; UI connections are not validated"
+D-026,P2,opportunity,PARTIAL,E2,CUSTOM_ENHANCED,M,medium,ADD,External agents,Agent writes have limited undo; destructive tool text claims editor undo
+D-028,P2,confirmed,PARTIAL,E2,CUSTOM_ADDED,M,medium,IMPROVE,Project Hub,Batch checkpoints live in localStorage and re-queue in-flight items after a crash
+D-032,P2,opportunity,MISSING,E2,CUSTOM_ADDED,M,high,ADD,All,No benchmark or load test exists for scene/asset scale
+D-034,P2,confirmed,IMPLEMENTED_UNTESTED,E3,CUSTOM_ADDED,M,high,EXTEND,Project Hub references,"Character locks, history, wardrobe, age variants and voice lock exist as structured fields"
+D-035,P2,confirmed,PARTIAL,E3,UPSTREAM_INHERITED,M,medium,EXTEND,Project Hub / Review,"A cross-shot continuity reviewer exists, but it scores embedding similarity, not specific defects"
+D-036,P2,confirmed,IMPLEMENTED_UNTESTED,E3,CUSTOM_ENHANCED,M,high,IMPROVE,Project Hub storyboard + filming,"A generate-inspect-compare-regenerate loop already exists (max 3 passes, keeps best take, default ON)"
+D-037,P2,confirmed,PARTIAL,E3,CUSTOM_ADDED,M,high,EXTEND,Project Hub filming,Vision 'Check frames' finds extra text and wrong age only; not wired into regeneration
+D-040,P2,opportunity,LIMITED,E2,UPSTREAM_INHERITED,M,medium,ADD,Project Hub,Reference selection per shot is name-match/Gemini ranking with small caps; no explicit priority or weights
+D-041,P2,opportunity,MISSING,E1,CUSTOM_ADDED,L,medium,ADD,Project Hub,Minimal viable continuity + QA loop with spend caps (proposal)
+E-004,P2,confirmed,PARTIAL,E3,CUSTOM_ENHANCED,S,high,FIX,Review / Export,Classic renderTimeline (no delivery block) ignores audio and FX bake; the agent Review draft uses it
+E-005,P2,confirmed,PARTIAL,E3,SHARED_MODIFICATION,M,medium,CONSOLIDATE,Sound / Export,Two audio render paths: ffmpeg amix graph vs TypeScript mixer engine; which one runs depends on whether project.soundMix exists
+E-009,P2,confirmed,UNVERIFIED,E2,UPSTREAM_INHERITED,M,high,IMPROVE,Export,Interchange files are produced through a browser-style download and no round-trip into Resolve/Premiere/OTIO tools was ever run
+E-010,P2,confirmed,MISSING,E2,CUSTOM_ADDED,S,high,INTEGRATE,Export,No disk-space check or sleep guard for Export; the existing batch guard serves generation batches only
+E-011,P2,confirmed,MISSING,E2,CUSTOM_ENHANCED,M,medium,ADD,Export,"No automatic post-render check of the exported file (duration, streams, black frames, loudness)"
+E-015,P2,confirmed,MISSING,E2,CUSTOM_ENHANCED,XL,high,EXTEND,Edit,"Timeline model has no compound/nested sequences, multicam, freeze frame, reverse, or keyframed time-remap; speed ramp is a single from/to curve and mutes the clip audio"
+E-016,P2,opportunity,MISSING,E2,UPSTREAM_NEW,S,high,SELECTIVELY_PORT,Edit,Clip enable/disable (Resolve-style D key) does not exist; upstream added it with an export/mixdown filter
+E-017,P2,opportunity,MISSING,E2,UPSTREAM_NEW,L,medium,SELECTIVELY_PORT,Edit,"Upstream render cache, proxy toggle, playback resolution and dropped-frame meter have no equivalent here; our proxy is import-time, analysis-only and lives in userData"
+E-025,P2,opportunity,PARTIAL,E4,CUSTOM_ADDED,M,medium,INTEGRATE,Sound / Voice,Ducking exists only as volume keyframes for dubs (voiceDuck) and as a Sound-page command; there is no dialogue-aware automatic music/ambience ducking in export
+E-031,P2,opportunity,BACKEND_ONLY,E3,UPSTREAM_INHERITED,S,high,INTEGRATE,Grading,Grade-to-LUT (.cube) export exists but only as an MCP tool; the Color page has no export button
+E-032,P2,confirmed,LIMITED,E2,UPSTREAM_INHERITED,XL,high,REDESIGN,Export / Color,"Colour management is metadata tagging only: no colour-space transform, ACES/OCIO application, HDR tone-map or gamut conversion in the render; OCIO exists as a text manifest"
+E-033,P2,opportunity,PARTIAL,E3,CUSTOM_ADDED,M,high,INTEGRATE,Project Hub / Color,"Film look layer is prompt text only (storyBible.filmLook added to image/video prompts, with a pixel-statistics drift hint); it is not connected to Color/FX grades or LUTs"
+E-034,P2,confirmed,PLACEHOLDER,E2,UPSTREAM_INHERITED,S,high,DEPRECATE,Compositing,"Node Studio 'Tracker', 'Stabilize', 'Match Move' and AI Inpaint nodes are catalog entries that only switch a preview overlay flag; no tracking, stabilisation or inpainting runs"
+E-037,P2,opportunity,MISSING,E2,CUSTOM_ENHANCED,L,high,ADD,Library / Media,"Media management is thin: no relink, orphan/duplicate detection, media delete or cleanup tool, so cleanup cannot remove media that is still used because it does not exist; proxies live outside the project"
+E-038,P2,opportunity,PARTIAL,E2,CUSTOM_ENHANCED,M,high,EXTEND,Library / Project,"Provenance is partial: MediaItem keeps source/generatedBy/prompt, the usage ledger keeps provider/model/units but is not linked to the media it produced; no seed, params, cost or parent asset"
+F-005,P2,confirmed,LIMITED,E3,CUSTOM_REPLACED,M,high,FIX,Platform (Electron shell / storage / release),project:readFile / project:*ProjectFile accept renderer-supplied absolute paths and folder roots (no main-process root registry)
+F-006,P2,confirmed,LIMITED,E2,UPSTREAM_INHERITED,S,medium,FIX,Platform (Electron shell / storage / release),"comfyui:start spawns a renderer/project-supplied command (shell disabled, but any executable and args)"
+F-008,P2,confirmed,IMPLEMENTED_UNTESTED,E3,CUSTOM_REPLACED,M,high,IMPROVE,Platform (Electron shell / storage / release),"Local MCP/REST tool server: loopback-only, bearer token, Host/Origin checks, 0600 discovery file, but token stored in plaintext and no automated auth tests"
+F-014,P2,opportunity,LIMITED,E2,UPSTREAM_INHERITED,S,high,IMPROVE,Platform (Electron shell / storage / release),"VITE_-prefixed secrets (Hocuspocus token, Gemini/Brave keys) are compiled into the public client bundle by design"
+F-019,P2,confirmed,PARTIAL,E2,CUSTOM_ENHANCED,M,high,EXTEND,Platform (Electron shell / storage / release),Windows installer is unsigned and macOS signing/notarization depends on five CI secrets
+F-020,P2,opportunity,MISSING,E2,UNKNOWN_ORIGIN,L,high,ADD,Platform (Electron shell / storage / release),No auto-update mechanism (electron-updater absent) although updater metadata files are uploaded
+F-021,P2,confirmed,IMPLEMENTED_UNTESTED,E2,UPSTREAM_INHERITED,S,medium,FIX,Platform (Electron shell / storage / release),macOS entitlements are broad and lack microphone entitlement / usage string
+F-027,P2,opportunity,MISSING,E2,CUSTOM_ENHANCED,M,high,ADD,Platform (Electron shell / storage / release),No project schema version or migration framework
+F-032,P2,confirmed,LIMITED,E5,CUSTOM_ENHANCED,M,high,IMPROVE,Platform (Electron shell / storage / release),"Monolithic renderer bundle: 6.7 MB App chunk, 2.6 MB ProjectHub chunk, 40 statically imported workspaces"
+F-033,P2,confirmed,LIMITED,E5,CUSTOM_ENHANCED,XL,high,REFACTOR,Platform (Electron shell / storage / release),"Giant source files: ProjectHubWorkspace.tsx is 22,815 lines (1.6 MB)"
+F-039,P2,confirmed,PARTIAL,E1,SHARED_MODIFICATION,S,medium,DEFER,Platform (Electron shell / storage / release),"Licensing: GPL-3.0-or-later and upstream attribution are intact, but the product name is still the upstream's reserved name"
+A-018,P3,opportunity,PARTIAL,E2,UPSTREAM_INHERITED,L,medium,IMPROVE,App shell,"Accessibility is partial: no skip link, few reduced-motion rules, unverified focus trapping, pointer-first canvases"
+A-019,P3,opportunity,LIMITED,E4,CUSTOM_ADDED,S,high,IMPROVE,App shell,Notifications have no history and tone is guessed from message text
+A-020,P3,opportunity,IMPLEMENTED_UNTESTED,E4,CUSTOM_ENHANCED,S,high,KEEP,App shell,"Activity Center and Task Center are solid but header status mixes tasks, agent approval and presence"
+A-021,P3,confirmed,PLACEHOLDER,E3,UPSTREAM_INHERITED,S,high,DEPRECATE,App shell,"Dead and vestigial workspace ids: SCENE_WALL shows the 'Script Workspace' placeholder, OUTFIT is hidden, SCRIPT is a placeholder"
+A-022,P3,confirmed,DUPLICATE,E2,UPSTREAM_INHERITED,S,high,DEPRECATE,Repository,"Legacy duplicate source tree at repo root (workspaces/, components/, hooks/, services/, utils/, index.tsx) outside the build"
+A-023,P3,opportunity,LIMITED,E2,SHARED_MODIFICATION,M,medium,IMPROVE,App shell,All workspaces are statically bundled into one app chunk; only Studio Tools are lazy
+A-025,P3,opportunity,MISSING,E2,UNKNOWN_ORIGIN,L,medium,ADD,Prompts,"Prompt Studio (cross-asset prompt library, versions, diff, A/B) is missing"
+A-027,P3,opportunity,DUPLICATE,E2,SHARED_MODIFICATION,M,medium,CONSOLIDATE,Project Hub / Avatar / Outfit,"Character tooling is split across Hub Concept, AVATAR and a hidden OUTFIT page"
+A-028,P3,opportunity,MISSING,E2,UPSTREAM_NEW,L,medium,SELECTIVELY_PORT,Previs,Upstream 3D Previs workspace (storyboard to 3D animatic) is not present
+A-029,P3,opportunity,MISSING,E2,UPSTREAM_NEW,M,medium,SELECTIVELY_PORT,Edit / Photo / Compositing,"Upstream Clip enable/disable (D), Photo Copilot/Shot Matcher and 3D compositing not ported"
+A-030,P3,opportunity,UNVERIFIED,E2,SHARED_MODIFICATION,S,low,FIX,Team,Team workspace is rendered inline in App.tsx and its runtime is unverified
+A-032,P3,opportunity,IMPLEMENTED_UNTESTED,E4,CUSTOM_ADDED,M,medium,IMPROVE,Script Generator,Script Generator data lives in a separate IndexedDB with its own versioning and backup; link to project is a summary record
+A-033,P3,opportunity,PARTIAL,E3,CUSTOM_ADDED,M,medium,EXTEND,Dashboard,Dashboard cannot show production progress by scene/episode or stale/approved counts
+A-034,P3,opportunity,UNVERIFIED,E2,UNKNOWN_ORIGIN,M,low,IMPROVE,All,"Empty, loading and error states are inconsistent across workspaces"
+A-035,P3,opportunity,IMPLEMENTED_UNTESTED,E3,CUSTOM_ENHANCED,S,high,IMPROVE,App shell,Progressive disclosure via UI modes is good but fixed id lists drift from the nav
+B-005,P3,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Project Hub / Style,"Film look library (79 entries, typed layers, clash rules) is the best-integrated library"
+B-006,P3,confirmed,DUPLICATE,E2,CUSTOM_ENHANCED,M,medium,CONSOLIDATE,Project Hub / Script Generator,Style looks: 150 app looks plus 100 Script Generator styles overlap
+B-008,P3,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Project Hub / Filming,"Cinematic presets (29) and genre starters (27) apply shot type, movement and lens in one click"
+B-015,P3,opportunity,LIMITED,E3,CUSTOM_ENHANCED,L,medium,ADD,Project Hub / Director,"AI Director is LLM prompting only, bound to Gemini; no deterministic coverage planner"
+B-016,P3,opportunity,PARTIAL,E3,CUSTOM_ENHANCED,M,medium,EXTEND,Project Hub / Director,Director personas are seven strings; Creative DNA (7 modes x 6 axes) is advisory and not in the Director pass
+B-017,P3,opportunity,DISCONNECTED,E2,UPSTREAM_INHERITED,M,medium,INTEGRATE,Project Hub / Edit,Creative DNA cameraBehavior/pacing/editRhythm are not connected to camera presets or the editor
+B-020,P3,opportunity,MISSING,E2,CUSTOM_ENHANCED,M,medium,ADD,Video Generation,Video providers: no provider-native camera parameters and no camera-capability flags in the model registry
+B-026,P3,opportunity,MISSING,E2,UPSTREAM_NEW,M,medium,SELECTIVELY_PORT,Project Hub / Filming,Upstream acting-driven per-shot video prompt guide and linter (shotVideoPrompt.ts) not ported
+B-027,P3,opportunity,PARTIAL,E4,CUSTOM_ADDED,M,high,ADD,Project Hub / Review,Quality inspection has no cinematic conformance check; cinematography critique is manual and LLM-only
+B-028,P3,opportunity,PARTIAL,E3,UPSTREAM_INHERITED,M,medium,INTEGRATE,Edit / Review,"Continuity: LLM-vision checks exist (neighbour movement/lens, Gemini review, autoCut 30/180/eyeline) but are separate from the storyboard rules"
+B-029,P3,opportunity,LIMITED,E2,CUSTOM_ENHANCED,M,medium,EXTEND,Edit,AI Editor and edit rhythm: narration-driven rough cut with cross fades; no cut grammar
+B-030,P3,opportunity,LIMITED,E3,CUSTOM_ADDED,M,medium,ADD,Script Generator / Sound,"Sound and music knowledge: 8 starter music styles, free-text cues, no SFX/ambience library"
+B-032,P3,confirmed,PLACEHOLDER,E2,CUSTOM_ENHANCED,S,high,INTEGRATE,Project Hub,Production formats carry five fields nothing reads
+B-034,P3,opportunity,MISSING,E2,CUSTOM_ENHANCED,M,medium,ADD,Project Hub / World / Outfit,"Costume/props/set and weather: no preset libraries (worldbuilding presets are lore, not production design)"
+B-036,P3,confirmed,DISCONNECTED,E2,UPSTREAM_INHERITED,M,high,INTEGRATE,Node Space / Video Generation,Node Space and the standalone Video page do not expose cinematic controls
+B-037,P3,opportunity,LIMITED,E3,UPSTREAM_INHERITED,M,medium,INTEGRATE,"Image/Video Generation, Project Hub",Model router ignores cinematic requirements and relies on keyword categories
+B-039,P3,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Project Hub / Filming,"Camera-feel controls (focus 7, stability 6, pace 7) and custom movements/lenses are preserved assets"
+B-042,P3,confirmed,DEPRECATED,E2,CUSTOM_ADDED,S,high,FIX,Cross-cutting,Stale and misleading comments about integration state
+C-002,P3,opportunity,LIMITED,E3,CUSTOM_ADDED,XL,high,REDESIGN,Script Generator,No dependency graph: editing an upstream step marks nothing stale downstream
+C-015,P3,opportunity,PARTIAL,E2,CUSTOM_ADDED,L,high,EXTEND,Script Generator,Cultural-accuracy support for devotional work is advisory; no iconography or verse verification
+C-016,P3,opportunity,LIMITED,E1,CUSTOM_ADDED,M,medium,IMPROVE,Script Generator,Source links are usually missing because the model cannot browse; the step blocks on manual ticking
+C-017,P3,opportunity,LIMITED,E2,UPSTREAM_INHERITED,L,medium,REFACTOR,Project Hub,Script format in the project is flat text; scenes found by regex and structure/beats are lost on import
+C-025,P3,opportunity,IMPLEMENTED_UNTESTED,E4,CUSTOM_ENHANCED,S,high,KEEP,Scene Map / Set Design,Set Design / Scene Map are upstream code with a large English localisation pass; keep ours when merging
+C-027,P3,confirmed,UI_ONLY,E2,UPSTREAM_INHERITED,M,medium,INTEGRATE,Microdrama,Microdrama audio and checklist panels do not drive any sound or QA chain
+C-028,P3,opportunity,IMPLEMENTED_UNTESTED,E4,CUSTOM_ADDED,L,high,INTEGRATE,Reel / Explainer / Promo,"Reel Maker, Explainer and Promo are standalone and do not read the Story Bible, shots or references"
+C-033,P3,opportunity,LIMITED,E2,CUSTOM_ADDED,M,medium,EXTEND,Script Generator,Dialogue and multi-speaker scenes are limited to one speaker per shot
+C-034,P3,opportunity,UNVERIFIED,E2,CUSTOM_ENHANCED,S,low,IMPROVE,Project Hub,Production format influences aspect and look only; character suffix and colour preset consumption unverified
+C-036,P3,opportunity,PARTIAL,E2,CUSTOM_ENHANCED,M,medium,IMPROVE,Story Bible / World,Story bible lore terms are intentionally not sent to prompts; no check that narration terms are in the glossary
+C-037,P3,opportunity,UNVERIFIED,E2,SHARED_MODIFICATION,M,low,DEFER,Project Hub,"Storyboard shot ordering drag-and-drop, start/end frames and filming animatic behaviour not verified in this audit"
+D-005,P3,opportunity,PARTIAL,E2,UPSTREAM_INHERITED,L,medium,EXTEND,Video / Image / Project Hub,"Model routing is keyword + static-list based, not capability-aware"
+D-008,P3,confirmed,UNVERIFIED,E1,CUSTOM_ADDED,S,medium,FIX,Settings / Assistant text,Hosted text model ids were written from memory and never run with a real key
+D-009,P3,opportunity,MISSING,E2,UPSTREAM_NEW,M,medium,SELECTIVELY_PORT,Settings Models page,19 of 49 provider records are 'planned' (not wired); BytePlus ModelArk and fal audio exist upstream
+D-015,P3,opportunity,UNVERIFIED,E1,CUSTOM_ENHANCED,S,medium,CONSOLIDATE,Settings / docs / hosted API,Pricing data lives in five places that can drift
+D-017,P3,confirmed,PARTIAL,E3,CUSTOM_ENHANCED,L,high,EXTEND,Nodes,"Node Space has 19 node kinds; 8 run locally, 11 call providers, 'Sampler' is a pass-through"
+D-019,P3,confirmed,PARTIAL,E3,CUSTOM_ENHANCED,L,high,IMPROVE,Nodes,"Node execution is sequential with per-run cache, job-level retry, no resume, 50-job history"
+D-021,P3,opportunity,DISCONNECTED,E2,CUSTOM_ENHANCED,L,medium,INTEGRATE,Nodes,Node graph is not linked to shots; models stored as label strings; no graph import/export
+D-024,P3,opportunity,IMPLEMENTED_UNTESTED,E3,CUSTOM_ENHANCED,M,medium,EXTEND,Assistant / external agents,"Project-state grounding is tool-based (project_get_overview etc.), not chat-memory-based; in-app chat capped at 200 messages"
+D-025,P3,confirmed,PARTIAL,E3,UPSTREAM_INHERITED,M,high,EXTEND,Project Hub Studio Agent strip,"Studio Agent task builder is a fixed 6-step plan; no review, assembly or export step"
+D-030,P3,opportunity,LIMITED,E2,CUSTOM_ADDED,M,medium,IMPROVE,Project Hub filming,Filming runs one clip at a time; repo default is 216 s per video item
+D-033,P3,confirmed,IMPLEMENTED_UNTESTED,E4,CUSTOM_ADDED,S,medium,KEEP,Projects page,"Autonomous multi-project queue: sequential, parks failures, pauses on fatal errors, locks the page"
+D-038,P3,confirmed,IMPLEMENTED_UNTESTED,E4,CUSTOM_ADDED,S,high,KEEP,Project Hub / agent,"Film-look drift detection is deterministic, free and a hint only"
+E-003,P3,confirmed,IMPLEMENTED_UNTESTED,E3,UPSTREAM_INHERITED,M,medium,KEEP,Color / Export,"GPU FX stack (color-pro grade nodes, Lens and Film FX) is baked frame by frame to ProRes before export so preview and export share one renderer"
+E-012,P3,confirmed,LIMITED,E2,CUSTOM_ENHANCED,M,high,EXTEND,Export,"Delivery presets and codecs are narrow: 12 presets, H.264/HEVC/ProRes only, hardware encode only VideoToolbox and NVENC"
+E-013,P3,confirmed,PARTIAL,E2,CUSTOM_ENHANCED,M,low,IMPROVE,Export,Render queue is sequential and persisted in localStorage; cancellation uses a sentinel file; partial-file recovery after a crash is not evidenced
+E-018,P3,confirmed,VERIFIED_COMPLETE,E4,SHARED_MODIFICATION,M,high,KEEP,Edit / Cut,"Trim maths (ripple, roll, slip, slide, ripple-delete, blade, insert/overwrite/close-up, J/K/L) is real and unit-tested; main Timeline and Cut page implement it twice"
+E-019,P3,opportunity,PARTIAL,E4,CUSTOM_ENHANCED,M,high,EXTEND,Edit / Project,"Undo/redo and autosave: snapshot history (limit 100) for timelineClips, mediaItems, references and shotPrompts; one rolling project.backup.json, no named versions"
+E-020,P3,confirmed,IMPLEMENTED_UNTESTED,E3,UPSTREAM_INHERITED,M,medium,IMPROVE,Edit,"Local 'Quick cut' (silence removal, scene detection, filler-word removal) is a real offline pipeline wired from the Auto Cut panel to timeline splitting"
+E-021,P3,confirmed,IMPLEMENTED_UNTESTED,E3,CUSTOM_ENHANCED,M,medium,KEEP,Edit / Project Hub,"Gemini Auto Cut (segment scoring, script-beat matching, Kuleshov and continuity checks) and Assemble Rough Cut (scenes to timeline with narration timing, subtitles, music bed) are real; the first is cloud-only and paid"
+E-022,P3,opportunity,PARTIAL,E2,CUSTOM_ENHANCED,M,medium,ADD,Edit / Review,"Pacing analysis, B-roll and coverage suggestions are heuristics (duration buckets, unused-media ranking) plus a Gemini review of a draft; no measured pacing metrics"
+E-024,P3,confirmed,IMPLEMENTED_UNTESTED,E3,SHARED_MODIFICATION,M,high,KEEP,Sound,"Sound mixer (sound-pro) is a real DSP engine shared by live playback and export mixdown: EQ, compressor, gate, limiter, delay, busses, sends, automation, loudness"
+E-026,P3,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Edit / Export / Reel,"Caption engine: 35 caption looks burned in through ASS/libass, bundled fonts, Arabic/Urdu/Hebrew RTL ordering and Devanagari handling, with 15 caption test files"
+E-027,P3,confirmed,IMPLEMENTED_UNTESTED,E2,CUSTOM_ADDED,S,medium,KEEP,Voice Studio,"Voice stack is large and custom: Edge, Azure, Windows, local sherpa voices, ElevenLabs, Gemini/MiniMax narration, cloning, QC, drift, dubbing with translation and fit; the ElevenLabs path is key-blocked in the tracker"
+E-029,P3,opportunity,PARTIAL,E2,SHARED_MODIFICATION,M,medium,SELECTIVELY_PORT,Sound,Music and stem tools depend on paid cloud services; library music is only a list of style names and SAM-Audio separation from upstream is absent
+E-030,P3,confirmed,IMPLEMENTED_UNTESTED,E3,UPSTREAM_INHERITED,S,medium,KEEP,Grading,"Color page is a node-based primary-grade workstation with scopes and a 3D-LUT importer; grades live in clip.fxStack so preview, export bake and MCP tools share one engine"
+E-035,P3,opportunity,PARTIAL,E3,UPSTREAM_INHERITED,L,medium,SELECTIVELY_PORT,Fusion / Photo,"Fusion compositor (node graph, After-Effects and Nuke views) is real and renders to media, but lacks upstream's 3D compositing and depth estimation; Photo editor lacks upstream's SAM-3 selection tools"
+E-036,P3,confirmed,LIMITED,E2,UPSTREAM_INHERITED,M,medium,IMPROVE,Upscale,"Upscaling, interpolation and other finishing are cloud calls (Replicate Topaz, RIFE, Wan, Kling) with no local fallback and no cost gate in the queue"
+E-039,P3,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Project,"Save robustness is strong and custom: atomic primary/backup/tmp project files in a worker, embedded-image ledger, URL persistence, project-asset writer, and a delete guard"
+E-040,P3,confirmed,BROKEN,E3,SHARED_MODIFICATION,S,high,FIX,Export / Edit,Stale or inconsistent user-facing export notes: clipExportWarnings says rotation is not applied (export does apply it); German text remains in export notes
+F-002,P3,opportunity,IMPLEMENTED_UNTESTED,E2,CUSTOM_ENHANCED,S,high,IMPROVE,Platform (Electron shell / storage / release),Set sandbox:true explicitly on the main BrowserWindow
+F-004,P3,opportunity,PARTIAL,E3,CUSTOM_ENHANCED,L,medium,IMPROVE,Platform (Electron shell / storage / release),IPC surface is large (171+ channels) with no central payload schema validation
+F-007,P3,confirmed,LIMITED,E2,CUSTOM_ENHANCED,S,high,FIX,Platform (Electron shell / storage / release),project:openFolder and local-ai openPath hand arbitrary paths to shell.openPath
+F-010,P3,opportunity,IMPLEMENTED_UNTESTED,E2,CUSTOM_ENHANCED,M,medium,IMPROVE,Platform (Electron shell / storage / release),"External CLI agents (Claude Code, Codex, Gemini) spawned with permission policy 'ask' by default"
+F-011,P3,opportunity,LIMITED,E4,CUSTOM_ADDED,S,high,IMPROVE,Platform (Electron shell / storage / release),"Custom voice server proxy sends to any http/https URL (loopback, LAN, link-local) without private-range approval"
+F-015,P3,opportunity,LIMITED,E2,CUSTOM_ENHANCED,S,medium,IMPROVE,Platform (Electron shell / storage / release),"CSP is meta-tag only and permissive on https img/media/frame, any localhost port, no wss for realtime"
+F-016,P3,opportunity,PARTIAL,E3,CUSTOM_ENHANCED,M,medium,IMPROVE,Platform (Electron shell / storage / release),ffmpeg is always invoked with argument arrays (no shell) but untrusted media/playlists are not protocol-restricted
+F-017,P3,confirmed,LIMITED,E2,UPSTREAM_INHERITED,S,high,IMPROVE,Platform (Electron shell / storage / release),mcp-client launches 'uv tool run --from notebooklm-mcp-server' (unpinned PyPI package executed at runtime)
+F-018,P3,opportunity,IMPLEMENTED_UNTESTED,E3,SHARED_MODIFICATION,S,medium,IMPROVE,Platform (Electron shell / storage / release),"Plugins workspace is an asset catalog (LUT/DCTL/OFX/installers from GitHub), not an in-app code plugin system"
+F-028,P3,opportunity,PARTIAL,E3,CUSTOM_ADDED,M,medium,IMPROVE,Platform (Electron shell / storage / release),Large pictures can still end up inline as base64/data URLs; the saver only warns
+F-029,P3,opportunity,LIMITED,E2,CUSTOM_ADDED,M,medium,EXTEND,Platform (Electron shell / storage / release),"Single backup generation, no snapshot history or restore UI verified"
+F-030,P3,opportunity,UNVERIFIED,E2,UPSTREAM_INHERITED,M,medium,FIX,Platform (Electron shell / storage / release),Cloud sync means the user's own Dropbox/Google Drive; Supabase RLS policies are docs-only and likely self-recursive
+F-034,P3,opportunity,PARTIAL,E2,CUSTOM_ENHANCED,M,low,IMPROVE,Platform (Electron shell / storage / release),Heavy work mostly offloaded to main/child processes; renderer has 2 Web Workers and no virtualization library
+F-035,P3,confirmed,DUPLICATE,E3,UPSTREAM_INHERITED,S,high,DEPRECATE,Platform (Electron shell / storage / release),"Duplicate legacy root-level components/, workspaces/, services/, hooks/, utils/, index.tsx, constants.tsx (12,462+ LOC) are unreachable from the build"
+F-036,P3,confirmed,DUPLICATE,E3,CUSTOM_ENHANCED,S,medium,CONSOLIDATE,Platform (Electron shell / storage / release),future-improve/ tracks 211 MB (five ~42 MB review HTML files) beside future-improvements/ (52 small plans)
+F-037,P3,opportunity,PARTIAL,E5,UPSTREAM_INHERITED,L,high,IMPROVE,Platform (Electron shell / storage / release),"Type safety is partial: tsconfig has no 'strict', 537 'any' tokens across 79 of 998 src files"
+F-038,P3,opportunity,PARTIAL,E5,CUSTOM_ENHANCED,L,high,EXTEND,Platform (Electron shell / storage / release),"Test coverage shape: 497 test files, strong on services/electron/scriptgen, none for components, hooks, portal, sdk, contexts, lib, api/ and server/"
+F-040,P3,confirmed,PARTIAL,E2,CUSTOM_ENHANCED,S,medium,IMPROVE,Platform (Electron shell / storage / release),"Third-party notices are incomplete (FFmpeg, OpenFX, npm dependency licences)"
+F-042,P3,opportunity,IMPLEMENTED_UNTESTED,E5,CUSTOM_ADDED,S,high,INTEGRATE,Platform (Electron shell / storage / release),Quality gates: fieldGuide Record<keyof ...> build gate and tracker discipline work locally but are not enforced remotely
+F-043,P3,opportunity,UNVERIFIED,E2,UNKNOWN_ORIGIN,S,low,IMPROVE,Platform (Electron shell / storage / release),"Packaged-app details unverified: ffmpeg-static binary unpack, diagnostics.log growth, deep-link/protocol handlers"
+F-044,P3,opportunity,DUPLICATE,E2,UPSTREAM_NEW,S,medium,SELECTIVELY_PORT,Platform (Electron shell / storage / release),Upstream v3.4.0 lacks this fork's hardening; selective porting only
+A-008,P4,opportunity,MISSING,E2,UNKNOWN_ORIGIN,L,medium,ADD,Project Hub / Media / Projects,"No list virtualization for shots, media, references or projects"
+B-025,P4,opportunity,MISSING,E2,UPSTREAM_NEW,L,low,SELECTIVELY_PORT,Previs,Upstream 3D Previs (src/previs) is not in our fork
+B-035,P4,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ENHANCED,S,high,KEEP,Project Hub / World,"Worldbuilding libraries are large, tested and prompt-integrated"
+C-004,P4,opportunity,UNVERIFIED,E1,CUSTOM_ADDED,M,medium,ADD,Script Generator,No performance or load evidence above ~75 shots
+C-022,P4,opportunity,LIMITED,E2,SHARED_MODIFICATION,M,medium,IMPROVE,Scene Wall,Scene Wall caps scenes at 2000 and renders all cards without windowing
+C-029,P4,opportunity,IMPLEMENTED_UNTESTED,E1,CUSTOM_ADDED,S,medium,KEEP,Reel Maker,Reel Maker presenter and ad paths wait on two paid checks
+C-030,P4,opportunity,IMPLEMENTED_UNTESTED,E2,UPSTREAM_INHERITED,S,low,KEEP,Avatar,Avatar workspace is wired to real providers but not audited live
+C-031,P4,opportunity,PARTIAL,E1,CUSTOM_ADDED,S,high,DEFER,Script Generator,"Generator tracker rows GEN-006 and GEN-010 deferred (narrator voice id, narrator as cast member)"
+D-020,P4,opportunity,IMPLEMENTED_UNTESTED,E4,CUSTOM_ADDED,S,medium,KEEP,Nodes,"Node safety modes (draft/review/locked, local-only) are a good approval pattern"
+D-022,P4,confirmed,IMPLEMENTED_UNTESTED,E3,SHARED_MODIFICATION,S,medium,KEEP,All,"Local MCP + REST server is well-scoped: loopback, bearer token, origin check, tool flags"
+D-027,P4,confirmed,IMPLEMENTED_UNTESTED,E4,CUSTOM_ADDED,S,high,KEEP,Project Hub,"Batch engine for Concept/Storyboard/Filming is strong: modes, pause/stop, retries, pause-after-failures, checkpoint, disk check, keep-awake"
+D-031,P4,opportunity,LIMITED,E3,CUSTOM_ENHANCED,XL,medium,REDESIGN,Project Hub / save,Project storage is one project.json plus asset files; every save serialises the whole project; shots live in one React component state
+D-039,P4,confirmed,IMPLEMENTED_UNTESTED,E4,CUSTOM_ADDED,S,high,KEEP,Sound / character voices,Voice drift check uses offline speaker embeddings with measured bands
+E-028,P4,opportunity,MISSING,E2,CUSTOM_ADDED,L,medium,DEFER,Voice / Reel,"Lip-sync is not part of the editor; the only lip-synced output is the paid Creatify presenter in Reel Maker, and dubbed audio is not re-synced to faces"
+F-001,P4,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_REPLACED,S,high,KEEP,Platform (Electron shell / storage / release),"Renderer hardening baseline is solid (contextIsolation, no nodeIntegration, webSecurity, nav/window-open guards, permission handler)"
+F-003,P4,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Platform (Electron shell / storage / release),Global IPC sender guard on every handler (main frame of the studio window only)
+F-009,P4,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ENHANCED,S,high,KEEP,Platform (Electron shell / storage / release),One-click agent connection edits other apps' config via fixed-arg execFile and a 0700 bridge script
+F-012,P4,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Platform (Electron shell / storage / release),Provider network bridge: allowlist + native approval + DNS-pinned public addresses + redirect re-validation
+F-026,P4,confirmed,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Platform (Electron shell / storage / release),"Local-first project storage: folder on disk, atomic writes, validated JSON, one rolling backup, load-time recovery"
+F-031,P4,opportunity,PARTIAL,E3,SHARED_MODIFICATION,S,high,REFACTOR,Platform (Electron shell / storage / release),"Offline operation is partly real: local voice/OCR/Whisper models, but marketing pages ride in the desktop package"
+F-041,P4,confirmed,VERIFIED_COMPLETE,E3,CUSTOM_ADDED,S,high,KEEP,Platform (Electron shell / storage / release),Models and binaries: nothing heavy tracked; offline models download on demand with pinned SHA-256
+F-045,P4,opportunity,LIMITED,E2,CUSTOM_ENHANCED,M,medium,DEFER,Platform (Electron shell / storage / release),Single studio window with single-instance lock; multi-window and multi-process editing of one project is not supported
+A-016,P5,opportunity,LIMITED,E3,UPSTREAM_INHERITED,L,high,DEFER,App shell,Editor UI is English-only; i18n dictionaries serve only the marketing pages
+C-021,P5,opportunity,IMPLEMENTED_UNTESTED,E4,SHARED_MODIFICATION,S,high,KEEP,Scene Wall,"Scene Wall sync keeps card identity by slugline and parks missing scenes (good model, wall only)"
+C-032,P5,opportunity,VERIFIED_COMPLETE,E4,CUSTOM_ADDED,S,high,KEEP,Script Generator,"fieldGuide contract: 0 planned fields, every saved field decided; strong quality control"
+D-042,P5,opportunity,UNVERIFIED,E1,CUSTOM_ADDED,S,low,KEEP,All,Several custom data-model fields feed Script Generator via fieldGuide; verify new registry/QA fields follow the rule

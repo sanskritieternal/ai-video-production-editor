@@ -1,0 +1,122 @@
+// Node Space stores the model of a node as a stable id (data.selected). The label is what the UI shows, what the model
+// registry knows the model by (its 'nodes' alias) and what the run code dispatches on, so a label can be reworded here
+// without breaking saved graphs. Graphs saved before ids hold labels; they are migrated when they are read.
+// A value that is neither a known id nor a known label is kept exactly as it is and reported as unknown: never dropped.
+
+export type NodeModelKind = 'image' | 'video' | 'image-upscale' | 'video-upscale' | 'music' | 'sfx';
+
+/** `provider` is the key service the model registry is told about. `hidden` models open and run, but the picker does not offer them. */
+export type NodeModel = { id: string; label: string; provider: string; kind: NodeModelKind; hidden?: boolean };
+
+const model = (kind: NodeModelKind, provider: string, id: string, label: string, hidden?: boolean): NodeModel =>
+  ({ id, label, provider, kind, ...(hidden ? { hidden } : {}) });
+
+/** In picker order. An id must never change or be reused once released. */
+export const NODE_MODELS: readonly NodeModel[] = [
+  model('image', 'VEO Studio', 'veo-studio-image', 'VEO Studio Image'),
+  model('image', 'gemini', 'imagen', 'Imagen'),
+  model('image', 'gemini', 'gemini-3-pro', 'Gemini 3 Pro'),
+  model('image', 'gemini', 'nano-banana-2', 'Nano Banana 2'),
+  model('image', 'gemini', 'gemini-flash', 'Gemini Flash', true),
+  model('image', 'replicate', 'gemini-3-pro-image-replicate', 'Gemini 3 Pro (Replicate)'),
+  model('image', 'replicate', 'seedream', 'Seedream'),
+  model('image', 'replicate', 'flux', 'Flux'),
+  model('image', 'replicate', 'flux-2-klein', 'Flux 2 Klein'),
+  model('image', 'replicate', 'flux-2-turbo', 'Flux 2 Turbo'),
+  model('image', 'replicate', 'z-image', 'Z-Image'),
+  model('image', 'replicate', 'z-turbo', 'Z-Turbo'),
+  model('image', 'replicate', 'qwen-image', 'Qwen'),
+  model('image', 'replicate', 'nano-banana-pro', 'Nano Banana Pro'),
+  model('image', 'fal', 'qwen-image-max-fal', 'Qwen Image Max (FAL)'),
+  model('image', 'fal', 'grok-imagine-fal', 'Grok Imagine (FAL)'),
+  model('image', 'replicate', 'gpt-image-1.5', 'GPT Image 1.5'),
+  model('image', 'replicate', 'runway-gen4-turbo', 'Runway Gen-4 Turbo'),
+  model('image', 'replicate', 'controlnet', 'ControlNet'),
+  model('image', 'replicate', 'controlnet-scribble', 'ControlNet Scribble'),
+  model('image', 'replicate', 'controlnet-normal', 'ControlNet Normal'),
+  model('image', 'replicate', 'rodin-3d', 'Rodin 3D'),
+  model('video', 'VEO Studio', 'veo-studio-video-8s', 'VEO Studio Video (8s)'),
+  model('video', 'gemini', 'veo-3.1-fast', 'Veo 3.1 Fast'),
+  model('video', 'gemini', 'veo-3.1', 'Veo 3.1'),
+  model('video', 'replicate', 'seedance-1.5', 'Seedance 1.5'),
+  model('video', 'replicate', 'kling-2.6', 'Kling 2.6'),
+  model('video', 'replicate', 'wan-i2v', 'Wan I2V'),
+  model('image-upscale', 'replicate', 'crystal-upscaler', 'Crystal Upscaler'),
+  model('image-upscale', 'replicate', 'clarity-upscaler', 'Clarity Upscaler'),
+  model('image-upscale', 'replicate', 'topaz-upscale', 'Topaz Upscale'),
+  model('image-upscale', 'replicate', 'real-esrgan-4x', 'Real-ESRGAN 4x'),
+  model('video-upscale', 'replicate', 'crystal-video-upscaler', 'Crystal Video Upscaler'),
+  model('video-upscale', 'replicate', 'topaz-video-upscale', 'Topaz Video Upscale'),
+  model('music', 'Sonilo', 'sonilo-video-to-music', 'Sonilo Video-to-Music'),
+  model('sfx', 'Sonilo', 'sonilo-video-to-sfx', 'Sonilo Video-to-SFX'),
+];
+
+/** The node types whose data.selected is a model. A Sampler's value is a preset, not a model, and is left alone. */
+export const NODE_TYPE_MODEL_KINDS: Readonly<Record<string, readonly NodeModelKind[]>> = {
+  model: ['image'],
+  video: ['video'],
+  upscale: ['image-upscale', 'video-upscale'],
+  music: ['music'],
+  sfx: ['sfx'],
+};
+
+const byId = new Map(NODE_MODELS.map((entry) => [entry.id, entry]));
+const byLabel = new Map(NODE_MODELS.map((entry) => [entry.label, entry]));
+
+/** The model a stored value means: an id, or the label an older graph holds. */
+export const findNodeModel = (value: string | null | undefined): NodeModel | undefined => {
+  const key = (value ?? '').trim();
+  return key ? byId.get(key) ?? byLabel.get(key) : undefined;
+};
+
+/** The id to store for a value; an unknown value is returned unchanged. */
+export const nodeModelId = (value: string): string => findNodeModel(value)?.id ?? value;
+
+/** The label to show (and to look a model up by in the registry) for a value; an unknown value is returned unchanged. */
+export const nodeModelLabel = (value: string | null | undefined): string => findNodeModel(value)?.label ?? (value ?? '').trim();
+
+export const nodeModelsOfKind = (...kinds: NodeModelKind[]): NodeModel[] => NODE_MODELS.filter((entry) => kinds.includes(entry.kind));
+
+export const nodeModelsForType = (nodeType: string): NodeModel[] => nodeModelsOfKind(...(NODE_TYPE_MODEL_KINDS[nodeType] ?? []));
+
+export const nodeModelLabels = (...kinds: NodeModelKind[]): string[] => nodeModelsOfKind(...kinds).map((entry) => entry.label);
+
+export const nodeModelProvider = (value: string): string => findNodeModel(value)?.provider ?? 'Node provider';
+
+export const isUnknownNodeModel = (nodeType: string | undefined, selected: string | null | undefined): boolean =>
+  Boolean(NODE_TYPE_MODEL_KINDS[nodeType ?? ''] && (selected ?? '').trim() && !findNodeModel(selected));
+
+/** What data.selected should hold for a node of this type. */
+export const storedNodeSelection = (nodeType: string | undefined, selected: string): string =>
+  (NODE_TYPE_MODEL_KINDS[nodeType ?? ''] ? nodeModelId(selected) : selected);
+
+/** A value given by an agent: a label or an id, forgiving about letter case. Unknown values are returned unchanged. */
+export const resolveNodeModelInput = (nodeType: string | undefined, value: string): string => {
+  if (!NODE_TYPE_MODEL_KINDS[nodeType ?? '']) return value;
+  const exact = findNodeModel(value);
+  if (exact) return exact.id;
+  const wanted = value.trim().toLowerCase();
+  return nodeModelsForType(nodeType!).find((entry) => entry.label.toLowerCase() === wanted || entry.id.toLowerCase() === wanted)?.id ?? value;
+};
+
+type ModelNodeLike = { id: string; type?: string; data?: { selected?: unknown } };
+export type UnknownNodeModel = { nodeId: string; value: string };
+
+export const findUnknownNodeModels = (nodes: readonly ModelNodeLike[]): UnknownNodeModel[] => nodes.flatMap((node) => {
+  const selected = node.data?.selected;
+  return typeof selected === 'string' && isUnknownNodeModel(node.type, selected) ? [{ nodeId: node.id, value: selected }] : [];
+});
+
+/** Turns the labels in a list of nodes into ids. Nodes that need no change are returned as they were, and so is the list. */
+export const migrateNodeModels = <T extends ModelNodeLike>(nodes: T[]): T[] => {
+  let changed = false;
+  const next = nodes.map((node) => {
+    const selected = node.data?.selected;
+    if (typeof selected !== 'string') return node;
+    const stored = storedNodeSelection(node.type, selected);
+    if (stored === selected) return node;
+    changed = true;
+    return { ...node, data: { ...node.data, selected: stored } };
+  });
+  return changed ? next : nodes;
+};

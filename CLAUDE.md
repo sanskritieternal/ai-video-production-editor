@@ -6,6 +6,10 @@ Rules for any agent working here. `AGENTS.md` points to this file.
 
 Every bug, issue, improvement or suggestion that turns up, or changes status, goes into [tracker/](tracker/README.md): add or change the row in `tracker/APP.md` (the app) or `tracker/SCRIPT_GENERATOR.md` (the script generator and its scripts), then run `python tracker/build_master.py` and commit both the area file and `tracker/MASTER.md`. Do not edit `MASTER.md` by hand. When you finish a fix, set its row to Completed with the version and say whether it was checked live or only unit-tested.
 
+## Open items for the owner
+
+When you finish work and something is left for the owner (a decision, a check on their own machine or accounts, a release or pull-request choice) or you leave work for later on purpose, add a row to [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md) before you say you are done: next free `O-` (owner) or `L-` (later) number, what to do, and a pointer to the tracker row or report. Mark a row Done instead of deleting it.
+
 ## Commands
 
 - Tests: `npm test`

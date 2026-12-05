@@ -7,7 +7,7 @@ import { recordUsage } from '../utils/usageTracker';
 import { batchDirectorChunks, orderDirectorShots, splitScenesForDirector, splitScriptIntoScenes, targetShotCount } from '../utils/directorScenes';
 import type { DirectorSceneChunk } from '../utils/directorScenes';
 import { buildMotionPromptRequest } from '../utils/motionPromptRequest';
-import { DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
+import { DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING, DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_COMPOSITION, DIRECTOR_WEATHER, DIRECTOR_TEXT_RULE } from '../utils/directorAgent';
 import { directorRulesFor } from '../data/commercialSubjects.ts';
 import { trackTask } from './taskCenter';
 import { keyTermsInstruction } from './voiceKeyTerms';
@@ -4438,6 +4438,8 @@ ${DIRECTOR_CAMERA_RULES}
 Authorized presets:
 - ShotType: ${DIRECTOR_SHOT_TYPES.join(', ')}
 - Lighting: ${DIRECTOR_LIGHTING.join(', ')}
+- Composition (optional "composition"): ${DIRECTOR_COMPOSITION.join(', ')}
+- Weather (optional "weather"): ${DIRECTOR_WEATHER.join(', ')}
 
 Return JSON only:
 {

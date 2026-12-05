@@ -1,3 +1,5 @@
+import { unfinishedJob } from './providerJobLedger';
+import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
@@ -67,7 +69,7 @@ const xaiFetch = async (
   }
   headers.set('Accept', 'application/json');
 
-  const response = await fetch(url, { ...options, headers });
+  const response = await providerFetch(url, { ...options, headers });
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     const message = body || response.statusText;
@@ -236,7 +238,7 @@ const generateVideoWithGrokInner = async (options: {
     }
   }
 
-  throw new Error('xAI video generation timed out.');
+  throw unfinishedJob('xAI', String(requestId));
 };
 
 export const generateVideoWithGrok = async (options: Parameters<typeof generateVideoWithGrokInner>[0]): Promise<MediaItem> => {

@@ -5,6 +5,8 @@ import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
 import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
 import { sanitizeProfile } from './characterVoice.ts';
+import { baselineForSavedPaths, type ShotTracking } from './shotIdentity.ts';
+import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPassthrough, readFileVersion, recalledPassthrough, rememberPassthrough, runMigrations, type SchemaStatus } from './projectSchema.ts';
 import type {
   ElectronProjectApi,
   AngleMetadata,
@@ -201,6 +203,7 @@ export type ProjectRecoveryInfo = {
 
 export type LoadedProject = ProjectLoadResult & {
   recovery?: ProjectRecoveryInfo | null;
+  schemaStatus?: SchemaStatus;
 };
 
 type CollectProjectMediaInput = {
@@ -771,7 +774,11 @@ export const initializeProjectFolder = async (folderPath: string) => {
   return api.initFolder({ folderPath });
 };
 
-export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectSnapshot, nameOverride?: string) => {
+/**
+ * `carryUnknownKeysFrom`: for Save As, the folder the project was open from. Keys this build does not know (added by a newer build) are carried to
+ * the new folder too, so the copy does not lose what the original keeps.
+ */
+export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectSnapshot, nameOverride?: string, carryUnknownKeysFrom?: string) => {
   const api = ensureProjectApi();
   const savedAt = new Date().toISOString();
   const projectName = nameOverride || snapshot.storyBible.title || 'Untitled Project';
@@ -1414,6 +1421,9 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         }
       }
 
+      // The out-of-date baseline follows the paths the saver chose for the picture and the clip (see shotIdentity.baselineForSavedPaths).
+      const savedBaseline = baselineForSavedPaths((record as { mediaBaseline?: ShotTracking }).mediaBaseline, { imagePath: record.imagePath, videoPath: record.videoPath });
+      if (savedBaseline) (record as { mediaBaseline?: ShotTracking }).mediaBaseline = savedBaseline; else delete (record as { mediaBaseline?: ShotTracking }).mediaBaseline;
       projectHub?.shotPrompts.push(record);
     }
   }
@@ -1465,8 +1475,8 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     return next;
   })();
 
-  const projectFile: ProjectFile = {
-    version: 2,
+  const knownProjectFile: ProjectFile = {
+    version: PROJECT_SCHEMA_VERSION,
     name: projectName,
     savedAt,
     storyBible,
@@ -1492,12 +1502,16 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     sceneWall: snapshot.sceneWall,
     worldGen: snapshot.worldGen,
   };
+  // Keys this build does not know (added by a newer build) are written back unchanged instead of being dropped.
+  const passthrough = recalledPassthrough(folderPath) ?? (carryUnknownKeysFrom ? recalledPassthrough(carryUnknownKeysFrom) : undefined);
+  const projectFile = applyPassthrough(knownProjectFile as unknown as Record<string, unknown>, passthrough) as unknown as ProjectFile;
 
   // Say so when a picture is left inside project.json (a field the saver does not know). The save goes ahead as it is.
   const inlineData = summarizeInlineData(findInlinePictureData(projectFile));
   if (inlineData) console.warn(`[project save] ${describeInlineData(inlineData)}`);
 
   await api.saveProject({ folderPath, project: projectFile, assets });
+  if (passthrough && !recalledPassthrough(folderPath)) rememberPassthrough(folderPath, passthrough);
   // Only now are the embedded images known to be on disk.
   ledger.commit();
   return { savedAt, inlineData };
@@ -1506,10 +1520,19 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
 export const loadProjectFromFolder = async (folderPath: string) => {
   const api = ensureProjectApi();
   const resolvedFolderPath = resolveProjectFolderPath(folderPath);
-  const { project, recovery } = (await api.loadProject({ folderPath: resolvedFolderPath })) as {
+  const loaded = (await api.loadProject({ folderPath: resolvedFolderPath })) as {
     project: ProjectLoadResult;
     recovery?: ProjectRecoveryInfo | null;
   };
+  const { recovery } = loaded;
+  const schemaStatus: SchemaStatus = checkSchemaVersion(readFileVersion(loaded.project));
+  // A newer file is opened as it is (read-only in the app); an older one is brought up to date step by step.
+  const project = (schemaStatus.state === 'ok'
+    ? runMigrations(loaded.project as unknown as Record<string, unknown>).project
+    : loaded.project) as unknown as ProjectLoadResult;
+  const passthrough = extractPassthrough(loaded.project);
+  rememberPassthrough(folderPath, passthrough);
+  rememberPassthrough(resolvedFolderPath, passthrough);
   const resolveAssetUrl = (value?: string | null) => {
     if (!value) return null;
     if (/^https?:|^data:|^file:/.test(value)) return value;
@@ -1711,7 +1734,62 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     sceneWall: project.sceneWall,
     worldGen: project.worldGen,
     recovery: recovery || null,
+    schemaStatus,
   };
+};
+
+export type ProjectHistoryEntry = { file: string; savedAt: string; reason: string; size: number };
+
+/** Older saved versions of this project, newest first. Empty when this build has no history API. */
+export const listProjectHistory = async (folderPath: string): Promise<ProjectHistoryEntry[]> => {
+  const api = ensureProjectApi();
+  if (!api.listProjectHistory) return [];
+  return api.listProjectHistory({ folderPath: resolveProjectFolderPath(folderPath) });
+};
+
+/** What is unused, missing or copied in the saved project's media folder. */
+export const scanProjectMediaHealth = async (folderPath: string) => {
+  const api = ensureProjectApi();
+  if (!api.mediaScan) throw new Error('Media health is not available in this build.');
+  return api.mediaScan({ folderPath: resolveProjectFolderPath(folderPath) });
+};
+export const moveProjectMediaToTrash = async (folderPath: string, paths: string[]) => {
+  const api = ensureProjectApi();
+  if (!api.mediaCleanup) throw new Error('Media cleanup is not available in this build.');
+  return api.mediaCleanup({ folderPath: resolveProjectFolderPath(folderPath), paths });
+};
+export const listProjectMediaTrash = async (folderPath: string) => {
+  const api = ensureProjectApi();
+  return api.mediaTrashList ? api.mediaTrashList({ folderPath: resolveProjectFolderPath(folderPath) }) : [];
+};
+export const restoreProjectMediaFromTrash = async (folderPath: string, stamp: string) => {
+  const api = ensureProjectApi();
+  if (!api.mediaRestore) throw new Error('Media restore is not available in this build.');
+  return api.mediaRestore({ folderPath: resolveProjectFolderPath(folderPath), stamp });
+};
+export const searchProjectMediaRelinks = async (folderPath: string, searchFolder?: string) => {
+  const api = ensureProjectApi();
+  if (!api.mediaRelinkSearch) throw new Error('Relinking is not available in this build.');
+  return api.mediaRelinkSearch({ folderPath: resolveProjectFolderPath(folderPath), searchFolder });
+};
+export const applyProjectMediaRelinks = async (folderPath: string, pairs: Array<{ path: string; found: string }>) => {
+  const api = ensureProjectApi();
+  if (!api.mediaRelinkApply) throw new Error('Relinking is not available in this build.');
+  return api.mediaRelinkApply({ folderPath: resolveProjectFolderPath(folderPath), pairs });
+};
+
+/** Keep a copy of the saved project now, e.g. before an import or an agent's changes. */
+export const snapshotProjectNow = async (folderPath: string, reason: string, minIntervalMs = 0): Promise<void> => {
+  const api = ensureProjectApi();
+  if (!api.snapshotProject) return;
+  await api.snapshotProject({ folderPath: resolveProjectFolderPath(folderPath), reason, minIntervalMs });
+};
+
+/** Replace project.json with an older version (the current one is kept in history first). The caller reloads the project. */
+export const restoreProjectVersion = async (folderPath: string, file: string): Promise<void> => {
+  const api = ensureProjectApi();
+  if (!api.restoreProjectVersion) throw new Error('Restoring older versions is not available in this build.');
+  await api.restoreProjectVersion({ folderPath: resolveProjectFolderPath(folderPath), file });
 };
 
 export const openProjectFolder = async (folderPath: string) => {

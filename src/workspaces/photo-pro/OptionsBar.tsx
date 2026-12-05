@@ -22,6 +22,10 @@ type Props = {
   onBrush: (patch: Partial<BrushSettings>) => void;
   selectionMode: SelectionMode;
   onSelectionMode: (mode: SelectionMode) => void;
+  wand: { tolerance: number; contiguous: boolean; sampleAll: boolean };
+  onWand: (patch: Partial<Props['wand']>) => void;
+  clone: { aligned: boolean; sampleAll: boolean };
+  onClone: (patch: Partial<Props['clone']>) => void;
   feather: number;
   onFeather: (v: number) => void;
   cropRatioId: string;
@@ -76,6 +80,13 @@ const Num: React.FC<{ label: string; value: number; min: number; max: number; un
   </span>
 );
 
+const Toggle: React.FC<{ label: string; checked: boolean; onChange: (v: boolean) => void; id: string; title: string }> = ({ label, checked, onChange, id, title }) => (
+  <label className="psx-options__group" title={title}>
+    <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} data-automation-id={`photo.options.${id}`} />
+    <span>{label}</span>
+  </label>
+);
+
 const BrushOptions: React.FC<{ brush: BrushSettings; onBrush: Props['onBrush']; opacityLabel?: string; hideFlow?: boolean }> = ({ brush, onBrush, opacityLabel = 'Opacity:', hideFlow }) => (
   <>
     <Num id="size" label="Size:" value={Math.round(brush.size)} min={1} max={2500} unit="px" onChange={(size) => onBrush({ size })} title="Brush size ( [ / ] )" />
@@ -108,6 +119,15 @@ const OptionsBar: React.FC<Props> = (p) => {
           <button type="button" className="psx-btn" onClick={p.onSelectSubject} disabled={!p.hasDoc || p.busy} data-automation-id="photo.options.select-subject">Select subject</button>
         </>
       )}
+      {t === 'magic-wand' && (
+        <>
+          <SelectionModes mode={p.selectionMode} onChange={p.onSelectionMode} />
+          <span className="psx-options__sep" />
+          <Num id="tolerance" label="Tolerance:" value={p.wand.tolerance} min={0} max={255} onChange={(tolerance) => p.onWand({ tolerance: Math.round(tolerance) })} title="How different a color may be from the clicked one" />
+          <Toggle id="wand-contiguous" label="Contiguous" checked={p.wand.contiguous} onChange={(contiguous) => p.onWand({ contiguous })} title="Only the connected area" />
+          <Toggle id="wand-sample-all" label="Sample all layers" checked={p.wand.sampleAll} onChange={(sampleAll) => p.onWand({ sampleAll })} title="Read what you see, not only the active layer" />
+        </>
+      )}
       {t === 'object-select' && (
         <>
           <SelectionModes mode={p.selectionMode} onChange={p.onSelectionMode} />
@@ -120,6 +140,9 @@ const OptionsBar: React.FC<Props> = (p) => {
       {t === 'clone-stamp' && (
         <>
           <BrushOptions brush={p.brush} onBrush={p.onBrush} />
+          <span className="psx-options__sep" />
+          <Toggle id="clone-aligned" label="Aligned" checked={p.clone.aligned} onChange={(aligned) => p.onClone({ aligned })} title="On: the source keeps its distance to the brush from stroke to stroke. Off: every stroke starts at the source point." />
+          <Toggle id="clone-sample-all" label="Sample all layers" checked={p.clone.sampleAll} onChange={(sampleAll) => p.onClone({ sampleAll })} title="Copy what you see, not only the active layer" />
           <span className="psx-hint">Alt-click: set source</span>
         </>
       )}

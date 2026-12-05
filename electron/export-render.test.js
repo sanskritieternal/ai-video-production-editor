@@ -9,6 +9,8 @@ const { execFileSync } = require('child_process');
 const ffmpegStatic = require('ffmpeg-static');
 
 const hasFfmpeg = Boolean(ffmpegStatic) && fs.existsSync(ffmpegStatic);
+const { skipUnlessFilters } = require('./test-support/ffmpeg-capabilities');
+const noDrawtext = skipUnlessFilters(ffmpegStatic, 'drawtext');
 const { renderTimeline } = require('./ffmpeg-handler');
 
 const run = (args) => execFileSync(ffmpegStatic, ['-hide_banner', '-loglevel', 'error', '-y', ...args]);
@@ -62,7 +64,7 @@ test.after(() => {
 
 const baseSettings = { width: 320, height: 180, fps: 25, bitrateKbps: 1500, gpuAcceleration: 'off', videoCodec: 'h264', container: 'mp4', bitDepth: 8, colorProfile: 'rec709' };
 
-test('delivery: media file with range, audio mix, burn-ins, LUT and image overlay', { skip: !hasFfmpeg, timeout: 120000 }, async () => {
+test('delivery: media file with range, audio mix, burn-ins, LUT and image overlay', { skip: !hasFfmpeg ? true : noDrawtext, timeout: 120000 }, async () => {
     const { dir, project } = makeFixture();
     const progress = [];
     const out = await renderTimeline(dir, project, {
@@ -225,7 +227,7 @@ const frameAt = (file, seconds) => {
     return fs.readFileSync(raw);
 };
 
-test('text clips are drawn and a cross fade blends, without changing the length', { skip: !hasFfmpeg, timeout: 180000 }, async () => {
+test('text clips are drawn and a cross fade blends, without changing the length', { skip: !hasFfmpeg ? true : noDrawtext, timeout: 180000 }, async () => {
     const make = (withText, withFade) => {
         const { dir, project } = makeFixture();
         project.timelineClips = [

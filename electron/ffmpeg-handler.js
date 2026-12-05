@@ -23,6 +23,16 @@ if (ffmpegBinaryPath) {
     ffmpeg.setFfmpegPath(ffmpegBinaryPath);
 }
 
+// 23.976, 29.97 and 59.94 are 24, 30 and 60 divided by 1.001. A typed 29.97 would be read as 2997/100 by FFmpeg, so the NTSC rates are
+// snapped to the exact number (30000/1001), which FFmpeg turns back into the exact fraction.
+const exactFps = (value) => {
+    const fps = Math.max(1, Number(value) || 30);
+    for (const nominal of [24, 30, 60]) {
+        if (Math.abs(fps - (nominal * 1000) / 1001) < 0.01) return (nominal * 1000) / 1001;
+    }
+    return fps;
+};
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const formatNumber = (value, precision = 6) => Number(value || 0).toFixed(precision).replace(/\.?0+$/, '');
 
@@ -238,6 +248,12 @@ const buildKenBurnsExpression = ({ startValue, endValue, speed, sourceRange, tim
     return expr;
 };
 
+/** FFmpeg darkens a corner to cos^4(angle); the preview darkens it by min(0.7, 0.75 x strength). This is the angle that gives the same. */
+const vignetteAngle = (strength) => {
+    const dark = Math.min(0.7, Math.min(1, Math.max(0, Number(strength) / 100)) * 0.75);
+    return Math.acos(Math.pow(1 - dark, 0.25));
+};
+
 const buildClipBaseFilters = (rawFilters) => {
     const normalized = applyFilmLutDelta(normalizeClipFilters(rawFilters));
     const filters = [];
@@ -264,10 +280,21 @@ const buildClipBaseFilters = (rawFilters) => {
     }
 
     if (normalized.vignette > 0) {
-        filters.push('vignette=PI/4');
+        filters.push(`vignette=angle=${formatNumber(vignetteAngle(normalized.vignette), 4)}`);
     }
 
     return filters;
+};
+
+// The same numbers the preview uses (PreviewPlayer drawGlowOverlay), with the blur scaled from a 1280 px wide preview to the export width.
+const buildGlowFilters = (kind, strength, width) => {
+    const intensity = clamp((Number(strength) || 0) / 100, 0, 1);
+    if (intensity <= 0) return null;
+    const halation = kind === 'halation';
+    const blur = (halation ? 8 + intensity * 18 : 6 + intensity * 20) * (Math.max(16, Number(width) || 1280) / 1280);
+    const opacity = Math.min(0.45, intensity * (halation ? 0.4 : 0.5));
+    const chain = `gblur=sigma=${formatNumber(Math.max(0.5, blur), 3)}${halation ? ',eq=saturation=1.4,hue=h=-8' : ''}`;
+    return { chain, opacity };
 };
 
 const fileUrlToPath = (value) => {
@@ -491,7 +518,8 @@ const ensureFilenameExtension = (filename, ext) => {
     // filename is a renderer-supplied export setting; without stripping to its basename first,
     // "../../../Windows/System32/evil" (or an absolute path) would carry straight through into
     // path.join(folderPath, 'exports', filename) below and write the render outside the project.
-    const base = path.basename(String(filename || `export.${ext}`).trim()) || `export.${ext}`;
+    // path.win32.basename understands both / and \\ on every platform, so a project moved between systems cannot smuggle a separator through.
+    const base = path.win32.basename(String(filename || `export.${ext}`).trim()) || `export.${ext}`;
     return base.replace(/\.[^/.]+$/, '') + `.${ext}`;
 };
 
@@ -882,6 +910,19 @@ const createTrackVisibilityResolver = (timelineTracks) => {
     return { trackMap, trackIndexMap, isTrackActiveForMedia };
 };
 
+/** Standard .cube text for a parsed 3D LUT (title, size, domain, then the table with red changing fastest), or null when it is not a usable 3D LUT. */
+const cubeLutText = (lut) => {
+    if (!lut || lut.is3d === false) return null;
+    const size = Number(lut.size);
+    const table = lut.data && typeof lut.data === 'object' ? (Array.isArray(lut.data) || ArrayBuffer.isView(lut.data) ? lut.data : Object.values(lut.data)) : null;
+    if (!Number.isInteger(size) || size < 2 || size > 128 || !table || table.length < size * size * size * 3) return null;
+    const domain = (value, fallback) => (Array.isArray(value) && value.length === 3 ? value : fallback).map((n) => Number(n));
+    const lines = [`TITLE "${String(lut.title || 'LUT').replace(/[\r\n"]/g, ' ')}"`, `LUT_3D_SIZE ${size}`,
+        `DOMAIN_MIN ${domain(lut.domainMin, [0, 0, 0]).join(' ')}`, `DOMAIN_MAX ${domain(lut.domainMax, [1, 1, 1]).join(' ')}`];
+    for (let i = 0; i < size * size * size; i += 1) lines.push(`${table[i * 3]} ${table[i * 3 + 1]} ${table[i * 3 + 2]}`);
+    return `${lines.join('\n')}\n`;
+};
+
 const hasCustomLut = (clip) => Boolean(
     clip?.filters?.lut === 'custom'
     && clip?.filters?.customLut
@@ -916,7 +957,8 @@ const computeClipTiming = (clip, end, start) => {
  * - allowEmptyVisual: don't throw when no picture clip is active (delivery handles black/silence).
  */
 const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly = false, allowEmptyVisual = false }) => {
-    const timelineClips = Array.isArray(project?.timelineClips) ? project.timelineClips : [];
+    // Disabled clips (Edit page "D") stay on the timeline but are not rendered.
+    const timelineClips = (Array.isArray(project?.timelineClips) ? project.timelineClips : []).filter((clip) => clip && clip.disabled !== true);
     const mediaItems = Array.isArray(project?.mediaItems) ? project.mediaItems : [];
     const mediaById = new Map(mediaItems.map((item) => [item.id, item]));
     const { trackMap, trackIndexMap, isTrackActiveForMedia } = createTrackVisibilityResolver(project?.timelineTracks);
@@ -987,24 +1029,14 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
             }
 
 
-            if (clip.chromaKey) {
-                issues.push(`${clipLabel}: chroma key is not supported in HQ FFmpeg export yet.`);
+            if (clip.blendMode && clip.blendMode !== 'normal' && !BLEND_MODES[clip.blendMode]) {
+                issues.push(`${clipLabel}: blend mode "${clip.blendMode}" is not known to the HQ FFmpeg export.`);
                 continue;
             }
 
-            if (clip.blendMode && clip.blendMode !== 'normal') {
-                issues.push(`${clipLabel}: blend mode "${clip.blendMode}" is not supported in HQ FFmpeg export yet.`);
-                continue;
-            }
-
-            if (hasCustomLut(clip)) {
-                issues.push(`${clipLabel}: custom LUT export is not supported in HQ FFmpeg export yet.`);
-                continue;
-            }
-
-            const opacityKeyframes = (clip.keyframes || []).filter((frame) => frame?.property === 'opacity');
-            if (opacityKeyframes.length > 0) {
-                issues.push(`${clipLabel}: opacity keyframes are not supported in HQ FFmpeg export yet.`);
+            // A custom LUT is written as a .cube file for the lut3d filter; only a 3D LUT with its table can be.
+            if (hasCustomLut(clip) && !cubeLutText(clip.filters.customLut)) {
+                issues.push(`${clipLabel}: this custom LUT is not a usable 3D LUT, so the HQ FFmpeg export cannot render it.`);
                 continue;
             }
         }
@@ -1050,6 +1082,19 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
         totalDuration: Math.max(0.05, totalDuration),
         hasActiveAudio,
     };
+};
+
+// Blend modes: the clip is flattened onto a layer of the colour that leaves the picture unchanged for that mode (black for screen, white for
+// multiply, mid grey for overlay), then the blend filter mixes the layer with the canvas only while the clip is on screen.
+const BLEND_MODES = {
+    screen: { mode: 'screen', neutral: '0x000000' },
+    multiply: { mode: 'multiply', neutral: '0xffffff' },
+    overlay: { mode: 'overlay', neutral: '0x808080' },
+    darken: { mode: 'darken', neutral: '0xffffff' },
+    lighten: { mode: 'lighten', neutral: '0x000000' },
+    'color-dodge': { mode: 'dodge', neutral: '0x000000' },
+    'soft-light': { mode: 'softlight', neutral: '0x808080' },
+    difference: { mode: 'difference', neutral: '0x000000' },
 };
 
 const CLASSIC_FIT_FILTER = (width, height) => `scale=${width}:${height}:force_original_aspect_ratio=decrease,setsar=1`;
@@ -1098,7 +1143,8 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     const hasText = Boolean(textEntries && textEntries.length > 0);
     // The text files of title clips live in the same kind of work folder and are named by their short names, for the same reason.
     const captionsDir = deliveryJob && deliveryJob.captions ? prepareCaptionsDir(deliveryJob.captions) : null;
-    const workDir = captionsDir || (hasText ? prepareWorkDir() : null);
+    const lutClipCount = (deliveryJob ? deliveryJob.visualEntries : renderPlan.visualEntries).filter((entry) => hasCustomLut(entry.clip) && cubeLutText(entry.clip.filters.customLut)).length;
+    const workDir = captionsDir || ((hasText || lutClipCount > 0) ? prepareWorkDir() : null);
     const cmd = workDir ? ffmpeg({ cwd: workDir.dir }) : ffmpeg();
     if (workDir) { cmd.on('end', workDir.cleanup); cmd.on('error', workDir.cleanup); }
     const canvasDuration = deliveryJob ? deliveryJob.canvasDuration : renderPlan.totalDuration;
@@ -1162,6 +1208,13 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
                 + `${durationFilters.length > 0 ? `${durationFilters.join(',')},` : ''}`
                 + `${fitFilter}[${currentLabel}]`,
             );
+        }
+
+        // Chroma key: the colour (and what is near it, by the tolerance) becomes transparent before anything else is done to the picture.
+        if (clip.chromaKey && /^#[0-9a-f]{6}$/i.test(String(clip.chromaKey.color || ''))) {
+            const tolerance = clamp(Number(clip.chromaKey.tolerance), 0.01, 1);
+            currentLabel = addSimpleStep(currentLabel, `format=rgba,colorkey=0x${String(clip.chromaKey.color).slice(1)}:${formatNumber(Number.isFinite(tolerance) ? tolerance : 0.28, 3)}:0.08`, clipTag, stepCounter);
+            stepCounter += 1;
         }
 
         const transform = clip.transform || { scale: 1, opacity: 1, position: { x: 50, y: 50 } };
@@ -1243,8 +1296,15 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         );
         stepCounter += 1;
 
-        const staticOpacity = clamp(Number(transform.opacity) || 1, 0, 1);
-        if (Math.abs(staticOpacity - 1) > 0.0001) {
+        const opacityKeyframes = (clip.keyframes || []).filter((frame) => frame?.property === 'opacity');
+        const rawOpacity = Number(transform.opacity);
+        // 0 is a real opacity (fully transparent); only a missing value means 1.
+        const staticOpacity = clamp(Number.isFinite(rawOpacity) ? rawOpacity : 1, 0, 1);
+        if (opacityKeyframes.length > 0) {
+            const opacityExpr = buildAnimatedValueExpression({ baseValue: staticOpacity, keyframes: opacityKeyframes, speed, timeVar: 'T', minValue: 0, maxValue: 1 });
+            currentLabel = addSimpleStep(currentLabel, `format=gbrap,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*(${opacityExpr})',format=rgba`, clipTag, stepCounter);
+            stepCounter += 1;
+        } else if (Math.abs(staticOpacity - 1) > 0.0001) {
             currentLabel = addSimpleStep(currentLabel, `format=rgba,colorchannelmixer=aa=${formatNumber(staticOpacity, 4)}`, clipTag, stepCounter);
             stepCounter += 1;
         }
@@ -1253,6 +1313,32 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         baseFilters.forEach((filterBody) => {
             currentLabel = addSimpleStep(currentLabel, filterBody, clipTag, stepCounter);
             stepCounter += 1;
+        });
+
+        // A custom LUT (Color page / imported .cube) is written next to the render as a .cube file and applied by lut3d, mixed in by its intensity.
+        if (hasCustomLut(clip) && workDir) {
+            const cube = cubeLutText(clip.filters.customLut);
+            if (cube) {
+                const cubeName = `clip_lut_${clipIndex}.cube`;
+                fs.writeFileSync(path.join(workDir.dir, cubeName), cube, 'utf8');
+                const intensity = clamp(Number(clip.filters.lutIntensity) / 100, 0, 1);
+                currentLabel = addBlendEffectStep(currentLabel, `format=rgba,lut3d=file=${cubeName}`, formatNumber(intensity, 4), clipTag, 90);
+            }
+        }
+
+        // Halation (warm glow round bright areas) and bloom (soft glow): a blurred copy screened over the picture, like the preview draws them.
+        const glowFilters = normalizeClipFilters(clip.filters);
+        [['halation', glowFilters.halation], ['bloom', glowFilters.bloom]].forEach(([kind, strength], glowIndex) => {
+            const glow = buildGlowFilters(kind, strength, width);
+            if (!glow) return;
+            const baseLabel = `${clipTag}_g${glowIndex}_base`;
+            const glowIn = `${clipTag}_g${glowIndex}_in`;
+            const glowOut = `${clipTag}_g${glowIndex}_fx`;
+            const outLabel = `${clipTag}_g${glowIndex}_out`;
+            complexFilter.push(`[${currentLabel}]format=gbrap,split[${baseLabel}][${glowIn}]`);
+            complexFilter.push(`[${glowIn}]${glow.chain}[${glowOut}]`);
+            complexFilter.push(`[${baseLabel}][${glowOut}]blend=all_mode=screen:all_opacity=${formatNumber(glow.opacity, 4)}[${outLabel}]`);
+            currentLabel = outLabel;
         });
 
         const effectLayers = getClipEffectLayers(clip)
@@ -1292,6 +1378,24 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         stepCounter += 1;
 
         const nextCanvas = `canvas${clipIndex + 1}`;
+        const blend = clip.blendMode && clip.blendMode !== 'normal' ? BLEND_MODES[clip.blendMode] : null;
+        if (blend) {
+            const layerBase = `blendbase${clipIndex}`;
+            const layer = `blendlayer${clipIndex}`;
+            complexFilter.push(`color=c=${blend.neutral}:s=${width}x${height}:r=${formatNumber(fps, 4)}:d=${formatNumber(end + 0.1, 5)},format=gbrap[${layerBase}]`);
+            complexFilter.push(
+                `[${layerBase}][${currentLabel}]overlay=`
+                + `x='(main_w*(${xExpr})/100)-overlay_w/2${motion.x ? `+main_w*(${motion.x})` : ''}':`
+                + `y='(main_h*(${yExpr})/100)-overlay_h/2${motion.y ? `+main_h*(${motion.y})` : ''}':`
+                + `eof_action=pass:format=auto,format=gbrap[${layer}]`,
+            );
+            // The blend filter mixes the colour planes wrongly on packed rgba, so it runs on planar RGB with alpha (gbrap).
+            complexFilter.push(`[${canvasLabel}]format=gbrap[${nextCanvas}in]`);
+            complexFilter.push(`[${nextCanvas}in][${layer}]blend=all_mode=${blend.mode}:enable='between(t,${formatNumber(start, 5)},${formatNumber(end, 5)})':repeatlast=1[${nextCanvas}]`);
+            canvasLabel = nextCanvas;
+            inputIndex += 1;
+            return;
+        }
         complexFilter.push(
             `[${canvasLabel}][${currentLabel}]overlay=`
             + `x='(main_w*(${xExpr})/100)-overlay_w/2${motion.x ? `+main_w*(${motion.x})` : ''}':`
@@ -1370,7 +1474,7 @@ const setSoundMixdownForTests = (mod) => { soundMixdownOverride = mod; };
 const resolveSoundMixEntry = async ({ folderPath, project, range, options, onProgress, sentinelPath }) => {
     if (!options.audio.enabled) return null;
     const mod = getSoundMixdown();
-    if (!mod || !(project?.soundMix || options.audio.fromMixer)) return null;
+    if (delivery.describeAudioSource({ mixdownAvailable: Boolean(mod), hasSoundMix: Boolean(project?.soundMix), fromMixer: Boolean(options.audio.fromMixer) }).source !== 'mixer') return null;
     const controller = new AbortController();
     const timer = sentinelPath
         ? setInterval(() => { if (fs.existsSync(sentinelPath)) controller.abort(); }, 300)
@@ -1485,6 +1589,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
             sampleRate: options.audio.sampleRate,
             channels: options.audio.channels,
             limiter: options.audio.limiter,
+            loudnessLufs: options.audio.loudnessLufs,
         });
         complexFilter.push(...graph.filters);
         audioLabel = graph.outLabel;
@@ -1559,7 +1664,7 @@ const buildAudioOnlyCommand = ({ deliveryJob, outputPath }) => {
     if (graphEntries.length === 0) {
         throw new Error('The selected range contains no audible clips, so audio-only export is unavailable.');
     }
-    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels, limiter: options.audio.limiter });
+    const graph = delivery.buildAudioGraph({ entries: graphEntries, range, sampleRate: options.audio.sampleRate, channels: options.audio.channels, limiter: options.audio.limiter, loudnessLufs: options.audio.loudnessLufs });
     cmd.complexFilter(graph.filters);
     cmd.outputOptions(['-map', `[${graph.outLabel}]`, '-vn']);
     cmd.outputOptions(...delivery.buildAudioEncodingOptions(options.audio, 'audio'));
@@ -1622,7 +1727,7 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     const options = delivery.normalizeDeliveryOptions(settings.delivery);
     const width = Math.max(16, Math.round((Number(settings?.width) || 1920) / 2) * 2);
     const height = Math.max(16, Math.round((Number(settings?.height) || 1080) / 2) * 2);
-    const fps = Math.max(1, Number(settings?.fps) || 30);
+    const fps = exactFps(settings?.fps);
     const bitrateKbps = Math.max(500, Number(settings?.bitrateKbps) || 12000);
     const isAudio = options.outputKind === 'audio';
     const isImage = options.outputKind === 'still' || options.outputKind === 'sequence';
@@ -1804,7 +1909,7 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
     }
     const width = Math.max(16, Number(settings?.width) || 1920);
     const height = Math.max(16, Number(settings?.height) || 1080);
-    const fps = Math.max(1, Number(settings?.fps) || 30);
+    const fps = exactFps(settings?.fps);
     const bitrateKbps = Math.max(500, Number(settings?.bitrateKbps) || 12000);
     const requestedCodec = normalizeOutputCodec(settings?.videoCodec || 'h264');
     const requestedContainer = normalizeOutputContainer(settings?.container || 'mp4', requestedCodec);
@@ -1952,4 +2057,7 @@ module.exports = {
     setSoundMixdownForTests,
     getSoundMixdownForTests: getSoundMixdown,
     buildAnimatedValueExpression,
+    buildGlowFilters,
+    exactFps,
+    BLEND_MODES,
 };

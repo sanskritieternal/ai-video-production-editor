@@ -107,7 +107,7 @@ export const COLOR_AI_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'color_ai_look_set',
-      description: 'Set look values of a clip (the Looks palette sliders): lut (film LUT id or "none"), lutIntensity, brightness, contrast, saturate, hueRotate, grain, halation, bloom, vignette.',
+      description: 'Set look values of a clip (the Looks palette sliders): lut (film LUT id or "none"), lutIntensity (percent, 0 to 100), brightness, contrast, saturate, hueRotate, grain, halation, bloom, vignette.',
       writes: true,
       parameters: { type: 'object', properties: { ...clipProp, lut: { type: 'string' }, ...LOOK_PROPS } },
       handler: async (args, ctx) => {
@@ -154,7 +154,7 @@ export const COLOR_AI_TOOL_MODULE: StudioToolModule = {
       name: 'color_ai_lut_import',
       description: 'Import a .cube LUT onto a clip (Looks › Import .cube). Pass the file (cubeUrl / cubePath) or its text (cubeText). Replaces the clip LUT.',
       writes: true,
-      parameters: { type: 'object', properties: { ...clipProp, ...mediaInputSchema('cube', '.cube file'), cubeText: { type: 'string' }, name: { type: 'string' }, lutIntensity: { type: 'number' } } },
+      parameters: { type: 'object', properties: { ...clipProp, ...mediaInputSchema('cube', '.cube file'), cubeText: { type: 'string' }, name: { type: 'string' }, lutIntensity: { type: 'number', minimum: 0, maximum: 100, description: 'Strength in percent: 100 is the full LUT.' } } },
       handler: async (args, ctx) => {
         const lib = await colorLib.get();
         const clip = findClip(ctx, args.clipId);

@@ -264,15 +264,7 @@ export function listAnimatedTracks(clip: TimelineClip): string[] {
   return keys;
 }
 
-/** Clip-level features the HQ FFmpeg export does not reproduce yet (shown as export hints). */
-export function clipExportWarnings(clip: TimelineClip): string[] {
-  const warnings: string[] = [];
-  const keyframes = clip.keyframes ?? [];
-  if (Math.abs(clip.transform?.rotation ?? 0) > 1e-6 || keyframes.some((frame) => frame.property === 'rotation')) {
-    warnings.push('Rotation is not applied in HQ export yet (preview only).');
-  }
-  if (keyframes.some((frame) => frame.easing === 'hold' && frame.property !== 'effectIntensity')) {
-    warnings.push('Hold keyframes are interpolated linearly in HQ export.');
-  }
-  return warnings;
+/** Clip-level features the HQ FFmpeg export does not reproduce yet (shown as export hints). None at present: rotation and hold keyframes are rendered. */
+export function clipExportWarnings(_clip: TimelineClip): string[] {
+  return [];
 }

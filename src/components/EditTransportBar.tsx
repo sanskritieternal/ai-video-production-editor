@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PlayIcon, PauseIcon, SkipBackIcon, SkipForwardIcon, StepBackIcon, StepForwardIcon, MarkInIcon, MarkOutIcon } from './icons';
-import { formatTimecode, parseTimecode, DEFAULT_TIMELINE_FPS } from '../utils/timecode';
+import { formatTimecode, parseTimecode, timelineFps } from '../utils/timecode';
 
 export interface EditTransportBarProps {
     isPlaying: boolean;
@@ -31,7 +31,7 @@ const EditTransportBar: React.FC<EditTransportBarProps> = ({
     isPlaying,
     position,
     duration,
-    fps = DEFAULT_TIMELINE_FPS,
+    fps,
     disabled = false,
     inPoint = null,
     outPoint = null,
@@ -55,7 +55,7 @@ const EditTransportBar: React.FC<EditTransportBarProps> = ({
 
     const step = (direction: -1 | 1) => {
         if (onStepFrame) onStepFrame(direction);
-        else onSeek(clampedPosition + direction / fps);
+        else onSeek(clampedPosition + direction / (fps ?? timelineFps()));
     };
 
     // Click the timecode to type a position ("1:05", "00:00:12:08", "+2", "-1:00").
@@ -84,7 +84,7 @@ const EditTransportBar: React.FC<EditTransportBarProps> = ({
                         type="range"
                         min={0}
                         max={safeDuration}
-                        step={1 / fps}
+                        step={1 / (fps ?? timelineFps())}
                         value={clampedPosition}
                         disabled={disabled}
                         onChange={(event) => onSeek(Number(event.target.value))}

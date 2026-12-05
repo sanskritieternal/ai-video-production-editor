@@ -20,10 +20,14 @@ export const ffmpegPreflight = (clips: TimelineClip[], media: MediaItem[], track
         if (clip.textConfig) continue;
         if (!item) { add('Media missing.'); continue; }
         if (item.type === 'audio') continue;
-        if (clip.chromaKey) add('FFmpeg export does not render chroma key yet.');
-        if (clip.blendMode && clip.blendMode !== 'normal') add(`Blend mode "${clip.blendMode}" is not yet rendered by the FFmpeg export.`);
-        if (clip.filters?.lut === 'custom' && Number(clip.filters?.lutIntensity) > 0) add('FFmpeg export does not render custom clip LUTs yet (the output LUT under Effects is supported).');
-        if ((clip.keyframes || []).some((frame) => frame.property === 'opacity')) add('FFmpeg export does not render opacity keyframes yet.');
+        // Blend modes are rendered by the export (blend filter on a neutral layer); only an unknown mode cannot be.
+        const KNOWN_BLEND = ['normal', 'screen', 'overlay', 'multiply', 'darken', 'lighten', 'color-dodge', 'soft-light', 'difference'];
+        if (clip.blendMode && !KNOWN_BLEND.includes(clip.blendMode)) add(`Blend mode "${clip.blendMode}" is not known to the FFmpeg export.`);
+        // A custom clip LUT needs a usable 3D table to be written as a .cube file.
+        if (clip.filters?.lut === 'custom' && Number(clip.filters?.lutIntensity) > 0) {
+            const lut = clip.filters?.customLut;
+            if (!lut || lut.is3d === false || !lut.data || (lut.data as ArrayLike<number>).length < Number(lut.size) ** 3 * 3) add('This custom LUT is not a usable 3D LUT, so the FFmpeg export cannot render it.');
+        }
     }
     return issues;
 };

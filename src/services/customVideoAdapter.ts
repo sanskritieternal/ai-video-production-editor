@@ -45,19 +45,33 @@ export type CustomVideoInput = {
 const CONFIG_STORAGE_KEY = 'custom_video_adapter_v1';
 const DEFAULT_DURATION_OPTIONS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30];
 
+/** The auth value lives in a slot of its own, which the desktop app keeps in the encrypted store (secretStorage.ts), not inside the settings JSON. */
+export const CUSTOM_VIDEO_AUTH_STORAGE_KEY = 'custom_video_adapter_auth_v1';
+
 export const getCustomVideoAdapterConfig = (): CustomVideoAdapterConfig => {
   const empty: CustomVideoAdapterConfig = { baseUrl: '', submitPath: '', requestBody: '{"prompt":"{{prompt}}"}' };
   if (typeof window === 'undefined') return empty;
   try {
     const stored = JSON.parse(window.localStorage.getItem(CONFIG_STORAGE_KEY) || '{}') as Partial<CustomVideoAdapterConfig>;
-    return { ...empty, ...stored };
+    // A version that kept the auth value inside the JSON: move it to its own slot once.
+    if (typeof stored.authValue === 'string' && stored.authValue) {
+      if (!window.localStorage.getItem(CUSTOM_VIDEO_AUTH_STORAGE_KEY)) window.localStorage.setItem(CUSTOM_VIDEO_AUTH_STORAGE_KEY, stored.authValue);
+      const { authValue: _moved, ...rest } = stored;
+      window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(rest));
+      stored.authValue = undefined;
+    }
+    const authValue = window.localStorage.getItem(CUSTOM_VIDEO_AUTH_STORAGE_KEY) || undefined;
+    return { ...empty, ...stored, ...(authValue ? { authValue } : {}) };
   } catch { return empty; }
 };
 
 export const setCustomVideoAdapterConfig = (config: CustomVideoAdapterConfig): void => {
   if (typeof window === 'undefined') return;
   validateCustomVideoAdapterConfig(config);
-  window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
+  const { authValue, ...rest } = config;
+  window.localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(rest));
+  if (authValue) window.localStorage.setItem(CUSTOM_VIDEO_AUTH_STORAGE_KEY, authValue);
+  else window.localStorage.removeItem(CUSTOM_VIDEO_AUTH_STORAGE_KEY);
 };
 
 export const isCustomVideoAdapterReady = (config = getCustomVideoAdapterConfig()): boolean => {

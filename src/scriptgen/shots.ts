@@ -13,7 +13,7 @@ import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 import { aliasDrafts } from './presetAliases.ts';
 import { formatOutfitPicks, parseOutfitPicks, parseOutfits } from '../services/characterWardrobe.ts';
 import { researchOf, researchToText } from './research.ts';
-import { SHOT_FIELDS_PROMPT, continuityText, readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds } from './shotFields.ts';
+import { SHOT_FIELDS_PROMPT, continuityText, readAudioPolicyId, readContinuity, readDna, readFeelId, readKnowledgeId, readPersona, readRangedNumber, readTransitionSeconds } from './shotFields.ts';
 import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
 import { castOf, chosenVoice, readCast } from './shotCast.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
@@ -30,6 +30,53 @@ export const emptyDraft = (): ShotDraft => ({
 export const emptyShots = (): Shots => ({ drafts: {}, cardDrawn: 'video', thumbnailShot: 0 });
 export const shotsOf = (run: Run): Shots => run.shots ?? emptyShots();
 export const withShots = (run: Run, shots: Shots, now: string = new Date().toISOString()): Run => ({ ...run, shots, updatedAt: now });
+
+// ---- keeping written shots with their scene -----------------------------------------------------------------------------------------
+
+const SCENE_KEY = /^(\d+)\.(.+)$/;
+
+/**
+ * Written shots are kept under `<scene index>.<n>` / `<scene index>.card.<kind>`, so moving, adding or removing a scene would
+ * leave each scene's shots under the wrong number. `remap` says where an old scene index goes (a new index, or null when
+ * the scene is gone and its shots go with it); every draft key follows. Returns the same object when nothing moves.
+ */
+export const remapSceneDrafts = (shots: Shots, remap: (oldIndex: number) => number | null): Shots => {
+  const drafts: Record<string, ShotDraft> = {};
+  let changed = false;
+  for (const [key, draft] of Object.entries(shots.drafts)) {
+    const match = SCENE_KEY.exec(key);
+    if (!match) { drafts[key] = draft; continue; }
+    const target = remap(Number(match[1]));
+    if (target === null) { changed = true; continue; }
+    const next = `${target}.${match[2]}`;
+    if (next !== key) changed = true;
+    drafts[next] = draft;
+  }
+  return changed ? { ...shots, drafts } : shots;
+};
+
+/** Where an old scene index goes when scenes `a` and `b` swap places. */
+export const remapForSwap = (a: number, b: number) => (index: number): number => (index === a ? b : index === b ? a : index);
+/** ...when a scene is inserted at `at` (later scenes move down by one). */
+export const remapForInsert = (at: number) => (index: number): number => (index >= at ? index + 1 : index);
+/** ...when the scene at `at` is removed (its shots go; later scenes move up by one). */
+export const remapForRemove = (at: number) => (index: number): number | null => (index === at ? null : index > at ? index - 1 : index);
+/**
+ * ...when one chapter's scenes are all replaced (the AI drafted the chapter again): the replaced scenes' shots go, and the
+ * scenes of every other chapter keep their shots, paired in order.
+ */
+export const remapForChapterReplace = (oldScenes: Array<{ chapter: number }>, newScenes: Array<{ chapter: number }>, chapter: number) => {
+  const keptNew: number[] = [];
+  newScenes.forEach((scene, index) => { if (scene.chapter !== chapter) keptNew.push(index); });
+  const toNew = new Map<number, number | null>();
+  let k = 0;
+  oldScenes.forEach((scene, index) => {
+    if (scene.chapter === chapter) { toNew.set(index, null); return; }
+    toNew.set(index, k < keptNew.length ? keptNew[k] : null);
+    k += 1;
+  });
+  return (index: number): number | null => (toNew.has(index) ? (toNew.get(index) as number | null) : index);
+};
 
 // ---- the shot list ----------------------------------------------------------------------------------------------------------------
 
@@ -239,6 +286,8 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
         ['cameraMovementPreset2', draft.movement2 && draft.movement2 !== 'none' && (draft.movement || 'none') !== 'none' ? draft.movement2 : ''],
         ['focusStyle', draft.focus ?? ''], ['cameraStability', draft.stability ?? ''], ['cameraPace', draft.pace ?? ''],
         ['Continuity context', continuityText(draft.continuity)], ['voiceSource', s.text ? draft.voiceSource ?? '' : ''], ['outfitSelections', draft.outfits ?? ''],
+        ['compositionPresetId', draft.composition ?? ''], ['weatherPresetId', draft.weather ?? ''], ['eyelinePresetId', draft.eyeline ?? ''], ['screenSideId', draft.screenSide ?? ''],
+        ['focalLengthMm', draft.focalLength ?? ''], ['apertureStop', draft.aperture ?? ''], ['focusDistanceM', draft.focusDistance ?? ''], ['audioPolicy', draft.audioPolicy ?? ''],
       ].filter(([, value]) => value.trim()).map(([key, value]) => field(key, value))),
       field('voiceoverText', s.text), field('voiceCharacterId', s.text ? voice.id : ''), field('speakerType', s.text ? voice.type : ''),
       field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
@@ -332,7 +381,7 @@ const ids = (options: PresetOption[]): string => options.map((o) => o.id).join('
 /** The narrated shots of one chapter, in order. */
 export const chapterShots = (run: Run, chapterIndex: number): PlanShot[] => shotPlan(run).filter((s) => s.kind === 'narrated' && s.chapter === chapterIndex);
 
-export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsAiContext, onlyKeys?: string[]): string => {
+export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsAiContext, onlyKeys?: string[], continuation?: string): string => {
   const script = scriptOf(run);
   const bible = bibleOf(run);
   const chapter = script.chapters[chapterIndex];
@@ -388,6 +437,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     list.some((s) => script.scenes[s.sceneIndex].characters.some((code) => parseOutfits(bible.characters.find((x) => x.id === code)?.fields.outfits ?? '').outfits.length))
       ? '- outfits: for a character shown above with outfits, "Character name = Outfit name" separated by semicolons, only when the script clearly puts that costume on them in this shot; leave it empty for the base look. Use only the outfit names listed above. When the outfit changes the look, the picture prompt must describe that outfit instead of the locked clothing.'
       : '',
+    continuation ?? '',
     'Answer with one entry for each key above.',
   ].filter((l) => l !== '').join('\n');
 };
@@ -397,6 +447,7 @@ export const shotsJsonSchema = (): Record<string, unknown> => obj({
     key: str, action: str, prompt: str, keyMessage: str, cameraAngle: str, shotType: str, lighting: str, camera: str, lens: str, yaw: { type: 'NUMBER' }, pitch: { type: 'NUMBER' },
     motionPrompt: str, movement: str, music: str, sfx: str, transition: str,
     outfits: str, movement2: str, focus: str, stability: str, pace: str, continuity: str, persona: str, dna: str, triggers: str, transitionSeconds: str,
+    composition: str, weather: str, eyeline: str, screenSide: str, focalLength: str, aperture: str, focusDistance: str, audioPolicy: str,
   }, ['key', 'prompt'])),
 }, ['shots']);
 
@@ -476,9 +527,25 @@ export const mergeAiShots = (run: Run, chapterIndex: number, answer: unknown): S
     if (seconds === undefined) ignored.push(`${label}: transition length "${text(raw?.transitionSeconds, 10)}" is not a number of seconds, so it is 1`);
     const wearing = checkOutfitPicks(run, known.get(key)!.sceneIndex, text(raw?.outfits, 300), shotCodes(run, known.get(key)!.sceneIndex, drafts[key]));
     for (const problem of wearing.problems) ignored.push(`${label}: outfit choice ${problem}, so it was left out`);
+    const knowledge = (kind: 'composition' | 'weather' | 'eyeline' | 'screenSide', value: unknown, name: string): string => {
+      const id = readKnowledgeId(kind, text(value, 60));
+      if (id === undefined) { ignored.push(`${label}: ${name} "${text(value, 60)}" is not one of the app's ids, so it is left out`); return ''; }
+      return id;
+    };
+    const ranged = (value: unknown, min: number, max: number, name: string): string => {
+      const n = readRangedNumber(value, min, max);
+      if (n === undefined) { ignored.push(`${label}: ${name} "${text(value, 20)}" is not a number from ${min} to ${max}, so it is left out`); return ''; }
+      return n;
+    };
+    const policy = readAudioPolicyId(text(raw?.audioPolicy, 30));
+    if (policy === undefined) ignored.push(`${label}: audio policy "${text(raw?.audioPolicy, 30)}" is not one of the app's ids, so the scene's or the film's is used`);
     const prev = drafts[key] ?? emptyDraft();
     drafts[key] = {
       ...prev,
+      composition: knowledge('composition', raw?.composition, 'composition'), weather: knowledge('weather', raw?.weather, 'weather'),
+      eyeline: knowledge('eyeline', raw?.eyeline, 'eyeline'), screenSide: knowledge('screenSide', raw?.screenSide, 'screen side'),
+      focalLength: ranged(raw?.focalLength, 8, 800, 'focal length'), aperture: ranged(raw?.aperture, 0.95, 32, 'aperture'), focusDistance: ranged(raw?.focusDistance, 0.1, 1000, 'focus distance'),
+      audioPolicy: policy ?? '',
       outfits: wearing.text, movement2, focus: feel(FOCUS_IDS, raw?.focus, 'focus'), stability: feel(STABILITY_IDS, raw?.stability, 'stability'), pace: feel(PACE_IDS, raw?.pace, 'pace'),
       continuity: continuity ?? '', persona: persona ?? '', dna: dna.text, triggers: text(raw?.triggers, 200), transitionSeconds: TRANSITION_IDS.includes(transitionRaw) ? seconds ?? '' : '',
       action: text(raw?.action, 500), prompt: text(raw?.prompt, 700), keyMessage: text(raw?.keyMessage, 200), cameraAngle: text(raw?.cameraAngle, 100),
@@ -497,14 +564,33 @@ const parseJson = (reply: string): unknown => {
   try { return JSON.parse(cleaned); } catch { return null; }
 };
 
-export const draftShotsWithAi = async (ask: AskStructured, run: Run, chapterIndex: number, context: ShotsAiContext): Promise<ShotsMerge> => {
-  if (!chapterShots(run, chapterIndex).length) throw new Error('This chapter has no scenes, so it has no shots.');
-  const answer = parseJson(await ask(buildShotsPrompt(run, chapterIndex, context), shotsJsonSchema()));
-  if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the shots were not changed. Try again, or choose another text model in Settings.');
-  const result = mergeAiShots(run, chapterIndex, answer);
-  const wrote = chapterShots(run, chapterIndex).some((s) => result.shots.drafts[s.key]?.prompt && result.shots.drafts[s.key] !== shotsOf(run).drafts[s.key]);
-  if (!wrote) throw new Error(`The model's answer had no usable shot, so nothing was changed.${result.ignored.length ? ` Left out: ${result.ignored.slice(0, 3).join('; ')}.` : ''}`);
-  return result;
+/** A chapter with more shots than this is asked for in pieces of this size, so one answer never has to carry a whole long chapter (audit C-003). */
+export const SHOT_REQUEST_CHUNK = 16;
+
+export const draftShotsWithAi = async (ask: AskStructured, run: Run, chapterIndex: number, context: ShotsAiContext, chunkSize: number = SHOT_REQUEST_CHUNK): Promise<ShotsMerge> => {
+  const planned = chapterShots(run, chapterIndex);
+  if (!planned.length) throw new Error('This chapter has no scenes, so it has no shots.');
+  const chunks: string[][] = [];
+  const size = Math.max(1, Math.floor(chunkSize) || SHOT_REQUEST_CHUNK);
+  for (let i = 0; i < planned.length; i += size) chunks.push(planned.slice(i, i + size).map((s) => s.key));
+  const single = chunks.length === 1;
+  let current = run;
+  const ignored: string[] = [];
+  let wroteAny = false;
+  let lastProblem = '';
+  for (let index = 0; index < chunks.length; index += 1) {
+    const keys = chunks[index];
+    const continuation = single ? undefined : `This is part ${index + 1} of ${chunks.length} of the chapter's shots. ${index > 0 ? `The shots before these (up to ${planned[index * size - 1].label}) are already written: keep the same look, the same characters' outfits and the same continuity.` : 'Later parts follow.'} Write only the shots listed above.`;
+    const answer = parseJson(await ask(buildShotsPrompt(current, chapterIndex, context, single ? undefined : keys, continuation), shotsJsonSchema()));
+    if (!answer || typeof answer !== 'object') { lastProblem = 'The model did not return JSON'; if (single) throw new Error('The model did not return JSON, so the shots were not changed. Try again, or choose another text model in Settings.'); continue; }
+    const body = single ? answer as Record<string, unknown> : { ...(answer as Record<string, unknown>), shots: (Array.isArray((answer as { shots?: unknown }).shots) ? (answer as { shots: Array<{ key?: unknown }> }).shots : []).filter((entry) => entry && typeof entry.key === 'string' && keys.includes(entry.key)) };
+    const result = mergeAiShots(current, chapterIndex, body);
+    ignored.push(...result.ignored);
+    const wrote = keys.some((key) => result.shots.drafts[key]?.prompt && result.shots.drafts[key] !== shotsOf(current).drafts[key]);
+    if (wrote) { wroteAny = true; current = withShots(current, result.shots); }
+  }
+  if (!wroteAny) throw new Error(`The model's answer had no usable shot, so nothing was changed.${ignored.length ? ` Left out: ${ignored.slice(0, 3).join('; ')}.` : lastProblem ? ` ${lastProblem}.` : ''}`);
+  return { shots: shotsOf(current), ignored } as ShotsMerge;
 };
 
 /**
