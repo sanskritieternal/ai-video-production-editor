@@ -2118,6 +2118,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 <select value={mask} onChange={(e) => setMask(e.target.value)} className="ppx-select" title="Aspect-ratio mask" data-automation-id="pp.program.mask">
                     {MASK_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.id === 'none' ? 'No mask' : preset.label}</option>)}
                 </select>
+                <FrameRateSelect automationId="pp.program.frameRate" compact />
                 <span className="ppx-monitor__spacer" />
                 <span className="ppx-monitor__name">{props.projectName || 'Untitled Sequence'}</span>
                 <button type="button" className="ppx-icon" onClick={() => setIsFullscreen(true)} title="Full screen (F11)" data-automation-id="pp.program.fullscreen">

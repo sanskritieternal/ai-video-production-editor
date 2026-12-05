@@ -1239,7 +1239,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 {isPlaying && meter && meter.shownFrames > 0 && (
                     <button
                         type="button"
-                        className={`absolute right-2 top-2 rounded px-1.5 py-0.5 font-mono text-[10px] ${meter.droppedPercent <= 0.5 ? 'bg-black/60 text-success' : meter.droppedPercent <= 5 ? 'bg-black/60 text-warn' : 'bg-danger/80 text-white'}`}
+                        className={`absolute right-2 top-2 rounded px-1.5 py-0.5 font-mono text-[10px] ${meter.droppedPercent <= 0.5 ? 'bg-black/80 text-green-300' : meter.droppedPercent <= 5 ? 'bg-black/80 text-yellow-300' : 'bg-danger/80 text-white'}`}
                         title={`Playback: ${meter.displayFps} of ${meter.sequenceFps} frames per second (${meter.realtimeFactor}x), ${meter.droppedFrames} skipped frames (${meter.droppedPercent} %), drawing on average ${meter.avgDrawMs} ms, at most ${meter.maxDrawMs} ms. Click to reset.`}
                         onClick={() => { frameMeterRef.current.reset(); setMeter(frameMeterRef.current.snapshot()); }}
                         data-automation-id="pp.program.droppedFrames"

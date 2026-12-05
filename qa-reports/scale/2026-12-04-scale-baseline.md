@@ -28,6 +28,18 @@ After the fix (`content-visibility: auto` on the shot tiles, `index.css`); store
 (The 100-shot row of the second run is in the JSON file. Open and save times differ between runs by up to a factor of 1.5 on this machine; the
 scroll numbers moved much more than that.)
 
+## After windowing (2026-12-05, live)
+
+The shot tile grids of the Storyboard and Filming pages now render only the rows in view (`WindowedGrid`, `src/services/gridWindow.ts`). The scroll height is unchanged (the empty rows are padding), so the scrollbar still means what it did.
+
+| Shots | Tiles in the page | DOM nodes | Scroll height | Scroll, median / worst frame | Open until listed | Save |
+|---|---|---|---|---|---|---|
+| 100 (all rendered) | 100 | 1,909 | 22,274 px | 17 / 22 ms | 586 ms | 205 ms |
+| 1,000 | 7 to 10 | 302 | 228,785 px | **17 / 21 ms** | 626 ms | 251 ms |
+| 5,000 | 7 to 10 | 302 | 1,140,785 px | **17 / 21 ms** | 703 ms | 436 ms |
+
+5,000 shots now scroll as smoothly as 100 (60 frames a second in the window, with software rendering). Scrolling 60 steps of 700 px at 5,000 shots showed 185 different tiles one after the other. Open and save time did not change with the windowing (they were already about a second). The numbers above replace the ones in "What the numbers say" for scrolling; the earlier tables stay as the record of the first two measurements.
+
 ## What the numbers say
 
 * **Open and save are not the problem.** 1,000 shots open and save in under a second (`project.json` is 1.7 MB, 62 KB compressed for the
@@ -35,8 +47,7 @@ scroll numbers moved much more than that.)
 * **Scrolling was.** The tile grids of the Storyboard and Filming pages put every shot in the page: about 12 DOM nodes per shot, 12,000 at
   1,000 shots. Scrolling at 1,000 shots ran at 12 frames a second (84 ms per frame). With `content-visibility: auto` the browser does not lay
   out or paint the tiles that are off screen: 25 ms per frame at 1,000 shots (40 frames a second on this machine). The DOM size is unchanged.
-* **5,000 shots is usable but not smooth**: open and save are fine, scrolling is about 8 frames a second here. A real fix is a windowed list
-  (only the visible tiles exist); that is a change to the Project Hub's page structure and is left for later (OWNER_TODO L-19).
+* **5,000 shots were usable but not smooth** (about 8 frames a second); the windowed tile grid fixed that (section above). The 22,000-line Project Hub file is still one file (L-19, the split part).
 * The hover and selection ring of a tile is not cut off by the containment (checked in the running window, `live-tiles.png` in the session
   scratch folder, not kept in the repository).
 

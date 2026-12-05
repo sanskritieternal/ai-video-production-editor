@@ -9,6 +9,7 @@ import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSe
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
+import WindowedGrid from '../components/WindowedGrid';
 import ShotLookPanel from '../components/ShotLookPanel';
 import CoverageReviewPanel from '../components/CoverageReviewPanel';
 import { checkSpend, recordSpend } from '../services/spendGuard';
@@ -19870,11 +19871,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {shotPrompts.length > 0 ? (
                                     storyboardVisibleShots.length > 0 ? (
                                         <div className="shot-page">
-                                            <div className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`}>
-                                                {storyboardVisibleShots.map((shot) => (
+                                            <WindowedGrid items={storyboardVisibleShots} className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`} renderItem={(shot) => (
                                                     <ShotTile key={shot.shot} shot={shot} label={formatShotLabel(shot)} active={focusedStoryboardShot?.shot === shot.shot} mode="storyboard" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setStoryboardFocusShot(shot.shot)} />
-                                                ))}
-                                            </div>
+                                                )} />
                                             <aside className="shot-page__inspector">
                                             <div className="shot-page__inspector-head">
                                                 <span>{focusedStoryboardShot ? `Shot ${formatShotLabel(focusedStoryboardShot)}` : 'Inspector'}</span>
@@ -21592,11 +21591,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     {shotPrompts.length > 0 ? (
                                         filmingVisibleShots.length > 0 ? (
                                             <>
-                                            <div className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`}>
-                                                {filmingVisibleShots.map((shot) => (
+                                            <WindowedGrid items={filmingVisibleShots} className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`} renderItem={(shot) => (
                                                     <ShotTile key={shot.shot} shot={shot} label={formatShotLabel(shot)} active={focusedFilmingShot?.shot === shot.shot} mode="filming" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setFilmingFocusShot(shot.shot)} />
-                                                ))}
-                                            </div>
+                                                )} />
                                             <aside className="shot-page__inspector">
                                             <div className="shot-page__inspector-head">
                                                 <span>{focusedFilmingShot ? `Shot ${formatShotLabel(focusedFilmingShot)}` : 'Inspector'}</span>
