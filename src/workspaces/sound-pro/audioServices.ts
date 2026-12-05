@@ -43,6 +43,9 @@ export type SoundAudioServices = {
   samAudio: (source: AudioPayload | string, prompt: string, opts: SamAudioServiceOptions) => Promise<MediaItem[]>;
   /** Mirelo SFX 1.5: one item per candidate. Source: video payload or URL. */
   mireloSfx: (video: AudioPayload | string, opts: MireloSfxServiceOptions) => Promise<MediaItem[]>;
+  /** True when the very same request is already running at fal (running it again only fetches its result). */
+  samAudioRunning: (source: AudioPayload | string, prompt: string, opts: SamAudioServiceOptions) => Promise<boolean>;
+  mireloSfxRunning: (video: AudioPayload | string, opts: MireloSfxServiceOptions) => Promise<boolean>;
   /** True when a fal call can run (own key, or the team proxy in the browser). */
   falAvailable: () => Promise<boolean>;
   urlToPayload: (url: string) => Promise<AudioPayload>;
@@ -60,6 +63,8 @@ const defaults: SoundAudioServices = {
   demucs: async (audio) => (await import('../../services/replicateService')).separateAudioWithDemucs(audio),
   samAudio: async (source, prompt, opts) => (await import('../../services/falAudioService')).separateAudioWithSamAudio(source, prompt, opts),
   mireloSfx: async (video, opts) => (await import('../../services/falAudioService')).generateSfxWithMirelo(video, opts),
+  samAudioRunning: async (source, prompt, opts) => (await import('../../services/falAudioService')).hasPendingSamAudioRun(source, prompt, opts),
+  mireloSfxRunning: async (video, opts) => (await import('../../services/falAudioService')).hasPendingMireloRun(video, opts),
   falAvailable: async () => (await import('../../services/falAudioService')).hasFalAudioAccess(),
   urlToPayload: async (url) => (await import('../../utils/helpers')).getBase64FromUrl(url),
   masteringStatus: async () => (await import('../../services/audioMastering/audioMasteringService')).getAudioMasteringStatus('local'),

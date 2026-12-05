@@ -8,6 +8,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { bakeFxForExport, clipsNeedingBake } from '../fx/bake';
+import { canPlayVideo, mediaForRecording, previewOnlyWarning, type RecordingMedia } from '../utils/recordingOriginals';
 import { startTask, type TaskHandle } from '../services/taskCenter';
 import { toExportBrand } from '../services/brandKits';
 import { useActiveBrandKit } from '../services/brandKitStore';
@@ -215,6 +216,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const currentJobRef = useRef<ExportJob | null>(null);
     /** What the check of the last FFmpeg export found wrong with the file. */
     const exportWarningsRef = useRef<string[]>([]);
+    /** What the player shows during a browser recording when proxy-backed clips play their originals. */
+    const [recordingMedia, setRecordingMedia] = useState<RecordingMedia | null>(null);
     const bakeCacheRef = useRef<{ key: string; project: { timelineClips: TimelineClip[]; timelineTracks: TimelineTrack[]; mediaItems: MediaItem[] } } | null>(null);
 
     const patchJob = useCallback((jobId: string, patch: Partial<ExportJob>) => setExportState((s) => updateJob(s, jobId, patch)), []);
@@ -278,10 +281,14 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         if (!quickFormat) throw new Error('This browser cannot record WebM. Use FFmpeg export in the desktop app.');
         const video = constrainVideo(job.settings.video);
         setPreviewPlaying(false);
+        const originals = await mediaForRecording(live.current.mediaItems, live.current.timelineClips, { start: job.range.start, end: job.range.start + job.range.duration }, canPlayVideo);
+        if (originals.previewOnly.length) exportWarningsRef.current = [previewOnlyWarning(originals.previewOnly)];
+        if (originals.swapped) setRecordingMedia(originals);
         setRecordingSize({ width: video.width, height: video.height });
         setPreviewTime(job.range.start);
         try {
-            await wait(500);
+            // Originals are new elements in the player and need longer to show their first picture.
+            await wait(originals.swapped ? 2500 : 500);
             const canvas = playerRef.current?.getCanvas();
             if (!canvas) throw new Error('The render canvas is unavailable.');
             const stream = canvas.captureStream(Math.max(1, video.fps));
@@ -323,6 +330,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         } finally {
             setPreviewPlaying(false);
             setRecordingSize(null);
+            setRecordingMedia(null);
         }
     };
 
@@ -425,6 +433,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         try {
             let outputPath: string;
             let detail = '';
+            exportWarningsRef.current = [];
             if (job.kind === 'interchange') {
                 detail = runInterchange(job);
                 outputPath = job.fileName;
@@ -435,7 +444,6 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                 outputPath = await snapshotInBrowser(job);
                 detail = 'PNG downloaded from the preview.';
             } else {
-                exportWarningsRef.current = [];
                 outputPath = await renderWithFfmpeg(job, onProgress);
                 detail = 'Saved.';
             }
@@ -567,9 +575,9 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const viewer = (
         <ExportViewer
             playerRef={playerRef}
-            timelineClips={timelineClips}
+            timelineClips={recordingMedia?.timelineClips ?? timelineClips}
             timelineTracks={timelineTracks}
-            mediaItems={mediaItems}
+            mediaItems={recordingMedia?.mediaItems ?? mediaItems}
             time={previewTime}
             duration={timelineDuration}
             fps={fps}
