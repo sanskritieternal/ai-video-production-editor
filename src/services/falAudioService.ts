@@ -17,8 +17,8 @@
 import type { MediaItem } from '../types';
 import { recordUsage } from '../utils/usageTracker';
 import { runFalQueue, toDataUri } from './falAiService';
-import { findPendingJob, requestKey } from './providerJobLedger';
-import { forgetUpload, uploadOnce } from './falUploadCache';
+import { findPendingJob, listPendingJobs, requestKey } from './providerJobLedger';
+import { forgetUpload, knownUpload, uploadOnce } from './falUploadCache';
 import { shouldUseByokProxy } from './byokProxyClient';
 import { encodeWav } from '../workspaces/sound-pro/engine/wav';
 import {
@@ -118,14 +118,21 @@ export const uploadToFalStorage = async (blob: Blob, fileName?: string): Promise
   return initiated.file_url;
 };
 
-/** Public URL fal can fetch: public https as is, otherwise uploaded (or a data URL when allowed and no key is set). */
-const toFalInputUrl = async (source: FalMediaSource | Blob, opts: { fileName: string; allowDataUri: boolean }): Promise<string> => {
+/** A job this close to being dropped from the ledger is not treated as one to pick up: it might expire while the file is read. */
+const PICK_UP_MARGIN_MS = 5 * 60 * 1000;
+
+/**
+ * Public URL fal can fetch: public https as is, otherwise uploaded (or a data URL when allowed and no key is set).
+ * With `lookOnly` nothing is uploaded: the answer is null when the file has no address yet.
+ */
+const toFalInputUrl = async (source: FalMediaSource | Blob, opts: { fileName: string; allowDataUri: boolean; lookOnly?: boolean }): Promise<string | null> => {
   if (typeof source === 'string' && isPublicHttpUrl(source)) return source;
   if (typeof source === 'string' && source.startsWith('data:') && !getFalKey() && opts.allowDataUri) return source;
   if (!(source instanceof Blob) && typeof source !== 'string' && !getFalKey() && opts.allowDataUri) return toDataUri(source);
   const blob = source instanceof Blob ? source : await sourceToBlob(source);
   const key = getFalKey();
   // The same file keeps its address, so a retry is recognised as the job already running at fal (APP-393).
+  if (key && opts.lookOnly) return knownUpload(blob, key, undefined, Date.now() + PICK_UP_MARGIN_MS);
   if (key) return uploadOnce(blob, key, () => uploadToFalStorage(blob, opts.fileName));
   if (opts.allowDataUri) return blobToDataUri(blob);
   throw new Error('Local files need the fal API key for the upload (Settings) or a public https URL.');
@@ -173,6 +180,29 @@ export type SamAudioSeparateOptions = SamAudioOptions & {
   onStatus?: (message: string) => void;
 };
 
+/** What is sent for SAM Audio: a public address as it is; anything else is read once, and a video gives its audio track. */
+const samAudioSource = async (audio: FalMediaSource, onStatus?: (message: string) => void): Promise<FalMediaSource | Blob> => {
+  const url = typeof audio === 'string' ? audio : null;
+  const videoByName = isVideoSource(mimeOf(audio), url);
+  if (!videoByName && typeof audio === 'string' && isPublicHttpUrl(audio)) return audio;
+  const blob = await sourceToBlob(audio);
+  if (videoByName || isVideoSource(blob.type, url)) {
+    onStatus?.('Extracting the audio track…');
+    return extractAudioTrackAsWav(blob);
+  }
+  return blob;
+};
+
+const hasJobFor = (model: string) => listPendingJobs().some((job) => job.model === model);
+const isRunning = (model: string, input: Record<string, unknown>) => Boolean(findPendingJob(requestKey('fal', model, input), undefined, Date.now() + PICK_UP_MARGIN_MS));
+
+/** True when this very separation is already running at fal, so running it again only fetches the result (APP-412). */
+export const hasPendingSamAudioRun = async (audio: FalMediaSource, prompt: string, opts: SamAudioSeparateOptions = {}): Promise<boolean> => {
+  if (!hasJobFor(SAM_AUDIO_MODEL)) return false;
+  const url = await toFalInputUrl(await samAudioSource(audio), { fileName: 'look.wav', allowDataUri: true, lookOnly: true });
+  return Boolean(url) && isRunning(SAM_AUDIO_MODEL, buildSamAudioInput(url, resolveSamAudioPrompt(prompt), opts));
+};
+
 /**
  * Separates one sound from a mix with SAM Audio. `prompt` is a preset
  * (music, sfx, dialogue) or free text ("footsteps", "dog barking").
@@ -187,19 +217,7 @@ export const separateAudioWithSamAudio = async (
   const resolvedPrompt = resolveSamAudioPrompt(prompt);
   const preset = findSamAudioPreset(prompt);
   const slug = promptSlug(preset?.id ?? resolvedPrompt);
-  let input: FalMediaSource | Blob = audio;
-  const url = typeof audio === 'string' ? audio : null;
-  const videoByName = isVideoSource(mimeOf(audio), url);
-  if (videoByName || !(typeof audio === 'string' && isPublicHttpUrl(audio))) {
-    // local or video source: load it once, extract the audio track from video
-    const blob = await sourceToBlob(audio);
-    if (videoByName || isVideoSource(blob.type, url)) {
-      opts.onStatus?.('Extracting the audio track…');
-      input = await extractAudioTrackAsWav(blob);
-    } else {
-      input = blob;
-    }
-  }
+  const input = await samAudioSource(audio, opts.onStatus);
   opts.onStatus?.('Uploading audio…');
   const ext = input instanceof Blob ? extFromMime(input.type || 'audio/wav') : 'wav';
   const audioUrl = await toFalInputUrl(input, { fileName: `sam-audio-source-${Date.now()}.${ext}`, allowDataUri: true });
@@ -248,6 +266,15 @@ export type MireloSfxGenerateOptions = MireloSfxOptions & {
   onStatus?: (message: string) => void;
 };
 
+const videoExtension = (video: FalMediaSource) => (typeof video === 'string' ? (video.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)?.[1] ?? 'mp4') : extFromMime(video.mimeType));
+
+/** True when this very Mirelo request is already running at fal (APP-412). */
+export const hasPendingMireloRun = async (video: FalMediaSource, opts: MireloSfxGenerateOptions = {}): Promise<boolean> => {
+  if (!hasJobFor(MIRELO_SFX_MODEL)) return false;
+  const url = await toFalInputUrl(video, { fileName: `look.${videoExtension(video)}`, allowDataUri: false, lookOnly: true });
+  return Boolean(url) && isRunning(MIRELO_SFX_MODEL, buildMireloSfxInput(url, opts));
+};
+
 /**
  * Generates sound effects for a video with Mirelo SFX 1.5 (video-to-audio).
  * Returns one MediaItem per candidate (2–8). The audio covers
@@ -259,7 +286,7 @@ export const generateSfxWithMirelo = async (
 ): Promise<MediaItem[]> => {
   if (typeof video !== 'string' && !isVideoSource(video.mimeType)) throw new Error('Mirelo SFX needs a video as the source.');
   opts.onStatus?.('Uploading video…');
-  const ext = typeof video === 'string' ? (video.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)?.[1] ?? 'mp4') : extFromMime(video.mimeType);
+  const ext = videoExtension(video);
   const videoUrl = await toFalInputUrl(video, { fileName: `mirelo-source-${Date.now()}.${ext}`, allowDataUri: false });
   const input = buildMireloSfxInput(videoUrl, opts);
   opts.onStatus?.(`Generating ${input.num_samples} SFX candidates with Mirelo…`);

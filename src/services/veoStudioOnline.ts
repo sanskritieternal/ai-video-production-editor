@@ -1,6 +1,6 @@
 /**
  * VEO Studio's online API (https://veostudio.net/docs/api), used through a custom
- * endpoint (APP-414). Its address answers an OpenAI-style model list but not
+ * endpoint (APP-415). Its address answers an OpenAI-style model list but not
  * OpenAI-style generation requests, so an endpoint saved as "OpenAI-compatible"
  * with that address is sent VEO Studio's own requests instead, and offers only the
  * models of its kind. Nothing saved is rewritten, and a Custom JSON endpoint is

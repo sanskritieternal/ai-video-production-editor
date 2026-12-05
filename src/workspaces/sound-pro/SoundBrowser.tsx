@@ -66,6 +66,11 @@ const paidFalDeps: PaidFalDeps = {
   recordSpend: () => recordSpend({ provider: 'fal' }),
 };
 
+const PICKING_UP = 'This request is already running at fal: fetching its result. Nothing new is spent.';
+const PICKED_UP = ' Picked up the job already running at fal; nothing new was counted.';
+/** Reads once, however often it is asked. */
+const once = <T,>(read: () => Promise<T>) => { let value: Promise<T> | null = null; return () => (value ??= read()); };
+
 const GENERATE_TOOLS: Array<{ id: GenerateTool; label: string }> = [
   { id: 'voice', label: 'Voice' },
   { id: 'music', label: 'Music' },
@@ -270,25 +275,27 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     setIsRunning(true);
     try {
       const services = getSoundAudioServices();
+      const readSource = once(() => toFalSource(selectedClipMedia.url, services.urlToPayload, 'video'));
+      const options = {
+        textPrompt: mireloPrompt.trim() || undefined,
+        startOffset: mireloRange.startOffset,
+        duration,
+        numSamples: variants,
+        sourceName: selectedClipMedia.name,
+        onStatus: setStatus,
+      };
+      let pickedUp = false;
       const outcome = await runPaidFalSound(paidFalDeps, mireloQuestion({ clipName: selectedClipMedia.name, startOffset: mireloRange.startOffset, duration, variants }), async () => {
-        setStatus('Reading the video…');
-        const source = await toFalSource(selectedClipMedia.url, services.urlToPayload, 'video');
-        return services.mireloSfx(source, {
-          textPrompt: mireloPrompt.trim() || undefined,
-          startOffset: mireloRange.startOffset,
-          duration,
-          numSamples: variants,
-          sourceName: selectedClipMedia.name,
-          onStatus: setStatus,
-        });
-      });
+        setStatus(pickedUp ? PICKING_UP : 'Reading the video…');
+        return services.mireloSfx(await readSource(), options);
+      }, { isRunning: async () => services.mireloSfxRunning(await readSource(), options), announce: () => { pickedUp = true; setStatus(PICKING_UP); } });
       if (outcome.stopped) { setStatus(outcome.stopped); return; }
       const items = outcome.value ?? [];
       if (!items.length) throw new Error('Mirelo SFX returned no audio.');
       // the first variant may go to the timeline; the others are alternatives and stay in the project
       items.slice(1).forEach((item) => handleAddGenerated(item, undefined, false));
       handleAddGenerated(items[0]);
-      setStatus(`Variant 1 ${placedWhere()}; ${items.length - 1} more in the project.`);
+      setStatus(`Variant 1 ${placedWhere()}; ${items.length - 1} more in the project.${pickedUp ? PICKED_UP : ''}`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Mirelo SFX failed.');
     } finally {
@@ -310,19 +317,21 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     setIsRunning(true);
     try {
       const services = getSoundAudioServices();
+      const readSource = once(async () => (file
+        ? { base64: await fileToBase64(file), mimeType: pickedFileMimeType(file) }
+        : toFalSource(url, services.urlToPayload, 'audio-or-video')));
+      const options = { includeResidual: samIncludeRest, acceleration: samQuality, sourceName, onStatus: setStatus };
+      let pickedUp = false;
       const outcome = await runPaidFalSound(paidFalDeps, samAudioQuestion({ sourceName, prompt, includeResidual: samIncludeRest }), async () => {
-        setStatus('Reading the source…');
-        const source = file
-          ? { base64: await fileToBase64(file), mimeType: pickedFileMimeType(file) }
-          : await toFalSource(url, services.urlToPayload, 'audio-or-video');
-        return services.samAudio(source, samPrompt, { includeResidual: samIncludeRest, acceleration: samQuality, sourceName, onStatus: setStatus });
-      });
+        setStatus(pickedUp ? PICKING_UP : 'Reading the source…');
+        return services.samAudio(await readSource(), samPrompt, options);
+      }, { isRunning: async () => services.samAudioRunning(await readSource(), samPrompt, options), announce: () => { pickedUp = true; setStatus(PICKING_UP); } });
       if (outcome.stopped) { setStatus(outcome.stopped); return; }
       const items = outcome.value ?? [];
       if (!items.length) throw new Error('SAM Audio returned no track.');
       items.slice(1).forEach((item) => handleAddGenerated(item, undefined, false));
       handleAddGenerated(items[0]);
-      setStatus(`“${prompt}” ${placedWhere()}${items.length > 1 ? '; the rest is in the project' : ''}.`);
+      setStatus(`“${prompt}” ${placedWhere()}${items.length > 1 ? '; the rest is in the project' : ''}.${pickedUp ? PICKED_UP : ''}`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'SAM Audio separation failed.');
     } finally {

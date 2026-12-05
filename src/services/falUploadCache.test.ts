@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { forgetUpload, uploadOnce } from './falUploadCache.ts';
+import { UPLOAD_MAX_AGE_MS, forgetUpload, knownUpload, uploadOnce } from './falUploadCache.ts';
 import { MAX_JOB_AGE_MS, requestKey, type LedgerStore } from './providerJobLedger.ts';
 
 const memory = (): LedgerStore => {
@@ -36,8 +36,18 @@ test('other bytes, another account, an old or a forgotten address are uploaded a
   const second = await uploadOnce(wav('same'), 'account', up.upload, store, now);
   assert.notEqual(second, first);
   time += MAX_JOB_AGE_MS + 1;
+  assert.equal(await uploadOnce(wav('same'), 'account', up.upload, store, now), second, 'the address outlives the job');
+  time += UPLOAD_MAX_AGE_MS - MAX_JOB_AGE_MS;
   assert.notEqual(await uploadOnce(wav('same'), 'account', up.upload, store, now), second);
   assert.equal(up.count(), 5);
+});
+
+test('a known address can be asked for without uploading (APP-412)', async () => {
+  const store = memory();
+  assert.equal(await knownUpload(wav('k'), 'account', store), null);
+  const url = await uploadOnce(wav('k'), 'account', uploader().upload, store);
+  assert.equal(await knownUpload(wav('k'), 'account', store), url);
+  assert.equal(await knownUpload(wav('k'), 'another', store), null);
 });
 
 test('a failed upload is not remembered, and the account key is not stored', async () => {
