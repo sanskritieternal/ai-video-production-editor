@@ -58,6 +58,11 @@ export const DESIGN_STYLES: DesignStyle[] = [
       `.app-panel { border-radius: 1.25rem; box-shadow: ${VIVID_SHADOW}; }`,
       `.rounded-xl.border { box-shadow: ${VIVID_SHADOW}; }`,
       '.app-button { font-weight: 700; }',
+      // The working pages: panels become cards, section labels read as headings.
+      `.studio-workspace .rounded-xl.border { border-radius: 1.25rem; border-color: transparent; box-shadow: ${VIVID_SHADOW}; }`,
+      `.studio-workspace .rounded-2xl.border { border-radius: 1.25rem; border-color: transparent; box-shadow: ${VIVID_SHADOW}; }`,
+      '.studio-workspace .rounded-lg.border { border-radius: 0.9rem; }',
+      '.studio-workspace .uppercase { text-transform: none; letter-spacing: 0; font-weight: 700; }',
       'h1 { letter-spacing: -0.02em; }',
       'h2 { letter-spacing: -0.015em; }',
     ],
@@ -235,12 +240,49 @@ export function styleVariables(t: StyleThemeTokens): Record<string, string> {
 const block = (selector: string, values: Record<string, string>) =>
   `${selector} { ${Object.entries(values).map(([k, v]) => `${k}: ${v};`).join(' ')} }`;
 
+type Token = keyof StyleThemeTokens;
+const SURFACES: Record<string, Token> = { gap: 'bg', bg: 'bg', panel: 'panel', 'panel-2': 'card', well: 'inset', head: 'card', header: 'card', bar: 'card', field: 'inset', 'field-dim': 'inset', 'field-hover': 'raised', line: 'border', 'line-soft': 'borderSubtle', 'line-strong': 'borderStrong', text: 'text', dim: 'muted', faint: 'muted', accent: 'accent' };
+
+/**
+ * The editing pages bring their own variable sets; a style fills them from its tokens. Left alone: the
+ * Photo canvas (dark in both themes, with light text) and Sound's accent (it carries dark text).
+ */
+export const PRO_PAGES: Array<{ root: string; prefix: string; names: string[] }> = [
+  { root: '.ppx-root', prefix: 'ppx', names: ['gap', 'panel', 'well', 'head', 'line', 'line-strong', 'text', 'dim', 'accent'] },
+  { root: '.cp-root', prefix: 'cp', names: ['gap', 'panel', 'well', 'head', 'line', 'line-strong', 'text', 'dim', 'faint', 'accent'] },
+  { root: '.xp-root', prefix: 'xp', names: ['gap', 'panel', 'well', 'head', 'field', 'field-hover', 'line', 'line-strong', 'text', 'dim', 'faint', 'accent'] },
+  { root: '.ups-root', prefix: 'ups', names: ['bg', 'panel', 'panel-2', 'well', 'line', 'line-soft', 'text', 'dim', 'faint', 'accent'] },
+  { root: '.sdx-root', prefix: 'sdx', names: ['bg', 'panel', 'panel-2', 'header', 'field', 'field-dim', 'field-hover', 'line', 'line-strong', 'text', 'dim', 'faint'] },
+  { root: '.psx-root', prefix: 'psx', names: ['bg', 'bar', 'panel', 'panel-2', 'well', 'line', 'line-soft', 'text', 'dim', 'faint', 'accent'] },
+  { root: '.snd', prefix: 'snd', names: ['bg', 'panel', 'panel-2', 'line', 'text', 'dim'] },
+  { root: '.cutp', prefix: 'cutp', names: ['gap', 'panel', 'well', 'head', 'line', 'line-strong', 'text', 'dim', 'accent'] },
+  { root: '.fsh-root', prefix: 'fx', names: ['bg', 'panel', 'panel-2', 'head', 'line', 'line-strong', 'text', 'dim', 'accent'] },
+  { root: '.mpx-root', prefix: 'mpx', names: ['gap', 'panel', 'well', 'head', 'line', 'line-strong', 'text', 'dim', 'accent'] },
+];
+
+function proPageRules(scope: string, t: StyleThemeTokens): string[] {
+  const shared = {
+    ...styleVariables(t),
+    '--edit-hairline': t.borderSubtle, '--edit-hairline-strong': t.borderStrong, '--edit-surface': t.panel, '--edit-surface-soft': t.card,
+    '--edit-control-bg': `rgb(${rgbChannels(t.muted)} / 0.1)`, '--edit-control-hover': `rgb(${rgbChannels(t.muted)} / 0.18)`, '--edit-radius': '0.5rem',
+  };
+  const pages = PRO_PAGES.map((page) => block(`${scope} ${page.root}`, {
+    ...shared,
+    ...Object.fromEntries(page.names.map((name) => [`--${page.prefix}-${name}`, t[SURFACES[name]]])),
+    ...(page.names.includes('accent') ? { [`--${page.prefix}-accent-rgb`]: rgbChannels(t.accent) } : {}),
+  }));
+  // The timeline page re-colours itself once more in the dark theme.
+  return [...pages, block(`${scope} .edit-workspace.ppx-dark`, shared)];
+}
+
 /** Stylesheet for one style: both themes, shape and type. Scoped to body[data-style], so "classic" is untouched. */
 export function styleSheet(style: DesignStyle): string {
   const root = `body[data-style="${style.id}"]`;
   const lines = [
     block(`${root}[data-theme="dark"]`, styleVariables(style.dark)),
     block(`${root}[data-theme="light"]`, { ...styleVariables(style.light), 'background-image': 'none' }),
+    ...proPageRules(`${root}[data-theme="dark"]`, style.dark),
+    ...proPageRules(`${root}[data-theme="light"]`, style.light),
     block(root, { '--radius-sm': style.radius.sm, '--radius-md': style.radius.md, '--radius-lg': style.radius.lg, 'font-family': style.font }),
     `${root} h1, ${root} h2, ${root} h3 { font-family: ${style.headingFont}; }`,
     ...(style.rules ?? []).map((rule) => `${root} ${rule}`),

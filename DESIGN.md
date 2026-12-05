@@ -58,6 +58,7 @@ Font: Plus Jakarta Sans (from Google Fonts; a system font without a network). Ca
 
 ## 2b. Shared rules
 
+- Editing pages have their own variable sets; a style fills them from its tokens (`PRO_PAGES` in `designStyles.ts`). The Photo canvas and Sound's accent are left alone. A new editing page is added to that list.
 - Vivid style (`vivid` in `designStyles.ts`): one colour per kind of work through the `h-*` classes (Pictures pink, Video blue, Sound teal, Export green, Script violet); coloured icon tiles `vtile`, cards `vcard`. Which page gets which colour is in `src/config/pageHues.ts`.
 - Colour: use a token or the matching Tailwind name (`bg-card`, `text-fg`, `border-line`). No new hex colours in components.
 - Buttons: `app-button` plus one of `app-primary` (one main action per panel), `app-secondary`, `app-quiet`, `app-danger` (removes or overwrites; ask first). Each class is defined once in `index.css`.

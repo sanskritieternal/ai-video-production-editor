@@ -249,7 +249,7 @@ const TextModelsPanel: React.FC = () => {
                   <div className="local-ai-item__actions">
                     {installed ? (
                       <>
-                        <button type="button" className={`app-button text-xs ${config.model === entry.tag ? 'app-secondary' : 'app-primary'}`} onClick={() => update({ model: entry.tag })} disabled={config.model === entry.tag}>
+                        <button type="button" className={`app-button text-xs ${config.model === entry.tag ? 'app-quiet' : 'app-secondary'}`} onClick={() => update({ model: entry.tag })} disabled={config.model === entry.tag}>
                           {config.model === entry.tag ? 'In use' : 'Use'}
                         </button>
                         <button type="button" className="toolbar-button toolbar-button--icon" title="Delete" onClick={() => removeModel(entry.tag)}><TrashIcon className="w-4 h-4" /></button>
@@ -257,7 +257,7 @@ const TextModelsPanel: React.FC = () => {
                     ) : pull && pull.status !== 'error' ? (
                       <button type="button" className="app-button app-secondary text-xs" onClick={() => pull.cancel?.()}>Cancel</button>
                     ) : (
-                      <button type="button" className="app-button app-primary text-xs" disabled={!server?.online} onClick={() => startPull(entry.tag)}>
+                      <button type="button" className="app-button app-secondary text-xs" disabled={!server?.online} onClick={() => startPull(entry.tag)}>
                         <DownloadIcon className="w-4 h-4" /> Download
                       </button>
                     )}
@@ -445,7 +445,7 @@ const ImageModelsPanel: React.FC = () => {
                   ) : running ? (
                     <button type="button" className="app-button app-secondary text-xs" onClick={() => cancelLocalModelDownload(model.id)}><XIcon className="w-4 h-4" /> Cancel</button>
                   ) : (
-                    <button type="button" className="app-button app-primary text-xs" disabled={!settings.modelsRoot} onClick={() => startDownload(model)} title={settings.modelsRoot ? '' : 'Choose the models folder first'}>
+                    <button type="button" className="app-button app-secondary text-xs" disabled={!settings.modelsRoot} onClick={() => startDownload(model)} title={settings.modelsRoot ? '' : 'Choose the models folder first'}>
                       <DownloadIcon className="w-4 h-4" /> {state && state.presentBytes > 0 ? 'Resume' : 'Download'}
                     </button>
                   )}

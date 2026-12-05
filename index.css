@@ -8062,7 +8062,7 @@ body[data-theme="light"] .image-quick-flow { background: var(--app-panel) !impor
 
 @media (max-width: 1100px) {
   .app-main-surface:has(.xp-root) { overflow: auto; }
-  .xp-root { min-width: 900px; }
+  .xp-root { min-width: 800px; }
 }
 
 /* A 1024×700 Electron window at 150% zoom exposes about 683×467 CSS pixels.
@@ -8342,7 +8342,7 @@ body[data-theme="light"] :is(
 /* APP-245: the status line at the foot of the four Script Generator pages */
 .sg-status { flex: 0 0 auto; list-style: none; margin: 0; padding: 0.45rem 0.2rem 0; display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; border-top: 1px solid var(--app-border-strong); font-size: var(--fs-xs); line-height: 1.5; color: var(--app-muted); }
 .sg-status__label { margin-right: 0.4rem; font-weight: 650; color: var(--app-text); }
-.sg-status__warn { color: #c2410c; }
+.sg-status__warn { color: var(--app-warm); }
 .sg-limit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.6rem 1rem; }
 .sg-num--limit { width: 6.5rem; }
 @media (min-width: 700px) { .sg-status { padding-right: 9.5rem; } } /* keeps the text clear of the floating AI Tools button in the corner */
@@ -8599,3 +8599,10 @@ body[data-theme="light"] .pk-chip--ok { background: rgb(4 120 87 / 0.1); }
 .models-panel .btn-secondary:hover:not(:disabled) { border-color: var(--app-accent); }
 .models-panel .btn-primary:disabled, .models-panel .btn-secondary:disabled { opacity: 0.5; cursor: default; }
 .models-panel .models-panel__tabs .btn-secondary.is-active { border-color: var(--app-accent); background: rgb(var(--app-accent-rgb) / 0.16); outline: none; }
+
+/* Click targets of the dense editing pages: at least 24px (APP-410). */
+.ppx-root .ppx-icon, .ppx-root .ppx-panelmenu__btn { min-width: 1.5rem; min-height: 1.5rem; }
+.snd .snd-tog { min-width: 1.5rem; min-height: 1.5rem; }
+.sdx-root .sdx-row__toggle { min-width: 1.5rem; min-height: 1.5rem; }
+.cp-root .cp-btn { min-height: 1.5rem; }
+.assistant-sidebar__cleanup { min-height: 1.5rem; }
