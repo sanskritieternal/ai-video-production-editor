@@ -71,7 +71,6 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
       { id: 'NOTEBOOKLM', name: 'Research', description: 'Source notes and context', icon: BrainIcon },
       { id: 'TEAM', name: 'Team', description: 'Collaboration, shared spaces, chat', icon: UserCircleIcon },
       { id: 'PLUGINS', name: 'Plugins', description: 'Install packs, LUTs and host plugins', icon: LayersIcon },
-      { id: 'GUIDE', name: 'Guide', description: 'How packages are written and imported, and what is new', icon: InfoIcon },
       { id: 'LOCAL_AI', name: 'Local AI', description: 'Run open-weights models and LLMs on your computer', icon: BrainCircuitIcon },
     ],
   },
@@ -140,6 +139,18 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
     description: 'Render and deliver',
     icon: ExportIcon,
     items: [{ id: 'EXPORT', name: 'Export', description: 'Choose format and render', icon: ExportIcon }],
+  },
+  {
+    id: 'HELP',
+    name: 'Help',
+    description: 'Guide, version history, agent connection and design system',
+    icon: InfoIcon,
+    items: [
+      { id: 'GUIDE', name: 'Guide', description: 'How to use each page, how packages are written and imported', icon: InfoIcon },
+      { id: 'CHANGELOG', name: 'Changelog', description: 'Version history: what changed in every release', icon: ListIcon },
+      { id: 'MCP', name: 'MCP', description: 'Connect Claude, Codex or another agent and see its tools', icon: LayersIcon },
+      { id: 'DESIGN_SYSTEM', name: 'Design system', description: 'Colours, type, buttons and fields the app is built from', icon: PaletteIcon },
+    ],
   },
 ];
 

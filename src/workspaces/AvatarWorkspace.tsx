@@ -399,7 +399,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
             <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs text-fg-muted uppercase tracking-wide">Avatar</label>
-                <select
+                <select aria-label="Avatar"
                   value={selectedAvatarId || ''}
                   onChange={(e) => setSelectedAvatarId(e.target.value)}
                   className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
@@ -411,7 +411,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               </div>
               <div>
                 <label className="text-xs text-fg-muted uppercase tracking-wide">Model</label>
-                <select
+                <select aria-label="Model"
                   value={modelMode}
                   onChange={(e) => setModelMode(e.target.value as ModelMode)}
                   className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
@@ -473,7 +473,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                         <div className="text-[10px] text-danger mt-1">{voiceError || 'Failed to load voices.'}</div>
                       )}
                       {voiceStatus === 'ready' && (
-                        <select
+                        <select aria-label="Voice"
                           value={selectedVoiceId}
                           onChange={(e) => setSelectedVoiceId(e.target.value)}
                           className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
@@ -488,7 +488,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                       <div className="mt-2 grid md:grid-cols-2 gap-2">
                         <div>
                           <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Voice Model</label>
-                          <select
+                          <select aria-label="Voice Model"
                             value={voiceModelId}
                             onChange={(e) => setVoiceModelId(e.target.value)}
                             className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
@@ -500,7 +500,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                         </div>
                         <div>
                           <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Output Format</label>
-                          <select
+                          <select aria-label="Output Format"
                             value={voiceOutputFormat}
                             onChange={(e) => setVoiceOutputFormat(e.target.value)}
                             className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
@@ -545,7 +545,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               {modelMode === 'aurora-fal' && (
                 <div>
                   <label className="text-xs text-fg-muted uppercase tracking-wide">Resolution</label>
-                  <select
+                  <select aria-label="Resolution"
                     value={auroraResolution}
                     onChange={(e) => setAuroraResolution(e.target.value as '720p' | '480p')}
                     className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
@@ -560,7 +560,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 <>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">Negative Prompt</label>
-                    <input
+                    <input aria-label="Negative Prompt"
                       type="text"
                       value={negativePrompt}
                       onChange={(e) => setNegativePrompt(e.target.value)}
@@ -581,7 +581,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 <>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">Resolution</label>
-                    <select
+                    <select aria-label="Resolution"
                       value={wanResolution}
                       onChange={(e) => setWanResolution(e.target.value as '720' | '480')}
                       className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
@@ -592,7 +592,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                   </div>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">FPS</label>
-                    <input
+                    <input aria-label="FPS"
                       type="number"
                       min={5}
                       max={60}
@@ -608,7 +608,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 <>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">Reference Frames</label>
-                    <select
+                    <select aria-label="Reference Frames"
                       value={wanRefertNum}
                       onChange={(e) => setWanRefertNum(e.target.value === '5' ? 5 : 1)}
                       className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
@@ -634,7 +634,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 <>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">Frames</label>
-                    <input
+                    <input aria-label="Frames"
                       type="number"
                       min={16}
                       value={wanFrames}
@@ -643,7 +643,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                     />
                   </div>
                   <div className="flex items-center gap-2 mt-6 text-sm text-fg-muted">
-                    <input type="checkbox" checked={wanInterpolate} onChange={(e) => setWanInterpolate(e.target.checked)} />
+                    <input aria-label="Interpolate frames" type="checkbox" checked={wanInterpolate} onChange={(e) => setWanInterpolate(e.target.checked)} />
                     <span>Interpolate output</span>
                   </div>
                 </>
@@ -653,7 +653,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 <>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">Aspect Ratio</label>
-                    <select
+                    <select aria-label="Aspect Ratio"
                       value={klingAspect}
                       onChange={(e) => setKlingAspect(e.target.value as '16:9' | '9:16' | '1:1')}
                       className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
@@ -665,7 +665,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                   </div>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">Duration</label>
-                    <select
+                    <select aria-label="Duration"
                       value={klingDuration}
                       onChange={(e) => setKlingDuration(e.target.value === '10' ? 10 : 5)}
                       className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
@@ -688,7 +688,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 <>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">Mode</label>
-                    <select
+                    <select aria-label="Mode"
                       value={klingMode}
                       onChange={(e) => setKlingMode(e.target.value as 'std' | 'pro')}
                       className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
@@ -705,7 +705,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                   </div>
                   <div>
                     <label className="text-xs text-fg-muted uppercase tracking-wide">Orientation</label>
-                    <select
+                    <select aria-label="Orientation"
                       value={klingOrientation}
                       onChange={(e) => setKlingOrientation(e.target.value as 'image' | 'video')}
                       className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"

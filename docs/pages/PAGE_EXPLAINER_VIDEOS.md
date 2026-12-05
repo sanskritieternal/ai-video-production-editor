@@ -1,0 +1,30 @@
+<!-- guide: pages | title: Explainer Videos | page: EXPLAINER_VIDEOS | summary: Make a narrated whiteboard or stickman video from a topic or your own script. -->
+
+# Explainer Videos
+
+Explainer Videos turns a narration into a video. Pictures are drawn on to your voice, or a video model makes stickman clips for each scene.
+
+## What you can do here
+- Write the narration **From a topic** or use **My own script**.
+- Choose **Whiteboard (pictures drawn on)** or **Stickman (video clips)**.
+- Pick a style (whiteboard), the shape (16:9 or 9:16) and drawing speed.
+- Edit the picture or action idea for each scene.
+- Burn in captions.
+- Reopen or delete saved work.
+
+## Steps
+1. Under **1. The narration**, enter a topic and press **Write the narration**, or paste your text.
+2. Under **2. The look**, choose the kind, style and shape.
+3. Press **Plan the scenes** and edit the ideas.
+4. Press **Record the voice**.
+5. Choose a model, then press **Make the pictures**. For stickman videos, make the clips.
+6. Check the result, then press **Make the video**.
+7. Press **Add to the project**.
+
+## Good to know
+- Making the video and saving your work need the desktop app.
+- The voice uses the free Edge voices.
+- Writing and planning need a text model set up in Settings.
+- Each picture or clip is a request to the chosen model and may use credit. Video clips take minutes each.
+- Missing pictures are left out. Scenes without a clip show a plain white screen.
+- If you change the narration, press **Plan again**.

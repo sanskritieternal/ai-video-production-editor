@@ -159,7 +159,7 @@ export const TrackStrip: React.FC<{
           </div>
           <div className="snd-strip__section">
             <span className="snd-strip__label">Auto</span>
-            <select className="snd-select" data-automation-id={`${id}-automation-mode`} value={t.automationMode} onChange={(e) => run('automation.setMode', { trackId: track.id, mode: e.target.value })}>
+            <select aria-label="Automation mode" className="snd-select" data-automation-id={`${id}-automation-mode`} value={t.automationMode} onChange={(e) => run('automation.setMode', { trackId: track.id, mode: e.target.value })}>
               {(Object.keys(AUTOMATION_LABEL) as AutomationMode[]).map((m) => <option key={m} value={m}>{AUTOMATION_LABEL[m]}</option>)}
             </select>
           </div>
@@ -169,7 +169,7 @@ export const TrackStrip: React.FC<{
       {variant === 'studio' && (
         <div className="snd-strip__section">
           <span className="snd-strip__label">Role</span>
-          <select className="snd-select" data-automation-id={`${id}-role`} value={t.role ?? 'none'} onChange={(e) => run('mixer.setRole', { trackId: track.id, role: e.target.value })}>
+          <select aria-label="Role" className="snd-select" data-automation-id={`${id}-role`} value={t.role ?? 'none'} onChange={(e) => run('mixer.setRole', { trackId: track.id, role: e.target.value })}>
             <option value="none">–</option>
             {(Object.keys(STEM_LABELS) as StemRole[]).map((r) => <option key={r} value={r}>{STEM_LABELS[r]}</option>)}
           </select>
@@ -179,7 +179,7 @@ export const TrackStrip: React.FC<{
       {variant !== 'studio' && (
         <div className="snd-strip__section">
           <span className="snd-strip__label">{variant === 'protools' ? 'Out' : 'Bus'}</span>
-          <select className="snd-select" data-automation-id={`${id}-output`} value={t.outputBusId} onChange={(e) => run('mixer.setOutputBus', { trackId: track.id, busId: e.target.value })}>
+          <select aria-label={variant === 'protools' ? 'Out' : 'Bus'} className="snd-select" data-automation-id={`${id}-output`} value={t.outputBusId} onChange={(e) => run('mixer.setOutputBus', { trackId: track.id, busId: e.target.value })}>
             {outputs.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </div>
@@ -216,7 +216,7 @@ export const BusStrip: React.FC<{ bus: BusMix; mix: SoundMix; meter?: MeterReadi
         </div>
       )}
       {bus.kind !== 'main' && variant !== 'studio' && (
-        <select className="snd-select" data-automation-id={`${id}-output`} value={bus.outputBusId ?? ''} onChange={(e) => run('bus.set', { busId: bus.id, outputBusId: e.target.value })}>
+        <select aria-label={`${bus.name} output`} className="snd-select" data-automation-id={`${id}-output`} value={bus.outputBusId ?? ''} onChange={(e) => run('bus.set', { busId: bus.id, outputBusId: e.target.value })}>
           {mix.buses.filter((b) => b.id !== bus.id && b.kind === 'main').map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
       )}

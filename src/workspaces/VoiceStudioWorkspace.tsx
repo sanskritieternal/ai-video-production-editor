@@ -1305,7 +1305,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
         )}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-auto p-3 lg:grid-cols-[minmax(280px,1fr)_minmax(360px,1.4fr)_minmax(280px,1fr)] lg:overflow-hidden">
+      <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 gap-3 overflow-auto p-3 xl:auto-rows-auto xl:grid-cols-[minmax(280px,1fr)_minmax(360px,1.4fr)_minmax(280px,1fr)] xl:overflow-hidden">
         {/* Voices */}
         <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Voices">
           <span className={labelClass}>Voice</span>

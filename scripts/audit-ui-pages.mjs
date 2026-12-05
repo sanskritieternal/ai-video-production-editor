@@ -1,0 +1,183 @@
+#!/usr/bin/env node
+/**
+ * Opens every sidebar page in a headless Chrome against a running dev server and measures what a
+ * design audit looks for: controls nobody can scroll to, cut-off content, low text contrast, small
+ * click targets, controls without a name, and how many button looks a page mixes. Also saves a
+ * screenshot per page, theme and window size.
+ *
+ *   STUDIO_URL=http://localhost:5173/studio.html node scripts/audit-ui-pages.mjs
+ *   AUDIT_ONLY=guide,mcp   AUDIT_OUT=docs/ui-audit/results/pages
+ */
+import { chromium } from 'playwright-core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const BASE_URL = process.env.STUDIO_URL || 'http://localhost:5173/studio.html';
+const OUT_DIR = resolve(process.cwd(), process.env.AUDIT_OUT || 'docs/ui-audit/results/pages');
+const SHOT_DIR = resolve(OUT_DIR, 'screenshots');
+const ONLY = (process.env.AUDIT_ONLY || '').split(',').map((v) => v.trim()).filter(Boolean);
+const SIZES = [
+  { id: 'large', width: 1600, height: 1000 },
+  { id: 'small', width: 1024, height: 700 },
+];
+const THEMES = ['dark', 'light'];
+const STYLE = process.env.AUDIT_STYLE || '';
+
+mkdirSync(SHOT_DIR, { recursive: true });
+
+/** Runs in the page. */
+const measure = () => {
+  const main = document.querySelector('.app-main-surface') || document.querySelector('main') || document.body;
+  const visible = (el) => {
+    const s = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const folded = el.closest('details:not([open])');
+    if (folded && el.closest('summary')?.parentElement !== folded) return false;
+    return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05;
+  };
+  const label = (el) => {
+    const text = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || el.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ');
+    const cls = typeof el.className === 'string' ? el.className.split(/\s+/).slice(0, 3).join('.') : '';
+    return `${el.tagName.toLowerCase()}${cls ? '.' + cls : ''} "${text.slice(0, 40)}"`;
+  };
+  const mainRect = main.getBoundingClientRect();
+  const controls = [...main.querySelectorAll('button, input, select, textarea, a[href]')].filter(visible);
+
+  // A control below (or right of) the visible area is unreachable when no ancestor can scroll to it.
+  const canScroll = (el, axis) => {
+    for (let node = el.parentElement; node && node !== document.documentElement; node = node.parentElement) {
+      const s = getComputedStyle(node);
+      const overflow = axis === 'y' ? s.overflowY : s.overflowX;
+      const extra = axis === 'y' ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth;
+      if ((overflow === 'auto' || overflow === 'scroll') && extra > 1) return true;
+    }
+    return false;
+  };
+  const unreachable = controls.filter((el) => {
+    const r = el.getBoundingClientRect();
+    return (r.top >= mainRect.bottom - 2 && !canScroll(el, 'y')) || (r.right >= mainRect.right + 8 && !canScroll(el, 'x'));
+  });
+
+  const clipped = [...main.querySelectorAll('*')].filter((el) => {
+    const s = getComputedStyle(el);
+    return (s.overflowY === 'hidden' || s.overflowY === 'clip') && el.clientHeight > 120 && el.scrollHeight - el.clientHeight > 60
+      && !el.querySelector('canvas, video') && visible(el);
+  });
+
+  const parse = (value) => {
+    const m = /rgba?\(([^)]+)\)/.exec(value);
+    if (!m) return null;
+    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  };
+  const over = (top, under) => ({
+    r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a), b: top.b * top.a + under.b * (1 - top.a), a: 1,
+  });
+  /** Effective background, or null where a gradient or picture makes a number meaningless. */
+  const background = (el) => {
+    const layers = [];
+    for (let node = el; node; node = node.parentElement) {
+      const s = getComputedStyle(node);
+      // A tick mark 1px wide is not the background of the label hanging beside it.
+      if (node !== el && node.getBoundingClientRect().width <= 2) continue;
+      if (s.backgroundImage !== 'none' && node !== document.body && node !== document.documentElement) return null;
+      const c = parse(s.backgroundColor);
+      if (c && c.a > 0) { layers.push(c); if (c.a >= 0.99) break; }
+    }
+    let colour = parse(getComputedStyle(document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
+    for (let i = layers.length - 1; i >= 0; i -= 1) colour = over(layers[i], colour);
+    return colour;
+  };
+  const lum = ({ r, g, b }) => {
+    const f = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const lowContrast = [];
+  for (const el of main.querySelectorAll('*')) {
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+    if (!own || !visible(el) || el.closest('[disabled], [aria-disabled="true"], option')) continue;
+    const s = getComputedStyle(el);
+    const fg = parse(s.color);
+    const bg = background(el);
+    if (!fg || !bg) continue;
+    const a = lum(over(fg, bg));
+    const b = lum(bg);
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && Number(s.fontWeight) >= 700);
+    if (ratio < (large ? 3 : 4.5)) lowContrast.push({ el: label(el), ratio: Math.round(ratio * 100) / 100 });
+  }
+
+  const buttons = controls.filter((el) => el.tagName === 'BUTTON');
+  const looks = new Set(buttons.map((el) => {
+    const s = getComputedStyle(el);
+    return [s.backgroundColor, s.borderRadius, s.fontSize, s.borderTopColor].join('|');
+  }));
+  const small = buttons.filter((el) => { const r = el.getBoundingClientRect(); return r.height < 22 || r.width < 22; });
+  const unnamed = controls.filter((el) => {
+    if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title')) return false;
+    if (el.tagName === 'BUTTON' || el.tagName === 'A') return !el.textContent.trim();
+    if (el.type === 'hidden') return false;
+    return !el.closest('label') && !(el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) && !el.getAttribute('placeholder');
+  });
+  const sample = (list) => list.slice(0, 5).map(label);
+  return {
+    controls: controls.length,
+    unreachable: unreachable.length, unreachableSample: sample(unreachable),
+    clipped: clipped.length, clippedSample: clipped.slice(0, 5).map((el) => `${label(el)} (+${el.scrollHeight - el.clientHeight}px)`),
+    lowContrast: lowContrast.length, lowContrastSample: lowContrast.sort((a, b) => a.ratio - b.ratio).slice(0, 6),
+    buttons: buttons.length, buttonLooks: looks.size,
+    primaryButtons: main.querySelectorAll('.app-primary').length,
+    smallTargets: small.length, smallSample: sample(small),
+    unnamed: unnamed.length, unnamedSample: sample(unnamed),
+    sideScroll: main.scrollWidth - main.clientWidth > 4,
+    textLength: main.textContent.trim().length,
+  };
+};
+
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const results = [];
+let pages = ONLY;
+
+for (const size of SIZES) {
+  for (const theme of THEMES) {
+    const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, colorScheme: theme });
+    await context.addInitScript(({ selectedTheme, style }) => {
+      localStorage.setItem('ui_theme_v1', selectedTheme);
+      localStorage.setItem('studio_onboarding_completed_v1', 'true');
+      localStorage.setItem('ui_mode_v1', 'pro');
+      localStorage.setItem('studio_sidebar_collapsed_v1', 'false');
+      localStorage.setItem('recent_projects_v1', '[]');
+      if (style) localStorage.setItem('ui_style_v1', style);
+    }, { selectedTheme: theme, style: STYLE });
+    const page = await context.newPage();
+    let errors = [];
+    page.on('pageerror', (error) => errors.push(error.message.slice(0, 200)));
+    await page.goto(BASE_URL, { waitUntil: 'load', timeout: 240_000 });
+    await page.locator('[data-studio-action^="workspace:"]').first().waitFor({ timeout: 240_000 });
+    if (!pages.length) {
+      pages = await page.$$eval('[data-studio-action^="workspace:"]', (els) => [...new Set(els.map((el) => el.getAttribute('data-studio-action').slice('workspace:'.length)))]);
+    }
+    for (const id of pages) {
+      const selector = `[data-studio-action="workspace:${id}"]`;
+      if (await page.locator(selector).count() === 0) await page.reload({ waitUntil: 'load' });
+      if (await page.locator(selector).count() === 0) { results.push({ page: id, size: size.id, theme, missing: true }); continue; }
+      errors = [];
+      try {
+        await page.locator(selector).first().dispatchEvent('click');
+        await page.waitForTimeout(900);
+        await page.waitForFunction(() => !/^\s*Opening [^]{0,40}(…|\.\.\.)\s*$/.test(document.querySelector('.app-main-surface')?.textContent || ''), null, { timeout: 90_000 }).catch(() => {});
+        const data = await page.evaluate(measure);
+        await page.screenshot({ path: resolve(SHOT_DIR, `${id}-${theme}-${size.id}.png`) });
+        results.push({ page: id, size: size.id, theme, ...data, errors: [...errors] });
+      } catch (error) {
+        results.push({ page: id, size: size.id, theme, failed: String(error).slice(0, 300), errors: [...errors] });
+        await page.reload({ waitUntil: 'load' }).catch(() => {});
+      }
+      process.stdout.write(`${size.id} ${theme} ${id}\n`);
+    }
+    await context.close();
+  }
+}
+await browser.close();
+writeFileSync(resolve(OUT_DIR, 'results.json'), JSON.stringify(results, null, 2));
+console.log(`Wrote ${results.length} results to ${OUT_DIR}`);

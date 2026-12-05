@@ -86,7 +86,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
         </select>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <span className="psx-options__label">Opacity:</span>
-          <input
+          <input aria-label="Opacity"
             className="psx-input psx-input--num"
             style={{ width: 44 }}
             value={opacityText}
@@ -167,7 +167,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
                 </div>
                 <div className="psx-layer__name" onDoubleClick={() => !layer.locked && setRenaming(layer.id)}>
                   {renaming === layer.id ? (
-                    <input
+                    <input aria-label="Layer name"
                       className="psx-input"
                       autoFocus
                       defaultValue={layer.name}

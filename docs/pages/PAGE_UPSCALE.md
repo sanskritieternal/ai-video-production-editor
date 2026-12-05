@@ -1,0 +1,30 @@
+<!-- guide: pages | title: Upscale | page: UPSCALE | summary: Enlarge images and videos and improve detail with cloud AI models. -->
+
+# Upscale
+
+Use this page to raise the resolution of pictures and clips, and compare the result with the original.
+
+## What you can do here
+- Add inputs from files, the Media Bin or the Library.
+- Set **Output size** by **Factor**, **Preset** or **Custom** width and height.
+- Choose an enhancement model under **AI Models**.
+- For video, turn on **Frame Interpolation** or **SDR → HDR**.
+- Add local **Sharpen** and **Grain** post-processing.
+- Compare in single view, side by side or split view.
+- Follow your work in the **Jobs** list.
+
+## Steps
+1. Drag a video or image onto the page, or use the add buttons under **Inputs**.
+2. Select the input and choose the output size.
+3. Pick a model.
+4. Press **Render preview** to test a small part.
+5. Check the estimated file size and **Cost (approx.)**.
+6. Press **Export**. By default the result goes to the project's Media Bin.
+
+## Good to know
+- Upscaling runs on cloud services and costs credits. Enhancement and interpolation models run through Replicate; the HDR options use LTX or Runway. The matching API keys are needed.
+- If the page shows **API keys missing**, add keys in Settings.
+- Each model has its own maximum scale and size, shown under the model list.
+- Image formats are PNG, JPEG and WebP.
+- Saving to an output folder works only in the desktop app.
+- For video, the grain setting shows in the preview only.

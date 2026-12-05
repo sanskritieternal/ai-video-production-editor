@@ -25,7 +25,7 @@ const Slider: React.FC<{
 }> = ({ label, value, min, max, step = 1, onChange, id, format }) => (
   <div className="psx-field">
     <span className="psx-field__label">{label}</span>
-    <input
+    <input aria-label={label}
       className="psx-input psx-input--num"
       value={format ? format(value) : String(value)}
       onChange={(e) => {
@@ -34,7 +34,7 @@ const Slider: React.FC<{
       }}
       data-automation-id={`photo.props.${id}.value`}
     />
-    <input className="psx-range" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} data-automation-id={`photo.props.${id}`} />
+    <input aria-label={label} className="psx-range" type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} data-automation-id={`photo.props.${id}`} />
   </div>
 );
 
@@ -155,7 +155,7 @@ export const AdjustmentControls: React.FC<{ adjustment: Adjustment; onChange: (a
         <>
           <div className="psx-row">
             <label>Tone:</label>
-            <select className="psx-select" value={tone} onChange={(e) => setTone(e.target.value as any)} data-automation-id="photo.props.tone">
+            <select aria-label="Tone" className="psx-select" value={tone} onChange={(e) => setTone(e.target.value as any)} data-automation-id="photo.props.tone">
               {TONES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </div>
@@ -202,7 +202,7 @@ export const TextControls: React.FC<{ layer: Pick<TextLayer, 'fontFamily' | 'fon
       {FONT_FAMILIES.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
     </select>
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }} title="Font size (px)">
-      <input className="psx-input psx-input--num" value={layer.fontSize} onChange={(e) => { const n = Number(e.target.value); if (n > 0) onChange({ fontSize: Math.min(2000, n) }, 'size'); }} data-automation-id="photo.text.size" />
+      <input aria-label="Font size (px)" className="psx-input psx-input--num" value={layer.fontSize} onChange={(e) => { const n = Number(e.target.value); if (n > 0) onChange({ fontSize: Math.min(2000, n) }, 'size'); }} data-automation-id="photo.text.size" />
       <span className="psx-options__label">px</span>
     </span>
     <span className="psx-seg">
@@ -294,7 +294,7 @@ export const PropertiesPanel: React.FC<PropsPanelProps> = ({ doc, layer, onPatch
       {layer.kind === 'text' && (
         <>
           <div className="psx-section-title">Character</div>
-          <textarea
+          <textarea aria-label="Text"
             className="psx-textarea"
             rows={3}
             value={layer.text}

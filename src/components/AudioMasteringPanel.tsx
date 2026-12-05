@@ -315,7 +315,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
               </button>
             </div>
           )}
-          <select
+          <select aria-label="Song source"
             value={targetSourceId}
             onChange={(event) => setTargetSourceId(event.target.value)}
             className="app-select"
@@ -346,7 +346,7 @@ const AudioMasteringPanel: React.FC<AudioMasteringPanelProps> = ({
               </button>
             </div>
           )}
-          <select
+          <select aria-label="Reference source"
             value={referenceSourceId}
             onChange={(event) => setReferenceSourceId(event.target.value)}
             className="app-select"

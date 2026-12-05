@@ -273,7 +273,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                         <div className="mt-4 space-y-3">
                             <div>
                                 <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.22em] text-fg-muted">Research Mode</label>
-                                <select
+                                <select aria-label="Research Mode"
                                     value={mode}
                                     onChange={(event) => setMode(event.target.value as ProjectResearchMode)}
                                     className="w-full rounded-xl border border-fg/10 bg-inset px-3 py-2 text-sm text-fg focus:border-accent/40 focus:outline-none"
@@ -326,7 +326,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
 
                             <div>
                                 <label className="mb-1 block text-xs font-semibold uppercase tracking-[0.22em] text-fg-muted">Sources Per Kind</label>
-                                <input
+                                <input aria-label="Sources Per Kind"
                                     type="range"
                                     min={4}
                                     max={12}
@@ -491,7 +491,7 @@ const ProjectResearchPanel: React.FC<ProjectResearchPanelProps> = ({
                                         <GridIcon className="h-4 w-4 text-accent" />
                                         Import category
                                     </div>
-                                    <select
+                                    <select aria-label="Import category"
                                         value={selectedCategoryId}
                                         onChange={(event) => setSelectedCategoryId(event.target.value)}
                                         className="rounded-full border border-fg/10 bg-inset px-3 py-1.5 text-xs text-fg"

@@ -1,0 +1,28 @@
+<!-- guide: pages | title: Export | page: EXPORT | summary: Choose a format and render your timeline to video, stills, audio or interchange files. -->
+
+# Export
+
+Use this page to turn your timeline into finished files. Simple mode calls it Download and the bottom bar calls it Deliver.
+
+## What you can do here
+- Switch between the **Premiere** and **DaVinci** layouts.
+- Export a media file, project interchange file, still image, image sequence or audio only.
+- Choose a preset, format, codec, frame size, frame rate and bitrate.
+- Export the entire sequence or an In/Out range.
+- Add overlays, timecode, brand kit logos, captions or an output LUT.
+- Queue several jobs.
+
+## Steps
+1. Add clips to the timeline and save the project in a folder.
+2. Open **Export** and choose what to export.
+3. Enter a file name and pick a preset.
+4. Adjust settings and set In and Out if you need only part of the video.
+5. Press **Export**, or **Add to queue** (**Add to render queue** in DaVinci layout) to render later.
+6. Open the output when the job finishes.
+
+## Good to know
+- FFmpeg rendering needs the desktop app. By default files go to the project's exports folder.
+- In a browser you can use **Fast (browser)** (WebM without audio), a PNG still or interchange files.
+- Interchange formats include FCPXML 1.10, OpenTimelineIO, Nuke and Natron. Import into other tools is not verified for all of them, and FCPXML is not for Premiere Pro.
+- Social and cloud uploads are not available here.
+- Rendering does not use AI credits.

@@ -3620,7 +3620,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         <div className="grid gap-4 md:grid-cols-2">
                           <div>
                         <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Format</label>
-                        <select
+                        <select aria-label="Format"
                           value={aspectRatio}
                           onChange={(event) => setAspectRatio(event.target.value as (typeof ASPECT_RATIOS)[number])}
                           className="app-select mt-1"
@@ -3644,7 +3644,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           </div>
                           <div>
                         <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Output Size</label>
-                        <select
+                        <select aria-label="Output Size"
                           value={imageSize}
                           onChange={(event) => setImageSize(event.target.value as (typeof IMAGE_SIZES)[number])}
                           className="app-select mt-1"
@@ -3774,7 +3774,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             />
                             <div className="flex items-center gap-3 text-[11px] text-fg-muted">
                               <span>Strength</span>
-                              <input
+                              <input aria-label="LoRA strength"
                                 type="range"
                                 min={0}
                                 max={1}
@@ -3809,7 +3809,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   placeholder="Trigger word"
                                   className="app-input"
                                 />
-                                <select
+                                <select aria-label="Trainer type"
                                   value={trainerType}
                                   onChange={(event) => setTrainerType(event.target.value as 'subject' | 'style')}
                                   className="app-select"
@@ -3873,7 +3873,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             <div className="grid gap-3 md:grid-cols-2">
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Checkpoint</label>
-                                <select
+                                <select aria-label="Checkpoint"
                                   value={comfyCheckpoint}
                                   onChange={(event) => setComfyCheckpoint(event.target.value)}
                                   className="app-select mt-1"
@@ -3894,7 +3894,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">VAE (optional)</label>
-                                <select
+                                <select aria-label="VAE (optional)"
                                   value={comfyVae}
                                   onChange={(event) => setComfyVae(event.target.value)}
                                   className="app-select mt-1"
@@ -3915,7 +3915,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Text Encoder (optional)</label>
-                                <select
+                                <select aria-label="Text Encoder (optional)"
                                   value={comfyClip}
                                   onChange={(event) => setComfyClip(event.target.value)}
                                   className="app-select mt-1"
@@ -3940,7 +3940,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">LoRA (optional)</label>
-                                <select
+                                <select aria-label="LoRA (optional)"
                                   value={comfyLora}
                                   onChange={(event) => setComfyLora(event.target.value)}
                                   className="app-select mt-1"
@@ -3961,7 +3961,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 {comfyLora && (
                                   <div className="mt-2 flex items-center gap-3 text-[11px] text-fg-muted">
                                     <span>Strength</span>
-                                    <input
+                                    <input aria-label="ComfyUI LoRA strength"
                                       type="range"
                                       min={0}
                                       max={1}
@@ -4040,7 +4040,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             <div className="grid gap-3 md:grid-cols-2">
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Steps</label>
-                                <input
+                                <input aria-label="Steps"
                                   type="number"
                                   value={comfySteps}
                                   onChange={(event) => setComfySteps(Number(event.target.value) || 1)}
@@ -4051,7 +4051,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">CFG</label>
-                                <input
+                                <input aria-label="CFG"
                                   type="number"
                                   value={comfyCfg}
                                   onChange={(event) => setComfyCfg(Number(event.target.value) || 1)}
@@ -4063,7 +4063,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Sampler</label>
-                                <select
+                                <select aria-label="Sampler"
                                   value={comfySampler}
                                   onChange={(event) => setComfySampler(event.target.value)}
                                   className="app-select mt-1"
@@ -4075,7 +4075,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Scheduler</label>
-                                <select
+                                <select aria-label="Scheduler"
                                   value={comfyScheduler}
                                   onChange={(event) => setComfyScheduler(event.target.value)}
                                   className="app-select mt-1"
@@ -4097,7 +4097,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                               <div>
                                 <label className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Denoise (img2img)</label>
-                                <input
+                                <input aria-label="Denoise (img2img)"
                                   type="number"
                                   value={comfyDenoise}
                                   onChange={(event) => setComfyDenoise(Number(event.target.value))}
@@ -4161,7 +4161,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                         <div className="grid gap-2 md:grid-cols-2">
                                           <div>
                                             <label className="text-[10px] text-fg-muted">Positive Prompt Node</label>
-                                            <select
+                                            <select aria-label="Positive Prompt Node"
                                               value={comfyPatchMap.positiveNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('positiveNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4174,7 +4174,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           </div>
                                           <div>
                                             <label className="text-[10px] text-fg-muted">Negative Prompt Node</label>
-                                            <select
+                                            <select aria-label="Negative Prompt Node"
                                               value={comfyPatchMap.negativeNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('negativeNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4187,7 +4187,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           </div>
                                           <div>
                                             <label className="text-[10px] text-fg-muted">Checkpoint Node</label>
-                                            <select
+                                            <select aria-label="Checkpoint Node"
                                               value={comfyPatchMap.checkpointNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('checkpointNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4200,7 +4200,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           </div>
                                           <div>
                                             <label className="text-[10px] text-fg-muted">VAE Node</label>
-                                            <select
+                                            <select aria-label="VAE Node"
                                               value={comfyPatchMap.vaeNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('vaeNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4213,7 +4213,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           </div>
                                           <div>
                                             <label className="text-[10px] text-fg-muted">CLIP Node</label>
-                                            <select
+                                            <select aria-label="CLIP Node"
                                               value={comfyPatchMap.clipNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('clipNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4226,7 +4226,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           </div>
                                           <div>
                                             <label className="text-[10px] text-fg-muted">LoRA Node</label>
-                                            <select
+                                            <select aria-label="LoRA Node"
                                               value={comfyPatchMap.loraNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('loraNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4239,7 +4239,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           </div>
                                           <div>
                                             <label className="text-[10px] text-fg-muted">Sampler Node</label>
-                                            <select
+                                            <select aria-label="Sampler Node"
                                               value={comfyPatchMap.samplerNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('samplerNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4252,7 +4252,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           </div>
                                           <div>
                                             <label className="text-[10px] text-fg-muted">Latent Node</label>
-                                            <select
+                                            <select aria-label="Latent Node"
                                               value={comfyPatchMap.latentNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('latentNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4265,7 +4265,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                           </div>
                                           <div>
                                             <label className="text-[10px] text-fg-muted">Load Image Node</label>
-                                            <select
+                                            <select aria-label="Load Image Node"
                                               value={comfyPatchMap.loadImageNodeId || ''}
                                               onChange={(event) => updateComfyPatchMap('loadImageNodeId', event.target.value)}
                                               className="app-select mt-1"
@@ -4328,7 +4328,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                               </div>
                               <div className="app-panel p-3 space-y-2">
                                 <div className="text-[10px] uppercase tracking-[0.2em] text-fg-subtle">Presets</div>
-                                <select
+                                <select aria-label="Presets"
                                   value={selectedComfyPresetId}
                                   onChange={(event) => applyComfyPreset(event.target.value)}
                                   className="app-select"
@@ -4379,7 +4379,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                 <div className="space-y-3">
                                   <div className="space-y-2">
                                     <div className="grid gap-2 md:grid-cols-[1fr_auto]">
-                                      <select
+                                      <select aria-label="Chain template"
                                         value={comfyChainTemplateId}
                                         onChange={(event) => setComfyChainTemplateId(event.target.value)}
                                         className="app-select text-[10px]"
@@ -4417,7 +4417,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                     return (
                                       <div key={step.id} className="bg-panel/60 border border-line rounded-lg p-3 space-y-2">
                                         <div className="flex items-center justify-between gap-2">
-                                          <input
+                                          <input aria-label="Chain step name"
                                             value={step.name}
                                             onChange={(event) => updateComfyChainStep(step.id, { name: event.target.value })}
                                             className="app-input text-[11px]"
@@ -4477,7 +4477,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                               <div className="grid gap-2 md:grid-cols-2">
                                                 <div>
                                                   <label className="text-[10px] text-fg-muted">Prompt Node</label>
-                                                  <select
+                                                  <select aria-label={`${step.name} Prompt Node`}
                                                     value={step.patchMap.positiveNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'positiveNodeId', event.target.value)}
                                                     className="app-select mt-1"
@@ -4490,7 +4490,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                                 </div>
                                                 <div>
                                                   <label className="text-[10px] text-fg-muted">Negative Node</label>
-                                                  <select
+                                                  <select aria-label={`${step.name} Negative Node`}
                                                     value={step.patchMap.negativeNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'negativeNodeId', event.target.value)}
                                                     className="app-select mt-1"
@@ -4503,7 +4503,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                                 </div>
                                                 <div>
                                                   <label className="text-[10px] text-fg-muted">Checkpoint Node</label>
-                                                  <select
+                                                  <select aria-label={`${step.name} Checkpoint Node`}
                                                     value={step.patchMap.checkpointNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'checkpointNodeId', event.target.value)}
                                                     className="app-select mt-1"
@@ -4516,7 +4516,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                                 </div>
                                                 <div>
                                                   <label className="text-[10px] text-fg-muted">Sampler Node</label>
-                                                  <select
+                                                  <select aria-label={`${step.name} Sampler Node`}
                                                     value={step.patchMap.samplerNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'samplerNodeId', event.target.value)}
                                                     className="app-select mt-1"
@@ -4529,7 +4529,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                                 </div>
                                                 <div>
                                                   <label className="text-[10px] text-fg-muted">Load Image Node</label>
-                                                  <select
+                                                  <select aria-label={`${step.name} Load Image Node`}
                                                     value={step.patchMap.loadImageNodeId || ''}
                                                     onChange={(event) => updateComfyChainPatch(step.id, 'loadImageNodeId', event.target.value)}
                                                     className="app-select mt-1"
@@ -4570,7 +4570,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   Auto-start ComfyUI
                                 </label>
                               </div>
-                              <select
+                              <select aria-label="ComfyUI auto-start profile"
                                 value={comfyAutoProfileId}
                                 onChange={(event) => setComfyAutoProfileId(event.target.value)}
                                 className="app-select text-[10px]"
@@ -4970,7 +4970,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
                         <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Relight Model</label>
-                        <select
+                        <select aria-label="Relight Model"
                           value={relightModel}
                           onChange={(event) => setRelightModel(event.target.value as 'gemini' | 'replicate')}
                           className="app-select mt-1"
@@ -5014,7 +5014,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
                         <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Light Direction</label>
-                        <select
+                        <select aria-label="Light Direction"
                           value={relightDirectionId}
                           onChange={(event) => setRelightDirectionId(event.target.value)}
                           className="app-select mt-1"
@@ -5029,13 +5029,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       <div>
                         <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Light Color</label>
                         <div className="mt-1 flex items-center gap-2">
-                          <input
+                          <input aria-label="Light Color"
                             type="color"
                             value={relightColor}
                             onChange={(event) => setRelightColor(event.target.value)}
                             className="h-10 w-12 rounded border border-line bg-panel"
                           />
-                          <input
+                          <input aria-label="Light Color value"
                             value={relightColor}
                             onChange={(event) => setRelightColor(event.target.value)}
                             className="app-input flex-1"
@@ -5048,7 +5048,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       <div>
                         <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Intensity</label>
                         <div className="mt-2 flex items-center gap-3 text-xs text-fg-muted">
-                          <input
+                          <input aria-label="Intensity"
                             type="range"
                             min={0}
                             max={1}
@@ -5063,7 +5063,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                       <div>
                         <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">Softness</label>
                         <div className="mt-2 flex items-center gap-3 text-xs text-fg-muted">
-                          <input
+                          <input aria-label="Softness"
                             type="range"
                             min={0}
                             max={1}

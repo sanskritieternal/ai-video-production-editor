@@ -1,0 +1,28 @@
+<!-- guide: pages | title: Images | page: IMAGE_GEN | summary: Create still images and references with AI models, and relight or check them. -->
+
+# Images
+
+Use the Images page to make stills and reference pictures with AI models. Results are shown beside the form and added to your media bin.
+
+## What you can do here
+- **Generate**: describe a picture, choose the engine, format and output size, and add reference images.
+- **Moodboard**: upload style references for a consistent look.
+- **Relight**: change the lighting of an uploaded or pasted image.
+- **Photoreal Check**: ask how real an image looks and how to fix it.
+- **Director Mode**: turn a script or scene description into a shot list with **Auto-Direct Scene**.
+- Reuse library images as a reference, moodboard, relight source or check source.
+- Send a result to video with **Animate in Video Gen**.
+
+## Steps
+1. Open the **Generate** tab.
+2. Write in **What should the image show?** and, if needed, **What should it avoid?**
+3. Pick the **Creative Engine**, **Format** and **Output Size**. **Apply Route** can suggest a setup from a goal.
+4. For more control, open **Creative Direction & Advanced Options**.
+5. Check the estimated cost, then press **Create Image**.
+6. Find the result under **Latest results**.
+
+## Good to know
+- Creating images needs API keys added in Settings.
+- Generation uses credits or your provider account. The page shows an estimate and expected time.
+- Director Mode needs a Gemini API key.
+- Some engines are marked **Output not yet verified**.

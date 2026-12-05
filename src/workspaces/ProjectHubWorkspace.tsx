@@ -1972,7 +1972,7 @@ const CameraAngleControl: React.FC<{
                     <div className="text-[11px] text-fg-muted font-semibold">{getCameraViewLabel(yawValue)}</div>
                     <div>
                         <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Yaw {Math.round(yawValue)}°</label>
-                        <input
+                        <input aria-label="Yaw"
                             type="range"
                             min={-180}
                             max={180}
@@ -1983,7 +1983,7 @@ const CameraAngleControl: React.FC<{
                     </div>
                     <div>
                         <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Pitch {Math.round(pitchValue)}°</label>
-                        <input
+                        <input aria-label="Pitch"
                             type="range"
                             min={-45}
                             max={45}
@@ -3049,7 +3049,7 @@ const CharacterSheetModal: React.FC<{
                                         <div className="grid grid-cols-2 gap-3">
                                             <div>
                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Background</label>
-                                                <select
+                                                <select aria-label="Background"
                                                     value={character.characterBackground || 'auto'}
                                                     onChange={(e) => update({ characterBackground: e.target.value as any })}
                                                     className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -3061,7 +3061,7 @@ const CharacterSheetModal: React.FC<{
                                             </div>
                                             <div>
                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Perspective</label>
-                                                <select
+                                                <select aria-label="Perspective"
                                                     value={character.characterPerspective || 'auto'}
                                                     onChange={(e) => update({ characterPerspective: e.target.value as any })}
                                                     className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -3606,7 +3606,7 @@ const CharacterSheetModal: React.FC<{
                                             <div className="text-sm font-semibold text-fg">Outfit Variations</div>
                                             <div className="flex items-center gap-2">
                                                 <OutfitModelSelect value={outfitModel} onChange={onOutfitModelChange} sameLabel={outfitSameLabel} />
-                                                <select
+                                                <select aria-label="Number of outfit variations"
                                                     value={outfitCount}
                                                     onChange={(e) => setOutfitCount(Number(e.target.value) || 4)}
                                                     className="bg-card text-fg text-xs px-2 py-1.5 rounded border border-line"
@@ -3721,12 +3721,12 @@ const CharacterSheetModal: React.FC<{
                                                                 )}
                                                             </div>
                                                             <div className="flex-1 space-y-2">
-                                                                <input
+                                                                <input aria-label="Outfit name"
                                                                     value={outfit.name}
                                                                     onChange={(e) => updateOutfit(outfit.id, { name: e.target.value })}
                                                                     className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                 />
-                                                                <textarea
+                                                                <textarea aria-label="Outfit prompt"
                                                                     value={outfit.prompt}
                                                                     onChange={(e) => updateOutfit(outfit.id, { prompt: e.target.value })}
                                                                     rows={2}
@@ -3764,7 +3764,7 @@ const CharacterSheetModal: React.FC<{
                                                                         <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
                                                                             {outfitRefs.map((url, index) => (
                                                                                 <div key={`${outfit.id}-cloth-ref-${index}`} className="relative w-16 h-16 rounded-md overflow-hidden border border-line flex-shrink-0 bg-panel">
-                                                                                    <button
+                                                                                    <button aria-label={`View ${outfit.name} reference ${index + 1}`}
                                                                                         type="button"
                                                                                         onClick={() => onViewFull(url, `${outfit.name} reference ${index + 1}`)}
                                                                                         className="absolute inset-0"
@@ -4318,7 +4318,7 @@ const ShotInpaintModal: React.FC<{
                         </div>
                         <div>
                             <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Brush Size</label>
-                            <input
+                            <input aria-label="Brush Size"
                                 type="range"
                                 min={6}
                                 max={120}
@@ -4340,7 +4340,7 @@ const ShotInpaintModal: React.FC<{
                         <div className="grid grid-cols-2 gap-2">
                             <div>
                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Model</label>
-                                <select
+                                <select aria-label="Model"
                                     value={inpaintModel}
                                     onChange={(e) => setInpaintModel(e.target.value as 'nano-banana-pro' | 'nano-banana-2-fal' | 'flux-2-pro' | 'z-turbo-inpaint' | 'grok-imagine-edit-fal')}
                                     className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -4359,7 +4359,7 @@ const ShotInpaintModal: React.FC<{
                                         Auto
                                     </div>
                                 ) : (
-                                    <select
+                                    <select aria-label="Resolution"
                                         value={resolution}
                                         onChange={(e) => setResolution(e.target.value as any)}
                                         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -4486,7 +4486,7 @@ const RelightModal: React.FC<{
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
                                     <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Model</label>
-                                    <select
+                                    <select aria-label="Model"
                                         value={model}
                                         onChange={(event) => onModelChange(event.target.value as RelightModel)}
                                         className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -4498,7 +4498,7 @@ const RelightModal: React.FC<{
                                 </div>
                                 <div>
                                     <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Preset</label>
-                                    <select
+                                    <select aria-label="Preset"
                                         value={presetId}
                                         onChange={(event) => onPresetChange(event.target.value)}
                                         className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -4512,7 +4512,7 @@ const RelightModal: React.FC<{
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
                                     <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Direction</label>
-                                    <select
+                                    <select aria-label="Direction"
                                         value={directionId}
                                         onChange={(event) => onDirectionChange(event.target.value)}
                                         className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -4525,13 +4525,13 @@ const RelightModal: React.FC<{
                                 <div>
                                     <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Light Color</label>
                                     <div className="flex items-center gap-2">
-                                        <input
+                                        <input aria-label="Light Color"
                                             type="color"
                                             value={color}
                                             onChange={(event) => onColorChange(event.target.value)}
                                             className="h-9 w-12 rounded border border-line bg-panel"
                                         />
-                                        <input
+                                        <input aria-label="Light Color value"
                                             value={color}
                                             onChange={(event) => onColorChange(event.target.value)}
                                             className="flex-1 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -4543,7 +4543,7 @@ const RelightModal: React.FC<{
                                 <div>
                                     <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Intensity</label>
                                     <div className="flex items-center gap-2 text-[10px] text-fg-muted">
-                                        <input
+                                        <input aria-label="Intensity"
                                             type="range"
                                             min={0}
                                             max={1}
@@ -4558,7 +4558,7 @@ const RelightModal: React.FC<{
                                 <div>
                                     <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Softness</label>
                                     <div className="flex items-center gap-2 text-[10px] text-fg-muted">
-                                        <input
+                                        <input aria-label="Softness"
                                             type="range"
                                             min={0}
                                             max={1}
@@ -16110,7 +16110,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
                                             <div>
                                                 <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Director Persona</label>
-                                                <select
+                                                <select aria-label="Director Persona"
                                                     value={directorPersona}
                                                     onChange={(e) => {
                                                         const next = e.target.value;
@@ -16231,7 +16231,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 placeholder="Stack name"
                                                                 className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
                                                             />
-                                                            <select
+                                                            <select aria-label="Stack persona"
                                                                 value={personaPresetPersonaId}
                                                                 onChange={(e) => setPersonaPresetPersonaId(e.target.value)}
                                                                 className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
@@ -16240,7 +16240,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <option key={persona.id} value={persona.id}>{persona.label}</option>
                                                                 ))}
                                                             </select>
-                                                            <select
+                                                            <select aria-label="Stack camera"
                                                                 value={personaPresetCameraId}
                                                                 onChange={(e) => setPersonaPresetCameraId(e.target.value)}
                                                                 className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
@@ -16249,7 +16249,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <option key={preset.id} value={preset.id}>{preset.label}</option>
                                                                 ))}
                                                             </select>
-                                                            <select
+                                                            <select aria-label="Stack lens"
                                                                 value={personaPresetLensId}
                                                                 onChange={(e) => setPersonaPresetLensId(e.target.value)}
                                                                 className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent"
@@ -16258,7 +16258,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <option key={preset.id} value={preset.id}>{preset.label}</option>
                                                                 ))}
                                                             </select>
-                                                            <select
+                                                            <select aria-label="Stack lighting"
                                                                 value={personaPresetLightingId}
                                                                 onChange={(e) => setPersonaPresetLightingId(e.target.value)}
                                                                 className="w-full bg-panel border border-line rounded-lg p-2 text-xs focus:ring-2 focus:ring-accent md:col-span-2"
@@ -16584,7 +16584,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             placeholder="Describe your story idea..."
                                                             className="flex-grow bg-card border border-line-strong rounded-lg p-2 text-sm focus:ring-1 focus:ring-accent"
                                                         />
-                                                        <select
+                                                        <select aria-label="Script length"
                                                             value={scriptLength}
                                                             onChange={(e) => {
                                                                 const val = e.target.value as ScriptLength;
@@ -16606,7 +16606,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <option value="feature">Feature Treatment</option>
                                                             <option value="series-pilot">Series Pilot</option>
                                                         </select>
-                                                        <select
+                                                        <select aria-label="Script writing mode"
                                                             value={scriptWritingMode}
                                                             onChange={(e) => setScriptWritingMode(e.target.value as 'fast' | 'slow')}
                                                             className="bg-card border border-line-strong rounded-lg p-2 text-sm text-fg-muted"
@@ -16813,7 +16813,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                                     <div>
                                                         <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Provider</label>
-                                                        <select
+                                                        <select aria-label="Provider"
                                                             value={projectSync.provider || ''}
                                                             onChange={(e) => handleSyncProviderChange(e.target.value)}
                                                             className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow text-fg"
@@ -16932,12 +16932,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <div className="space-y-2">
                                                             {collaborators.map(collab => (
                                                                 <div key={collab.id} className="flex items-center gap-2 bg-panel/60 border border-line rounded-lg p-2">
-                                                                    <input
+                                                                    <input aria-label="Collaborator name"
                                                                         value={collab.name}
                                                                         onChange={(e) => updateCollaborator(collab.id, { name: e.target.value })}
                                                                         className="flex-1 bg-transparent text-xs text-fg outline-none"
                                                                     />
-                                                                    <select
+                                                                    <select aria-label="Collaborator role"
                                                                         value={collab.role}
                                                                         onChange={(e) => updateCollaborator(collab.id, { role: e.target.value as ProjectCollaboratorRole })}
                                                                         className="bg-panel border border-line rounded px-2 py-1 text-[10px] text-fg-muted"
@@ -16964,7 +16964,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             placeholder="Add name or email"
                                                             className="flex-1 min-w-[180px] bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         />
-                                                        <select
+                                                        <select aria-label="New collaborator role"
                                                             value={newCollaboratorRole}
                                                             onChange={(e) => setNewCollaboratorRole(e.target.value as ProjectCollaboratorRole)}
                                                             className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
@@ -17023,7 +17023,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         </div>
                                                     )}
                                                     <div className="mt-3 flex flex-wrap gap-2">
-                                                        <select
+                                                        <select aria-label="Meeting provider"
                                                             value={meetingProvider}
                                                             onChange={(e) => setMeetingProvider(e.target.value as ProjectMeetingProvider)}
                                                             className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
@@ -17083,7 +17083,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         </div>
                                                     )}
                                                     <div className="mt-3 flex flex-wrap gap-2">
-                                                        <select
+                                                        <select aria-label="Storage provider"
                                                             value={storageProvider}
                                                             onChange={(e) => setStorageProvider(e.target.value as ProjectStorageProvider)}
                                                             className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
@@ -17116,7 +17116,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <div>
                                                     <div className="flex items-center justify-between mb-2">
                                                         <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Project Chat</span>
-                                                        <select
+                                                        <select aria-label="Project Chat thread"
                                                             value={activeChatThreadId}
                                                             onChange={(e) => handleSelectChatThread(e.target.value)}
                                                             className="bg-panel border border-line rounded-lg px-2 py-1 text-[10px] text-fg-muted"
@@ -17302,7 +17302,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     Import plan
                                                 </button>
                                                 <div className="bg-card border border-line rounded-lg px-2 py-1">
-                                                    <select
+                                                    <select aria-label="Director Persona"
                                                         value={directorPersona}
                                                         onChange={(e) => {
                                                             const next = e.target.value;
@@ -17405,7 +17405,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                                                 {directorSceneTargetMode === 'range' && (
                                                     <div className="flex flex-wrap items-center gap-2">
-                                                        <input
+                                                        <input aria-label="Scene range start"
                                                             type="number"
                                                             min={1}
                                                             max={Math.max(1, detectedScriptSceneCount)}
@@ -17414,7 +17414,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             className="w-24 bg-card border border-line rounded px-2 py-1 text-xs text-fg"
                                                         />
                                                         <span className="text-xs text-fg-muted">to</span>
-                                                        <input
+                                                        <input aria-label="Scene range end"
                                                             type="number"
                                                             min={1}
                                                             max={Math.max(1, detectedScriptSceneCount)}
@@ -17808,7 +17808,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 )}
                                             </div>
                                             {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'nano' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-2.7-image-pro' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-image-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
-                                                <select
+                                                <select aria-label="Image size"
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -17837,7 +17837,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     placeholder="LoRA URL (optional)"
                                                     className="bg-raised text-fg text-xs py-1 px-2 rounded focus:outline-none min-w-[180px]"
                                                 />
-                                                <input
+                                                <input aria-label="LoRA scale"
                                                     type="number"
                                                     min={0}
                                                     max={1}
@@ -18265,7 +18265,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <div className="grid grid-cols-2 gap-2">
                                                                 <div>
                                                                     <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Background</label>
-                                                                    <select
+                                                                    <select aria-label="Background"
                                                                         value={ref.characterBackground || 'auto'}
                                                                         onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, characterBackground: e.target.value as any } : r))}
                                                                         className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -18277,7 +18277,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 </div>
                                                                 <div>
                                                                     <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Perspective</label>
-                                                                    <select
+                                                                    <select aria-label="Perspective"
                                                                         value={ref.characterPerspective || 'auto'}
                                                                         onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, characterPerspective: e.target.value as any } : r))}
                                                                         className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -18341,7 +18341,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <p className="text-[10px] text-danger">{voiceListError}</p>
                                                                 )}
                                                                 {elevenLabsVoices.length > 0 && (
-                                                                    <select
+                                                                    <select aria-label="ElevenLabs voice"
                                                                         value={ref.elevenLabsVoiceId || ''}
                                                                         onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsVoiceId: e.target.value } : r))}
                                                                         className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -18415,12 +18415,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     )}
                                                                                 </div>
                                                                                 <div className="flex-1 space-y-1">
-                                                                                    <input
+                                                                                    <input aria-label="Outfit name"
                                                                                         value={outfit.name}
                                                                                         onChange={(e) => updateCharacterOutfit(ref.id, outfit.id, { name: e.target.value })}
                                                                                         className="w-full bg-card text-fg text-xs p-1.5 rounded border border-line-strong focus:border-accent"
                                                                                     />
-                                                                                    <textarea
+                                                                                    <textarea aria-label="Outfit prompt"
                                                                                         value={outfit.prompt}
                                                                                         onChange={(e) => updateCharacterOutfit(ref.id, outfit.id, { prompt: e.target.value })}
                                                                                         rows={2}
@@ -18582,12 +18582,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         )}
                                                                                     </button>
                                                                                     <div className="flex-1 space-y-2">
-                                                                                        <input
+                                                                                        <input aria-label="Outfit name"
                                                                                             value={outfit.name}
                                                                                             onChange={(e) => updateCharacterOutfit(ref.id, outfit.id, { name: e.target.value })}
                                                                                             className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                                         />
-                                                                                        <textarea
+                                                                                        <textarea aria-label="Outfit prompt"
                                                                                             value={outfit.prompt}
                                                                                             onChange={(e) => updateCharacterOutfit(ref.id, outfit.id, { prompt: e.target.value })}
                                                                                             rows={2}
@@ -18627,7 +18627,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
                                                                                             {outfitRefs.map((url, index) => (
                                                                                                 <div key={`${outfit.id}-outfit-ref-${index}`} className="relative w-16 h-16 rounded-md overflow-hidden border border-line flex-shrink-0 bg-panel">
-                                                                                                    <button
+                                                                                                    <button aria-label={`View ${outfit.name} reference ${index + 1}`}
                                                                                                         type="button"
                                                                                                         onClick={() => setFullResView({ url, title: `${outfit.name} reference ${index + 1}` })}
                                                                                                         className="absolute inset-0"
@@ -18872,7 +18872,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <div className="flex flex-wrap items-center justify-end gap-2">
                                                 <div className="flex items-center gap-2 rounded-lg border border-line bg-card p-1">
                                                     <span className="px-2 text-xs font-bold text-fg-muted">World:</span>
-                                                    <select
+                                                    <select aria-label="World model"
                                                         value={environmentWorldModel}
                                                         onChange={(e) => setEnvironmentWorldModel(e.target.value as MarbleModel)}
                                                         className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -18946,7 +18946,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     extraContent={(
                                                         <div>
                                                             <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Time of Day</label>
-                                                            <select
+                                                            <select aria-label="Time of Day"
                                                                 value={ref.environmentTimeOfDay || 'auto'}
                                                                 onChange={(e) => updateReferenceItem(ref.id, { environmentTimeOfDay: e.target.value as any })}
                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -19146,7 +19146,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             </div>
                                                             <div className="flex-1 space-y-2">
                                                                 <div className="text-sm font-semibold text-fg">{ref.name || 'Environment'}</div>
-                                                                <select
+                                                                <select aria-label="Time of Day"
                                                                     value={ref.environmentTimeOfDay || 'auto'}
                                                                     onChange={(e) => updateReferenceItem(ref.id, { environmentTimeOfDay: e.target.value as any })}
                                                                     className="w-full md:w-64 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -19493,7 +19493,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {styleRefsButton}
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2">
                                             {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'nano' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-2.7-image-pro' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-image-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
-                                                <select
+                                                <select aria-label="Image size"
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -19577,7 +19577,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <div className="phase-settings__body">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
                                             <span className="text-xs font-bold text-fg-muted px-2">Persona:</span>
-                                            <select
+                                            <select aria-label="Persona"
                                                 value={shotPersonaFilter}
                                                 onChange={(e) => setShotPersonaFilter(e.target.value)}
                                                 className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -19597,7 +19597,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     placeholder="LoRA URL (optional)"
                                                     className="bg-raised text-fg text-xs py-1 px-2 rounded focus:outline-none min-w-[200px]"
                                                 />
-                                                <input
+                                                <input aria-label="LoRA scale"
                                                     type="number"
                                                     min={0}
                                                     max={1}
@@ -19716,7 +19716,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <div className="flex flex-col lg:flex-row gap-3 items-start">
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Insert after</span>
-                                                    <select
+                                                    <select aria-label="Insert after"
                                                         value={extraShotInsertAfter}
                                                         onChange={(e) => setExtraShotInsertAfter(Number(e.target.value))}
                                                         className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -19980,7 +19980,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         )}
                                                                         {(shot.imageVersions?.length ?? 0) > 1 && (
                                                                             <div className="flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-fg/10 p-0.5 pointer-events-auto">
-                                                                                <button
+                                                                                <button aria-label="Previous image version"
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
                                                                                         const versions = s.imageVersions || [];
@@ -19996,7 +19996,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <span className="text-[9px] font-bold text-fg-muted min-w-[20px] text-center">
                                                                                     v{(shot.selectedVersionIndex ?? (shot.imageVersions!.length - 1)) + 1}
                                                                                 </span>
-                                                                                <button
+                                                                                <button aria-label="Next image version"
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
                                                                                         const versions = s.imageVersions || [];
@@ -20109,7 +20109,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <div className="p-4 flex-grow flex flex-col">
                                                             <div className="flex justify-between items-start mb-2">
                                                                 <h4 className="font-bold text-fg text-sm line-clamp-1">Action Description</h4>
-                                                                <button
+                                                                <button aria-label="Edit action description"
                                                                     onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, isEditing: !s.isEditing } : s))}
                                                                     className={`p-1 rounded hover:bg-raised ${shot.isEditing ? 'text-accent' : 'text-fg-subtle'}`}
                                                                 >
@@ -20118,7 +20118,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             </div>
                                                             <div className="mb-3">
                                                                 <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Director Persona</label>
-                                                                <select
+                                                                <select aria-label="Director Persona"
                                                                     value={shot.directorPersonaOverride || ''}
                                                                     onChange={(e) => {
                                                                         const value = e.target.value || undefined;
@@ -20135,7 +20135,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                                                             {shot.isEditing ? (
                                                                 <div className="space-y-2 animate-fadeIn">
-                                                                    <textarea
+                                                                    <textarea aria-label="Action Description"
                                                                         value={shot.description}
                                                                         onChange={e => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, description: e.target.value } : s))}
                                                                         className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -20221,7 +20221,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <CameraIcon className="w-3 h-3 text-fg-subtle" />
                                                                                 Camera
                                                                             </label>
-                                                                            <select
+                                                                            <select aria-label="Camera"
                                                                                 value={shot.cameraPresetId || cameraPresetId}
                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, cameraPresetId: e.target.value } : s))}
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -20236,7 +20236,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <ApertureIcon className="w-3 h-3 text-fg-subtle" />
                                                                                 Lens
                                                                             </label>
-                                                                            <select
+                                                                            <select aria-label="Lens"
                                                                                 value={shot.lensPresetId || lensPresetId}
                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, lensPresetId: e.target.value } : s))}
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
@@ -20378,7 +20378,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <div className="grid grid-cols-2 gap-2">
                                                                             <div>
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Voice Character</label>
-                                                                                <select
+                                                                                <select aria-label="Voice Character"
                                                                                     value={shot.voiceCharacterId || 'auto'}
                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
                                                                                         ...s,
@@ -20404,7 +20404,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <div className="grid grid-cols-2 gap-2">
                                                                             <div>
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Speaker Type</label>
-                                                                                <select
+                                                                                <select aria-label="Speaker Type"
                                                                                     value={shot.speakerType || ''}
                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
                                                                                         ...s,
@@ -20583,7 +20583,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             </div>
                                                                         )}
                                                                         <div className="mb-2 grid grid-cols-1 gap-2">
-                                                                            <select
+                                                                            <select aria-label="Add character reference"
                                                                                 value=""
                                                                                 onChange={(e) => {
                                                                                     const id = e.target.value;
@@ -20597,7 +20597,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     <option key={ref.id} value={ref.id}>{ref.name}</option>
                                                                                 ))}
                                                                             </select>
-                                                                            <select
+                                                                            <select aria-label="Add environment reference"
                                                                                 value=""
                                                                                 onChange={(e) => {
                                                                                     const id = e.target.value;
@@ -20616,7 +20616,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     </option>
                                                                                 ))}
                                                                             </select>
-                                                                            <select
+                                                                            <select aria-label="Add prop reference"
                                                                                 value=""
                                                                                 onChange={(e) => {
                                                                                     const id = e.target.value;
@@ -20687,7 +20687,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                 placeholder="Purpose (e.g., match lighting)"
                                                                                                 className="w-full bg-card text-fg text-xs p-1.5 rounded border border-line-strong focus:border-accent"
                                                                                             />
-                                                                                            <select
+                                                                                            <select aria-label="Reference tag"
                                                                                                 value={ref.tag || 'other'}
                                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
                                                                                                     ...s,
@@ -20954,7 +20954,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <div key={`${shot.shot}-wardrobe-${character.id}`} className="space-y-1">
                                                                                     <div className="flex items-center gap-2">
                                                                                         <span className="text-[10px] text-fg-muted min-w-[72px]">{character.name}</span>
-                                                                                        <select
+                                                                                        <select aria-label={`${character.name} outfit`}
                                                                                             value={selectedOutfitId || '__auto__'}
                                                                                             onChange={(event) => {
                                                                                                 const value = event.target.value;
@@ -21154,7 +21154,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         </div>
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2">
                                             <span className="text-xs font-bold text-fg-muted px-2">Seconds:</span>
-                                            <select
+                                            <select aria-label="Seconds"
                                                 value={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)}
                                                 onChange={(e) => setVideoDurationSeconds(Number(e.target.value) || 5)}
                                                 disabled={!getVideoDurationConfig(videoModel).supported}
@@ -21187,7 +21187,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <div className="phase-settings__body">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
                                             <span className="text-xs font-bold text-fg-muted px-2">Persona:</span>
-                                            <select
+                                            <select aria-label="Persona"
                                                 value={shotPersonaFilter}
                                                 onChange={(e) => setShotPersonaFilter(e.target.value)}
                                                 className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21201,7 +21201,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {isKlingFalVideoModel && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">Kling</span>
-                                                <select
+                                                <select aria-label="Kling aspect ratio"
                                                     value={klingAspectRatio}
                                                     onChange={(e) => setKlingAspectRatio(e.target.value as '16:9' | '9:16' | '1:1')}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21210,7 +21210,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <option value="9:16">9:16</option>
                                                     <option value="1:1">1:1</option>
                                                 </select>
-                                                <select
+                                                <select aria-label="Kling shot type"
                                                     value={klingShotType}
                                                     onChange={(e) => setKlingShotType(e.target.value as 'static' | 'dynamic' | 'customize' | 'intelligent')}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21284,7 +21284,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {(videoModel === 'ltx-2.3-fast' || videoModel === 'ltx-2.3-pro') && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">LTX 2.3</span>
-                                                <select
+                                                <select aria-label="LTX 2.3 aspect ratio"
                                                     value={ltxAspectRatio}
                                                     onChange={(e) => setLtxAspectRatio(e.target.value as '16:9' | '9:16')}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21292,7 +21292,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <option value="16:9">16:9</option>
                                                     <option value="9:16">9:16</option>
                                                 </select>
-                                                <select
+                                                <select aria-label="LTX 2.3 resolution"
                                                     value={ltxResolution}
                                                     onChange={(e) => setLtxResolution(e.target.value as '1080p' | '2k' | '4k')}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21301,7 +21301,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <option value="2k">2K</option>
                                                     <option value="4k">4K</option>
                                                 </select>
-                                                <select
+                                                <select aria-label="LTX 2.3 frame rate"
                                                     value={ltxFps}
                                                     onChange={(e) => setLtxFps(Number(e.target.value) as 24 | 25 | 48 | 50)}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21313,7 +21313,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </select>
                                                 {videoModel === 'ltx-2.3-pro' && (
                                                     <>
-                                                        <select
+                                                        <select aria-label="LTX 2.3 camera motion"
                                                             value={ltxCameraMotion}
                                                             onChange={(e) => setLtxCameraMotion(e.target.value as 'none' | 'low' | 'medium' | 'high')}
                                                             className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21338,7 +21338,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {videoModel === 'ltx-audio-to-video' && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">LTX Audio</span>
-                                                <select
+                                                <select aria-label="LTX Audio resolution"
                                                     value={ltxAudioResolution}
                                                     onChange={(e) => setLtxAudioResolution(e.target.value as '720p' | '1080p' | '1440p' | '2160p')}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21353,7 +21353,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {videoModel === 'p-video' && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">P-Video</span>
-                                                <select
+                                                <select aria-label="P-Video aspect ratio"
                                                     value={pVideoAspectRatio}
                                                     onChange={(e) => setPVideoAspectRatio(e.target.value as '16:9' | '9:16' | '4:3' | '3:4' | '3:2' | '2:3' | '1:1')}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21366,7 +21366,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <option value="2:3">2:3</option>
                                                     <option value="1:1">1:1</option>
                                                 </select>
-                                                <select
+                                                <select aria-label="P-Video resolution"
                                                     value={pVideoResolution}
                                                     onChange={(e) => setPVideoResolution(e.target.value as '720p' | '1080p')}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21374,7 +21374,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <option value="720p">720p</option>
                                                     <option value="1080p">1080p</option>
                                                 </select>
-                                                <select
+                                                <select aria-label="P-Video frame rate"
                                                     value={pVideoFps}
                                                     onChange={(e) => setPVideoFps(Number(e.target.value) as 24 | 48)}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -21549,7 +21549,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <h4 className="font-bold text-fg mb-2">Shot {formatShotLabel(shot)}</h4>
                                                                     <div className="mb-2">
                                                                         <label className="text-[10px] uppercase tracking-wider text-fg-subtle">Director Persona</label>
-                                                                        <select
+                                                                        <select aria-label="Director Persona"
                                                                             value={shot.directorPersonaOverride || ''}
                                                                             onChange={(e) => {
                                                                                 const value = e.target.value || undefined;
@@ -21591,7 +21591,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                     <div className="bg-panel/60 border border-line/60 rounded-lg p-3 space-y-3">
                                                                         <div className="space-y-1">
                                                                             <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Prompt</span>
-                                                                            <textarea
+                                                                            <textarea aria-label="Prompt"
                                                                                 value={shot.prompt}
                                                                                 onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? {
                                                                                     ...s,
@@ -21651,7 +21651,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         />
                                                                         <div className="space-y-1">
                                                                             <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Camera Movement Preset</span>
-                                                                            <select
+                                                                            <select aria-label="Camera Movement Preset"
                                                                                 value={getCameraMovementPreset(shot.cameraMovementPreset) ? (shot.cameraMovementPreset || 'none') : 'none'}
                                                                                 onChange={(e) => {
                                                                                     const presetId = e.target.value;
@@ -21691,7 +21691,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             {shot.cameraMovementPreset && shot.cameraMovementPreset !== 'none' && getCameraMovementPreset(shot.cameraMovementPreset) && (
                                                                                 <div className="space-y-1">
                                                                                     <span className="text-[10px] text-fg-subtle">Then...</span>
-                                                                                    <select
+                                                                                    <select aria-label="Second camera movement"
                                                                                         value={getCameraMovementPreset(shot.cameraMovementPreset2) && shot.cameraMovementPreset2 !== 'none' ? (shot.cameraMovementPreset2 || '') : ''}
                                                                                         onChange={(e) => {
                                                                                             const secondId = e.target.value;
@@ -21897,7 +21897,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                                         Select a shot source
                                                                                                                     </div>
                                                                                                                 )}
-                                                                                                                <select
+                                                                                                                <select aria-label={`Source shot for frame slot ${slotIndex + 1}`}
                                                                                                                     value={sourceShotNumber ?? ''}
                                                                                                                     onChange={(e) => {
                                                                                                                         const nextValue = e.target.value ? Number(e.target.value) : null;
@@ -22039,7 +22039,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                         <div className="grid grid-cols-2 gap-2">
                                                                                             <div>
                                                                                                 <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Mode</span>
-                                                                                                <select
+                                                                                                <select aria-label="Mode"
                                                                                                     value={shot.motionControlMode || 'std'}
                                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, motionControlMode: e.target.value as 'std' | 'pro' } : s))}
                                                                                                     className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -22050,7 +22050,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                             </div>
                                                                                             <div>
                                                                                                 <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Character Orientation</span>
-                                                                                                <select
+                                                                                                <select aria-label="Character Orientation"
                                                                                                     value={shot.motionControlOrientation || 'image'}
                                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, motionControlOrientation: e.target.value as 'image' | 'video' } : s))}
                                                                                                     className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -22128,7 +22128,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <div className="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse pointer-events-none">REC</div>
                                                                         {(shot.videoVersions?.length ?? 0) > 1 && (
                                                                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-fg/10 p-0.5 z-10">
-                                                                                <button
+                                                                                <button aria-label="Previous video version"
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
                                                                                         const versions = s.videoVersions || [];
@@ -22144,7 +22144,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 <span className="text-[9px] font-bold text-fg-muted min-w-[20px] text-center">
                                                                                     v{(shot.selectedVideoIndex ?? (shot.videoVersions!.length - 1)) + 1}
                                                                                 </span>
-                                                                                <button
+                                                                                <button aria-label="Next video version"
                                                                                     onClick={() => setShotPrompts(prev => prev.map(s => {
                                                                                         if (s.shot !== shot.shot) return s;
                                                                                         const versions = s.videoVersions || [];
@@ -22240,7 +22240,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {(marketingImageModel === 'gemini-pro' || marketingImageModel === 'seedream' || marketingImageModel === 'nano-21' || marketingImageModel === 'nano-banana-2-fal' || marketingImageModel === 'nano-banana-21-fal' || marketingImageModel === 'wan-2.7-image-pro' || marketingImageModel === 'qwen-image-21-fal' || marketingImageModel === 'machgen-flux2-dev' || marketingImageModel === 'machgen-hidream-o1') && (
                                             <div className="flex items-center gap-2">
                                                 <span className="text-[11px] text-fg-muted">Output Size</span>
-                                                <select
+                                                <select aria-label="Output Size"
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
                                                     className="bg-panel text-fg text-xs font-semibold py-1 px-2 rounded-md border border-line focus:outline-none"
@@ -22671,7 +22671,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
                             <div className="p-4 border-b md:border-b-0 md:border-r border-line space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <select
+                                    <select aria-label="Left version to compare"
                                         value={compareLeftIndex}
                                         onChange={(e) => setCompareState(prev => prev ? { ...prev, leftIndex: Number(e.target.value) } : prev)}
                                         className="bg-card text-fg text-xs font-semibold py-1 px-2 rounded"
@@ -22715,7 +22715,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             </div>
                             <div className="p-4 space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <select
+                                    <select aria-label="Right version to compare"
                                         value={compareRightIndex}
                                         onChange={(e) => setCompareState(prev => prev ? { ...prev, rightIndex: Number(e.target.value) } : prev)}
                                         className="bg-card text-fg text-xs font-semibold py-1 px-2 rounded"

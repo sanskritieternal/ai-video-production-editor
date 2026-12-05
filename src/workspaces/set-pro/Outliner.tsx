@@ -51,7 +51,7 @@ const Outliner: React.FC<Props> = ({ scene, ui, onError, renamingId, setRenaming
               <ObjectIcon type={item.type} />
               <span className="sdx-row__name">
                 {renamingId === item.id ? (
-                  <input
+                  <input aria-label="Object name"
                     className="sdx-input"
                     autoFocus
                     value={draft}

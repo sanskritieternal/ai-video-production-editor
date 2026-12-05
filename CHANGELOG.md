@@ -6,19 +6,26 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- Nothing recorded yet.
+- A Help group in the sidebar with Guide, Changelog (every release, with search and filters), MCP (connect an agent and see every tool it gets) and Design system (Pro mode).
+- Five new visual styles (Studio dark, Clean light-first, Cinematic warm, Bold colour blocks, Playful) that can be tried on the whole app from the Design system page. The current look stays the default.
+- A guide for every sidebar page, in the Guide under "Pages".
+- Checks that fail the build when a page has no guide, the changelog and version differ, new hard-coded colours appear or a shared button is defined twice.
 
 ### Changed
 
-- Nothing recorded yet.
+- Each shared button style is defined once. Secondary buttons in the light theme no longer have a beige fill.
+- Faint text in the light theme is darker.
 
 ### Fixed
 
-- Nothing recorded yet.
+- The Guide page scrolls.
+- The About dialog shows the real version and links to the releases page.
+- The Voice page no longer cuts off its right column in a window narrower than 1280.
+- Form controls that had no name for screen readers now have one.
 
 ### Removed
 
-- Nothing recorded yet.
+- The old Design System popup; the Design system page replaces it.
 
 ## [3.2.208] - 2026-12-04
 

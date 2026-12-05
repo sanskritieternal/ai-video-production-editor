@@ -111,6 +111,9 @@ body[data-theme="light"] .cp-root .tl-header { background: var(--cp-head); box-s
 .cp-panel__body { flex: 1; min-height: 0; overflow: auto; }
 .cp-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--cp-faint); font-size: 15px; text-align: center; padding: 12px; }
 
+/* The viewer stage stays black in both themes. */
+.cp-empty.cp-empty--stage { color: #c3c6cd; }
+
 /* Gallery */
 .cp-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; padding: 6px; }
 .cp-still { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 3px; border-radius: 3px; border: 1px solid transparent; background: var(--cp-well); cursor: pointer; text-align: left; }
@@ -293,7 +296,7 @@ body[data-theme="light"] .cp-root {
   --cp-line-strong: rgb(15 23 42 / 0.20);
   --cp-text: #1a1f29;
   --cp-dim: #586373;
-  --cp-faint: #6b7686;
+  --cp-faint: #556070;
   --cp-hover: rgb(15 23 42 / 0.06);
   --app-bg: #f6f7f9;
   --app-panel: #ffffff;

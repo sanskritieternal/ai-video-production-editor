@@ -10,7 +10,11 @@ const root = resolve(import.meta.dirname, '..');
 const outDir = resolve(process.argv[2] || join(root, 'guide-bundle'));
 const docsDir = join(root, 'docs');
 const files = {};
-for (const name of readdirSync(docsDir)) if (name.endsWith('.md')) files[`docs/${name}`] = readFileSync(join(docsDir, name), 'utf8');
+for (const folder of ['', 'pages']) {
+  for (const name of readdirSync(join(docsDir, folder))) {
+    if (name.endsWith('.md')) files[`docs/${folder ? `${folder}/` : ''}${name}`] = readFileSync(join(docsDir, folder, name), 'utf8');
+  }
+}
 const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
 const bundle = makeGuideBundle(files, changelog, new Date().toISOString());
 mkdirSync(outDir, { recursive: true });

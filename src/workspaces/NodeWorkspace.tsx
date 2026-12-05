@@ -241,7 +241,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[200px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-success">Model</div>
-      <select
+      <select aria-label="Model"
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
@@ -276,7 +276,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       </select>
       <div className="mt-2">
         <div className="text-[10px] text-fg-muted mb-1">Aspect Ratio</div>
-        <select
+        <select aria-label="Aspect Ratio"
           value={selectedRatio}
           onChange={(event) => {
             const value = event.target.value;
@@ -314,7 +314,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           />
           <div className="mt-2 flex items-center gap-2 text-[10px] text-fg-muted">
             Strength
-            <input
+            <input aria-label="LoRA strength"
               type="range"
               min={0}
               max={1}
@@ -404,7 +404,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-danger/40 rounded-lg p-3 min-w-[220px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-danger">Video</div>
-      <select
+      <select aria-label="Video model"
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
@@ -417,7 +417,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       </select>
       <div className="mt-2">
         <div className="text-[10px] text-fg-muted mb-1">Aspect Ratio</div>
-        <select
+        <select aria-label="Aspect Ratio"
           value={selectedRatio}
           onChange={(event) => {
             const value = event.target.value;
@@ -467,7 +467,7 @@ const UpscaleNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[230px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">Upscale</div>
-      <select
+      <select aria-label="Upscale model"
         value={data.selected || 'Crystal Upscaler'}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -480,7 +480,7 @@ const UpscaleNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       </select>
       <div className="text-[10px] text-fg-muted">Scale</div>
       <div className="flex items-center gap-2">
-        <input
+        <input aria-label="Scale"
           type="range"
           min={1}
           max={8}
@@ -489,7 +489,7 @@ const UpscaleNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           onChange={(event) => updateParam('scale', Number(event.target.value))}
           className="flex-1"
         />
-        <input
+        <input aria-label="Scale value"
           type="number"
           min={1}
           max={8}
@@ -624,7 +624,7 @@ const FilterNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         </label>
         <div className="space-y-1">
           <div className="text-[10px] text-fg-muted">LUT</div>
-          <select
+          <select aria-label="LUT"
             value={params.lut ?? 'none'}
             onChange={(event) => updateParam('lut', event.target.value)}
             className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -705,7 +705,7 @@ const ChromaKeyNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-success">Chroma Key</div>
       <div className="flex items-center gap-2">
-        <input
+        <input aria-label="Key color"
           type="color"
           value={params.keyColor ?? '#00ff00'}
           onChange={(event) => updateParam('keyColor', event.target.value)}
@@ -738,7 +738,7 @@ const BlendNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-warn/40 rounded-lg p-3 min-w-[220px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-warn">Composite</div>
-      <select
+      <select aria-label="Composite mode"
         value={params.mode ?? 'normal'}
         onChange={(event) => updateParam('mode', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-warn"
@@ -817,7 +817,7 @@ const DepthNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">Depth Map</div>
-      <select
+      <select aria-label="Depth map model"
         value={params.model || 'dpt'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -839,7 +839,7 @@ const FaceRestoreNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[220px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-success">Face Restore</div>
-      <select
+      <select aria-label="Face restore model"
         value={params.model || 'gfpgan'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
@@ -881,7 +881,7 @@ const MusicNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-danger/40 rounded-lg p-3 min-w-[220px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-danger">Music</div>
-      <select
+      <select aria-label="Music model"
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
@@ -929,7 +929,7 @@ const SfxNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[220px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">SFX</div>
-      <select
+      <select aria-label="SFX model"
         value={data.selected || ''}
         onChange={(event) => data.onChange?.({ selected: event.target.value })}
         className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -979,7 +979,7 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[240px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">LLM</div>
-      <select
+      <select aria-label="LLM model"
         value={params.model || 'gemini-3-pro-replicate'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"

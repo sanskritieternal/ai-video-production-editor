@@ -420,9 +420,9 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
         )}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-auto p-3 lg:grid-cols-[minmax(260px,1fr)_minmax(380px,1.6fr)_minmax(260px,1fr)] lg:overflow-hidden">
+      <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 gap-3 overflow-auto p-3 xl:auto-rows-auto xl:grid-cols-[minmax(260px,1fr)_minmax(380px,1.6fr)_minmax(260px,1fr)] xl:overflow-hidden">
         {/* Script */}
-        <section className="app-panel flex min-h-[320px] flex-col gap-2 rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Script">
+        <section className="app-panel flex min-h-[320px] flex-col gap-2 rounded-xl border border-fg/10 bg-panel p-3 xl:min-h-0" aria-label="Script">
           <div className="flex items-center justify-between">
             <span className={labelClass}>1 · Script</span>
             <button type="button" className="app-button app-secondary text-xs" onClick={() => fileRef.current?.click()}><UploadIcon className="h-3.5 w-3.5" /> Import file</button>
@@ -448,7 +448,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
         </section>
 
         {/* Scenes */}
-        <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Scenes">
+        <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 xl:min-h-0" aria-label="Scenes">
           <div className="flex flex-wrap items-center gap-2">
             <span className={labelClass}>2 · Scenes ({scenes.length}) · {withPrompt} with prompts</span>
             <div className="ml-auto flex flex-wrap gap-1">
@@ -513,7 +513,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
         </section>
 
         {/* Style and output */}
-        <section className="flex min-h-[320px] flex-col gap-3 overflow-y-auto rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Style and output">
+        <section className="flex min-h-[320px] flex-col gap-3 overflow-y-auto rounded-xl border border-fg/10 bg-panel p-3 xl:min-h-0" aria-label="Style and output">
           <span className={labelClass}>3 · Style</span>
           <label className="flex flex-col gap-1 text-xs text-fg-muted">Prompt template
             <select className="app-select" value={template.id} onChange={(event) => update({ templateId: event.target.value })} aria-label="Prompt template">

@@ -714,7 +714,7 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
         <div className={`mpx-setting ${disabled ? 'mpx-setting--disabled' : ''}`}>
             <label className="mpx-setting__row">
                 <span className="mpx-setting__label">{label}</span>
-                <button
+                <button aria-label={label}
                     type="button"
                     role="switch"
                     aria-checked={checked && !disabled}

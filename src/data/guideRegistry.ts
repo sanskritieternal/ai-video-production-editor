@@ -6,7 +6,7 @@
 import { buildGuideDocs, parseChangelog } from '../services/guideDocs';
 import { makeGuideBundle } from '../services/guideBundle';
 
-const docFiles = import.meta.glob('../../docs/*.md', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+const docFiles = import.meta.glob(['../../docs/*.md', '../../docs/pages/*.md'], { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
 const changelogFiles = import.meta.glob('../../CHANGELOG.md', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
 
 const changelogRaw = Object.values(changelogFiles)[0] || '';

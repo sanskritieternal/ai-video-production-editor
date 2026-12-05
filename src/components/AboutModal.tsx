@@ -1,6 +1,7 @@
 import React from 'react';
 import { User } from '../types';
-import { CheckCircleIcon, UserCircleIcon, InfoIcon, DownloadIcon } from './icons';
+import { UserCircleIcon, InfoIcon, DownloadIcon } from './icons';
+import { APP_RELEASES_URL, APP_VERSION } from '../config/appVersion';
 
 interface AboutModalProps {
   user: User;
@@ -30,13 +31,11 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
           <div className="app-card p-4">
             <div className="flex justify-between items-center mb-2">
               <span className="text-sm font-bold app-muted uppercase">Version</span>
-              <span className="text-sm font-mono bg-inset px-2 py-1 rounded">v1.0.0 (Retail)</span>
+              <span className="text-sm font-mono bg-inset px-2 py-1 rounded">v{APP_VERSION}</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm font-bold app-muted uppercase">License</span>
-              <span className="text-sm text-success font-bold flex items-center gap-1">
-                <CheckCircleIcon className="w-4 h-4" /> Activated
-              </span>
+              <span className="text-sm font-bold">Open source, GPL-3.0-or-later</span>
             </div>
           </div>
 
@@ -45,10 +44,10 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
               <DownloadIcon className="w-4 h-4 text-accent" /> Updates
             </h3>
             <p className="text-xs app-muted mb-4">
-              Check for the latest features and bug fixes on the official product page.
+              New versions are listed on the project's releases page. The Changelog page shows what changed.
             </p>
             <a
-              href="https://gumroad.com"
+              href={APP_RELEASES_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="block w-full app-button app-primary text-center text-xs"
@@ -69,7 +68,7 @@ const AboutModal: React.FC<AboutModalProps> = ({ user, onClose }) => {
         </div>
 
         <div className="bg-inset p-4 text-center text-[10px] app-muted">
-          &copy; 2025 AI Video Production Editor. All rights reserved.
+          AI Video Production Editor
         </div>
       </div>
     </div>

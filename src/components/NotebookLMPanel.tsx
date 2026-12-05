@@ -193,7 +193,7 @@ const NotebookLMPanel: React.FC = () => {
                     <div className="flex-1 flex flex-col min-h-[300px]">
                         <div className="mb-4">
                             <label className="block text-sm font-medium text-fg-muted mb-1">Select Notebook</label>
-                            <select
+                            <select aria-label="Select Notebook"
                                 className="w-full bg-card border border-line rounded p-2 text-fg"
                                 onChange={(e) => setSelectedNotebookId(e.target.value)}
                                 value={selectedNotebookId || ''}

@@ -2489,7 +2489,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 <button type="button" className="app-button app-tertiary text-xs px-2" onClick={handleStopCamera} disabled={cameraRecording}>
                   Stop
                 </button>
-                <input
+                <input aria-label="Camera path time"
                   type="range"
                   min={0}
                   max={Math.max(0.1, cameraPath.durationSeconds)}
@@ -2557,7 +2557,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               <div className="grid grid-cols-2 gap-2 text-[10px]">
                 <div>
                   <label className="text-[10px] uppercase text-fg-subtle">Model</label>
-                  <select
+                  <select aria-label="Model"
                     value={worldModel}
                     onChange={(event) => setWorldModel(event.target.value as MarbleModel)}
                     className="app-select"
@@ -2673,7 +2673,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
           <aside className="space-y-4">
             <section className="app-panel p-4 space-y-3">
               <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Storyboard Camera</div>
-              <select
+              <select aria-label="Storyboard Camera"
                 value={selectedShotId ?? ''}
                 onChange={(event) => setSelectedShotId(event.target.value ? Number(event.target.value) : null)}
                 className="app-select"
@@ -2693,7 +2693,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   <span>Free Camera FOV</span>
                   <span>{Math.round(sceneState.camera.fov || 45)} deg</span>
                 </div>
-                <input
+                <input aria-label="Free Camera FOV"
                   type="range"
                   min={20}
                   max={90}
@@ -2729,7 +2729,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               <div className="space-y-2">
                 <div>
                   <label className="text-[10px] uppercase text-fg-subtle">Quality</label>
-                  <select
+                  <select aria-label="Quality"
                     value={renderQuality}
                     onChange={(event) => setRenderQuality(event.target.value as RenderQuality)}
                     className="app-select"
@@ -2741,7 +2741,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-[10px] text-fg-muted w-20">Exposure</label>
-                  <input
+                  <input aria-label="Exposure"
                     type="range"
                     min="0.1"
                     max="3"
@@ -2771,7 +2771,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 <div className="grid grid-cols-2 gap-2 text-[10px]">
                   <div>
                     <label className="text-[10px] uppercase text-fg-subtle">Azimuth</label>
-                    <input
+                    <input aria-label="Azimuth"
                       type="number"
                       value={sunAzimuth}
                       onChange={(event) => setSunAzimuth(Number(event.target.value) || 0)}
@@ -2780,7 +2780,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   </div>
                   <div>
                     <label className="text-[10px] uppercase text-fg-subtle">Elevation</label>
-                    <input
+                    <input aria-label="Elevation"
                       type="number"
                       value={sunElevation}
                       onChange={(event) => setSunElevation(Number(event.target.value) || 0)}
@@ -2790,7 +2790,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-[10px] text-fg-muted w-20">Sun power</label>
-                  <input
+                  <input aria-label="Sun power"
                     type="range"
                     min="0"
                     max="6"
@@ -2956,7 +2956,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="text-[11px] uppercase text-fg-subtle font-medium">Size</label>
-                  <input
+                  <input aria-label="Grid size"
                     type="number"
                     value={sceneState.grid.size}
                     onChange={(event) => emitChange({
@@ -2968,7 +2968,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 </div>
                 <div>
                   <label className="text-[11px] uppercase text-fg-subtle font-medium">Div</label>
-                  <input
+                  <input aria-label="Grid divisions"
                     type="number"
                     value={sceneState.grid.divisions}
                     onChange={(event) => emitChange({
@@ -2980,7 +2980,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                 </div>
                 <div>
                   <label className="text-[11px] uppercase text-fg-subtle font-medium">Snap</label>
-                  <input
+                  <input aria-label="Grid snap"
                     type="number"
                     value={sceneState.grid.snap}
                     onChange={(event) => emitChange({
@@ -3047,7 +3047,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
               {!selectedAsset && <p className="text-xs text-fg-subtle">Select an asset to edit.</p>}
               {selectedAsset && (
                 <div className="space-y-3">
-                  <input
+                  <input aria-label="Selected asset name"
                     value={selectedAsset.name}
                     onChange={(event) => applyAssetUpdate(selectedAsset.id, { name: event.target.value })}
                     className="app-input"
@@ -3056,7 +3056,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     {(['x', 'y', 'z'] as const).map((axis) => (
                       <div key={`pos-${axis}`}>
                         <label className="text-[10px] uppercase text-fg-subtle">Pos {axis}</label>
-                        <input
+                        <input aria-label={`Pos ${axis}`}
                           type="number"
                           value={selectedAsset.position[axis]}
                           onChange={(event) => applyAssetUpdate(selectedAsset.id, {
@@ -3071,7 +3071,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     {(['x', 'y', 'z'] as const).map((axis) => (
                       <div key={`rot-${axis}`}>
                         <label className="text-[10px] uppercase text-fg-subtle">Rotation {axis}</label>
-                        <input
+                        <input aria-label={`Rotation ${axis}`}
                           type="number"
                           value={selectedAsset.rotation[axis]}
                           onChange={(event) => applyAssetUpdate(selectedAsset.id, {
@@ -3086,7 +3086,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     {(['x', 'y', 'z'] as const).map((axis) => (
                       <div key={`scale-${axis}`}>
                         <label className="text-[10px] uppercase text-fg-subtle">Scale {axis}</label>
-                        <input
+                        <input aria-label={`Scale ${axis}`}
                           type="number"
                           value={selectedAsset.scale[axis]}
                           onChange={(event) => applyAssetUpdate(selectedAsset.id, {
@@ -3101,7 +3101,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     <p className="text-[10px] uppercase text-fg-subtle tracking-wider">Material</p>
                     <div className="flex items-center gap-2">
                       <label className="text-[10px] text-fg-muted w-16">Color</label>
-                      <input
+                      <input aria-label="Material color"
                         type="color"
                         value={selectedAsset.material?.color || '#8b9dc3'}
                         onChange={(e) => applyAssetUpdate(selectedAsset.id, {
@@ -3112,7 +3112,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                       <label className="text-[10px] text-fg-muted w-16">Roughness</label>
-                      <input
+                      <input aria-label="Roughness"
                         type="range"
                         min="0"
                         max="1"
@@ -3127,7 +3127,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                       <label className="text-[10px] text-fg-muted w-16">Metalness</label>
-                      <input
+                      <input aria-label="Metalness"
                         type="range"
                         min="0"
                         max="1"
@@ -3142,7 +3142,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                       <label className="text-[10px] text-fg-muted w-16">Opacity</label>
-                      <input
+                      <input aria-label="Opacity"
                         type="range"
                         min="0"
                         max="1"
@@ -3176,7 +3176,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                   <div key={light.id} className="border border-line rounded-lg p-2 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] text-fg-muted uppercase">{light.type}</span>
-                      <button
+                      <button aria-label={`Remove ${light.type} light`}
                         onClick={() => emitChange({ ...sceneState, lights: sceneState.lights.filter((item) => item.id !== light.id) })}
                         className="text-fg-muted hover:text-danger"
                       >
@@ -3184,7 +3184,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                       </button>
                     </div>
                     <div className="flex items-center gap-2">
-                      <input
+                      <input aria-label={`${light.type} light color`}
                         type="color"
                         value={light.color}
                         onChange={(event) => emitChange({
@@ -3193,7 +3193,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                         })}
                         className="h-8 w-10 rounded border border-line bg-panel"
                       />
-                      <input
+                      <input aria-label={`${light.type} light intensity`}
                         type="number"
                         value={light.intensity}
                         onChange={(event) => emitChange({
@@ -3208,7 +3208,7 @@ const SetDesignWorkspace: React.FC<SetDesignWorkspaceProps> = ({
                         {(['x', 'y', 'z'] as const).map((axis) => (
                           <div key={`${light.id}-pos-${axis}`}>
                             <label className="text-[10px] uppercase text-fg-subtle">{axis}</label>
-                            <input
+                            <input aria-label={`${light.type} light position ${axis}`}
                               type="number"
                               value={light.position?.[axis] ?? 0}
                               onChange={(event) => emitChange({

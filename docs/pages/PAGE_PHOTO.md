@@ -1,0 +1,27 @@
+<!-- guide: pages | title: Photo | page: PHOTO | summary: Retouch and prepare still images with layers, selections and AI tools. -->
+
+# Photo
+
+A layer-based image editor for retouching stills and preparing pictures for your project.
+
+## What you can do here
+- Open an image or start a **New file**.
+- Use the menus **File**, **Edit**, **Image**, **Layer**, **Select**, **Filter**, **View** and **Window**.
+- Select, crop, paint, clone, erase and add text with the tool bar.
+- Work with layers, properties, adjustments, colors and history.
+- Use **Generative Fill**, **Repair selection**, **Generative Expand** and **Expand + Fill**.
+- Apply neural filters such as **Harmonize**, **Dehaze**, **Soft skin** or **Custom AI Look**.
+- Add lens and film effects to a pixel layer.
+
+## Steps
+1. Press **Open**, drag an image onto the page, or send one to Photo from the Media Bin.
+2. Add an adjustment from **Image > Adjustments**, or edit with the tools.
+3. To replace an area, select it, open the **Generative (AI)** panel, describe the result and press **Generative Fill**.
+4. Press **Save to Media Bin** to keep the picture in your project.
+
+## Good to know
+- Generative Fill needs a selection. The result arrives as a new layer.
+- The fill models are cloud services. Nano Banana 2 Edit uses FAL; Nano Banana Pro, Flux 2 Pro and Z-Turbo Inpaint use Replicate. They need keys and can cost credits.
+- **Select > Subject (AI)** and some neural filters also call an AI service. Dehaze and Soft skin are fixed local adjustments.
+- **File > Export > Quick Export as PNG** downloads a copy.
+- Some menu items are greyed out and not available.

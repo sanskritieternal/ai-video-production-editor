@@ -88,10 +88,10 @@ export const AdrPanel: React.FC<{ mix: SoundMix; run: RunCommand; playhead: numb
         <tbody>
           {mix.adrCues.map((cue) => (
             <tr key={cue.id} aria-selected={playhead >= cue.start && playhead < cue.end}>
-              <td><input type="checkbox" checked={cue.done} onChange={() => run('adr.updateCue', { cueId: cue.id, done: !cue.done })} /></td>
+              <td><input aria-label="ADR cue done" type="checkbox" checked={cue.done} onChange={() => run('adr.updateCue', { cueId: cue.id, done: !cue.done })} /></td>
               <td style={{ cursor: 'pointer' }} onClick={() => run('transport.locate', { time: cue.start })}>{formatTime(cue.start)}</td>
-              <td><input className="snd-input" style={{ width: 70 }} value={cue.character} onChange={(e) => run('adr.updateCue', { cueId: cue.id, character: e.target.value })} /></td>
-              <td><input className="snd-input" style={{ width: '100%' }} value={cue.line} onChange={(e) => run('adr.updateCue', { cueId: cue.id, line: e.target.value })} /></td>
+              <td><input aria-label="ADR cue role" className="snd-input" style={{ width: 70 }} value={cue.character} onChange={(e) => run('adr.updateCue', { cueId: cue.id, character: e.target.value })} /></td>
+              <td><input aria-label="ADR cue text" className="snd-input" style={{ width: '100%' }} value={cue.line} onChange={(e) => run('adr.updateCue', { cueId: cue.id, line: e.target.value })} /></td>
               <td><button type="button" className="snd-btn" onClick={() => run('adr.removeCue', { cueId: cue.id })}>×</button></td>
             </tr>
           ))}
