@@ -1,8 +1,8 @@
 /**
  * The visual styles of the app, in one place. The Design system page applies them to the running app
  * and scripts/build-style-mockups.mjs draws the HTML samples from the same values, so the two cannot
- * differ. "classic" is the current look and changes nothing; it stays the default until the owner
- * picks another one. No imports here: Node tests and the mockup script read this file directly.
+ * differ. "vivid" is the default (owner, 2026-12-05); "classic" is the look from before it and adds
+ * nothing to the page. No imports here: Node tests and the mockup script read this file directly.
  */
 
 export type StyleThemeTokens = {
@@ -196,10 +196,16 @@ export const DESIGN_STYLES: DesignStyle[] = [
 ];
 
 export const DESIGN_STYLE_STORAGE_KEY = 'ui_style_v1';
-export const DEFAULT_DESIGN_STYLE: DesignStyleId = 'classic';
+/** The look before Vivid: no style sheet at all, the list sidebar and the plain Home. */
+export const CLASSIC_DESIGN_STYLE: DesignStyleId = 'classic';
+export const DEFAULT_DESIGN_STYLE: DesignStyleId = 'vivid';
 
 export const findDesignStyle = (id: string | null | undefined): DesignStyle | undefined =>
   DESIGN_STYLES.find((style) => style.id === id);
+
+/** What a stored choice means: a known style or classic is kept, anything else gets the default. */
+export const resolveDesignStyle = (id: string | null | undefined): DesignStyleId =>
+  id === CLASSIC_DESIGN_STYLE ? CLASSIC_DESIGN_STYLE : findDesignStyle(id)?.id ?? DEFAULT_DESIGN_STYLE;
 
 export const rgbChannels = (hex: string): string => {
   const n = parseInt(hex.slice(1), 16);

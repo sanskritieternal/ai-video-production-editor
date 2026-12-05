@@ -137,7 +137,13 @@ const VividHome: React.FC<VividHomeProps> = (props) => {
     },
     {
       label: 'Failed today', value: failedToday, note: failedToday ? 'See the list below' : 'No failed jobs', hue: 'red', Icon: XIcon,
-      chart: <div className="vsplit" aria-hidden="true"><span className={failedToday ? 'h-red' : 'h-grey'} style={{ flex: failedToday || 0.001 }} /><span className="h-green" style={{ flex: Math.max(0.001, today.length - failedToday) }} /></div>,
+      chart: (
+        <div className="vsplit" aria-hidden="true">
+          {today.length === 0 && <span className="h-grey" />}
+          {failedToday > 0 && <span className="h-red" style={{ flex: failedToday }} />}
+          {today.length > failedToday && <span className="h-green" style={{ flex: today.length - failedToday }} />}
+        </div>
+      ),
     },
     {
       label: 'Shots filmed', value: <>{filmed?.done ?? 0} <small>/ {filmed?.total ?? 0}</small></>, note: filmed?.total ? `${filmed.percent}% of the open project` : 'No shots yet', hue: 'teal', Icon: ClapperboardIcon,

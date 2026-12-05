@@ -30,7 +30,7 @@ for (const testCase of CASES) {
     localStorage.setItem('startup_preferences_v1', JSON.stringify({ startupWorkspace: 'IMAGES', openLastProject: false }));
   }, testCase.theme);
   await page.goto(BASE_URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  const sidebar = page.locator('.app-sidebar');
+  const sidebar = page.locator('.app-sidebar, .vside');
   await page.locator('[data-studio-action="workspace:image_gen"]').waitFor({ timeout: 60_000 });
 
   await page.locator('[data-studio-action="workspace:image_gen"]').click();

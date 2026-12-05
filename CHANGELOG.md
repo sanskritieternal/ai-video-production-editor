@@ -6,10 +6,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- A Vivid style, tried from the Design system page: an icon rail with a page panel, rounded cards with soft shadows, one colour per kind of work, and a Home page with today's jobs on a clock, what is waiting for you, project progress and the week's output.
+- Vivid cards, the new default look (Classic stays available on the Design system page): an icon rail with a page panel, rounded cards with soft shadows, one colour per kind of work, and a Home page with today's jobs on a clock, what is waiting for you, project progress and the week's output.
 - Finished jobs are kept for 30 days on this computer, for those charts.
 - A Help group in the sidebar with Guide, Changelog (every release, with search and filters), MCP (connect an agent and see every tool it gets) and Design system (Pro mode).
-- Five new visual styles (Studio dark, Clean light-first, Cinematic warm, Bold colour blocks, Playful) that can be tried on the whole app from the Design system page. The current look stays the default.
+- Five new visual styles (Studio dark, Clean light-first, Cinematic warm, Bold colour blocks, Playful) that can be tried on the whole app from the Design system page.
 - A guide for every sidebar page, in the Guide under "Pages".
 - Checks that fail the build when a page has no guide, the changelog and version differ, new hard-coded colours appear or a shared button is defined twice.
 

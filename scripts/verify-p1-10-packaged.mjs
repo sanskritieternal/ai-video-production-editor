@@ -40,7 +40,7 @@ const inspectCase = async (app, page, testCase) => {
   await projectSelect.selectOption('codex-agent');
   const projectText = await projectSelect.locator('..').innerText();
 
-  await page.locator('.app-sidebar').getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
+  await page.locator('.app-sidebar, .vside').getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await settings.getByText('Local agents', { exact: true }).first().click();
   const global = settings.getByLabel('Pipeline text provider');

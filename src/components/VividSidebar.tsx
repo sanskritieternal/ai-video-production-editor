@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppSidebarProps } from './AppSidebar';
 import { ClipboardCheckIcon, EditIcon, ExportIcon, FolderIcon, HomeIcon, InfoIcon, ScriptIcon, SettingsIcon, SparklesIcon, WandSparklesIcon } from './icons';
 import { hueOfGroup, hueOfPage } from '../config/pageHues';
@@ -11,17 +11,38 @@ const RAIL_ICONS: Record<string, React.FC<{ className?: string }>> = {
 /**
  * The rail layout of the Vivid style: one icon per sidebar group, and beside it the pages of the
  * group being looked at. Every page button stays in the document (only hidden), so the Studio Agent's
- * `workspace:` actions work as with the list sidebar. Collapsing hides the page panel.
+ * `workspace:` actions work as with the list sidebar. When the sidebar is collapsed or the window is
+ * narrow, the panel opens over the page after a click on a group and closes again.
  */
+const NARROW = '(max-width: 760px)';
+const subscribeNarrow = (listener: () => void) => {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+};
+const isNarrow = () => window.matchMedia(NARROW).matches;
+
 const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitch, collapsed, projectName, projectStatus, onOpenProject, onOpenSettings }) => {
   const activeGroupId = nav.groups.find((group) => group.items.some((item) => item.id === activeWorkspace))?.id;
   const [shownId, setShownId] = useState(activeGroupId);
-  useEffect(() => setShownId(activeGroupId), [activeGroupId, activeWorkspace]);
+  const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
+  const docked = !collapsed && !narrow;
+  const [flyout, setFlyout] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => { setShownId(activeGroupId); setFlyout(false); }, [activeGroupId, activeWorkspace]);
+  useEffect(() => {
+    if (!flyout) return undefined;
+    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setFlyout(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setFlyout(false); };
+    window.addEventListener('pointerdown', outside);
+    window.addEventListener('keydown', escape);
+    return () => { window.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', escape); };
+  }, [flyout]);
   const shown = nav.groups.find((group) => group.id === shownId) ?? nav.groups[0];
   const hasHome = nav.items.some((item) => item.id === 'DASHBOARD');
 
   return (
-    <nav className="vside" aria-label="Workspaces">
+    <nav ref={root} className="vside" aria-label="Workspaces">
       <div className="vrail">
         {hasHome && (
           <button type="button" className={`vrail__item${activeWorkspace === 'DASHBOARD' ? ' is-active' : ''}`} onClick={() => onSwitch('DASHBOARD')} title="Home: the dashboard">
@@ -41,8 +62,8 @@ const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitc
               data-studio-action={`workspace-group:${group.id.toLowerCase()}`}
               onClick={() => {
                 setShownId(group.id);
-                const first = group.items.find((item) => item.id !== 'DASHBOARD') ?? group.items[0];
-                if (collapsed || activeWorkspace === 'DASHBOARD') onSwitch(first.id);
+                if (!docked) { setFlyout(!(flyout && shownId === group.id)); return; }
+                if (activeWorkspace === 'DASHBOARD') onSwitch((group.items.find((item) => item.id !== 'DASHBOARD') ?? group.items[0]).id);
               }}
             >
               <span className="vrail__icon"><Icon className="w-5 h-5" /></span>
@@ -60,7 +81,7 @@ const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitc
           <span>Settings</span>
         </button>
       </div>
-      <div className="vpanel" hidden={collapsed}>
+      <div className={`vpanel${docked ? '' : ' vpanel--over'}`} hidden={!docked && !flyout}>
         {nav.groups.map((group) => (
           <section key={group.id} className="vpanel__group" aria-label={group.name} hidden={group.id !== shown?.id}>
             <h3>{group.name}</h3>
@@ -76,7 +97,7 @@ const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitc
                       aria-current={isActive ? 'page' : undefined}
                       title={item.description}
                       data-studio-action={`workspace:${String(item.id).toLowerCase()}`}
-                      onClick={() => onSwitch(item.id)}
+                      onClick={() => { setFlyout(false); onSwitch(item.id); }}
                     >
                       <span className={`vtile vtile--sm h-${hueOfPage(item.id, group.id)}`}><Icon className="w-4 h-4" /></span>
                       <span>{item.name}</span>

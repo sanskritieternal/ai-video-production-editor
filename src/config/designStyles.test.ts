@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DESIGN_STYLES, styleSheet, rgbChannels, type StyleThemeTokens } from './designStyles.ts';
+import { DESIGN_STYLES, resolveDesignStyle, styleSheet, rgbChannels, type StyleThemeTokens } from './designStyles.ts';
 
 const lum = (hex: string) => {
   const [r, g, b] = rgbChannels(hex).split(' ').map((v) => {
@@ -30,8 +30,15 @@ test('every style keeps text readable in both themes', () => {
   assert.deepEqual(weak, []);
 });
 
-test('a style sheet is scoped to its own style, so the current look is untouched', () => {
+test('a style sheet is scoped to its own style, so classic is untouched', () => {
   for (const style of DESIGN_STYLES) {
     for (const line of styleSheet(style).split('\n')) assert.ok(line.startsWith(`body[data-style="${style.id}"]`), line);
   }
+});
+
+test('with nothing chosen the app is Vivid; a chosen style, classic included, is kept', () => {
+  assert.equal(resolveDesignStyle(null), 'vivid');
+  assert.equal(resolveDesignStyle('unknown'), 'vivid');
+  assert.equal(resolveDesignStyle('classic'), 'classic');
+  assert.equal(resolveDesignStyle('studio'), 'studio');
 });

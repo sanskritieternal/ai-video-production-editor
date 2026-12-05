@@ -38,7 +38,7 @@ const inspectCase = async (app, page, { id, theme, width, height }) => {
     await page.locator(`[data-studio-action="${action}"]`).first().evaluate((element) => element.click());
     await page.waitForTimeout(350);
   }
-  await page.locator('.app-sidebar').getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
+  await page.locator('.app-sidebar, .vside').getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.waitFor({ timeout: 30_000 });
   const details = dialog.locator('.model-capability-panel');

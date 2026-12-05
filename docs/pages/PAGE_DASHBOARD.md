@@ -19,7 +19,7 @@ The Dashboard gives a quick view of your current project and recent activity. Us
 5. If a provider shows "Not set", click inside the "Provider health" box to open Settings.
 
 ## Good to know
-- With the Vivid style (chosen on the Design system page) this page shows cards and charts: jobs today, waiting for you, failed today, shots filmed, a clock of today's finished jobs, project progress and the last 7 days. Job charts count only from the day this was added, on this computer, for 30 days.
+- With the Vivid cards style, which is the default, this page shows cards and charts: jobs today, waiting for you, failed today, shots filmed, a clock of today's finished jobs, project progress and the last 7 days. Job charts count only from the day this was added, on this computer, for 30 days. The Classic style, chosen on the Design system page, shows the plain list dashboard.
 - Opening a project folder needs the desktop app.
 - "Connected" means a key is saved for that provider. The page does not test the key.
 - Local agents show "Signed in", "Sign-in not found" or "Not installed".

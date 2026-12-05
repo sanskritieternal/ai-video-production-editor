@@ -50,3 +50,15 @@ test('DESIGN.md names the same colours as index.css', () => {
     assert.ok(light.includes(`${token}: ${inLight};`), `${token} light is not ${inLight} in index.css`);
   }
 });
+
+test('DESIGN.md names the same colours as the default style', async () => {
+  const { DEFAULT_DESIGN_STYLE, findDesignStyle } = await import('./designStyles.ts');
+  const style = findDesignStyle(DEFAULT_DESIGN_STYLE);
+  assert.ok(style);
+  const rows = [...read('DESIGN.md').matchAll(/^\| `([a-z]+)` \| `(#[0-9a-f]{6})` \| `(#[0-9a-f]{6})` \|$/gm)];
+  assert.ok(rows.length >= 10, 'the default style table of DESIGN.md is missing');
+  for (const [, token, dark, light] of rows) {
+    assert.equal(style.dark[token as keyof typeof style.dark], dark, `${token} dark`);
+    assert.equal(style.light[token as keyof typeof style.light], light, `${token} light`);
+  }
+});

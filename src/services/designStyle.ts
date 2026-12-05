@@ -1,12 +1,12 @@
 /** Applies a style from config/designStyles.ts to the running app. "classic" removes every trace again. */
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_DESIGN_STYLE, DESIGN_STYLE_STORAGE_KEY, findDesignStyle, styleSheet, type DesignStyleId } from '../config/designStyles';
+import { DEFAULT_DESIGN_STYLE, DESIGN_STYLE_STORAGE_KEY, findDesignStyle, resolveDesignStyle, styleSheet, type DesignStyleId } from '../config/designStyles';
 
 const SHEET_ID = 'design-style-sheet';
 const FONT_ID = 'design-style-fonts';
 
 export const readDesignStyle = (): DesignStyleId => {
-  try { return findDesignStyle(localStorage.getItem(DESIGN_STYLE_STORAGE_KEY))?.id ?? DEFAULT_DESIGN_STYLE; } catch { return DEFAULT_DESIGN_STYLE; }
+  try { return resolveDesignStyle(localStorage.getItem(DESIGN_STYLE_STORAGE_KEY)); } catch { return DEFAULT_DESIGN_STYLE; }
 };
 
 export const saveDesignStyle = (id: DesignStyleId): void => {
@@ -14,7 +14,8 @@ export const saveDesignStyle = (id: DesignStyleId): void => {
 };
 
 const listeners = new Set<() => void>();
-let applied: DesignStyleId = DEFAULT_DESIGN_STYLE;
+// Read at once, so the first drawing already has the right layout.
+let applied: DesignStyleId = readDesignStyle();
 
 /** For useSyncExternalStore: the style on screen now, and a call whenever it changes. */
 export const getAppliedDesignStyle = (): DesignStyleId => applied;
@@ -27,7 +28,7 @@ export const useDesignLayout = (): 'rail' | 'list' =>
   findDesignStyle(useSyncExternalStore(subscribeDesignStyle, getAppliedDesignStyle, getAppliedDesignStyle))?.layout ?? 'list';
 
 export function applyDesignStyle(id: DesignStyleId): void {
-  const next = findDesignStyle(id)?.id ?? DEFAULT_DESIGN_STYLE;
+  const next = resolveDesignStyle(id);
   if (next !== applied) { applied = next; listeners.forEach((listener) => listener()); }
   const style = findDesignStyle(id);
   document.getElementById(SHEET_ID)?.remove();

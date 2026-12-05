@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { Theme } from '../types';
-import { DEFAULT_DESIGN_STYLE, DESIGN_STYLES, type DesignStyleId } from '../config/designStyles';
+import { CLASSIC_DESIGN_STYLE, DEFAULT_DESIGN_STYLE, DESIGN_STYLES, type DesignStyleId } from '../config/designStyles';
 import { applyDesignStyle, readDesignStyle, saveDesignStyle } from '../services/designStyle';
 
 interface DesignSystemWorkspaceProps {
@@ -24,8 +24,8 @@ const COLOURS: Array<{ token: string; use: string }> = [
 ];
 
 const STYLE_CHOICES: Array<{ id: DesignStyleId; name: string; summary: string }> = [
-  { id: DEFAULT_DESIGN_STYLE, name: 'Current', summary: 'The look the app has today.' },
-  ...DESIGN_STYLES.map(({ id, name, summary }) => ({ id, name, summary })),
+  ...DESIGN_STYLES.map(({ id, name, summary }) => ({ id, name: id === DEFAULT_DESIGN_STYLE ? `${name} (default)` : name, summary })),
+  { id: CLASSIC_DESIGN_STYLE, name: 'Classic', summary: 'The look from before Vivid, with the list sidebar.' },
 ];
 
 const TYPE = ['--fs-2xs', '--fs-xs', '--fs-sm', '--fs-md', '--fs-lg', '--fs-xl', '--fs-2xl'];
@@ -92,7 +92,7 @@ const DesignSystemWorkspace: React.FC<DesignSystemWorkspaceProps> = ({ theme, on
           </div>
         </header>
 
-        <Section title="Style" note="Try a style on the whole app. It is saved on this computer; Current is the look the app ships with. Some editing pages still use their own fixed colours.">
+        <Section title="Style" note="Try a style on the whole app. It is saved on this computer; Vivid cards is the look the app ships with. Some editing pages still use their own fixed colours.">
           <div className="ds-styles">
             {STYLE_CHOICES.map((choice) => (
               <button key={choice.id} type="button" className={`ds-style${style === choice.id ? ' is-active' : ''}`} aria-pressed={style === choice.id} onClick={() => pickStyle(choice.id)}>

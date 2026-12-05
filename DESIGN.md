@@ -2,6 +2,8 @@
 
 ## 1. Visual Theme & Atmosphere
 
+Since 2026-12-05 the default look is **Vivid cards**: colourful, card based, with an icon rail and coloured icons (see section 2). The notes below on a calm, quiet interface describe the Classic style and still guide wording and density.
+
 This product should feel like a calm creative workspace rather than a technical control panel.
 
 - Primary inspiration: Notion-style productivity UI
@@ -32,6 +34,27 @@ These are the tokens of the current look in `index.css`. `src/config/designToken
 | `--app-success` | `#57b894` | `#047857` | Done, connected |
 | `--app-warm` | `#d8b46a` | `#8a5a00` | Warning, costs credits |
 | `--app-danger` | `#f08a8a` | `#b42318` | Delete, failed |
+
+### Vivid cards (the default look)
+
+The app opens in this style (`vivid` in `src/config/designStyles.ts`). The table above is the Classic style. The same test checks this one.
+
+| Vivid token | Dark | Light |
+|---|---|---|
+| `bg` | `#0c0d11` | `#eef0f4` |
+| `panel` | `#14161b` | `#ffffff` |
+| `card` | `#1a1d24` | `#ffffff` |
+| `inset` | `#111318` | `#f4f5f8` |
+| `border` | `#2b2f3a` | `#e5e7ee` |
+| `text` | `#f3f4f7` | `#15161a` |
+| `muted` | `#b3b9c7` | `#4f5461` |
+| `accent` | `#a995ff` | `#5b3fd0` |
+| `action` | `#5b3fd0` | `#17181d` |
+| `success` | `#55d391` | `#066a41` |
+| `warm` | `#f4b948` | `#845000` |
+| `danger` | `#ff8f92` | `#a91d27` |
+
+Font: Plus Jakarta Sans (from Google Fonts; a system font without a network). Cards have 20px corners and a soft shadow.
 
 ## 2b. Shared rules
 

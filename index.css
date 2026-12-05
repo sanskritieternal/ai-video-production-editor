@@ -8490,7 +8490,8 @@ body[data-theme="light"] .pk-chip--ok { background: rgb(4 120 87 / 0.1); }
 .vpill { align-self: flex-start; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; padding: 0.15rem 0.6rem; border-radius: 0.55rem; background: var(--app-inset); font-size: var(--fs-2xs); font-weight: 700; white-space: nowrap; }
 .vclip { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.vside { display: flex; flex: none; min-height: 0; }
+.vside { position: relative; display: flex; flex: none; min-height: 0; }
+.vpanel--over { position: absolute; z-index: 40; top: 0; bottom: 0; left: 100%; background: var(--app-bg); box-shadow: 0 12px 32px rgb(0 0 0 / 0.24); }
 .vrail { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; width: 5.5rem; overflow-y: auto; padding: 0.6rem 0.3rem; background: var(--app-panel); border-right: 1px solid var(--app-border-subtle); }
 .vrail__grow { flex: 1; }
 .vrail__item { display: grid; justify-items: center; gap: 0.15rem; width: 100%; padding: 0.15rem 0; border: 0; background: none; color: var(--app-muted); font-size: var(--fs-2xs); font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }

@@ -51,7 +51,7 @@ try {
     const voiceFailure = page.getByText(/Voiceover generation failed: ElevenLabs API Key is missing/i);
     await voiceFailure.waitFor({ timeout: 20_000 });
 
-    await page.locator('.app-sidebar').getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
+    await page.locator('.app-sidebar, .vside').getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
     const dialog = page.getByRole('dialog', { name: 'Settings' });
     const panel = dialog.locator('.model-capability-panel');
     await panel.locator('summary').click();
