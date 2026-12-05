@@ -452,7 +452,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
           <div className="flex flex-wrap items-center gap-2">
             <span className={labelClass}>2 · Scenes ({scenes.length}) · {withPrompt} with prompts</span>
             <div className="ml-auto flex flex-wrap gap-1">
-              <button type="button" className="app-button app-primary text-xs" disabled={Boolean(busy) || !scenes.length} onClick={() => void writeAll(true)}><SparklesIcon className="h-3.5 w-3.5" /> Write prompts</button>
+              <button type="button" className="app-button app-secondary text-xs" disabled={Boolean(busy) || !scenes.length} onClick={() => void writeAll(true)}><SparklesIcon className="h-3.5 w-3.5" /> Write prompts</button>
               <button type="button" className="app-button app-secondary text-xs" disabled={Boolean(busy) || !scenes.length} onClick={() => void writeAll(false)} title="Write every prompt again">Rewrite all from script</button>
               <button type="button" className="app-button app-secondary text-xs" disabled={Boolean(busy) || !withPrompt} onClick={() => void rewrite(scenes)} title="Vary the wording of every prompt, keeping its meaning">Vary wording</button>
             </div>
@@ -585,7 +585,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.some((scene) => scene.videoUrl)} onClick={() => void addFilmedToTimeline()}>Put filmed clips on the Timeline</button>
           <div className="rounded-lg border border-accent/30 bg-accent/5 p-2" data-testid="assemble-panel">
             <div className="flex items-center gap-2">
-              <button type="button" className="app-button app-primary flex-1 justify-center text-xs" disabled={Boolean(busy) || !scenes.length} onClick={() => void assembleRoughCut()}>
+              <button type="button" className="app-button app-secondary flex-1 justify-center text-xs" disabled={Boolean(busy) || !scenes.length} onClick={() => void assembleRoughCut()}>
                 <ClapperboardIcon className="h-3.5 w-3.5" /> Assemble rough cut
               </button>
               <button type="button" className="text-[11px] text-fg-muted underline" onClick={() => setShowAssemble((value) => !value)} aria-expanded={showAssemble}>{showAssemble ? 'Hide options' : 'Options'}</button>

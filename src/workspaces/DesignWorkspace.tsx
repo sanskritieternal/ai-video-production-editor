@@ -504,7 +504,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
               key={preset}
               type="button"
               onClick={() => setDesign((current) => resizeDesignCanvas(current, preset))}
-              className={`px-3 py-2 rounded-lg border text-xs ${design.preset === preset ? 'border-accent bg-accent/20 text-accent' : 'border-line bg-panel text-fg-muted hover:bg-card'}`}
+              className={`px-3 py-2 rounded-lg border text-xs ${design.preset === preset ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-panel text-fg-muted hover:bg-card'}`}
               title={`${DESIGN_CANVAS_PRESETS[preset].label} ${preset}`}
             >
               {preset}

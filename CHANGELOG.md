@@ -4,6 +4,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- The editing pages (Timeline, Cut, Color, Composite, Export, Upscale, Set Design, Photo, Sound and the media page) take their greys from the chosen style. Classic keeps their own colours.
+- In the Vivid style the Create pages draw their panels as rounded cards.
+- Fewer buttons look like the main action: template, model and rough-cut buttons are now secondary.
+- Small controls on Timeline, Sound, Set Design, Color and Promo Templates have larger click areas.
+
+### Fixed
+
+- Export no longer scrolls sideways in a window 1024 wide.
+- Low-contrast text on Script Generator status lines, Sound, Photo, Set Design, Microdrama and Design.
+- The program monitor's timecode is no longer cut off.
+
 ### Added
 
 - A custom endpoint saved as OpenAI-compatible on VEO Studio’s online address (api.veostudio.net) now gets VEO Studio’s own image, video and voice requests and offers only the models of its type. Text prompt only; not yet run with a real key (APP-415).

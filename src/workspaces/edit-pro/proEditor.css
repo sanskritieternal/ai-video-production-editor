@@ -500,7 +500,7 @@ body[data-theme] .ppx-root select.edit-select { background: var(--ppx-well, #1b1
 .ppx-tcfield:disabled { cursor: default; opacity: 0.6; }
 .ppx-tcfield--input { width: 9.6em; border-color: var(--ppx-focus); background: var(--ppx-well); outline: none; }
 .ppx-tcfield--invalid { border-color: #e0524a; color: #ff9b94; }
-.ppx-monitor__tc.ppx-tcfield { min-width: 0; font-size: 13px; }
+.ppx-monitor__tc.ppx-tcfield { flex-shrink: 0; min-width: 92px; font-size: 13px; }
 .tl-root--pro .tl-header__tc-pro .ppx-tcfield { font-size: 15px; font-weight: 500; }
 
 /* ─── Program scrub markers ─── */
