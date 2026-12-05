@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.211] - 2026-12-05
+
 ### Added
 
 - Vivid cards, the new default look (Classic stays available on the Design system page): an icon rail with a page panel, rounded cards with soft shadows, one colour per kind of work, and a Home page with today's jobs on a clock, what is waiting for you, project progress and the week's output.
