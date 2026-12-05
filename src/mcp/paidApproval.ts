@@ -38,6 +38,9 @@ export const gatePaidTool = async (tool: string): Promise<PaidGateResult> => {
     const allowed = await pending;
     if (!allowed) return { ok: false, message: `The user did not allow paid tools to run. Tell them what ${tool} would spend, and ask them to allow it in the editor when it asks.` };
     approvedForSession = true;
+    // Calls that waited on the same question may have used up the limit meanwhile.
+    const after = checkSpend({ provider: tool });
+    if (!after.ok) return { ok: false, message: after.reason };
   }
   recordSpend({ provider: tool });
   return { ok: true };

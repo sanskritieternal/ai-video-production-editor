@@ -41,7 +41,8 @@ const statusOf = (input: unknown, explicit?: number): number | undefined => {
       if (typeof value === 'number' && value >= 100 && value < 600) return value;
     }
   }
-  const match = /\b(?:HTTP\s*)?(4\d\d|5\d\d)\b/.exec(messageOf(input));
+  // A bare number is not a status ("at most 512 pixels"): it has to be written as one.
+  const match = /(?:\bHTTP(?:\/[\d.]+)?\s*|\bstatus(?:\s*code)?["'\s:=]*|\b(?:error|code)["'\s:=]*|\(\s*|^\s*)(4\d\d|5\d\d)\b(?!\s*(?:px|pixels?|characters?|words?|seconds?|frames?|MB|KB)\b)/i.exec(messageOf(input));
   return match ? Number(match[1]) : undefined;
 };
 
@@ -52,6 +53,10 @@ export const classifyFailure = (input: unknown, status?: number): Failure => {
   const code = statusOf(input, status);
   const name = input && typeof input === 'object' ? String((input as { name?: unknown }).name ?? '') : '';
 
+  // The job id may hold digits or words that look like another failure, so this is read by name.
+  if (name === 'ProviderJobStillRunningError') {
+    return make('timeout', false, 'The job is still running at the provider.', 'Look for its result there before sending it again.');
+  }
   if (name === 'AbortError' || /\baborted\b|\bcancell?ed\b|stopped by you/i.test(text)) {
     return make('cancelled', false, 'The request was stopped.', 'Start it again when you want it.');
   }

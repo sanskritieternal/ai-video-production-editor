@@ -74,14 +74,21 @@ export const forgetJob = (key: string, store: LedgerStore | null = defaultStore(
 
 export const listPendingJobs = (store: LedgerStore | null = defaultStore(), now: number = Date.now()): PendingJob[] => read(store, now);
 
+/** A status or result request answered with one of these will never succeed, so the job is not worth remembering. */
+export const isDeadJobStatus = (status: number): boolean => status === 400 || status === 404 || status === 410 || status === 422;
+
 /** Thrown when a provider job did not finish in time but is still running there: do not submit it again. */
 export class ProviderJobStillRunningError extends Error {
   readonly jobKey: string;
   readonly requestId: string;
-  constructor(provider: string, requestId: string, jobKey: string) {
-    super(`The ${provider} job ${requestId} is still running at the provider. It was not submitted again; try the same request again later to pick up its result.`);
+  constructor(provider: string, requestId: string, jobKey: string, advice = 'It was not submitted again; try the same request again later to pick up its result.') {
+    super(`The ${provider} job ${requestId} is still running at the provider. ${advice}`);
     this.name = 'ProviderJobStillRunningError';
     this.jobKey = jobKey;
     this.requestId = requestId;
   }
 }
+
+/** A job at a provider whose results this app cannot pick up later: stop, and let the person look before paying twice. */
+export const unfinishedJob = (provider: string, requestId: string): ProviderJobStillRunningError =>
+  new ProviderJobStillRunningError(provider, requestId, `${provider}:${requestId}`, 'It was not sent again automatically; check it at the provider before you send the request again, or you may pay twice.');

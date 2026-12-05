@@ -248,6 +248,12 @@ const buildKenBurnsExpression = ({ startValue, endValue, speed, sourceRange, tim
     return expr;
 };
 
+/** FFmpeg darkens a corner to cos^4(angle); the preview darkens it by min(0.7, 0.75 x strength). This is the angle that gives the same. */
+const vignetteAngle = (strength) => {
+    const dark = Math.min(0.7, Math.min(1, Math.max(0, Number(strength) / 100)) * 0.75);
+    return Math.acos(Math.pow(1 - dark, 0.25));
+};
+
 const buildClipBaseFilters = (rawFilters) => {
     const normalized = applyFilmLutDelta(normalizeClipFilters(rawFilters));
     const filters = [];
@@ -274,7 +280,7 @@ const buildClipBaseFilters = (rawFilters) => {
     }
 
     if (normalized.vignette > 0) {
-        filters.push('vignette=PI/4');
+        filters.push(`vignette=angle=${formatNumber(vignetteAngle(normalized.vignette), 4)}`);
     }
 
     return filters;

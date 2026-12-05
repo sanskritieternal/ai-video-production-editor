@@ -424,6 +424,7 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
   if (Array.isArray(assets)) {
     for (const asset of assets) {
       const targetPath = resolveProjectPath(folderPath, asset.relativePath);
+      await assertNotSensitivePath(targetPath);
       await writeProjectAssetIfChanged(targetPath, asset.data, asset.encoding || 'utf8');
     }
   }
@@ -574,6 +575,7 @@ ipcMain.handle('project:stat', async (_event, { folderPath }) => {
 
 ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
+  await assertNotSensitivePath(targetPath);
   try {
     const data = await fs.readFile(targetPath);
     return data;
@@ -587,6 +589,7 @@ ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativeP
 
 ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relativePath, data, encoding }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
+  await assertNotSensitivePath(targetPath);
   const normalizedRelativePath = String(relativePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
   const resolvedEncoding = encoding || 'utf8';
   if (normalizedRelativePath === PROJECT_FILE_NAME && resolvedEncoding === 'utf8' && typeof data === 'string') {
@@ -601,6 +604,7 @@ ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relative
 
 ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
+  await assertNotSensitivePath(targetPath);
   try {
     await fs.unlink(targetPath);
   } catch (error) {
@@ -747,7 +751,11 @@ const assertNotSensitivePath = async (filePath) => {
   try {
     candidates.push(await fs.realpath(filePath));
   } catch {
-    // Missing file: the read below reports that.
+    // Missing file: look where its nearest existing folder really is, so a linked folder cannot hide the place.
+    let parent = path.dirname(filePath);
+    while (parent !== path.dirname(parent)) {
+      try { candidates.push(path.join(await fs.realpath(parent), path.relative(parent, filePath))); break; } catch { parent = path.dirname(parent); }
+    }
   }
   for (const candidate of candidates) {
     const reason = sensitiveReadReason(candidate, context);

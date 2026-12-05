@@ -136,3 +136,9 @@ test('requests that are not safe to send are refused before any connection', asy
   await bad({ url: 'http://127.0.0.1:3900/', headers: { 'X-A': 5 } }, /not valid/);
   assert.ok(_test.DENIED_HEADERS.has('host'));
 });
+
+test('a cloud metadata address is refused, an ordinary or local server is not', () => {
+  const { _test } = require('./custom-voice-server');
+  for (const url of ['http://169.254.169.254/latest', 'http://metadata.google.internal/x', 'http://[fe80::1]/', 'http://[::ffff:169.254.169.254]/']) assert.equal(_test.checkRequest({ url }).ok, false, url);
+  for (const url of ['http://127.0.0.1:8000/tts', 'http://192.168.1.20/tts', 'https://voice.example.com/tts']) assert.equal(_test.checkRequest({ url }).ok, true, url);
+});

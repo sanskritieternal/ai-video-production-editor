@@ -1,6 +1,6 @@
 import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
-import { ProviderJobStillRunningError, findPendingJob, forgetJob, rememberJob, requestKey } from './providerJobLedger';
+import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey } from './providerJobLedger';
 import { checkSpend } from './spendGuard';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
@@ -391,6 +391,7 @@ const runFalQueueInner = async (
                 });
                 if (!statusResponse.ok) {
                     const errorText = await statusResponse.text().catch(() => '');
+                    if (isDeadJobStatus(statusResponse.status)) forgetJob(jobKey);
                     throw new Error(`FAL Queue status error (${statusResponse.status}): ${errorText || statusResponse.statusText}`);
                 }
                 return statusResponse.json().catch(() => ({}));
@@ -456,6 +457,7 @@ const runFalQueueInner = async (
 
     if (!resultResponse.ok) {
         const errorText = await resultResponse.text().catch(() => '');
+        if (isDeadJobStatus(resultResponse.status)) forgetJob(jobKey);
         throw new Error(`FAL Queue result error (${resultResponse.status}): ${errorText || resultResponse.statusText}`);
     }
 

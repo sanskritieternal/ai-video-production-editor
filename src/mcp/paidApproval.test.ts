@@ -45,6 +45,19 @@ test('"no" refuses the call with a message for the agent to relay, and asks agai
   });
 });
 
+test('calls that wait on the same question cannot pass a spending limit together', async () => {
+  await withStorage(async () => {
+    setSpendSettings({ enabled: true, maxItemsPerSession: 1 } as never);
+    let answer: (value: boolean) => void = () => {};
+    setPaidToolApprover(() => new Promise<boolean>((resolve) => { answer = resolve; }));
+    const both = [gatePaidTool('video_generate'), gatePaidTool('video_generate')];
+    answer(true);
+    const results = await Promise.all(both);
+    assert.deepEqual(results.map((result) => result.ok), [true, false]);
+    assert.equal(getSessionSpend().items, 1);
+  });
+});
+
 test('calls that arrive together share one question', async () => {
   await withStorage(async () => {
     let asked = 0;
