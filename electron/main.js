@@ -74,6 +74,7 @@ const { createSecretStore } = require('./secret-store');
 const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = require('./project-history');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
+const { createDevServerLoader } = require('./dev-server-loader');
 const { unsafeToTrashReason } = require('./trash-guard');
 const { redactSecrets } = require('./redactSecrets');
 const { spawn } = require('child_process');
@@ -316,44 +317,33 @@ function createWindow() {
     'http://127.0.0.1:5174/studio.html',
   ].filter(Boolean);
 
-  let devServerIndex = 0;
-  const showDevServerHelp = (reason) => {
+  const showDevServerHelp = () => {
     const message = `
       <html>
         <body style="background:#0b0f19;color:#e5e7eb;font-family:system-ui;padding:24px;">
           <h2>Dev server not reachable</h2>
-          <p>${reason || 'Electron could not load the Vite dev server.'}</p>
-          <p>Try:</p>
+          <p>Electron is still trying and opens the editor as soon as the Vite dev server answers.</p>
+          <p>If it does not:</p>
           <ul>
             <li>Run <code>npm run electron:dev</code> (recommended)</li>
-            <li>Or start Vite on port 5173 and then relaunch Electron</li>
+            <li>Or start Vite on port 5173</li>
           </ul>
         </body>
       </html>
     `;
-    win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(message)}`);
-  };
-
-  const tryLoadDevServer = () => {
-    if (devServerIndex >= devServerCandidates.length) {
-      showDevServerHelp('No reachable dev server URL found.');
-      return;
-    }
-    const targetUrl = devServerCandidates[devServerIndex];
-    devServerIndex += 1;
-    win.loadURL(targetUrl).catch((error) => {
-      console.error(`Failed to load dev server ${targetUrl}:`, error);
-      setTimeout(tryLoadDevServer, 600);
-    });
+    return win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(message)}`);
   };
 
   if (isDev) {
+    const devServer = createDevServerLoader({ win, urls: devServerCandidates, showHelp: showDevServerHelp });
+    // A load that fails later (a reload while the dev server restarts) starts the tries again. -3 is a load that
+    // another one replaced, which is not a failure.
     win.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
-      if (!isMainFrame) return;
+      if (!isMainFrame || errorCode === -3 || devServer.isLoading()) return;
       console.error(`did-fail-load (${errorCode}) ${errorDescription} for ${validatedURL}`);
-      setTimeout(tryLoadDevServer, 600);
+      void devServer.load();
     });
-    tryLoadDevServer();
+    void devServer.load();
     win.webContents.openDevTools(); // Open DevTools to see errors
   } else {
     win.loadFile(path.join(__dirname, '../dist/studio.html'));

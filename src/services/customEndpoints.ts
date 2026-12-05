@@ -207,6 +207,18 @@ export const isLocalEndpointModel = (id: string, media: EndpointMedia, storage: 
 export const readEndpointKey = (endpointId: string, storage: StorageLike | null = defaultStorage()): string =>
   (storage?.getItem(customEndpointKeyStorage(endpointId)) || '').trim();
 
+/**
+ * The "API" line of a page's readiness list. A model of an added endpoint needs that endpoint's own key (none for a
+ * server on this computer or network); every other model goes by the keys the app already knows about.
+ */
+export const apiReadiness = (modelId: string, media: EndpointMedia, appKeysReady: boolean, storage: StorageLike | null = defaultStorage()): { ready: boolean; detail: string } => {
+  const choice = findEndpointChoice(modelId, media, storage);
+  if (!choice) return { ready: appKeysReady, detail: appKeysReady ? 'Keys connected' : 'Connect API keys' };
+  if (readEndpointKey(choice.endpoint.id, storage)) return { ready: true, detail: 'Endpoint key saved' };
+  if (isLocalEndpointModel(modelId, media, storage)) return { ready: true, detail: 'Local server, no key needed' };
+  return { ready: false, detail: 'Add the key of this endpoint' };
+};
+
 const registryListeners = new Set<() => void>();
 export const subscribeCustomEndpoints = (listener: () => void): (() => void) => {
   registryListeners.add(listener);

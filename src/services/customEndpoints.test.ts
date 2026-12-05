@@ -5,6 +5,8 @@ import { getModelProvider, getProvidersWithSavedKey, listModelProviders } from '
 import { HOSTED_TEXT_MODELS } from './hostedTextModels.ts';
 import {
   CUSTOM_ENDPOINTS_STORAGE_KEY,
+  apiReadiness,
+  listEndpointChoices,
   customEndpointKeyStorage,
   deleteEndpoint,
   fetchEndpointModels,
@@ -171,4 +173,21 @@ test('models added from a provider list join the registry for that provider only
   } finally {
     registerCustomEndpoints(memoryStorage());
   }
+});
+
+test('the readiness line of an endpoint model goes by the key of that endpoint, not by the keys of the built-in providers', () => {
+  const storage = memoryStorage();
+  const online = saveEndpoint({ label: 'Online', baseUrl: 'https://api.example.com/v1', models: [{ id: 'clip', label: 'Clip' }], media: 'video' }, storage);
+  const local = saveEndpoint({ label: 'Home', baseUrl: 'http://127.0.0.1:8080/v1', models: [{ id: 'clip', label: 'Clip' }], media: 'video' }, storage);
+  assert.ok(online.ok && local.ok);
+  if (!online.ok || !local.ok) return;
+  const modelOf = (id: string) => listEndpointChoices('video', storage).find((choice) => choice.endpoint.id === id)!.id;
+  assert.deepEqual(apiReadiness(modelOf(online.endpoint.id), 'video', true, storage), { ready: false, detail: 'Add the key of this endpoint' });
+  assert.deepEqual(apiReadiness(modelOf(local.endpoint.id), 'video', false, storage), { ready: true, detail: 'Local server, no key needed' });
+  storage.setItem(customEndpointKeyStorage(online.endpoint.id), 'test-key');
+  assert.deepEqual(apiReadiness(modelOf(online.endpoint.id), 'video', false, storage), { ready: true, detail: 'Endpoint key saved' });
+  assert.deepEqual(apiReadiness('veo-fast', 'video', false, storage), { ready: false, detail: 'Connect API keys' });
+  assert.deepEqual(apiReadiness('veo-fast', 'video', true, storage), { ready: true, detail: 'Keys connected' });
+  deleteEndpoint(online.endpoint.id, storage);
+  deleteEndpoint(local.endpoint.id, storage);
 });
