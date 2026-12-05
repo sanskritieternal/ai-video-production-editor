@@ -69,11 +69,14 @@ type ProjectSnapshot = {
 
 type ProjectAsset = {
   relativePath: string;
-  data: ArrayBuffer | string;
+  data?: ArrayBuffer | string;
   encoding?: 'utf8';
+  /** Absolute path of a file the main process copies to `relativePath`, instead of `data`. */
+  copyFrom?: string;
 };
 
-type ProjectMediaRecord = Omit<MediaItem, 'url'> & { path: string };
+/** `previewPath`: the preview proxy of a proxy-backed video; `path` is then the original. */
+type ProjectMediaRecord = Omit<MediaItem, 'url'> & { path: string; previewPath?: string };
 type ProjectOutfitGarmentPieceRecord = Omit<OutfitGarmentPiece, 'referenceUrls' | 'imageUrl'> & {
   referencePaths?: string[];
   imagePath?: string | null;
@@ -853,19 +856,27 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
 
   for (let i = 0; i < snapshot.mediaItems.length; i++) {
     const item = snapshot.mediaItems[i];
+    const tokens = { ...baseTokens, type: item.type, name: item.name, id: item.id, version: i + 1 };
+    if (item.type === 'video' && item.proxyPreview && item.sourceUrl) {
+      // Two files: the original (what export reads) and the smaller preview the editor plays (APP-391).
+      const originalPath = applyNamingTemplate(buildMediaPath(item, resolveExtension(item.name, '', 'mp4'), i), tokens);
+      const previewPath = ensureUniquePath(`media/proxies/${sanitizeName(item.name) || 'video'}_${sanitizeName(item.id) || i + 1}.mp4`);
+      for (const [from, to] of [[item.sourceUrl, originalPath], [item.url, previewPath]]) {
+        if (toFileUrl(folderPath, to) === from) continue;
+        if (from.startsWith('file://')) assets.push({ relativePath: to, copyFrom: fileUrlToPath(from) });
+        else assets.push({ relativePath: to, data: (await fetchAsset(from, api)).buffer });
+      }
+      const { url: _preview, sourceUrl: _original, previewPath: _previous, ...kept } = item as MediaItem & { previewPath?: string };
+      mediaItems.push({ ...kept, path: originalPath, previewPath });
+      continue;
+    }
     const { buffer, mime } = await fetchAsset(item.url, api);
     const storageName = item.type === 'video' && item.sourceUrl && item.url !== item.sourceUrl
       ? `${item.name.replace(/\.[^/.]+$/, '') || item.name}.mp4`
       : item.name;
     const ext = resolveExtension(storageName, mime, item.type === 'video' ? 'mp4' : item.type === 'audio' ? 'mp3' : 'png');
     const fallbackPath = buildMediaPath(item, ext, i);
-    const path = applyNamingTemplate(fallbackPath, {
-      ...baseTokens,
-      type: item.type,
-      name: item.name,
-      id: item.id,
-      version: i + 1,
-    });
+    const path = applyNamingTemplate(fallbackPath, tokens);
     assets.push({ relativePath: path, data: buffer });
     const { url, ...rest } = item;
     mediaItems.push({ ...rest, path });
@@ -1539,10 +1550,13 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     return toFileUrl(resolvedFolderPath, value);
   };
 
-  const mediaItems = (project.mediaItems || []).map((item) => ({
-    ...item,
-    url: item.path ? toFileUrl(resolvedFolderPath, item.path) : '',
-  }));
+  const mediaItems = (project.mediaItems || []).map((item) => {
+    const original = item.path ? toFileUrl(resolvedFolderPath, item.path) : '';
+    if (item.proxyPreview && item.previewPath) {
+      return { ...item, url: toFileUrl(resolvedFolderPath, item.previewPath), sourceUrl: original };
+    }
+    return { ...item, url: original };
+  });
   const mediaById = new Map(mediaItems.map((item) => [item.id, item]));
 
   const references = (project.references || []).map((ref) => {

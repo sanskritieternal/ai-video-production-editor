@@ -17,6 +17,8 @@
 import type { MediaItem } from '../types';
 import { recordUsage } from '../utils/usageTracker';
 import { runFalQueue, toDataUri } from './falAiService';
+import { findPendingJob, requestKey } from './providerJobLedger';
+import { forgetUpload, uploadOnce } from './falUploadCache';
 import { shouldUseByokProxy } from './byokProxyClient';
 import { encodeWav } from '../workspaces/sound-pro/engine/wav';
 import {
@@ -122,9 +124,21 @@ const toFalInputUrl = async (source: FalMediaSource | Blob, opts: { fileName: st
   if (typeof source === 'string' && source.startsWith('data:') && !getFalKey() && opts.allowDataUri) return source;
   if (!(source instanceof Blob) && typeof source !== 'string' && !getFalKey() && opts.allowDataUri) return toDataUri(source);
   const blob = source instanceof Blob ? source : await sourceToBlob(source);
-  if (getFalKey()) return uploadToFalStorage(blob, opts.fileName);
+  const key = getFalKey();
+  // The same file keeps its address, so a retry is recognised as the job already running at fal (APP-393).
+  if (key) return uploadOnce(blob, key, () => uploadToFalStorage(blob, opts.fileName));
   if (opts.allowDataUri) return blobToDataUri(blob);
   throw new Error('Local files need the fal API key for the upload (Settings) or a public https URL.');
+};
+
+/** Runs the queue; when it fails and leaves no job to pick up, the uploaded address is not reused. */
+const runWithUpload = async (model: string, input: Record<string, unknown>, uploadUrl: string, opts: { pollIntervalMs: number; maxChecks: number }) => {
+  try {
+    return await runFalQueue(model, input, opts);
+  } catch (error) {
+    if (!findPendingJob(requestKey('fal', model, input))) forgetUpload(uploadUrl);
+    throw error;
+  }
 };
 
 /**
@@ -190,7 +204,7 @@ export const separateAudioWithSamAudio = async (
   const ext = input instanceof Blob ? extFromMime(input.type || 'audio/wav') : 'wav';
   const audioUrl = await toFalInputUrl(input, { fileName: `sam-audio-source-${Date.now()}.${ext}`, allowDataUri: true });
   opts.onStatus?.(`Separating “${resolvedPrompt}” with SAM Audio…`);
-  const output = await runFalQueue(SAM_AUDIO_MODEL, buildSamAudioInput(audioUrl, resolvedPrompt, opts), { pollIntervalMs: 3000, maxChecks: 400 });
+  const output = await runWithUpload(SAM_AUDIO_MODEL, buildSamAudioInput(audioUrl, resolvedPrompt, opts), audioUrl, { pollIntervalMs: 3000, maxChecks: 400 });
   const result = parseSamAudioOutput(output);
 
   recordUsage({
@@ -249,7 +263,7 @@ export const generateSfxWithMirelo = async (
   const videoUrl = await toFalInputUrl(video, { fileName: `mirelo-source-${Date.now()}.${ext}`, allowDataUri: false });
   const input = buildMireloSfxInput(videoUrl, opts);
   opts.onStatus?.(`Generating ${input.num_samples} SFX candidates with Mirelo…`);
-  const output = await runFalQueue(MIRELO_SFX_MODEL, input, { pollIntervalMs: 3000, maxChecks: 200 });
+  const output = await runWithUpload(MIRELO_SFX_MODEL, input, videoUrl, { pollIntervalMs: 3000, maxChecks: 200 });
   const files = parseMireloSfxOutput(output);
   if (files.length === 0) throw new Error('Mirelo SFX returned no audio.');
   const duration = input.duration as number;

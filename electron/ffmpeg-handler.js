@@ -13,6 +13,8 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const extras = require('./export-extras');
 const delivery = require('./export-settings');
+const exportGuard = require('./export-guard');
+const { createBatchGuard } = require('./batch-guard');
 const speedRamp = require('./speed-ramp');
 const { resolveProjectPath } = require('./projectPaths');
 
@@ -320,7 +322,8 @@ const resolveSourcePath = (folderPath, mediaItem) => {
             // Falls through to the url/sourceUrl checks below.
         }
     }
-    const localUrlPath = fileUrlToPath(mediaItem.url);
+    // A proxy-backed item shows a smaller stand-in in `url`: only the original may be rendered (APP-391).
+    const localUrlPath = mediaItem.proxyPreview ? null : fileUrlToPath(mediaItem.url);
     if (localUrlPath && fs.existsSync(localUrlPath)) {
         return localUrlPath;
     }
@@ -1809,6 +1812,18 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         }
     }
     const bumperSeconds = deliveryJob.bumpers.reduce((total, bumper) => total + bumper.durationSeconds, 0);
+    const expectedSeconds = isImage ? 0 : range.duration + (isAudio ? 0 : bumperSeconds);
+
+    // Room on the drive is checked before the render starts, not discovered at 90 % (E-010).
+    exportGuard.assertRoomForExport(
+        await createBatchGuard().freeSpace(target.directory),
+        exportGuard.estimateExportBytes({
+            outputKind: options.outputKind, codec: outputSettings.codec, proresProfile: options.proresProfile, bitrateKbps,
+            audioKbps: options.audio.enabled ? options.audio.bitrateKbps : 0, imageFormat: options.imageFormat, width, height, fps,
+            seconds: range.duration + bumperSeconds,
+        }),
+        target.directory,
+    );
 
     let encoderConfig = isAudio || isImage
         ? buildEncoderConfig(isAudio ? options.audio.codec : options.imageFormat, isAudio ? 'Audio' : options.imageFormat.toUpperCase(), null)
@@ -1864,6 +1879,12 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         if (sentinelPath) await safeUnlink(sentinelPath);
         if (soundMixEntry) await safeUnlink(soundMixEntry.sourcePath);
     }
+
+    // The finished file is read back before it is called saved (E-011).
+    const expectAudio = options.audio.enabled && Boolean(soundMixEntry || deliveryJob.audioEntries.length
+        || deliveryJob.visualEntries.some((entry) => entry.hasAudio) || deliveryJob.bumpers.some((bumper) => bumper.hasAudio));
+    const warnings = await exportGuard.verifyExport({ ffmpegPath: ffmpegBinaryPath, outputPath: target.resultPath, outputKind: options.outputKind, expectedSeconds, expectAudio });
+    if (warnings.length && onProgress) onProgress({ stage: 'check', percent: 100, warnings, note: warnings.join(' '), jobId: options.jobId });
 
     return target.resultPath;
 };

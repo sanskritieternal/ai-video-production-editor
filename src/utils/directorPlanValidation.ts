@@ -1,4 +1,6 @@
 import type { DirectorShot, DirectorTreatment, ShotPrompt } from '../types.ts';
+import { LIGHTING_PRESET_OPTIONS, SHOT_TYPE_PRESET_OPTIONS, resolvePresetId, type PresetOption } from '../data/shotPresetIds.ts';
+import { LIGHTING_ALIASES, SHOT_TYPE_ALIASES, normalizePresetId } from '../data/shotPresetNames.ts';
 
 export type DirectorPlanValidation = {
   ok: boolean;
@@ -21,6 +23,17 @@ export const validateDirectorTreatment = (input: unknown): DirectorPlanValidatio
   const seenNumbers = new Set<number>();
   const seenSceneSlots = new Set<string>();
   const shots: DirectorShot[] = [];
+  // Preset names a plan uses that the editor does not have, with the shots that use them (B-014).
+  const unknownPresets = new Map<string, number[]>();
+  const presetId = (kind: string, options: PresetOption[], aliases: Record<string, string>, value: string, fallback: string, shot: number) => {
+    const written = value || fallback;
+    const normalized = normalizePresetId(written);
+    const known = resolvePresetId(options, aliases[normalized] || written);
+    if (known) return known;
+    const key = `${kind} “${written}”`;
+    unknownPresets.set(key, [...(unknownPresets.get(key) || []), shot]);
+    return written;
+  };
   raw.shots.forEach((entry: any, index: number) => {
     const label = `Shot ${index + 1}`;
     if (!entry || typeof entry !== 'object') { errors.push(`${label} is not an object.`); return; }
@@ -49,8 +62,8 @@ export const validateDirectorTreatment = (input: unknown): DirectorPlanValidatio
       sceneSlugline: text(entry.sceneSlugline) || undefined,
       description,
       rationale: text(entry.rationale) || 'Imported production plan',
-      shotTypePresetId: text(entry.shotTypePresetId) || 'medium',
-      lightingPresetId: text(entry.lightingPresetId) || 'natural',
+      shotTypePresetId: presetId('shot type', SHOT_TYPE_PRESET_OPTIONS, SHOT_TYPE_ALIASES, text(entry.shotTypePresetId), 'medium', shotNumber),
+      lightingPresetId: presetId('lighting', LIGHTING_PRESET_OPTIONS, LIGHTING_ALIASES, text(entry.lightingPresetId), 'natural', shotNumber),
       cameraAngle: text(entry.cameraAngle) || 'eye-level',
       prompt,
       visualTriggers: strings(entry.visualTriggers),
@@ -61,6 +74,9 @@ export const validateDirectorTreatment = (input: unknown): DirectorPlanValidatio
     });
   });
   if (errors.length) return { ok: false, errors, warnings, treatment: null };
+  for (const [name, numbers] of unknownPresets) {
+    warnings.push(`Unknown ${name} (shot ${numbers.join(', ')}): the editor shows its default for it. Pick one in the shot inspector.`);
+  }
   const sceneNumbers = Array.from(new Set(shots.map((shot) => shot.sceneNumber).filter((value): value is number => Boolean(value)))).sort((a, b) => a - b);
   const analysis = raw.analysis && typeof raw.analysis === 'object' ? raw.analysis : {};
   const treatment: DirectorTreatment = {
@@ -74,7 +90,7 @@ export const validateDirectorTreatment = (input: unknown): DirectorPlanValidatio
     coverage: raw.coverage?.scope === 'scenes'
       ? { scope: 'scenes', sceneNumbers: (Array.isArray(raw.coverage.sceneNumbers) ? raw.coverage.sceneNumbers : []).map(Number).filter((value) => Number.isInteger(value) && value > 0) }
       : { scope: 'all', sceneNumbers },
-    warnings: [...strings(raw.warnings), ...warnings],
+    warnings: Array.from(new Set([...strings(raw.warnings), ...warnings])),
   };
   return { ok: true, errors, warnings, treatment };
 };
