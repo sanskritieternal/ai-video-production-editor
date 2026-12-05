@@ -33,6 +33,7 @@ Status values: **Open** (nobody has done it), **Blocked** (needs something named
 | O-21 | Check the browser export and resumed sound run fixes with your own files | Open | The pull request was opened on 2026-12-05. In the desktop app: a **Fast (browser)** export of your own camera MOV, listening to it; with a real fal key, one interrupted and repeated SAM Audio or Mirelo run. | APP-411, APP-412 |
 | O-22 | Live run of the VEO Studio online endpoints | Open | Say whether to merge the VEO Studio fix and update the running editor's folder. Then one image, one video and one voiceover with your key. The VEO Studio text endpoint can be removed (no text API). | APP-415 to APP-417 |
 | O-23 | Try the packaged 3.2.211 and refresh the packages of your project folder | Open | Run `F:/ai-video-production-editor-build/release-3.2.211/win-unpacked/AI Video Production Editor.exe` (close the development app first). Your main project folder still has Electron 41 installed while the project asks for 45.6.1: close the app there and run `npm install`. | `qa-reports/packaged-3.2.211-check-2026-12-05.md`; APP-401 to APP-408 |
+| O-25 | Update the QA copy to 3.2.212 and try the installer | Open | The branch, tag `v3.2.212` and pull request were pushed on 2026-12-05. Say whether to copy the build into the QA folder. The installer in the `release-3.2.212` folder of the verify working copy has not been run. | `qa-reports/packaged-3.2.212-check-2026-12-05.md` |
 
 ## B. Work saved for later (an agent can do these when asked)
 
