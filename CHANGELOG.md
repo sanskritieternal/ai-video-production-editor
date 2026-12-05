@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.213] - 2026-12-06
+
 ### Changed
 
 - The editing pages (Timeline, Cut, Color, Composite, Export, Upscale, Set Design, Photo, Sound and the media page) take their greys from the chosen style. Classic keeps their own colours.
