@@ -25,10 +25,12 @@ export type CameraLintShot = {
   screenSideId?: string;
   eyelinePresetId?: string;
   characters?: string[];
+  /** The words about the angle ("wide, eye level"). */
+  cameraAngle?: string;
 };
 
 export type CameraWarning = {
-  code: 'opposite-direction' | 'needs-wide-frame' | 'screen-side-flip' | 'same-eyeline-direction';
+  code: 'opposite-direction' | 'needs-wide-frame' | 'screen-side-flip' | 'same-eyeline-direction' | 'jump-cut';
   /** The shot the note belongs to (the later one of a pair). */
   shot: string;
   text: string;
@@ -76,6 +78,12 @@ export const cameraDirectionWarnings = (shots: CameraLintShot[]): CameraWarning[
       const previous = ordered[position - 1];
       if (previous) {
         const sharedSubject = (shot.characters ?? []).some((name) => (previous.shot.characters ?? []).includes(name));
+        // The same subject in the same size and angle twice in a row: a jump cut (data/productionLibraries.ts, cut 'jump_cut').
+        if (sharedSubject && shot.shotTypePresetId && shot.shotTypePresetId === previous.shot.shotTypePresetId
+          && (shot.cameraAngle ?? '') === (previous.shot.cameraAngle ?? '') && (shot.screenSideId ?? '') === (previous.shot.screenSideId ?? '')
+          && shot.cameraMovementPreset === previous.shot.cameraMovementPreset) {
+          warnings.push({ code: 'jump-cut', shot: labelOf(shot, index), text: `${labelOf(shot, index)}: the same character in the same size, angle and position as ${labelOf(previous.shot, previous.index)}. Cut together it reads as a jump cut; change the size or the angle, or keep it only if the jump is the point.` });
+        }
         const sides = [previous.shot.screenSideId, shot.screenSideId];
         if (sharedSubject && sides.every((side) => side === 'left' || side === 'right') && sides[0] !== sides[1]) {
           warnings.push({ code: 'screen-side-flip', shot: labelOf(shot, index), text: `${labelOf(shot, index)}: the same character is on the ${sides[0]} of the frame in ${labelOf(previous.shot, previous.index)} and on the ${sides[1]} here. Without a reason (the camera crossed the line, the character moved) this reads as a jump across the 180-degree line.` });

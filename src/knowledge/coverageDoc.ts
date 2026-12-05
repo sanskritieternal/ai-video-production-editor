@@ -3,15 +3,19 @@ import { CONFLICT_RULES, KNOWLEDGE, KNOWLEDGE_KINDS, knowledgeSummary, type Know
 
 /** How each kind reaches the shot tools today. Checked by coverageDoc.test.ts against the source, so it cannot drift. */
 export const KIND_USE: Record<KnowledgeKind, { director: boolean; conflicts: boolean; promptFromRegistry: boolean; note: string }> = {
-  shotType: { director: true, conflicts: true, promptFromRegistry: false, note: 'Its prompt phrase still comes from the editor\'s own shot-type list.' },
-  lighting: { director: true, conflicts: true, promptFromRegistry: false, note: 'Its prompt phrase still comes from the editor\'s own lighting list.' },
-  camera: { director: false, conflicts: false, promptFromRegistry: false, note: 'Camera bodies are set per shot or per project; no rule uses them yet.' },
-  lens: { director: false, conflicts: true, promptFromRegistry: false, note: 'Lens presets add their own prompt; a typed focal length (focalLengthMm) is used when none is chosen.' },
+  shotType: { director: true, conflicts: true, promptFromRegistry: true, note: 'The prompt words live in data/promptPhrases.ts; the editor\'s shot-type library reads them from there.' },
+  lighting: { director: true, conflicts: true, promptFromRegistry: true, note: 'The prompt words live in data/promptPhrases.ts; the editor\'s lighting library reads them from there.' },
+  camera: { director: false, conflicts: false, promptFromRegistry: true, note: 'Camera bodies are set per shot or per project; no rule uses them yet. The words live in data/promptPhrases.ts.' },
+  lens: { director: false, conflicts: true, promptFromRegistry: true, note: 'The words live in data/promptPhrases.ts; a typed focal length (focalLengthMm) is used when no lens preset is chosen.' },
   movement: { director: false, conflicts: true, promptFromRegistry: true, note: 'The Director maps a few words to a preset (directorMovementFields).' },
   composition: { director: true, conflicts: true, promptFromRegistry: true, note: 'New in Release 2. Reaches the storyboard picture prompt.' },
   weather: { director: true, conflicts: true, promptFromRegistry: true, note: 'New in Release 2. Reaches the storyboard picture prompt.' },
   eyeline: { director: false, conflicts: true, promptFromRegistry: true, note: 'New in Release 3. Where the subject looks; reaches the picture prompt.' },
   screenSide: { director: false, conflicts: true, promptFromRegistry: true, note: 'New in Release 3. Which side of the frame the subject is on; reaches the picture prompt.' },
+  costume: { director: false, conflicts: true, promptFromRegistry: true, note: 'New. What a character wears, for character sheets and the agent tools; checked against the weather.' },
+  prop: { director: false, conflicts: false, promptFromRegistry: true, note: 'New. Held and hero objects, for prop sheets and the agent tools.' },
+  sound: { director: false, conflicts: false, promptFromRegistry: true, note: 'New. Cue text for the music and sound-effect lines of a shot.' },
+  cut: { director: false, conflicts: false, promptFromRegistry: true, note: 'New. Editing moves with a rule for each; the camera lint uses the jump-cut rule.' },
 };
 
 const yes = (value: boolean) => (value ? 'yes' : 'no');

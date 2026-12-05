@@ -24,7 +24,7 @@ export const buildCoverageReview = (script: string, shots: ShotPrompt[], referen
   const cameraNotes = cameraDirectionWarnings(shots.map((shot) => ({
     id: shot.shot, sceneNumber: shot.sceneNumber, sceneShotNumber: shot.sceneShotNumber, shotNumber: shot.shot,
     cameraMovementPreset: shot.cameraMovementPreset, shotTypePresetId: shot.shotTypePresetId,
-    screenSideId: shot.screenSideId, eyelinePresetId: shot.eyelinePresetId, characters: shot.characters,
+    screenSideId: shot.screenSideId, eyelinePresetId: shot.eyelinePresetId, characters: shot.characters, cameraAngle: shot.cameraAngle,
   }))).map((warning) => warning.text);
   const shotConflicts = shots.flatMap((shot) => knowledgeConflicts({
     shotType: shot.shotTypePresetId, lighting: shot.lightingPresetId, lens: shot.lensPresetId, movement: shot.cameraMovementPreset,

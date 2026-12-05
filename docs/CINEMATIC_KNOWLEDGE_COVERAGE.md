@@ -6,15 +6,19 @@ Generated from `src/knowledge/registry.ts` by `node scripts/generate-knowledge-c
 
 | Kind | Entries | With a prompt phrase | In the Director's vocabulary | Used by conflict rules | Prompt phrase from the registry | Note |
 |---|---|---|---|---|---|---|
-| shotType | 34 | 0 | yes | yes | no | Its prompt phrase still comes from the editor's own shot-type list. |
-| lighting | 39 | 0 | yes | yes | no | Its prompt phrase still comes from the editor's own lighting list. |
-| camera | 9 | 0 | no | no | no | Camera bodies are set per shot or per project; no rule uses them yet. |
-| lens | 19 | 0 | no | yes | no | Lens presets add their own prompt; a typed focal length (focalLengthMm) is used when none is chosen. |
+| shotType | 34 | 34 | yes | yes | yes | The prompt words live in data/promptPhrases.ts; the editor's shot-type library reads them from there. |
+| lighting | 39 | 39 | yes | yes | yes | The prompt words live in data/promptPhrases.ts; the editor's lighting library reads them from there. |
+| camera | 9 | 8 | no | no | yes | Camera bodies are set per shot or per project; no rule uses them yet. The words live in data/promptPhrases.ts. |
+| lens | 19 | 18 | no | yes | yes | The words live in data/promptPhrases.ts; a typed focal length (focalLengthMm) is used when no lens preset is chosen. |
 | movement | 73 | 72 | no | yes | yes | The Director maps a few words to a preset (directorMovementFields). |
 | composition | 14 | 14 | yes | yes | yes | New in Release 2. Reaches the storyboard picture prompt. |
 | weather | 14 | 14 | yes | yes | yes | New in Release 2. Reaches the storyboard picture prompt. |
 | eyeline | 7 | 7 | no | yes | yes | New in Release 3. Where the subject looks; reaches the picture prompt. |
 | screenSide | 3 | 3 | no | yes | yes | New in Release 3. Which side of the frame the subject is on; reaches the picture prompt. |
+| costume | 16 | 16 | no | yes | yes | New. What a character wears, for character sheets and the agent tools; checked against the weather. |
+| prop | 14 | 14 | no | no | yes | New. Held and hero objects, for prop sheets and the agent tools. |
+| sound | 14 | 14 | no | no | yes | New. Cue text for the music and sound-effect lines of a shot. |
+| cut | 12 | 12 | no | no | yes | New. Editing moves with a rule for each; the camera lint uses the jump-cut rule. |
 
 ## Conflict rules
 
@@ -35,6 +39,9 @@ Generated from `src/knowledge/registry.ts` by `node scripts/generate-knowledge-c
 | direct-eyeline-reaction | check | eyeline: direct + shotType: reaction | A reaction shot usually follows what the person looks at; a look straight into the lens reads as addressing the audience. |
 | at-subject-wide | check | eyeline: at_subject + shotType: extreme_wide / establishing | In a very wide shot an eyeline to another character cannot be read; check that the other character is in frame or the shot is not meant to show it. |
 | center-side-rule-of-thirds | check | screenSide: center + composition: rule_of_thirds | The subject in the centre of the frame does not follow the rule of thirds; pick a side or another composition. |
+| winter-clothes-heat | check | costume: winter_layers + weather: heat_shimmer / clear | Heavy winter clothing in heat or a clear sunny sky looks wrong unless the scene is about it. Check the season. |
+| linen-snow | avoid | costume: summer_linen + weather: snow / blizzard | Light summer clothing in snow reads as a mistake. Pick winter clothing or another weather. |
+| evening-gown-rain-storm | check | costume: evening_gown + weather: storm / heavy_rain / blizzard | A satin evening gown in a storm will be ruined on screen; fine for a dramatic scene, check that it is meant. |
 | crash-zoom-calm | check | movement: crash-zoom + lighting: soft_mist / candle | A crash zoom is abrupt; with soft, calm light it can feel out of place. |
 
 ## Ids
@@ -74,3 +81,19 @@ Generated from `src/knowledge/registry.ts` by `node scripts/generate-knowledge-c
 ### screenSide (3)
 
 `left`, `center`, `right`
+
+### costume (16)
+
+`trench_coat`, `business_suit`, `work_overalls`, `evening_gown`, `leather_jacket`, `hospital_scrubs`, `military_uniform`, `period_victorian`, `period_1920s`, `period_1970s`, `streetwear`, `winter_layers`, `summer_linen`, `robes_ceremonial`, `armour_plate`, `sci_fi_jumpsuit`
+
+### prop (14)
+
+`pocket_watch`, `old_letter`, `revolver`, `lantern`, `smartphone`, `briefcase`, `map_scroll`, `teacup`, `camera_vintage`, `key_ring`, `photograph`, `sword`, `book_ledger`, `radio`
+
+### sound (14)
+
+`room_tone_quiet`, `city_traffic`, `rain_window`, `forest_birds`, `crowd_murmur`, `heartbeat_tension`, `footsteps_hall`, `machinery_hum`, `ocean_waves`, `wind_open`, `score_warm_piano`, `score_epic_orchestra`, `score_minimal_synth`, `silence_sudden`
+
+### cut (12)
+
+`hard_cut`, `match_cut`, `jump_cut`, `j_cut`, `l_cut`, `cutaway`, `cross_cut`, `smash_cut`, `montage`, `dissolve`, `fade_black`, `whip_pan`

@@ -5,9 +5,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { checkProject, type CheckContext, type ProjectFiles } from '../scriptgen/checker/core.ts';
 import { createProjectAgentExecutor, upsertShots, type ProjectAgentState } from '../services/projectAgentTools.ts';
+import { CAMERA_PROMPTS, LENS_PROMPTS, LIGHTING_PROMPTS, SHOT_TYPE_PROMPTS } from './promptPhrases.ts';
 import { CAMERA_MOVEMENT_PRESETS, LENS_PRESET_OPTIONS, normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS } from './shotPresetIds.ts';
 
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+// The libraries read their words from promptPhrases.ts (L-07); the words are put back into the text here so the checks below still compare real phrases.
+const PHRASES: Record<string, Record<string, string>> = { SHOT_TYPE_PROMPTS, LIGHTING_PROMPTS, CAMERA_PROMPTS, LENS_PROMPTS };
+const withPhrases = (source: string) => source.replace(/\b(SHOT_TYPE_PROMPTS|LIGHTING_PROMPTS|CAMERA_PROMPTS|LENS_PROMPTS)\["([^"]+)"\]/g, (_all, map: string, id: string) => `'${(PHRASES[map][id] ?? '').replace(/'/g, "\\'")}'`);
+const read = (path: string) => withPhrases(readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
 const text = (single: string | undefined, double: string | undefined) => (single ?? double ?? '').replace(/\\'/g, "'");
 const QUOTED = `(?:'((?:\\\\'|[^'])*)'|"([^"]*)")`;
 

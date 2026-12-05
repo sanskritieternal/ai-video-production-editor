@@ -1689,6 +1689,10 @@ export type ShotPrompt = {
   characters: string[];
   environment: string | null;
   products?: string[];
+  /** The reference each name above means, by id (empty where no reference has that name); kept by the editor, see services/referenceLinks. */
+  characterIds?: string[];
+  environmentId?: string;
+  productIds?: string[];
   shotTypePresetId?: string;
   lightingPresetId?: string;
   /** How the frame is built (rule of thirds, leading lines ...): an id of data/compositionData (Release 2). */

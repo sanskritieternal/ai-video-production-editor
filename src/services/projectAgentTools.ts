@@ -7,6 +7,7 @@
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
 import { beginBatchGuard } from './batchGuard.ts';
+import { SHOT_VIDEO_PROMPT_GUIDE, buildShotVideoPromptRequest, isStructuredShotPrompt, lintShotVideoPrompt } from '../utils/shotVideoPrompt.ts';
 import { findContinuityDefects, getContinuityOverrides, withoutOverrides } from './continuityDefects.ts';
 import { KNOWLEDGE_KINDS, knowledgeConflicts, knowledgeSummary, listKnowledge, type KnowledgeKind, type KnowledgeSelection } from '../knowledge/registry.ts';
 import { isShotStale, shotStaleness, staleShots } from './shotIdentity.ts';
@@ -675,6 +676,8 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_director_write_scene: 'Directing a scene',
   project_director_review: 'Reviewing coverage',
   project_continuity_check: 'Checking continuity between shots',
+  project_video_prompt_guide: 'Reading the video prompt guide',
+  project_set_video_prompts: 'Saving video prompts',
   project_set_models: 'Choosing models',
   project_generate_shot_images: 'Rendering storyboard frames',
   project_renumber_shots: 'Renumbering shots',
@@ -1024,8 +1027,8 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
   },
   {
     name: 'project_cinematic_vocabulary',
-    description: 'The cinematic library the shot tools understand, by kind: shotType, lighting, camera, lens, movement, composition, weather, eyeline, screenSide. Each entry has a stable id, a label and the other words that also work (aliases). Use these ids in project_upsert_shots; an unknown word is reported, not guessed. Optional kind and query narrow the list. Read-only.',
-    parameters: { type: 'object', properties: { kind: { type: 'string', description: 'One of shotType, lighting, camera, lens, movement, composition, weather, eyeline, screenSide. Omit for a summary of every kind.' }, query: { type: 'string', description: 'Only entries whose id, label or alias contains this text.' } } },
+    description: 'The cinematic library the shot tools understand, by kind: shotType, lighting, camera, lens, movement, composition, weather, eyeline, screenSide, costume, prop, sound, cut. Each entry has a stable id, a label and the other words that also work (aliases). Use these ids in project_upsert_shots; an unknown word is reported, not guessed. Optional kind and query narrow the list. Read-only.',
+    parameters: { type: 'object', properties: { kind: { type: 'string', description: 'One of shotType, lighting, camera, lens, movement, composition, weather, eyeline, screenSide, costume, prop, sound, cut. Omit for a summary of every kind.' }, query: { type: 'string', description: 'Only entries whose id, label or alias contains this text.' } } },
   },
   {
     name: 'project_check_shot_knowledge',
@@ -1193,6 +1196,16 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_continuity_check',
     description: 'Looks for specific continuity defects between the shots of the project, without any model and without cost: a character wearing another outfit in the next shot of the same scene, a reference with no picture (or a draft), a character not in the cast list, a location or the light changing inside a scene, a prop that disappears between two shots. Each defect has a kind, a confidence (high, medium, low), the shots and the reference involved and a sentence. Defects the person marked as intended in the editor are left out unless includeIntended is true. Read-only.',
     parameters: { type: 'object', properties: { includeIntended: { type: 'boolean', description: 'Also list defects the person marked as intended.' } } },
+  },
+  {
+    name: 'project_video_prompt_guide',
+    description: 'Before writing video prompts: returns the shot video-prompt method (block order, ACTING TASK ladder, Seedance rules, fight rules, checklist) plus, per requested shot (max 12), its context: the shot text, characters with their acting notes, dialogue, location, camera move, the whole scene and the neighbouring shots. Read the whole scene before writing any acting task. Then save prompts with project_set_video_prompts. Read-only. (From the upstream project, UP-007.)',
+    parameters: { type: 'object', properties: { shots: { type: 'array', items: { type: 'number' }, description: 'Shot numbers to get context for (max 12). Omit for the guide only.' } } },
+  },
+  {
+    name: 'project_set_video_prompts',
+    description: 'Save video prompts on shots (motionPrompt) and check each against the guide\'s checklist. Returns the issues found per shot; fix the high and medium ones and save again. A prompt written in the guide\'s blocks is filmed as written: the editor adds no framing sentence to it.',
+    parameters: { type: 'object', properties: { prompts: { type: 'array', items: { type: 'object', properties: { shot: num('Shot number.'), motionPrompt: str('The full video prompt.'), voiceoverText: str('Optional: the spoken line, if it changed.') }, required: ['shot', 'motionPrompt'] }, description: 'One entry per shot.' } }, required: ['prompts'] },
   },
   {
     name: 'project_list_models',
@@ -2159,6 +2172,54 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         intendedLeftOut: all.length - defects.length,
         byConfidence: { high: defects.filter((d) => d.confidence === 'high').length, medium: defects.filter((d) => d.confidence === 'medium').length, low: defects.filter((d) => d.confidence === 'low').length },
         list: defects,
+      };
+    },
+
+    project_video_prompt_guide: async (args: Record<string, unknown>) => {
+      const wanted = Array.isArray(args.shots) ? (args.shots as unknown[]).map(Number).filter(Number.isFinite).slice(0, 12) : [];
+      const s = state();
+      const sceneOf = (shot: ShotPrompt) => s.shotPrompts.filter((entry) => entry.sceneNumber === shot.sceneNumber).sort((a, b) => (a.sceneShotNumber ?? a.shot) - (b.sceneShotNumber ?? b.shot));
+      const shots = wanted.length ? wanted.map((number) => {
+        const shot = s.shotPrompts.find((entry) => entry.shot === number);
+        if (!shot) return { shot: number, error: 'No such shot.' };
+        const scene = sceneOf(shot);
+        const index = scene.findIndex((entry) => entry.shot === shot.shot);
+        const characters = (shot.characters || []).map((name) => {
+          const ref = s.references.find((r) => r.type === 'character' && r.name.trim().toLowerCase() === name.trim().toLowerCase());
+          return { name, look: ref?.description || undefined, personality: ref?.personalityNotes, goals: ref?.characterGoals, gestures: ref?.gestureNotes, voice: ref?.voiceNotes, speechStyle: ref?.speechStyle };
+        });
+        const request = buildShotVideoPromptRequest({
+          shotNumber: shot.shot, description: shot.description || shot.prompt, characters, environment: shot.environment || undefined,
+          dialogue: shot.voiceoverText ? [{ line: shot.voiceoverText }] : undefined, cameraMovement: shot.cameraMovementPreset && shot.cameraMovementPreset !== 'none' ? shot.cameraMovementPreset : undefined,
+          sceneShots: scene.map((entry) => `${entry.shotLabel || entry.shot}: ${entry.description || entry.prompt}`),
+          previousShot: index > 0 ? scene[index - 1].description : undefined, nextShot: index >= 0 && index < scene.length - 1 ? scene[index + 1].description : undefined,
+        });
+        return { shot: shot.shot, request };
+      }) : undefined;
+      return { guide: SHOT_VIDEO_PROMPT_GUIDE, shots };
+    },
+
+    project_set_video_prompts: async (args: Record<string, unknown>) => {
+      const entries = Array.isArray(args.prompts) ? (args.prompts as Array<Record<string, unknown>>) : [];
+      if (!entries.length) throw new Error('Pass prompts: [{ shot, motionPrompt }].');
+      const known = new Set(state().shotPrompts.map((shot) => shot.shot));
+      const inputs = entries
+        .filter((entry) => known.has(Number(entry.shot)) && typeof entry.motionPrompt === 'string' && String(entry.motionPrompt).trim())
+        .map((entry) => clean({ shot: Number(entry.shot), motionPrompt: String(entry.motionPrompt).trim(), voiceoverText: asString(entry.voiceoverText) }));
+      if (!inputs.length) throw new Error('None of those shot numbers exist (see project_list_shots).');
+      const { shots } = upsertShots(state().shotPrompts, inputs);
+      ctx.setShotPrompts(() => shots);
+      return {
+        ok: true,
+        saved: inputs.map((input) => {
+          const shot = shots.find((entry) => entry.shot === input.shot)!;
+          const issues = lintShotVideoPrompt(String(input.motionPrompt), {
+            hasDialogue: Boolean(shot.voiceoverText?.trim()), characters: shot.characters?.length,
+            isFight: /\b(fight|punch|kick|strike|brawl|duel)\b/i.test(`${shot.description} ${shot.prompt}`),
+          });
+          return { shot: shot.shot, structured: isStructuredShotPrompt(String(input.motionPrompt)), issues: issues.length ? issues : undefined };
+        }),
+        skipped: entries.filter((entry) => !known.has(Number(entry.shot))).map((entry) => entry.shot),
       };
     },
 

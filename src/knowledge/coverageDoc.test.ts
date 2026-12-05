@@ -21,11 +21,17 @@ test('every kind is described, and what the document says about the Director and
   assert.match(director, /listKnowledge\('weather'\)/);
   assert.match(hub, /shotKnowledgePrompt\(shot\)/, 'the storyboard prompt uses the registry words');
   assert.match(tools, /knowledgeConflicts\(/, 'the agent tools report conflicts');
-  for (const kind of KNOWLEDGE_KINDS) if (KIND_USE[kind].promptFromRegistry) assert.ok(['movement', 'composition', 'weather', 'eyeline', 'screenSide'].includes(kind), `${kind}: only kinds whose phrase the registry holds may say so`);
+  for (const kind of KNOWLEDGE_KINDS) if (KIND_USE[kind].promptFromRegistry) assert.ok(['movement', 'composition', 'weather', 'eyeline', 'screenSide', 'costume', 'prop', 'sound', 'cut', 'shotType', 'lighting', 'lens', 'camera'].includes(kind), `${kind}: only kinds whose phrase the registry holds may say so`);
 });
 
 test('no library file imports an image or other asset, so the registry runs in plain Node', () => {
   for (const file of ['src/data/compositionData.ts', 'src/data/weatherData.ts', 'src/data/shotPresetIds.ts', 'src/knowledge/registry.ts']) {
     assert.doesNotMatch(read(file), /from '[^']*\.(png|jpe?g|svg|webp|gif)'/i, file);
   }
+});
+
+test('the Project Hub paths that build a prompt read the camera, lens, shot-type and light words from one helper (L-18)', () => {
+  const hub = read('src/workspaces/ProjectHubWorkspace.tsx');
+  assert.ok((hub.match(/shotLookWords\(shot/g) || []).length >= 3, 'storyboard, filming and the persona/preview path all use shotLookWords');
+  assert.equal((hub.match(/SHOT_TYPE_PRESETS\.find\(/g) || []).length <= 2, true, 'no second copy of the shot-type lookup');
 });

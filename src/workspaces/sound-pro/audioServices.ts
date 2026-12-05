@@ -10,6 +10,24 @@
 import type { MediaItem } from '../../types';
 import type { AudioMasteringRequest, AudioMasteringResult, AudioMasteringStatus } from '../../services/audioMastering/types';
 
+export type SamAudioServiceOptions = {
+  includeResidual?: boolean;
+  predictSpans?: boolean;
+  rerankingCandidates?: number;
+  acceleration?: 'fast' | 'balanced' | 'quality';
+  outputFormat?: 'wav' | 'mp3';
+  sourceName?: string;
+};
+
+export type MireloSfxServiceOptions = {
+  textPrompt?: string;
+  startOffset?: number;
+  duration?: number;
+  numSamples?: number;
+  seed?: number;
+  sourceName?: string;
+};
+
 export type AudioPayload = { base64: string; mimeType: string };
 
 export type SoundAudioServices = {
@@ -19,6 +37,10 @@ export type SoundAudioServices = {
   sonautoMusic: (prompt: string, opts: { instrumental?: boolean }) => Promise<MediaItem>;
   sonautoAvailable: () => Promise<boolean>;
   demucs: (audio: AudioPayload) => Promise<MediaItem[]>;
+  /** SAM Audio: the isolated sound first, then the residual. Source: payload or URL (audio or video). */
+  samAudio: (source: AudioPayload | string, prompt: string, opts: SamAudioServiceOptions) => Promise<MediaItem[]>;
+  /** Mirelo SFX 1.5: one item per candidate. Source: video payload or URL. */
+  mireloSfx: (video: AudioPayload | string, opts: MireloSfxServiceOptions) => Promise<MediaItem[]>;
   urlToPayload: (url: string) => Promise<AudioPayload>;
   masteringStatus: () => Promise<AudioMasteringStatus>;
   masteringSetup: () => Promise<AudioMasteringStatus>;
@@ -32,6 +54,8 @@ const defaults: SoundAudioServices = {
   sonautoMusic: async (prompt, opts) => (await import('../../services/sonautoService')).generateMusicWithSonauto(prompt, opts),
   sonautoAvailable: async () => (await import('../../services/sonautoService')).hasSonautoApiKey(),
   demucs: async (audio) => (await import('../../services/replicateService')).separateAudioWithDemucs(audio),
+  samAudio: async (source, prompt, opts) => (await import('../../services/falAudioService')).separateAudioWithSamAudio(source, prompt, opts),
+  mireloSfx: async (video, opts) => (await import('../../services/falAudioService')).generateSfxWithMirelo(video, opts),
   urlToPayload: async (url) => (await import('../../utils/helpers')).getBase64FromUrl(url),
   masteringStatus: async () => (await import('../../services/audioMastering/audioMasteringService')).getAudioMasteringStatus('local'),
   masteringSetup: async () => (await import('../../services/audioMastering/audioMasteringService')).setupAudioMasteringEnvironment('local'),

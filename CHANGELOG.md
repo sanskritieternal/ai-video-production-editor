@@ -8,6 +8,11 @@ Work from the 2026-12-04 audit and roadmap, Releases 1 to 7 and part of 8. How e
 
 ### Added
 
+- Shot lists scroll smoothly at 5,000 shots: Storyboard and Filming draw only the tiles in view (APP-353). Long scripts are turned into shot lists in chunks (APP-358).
+- Costume, prop, sound and cut-grammar libraries, and one source for shot-type, light, camera and lens prompt phrases (APP-355, APP-356). Shots link references by id, so a rename keeps the link (APP-357).
+- Optional managed keys: the desktop app adds the provider key to requests so the page never holds it (APP-354; needs a keyring, not yet tried on a real machine).
+- Agent tools for video prompts (`project_video_prompt_guide`, `project_set_video_prompts`), and SAM Audio and Mirelo SFX in the sound tools; both paid, unit-tested with fakes only (APP-359, APP-360).
+- Frame-rate selector in the Pro program monitor; the dropped-frame badge is easier to read (APP-352).
 - Cinematic library: composition (14) and weather (14) presets, a conflict check between choices (for example a fisheye lens on a close-up), and the Director now draws on the whole shot-type and lighting library. Shots can carry a composition, weather, focal length and f-stop that go into the storyboard picture prompt; agents get project_cinematic_vocabulary and project_check_shot_knowledge. No picker in the shot inspector yet (APP-323, APP-324).
 - Export: EDL (CMX 3600 cut list), SRT and WebVTT subtitle files; FCPXML and OpenTimelineIO now export timelines with transitions, speed changes, effects or titles as plain cuts and list what was left out instead of refusing (APP-321).
 - The HQ video export now draws chroma key, custom clip LUTs and opacity keyframes like the preview (APP-320).

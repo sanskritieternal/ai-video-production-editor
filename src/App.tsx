@@ -7,6 +7,7 @@ import { getBulkRunState, stopBulkQueue } from './services/bulkQueueRunner';
 import { setCheckpointMirror } from './services/batchRun';
 import { CHECKPOINTS_LOADED_EVENT, attachCheckpointFile } from './services/projectQueueFiles';
 import { reconcileShotTracking } from './services/shotIdentity';
+import { reconcileReferenceLinks, referenceNameMap, type ReferenceNames } from './services/referenceLinks';
 import { remapLinkedShotNumbers, remapReviewShotLinks, shotNumberChanges } from './services/shotLinks';
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
@@ -1226,6 +1227,16 @@ function App() {
         // Every change to the shots passes through here, so each shot always has its id and up-to-date out-of-date tracking (Release 1b).
         setShotPromptsWithHistory((previous) => reconcileShotTracking(typeof nextShotPrompts === 'function' ? nextShotPrompts(previous) : nextShotPrompts));
     }, [setShotPromptsWithHistory]);
+    // Shots remember the id of each reference they name; a rename of a reference changes the names in exactly the slots that hold its id.
+    const referenceNamesRef = useRef<ReferenceNames>(new Map());
+    useEffect(() => {
+        const previous = referenceNamesRef.current;
+        referenceNamesRef.current = referenceNameMap(references);
+        // While a project is still loading its references the shots must keep the ids they were saved with.
+        if (references.length === 0) return;
+        const next = reconcileReferenceLinks(shotPrompts, references, previous);
+        if (next !== shotPrompts) setShotPrompts(next);
+    }, [references, shotPrompts, setShotPrompts]);
     // When shots are renumbered or one is inserted, the links that name a shot by its number follow the shot (by its id): review tasks and
     // annotations, scene map elements, scene wall scenes, extra assets.
     const shotsForLinksRef = useRef<ShotPrompt[]>([]);

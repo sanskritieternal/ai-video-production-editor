@@ -81,7 +81,7 @@ const proxyFalUrl = (url: string) => {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const toDataUri = (image: { base64: string; mimeType: string }) => {
+export const toDataUri = (image: { base64: string; mimeType: string }) => {
     return image.base64.startsWith('data:')
         ? image.base64
         : `data:${image.mimeType};base64,${image.base64}`;
@@ -464,7 +464,7 @@ const runFalQueueInner = async (
     return result;
 };
 
-const runFalQueue = async (
+export const runFalQueue = async (
     model: string,
     input: Record<string, any>,
     opts?: { pollIntervalMs?: number; maxChecks?: number }

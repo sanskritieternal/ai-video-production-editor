@@ -381,7 +381,7 @@ const ids = (options: PresetOption[]): string => options.map((o) => o.id).join('
 /** The narrated shots of one chapter, in order. */
 export const chapterShots = (run: Run, chapterIndex: number): PlanShot[] => shotPlan(run).filter((s) => s.kind === 'narrated' && s.chapter === chapterIndex);
 
-export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsAiContext, onlyKeys?: string[]): string => {
+export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsAiContext, onlyKeys?: string[], continuation?: string): string => {
   const script = scriptOf(run);
   const bible = bibleOf(run);
   const chapter = script.chapters[chapterIndex];
@@ -437,6 +437,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     list.some((s) => script.scenes[s.sceneIndex].characters.some((code) => parseOutfits(bible.characters.find((x) => x.id === code)?.fields.outfits ?? '').outfits.length))
       ? '- outfits: for a character shown above with outfits, "Character name = Outfit name" separated by semicolons, only when the script clearly puts that costume on them in this shot; leave it empty for the base look. Use only the outfit names listed above. When the outfit changes the look, the picture prompt must describe that outfit instead of the locked clothing.'
       : '',
+    continuation ?? '',
     'Answer with one entry for each key above.',
   ].filter((l) => l !== '').join('\n');
 };
@@ -563,14 +564,33 @@ const parseJson = (reply: string): unknown => {
   try { return JSON.parse(cleaned); } catch { return null; }
 };
 
-export const draftShotsWithAi = async (ask: AskStructured, run: Run, chapterIndex: number, context: ShotsAiContext): Promise<ShotsMerge> => {
-  if (!chapterShots(run, chapterIndex).length) throw new Error('This chapter has no scenes, so it has no shots.');
-  const answer = parseJson(await ask(buildShotsPrompt(run, chapterIndex, context), shotsJsonSchema()));
-  if (!answer || typeof answer !== 'object') throw new Error('The model did not return JSON, so the shots were not changed. Try again, or choose another text model in Settings.');
-  const result = mergeAiShots(run, chapterIndex, answer);
-  const wrote = chapterShots(run, chapterIndex).some((s) => result.shots.drafts[s.key]?.prompt && result.shots.drafts[s.key] !== shotsOf(run).drafts[s.key]);
-  if (!wrote) throw new Error(`The model's answer had no usable shot, so nothing was changed.${result.ignored.length ? ` Left out: ${result.ignored.slice(0, 3).join('; ')}.` : ''}`);
-  return result;
+/** A chapter with more shots than this is asked for in pieces of this size, so one answer never has to carry a whole long chapter (audit C-003). */
+export const SHOT_REQUEST_CHUNK = 16;
+
+export const draftShotsWithAi = async (ask: AskStructured, run: Run, chapterIndex: number, context: ShotsAiContext, chunkSize: number = SHOT_REQUEST_CHUNK): Promise<ShotsMerge> => {
+  const planned = chapterShots(run, chapterIndex);
+  if (!planned.length) throw new Error('This chapter has no scenes, so it has no shots.');
+  const chunks: string[][] = [];
+  const size = Math.max(1, Math.floor(chunkSize) || SHOT_REQUEST_CHUNK);
+  for (let i = 0; i < planned.length; i += size) chunks.push(planned.slice(i, i + size).map((s) => s.key));
+  const single = chunks.length === 1;
+  let current = run;
+  const ignored: string[] = [];
+  let wroteAny = false;
+  let lastProblem = '';
+  for (let index = 0; index < chunks.length; index += 1) {
+    const keys = chunks[index];
+    const continuation = single ? undefined : `This is part ${index + 1} of ${chunks.length} of the chapter's shots. ${index > 0 ? `The shots before these (up to ${planned[index * size - 1].label}) are already written: keep the same look, the same characters' outfits and the same continuity.` : 'Later parts follow.'} Write only the shots listed above.`;
+    const answer = parseJson(await ask(buildShotsPrompt(current, chapterIndex, context, single ? undefined : keys, continuation), shotsJsonSchema()));
+    if (!answer || typeof answer !== 'object') { lastProblem = 'The model did not return JSON'; if (single) throw new Error('The model did not return JSON, so the shots were not changed. Try again, or choose another text model in Settings.'); continue; }
+    const body = single ? answer as Record<string, unknown> : { ...(answer as Record<string, unknown>), shots: (Array.isArray((answer as { shots?: unknown }).shots) ? (answer as { shots: Array<{ key?: unknown }> }).shots : []).filter((entry) => entry && typeof entry.key === 'string' && keys.includes(entry.key)) };
+    const result = mergeAiShots(current, chapterIndex, body);
+    ignored.push(...result.ignored);
+    const wrote = keys.some((key) => result.shots.drafts[key]?.prompt && result.shots.drafts[key] !== shotsOf(current).drafts[key]);
+    if (wrote) { wroteAny = true; current = withShots(current, result.shots); }
+  }
+  if (!wroteAny) throw new Error(`The model's answer had no usable shot, so nothing was changed.${ignored.length ? ` Left out: ${ignored.slice(0, 3).join('; ')}.` : lastProblem ? ` ${lastProblem}.` : ''}`);
+  return { shots: shotsOf(current), ignored } as ShotsMerge;
 };
 
 /**

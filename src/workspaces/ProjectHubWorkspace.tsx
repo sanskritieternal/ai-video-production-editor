@@ -9,10 +9,12 @@ import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSe
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
+import { CAMERA_PROMPTS, LENS_PROMPTS } from '../data/promptPhrases';
 import WindowedGrid from '../components/WindowedGrid';
 import ShotLookPanel from '../components/ShotLookPanel';
 import CoverageReviewPanel from '../components/CoverageReviewPanel';
 import { checkSpend, recordSpend } from '../services/spendGuard';
+import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
 import { APPROVAL_STATES, DEFAULT_PRIORITY, isProtected, readApproval, readPriority } from '../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
@@ -1394,43 +1396,43 @@ const applyCinemascopeCrop = async (media: MediaItem, aspectRatio: AspectRatioOp
 
 const CAMERA_PRESETS: CameraPreset[] = [
     { id: 'auto', label: 'Auto (No Camera Hint)', prompt: '' },
-    { id: 'arri-alexa35', label: 'ARRI Alexa 35', prompt: 'shot on ARRI Alexa 35, cinematic digital, high dynamic range', image: camArriAlexa35 },
-    { id: 'red-vraptor', label: 'RED V-Raptor 8K', prompt: 'shot on RED V-Raptor 8K, ultra-detailed, crisp', image: camRedVraptor },
-    { id: 'sony-venice2', label: 'Sony Venice 2', prompt: 'shot on Sony Venice 2, rich cinematic color', image: camSonyVenice2 },
-    { id: 'blackmagic-6k', label: 'Blackmagic 6K', prompt: 'shot on Blackmagic 6K, filmic, Super 35', image: camBlackmagic6k },
-    { id: 'film-35mm', label: '35mm Film', prompt: 'shot on 35mm film, subtle grain, halation', image: camFilm35mm },
-    { id: 'film-16mm', label: '16mm Film', prompt: 'shot on 16mm film, visible grain, organic texture', image: camFilm16mm },
-    { id: 'imax-70mm', label: 'IMAX 70mm', prompt: 'shot on IMAX 70mm, large format, ultra clean detail', image: camImax70mm },
-    { id: 'iphone-15', label: 'iPhone 15 Pro', prompt: 'shot on iPhone 15 Pro, handheld, modern mobile look', image: camIphone15 },
+    { id: 'arri-alexa35', label: 'ARRI Alexa 35', prompt: CAMERA_PROMPTS["arri-alexa35"], image: camArriAlexa35 },
+    { id: 'red-vraptor', label: 'RED V-Raptor 8K', prompt: CAMERA_PROMPTS["red-vraptor"], image: camRedVraptor },
+    { id: 'sony-venice2', label: 'Sony Venice 2', prompt: CAMERA_PROMPTS["sony-venice2"], image: camSonyVenice2 },
+    { id: 'blackmagic-6k', label: 'Blackmagic 6K', prompt: CAMERA_PROMPTS["blackmagic-6k"], image: camBlackmagic6k },
+    { id: 'film-35mm', label: '35mm Film', prompt: CAMERA_PROMPTS["film-35mm"], image: camFilm35mm },
+    { id: 'film-16mm', label: '16mm Film', prompt: CAMERA_PROMPTS["film-16mm"], image: camFilm16mm },
+    { id: 'imax-70mm', label: 'IMAX 70mm', prompt: CAMERA_PROMPTS["imax-70mm"], image: camImax70mm },
+    { id: 'iphone-15', label: 'iPhone 15 Pro', prompt: CAMERA_PROMPTS["iphone-15"], image: camIphone15 },
 ];
 
 const LENS_PRESETS_BUILT_IN: LensPreset[] = [
     { id: 'auto', label: 'Auto (No Lens Hint)', prompt: '' },
-    { id: '14mm', label: '14mm Ultra Wide', prompt: '14mm ultra-wide lens, dramatic perspective', image: lens14mm },
-    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth', image: lens20mm },
-    { id: '24mm', label: '24mm Wide', prompt: '24mm wide lens, expansive field of view', image: lens24mm },
-    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel', image: lens28mm },
-    { id: '35mm', label: '35mm', prompt: '35mm lens, natural perspective', image: lens35mm },
-    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis', image: lens40mm },
-    { id: '50mm', label: '50mm', prompt: '50mm standard lens, balanced framing', image: lens50mm },
-    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing', image: lens65mm },
-    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation', image: lens70mm },
-    { id: '85mm', label: '85mm Portrait', prompt: '85mm portrait lens, soft background separation', image: lens85mm },
-    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail', image: lensMacro100 },
-    { id: '135mm', label: '135mm Telephoto', prompt: '135mm telephoto lens, compressed perspective', image: lens135mm },
-    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background', image: lens200mm },
+    { id: '14mm', label: '14mm Ultra Wide', prompt: LENS_PROMPTS["14mm"], image: lens14mm },
+    { id: '20mm', label: '20mm Wide', prompt: LENS_PROMPTS["20mm"], image: lens20mm },
+    { id: '24mm', label: '24mm Wide', prompt: LENS_PROMPTS["24mm"], image: lens24mm },
+    { id: '28mm', label: '28mm Wide', prompt: LENS_PROMPTS["28mm"], image: lens28mm },
+    { id: '35mm', label: '35mm', prompt: LENS_PROMPTS["35mm"], image: lens35mm },
+    { id: '40mm', label: '40mm', prompt: LENS_PROMPTS["40mm"], image: lens40mm },
+    { id: '50mm', label: '50mm', prompt: LENS_PROMPTS["50mm"], image: lens50mm },
+    { id: '65mm', label: '65mm', prompt: LENS_PROMPTS["65mm"], image: lens65mm },
+    { id: '70mm', label: '70mm', prompt: LENS_PROMPTS["70mm"], image: lens70mm },
+    { id: '85mm', label: '85mm Portrait', prompt: LENS_PROMPTS["85mm"], image: lens85mm },
+    { id: 'macro-100', label: '100mm Macro', prompt: LENS_PROMPTS["macro-100"], image: lensMacro100 },
+    { id: '135mm', label: '135mm Telephoto', prompt: LENS_PROMPTS["135mm"], image: lens135mm },
+    { id: '200mm', label: '200mm Telephoto', prompt: LENS_PROMPTS["200mm"], image: lens200mm },
     {
         id: 'anamorphic-40',
         label: '40mm Anamorphic 2x',
-        prompt: '40mm anamorphic lens, oval bokeh, cinematic flares',
+        prompt: LENS_PROMPTS["anamorphic-40"],
         aspectRatioOverride: '2.39:1',
         aspectRatioHint: 'cinemascope 2.39:1, anamorphic de-squeezed, widescreen framing',
         image: lensAnamorphic40
     },
-    { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: '45mm tilt-shift lens, selective focus', image: lensTiltShift45 },
-    { id: 'probe-24', label: '24mm Probe Macro', prompt: '24mm probe lens, macro close-up, deep focus', image: lensProbe24 },
-    { id: 'vintage-58', label: '58mm Vintage', prompt: '58mm vintage lens, swirly bokeh, dreamy highlights', image: lensVintage58 },
-    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view', image: lensFisheye8 },
+    { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: LENS_PROMPTS["tilt-shift-45"], image: lensTiltShift45 },
+    { id: 'probe-24', label: '24mm Probe Macro', prompt: LENS_PROMPTS["probe-24"], image: lensProbe24 },
+    { id: 'vintage-58', label: '58mm Vintage', prompt: LENS_PROMPTS["vintage-58"], image: lensVintage58 },
+    { id: 'fisheye-8', label: '8mm Fisheye', prompt: LENS_PROMPTS["fisheye-8"], image: lensFisheye8 },
 ];
 
 type AnglePreset = AnglePresetSelection;
@@ -7533,6 +7535,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
     const resolveShotLensPreset = (shot: ShotPrompt) =>
         LENS_PRESETS.find((preset) => preset.id === (shot.lensPresetId || lensPresetId));
+    // The camera, lens, shot-type and lighting words of one shot, read the same way by every path that builds a prompt (L-18): a choice on the shot
+    // wins over the project's default, a wording is snapped to the library id, and a painted project leaves the camera body out.
+    const shotLookWords = (shot: ShotPrompt, options?: { omitCameraBody?: boolean }) => {
+        const cameraPreset = CAMERA_PRESETS.find((preset) => preset.id === (shot.cameraPresetId || cameraPresetId));
+        const lensPreset = resolveShotLensPreset(shot);
+        const shotTypeId = resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId;
+        const lightingId = resolveLightingPresetId(shot.lightingPresetId) || shot.lightingPresetId;
+        return {
+            cameraPreset,
+            lensPreset,
+            shotTypePrompt: SHOT_TYPE_PRESETS.find((preset) => preset.id === shotTypeId)?.prompt || '',
+            lightingPrompt: LIGHTING_PRESETS.find((preset) => preset.id === lightingId)?.prompt || '',
+            cameraLensPrompt: [options?.omitCameraBody ? '' : cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', '),
+        };
+    };
     const resolveShotEffectiveAspectRatio = (shot: ShotPrompt): AspectRatioOption =>
         resolveShotLensPreset(shot)?.aspectRatioOverride || referenceAspectRatio;
     const resolveFilmingDeliveryAspectRatio = () => {
@@ -12474,22 +12491,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 sketchData = { base64, mimeType: 'image/png' };
             }
 
-            const cameraPreset = CAMERA_PRESETS.find(preset => preset.id === (shot.cameraPresetId || cameraPresetId));
-            const lensPreset = LENS_PRESETS.find(preset => preset.id === (shot.lensPresetId || lensPresetId));
+            // A painted or illustrated project has no camera body; the lens preset keeps only its framing words (see stripPhotoWording).
+            const { cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt } = shotLookWords(shot, { omitCameraBody: Boolean(styleLock) });
             const effectiveAspectRatio = lensPreset?.aspectRatioOverride || referenceAspectRatio;
             const modelAspectRatio = resolveModelAspectRatio(effectiveAspectRatio);
             const aspectRatioHint = buildAspectRatioPromptHint(effectiveAspectRatio, lensPreset?.aspectRatioHint);
-            // A painted or illustrated project has no camera body; the lens preset keeps only its framing words (see stripPhotoWording).
-            const cameraLensPrompt = [styleLock ? '' : cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
             const shotYaw = shot.cameraYaw ?? 0;
             const shotPitch = shot.cameraPitch ?? 0;
             const angleHint = (shotYaw !== 0 || shotPitch !== 0)
                 ? formatCameraAngleHintFromAngles(shotYaw, shotPitch)
                 : '';
-            const resolvedShotType = resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId;
             const resolvedLighting = resolveLightingPresetId(shot.lightingPresetId) || shot.lightingPresetId;
-            const shotTypePrompt = SHOT_TYPE_PRESETS.find((preset) => preset.id === resolvedShotType)?.prompt || '';
-            const lightingPrompt = LIGHTING_PRESETS.find((preset) => preset.id === resolvedLighting)?.prompt || '';
             const directorAngleHint = shot.cameraAngle ? `camera angle: ${shot.cameraAngle}` : '';
             const visualTriggerHint = shot.visualTriggers && shot.visualTriggers.length > 0
                 ? `visual triggers: ${shot.visualTriggers.join(', ')}`
@@ -12992,11 +13004,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isAngleGenerating: true } : s));
         try {
             const baseImage = await getBase64FromUrl(shot.imageUrl);
-            const cameraPreset = CAMERA_PRESETS.find(preset => preset.id === (shot.cameraPresetId || cameraPresetId));
-            const lensPreset = LENS_PRESETS.find(preset => preset.id === (shot.lensPresetId || lensPresetId));
+            const { cameraPreset, lensPreset, cameraLensPrompt } = shotLookWords(shot);
             const effectiveAspectRatio = lensPreset?.aspectRatioOverride || referenceAspectRatio;
             const aspectRatioHint = buildAspectRatioPromptHint(effectiveAspectRatio, lensPreset?.aspectRatioHint);
-            const cameraLensPrompt = [cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
             const yaw = shot.cameraYaw ?? 0;
             const pitch = shot.cameraPitch ?? 0;
             const angleHint = formatCameraAngleHintFromAngles(yaw, pitch);
@@ -13777,7 +13787,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasRecording: Boolean(voiceoverPayload),
                     });
                 const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
-                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(burstPrompt ? baseMotionPrompt : appendShotKnowledge(baseMotionPrompt, shot), voicePlan, shot.voiceoverText, {
+                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(burstPrompt || isStructuredShotPrompt(baseMotionPrompt) ? baseMotionPrompt : appendShotKnowledge(baseMotionPrompt, shot), voicePlan, shot.voiceoverText, {
                     type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
                     name: narrationSpeaker?.name,
                     voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
@@ -15812,11 +15822,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     /** Same parts as the storyboard generation prompt, for the inspector preview. */
     const previewStoryboardPrompt = (shot: ShotPrompt) => {
-        const shotTypePrompt = SHOT_TYPE_PRESETS.find((preset) => preset.id === (resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId))?.prompt || '';
-        const lightingPrompt = LIGHTING_PRESETS.find((preset) => preset.id === (resolveLightingPresetId(shot.lightingPresetId) || shot.lightingPresetId))?.prompt || '';
-        const cameraPreset = CAMERA_PRESETS.find((preset) => preset.id === (shot.cameraPresetId || cameraPresetId));
-        const lensPreset = LENS_PRESETS.find((preset) => preset.id === (shot.lensPresetId || lensPresetId));
-        const cameraLensPrompt = [cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
+        const { lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt } = shotLookWords(shot);
         return [
             stylePrompt,
             shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '',

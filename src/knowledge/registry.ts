@@ -15,9 +15,11 @@ import {
 } from '../data/shotPresetIds.ts';
 import { COMPOSITION_PRESETS } from '../data/compositionData.ts';
 import { WEATHER_PRESETS } from '../data/weatherData.ts';
+import { CAMERA_PROMPTS, LENS_PROMPTS, LIGHTING_PROMPTS, SHOT_TYPE_PROMPTS } from '../data/promptPhrases.ts';
 import { EYELINE_PRESETS, SCREEN_SIDE_PRESETS } from '../data/eyelineData.ts';
+import { COSTUME_PRESETS, CUT_MOVES, PROP_PRESETS, SOUND_PRESETS } from '../data/productionLibraries.ts';
 
-export type KnowledgeKind = 'shotType' | 'lighting' | 'camera' | 'lens' | 'movement' | 'composition' | 'weather' | 'eyeline' | 'screenSide';
+export type KnowledgeKind = 'shotType' | 'lighting' | 'camera' | 'lens' | 'movement' | 'composition' | 'weather' | 'eyeline' | 'screenSide' | 'costume' | 'prop' | 'sound' | 'cut';
 
 export type KnowledgeEntry = {
   kind: KnowledgeKind;
@@ -30,20 +32,24 @@ export type KnowledgeEntry = {
 
 const fold = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
-const plain = (kind: KnowledgeKind, options: Array<{ id: string; label: string }>): KnowledgeEntry[] =>
-  options.map((option) => ({ kind, id: option.id, label: option.label, aliases: [] }));
+const plain = (kind: KnowledgeKind, options: Array<{ id: string; label: string }>, phrases: Record<string, string> = {}): KnowledgeEntry[] =>
+  options.map((option) => ({ kind, id: option.id, label: option.label, aliases: [], ...(phrases[option.id] ? { prompt: phrases[option.id] } : {}) }));
 
 /** Every entry of every kind. Built once from the libraries. */
 export const KNOWLEDGE: Record<KnowledgeKind, KnowledgeEntry[]> = {
-  shotType: plain('shotType', SHOT_TYPE_PRESET_OPTIONS),
-  lighting: plain('lighting', LIGHTING_PRESET_OPTIONS),
-  camera: plain('camera', CAMERA_PRESET_OPTIONS),
-  lens: plain('lens', LENS_PRESET_OPTIONS),
+  shotType: plain('shotType', SHOT_TYPE_PRESET_OPTIONS, SHOT_TYPE_PROMPTS),
+  lighting: plain('lighting', LIGHTING_PRESET_OPTIONS, LIGHTING_PROMPTS),
+  camera: plain('camera', CAMERA_PRESET_OPTIONS, CAMERA_PROMPTS),
+  lens: plain('lens', LENS_PRESET_OPTIONS, LENS_PROMPTS),
   movement: CAMERA_MOVEMENT_PRESETS.map((entry) => ({ kind: 'movement' as const, id: entry.id, label: entry.label, aliases: [], prompt: entry.prompt || undefined })),
   composition: COMPOSITION_PRESETS.map((entry) => ({ kind: 'composition' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
   weather: WEATHER_PRESETS.map((entry) => ({ kind: 'weather' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
   eyeline: EYELINE_PRESETS.map((entry) => ({ kind: 'eyeline' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
   screenSide: SCREEN_SIDE_PRESETS.map((entry) => ({ kind: 'screenSide' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
+  costume: COSTUME_PRESETS.map((entry) => ({ kind: 'costume' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
+  prop: PROP_PRESETS.map((entry) => ({ kind: 'prop' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
+  sound: SOUND_PRESETS.map((entry) => ({ kind: 'sound' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
+  cut: CUT_MOVES.map((entry) => ({ kind: 'cut' as const, id: entry.id, label: entry.label, aliases: entry.aliases, prompt: entry.prompt })),
 };
 
 export const KNOWLEDGE_KINDS = Object.keys(KNOWLEDGE) as KnowledgeKind[];
@@ -94,6 +100,9 @@ export const CONFLICT_RULES: Rule[] = [
   { id: 'direct-eyeline-reaction', severity: 'check', when: [['eyeline', ['direct']], ['shotType', ['reaction']]], message: 'A reaction shot usually follows what the person looks at; a look straight into the lens reads as addressing the audience.' },
   { id: 'at-subject-wide', severity: 'check', when: [['eyeline', ['at_subject']], ['shotType', ['extreme_wide', 'establishing']]], message: 'In a very wide shot an eyeline to another character cannot be read; check that the other character is in frame or the shot is not meant to show it.' },
   { id: 'center-side-rule-of-thirds', severity: 'check', when: [['screenSide', ['center']], ['composition', ['rule_of_thirds']]], message: 'The subject in the centre of the frame does not follow the rule of thirds; pick a side or another composition.' },
+  { id: 'winter-clothes-heat', severity: 'check', when: [['costume', ['winter_layers']], ['weather', ['heat_shimmer', 'clear']]], message: 'Heavy winter clothing in heat or a clear sunny sky looks wrong unless the scene is about it. Check the season.' },
+  { id: 'linen-snow', severity: 'avoid', when: [['costume', ['summer_linen']], ['weather', ['snow', 'blizzard']]], message: 'Light summer clothing in snow reads as a mistake. Pick winter clothing or another weather.' },
+  { id: 'evening-gown-rain-storm', severity: 'check', when: [['costume', ['evening_gown']], ['weather', ['storm', 'heavy_rain', 'blizzard']]], message: 'A satin evening gown in a storm will be ruined on screen; fine for a dramatic scene, check that it is meant.' },
   { id: 'crash-zoom-calm', severity: 'check', when: [['movement', ['crash-zoom']], ['lighting', ['soft_mist', 'candle']]], message: 'A crash zoom is abrupt; with soft, calm light it can feel out of place.' },
 ];
 

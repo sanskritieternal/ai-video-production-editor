@@ -99,3 +99,28 @@ test('a video prompt gets the shot\'s framing and focus words once (audit B-019)
   assert.equal(appendShotKnowledge(once, { compositionPresetId: 'thirds', eyelinePresetId: 'away', focusDistanceM: 2 }), once.replace(/\.$/, '.'), 'words already in the prompt are not repeated');
   assert.equal(appendShotKnowledge('Plain.', {}), 'Plain.');
 });
+
+test('costume, prop, sound and cut libraries resolve by id, label and alias, and costume is checked against the weather (L-07)', () => {
+  assert.equal(resolveKnowledge('costume', 'Trench Coat')?.id, 'trench_coat');
+  assert.equal(resolveKnowledge('costume', 'flapper')?.id, 'period_1920s');
+  assert.equal(resolveKnowledge('prop', 'treasure map')?.id, 'map_scroll');
+  assert.equal(resolveKnowledge('sound', 'restaurant')?.id, 'crowd_murmur');
+  assert.equal(resolveKnowledge('cut', 'crossfade')?.id, 'dissolve');
+  for (const kind of ['costume', 'prop', 'sound', 'cut'] as const) assert.ok(listKnowledge(kind).every((entry) => entry.prompt), `${kind} entries all have words`);
+  assert.deepEqual(knowledgeConflicts({ costume: 'summer linen', weather: 'snow' }).map((c) => c.id), ['linen-snow']);
+});
+
+test('the words of shot types, lights, cameras and lenses come from the shared phrase file the libraries also read (L-07)', async () => {
+  const fs = await import('node:fs');
+  for (const kind of ['shotType', 'lighting', 'camera', 'lens'] as const) {
+    const withWords = listKnowledge(kind).filter((entry) => entry.prompt);
+    assert.ok(withWords.length >= 8, `${kind} has words in the registry`);
+  }
+  // the asset-bound libraries no longer carry a literal phrase of their own
+  for (const file of ['src/data/shotTypeData.ts', 'src/data/lightingData.ts', 'src/data/cameraData.ts']) {
+    const text = fs.readFileSync(file, 'utf8');
+    const literal = [...text.matchAll(/\bprompt:\s*(['"])(?!\1)/g)];
+    assert.equal(literal.length, 0, `${file} still has a literal prompt phrase: it should read promptPhrases.ts`);
+  }
+  assert.equal(listKnowledge('shotType').find((e) => e.id === 'closeup')?.prompt, 'close-up shot, detailed facial features, emotional connection, shallow depth of field');
+});

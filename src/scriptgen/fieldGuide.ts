@@ -36,7 +36,7 @@ const S = (why: Why): Entry => ({ how: 'skipped', why });
 
 export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   // Identity and out-of-date tracking are made by the editor from the shot itself; a script does not carry them.
-  shotId: S('runtime'), mediaBaseline: S('runtime'),
+  shotId: S('runtime'), mediaBaseline: S('runtime'), characterIds: S('runtime'), environmentId: S('runtime'), productIds: S('runtime'),
   shot: W('5_Shots.md'), sceneNumber: W('5_Shots.md'), sceneShotNumber: W('5_Shots.md'), shotLabel: W('5_Shots.md'), sceneSlugline: W('5_Shots.md'),
   prompt: W('5_Shots.md'), description: W('5_Shots.md'), characters: W('5_Shots.md'), environment: W('5_Shots.md'), products: W('5_Shots.md'),
   shotTypePresetId: W('5_Shots.md'), lightingPresetId: W('5_Shots.md'),

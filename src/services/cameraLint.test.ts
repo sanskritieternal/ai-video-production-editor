@@ -132,3 +132,13 @@ test('screen side flips and matching eyelines between neighbouring shots are not
     { sceneNumber: 1, sceneShotNumber: 2, characters: ['Joel'], eyelinePresetId: 'off_right' },
   ]), []);
 });
+
+test('the same character in the same size, angle and position twice in a row is noted as a jump cut (L-07)', async () => {
+  const { cameraDirectionWarnings } = await import('./cameraLint.ts');
+  const base = { sceneNumber: 1, characters: ['Mira'], shotTypePresetId: 'medium', cameraAngle: 'eye level', screenSideId: 'left', cameraMovementPreset: 'none' };
+  const jump = cameraDirectionWarnings([{ ...base, sceneShotNumber: 1 }, { ...base, sceneShotNumber: 2 }]);
+  assert.deepEqual(jump.map((w) => w.code), ['jump-cut']);
+  assert.deepEqual(cameraDirectionWarnings([{ ...base, sceneShotNumber: 1 }, { ...base, sceneShotNumber: 2, shotTypePresetId: 'closeup' }]), []);
+  assert.deepEqual(cameraDirectionWarnings([{ ...base, sceneShotNumber: 1 }, { ...base, sceneShotNumber: 2, cameraAngle: 'low angle' }]), []);
+  assert.deepEqual(cameraDirectionWarnings([{ ...base, sceneShotNumber: 1 }, { ...base, sceneNumber: 2, sceneShotNumber: 1 }]), []);
+});

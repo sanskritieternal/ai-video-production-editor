@@ -5,7 +5,7 @@ Branch `claude/gifted-edison-347a1m`. This is the one document to read for **wha
 (Electron 45.6.1) for live checks, real ffmpeg for export checks, fakes for providers, **no paid generation**. "Seen live" means seen working in the
 running editor or in a real render; "unit-tested" means automated tests only; "type-checked" means the build passes and nothing more.
 
-Nothing was versioned, tagged, packaged, pushed as a tag, merged or turned into a pull request. The tracker rows are APP-294 to APP-351 in
+Nothing was versioned, tagged, packaged, pushed as a tag, merged or turned into a pull request. The tracker rows are APP-294 to APP-360 in
 `tracker/APP.md`; the open items for you are in `tracker/OWNER_TODO.md`.
 
 ## Release by release
@@ -40,7 +40,9 @@ Nothing was versioned, tagged, packaged, pushed as a tag, merged or turned into 
 ## What was not done, honestly
 
 - Nothing in this container could open Premiere, Resolve, Avid, a Windows or macOS machine, or a paid provider, so none of those were tried.
-- The Shot look pickers, the Review coverage panel, the audio policy panel, the reference approval controls, the frame-rate selector and the dropped-frame badge were **type-checked and unit-tested but not clicked or watched** in the running editor. The Media Health dialog, the bulk table windowing and the tile skipping were seen working.
+- **Update 2026-12-05:** the Shot look pickers, the Review coverage panel, the audio policy panel, the reference approval controls, the frame-rate selector and the dropped-frame badge were clicked through in the running editor and work (APP-352). Windowed tile grids were seen at 5,000 shots (APP-353).
+- Still **not seen live**: managed keys (APP-354, no keyring here), chunked shot requests (APP-358), the reference rename by id (APP-357), the new libraries in a real prompt, and SAM Audio / Mirelo (APP-360, fake services only, paid).
+- Not ported, needing your decision: render cache and proxy toggle, Fusion 3D and depth, Photo editor tools, 3D Previs, SoundBrowser UI, other provider rows (L-13).
 - No render of a halation or bloom was compared with the preview frame by frame.
 - No real image or video model was asked to follow the new framing words, the audio policy, or the Director fields.
 

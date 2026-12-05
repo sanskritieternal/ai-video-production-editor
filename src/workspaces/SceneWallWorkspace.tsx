@@ -19,6 +19,9 @@ import {
   syncSceneWallWithProjectContext,
 } from '../data/sceneWallTypes';
 
+// Thousands of scene cards: the browser skips layout and paint of the cards that are off screen (audit C-022).
+const SCENE_CARD_STYLE: React.CSSProperties = { contentVisibility: 'auto', containIntrinsicSize: 'auto 7rem' };
+
 interface SceneWallWorkspaceProps {
   sceneWall: SceneWallState | null;
   onChange: (next: SceneWallState) => void;
@@ -566,6 +569,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
                     )}
                     {reelScenes.map((scene) => (
                       <div
+                        style={SCENE_CARD_STYLE}
                         key={scene.id}
                         draggable
                         onDragStart={(event) => {
@@ -622,7 +626,8 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
                 )}
                 {parkedScenes.map((scene) => (
                   <div
-                    key={scene.id}
+                    style={SCENE_CARD_STYLE}
+                        key={scene.id}
                     draggable
                     onDragStart={(event) => {
                       setDraggedSceneId(scene.id);
