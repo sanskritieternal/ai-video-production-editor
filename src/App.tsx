@@ -8,6 +8,7 @@ import { getBulkRunState, stopBulkQueue } from './services/bulkQueueRunner';
 import { setCheckpointMirror } from './services/batchRun';
 import { CHECKPOINTS_LOADED_EVENT, attachCheckpointFile } from './services/projectQueueFiles';
 import { reconcileShotTracking } from './services/shotIdentity';
+import { resolveSourceEditTrack } from './workspaces/cut-pro/sourceEditTrack';
 import { reconcileReferenceLinks, referenceNameMap, type ReferenceNames } from './services/referenceLinks';
 import { remapLinkedShotNumbers, remapReviewShotLinks, shotNumberChanges } from './services/shotLinks';
 import { waitUntil } from './utils/waitUntil';
@@ -6360,11 +6361,10 @@ It may have been moved or deleted.`);
         trackId?: string | null;
     }) => {
         const trackType = getTrackTypeForMedia(media);
-        const targetTrack = params.trackId
-            ? timelineTracks.find((track) => track.id === params.trackId && !track.isLocked && track.type === trackType) || null
-            : pickTimelineTrack(trackType);
+        // A named track is binding; the active track is only a preference (APP-414).
+        const { track: targetTrack, message: trackProblem } = resolveSourceEditTrack(timelineTracks, trackType, { trackId: params.trackId, activeTrackId });
         if (!targetTrack) {
-            return { ok: false as const, message: `No unlocked ${trackType} track available.` };
+            return { ok: false as const, message: trackProblem };
         }
 
         const hasSourceIn = params.sourceIn !== null && params.sourceIn !== undefined;
@@ -6521,7 +6521,7 @@ It may have been moved or deleted.`);
         setSelectedClipId(insertedClip.id);
         setPlayheadPosition(insertedClip.start);
         return { ok: true as const, message: `${mode === 'insert' ? 'Insert' : 'Overwrite'} edit placed on ${trackType} track.` };
-    }, [playheadPosition, timelineClips, timelineTracks]);
+    }, [activeTrackId, playheadPosition, timelineClips, timelineTracks]);
 
     const handleThreePointEdit = useCallback((params: {
         mediaId: string;

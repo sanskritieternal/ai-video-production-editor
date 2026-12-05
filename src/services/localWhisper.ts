@@ -7,7 +7,8 @@ import { getLocalWhisperLanguage, getLocalWhisperModel, rememberLocalWhisperInst
 import { decodeAudioBytes } from './voiceSampleDecode';
 import { analyzeSpeechRuns } from './voiceSpeechMap';
 import { cutSamples, resampleLinear, SPEAKER_RATE } from './speakerAudio';
-import { assembleTranscript, looksLikeNoise, planChunks, type ChunkReading } from './whisperChunks';
+import { assembleTranscript, planChunks, type ChunkReading } from './whisperChunks';
+import { readStretch } from './whisperRepeats';
 import { startTask } from './taskCenter';
 
 export type LocalWhisperModelInfo = {
@@ -75,15 +76,18 @@ export const transcribeLocally = async (audio: { base64: string; mimeType: strin
     for (const [index, chunk] of chunks.entries()) {
       if (canceled) { task.cancel(); throw new Error('The transcription was canceled.'); }
       task.update({ progress: index / chunks.length, message: `Part ${index + 1} of ${chunks.length}…` });
-      const result = await bridge.transcribe({ samples: cutSamples(samples, SPEAKER_RATE, chunk.start, chunk.end), rate: SPEAKER_RATE, model, ...(language ? { language } : {}) });
-      if (!result.ok) {
-        if (result.needsInstall) rememberLocalWhisperInstalled(false);
-        throw new Error(result.error || 'The offline transcription failed.');
-      }
-      // Whisper invents stock phrases on noise and music; a stretch that reads like that is left out.
-      if (!looksLikeNoise(result.text || '')) readings.push({ chunk, text: result.text || '', lang: result.lang });
+      // A stretch may be read more than once: a sentence said twice can come out once (see whisperRepeats.ts).
+      readings.push(...await readStretch(chunk, async (stretch) => {
+        if (canceled) { task.cancel(); throw new Error('The transcription was canceled.'); }
+        const result = await bridge.transcribe({ samples: cutSamples(samples, SPEAKER_RATE, stretch.start, stretch.end), rate: SPEAKER_RATE, model, ...(language ? { language } : {}) });
+        if (!result.ok) {
+          if (result.needsInstall) rememberLocalWhisperInstalled(false);
+          throw new Error(result.error || 'The offline transcription failed.');
+        }
+        return { text: result.text || '', lang: result.lang };
+      }));
     }
-    const assembled = assembleTranscript(readings);
+    const assembled = assembleTranscript(readings, { language });
     if (!assembled.words.length) throw new Error('The offline transcription heard no words. Check that the recording has clear speech.');
     task.complete('Transcript ready');
     return { transcript: assembled.transcript, words: assembled.words, ...(assembled.languageCode ? { languageCode: assembled.languageCode } : {}), provider: 'local-whisper', modelId: localWhisperModelId(model) };

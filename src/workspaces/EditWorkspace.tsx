@@ -917,7 +917,6 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 timelineIn: pgmIn ?? undefined,
                 timelineOut: pgmOut ?? undefined,
                 mode,
-                trackId: props.activeTrackId || undefined,
             });
             return { ok: true, message: `${mode === 'insert' ? 'Inserted' : 'Overwrote'} ${srcSource.name}.` };
         }
@@ -925,7 +924,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         const sourceIn = srcIn ?? (srcOut === null ? 0 : null);
         const pointCount = [sourceIn, srcOut, timelineIn, pgmOut].filter((value) => value !== null).length;
         const sourceOut = srcOut ?? (pointCount < 3 ? srcDur : null);
-        const r = props.onThreePointEdit({ mediaId: srcSource.id, sourceIn, sourceOut, timelineIn, timelineOut: pgmOut, mode, trackId: props.activeTrackId || undefined });
+        const r = props.onThreePointEdit({ mediaId: srcSource.id, sourceIn, sourceOut, timelineIn, timelineOut: pgmOut, mode });
         return r.ok ? r : fail(r.message);
     };
 

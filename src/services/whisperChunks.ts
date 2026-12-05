@@ -3,6 +3,7 @@
 // placed on the speech found in its sound (the same placing a script gets in voiceTiming.ts, "sound" timing). The word times are therefore
 // estimates (a word is usually within a fraction of a second of where it is said), not times the model measured; they are labelled so.
 // Pure code, so it runs under node's test runner.
+import { devanagariToGujarati } from './gujaratiScript.ts';
 import { tidyRuns, type SpeechRun } from './voiceSpeechMap.ts';
 import { estimateFromRuns, type TimedWord } from './voiceTiming.ts';
 
@@ -59,15 +60,19 @@ export const placeChunkWords = (text: string, chunk: WhisperChunk): TimedWord[] 
 
 export type ChunkReading = { chunk: WhisperChunk; text: string; lang?: string };
 
-/** The words of every stretch in order, the transcript, and the language most of the speech was in (by seconds of speech). */
-export const assembleTranscript = (readings: ChunkReading[]): { words: TimedWord[]; transcript: string; languageCode?: string } => {
+/**
+ * The words of every stretch in order, the transcript, and the language most of the speech was in (by seconds of speech). `language` is the one
+ * asked for, when one was: speech asked for or heard as Gujarati is written in Gujarati letters (Whisper writes it in Devanagari ones).
+ */
+export const assembleTranscript = (readings: ChunkReading[], options: { language?: string } = {}): { words: TimedWord[]; transcript: string; languageCode?: string } => {
   const words: TimedWord[] = [];
   const seconds = new Map<string, number>();
   for (const reading of readings) {
-    const text = String(reading.text || '').trim();
+    const lang = String(reading.lang || '').trim().toLowerCase();
+    const heard = String(reading.text || '').trim();
+    const text = (options.language || lang) === 'gu' ? devanagariToGujarati(heard) : heard;
     if (!text) continue;
     words.push(...placeChunkWords(text, reading.chunk));
-    const lang = String(reading.lang || '').trim().toLowerCase();
     if (lang) seconds.set(lang, (seconds.get(lang) || 0) + reading.chunk.runs.reduce((sum, run) => sum + (run.end - run.start), 0));
   }
   const languageCode = [...seconds.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -101,11 +106,11 @@ export const isWhisperLanguage = (value: unknown): value is string => typeof val
 /**
  * A sentence for a choice of model and language that was measured to read badly (2026-11-27, synthetic voices), or '' when there is nothing to say.
  * Base: Hindi and Gujarati came out in the wrong letters, about every character wrong. Turbo: Hindi repeated one syllable until it ran out.
- * Small and turbo: Gujarati came out in Devanagari letters (the Hindi alphabet), with mistakes. Other languages were not measured, so nothing is said.
+ * Small and turbo: Gujarati came out in Devanagari letters (the Hindi alphabet; the app changes the letters), with mistakes. Other languages were not measured, so nothing is said.
  */
 export const whisperChoiceWarning = (model: string, language: string): string => {
   if (model === 'base' && (language === 'hi' || language === 'gu')) return 'Whisper base cannot read this language: the words come out in the wrong letters. Install and choose Whisper small.';
   if (model === 'turbo' && language === 'hi') return 'Whisper turbo repeats one syllable until it runs out on Hindi in the tests. Choose Whisper small for Hindi.';
-  if ((model === 'small' || model === 'turbo') && language === 'gu') return 'Gujarati comes out in Devanagari letters (the Hindi alphabet), not in Gujarati ones, and with mistakes.';
+  if ((model === 'small' || model === 'turbo') && language === 'gu') return 'Whisper writes Gujarati in Devanagari letters; the app changes them to Gujarati ones. The spelling has mistakes, so check it.';
   return '';
 };

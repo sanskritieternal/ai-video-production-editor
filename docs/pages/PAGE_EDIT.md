@@ -24,5 +24,6 @@ Use this page to build the main edit: load media, mark the parts you want and pl
 ## Good to know
 - The keyboard shortcuts button (or the ? key) lists all shortcuts.
 - Insert is also on the comma key and Overwrite on the period key.
+- Insert and Overwrite use the active track when it fits. If the active track is the wrong kind (for example an audio track and your source is a video) or is locked, they use the targeted track, or the first unlocked one of the right kind.
 - Drag a divider to resize panels; double-click it to reset. **Reset** is at the top right.
 - AI features may need an API key and can use paid credits. Basic cutting does not.

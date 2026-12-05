@@ -26,3 +26,4 @@ ScriptFlow splits a script into scenes, each with its own video prompt, ready to
 - Filming on this page needs VEO Studio or another custom video endpoint connected in Settings. It can use account credits, and the app asks first.
 - **Assemble rough cut** can make missing narration. Paid voices use provider credits.
 - **Clear scenes** keeps the script.
+- **Import file** reads a PDF set in two columns one column after the other, and moves numbered footnotes to the end under **Footnotes**. Check the text before you split it.
