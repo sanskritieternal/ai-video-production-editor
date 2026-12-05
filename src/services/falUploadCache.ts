@@ -11,6 +11,8 @@ import { hashText } from '../utils/hashText.ts';
 
 export const FAL_UPLOAD_CACHE_KEY = 'fal_uploads_v1';
 const MAX_ENTRIES = 200;
+/** A little longer than the ledger keeps a job: the upload is older than its job, and must not expire first. */
+export const UPLOAD_MAX_AGE_MS = MAX_JOB_AGE_MS + 60 * 60 * 1000;
 
 type Upload = { key: string; url: string; uploadedAt: number };
 
@@ -22,9 +24,9 @@ const read = (store: LedgerStore | null, now: number): Upload[] => {
   try {
     const parsed = JSON.parse(store?.getItem(FAL_UPLOAD_CACHE_KEY) || '[]');
     if (!Array.isArray(parsed)) return [];
-    // As long as the ledger keeps a job: after that a new upload costs nothing a retry could have saved.
+    // After the ledger has dropped the job, a new upload costs nothing a retry could have saved.
     return parsed.filter((entry): entry is Upload => Boolean(entry) && typeof entry.key === 'string' && typeof entry.url === 'string'
-      && typeof entry.uploadedAt === 'number' && now - entry.uploadedAt < MAX_JOB_AGE_MS);
+      && typeof entry.uploadedAt === 'number' && now - entry.uploadedAt < UPLOAD_MAX_AGE_MS);
   } catch {
     return [];
   }
@@ -58,6 +60,12 @@ export const uploadOnce = async (
   const url = await upload();
   write(store, [...read(store, now()).filter((entry) => entry.key !== key), { key, url, uploadedAt: now() }]);
   return url;
+};
+
+/** The address this file already has at fal, or null. Uploads nothing. */
+export const knownUpload = async (blob: Blob, account: string, store: LedgerStore | null = defaultStore(), now: number = Date.now()): Promise<string | null> => {
+  const key = await uploadKey(blob, account);
+  return (key && read(store, now).find((entry) => entry.key === key)?.url) || null;
 };
 
 /** Drops an address, for a run that failed with no job left to pick up: the next try uploads afresh. */

@@ -76,13 +76,26 @@ export type PaidFalDeps = {
 // One shape (not a union): the project builds without strictNullChecks.
 export type PaidFalOutcome<T> = { value?: T; stopped?: string };
 
+export type PickUp = {
+  /** Is this very request already running at fal? */
+  isRunning: () => Promise<boolean>;
+  /** Tell the person that the running job is being picked up. */
+  announce: () => void;
+};
+
 /**
  * Key, spending limit and the user's yes, in that order; only then the run.
  * The spend is counted after the run, success or not (a submitted job is billed),
  * so the queue's own limit check does not count this run twice.
+ * A request that is already running at fal was asked about and counted when it started: it is only fetched.
  */
-export const runPaidFalSound = async <T>(deps: PaidFalDeps, question: PaidQuestion, run: () => Promise<T>): Promise<PaidFalOutcome<T>> => {
+export const runPaidFalSound = async <T>(deps: PaidFalDeps, question: PaidQuestion, run: () => Promise<T>, pickUp?: PickUp): Promise<PaidFalOutcome<T>> => {
   if (!(await deps.hasAccess())) return { stopped: 'Add a fal API key in Settings to run this.' };
+  // When it cannot be told, the run is treated as a new one: asking once too often costs nothing.
+  if (pickUp && await pickUp.isRunning().catch(() => false)) {
+    pickUp.announce();
+    return { value: await run() };
+  }
   const spend = deps.checkSpend();
   if (!spend.ok) return { stopped: spend.reason || 'The spending limit was reached.' };
   if (!(await deps.confirm(question))) return { stopped: 'Cancelled. Nothing was sent.' };

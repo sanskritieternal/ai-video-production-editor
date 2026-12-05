@@ -58,6 +58,19 @@ test('no key, a reached limit or a no each stop before the run', async () => {
   }
 });
 
+test('a job already running at fal is fetched without asking or counting again (APP-412)', async () => {
+  const log: string[] = [];
+  const pickUp = { isRunning: async () => true, announce: () => { log.push('announce'); } };
+  const outcome = await runPaidFalSound(deps(log, { checkSpend: () => ({ ok: false, reason: 'limit reached' }) }), question, async () => { log.push('run'); return 3; }, pickUp);
+  assert.equal(outcome.value, 3);
+  assert.deepEqual(log, ['announce', 'run']);
+  for (const isRunning of [async () => false, async () => { throw new Error('unreadable'); }]) {
+    const fresh: string[] = [];
+    await runPaidFalSound(deps(fresh), question, async () => { fresh.push('run'); return 1; }, { isRunning, announce: () => { fresh.push('announce'); } });
+    assert.deepEqual(fresh, ['confirm', 'run', 'record']);
+  }
+});
+
 test('a confirmed run is counted once, after it, also when it fails', async () => {
   const log: string[] = [];
   const outcome = await runPaidFalSound(deps(log), question, async () => { log.push('run'); return 7; });
