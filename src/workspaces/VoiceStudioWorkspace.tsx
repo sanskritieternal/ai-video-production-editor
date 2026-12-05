@@ -13,7 +13,7 @@ import {
 import {
   DEFAULT_VOICE_FOR, GEMINI_ALL_VOICES, VOICE_ENGINES, VOICE_ENGINE_LABELS, VOICE_ENGINE_NOTES, checkEdgeHealth, edgeLanguages, edgeVoiceShortLabel,
   engineIsPaid, fetchEdgeVoices, fetchWindowsVoices, filterEdgeVoices, hasAzureCredentials, isDesktopEngineAvailable, isEdgeAvailable,
-  loadAzureCredentials, loadBackupSettings, loadEdgeHealth, loadFavoriteVoices, loadVoiceServer, loadVoiceSettings, localeLabel, recordEdgeHealth,
+  loadAzureCredentials, loadBackupSettings, loadEdgeHealth, loadFavoriteVoices, loadVoiceServer, loadVoiceSettings, customVoiceProblem, localeLabel, recordEdgeHealth,
   saveAzureCredentials, saveBackupSettings, saveFavoriteVoices, saveVoiceSettings, splitIntoClips, synthesizeVoice, testAzureCredentials,
   usesNeuralVoiceList, loadSpeakerVoices, saveSpeakerVoices, speakerVoiceGroup,
   type AzureCredentials, type ClipSplit, type EdgeVoice, type VoiceEngine, type VoiceSettings, type WindowsVoice,
@@ -64,7 +64,6 @@ import {
 } from '../services/voiceDialogue';
 import { transcribeClipWordTimings, transcriptionKeyTermsNote, transcriptionProviderLabel } from '../services/voiceCaptions';
 import { downloadTextFile } from '../utils/fcpxmlExport';
-import { voiceServerProblem } from '../services/voiceServer';
 import VoiceServerBox from '../components/VoiceServerBox';
 import VoiceModelsPanel from '../components/VoiceModelsPanel';
 import LocalVoicePanel from '../components/LocalVoicePanel';
@@ -507,7 +506,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
     if (engine === 'azure' && !hasAzureCredentials(azure)) return 'Add your Azure Speech key and region first.';
     if (engine === 'windows' && !voice) return 'Choose a Windows voice.';
     if (engine === 'local' && localStatus && !localStatus.installed) return 'Install the offline voice first: open the Local voices tab and press Install.';
-    if (engine === 'custom') return voiceServerProblem(loadVoiceServer());
+    if (engine === 'custom') return customVoiceProblem();
     return null;
   };
 

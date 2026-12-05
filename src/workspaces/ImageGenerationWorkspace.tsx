@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
+import { findEndpointChoice, isEndpointModelId, listEndpointChoices } from '../services/customEndpoints';
+import { endpointTakesImage } from '../services/endpointRunner';
+import { generateWithEndpoint } from '../services/endpointGenerate';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt, DirectorTreatment, DirectorShot } from '../types';
 import type { UIMode } from '../config/uiModes';
@@ -191,7 +194,8 @@ type ImageModelId =
   | 'qwen-image-21-turbo-local'
   | 'z-image-turbo-local'
   | 'flux-2-klein-4b-local'
-  | 'draw-things';
+  | 'draw-things'
+  | `ep-${string}`;
 
 const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; icon?: string; goodFor?: string }> = defineModelCatalog(['image-workspace', 'auto-routing'], 'image', [
   { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'People → Nano Banana / GPT Image 2, creatures and stylised art → Krea 2, environments → Seedream 5 Pro, typography → Ideogram 4' },
@@ -695,7 +699,7 @@ type ImageWorkspaceUiPrefs = {
 };
 
 const isImageModelId = (value: string): value is ImageModelId =>
-  MODEL_OPTIONS.some((option) => option.id === value);
+  MODEL_OPTIONS.some((option) => option.id === value) || isEndpointModelId(value, 'image');
 
 const buildWorkspaceUiPrefsScope = (projectPath?: string | null, projectName?: string | null) =>
   (projectPath || projectName || 'default').trim().toLowerCase();
@@ -891,6 +895,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   projectFilmLook,
 }) => {
   useModelPrefs();
+  // Image models of the user's own endpoints join the built-in list (APP-398). Auto never picks one by itself.
+  const endpointChoices = listEndpointChoices('image');
+  const modelOptions: typeof MODEL_OPTIONS = [...MODEL_OPTIONS, ...endpointChoices.map((choice) => ({ id: choice.id as ImageModelId, label: choice.modelLabel, provider: choice.endpoint.label, goodFor: 'Your own endpoint, from Settings → AI providers' }))];
   const isBeginnerMode = uiMode === 'beginner';
   const isProMode = uiMode === 'pro';
   const uiPrefsScope = useMemo(
@@ -1113,7 +1120,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       if (effectiveNegative) parts.push(`Avoid: ${effectiveNegative}`);
       return { prompt: parts.filter(Boolean).join('. '), notes: [] as string[], guideLabel: 'Plain' };
     }
-    const modelLabel = MODEL_OPTIONS.find((option) => option.id === modelId)?.label || modelId;
+    const modelLabel = modelOptions.find((option) => option.id === modelId)?.label || modelId;
     const result = structurePromptForModel(`${modelId} ${modelLabel}`, {
       style: [styleReferenceHint, stylePrompt].filter(Boolean).join(', ') || undefined,
       shot: shotTypePrompt || undefined,
@@ -1135,7 +1142,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     || modelId === 'nano-banana-2-fal-edit'
     || modelId === 'comfyui';
   const readyForGeneration = modelId === 'comfyui' ? true : apiKeyReady !== false;
-  const referenceLimit = MODEL_REFERENCE_LIMITS[modelId] || 0;
+  const endpointChoice = findEndpointChoice(modelId, 'image');
+  const referenceLimit = endpointChoice ? (endpointTakesImage(endpointChoice.endpoint) ? 1 : 0) : MODEL_REFERENCE_LIMITS[modelId] || 0;
   const supportsReferences = referenceLimit > 0;
   const supportsLora = LORA_SUPPORTED_MODELS.has(modelId);
   const hasMoodboard = moodboard.length > 0;
@@ -1209,6 +1217,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     });
   }, [modelId, imageSize, costRates]);
   const generationCostDetail = useMemo(() => {
+    if (endpointChoice) return `Sent to your endpoint ${endpointChoice.endpoint.label}. The editor does not know its price.`;
     if (modelId === 'comfyui' || LOCAL_IMAGE_MODEL_IDS.has(modelId)) return 'Runs on your computer; not billed. Download the model in Local AI first.';
     if (!generationCostEstimate) return 'No price mapping found for the selected model.';
     if (modelId === 'firered') return 'FireRed is a reference-first edit model and needs at least one context or moodboard image.';
@@ -2404,7 +2413,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       return;
     }
     // Local models and MachGen (the user's own key) do not use hosted credits.
-    if (billingMode === 'hosted' && modelId !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(modelId) && !modelId.startsWith('machgen-') && onValidateHostedGeneration) {
+    if (billingMode === 'hosted' && modelId !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(modelId) && !modelId.startsWith('machgen-') && !modelId.startsWith('ep-') && onValidateHostedGeneration) {
       const pricing = IMAGE_MODEL_PRICING[modelId];
       if (pricing) {
         const validation = await onValidateHostedGeneration({
@@ -2422,7 +2431,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     }
     const jobId = `job-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     setActiveJobs((prev) => [
-      { id: jobId, status: 'queued', prompt: finalPrompt, modelLabel: MODEL_OPTIONS.find((o) => o.id === modelId)?.label },
+      { id: jobId, status: 'queued', prompt: finalPrompt, modelLabel: modelOptions.find((o) => o.id === modelId)?.label },
       ...prev,
     ]);
     setStatus('Generating image...');
@@ -2475,10 +2484,18 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
         ? pickImageModel({ prompt: finalPrompt, hasReferences: referenceImages.length > 0 }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && id !== 'comfyui' && !LOCAL_IMAGE_MODEL_IDS.has(id)), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing'))
         : null;
       const resolvedModelId: ImageModelId = autoPick ? autoPick.model : modelId;
-      if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
+      if (autoPick) setStatus(`Auto picked ${modelOptions.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       const shapedPrompt = adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: effectiveNegative ? [effectiveNegative] : undefined });
-      switch (resolvedModelId) {
+      if (resolvedModelId.startsWith('ep-')) {
+        if (referenceImages.length > 1) throw new Error('An added endpoint takes one reference image. Remove the others, or pick another model.');
+        item = await generateWithEndpoint(resolvedModelId, 'image', {
+          prompt: shapedPrompt,
+          aspectRatio: effectiveAspectRatio,
+          imageBase64: referenceImages[0]?.base64,
+          imageMimeType: referenceImages[0]?.mimeType,
+        }, { onProgress: setStatus });
+      } else switch (resolvedModelId) {
         case 'veo-studio-image': {
           const veoAspectRatio = (
             ['16:9', '9:16', '1:1', '4:3', '3:4'].includes(effectiveAspectRatio) ? effectiveAspectRatio : '16:9'
@@ -2958,7 +2975,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
         default:
           throw new Error('Unsupported model selection.');
       }
-      const modelLabel = MODEL_OPTIONS.find((option) => option.id === modelId)?.label;
+      const modelLabel = modelOptions.find((option) => option.id === modelId)?.label;
       const itemWithMeta = { ...item, generatedBy: modelLabel, prompt: shapedPrompt };
       onAddGeneratedMedia(itemWithMeta);
       setGenerated((prev) => [itemWithMeta, ...prev].slice(0, 12));
@@ -3148,7 +3165,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       prompt: { value: prompt, set: setPrompt, type: str },
       negativePrompt: { value: negativePrompt, set: setNegativePrompt, type: str },
       customStyle: { value: customStyle, set: setCustomStyle, type: str },
-      modelId: { value: modelId, set: setModelId, type: str, options: MODEL_OPTIONS.map((option) => option.id) },
+      modelId: { value: modelId, set: setModelId, type: str, options: modelOptions.map((option) => option.id) },
       aspectRatio: { value: aspectRatio, set: setAspectRatio, type: str, options: ASPECT_RATIOS },
       imageSize: { value: imageSize, set: setImageSize, type: str, options: IMAGE_SIZES },
       selectedStyleId: { value: selectedStyleId, set: setSelectedStyleId, type: str },
@@ -3228,7 +3245,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       comfy: { status: comfyStatus, launchStatus: comfyLaunchStatus, health: comfyHealth, healthStatus: comfyHealthStatus, models: comfyModels, presets: comfyPresets.map(({ id, name }) => ({ id, name })), favorites: comfyFavorites, logLines: comfyLogLines.slice(-50), workflowError: comfyWorkflowError },
       library: filteredLibraryAssets.slice(0, 40).map(({ id, name, url, projectName, prompt: assetPrompt }) => ({ id, name, url, projectName, prompt: assetPrompt })),
       catalogs: {
-        models: MODEL_OPTIONS.map(({ id, label, provider, goodFor }) => {
+        models: modelOptions.map(({ id, label, provider, goodFor }) => {
           const capability = findModelCapability(id, 'image-workspace');
           return { id, label, provider, goodFor, tasks: capability?.tasks || [], availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded', aspectRatios: MODEL_ASPECT_RATIOS[id] ?? ASPECT_RATIOS, referenceLimit: MODEL_REFERENCE_LIMITS[id] ?? 0, pricing: IMAGE_MODEL_PRICING[id] ?? null };
         }),
@@ -3472,7 +3489,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             placeholder="Describe the scene, subject, mood, and setting..."
                             className="app-textarea mt-2 h-32"
                           />
-                          <PromptPreview modelId={modelId} modelLabel={MODEL_OPTIONS.find((option) => option.id === modelId)?.label} prompt={finalPrompt} kind="image" aspectRatio={effectiveAspectRatio} negatives={effectiveNegative ? [effectiveNegative] : undefined} />
+                          <PromptPreview modelId={modelId} modelLabel={modelOptions.find((option) => option.id === modelId)?.label} prompt={finalPrompt} kind="image" aspectRatio={effectiveAspectRatio} negatives={effectiveNegative ? [effectiveNegative] : undefined} />
                         </div>
                         <div>
                           <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">What Should It Avoid?</label>
@@ -3569,14 +3586,14 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
                         >
                           <div className="flex items-center gap-3">
-                            {MODEL_OPTIONS.find(o => o.id === modelId)?.icon ? (
-                              <img src={MODEL_OPTIONS.find(o => o.id === modelId)?.icon} className="w-5 h-5 rounded object-contain bg-inset" alt="" />
+                            {modelOptions.find(o => o.id === modelId)?.icon ? (
+                              <img src={modelOptions.find(o => o.id === modelId)?.icon} className="w-5 h-5 rounded object-contain bg-inset" alt="" />
                             ) : (
                               <div className="w-5 h-5 rounded bg-card flex items-center justify-center border border-line">
-                                <span className="text-[10px] uppercase font-bold text-fg-muted">{MODEL_OPTIONS.find(o => o.id === modelId)?.provider[0]}</span>
+                                <span className="text-[10px] uppercase font-bold text-fg-muted">{modelOptions.find(o => o.id === modelId)?.provider[0]}</span>
                               </div>
                             )}
-                            <span className="text-fg text-sm font-medium">{MODEL_OPTIONS.find(o => o.id === modelId)?.label}</span>
+                            <span className="text-fg text-sm font-medium">{modelOptions.find(o => o.id === modelId)?.label}</span>
                             {findModelCapability(modelId, 'image-workspace') && (
                               <span className="model-capability-status">{describeModelStatus(findModelCapability(modelId, 'image-workspace')!)}</span>
                             )}
@@ -3585,7 +3602,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         </div>
                         {isModelDropdownOpen && (
                           <div className="absolute top-full left-0 right-0 mt-2 max-h-[400px] overflow-y-auto app-menu border border-accent/20 rounded-2xl shadow-2xl">
-                            {MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'image-workspace', modelId)).map((option) => (
+                            {modelOptions.filter((option) => isModelOptionVisible(option.id, 'image-workspace', modelId)).map((option) => (
                               <div
                                 key={option.id}
                                 className={`p-3 cursor-pointer hover:bg-accent/8 border-b border-fg/5 last:border-0 flex items-start gap-3 transition-colors ${modelId === option.id ? 'bg-accent/10' : ''}`}

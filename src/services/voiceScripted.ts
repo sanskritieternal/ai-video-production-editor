@@ -1,7 +1,7 @@
 // The Voice page's way of speaking a line, wired to the app: the real engines, the browser's audio decoder and one
 // memory shared by the Voice page, ScriptFlow narration and the agent tools (see voiceSpeak.ts for what it does).
 import type { MediaItem } from '../types';
-import { bytesToUrl, loadVoiceServer, synthesizeVoice, type VoiceEngine, type VoiceSettings } from './voiceStudio';
+import { bytesToUrl, loadVoiceEndpoint, loadVoiceServer, synthesizeVoice, type VoiceEngine, type VoiceSettings } from './voiceStudio';
 import { decodeMediaItem } from './voiceSampleDecode';
 import { speechLevelDb } from './voiceSample';
 import { ClipCache } from './voiceLineCache';
@@ -48,7 +48,7 @@ export const maxCharsFor = (settings: VoiceSettings, chosen: number = loadMaxPie
 const serverKey = (settings: VoiceSettings): string => {
   if (settings.engine !== 'custom') return '';
   const server = loadVoiceServer();
-  return [server.baseUrl, server.mode, server.model, server.language, server.responseFormat, server.speechPath, server.templateBody].join('|');
+  return [loadVoiceEndpoint(), server.baseUrl, server.mode, server.model, server.language, server.responseFormat, server.speechPath, server.templateBody].join('|');
 };
 
 const memory = new ClipCache<MediaItem>();

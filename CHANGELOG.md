@@ -29,6 +29,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - The old Design System popup; the Design system page replaces it.
 
+## [3.2.210] - 2026-12-05
+
+### Settings
+
+- Settings opens as a page in the main area (the first-run key prompt stays a popup); the AI providers tab groups the defaults and spaces the key cards (APP-396).
+- The Save button on the Settings page is no longer under the floating AI Tools button.
+
 ## [3.2.209] - 2026-12-05
 
 ### Windows follow-ups (2026-12-05)

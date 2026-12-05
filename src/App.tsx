@@ -10512,16 +10512,14 @@ Or add the new clips after the last one?`,
                         </div>
                     )}
                     <main ref={mainSurfaceRef} className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
-                        {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : (
-                            <WorkspaceErrorBoundary
-                                name="This page"
-                                resetKey={activeWorkspace}
-                                onSaveProject={() => saveProjectAtRef.current(undefined, { throwOnError: true })}
-                                onGoHome={() => setActiveWorkspace('DASHBOARD', 'error-boundary')}
-                            >
-                                {renderWorkspace()}
-                            </WorkspaceErrorBoundary>
-                        )}
+                        <WorkspaceErrorBoundary
+                            name="This page"
+                            resetKey={`${activeWorkspace}:${showSettings}`}
+                            onSaveProject={() => saveProjectAtRef.current(undefined, { throwOnError: true })}
+                            onGoHome={() => setActiveWorkspace('DASHBOARD', 'error-boundary')}
+                        >
+                            {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
+                        </WorkspaceErrorBoundary>
                     </main>
                     {isPostPage(activeWorkspace) && (
                         <PostPageBar
