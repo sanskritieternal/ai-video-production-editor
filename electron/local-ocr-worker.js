@@ -39,15 +39,40 @@ const readerFor = async (modelDir, languages) => {
   return reader;
 };
 
-/** The lines of a result (blocks, paragraphs, lines), in reading order, as plain numbers and text. */
+/** Words further apart than this share of the line's height are not a word space: the line may run across two columns. */
+const WIDE_GAP = 1.2;
+
+/**
+ * A line cut at its wide gaps. Tesseract reads the page as one block, so the lines of two columns come out joined; cut apart (each piece keeps
+ * the height of the line), the page reader can tell whether they are columns, and joins them again when they are not.
+ */
+const piecesOf = (line) => {
+  const words = (line.words || []).filter((word) => word && word.bbox && String(word.text || '').trim());
+  const gap = (line.bbox.y1 - line.bbox.y0) * WIDE_GAP;
+  const groups = [];
+  for (const word of words) {
+    const group = groups[groups.length - 1];
+    if (group && word.bbox.x0 - group[group.length - 1].bbox.x1 <= gap) group.push(word); else groups.push([word]);
+  }
+  if (groups.length < 2) return [{ text: line.text, x0: line.bbox.x0, x1: line.bbox.x1, confidence: line.confidence }];
+  return groups.map((group) => ({
+    text: group.map((word) => word.text).join(' '), x0: group[0].bbox.x0, x1: group[group.length - 1].bbox.x1,
+    confidence: group.reduce((sum, word) => sum + (Number(word.confidence) || 0), 0) / group.length,
+  }));
+};
+
+/** The lines of a result (blocks, paragraphs, lines), in reading order, as plain numbers and text; a line with a wide gap comes as its pieces. */
 const linesOf = (data) => {
   const lines = [];
   for (const block of (data && data.blocks) || []) {
     for (const paragraph of block.paragraphs || []) {
       for (const line of paragraph.lines || []) {
-        const text = String(line.text || '').replace(/\s+/g, ' ').trim();
-        if (!text || !line.bbox) continue;
-        lines.push({ text, x0: line.bbox.x0, y0: line.bbox.y0, x1: line.bbox.x1, y1: line.bbox.y1, confidence: Math.round(Number(line.confidence) || 0) });
+        if (!line.bbox) continue;
+        for (const piece of piecesOf(line)) {
+          const text = String(piece.text || '').replace(/\s+/g, ' ').trim();
+          if (!text) continue;
+          lines.push({ text, x0: piece.x0, y0: line.bbox.y0, x1: piece.x1, y1: line.bbox.y1, confidence: Math.round(Number(piece.confidence) || 0) });
+        }
       }
     }
   }

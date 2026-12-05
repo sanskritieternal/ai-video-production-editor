@@ -1,7 +1,8 @@
 // The offline OCR of scanned PDFs, the part that needs no app (3.2.123): what Tesseract gives for a page (its lines with where they sit) is turned into the lines
 // the PDF reader works from, so a scanned book is cut into paragraphs and chapters by the same rules as a PDF that has a text layer (scriptImport.ts).
 // Pure code, so it runs under node's test runner.
-import { isChapterLine, type PdfLine } from './scriptImport.ts';
+import { orderPageRows, type PagePart, type PageRow, type PdfLine } from './pdfLayout.ts';
+import { isChapterLine } from './scriptImport.ts';
 
 /** One line of a page picture as the OCR gives it: its text, its box in pixels (from the top left) and how sure the OCR is of it (0 to 100). */
 export type OcrLine = { text: string; x0: number; y0: number; x1: number; y1: number; confidence: number };
@@ -21,22 +22,38 @@ const median = (values: number[]): number => {
   return sorted.length ? (sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2) : 0;
 };
 
-/** The lines of one page as the PDF reader wants them: from the top of the page down, y counted up from the bottom, and the size of the letters. */
+/** The pieces of one row (in one column) as one line, left to right. */
+const joinParts = (parts: PagePart[], y: number): PdfLine => {
+  const sorted = [...parts].sort((a, b) => a.x - b.x);
+  return { text: sorted.map((part) => part.text).join(' '), x: sorted[0].x, y, size: Math.max(...sorted.map((part) => part.size)) };
+};
+
+/**
+ * The lines of one page as the PDF reader wants them: y counted up from the bottom, the size of the letters, and in reading order (from the top
+ * down; on a page of two columns the left one first).
+ */
 export const ocrLinesToPdfLines = (lines: OcrLine[], pageHeight: number): PdfLine[] => {
   const usable = (Array.isArray(lines) ? lines : []).filter((line) => line
     && typeof line.text === 'string' && line.text.trim()
     && [line.x0, line.y0, line.x1, line.y1].every((value) => Number.isFinite(value)) && line.y1 > line.y0
     && (!Number.isFinite(line.confidence) || line.confidence >= OCR_MIN_CONFIDENCE));
   const usual = median(usable.map((line) => line.y1 - line.y0));
-  return usable
+  const parts = usable
     .map((line) => {
       const height = line.y1 - line.y0;
       const text = line.text.replace(/\s+/g, ' ').trim();
       // A line that opens a chapter ("Chapter 3", "अध्याय 2", "પ્રકરણ 3") is a heading even when its letters are no larger than the text.
       const heading = (usual && height > usual * OCR_HEADING_FACTOR) || isChapterLine(text);
-      return { text, x: line.x0, y: pageHeight - line.y1, size: heading ? Math.max(height, usual * (OCR_HEADING_FACTOR + 0.05)) : usual || height };
+      return { text, x: line.x0, right: line.x1, y: pageHeight - line.y1, size: heading ? Math.max(height, usual * (OCR_HEADING_FACTOR + 0.05)) : usual || height };
     })
     .sort((a, b) => b.y - a.y);
+  // Lines at about the same height are one row of the page: two columns put two there.
+  const rows: PageRow<PagePart>[] = [];
+  for (const { y, ...part } of parts) {
+    const row = rows[rows.length - 1];
+    if (row && row.y - y <= usual * 0.4) row.parts.push(part); else rows.push({ y, parts: [part] });
+  }
+  return orderPageRows(rows, joinParts);
 };
 
 /** The sentence that tells a person the text came from OCR, and how sure it was: names, numbers and look-alike letters are where it goes wrong. */
