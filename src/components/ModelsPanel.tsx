@@ -169,7 +169,7 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
         Configuration means a route can be tried; only “Live output verified” means the output was seen working.
       </p>
       <details className="models-panel__providers" data-testid="connect-providers">
-        <summary>Connect providers and add endpoints <small>keys, model lists, custom endpoints</small></summary>
+        <summary>Connect providers <small>keys and model lists</small></summary>
         <ProviderConnections onChanged={() => setRev((value) => value + 1)} />
       </details>
       <details className="models-panel__providers" data-testid="add-model-details">

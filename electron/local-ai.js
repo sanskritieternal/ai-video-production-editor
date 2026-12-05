@@ -73,7 +73,7 @@ const attemptRequest = ({ url, method = 'GET', headers = {}, body, timeoutMs = 1
       const status = res.statusCode || 0;
       const contentType = String(res.headers['content-type'] || '');
       const buffer = Buffer.concat(chunks);
-      const binary = /^(image\/|video\/|application\/(octet-stream|mp4|x-mp4))/i.test(contentType);
+      const binary = /^(image\/|video\/|audio\/|application\/(octet-stream|mp4|x-mp4))/i.test(contentType);
       settle({
         ok: status >= 200 && status < 300,
         status,

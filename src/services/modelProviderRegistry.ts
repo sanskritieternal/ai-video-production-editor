@@ -24,6 +24,8 @@ export type ModelProviderRecord = {
   media: readonly ModelMediaKind[];
   /** localStorage key that holds the API key, when the provider uses one. */
   keyStorage?: string;
+  /** The provider works without a key (a custom endpoint on this computer or network). */
+  keyOptional?: boolean;
   /** Default API base URL, for providers called over HTTP with a key. For `openai-compatible` it is the API root (with the version path), without a trailing slash. */
   baseUrl?: string;
   /** How text is requested. Only `openai-compatible` (POST {baseUrl}/chat/completions with a Bearer key) is built. */
@@ -134,11 +136,11 @@ const defaultKeyReader: KeyReader = (storageKey) => {
   }
 };
 
-/** Provider ids that have a saved key. Local, agent and custom providers are reported by their own setup checks. */
+/** Provider ids that have a saved key, or need none. Local and agent providers are reported by their own setup checks. */
 export const getProvidersWithSavedKey = (read: KeyReader = defaultKeyReader): Set<string> => {
   const found = new Set<string>();
   for (const provider of listModelProviders()) {
-    if (provider.keyStorage && (read(provider.keyStorage) || '').trim()) found.add(provider.id);
+    if (provider.keyOptional || (provider.keyStorage && (read(provider.keyStorage) || '').trim())) found.add(provider.id);
   }
   return found;
 };

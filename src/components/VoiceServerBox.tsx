@@ -6,8 +6,9 @@ import {
   type ServerVoice, type VoiceServerSettings,
 } from '../services/voiceServer';
 import {
-  fetchServerVoices, loadVoiceServer, loadVoiceServerKey, saveVoiceServer, saveVoiceServerKey, testVoiceServer, type VoiceSettings,
+  fetchServerVoices, loadVoiceEndpoint, saveVoiceEndpoint, loadVoiceServer, loadVoiceServerKey, saveVoiceServer, saveVoiceServerKey, testVoiceServer, type VoiceSettings,
 } from '../services/voiceStudio';
+import { listEndpointChoices } from '../services/customEndpoints';
 
 type Props = {
   /** The Voice page settings: the voice name and speed are used for the test. */
@@ -25,6 +26,10 @@ const VoiceServerBox: React.FC<Props> = ({ settings, onVoice }) => {
   const [apiKey, setApiKey] = useState(() => loadVoiceServerKey());
   const [voices, setVoices] = useState<ServerVoice[]>([]);
   const [status, setStatus] = useState<Status>({ tone: 'idle', text: '' });
+
+  const endpointChoices = listEndpointChoices('audio');
+  const [endpointModel, setEndpointModel] = useState(() => loadVoiceEndpoint());
+  const pickEndpoint = (id: string) => { saveVoiceEndpoint(id); setEndpointModel(id); setStatus({ tone: 'idle', text: '' }); };
 
   const update = (patch: Partial<VoiceServerSettings>) => {
     const next = { ...server, ...patch };
@@ -48,7 +53,7 @@ const VoiceServerBox: React.FC<Props> = ({ settings, onVoice }) => {
   const template = server.mode === 'template' ? parseTemplateBody(server.templateBody) : null;
 
   const runTest = async () => {
-    if (problem) { setStatus({ tone: 'error', text: problem }); return; }
+    if (problem && !endpointModel) { setStatus({ tone: 'error', text: problem }); return; }
     setStatus({ tone: 'busy', text: 'Asking the server to say a test sentence…' });
     const result = await testVoiceServer(settings);
     setStatus(result.ok
@@ -68,6 +73,28 @@ const VoiceServerBox: React.FC<Props> = ({ settings, onVoice }) => {
 
   return (
     <div className="flex shrink-0 flex-col gap-2" data-testid="voice-server-box">
+      {endpointChoices.length > 0 && (
+        <label className={fieldLabel}>Saved voice endpoint <span className="text-fg-subtle">(from Settings, AI providers)</span>
+          <select className="app-select app-select--compact text-xs" value={endpointModel} onChange={(event) => pickEndpoint(event.target.value)} aria-label="Saved voice endpoint">
+            <option value="">None: use the server below</option>
+            {endpointChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+          </select>
+        </label>
+      )}
+      {endpointModel ? (
+        <>
+          <label className={fieldLabel}>Voice
+            <input className="app-input app-input--compact text-xs" placeholder="a voice name or id (empty = the endpoint's own)" value={settings.voice} onChange={(event) => onVoice(event.target.value)} aria-label="Voice server voice" autoComplete="off" />
+          </label>
+          <button type="button" className="app-button app-secondary self-start text-[11px]" disabled={status.tone === 'busy'} onClick={() => void runTest()} title="Speaks one short sentence. An outside service may charge a little for it." data-testid="voice-server-test">Test</button>
+          {status.tone !== 'idle' && (
+            <div className={`rounded-lg px-2 py-1 text-[11px] ${status.tone === 'error' ? 'bg-danger/10 text-danger' : status.tone === 'ok' ? 'bg-success/10 text-success' : 'bg-fg/5 text-fg-muted'}`} role="status" data-testid="voice-server-status">
+              {status.text}
+              {status.url && <audio controls src={status.url} className="mt-1 h-8 w-full" preload="metadata" />}
+            </div>
+          )}
+        </>
+      ) : (<>
       <label className={fieldLabel}>Server
         <select className="app-select app-select--compact text-xs" value={VOICE_SERVER_PRESETS.some((entry) => entry.id === server.preset) ? server.preset : 'other'} onChange={(event) => applyPreset(event.target.value)} aria-label="Voice server preset">
           {VOICE_SERVER_PRESETS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
@@ -178,6 +205,7 @@ const VoiceServerBox: React.FC<Props> = ({ settings, onVoice }) => {
           </div>
         </div>
       </details>
+      </>)}
     </div>
   );
 };

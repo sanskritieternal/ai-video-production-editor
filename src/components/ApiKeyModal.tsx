@@ -13,8 +13,11 @@ import { ModelsPanel } from './ModelsPanel';
 import { ModelPicker } from './ModelPicker';
 import { buildModelVerificationInventory, describeModelStatus, findModelCapability, summarizeModelVerificationInventory } from '../services/modelCapabilityRegistry';
 import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
-import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig, pingCustomVideoAdapter } from '../services/customVideoAdapter';
-import { createVeoStudioConfig } from '../services/veoStudioVideo';
+import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig } from '../services/customVideoAdapter';
+import { CUSTOM_ENDPOINT_PREFIX, listEndpointChoices } from '../services/customEndpoints';
+import { getProvidersWithSavedKey } from '../services/modelProviderRegistry';
+import { CustomEndpointsSection } from './CustomEndpointsSection';
+import { MainVideoConnection } from './MainVideoConnection';
 import { UNSPLASH_ACCESS_KEY_STORAGE_KEY } from '../services/unsplashService';
 import { connectMidjourney, disconnectMidjourney, getMidjourneyConcurrency, getMidjourneyStatus, isMidjourneyAgentAvailable, onMidjourneyEvent, setMidjourneyConcurrency, toggleMidjourneyWindow, type MidjourneyStatus } from '../services/midjourneyAgentService';
 import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
@@ -94,7 +97,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [pictureCheckProvider, setPictureCheckProviderState] = useState<PictureCheckProvider>(() => getPictureCheckProvider());
     const [customVideo, setCustomVideo] = useState(() => getCustomVideoAdapterConfig());
     const [customVideoDurationInput, setCustomVideoDurationInput] = useState(() => getCustomVideoAdapterConfig().durationOptions?.join(', ') || '');
-    const [customVideoPing, setCustomVideoPing] = useState<{ status: 'idle' | 'testing' | 'ok' | 'error'; message?: string }>({ status: 'idle' });
+    const [, setEndpointRevision] = useState(0);
     const [replicateKey, setReplicateKey] = useState('');
     const [xaiKey, setXaiKey] = useState('');
     const [elevenLabsKey, setElevenLabsKey] = useState('');
@@ -288,10 +291,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         }
     };
 
-    const handleSaveKey = () => {
-        setError('');
-        setCloudError('');
-
+    /** Saves the main video connection. Returns why it could not, or null. */
+    const saveMainVideo = (requireComplete: boolean): string | null => {
         try {
             const customVideoToSave = {
                 ...customVideo,
@@ -299,10 +300,23 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                     ? customVideoDurationInput.split(',').map((value) => Number(value.trim()))
                     : undefined,
             };
-            validateCustomVideoAdapterConfig(customVideoToSave, aiDefaults.video === 'custom');
+            validateCustomVideoAdapterConfig(customVideoToSave, requireComplete);
             setCustomVideoAdapterConfig(customVideoToSave);
+            return null;
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Invalid custom video configuration.');
+            return cause instanceof Error ? cause.message : 'Invalid custom video configuration.';
+        }
+    };
+
+    const handleSaveKey = () => {
+        setError('');
+        setCloudError('');
+
+        // The main video connection must be complete only when "custom" video would really use it, not an added endpoint.
+        const usesMainVideo = aiDefaults.video === 'custom' && (aiModels.video === 'custom-video' || (!aiModels.video && listEndpointChoices('video').length === 0));
+        const videoProblem = saveMainVideo(usesMainVideo);
+        if (videoProblem) {
+            setError(videoProblem);
             return;
         }
 
@@ -495,6 +509,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         customVideo.authValue?.trim() && customVideo.protocol === 'veo-studio' && 'veo studio',
         localAgents.some((agent) => agent.id === 'codex' && agent.installed) && 'codex',
         localAgents.some((agent) => agent.id === 'gemini-cli' && agent.installed) && 'gemini-cli',
+        ...[...getProvidersWithSavedKey()].filter((id) => id.startsWith(CUSTOM_ENDPOINT_PREFIX)),
     ].filter(Boolean) as string[]);
     const capabilityInventorySummary = summarizeModelVerificationInventory(buildModelVerificationInventory(configuredCapabilityProviders));
     const workflowFallback = (workflow: PreferredWorkflow): { provider: string; modelId: string } => {
@@ -703,9 +718,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <section className="settings-group">
                                         <h4 className="settings-group__title">Images and video</h4>
                                         <div className="settings-grid">
-                                        <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="auto">Auto</option></select></label>
+                                        <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom endpoint</option><option value="auto">Auto</option></select></label>
                                         {aiDefaults.image !== 'auto' && <label className="pk-field"><span>Image model</span><ModelPicker entryPoint="settings" media="image" provider={aiDefaults.image} value={aiModels.image} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, image: id }))} />{aiModels.image && findModelCapability(aiModels.image, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.image, 'settings')!)}</small>}</label>}
-                                        <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted API</option><option value="auto">Auto</option></select></label>
+                                        <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted or added endpoint</option><option value="auto">Auto</option></select></label>
                                         {aiDefaults.video !== 'auto' && <label className="pk-field"><span>Video model</span><ModelPicker entryPoint="settings" media="video" provider={aiDefaults.video} value={aiModels.video} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, video: id }))} />{aiModels.video && findModelCapability(aiModels.video, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.video, 'settings')!)}</small>}</label>}
                                         </div>
                                         </section>
@@ -723,50 +738,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <details className="pk-field model-capability-panel" data-testid="models-page">
                                             <summary>Models and providers <small>{capabilityInventorySummary.total} registered routes</small></summary>
                                             <p className="model-capability-panel__intro">Current session: {capabilityInventorySummary.byGate['live-output-verified']} live verified · {capabilityInventorySummary.byGate['fixture-tested']} fixture tested · {capabilityInventorySummary.byGate['integrated-unverified']} integrated, output unverified · {capabilityInventorySummary.byGate['blocked-provider-configuration']} need provider setup · {capabilityInventorySummary.byGate['blocked-local-setup']} need local setup.</p>
-                                            <ModelsPanel configuredProviders={configuredCapabilityProviders} defaults={{ image: aiModels.image, video: aiModels.video }} canMakeDefault={(media, providerId) => media === 'image' ? ['gemini', 'fal', 'replicate', 'xai', 'local'].includes(providerId) : ['gemini', 'fal', 'replicate', 'xai', 'local', 'custom'].includes(providerId)} onMakeDefault={(media, settingsId, providerId) => { setAiDefaults((current) => ({ ...current, [media]: providerId as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, [media]: settingsId })); }} />
-                                        </details>
-                                        <details className="pk-field"><summary>Custom self-hosted video API</summary>
-                                            <label className="pk-field"><span>API type</span><select value={customVideo.protocol || 'json'} onChange={(event) => {
-                                                if (event.target.value === 'veo-studio') {
-                                                    setCustomVideo({ ...createVeoStudioConfig(), authValue: customVideo.authValue });
-                                                    setCustomVideoDurationInput('4, 6, 8');
-                                                } else setCustomVideo((current) => ({ ...current, protocol: 'json' }));
-                                            }}><option value="json">Custom JSON API</option><option value="veo-studio">VEO Studio</option></select></label>
-                                            {customVideo.protocol === 'veo-studio' && <span className="pk-hint">Run VEO Studio's API Engine on this computer. Copy its base URL including /v1 and enter its API key below. Video supports 4, 6 or 8 seconds and 16:9 or 9:16. Downloads require the desktop app. For images, choose VEO Studio Nano Banana Pro in Concept, Storyboard or Marketing; it uses this same connection.</span>}
-                                            {customVideo.protocol !== 'veo-studio' && <span className="pk-hint">Configure this from your API documentation. Requests stay on the configured loopback server. Supported placeholders: {'{{prompt}}'}, {'{{model}}'}, {'{{durationSeconds}}'}, {'{{aspectRatio}}'}, {'{{imageBase64}}'}, {'{{imageMimeType}}'}, and {'{{jobId}}'} in the status path.</span>}
-                                            <label className="pk-field"><span>Base URL</span><input value={customVideo.baseUrl} placeholder="http://127.0.0.1:8000" onChange={(event) => { setCustomVideo((current) => ({ ...current, baseUrl: event.target.value })); setCustomVideoPing({ status: 'idle' }); }} /></label>
-                                            <div className="pk-field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                <button
-                                                    type="button"
-                                                    className="app-button app-tertiary text-xs"
-                                                    disabled={customVideoPing.status === 'testing' || !customVideo.baseUrl.trim()}
-                                                    onClick={async () => {
-                                                        setCustomVideoPing({ status: 'testing' });
-                                                        const result = await pingCustomVideoAdapter(customVideo);
-                                                        setCustomVideoPing({ status: result.ok ? 'ok' : 'error', message: result.message });
-                                                    }}
-                                                >
-                                                    {customVideoPing.status === 'testing' ? 'Testing…' : 'Test connection'}
-                                                </button>
-                                                {customVideoPing.status === 'ok' && <span className="pk-hint" style={{ color: 'var(--app-success)', textTransform: 'none' }}>{customVideoPing.message}</span>}
-                                                {customVideoPing.status === 'error' && <span className="pk-hint" style={{ color: 'var(--app-danger)', textTransform: 'none' }}>{customVideoPing.message}</span>}
-                                            </div>
-                                            {customVideo.protocol === 'veo-studio' ? <label className="pk-field"><span>Video quality</span><select value={customVideo.quality || '1080'} onChange={(event) => setCustomVideo((current) => ({ ...current, quality: event.target.value as '720' | '1080' }))}><option value="720">720p</option><option value="1080">1080p</option></select></label> : <>
-                                            <label className="pk-field"><span>Model ID (optional)</span><input value={customVideo.model || ''} onChange={(event) => setCustomVideo((current) => ({ ...current, model: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>Supported durations in seconds (comma-separated)</span><input value={customVideoDurationInput} placeholder="2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30" onChange={(event) => setCustomVideoDurationInput(event.target.value)} /></label>
-                                            <label className="pk-field"><span>Submit path</span><input value={customVideo.submitPath} placeholder="/generate" onChange={(event) => setCustomVideo((current) => ({ ...current, submitPath: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>JSON request body</span><textarea value={customVideo.requestBody} rows={3} onChange={(event) => setCustomVideo((current) => ({ ...current, requestBody: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>Status path (for queued jobs)</span><input value={customVideo.statusPath || ''} placeholder="/jobs/{{jobId}}" onChange={(event) => setCustomVideo((current) => ({ ...current, statusPath: event.target.value }))} /></label>
-                                            <label className="pk-field"><span>Download path (when the response has no video URL)</span><input value={customVideo.downloadPath || ''} placeholder="/jobs/{{jobId}}/download" onChange={(event) => setCustomVideo((current) => ({ ...current, downloadPath: event.target.value }))} /></label>
-                                            {(['jobIdField', 'statusField', 'videoUrlField', 'videoBase64Field', 'errorField'] as const).map((field) => <label className="pk-field" key={field}><span>{field}</span><input value={customVideo[field] || ''} placeholder={field === 'videoUrlField' ? 'data.output.url' : field === 'jobIdField' ? 'data.id' : ''} onChange={(event) => setCustomVideo((current) => ({ ...current, [field]: event.target.value }))} /></label>)}
-                                            <label className="pk-field"><span>Complete statuses (comma-separated)</span><input value={customVideo.completeValues?.join(', ') || ''} placeholder="complete, completed, succeeded, success" onChange={(event) => setCustomVideo((current) => ({ ...current, completeValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
-                                            <label className="pk-field"><span>Failed statuses (comma-separated)</span><input value={customVideo.failureValues?.join(', ') || ''} placeholder="failed, error, cancelled" onChange={(event) => setCustomVideo((current) => ({ ...current, failureValues: event.target.value.split(',').map((value) => value.trim()).filter(Boolean) }))} /></label>
-                                            <label className="pk-field"><span>Auth header name</span><input value={customVideo.authHeader || ''} placeholder="Authorization" onChange={(event) => setCustomVideo((current) => ({ ...current, authHeader: event.target.value }))} /></label>
-                                            </>}
-                                            <label className="pk-field"><span>{customVideo.protocol === 'veo-studio' ? 'VEO Studio API key' : 'Auth header value'}</span><span className="settings-provider__field"><input type={revealedKeys['custom-video-auth'] ? 'text' : 'password'} value={customVideo.authValue || ''} placeholder={customVideo.protocol === 'veo-studio' ? 'veo_…' : 'Bearer …'} autoComplete="off" spellCheck={false} onChange={(event) => setCustomVideo((current) => ({ ...current, authValue: event.target.value }))} /><button type="button" className="settings-provider__eye" onClick={(event) => { event.preventDefault(); toggleRevealed('custom-video-auth'); }} aria-label={revealedKeys['custom-video-auth'] ? 'Hide the video key' : 'Show the video key'} aria-pressed={Boolean(revealedKeys['custom-video-auth'])} title={revealedKeys['custom-video-auth'] ? 'Hide key' : 'Show key'} data-automation-id="settings.key.custom-video-auth.reveal">{revealedKeys['custom-video-auth'] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}</button></span></label>
-                                            <label className="pk-field"><span>Polling interval (seconds)</span><input type="number" min="0" step="0.5" value={customVideo.pollIntervalMs === undefined ? '' : customVideo.pollIntervalMs / 1000} placeholder="3" onChange={(event) => setCustomVideo((current) => ({ ...current, pollIntervalMs: event.target.value === '' ? undefined : Number(event.target.value) * 1000 }))} /></label>
-                                            <label className="pk-field"><span>Maximum status checks</span><input type="number" min="1" step="1" value={customVideo.maxPolls ?? ''} placeholder="120" onChange={(event) => setCustomVideo((current) => ({ ...current, maxPolls: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>
-                                            <label className="pk-field"><span>Request timeout (seconds, 30 to 3600)</span><input type="number" min="30" max="3600" step="10" value={customVideo.requestTimeoutSec ?? ''} placeholder="300" onChange={(event) => setCustomVideo((current) => ({ ...current, requestTimeoutSec: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>
+                                            <ModelsPanel configuredProviders={configuredCapabilityProviders} defaults={{ image: aiModels.image, video: aiModels.video }} canMakeDefault={(media, providerId) => providerId.startsWith(CUSTOM_ENDPOINT_PREFIX) || (media === 'image' ? ['gemini', 'fal', 'replicate', 'xai', 'local'].includes(providerId) : ['gemini', 'fal', 'replicate', 'xai', 'local', 'custom'].includes(providerId))} onMakeDefault={(media, settingsId, providerId) => { setAiDefaults((current) => ({ ...current, [media]: (providerId.startsWith(CUSTOM_ENDPOINT_PREFIX) ? 'custom' : providerId) as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, [media]: settingsId })); }} />
                                         </details>
                                         <span className="pk-hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>Defaults apply where supported. Saved project choices and manual picks take priority. A provider must support the task; connecting a key alone does not add a model.</span>
                                         </section>
@@ -817,6 +789,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                 {showAllProviders && hiddenCount === 0 && providers.some((row) => !row.essential && !row.value.trim()) && (
                                     <button type="button" className="edit-text-btn self-start" onClick={() => setShowAllProviders(false)}>Show fewer</button>
                                 )}
+                                <CustomEndpointsSection
+                                    onChanged={() => setEndpointRevision((value) => value + 1)}
+                                    mainConnection={<MainVideoConnection config={customVideo} setConfig={setCustomVideo} durationInput={customVideoDurationInput} setDurationInput={setCustomVideoDurationInput} onSave={() => saveMainVideo(false)} />}
+                                />
                             </div>
                         )}
 

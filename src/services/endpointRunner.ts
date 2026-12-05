@@ -1,0 +1,251 @@
+/**
+ * Sends one generation request to a custom endpoint and reads the answer (APP-296).
+ *
+ * Both request formats end up here as a mapping (see endpointMapping.ts). The
+ * transport is passed in (`localHttp` in the app): a local or LAN address goes
+ * through the desktop's local bridge, an internet address through the page's
+ * fetch, which the desktop only lets through to hosts the user allowed.
+ *
+ * The key is only ever sent to the origin of the endpoint's own base URL. A
+ * result link that points somewhere else is fetched without it.
+ */
+import { endpointFormat, endpointMedia, fetchEndpointModels, isLocalHostName, validateEndpointBaseUrl, type CustomEndpoint } from './customEndpoints.ts';
+import { readCustomVideoField, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
+import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping } from './endpointMapping.ts';
+import type { LocalHttpResult } from './localLlmService.ts';
+
+export type EndpointHttp = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number }) => Promise<LocalHttpResult>;
+
+export type EndpointInput = {
+  prompt: string;
+  model: string;
+  system?: string;
+  aspectRatio?: string;
+  durationSeconds?: number;
+  voice?: string;
+  speed?: number;
+  imageBase64?: string;
+  imageMimeType?: string;
+};
+
+export type EndpointRunOptions = {
+  http: EndpointHttp;
+  apiKey?: string;
+  sleep?: (ms: number) => Promise<void>;
+  onProgress?: (message: string) => void;
+  isCancelled?: () => boolean;
+};
+
+export type EndpointMediaResult = { base64: string; mimeType: string };
+
+export const mappingFor = (endpoint: CustomEndpoint): EndpointMapping => {
+  const media = endpointMedia(endpoint);
+  if (endpointFormat(endpoint) === 'openai') {
+    if (media === 'text') throw new Error('OpenAI-compatible text endpoints use the chat protocol.');
+    return OPENAI_MAPPINGS[media];
+  }
+  if (!endpoint.mapping) throw new Error(`${endpoint.label} has no request mapping. Edit it in Settings > AI providers.`);
+  return endpoint.mapping;
+};
+
+/** Whether the endpoint's request has a place for a start or reference picture. */
+export const endpointTakesImage = (endpoint: CustomEndpoint): boolean =>
+  endpointFormat(endpoint) === 'json' && Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}'));
+
+/** The lengths and shapes a video endpoint is offered with. */
+export const endpointVideoShape = (endpoint: CustomEndpoint): { durations: number[]; fallbackDuration: number; aspectRatios: string[] } => {
+  const mapping = endpointFormat(endpoint) === 'openai' ? OPENAI_MAPPINGS.video : endpoint.mapping;
+  const durations = mapping?.durationOptions?.length ? [...new Set(mapping.durationOptions)].sort((a, b) => a - b) : [2, 3, 4, 5, 6, 8, 10];
+  const fallbackDuration = durations.reduce((best, seconds) => (Math.abs(seconds - 5) < Math.abs(best - 5) ? seconds : best), durations[0]);
+  return { durations, fallbackDuration, aspectRatios: endpointFormat(endpoint) === 'openai' ? ['16:9', '9:16'] : ['16:9', '9:16', '1:1'] };
+};
+
+export const endpointSize = (media: 'image' | 'video' | string, aspectRatio = '16:9'): string => {
+  const [w, h] = aspectRatio.split(':').map(Number);
+  const shape = !w || !h || w === h ? 'square' : w > h ? 'wide' : 'tall';
+  if (media === 'video') return shape === 'tall' ? '720x1280' : '1280x720';
+  return shape === 'square' ? '1024x1024' : shape === 'wide' ? '1536x1024' : '1024x1536';
+};
+
+export const endpointAuthHeaders = (mapping: Pick<EndpointMapping, 'authHeader'> | undefined, apiKey: string | undefined): Record<string, string> => {
+  const key = (apiKey || '').trim();
+  if (!key) return {};
+  const header = mapping?.authHeader || 'Authorization';
+  return { [header]: header.toLowerCase() === 'authorization' && !/\s/.test(key) ? `Bearer ${key}` : key };
+};
+
+/** A path from the mapping, kept on the endpoint's own server. */
+export const resolveEndpointPath = (baseUrl: string, path: string): string => {
+  const base = new URL(`${baseUrl.replace(/\/+$/, '')}/`);
+  if (!path.trim() || path.startsWith('//')) throw new Error('Invalid endpoint path.');
+  const target = new URL(path, base);
+  if (target.origin !== base.origin || target.username || target.password) throw new Error('Endpoint paths must stay on the endpoint\'s own server.');
+  return target.href;
+};
+
+/** Where to fetch a result link from, and whether the key may go with it. */
+export const resolveResultUrl = (baseUrl: string, link: string): { url: string; sameServer: boolean } => {
+  const base = new URL(`${baseUrl.replace(/\/+$/, '')}/`);
+  const target = new URL(link, base);
+  if (target.username || target.password) throw new Error('The result link carries a sign-in; it was not opened.');
+  if (target.origin === base.origin) return { url: target.href, sameServer: true };
+  const localTarget = isLocalHostName(target.hostname);
+  if (localTarget && !isLocalHostName(base.hostname)) throw new Error('An internet endpoint answered with a link to this computer or network; it was not opened.');
+  if (!localTarget && target.protocol !== 'https:') throw new Error('The result link is not https; it was not opened.');
+  return { url: target.href, sameServer: false };
+};
+
+const withoutKey = (text: string, apiKey?: string) => (apiKey?.trim() ? text.split(apiKey.trim()).join('[key]') : text);
+
+const fieldString = (value: unknown, path?: string): string => {
+  if (!path) return '';
+  const field = readCustomVideoField(value, path);
+  return typeof field === 'string' || typeof field === 'number' ? String(field) : '';
+};
+
+const httpError = (endpoint: CustomEndpoint, result: LocalHttpResult, errorField: string | undefined, apiKey?: string): Error => {
+  let message = '';
+  try { message = fieldString(JSON.parse(result.text), errorField) || fieldString(JSON.parse(result.text), 'error.message'); } catch { /* not JSON */ }
+  const detail = withoutKey(message || result.text || '', apiKey).slice(0, 400);
+  return new Error(`${endpoint.label} returned HTTP ${result.status}${detail ? `: ${detail}` : ''}`);
+};
+
+const parseJson = (endpoint: CustomEndpoint, result: LocalHttpResult, errorField: string | undefined, apiKey?: string): unknown => {
+  if (!result.ok) throw httpError(endpoint, result, errorField, apiKey);
+  try { return JSON.parse(result.text); }
+  catch { throw new Error(`${endpoint.label} did not answer with JSON.`); }
+};
+
+const valuesFor = (endpoint: CustomEndpoint, input: EndpointInput): Record<string, string | number> => ({
+  prompt: input.prompt,
+  model: input.model,
+  system: input.system || '',
+  aspectRatio: input.aspectRatio || '16:9',
+  size: endpointSize(endpointMedia(endpoint), input.aspectRatio || '16:9'),
+  durationSeconds: input.durationSeconds ?? 5,
+  seconds: String(input.durationSeconds ?? 5),
+  voice: input.voice || endpoint.voice || 'alloy',
+  speed: input.speed ?? 1,
+  imageBase64: input.imageBase64 || '',
+  imageMimeType: input.imageMimeType || '',
+});
+
+const submit = async (endpoint: CustomEndpoint, mapping: EndpointMapping, input: EndpointInput, options: EndpointRunOptions) => {
+  const checked = validateEndpointBaseUrl(endpoint.baseUrl);
+  if (checked.ok === false) throw new Error(`${endpoint.label}: ${checked.error}`);
+  if (!input.prompt.trim()) throw new Error('Enter a prompt.');
+  const values = valuesFor(endpoint, input);
+  const headers = endpointAuthHeaders(mapping, options.apiKey);
+  const timeoutMs = (mapping.requestTimeoutSec || 300) * 1000;
+  const result = await options.http(resolveEndpointPath(checked.baseUrl, renderTemplate(mapping.submitPath, values)), {
+    method: 'POST', headers, body: renderBody(mapping.requestBody, values), timeoutMs,
+  });
+  return { baseUrl: checked.baseUrl, values, headers, timeoutMs, result };
+};
+
+/** A custom JSON text endpoint: one request, one text answer. */
+export const runEndpointText = async (endpoint: CustomEndpoint, input: EndpointInput, options: EndpointRunOptions): Promise<string> => {
+  const mapping = mappingFor(endpoint);
+  const sent = await submit(endpoint, mapping, input, options);
+  const payload = parseJson(endpoint, sent.result, mapping.errorField, options.apiKey);
+  const text = fieldString(payload, mapping.textField);
+  if (!text) throw new Error(`${endpoint.label} answered without text in "${mapping.textField}". Check the text field in the endpoint's mapping.`);
+  return text;
+};
+
+const sniffImage = (base64: string): string => {
+  if (base64.startsWith('iVBORw0KGgo')) return 'image/png';
+  if (base64.startsWith('/9j/')) return 'image/jpeg';
+  if (base64.startsWith('UklGR')) return 'image/webp';
+  if (base64.startsWith('R0lGOD')) return 'image/gif';
+  return '';
+};
+
+const FALLBACK_MIME: Record<'image' | 'video' | 'audio', string> = { image: '', video: 'video/mp4', audio: 'audio/mpeg' };
+
+const asMedia = (endpoint: CustomEndpoint, media: 'image' | 'video' | 'audio', base64: string, contentType?: string): EndpointMediaResult => {
+  const embedded = /^data:([^;,]+);base64,([\s\S]*)$/i.exec(base64);
+  const data = embedded ? embedded[2] : base64;
+  let mime = (embedded?.[1] || contentType || '').split(';')[0].trim().toLowerCase();
+  if (!mime || mime === 'application/octet-stream' || mime === 'application/mp4' || mime === 'application/x-mp4') mime = media === 'image' ? sniffImage(data) : FALLBACK_MIME[media];
+  if (!data || !mime.startsWith(`${media}/`)) throw new Error(`${endpoint.label} did not answer with ${media === 'audio' ? 'audio' : `a ${media}`}${mime ? ` (got ${mime})` : ''}.`);
+  return { base64: data, mimeType: mime };
+};
+
+/** An image, video or voice endpoint: submit, wait for a queued job if there is one, then read or download the file. */
+export const runEndpointMedia = async (endpoint: CustomEndpoint, input: EndpointInput, options: EndpointRunOptions): Promise<EndpointMediaResult> => {
+  const media = endpointMedia(endpoint);
+  if (media === 'text') throw new Error(`${endpoint.label} is a text endpoint.`);
+  const mapping = mappingFor(endpoint);
+  if (input.imageBase64 && !endpointTakesImage(endpoint)) throw new Error(`${endpoint.label} does not take a reference picture. Remove it, or pick another model.`);
+  options.onProgress?.(`Sending to ${endpoint.label}…`);
+  const sent = await submit(endpoint, mapping, input, options);
+  if (sent.result.base64) {
+    if (!sent.result.ok) throw new Error(`${endpoint.label} returned HTTP ${sent.result.status}.`);
+    return asMedia(endpoint, media, sent.result.base64, sent.result.contentType);
+  }
+
+  const readState = (payload: unknown, previousId?: string): CustomVideoJobState => {
+    const id = fieldString(payload, mapping.jobIdField) || previousId;
+    const status = fieldString(payload, mapping.statusField).toLowerCase();
+    const link = fieldString(payload, mapping.resultUrlField);
+    const base64 = fieldString(payload, mapping.base64Field);
+    const message = fieldString(payload, mapping.errorField);
+    const listed = (values: string[] | undefined, fallback: string[]) => (values?.length ? values : fallback).some((value) => value.toLowerCase() === status);
+    if (status && listed(mapping.failureValues, ['failed', 'error', 'cancelled'])) return { status: 'failed', id, message: message || `${endpoint.label} reported the job as ${status}.` };
+    const complete = Boolean(status) && listed(mapping.completeValues, ['complete', 'completed', 'succeeded', 'success']);
+    if (link || base64) return { status: 'complete', id, videoUrl: link, videoBase64: base64 };
+    if (complete && mapping.downloadPath && id) return { status: 'complete', id, videoUrl: renderTemplate(mapping.downloadPath, { ...sent.values, jobId: encodeURIComponent(id) }) };
+    if (complete || !mapping.statusPath || !id) throw new Error(message || `${endpoint.label} answered without a result. Check the response fields in the endpoint's mapping.`);
+    return { status: 'pending', id, message: status ? `${endpoint.label}: ${status}` : undefined };
+  };
+
+  let state = readState(parseJson(endpoint, sent.result, mapping.errorField, options.apiKey));
+  if (state.status === 'failed') throw new Error(state.message);
+  if (state.status === 'pending') {
+    state = await waitForCustomVideoJob(state, async (id) => {
+      const url = resolveEndpointPath(sent.baseUrl, renderTemplate(mapping.statusPath!, { ...sent.values, jobId: encodeURIComponent(id) }));
+      const response = await options.http(url, { headers: sent.headers, timeoutMs: sent.timeoutMs });
+      if (response.base64) {
+        if (!response.ok) throw new Error(`${endpoint.label} returned HTTP ${response.status}.`);
+        return { status: 'complete', id, videoBase64: `data:${response.contentType?.split(';')[0] || FALLBACK_MIME[media]};base64,${response.base64}` };
+      }
+      return readState(parseJson(endpoint, response, mapping.errorField, options.apiKey), id);
+    }, { maxPolls: mapping.maxPolls, intervalMs: mapping.pollIntervalMs, sleep: options.sleep, onProgress: options.onProgress, isCancelled: options.isCancelled });
+  }
+  if (state.videoBase64) return asMedia(endpoint, media, state.videoBase64);
+
+  const target = resolveResultUrl(sent.baseUrl, state.videoUrl!);
+  options.onProgress?.(`Downloading from ${endpoint.label}…`);
+  const downloaded = await options.http(target.url, { headers: target.sameServer ? sent.headers : {}, timeoutMs: 300000 });
+  if (!downloaded.ok) throw new Error(`${endpoint.label}: the download returned HTTP ${downloaded.status}.`);
+  if (!downloaded.base64) throw new Error(`${endpoint.label}: the download did not return a media file.`);
+  return asMedia(endpoint, media, downloaded.base64, downloaded.contentType);
+};
+
+export type EndpointProbeResult = { ok: boolean; message: string };
+
+/**
+ * The Test button of an endpoint. It sends no prompt: an OpenAI-compatible endpoint is asked for its model list,
+ * a custom JSON one only whether its server answers. Neither proves that generation works, and the message says so.
+ */
+export const probeEndpoint = async (
+  target: { baseUrl: string; format: EndpointFormat; mapping?: Pick<EndpointMapping, 'authHeader'>; apiKey?: string },
+  deps: { http: EndpointHttp; fetchFn?: typeof fetch },
+): Promise<EndpointProbeResult> => {
+  const checked = validateEndpointBaseUrl(target.baseUrl);
+  if (checked.ok === false) return { ok: false, message: checked.error };
+  const apiKey = (target.apiKey || '').trim();
+  if (target.format === 'openai') {
+    const result = await fetchEndpointModels({ baseUrl: checked.baseUrl, apiKey }, deps.fetchFn);
+    if (result.ok === false) return { ok: false, message: withoutKey(result.error, apiKey) };
+    return { ok: true, message: `The server listed ${result.models.length} model${result.models.length === 1 ? '' : 's'}. No prompt was sent.` };
+  }
+  try {
+    const result = await deps.http(checked.baseUrl, { method: 'GET', headers: endpointAuthHeaders(target.mapping, apiKey), timeoutMs: 8000 });
+    if (result.status === 401 || result.status === 403) return { ok: false, message: `The server refused the key (HTTP ${result.status}).` };
+    return { ok: true, message: `The server answered (HTTP ${result.status}). No prompt was sent, so generation is not proven.` };
+  } catch (error) {
+    return { ok: false, message: withoutKey(error instanceof Error ? error.message : String(error), apiKey) };
+  }
+};
