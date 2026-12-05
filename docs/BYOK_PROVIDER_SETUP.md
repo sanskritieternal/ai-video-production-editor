@@ -50,7 +50,7 @@ For a comprehensive matrix of supported models and features, see [`docs/model-pr
 
 ### Existing VEO Studio connection for pipeline images
 
-The desktop editor can reuse a configured VEO Studio connection for images as well as video. In **Settings > AI providers > Custom self-hosted video API**, select VEO Studio and save its loopback URL and key locally. Then select **VEO Studio Nano Banana Pro** in Concept, Storyboard or Marketing. No additional Gemini key is used for this selection.
+The desktop editor can reuse a configured VEO Studio connection for images as well as video. In **Settings > AI providers > Custom endpoints > Main video connection**, select VEO Studio and save its loopback URL and key locally. Then select **VEO Studio Nano Banana Pro** in Concept, Storyboard or Marketing. No additional Gemini key is used for this selection.
 
 Text prompts use `/v1/image/text`; reference-based renders use `/v1/image/image`, with at most ten PNG/JPEG/WEBP references. Jobs are polled before downloading from approved Google media hosts without forwarding API credentials. Original image quality is used. Cinemascope renders use a supported native ratio and are cropped by the editor; 2:3 marketing posters use 3:4 input and a final 2:3 crop.
 

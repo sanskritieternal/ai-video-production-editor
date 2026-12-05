@@ -6,6 +6,7 @@ import {
 } from './modelCapabilityRegistry.ts';
 import { getConfiguredProviderIds, resolveAppWideProvider, type PreferredWorkflow } from './appWidePreferredProvider.ts';
 import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
+import { isEndpointModelId, listEndpointChoices } from './customEndpoints.ts';
 
 // A fresh install with only VEO Studio connected — no Gemini/FAL/Replicate/xAI/local key at
 // all — still defaulted new image/video jobs to Gemini (the hardcoded `baseDefaults` below),
@@ -22,7 +23,7 @@ const onlyVeoStudioConfigured = (): boolean =>
 export { IMAGE_DEFAULT_MODELS, VIDEO_DEFAULT_MODELS } from './modelCapabilityRegistry.ts';
 export type AiDefaultMode = 'gemini' | 'auto';
 export type TextProviderDefault = 'gemini' | 'local';
-export type ImageProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'local';
+export type ImageProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'local' | 'custom';
 export type VideoProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'local' | 'custom';
 export type VoiceProviderDefault = 'elevenlabs' | 'minimax';
 export type MusicProviderDefault = 'lyria2' | 'sonauto-v3';
@@ -37,6 +38,8 @@ export type AiProviderDefaults = {
 
 export type { DefaultModelOption } from './modelCapabilityRegistry.ts';
 
+/** A model of an added endpoint, as a picker stores it. */
+export type EndpointModelId = `ep-${string}`;
 export type AiModelDefaults = { image: string; video: string; voice: string };
 export const DEFAULT_ELEVENLABS_VOICE_MODEL = 'eleven_multilingual_v2';
 const MODEL_STORAGE_KEY = 'ai_model_defaults_v1';
@@ -56,7 +59,7 @@ const notifyAiProviderDefaultsChanged = (): void => {
 
 const choices: { [K in keyof AiProviderDefaults]: readonly AiProviderDefaults[K][] } = {
   text: ['gemini', 'local'],
-  image: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'local'],
+  image: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'local', 'custom'],
   video: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'local', 'custom'],
   voice: ['elevenlabs', 'minimax'],
   music: ['lyria2', 'sonauto-v3'],
@@ -94,14 +97,19 @@ export const setAiProviderDefaults = (defaults: AiProviderDefaults): void => {
   catch { /* storage unavailable */ }
 };
 
+/** A built-in model of that provider, or, under "custom", a model of an added endpoint. */
+const isDefaultModel = (media: 'image' | 'video', id: string | undefined, provider: string): boolean =>
+  (media === 'image' ? IMAGE_DEFAULT_MODELS : VIDEO_DEFAULT_MODELS).some((option) => option.id === id && option.provider === provider)
+  || (provider === 'custom' && isEndpointModelId(id, media));
+
 export const getAiModelDefaults = (): AiModelDefaults => {
   if (typeof window === 'undefined') return { image: '', video: '', voice: '' };
   try {
     const stored = JSON.parse(window.localStorage.getItem(MODEL_STORAGE_KEY) || '{}') as Partial<AiModelDefaults>;
     const providers = getAiProviderDefaults();
     return {
-      image: IMAGE_DEFAULT_MODELS.some((option) => option.id === stored?.image && option.provider === providers.image) ? stored.image! : '',
-      video: VIDEO_DEFAULT_MODELS.some((option) => option.id === stored?.video && option.provider === providers.video) ? stored.video! : '',
+      image: isDefaultModel('image', stored?.image, providers.image) ? stored.image! : '',
+      video: isDefaultModel('video', stored?.video, providers.video) ? stored.video! : '',
       voice: providers.voice === 'elevenlabs' && typeof stored?.voice === 'string' && stored.voice.trim().length <= 100 ? stored.voice.trim() : '',
     };
   } catch { return { image: '', video: '', voice: '' }; }
@@ -111,8 +119,8 @@ export const setAiModelDefaults = (defaults: AiModelDefaults): void => {
   if (typeof window === 'undefined') return;
   const providers = getAiProviderDefaults();
   const safe: AiModelDefaults = {
-    image: IMAGE_DEFAULT_MODELS.some((option) => option.id === defaults.image && option.provider === providers.image) ? defaults.image : '',
-    video: VIDEO_DEFAULT_MODELS.some((option) => option.id === defaults.video && option.provider === providers.video) ? defaults.video : '',
+    image: isDefaultModel('image', defaults.image, providers.image) ? defaults.image : '',
+    video: isDefaultModel('video', defaults.video, providers.video) ? defaults.video : '',
     voice: providers.voice === 'elevenlabs' && typeof defaults.voice === 'string' && defaults.voice.trim().length <= 100 ? defaults.voice.trim() : '',
   };
   try {
@@ -140,8 +148,10 @@ const resolvePreferredDefault = <T extends string>(workflow: PreferredWorkflow, 
 };
 
 export const getDefaultImageModel = () => {
-  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'settings');
+  // Choosing "Custom endpoint" or "Custom" video is an explicit pick, which the VEO-only shortcut must not replace.
+  if (onlyVeoStudioConfigured() && getAiProviderDefaults().image !== 'custom') return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'settings');
   const providers = getAiProviderDefaults();
+  if (providers.image === 'custom') return (getAiModelDefaults().image || listEndpointChoices('image')[0]?.id || 'auto') as EndpointModelId | 'auto';
   const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.id || ({
   auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', local: 'flux-3-klein-local',
   } as const)[providers.image];
@@ -152,14 +162,21 @@ export const getDefaultHubImageModel = () => {
   if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
   const providers = getAiProviderDefaults();
   const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.hubId || ({
-  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux', xai: 'grok-image', local: 'flux-3-klein-local',
+  // Project Hub does not offer added image endpoints yet, so a "custom" default leaves it on Auto there.
+  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux', xai: 'grok-image', local: 'flux-3-klein-local', custom: 'auto',
   } as const)[providers.image];
   return resolvePreferredDefault('image', providers.image, fallback, 'project-hub');
 };
 
 export const getDefaultVideoModel = () => {
-  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('video', 'custom', 'custom-video', 'settings');
+  if (onlyVeoStudioConfigured() && getAiProviderDefaults().video !== 'custom') return resolvePreferredDefault('video', 'custom', 'custom-video', 'settings');
   const providers = getAiProviderDefaults();
+  if (providers.video === 'custom') {
+    const chosen = getAiModelDefaults().video;
+    if (isEndpointModelId(chosen, 'video')) return chosen as EndpointModelId;
+    const added = listEndpointChoices('video')[0];
+    if (!chosen && added && !isCustomVideoAdapterReady()) return added.id as EndpointModelId;
+  }
   const fallback = VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.id || ({
   auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', local: 'ltx-23-local', custom: 'custom-video',
   } as const)[providers.video];

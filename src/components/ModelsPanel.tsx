@@ -3,7 +3,6 @@ import type { ModelMediaKind } from '../services/modelCapabilityRegistry';
 import { getModelRoutes, getModelProvider, listModelProviders, normalizeProviderId } from '../services/modelProviderRegistry';
 import { groupModelItems, listModels, setModelEnabled, type ModelListItem } from '../services/modelPrefs';
 import { useModelPrefs } from './ModelPicker';
-import { ProviderConnections } from './ProviderConnections';
 import { AddModelPanel } from './AddModelPanel';
 import { buildIdPairs, clearReplaced, markReplaced, readReplacements, rewriteStoredChoices } from '../services/modelReplacements';
 import { getProvidersWithSavedKey } from '../services/modelProviderRegistry';
@@ -41,7 +40,7 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
   const prefs = useModelPrefs();
   const [rev, setRev] = useState(0);
   useEffect(() => { registerCustomEndpoints(); return subscribeCustomEndpoints(() => setRev((value) => value + 1)); }, []);
-  // Settings knows the keys typed in this dialog; keys saved on this page (hosted providers, endpoints) are read from storage.
+  // Settings knows the keys saved on its key cards; custom endpoints are read from storage.
   const configuredProviders = useMemo(() => new Set([...configuredFromSettings, ...getProvidersWithSavedKey()]), [configuredFromSettings, rev]);
   const [textInUse, setTextInUse] = useState(() => getLocalLlmConfig());
   const [replacing, setReplacing] = useState<string | null>(null);
@@ -168,10 +167,6 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
         Every model the Studio knows, in one list. “Show in pickers” hides a model from the model dropdowns (it never deletes it, and a project that already uses it keeps working).
         Configuration means a route can be tried; only “Live output verified” means the output was seen working.
       </p>
-      <details className="models-panel__providers" data-testid="connect-providers">
-        <summary>Connect providers and add endpoints <small>keys, model lists, custom endpoints</small></summary>
-        <ProviderConnections onChanged={() => setRev((value) => value + 1)} />
-      </details>
       <details className="models-panel__providers" data-testid="add-model-details">
         <summary>Add or update a model <small>new versions: Claude Opus 5.6, Seedance 3…</small></summary>
         <AddModelPanel onChanged={() => setRev((value) => value + 1)} />

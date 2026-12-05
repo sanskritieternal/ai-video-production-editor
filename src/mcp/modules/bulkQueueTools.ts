@@ -11,7 +11,7 @@ import {
   MAX_CONCURRENCY, addBulkPrompts, getBulkQueue, parsePromptImport, requeueRows, setBulkQueue, summarizeRows,
   type BulkKind, type BulkRow, type BulkSettings, type ImportFormat, type ImportedPrompt,
 } from '../../services/bulkQueue.ts';
-import { BULK_ROUTES, getBulkRoute, normalizeImportedRoutes, resolveBulkRouteId } from '../../services/bulkQueueRoutes.ts';
+import { allBulkRoutes, getBulkRoute, normalizeImportedRoutes, resolveBulkRouteId } from '../../services/bulkQueueRoutes.ts';
 import { getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue } from '../../services/bulkQueueRunner.ts';
 
 const KINDS: BulkKind[] = ['video', 'image'];
@@ -62,7 +62,7 @@ const tools: StudioTool[] = [
       return {
         ...overview(),
         rows: filtered.slice(0, limit).map(rowView),
-        ...(args.includeRoutes ? { routes: BULK_ROUTES.map((route) => ({ id: route.id, kind: route.kind, label: route.label, aspectRatios: route.aspectRatios(), durations: route.durations(), notReady: route.unavailableReason() || undefined })) } : {}),
+        ...(args.includeRoutes ? { routes: allBulkRoutes().map((route) => ({ id: route.id, kind: route.kind, label: route.label, aspectRatios: route.aspectRatios(), durations: route.durations(), notReady: route.unavailableReason() || undefined })) } : {}),
       };
     },
   },

@@ -119,8 +119,8 @@ export const StylesTab: React.FC<{ library: Library; onOpenRun?: (runId: string)
     try {
       // The picture follows the image model chosen for the whole app when it has a single-picture route (for example VEO Studio); otherwise the Gemini picture call is used.
       const { getDefaultImageModel } = await import('../../services/aiProviderDefaults.ts');
-      const { BULK_ROUTES, getBulkRoute } = await import('../../services/bulkQueueRoutes.ts');
-      const routeId = routeForImageModel(getDefaultImageModel(), BULK_ROUTES.filter((entry) => entry.kind === 'image').map((entry) => entry.id));
+      const { getBulkRoute, routesFor } = await import('../../services/bulkQueueRoutes.ts');
+      const routeId = routeForImageModel(getDefaultImageModel(), routesFor('image').map((entry) => entry.id));
       const route = routeId ? getBulkRoute(routeId) : undefined;
       if (route) {
         const reason = route.unavailableReason();

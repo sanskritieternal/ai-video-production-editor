@@ -4,14 +4,16 @@
  * with its own key. They join the shared registry as providers and text models,
  * so they appear on the Models page and in every text picker like built-in ones.
  *
- * Only the OpenAI chat protocol is built (POST {baseUrl}/chat/completions with a
- * Bearer key), which covers OpenAI-compatible servers, gateways and most hosted
- * providers. Keys stay in this browser profile, in their own slot, never in a
+ * An endpoint is for text, images, video or voice, and speaks either the
+ * OpenAI-compatible format or a custom JSON one (APP-398, see endpointMapping.ts).
+ * Entries saved before that carry neither field: they are OpenAI-compatible text
+ * endpoints. Keys stay in this browser profile, in their own slot, never in a
  * project file.
  */
-import { MODEL_CAPABILITY_RECORDS, type ModelCapabilityRecord } from './modelCapabilityRegistry.ts';
+import { MODEL_CAPABILITY_RECORDS, type ModelCapabilityRecord, type ModelEntryPoint, type ModelMediaKind, type ModelTask } from './modelCapabilityRegistry.ts';
 import { listModelProviders, setExtraProviders, type ModelProviderRecord } from './modelProviderRegistry.ts';
 import { buildHostedTextRecord, hostedTextAlias } from './hostedTextModels.ts';
+import { ENDPOINT_MEDIA, mappingProblem, sanitizeMapping, type EndpointFormat, type EndpointMapping, type EndpointMedia } from './endpointMapping.ts';
 
 export const CUSTOM_ENDPOINTS_STORAGE_KEY = 'custom_endpoints_v1';
 export const CUSTOM_ENDPOINT_PREFIX = 'ep-';
@@ -24,7 +26,24 @@ export type CustomEndpoint = {
   /** API root with the version path, no trailing slash, for example https://api.example.com/v1 */
   baseUrl: string;
   models: CustomEndpointModel[];
+  /** Left out for text. */
+  media?: EndpointMedia;
+  /** Left out for OpenAI-compatible. */
+  format?: EndpointFormat;
+  /** Custom JSON only. */
+  mapping?: EndpointMapping;
+  /** Voice endpoints: the voice name sent when the caller picks none. */
+  voice?: string;
 };
+
+export const endpointMedia = (endpoint: Pick<CustomEndpoint, 'media'>): EndpointMedia => endpoint.media || 'text';
+export const endpointFormat = (endpoint: Pick<CustomEndpoint, 'format'>): EndpointFormat => endpoint.format || 'openai';
+
+const endpointExtras = (media: EndpointMedia, format: EndpointFormat, mapping: unknown, voice: unknown) => ({
+  ...(media !== 'text' ? { media } : {}),
+  ...(format === 'json' ? { format, mapping: sanitizeMapping(mapping, media) } : {}),
+  ...(media === 'audio' && typeof voice === 'string' && voice.trim() ? { voice: voice.trim() } : {}),
+});
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -92,7 +111,8 @@ export const readEndpoints = (storage: StorageLike | null = defaultStorage()): C
       const models = Array.isArray(item.models)
         ? item.models.filter((model: any) => model && typeof model.id === 'string' && model.id.trim()).map((model: any) => ({ id: String(model.id).trim(), label: String(model.label || model.id).trim() }))
         : [];
-      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models });
+      const media: EndpointMedia = ENDPOINT_MEDIA.includes(item.media) ? item.media : 'text';
+      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models, ...endpointExtras(media, item.format === 'json' ? 'json' : 'openai', item.mapping, item.voice) });
     }
     return result;
   } catch {
@@ -104,23 +124,85 @@ const writeEndpoints = (endpoints: readonly CustomEndpoint[], storage: StorageLi
   try { storage?.setItem(CUSTOM_ENDPOINTS_STORAGE_KEY, JSON.stringify(endpoints)); } catch { /* storage blocked: kept for this session only */ }
 };
 
-export const buildEndpointProvider = (endpoint: CustomEndpoint): ModelProviderRecord => ({
-  id: endpoint.id,
-  label: endpoint.label,
-  kind: 'custom',
-  media: ['text'],
-  keyStorage: customEndpointKeyStorage(endpoint.id),
-  baseUrl: endpoint.baseUrl,
-  protocol: 'openai-compatible',
-  status: 'integrated',
-  notes: 'Custom endpoint added in Models.',
-});
+const registryMedia = (media: EndpointMedia): ModelMediaKind => (media === 'audio' ? 'voice' : media);
 
-export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityRecord[] =>
-  endpoint.models.map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, {
-    availability: { kind: 'custom-configuration', providerSetting: endpoint.id },
-    notes: `Custom endpoint ${endpoint.label}. Not run with a real key yet.`,
-  }));
+export const buildEndpointProvider = (endpoint: CustomEndpoint): ModelProviderRecord => {
+  const media = endpointMedia(endpoint);
+  const checked = validateEndpointBaseUrl(endpoint.baseUrl);
+  return {
+    id: endpoint.id,
+    label: endpoint.label,
+    kind: 'custom',
+    media: [registryMedia(media)],
+    keyStorage: customEndpointKeyStorage(endpoint.id),
+    // A server on this computer or network usually needs no key.
+    keyOptional: checked.ok && checked.local,
+    baseUrl: endpoint.baseUrl,
+    ...(media === 'text' && endpointFormat(endpoint) === 'openai' ? { protocol: 'openai-compatible' as const } : {}),
+    status: 'integrated',
+    notes: 'Custom endpoint added in Settings > AI providers.',
+  };
+};
+
+/** The workspace, besides Settings, where models of each kind can be picked. */
+const WORKSPACE_ENTRY: Record<Exclude<EndpointMedia, 'text'>, ModelEntryPoint> = { image: 'image-workspace', video: 'video-workspace', audio: 'sound-workspace' };
+
+export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityRecord[] => {
+  const media = endpointMedia(endpoint);
+  const notes = `Custom endpoint ${endpoint.label}. Not run with a real key yet.`;
+  const availability = { kind: 'custom-configuration' as const, providerSetting: endpoint.id };
+  if (media === 'text') return endpoint.models.map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, { availability, notes }));
+  const takesImage = Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}'));
+  const tasks: ModelTask[] = media === 'audio' ? ['voice-synthesis']
+    : media === 'image' ? ['text-to-image', ...(takesImage ? ['image-edit' as const] : [])]
+      : ['text-to-video', ...(takesImage ? ['image-to-video' as const] : [])];
+  return endpoint.models.map((model) => {
+    const alias = hostedTextAlias(endpoint.id, model.id);
+    const entry = WORKSPACE_ENTRY[media];
+    return {
+      key: `${endpoint.id}:${media}:${model.id}`,
+      label: model.label,
+      provider: endpoint.id,
+      media: registryMedia(media),
+      tasks,
+      inputs: { prompt: true, ...(takesImage ? { image: 'optional' as const } : {}) },
+      status: 'integrated',
+      verification: 'not-verified',
+      availability,
+      entryPoints: ['settings', entry],
+      aliases: { settings: [alias], [entry]: [alias] },
+      notes,
+    };
+  });
+};
+
+export type EndpointChoice = { id: string; label: string; modelId: string; modelLabel: string; endpoint: CustomEndpoint };
+
+/** Every model of every saved endpoint of one kind. `id` is what a picker stores. */
+export const listEndpointChoices = (media: EndpointMedia, storage: StorageLike | null = defaultStorage()): EndpointChoice[] =>
+  readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media).flatMap((endpoint) => endpoint.models.map((model) => ({
+    id: hostedTextAlias(endpoint.id, model.id),
+    label: `${model.label} (${endpoint.label})`,
+    modelId: model.id,
+    modelLabel: model.label,
+    endpoint,
+  })));
+
+export const findEndpointChoice = (id: string | undefined | null, media: EndpointMedia, storage: StorageLike | null = defaultStorage()): EndpointChoice | undefined =>
+  id && id.startsWith(CUSTOM_ENDPOINT_PREFIX) ? listEndpointChoices(media, storage).find((choice) => choice.id === id) : undefined;
+
+export const isEndpointModelId = (id: string | undefined | null, media: EndpointMedia, storage: StorageLike | null = defaultStorage()): boolean =>
+  Boolean(findEndpointChoice(id, media, storage));
+
+/** True when the endpoint behind a model is on this computer or network (nothing is billed by an outside service). */
+export const isLocalEndpointModel = (id: string, media: EndpointMedia, storage: StorageLike | null = defaultStorage()): boolean => {
+  const choice = findEndpointChoice(id, media, storage);
+  const checked = choice && validateEndpointBaseUrl(choice.endpoint.baseUrl);
+  return Boolean(checked && checked.ok && checked.local);
+};
+
+export const readEndpointKey = (endpointId: string, storage: StorageLike | null = defaultStorage()): string =>
+  (storage?.getItem(customEndpointKeyStorage(endpointId)) || '').trim();
 
 const registryListeners = new Set<() => void>();
 export const subscribeCustomEndpoints = (listener: () => void): (() => void) => {
@@ -187,8 +269,16 @@ export const registerCustomEndpoints = (storage: StorageLike | null = defaultSto
   return endpoints;
 };
 
-export type SaveEndpointInput = { id?: string; label: string; baseUrl: string; models: readonly CustomEndpointModel[]; apiKey?: string };
-export type SaveEndpointResult = { ok: true; endpoint: CustomEndpoint; host: string; local: boolean } | { ok: false; error: string };
+export type SaveEndpointInput = {
+  id?: string; label: string; baseUrl: string; models: readonly CustomEndpointModel[]; apiKey?: string;
+  /** Left out when updating keeps what is saved. */
+  media?: EndpointMedia; format?: EndpointFormat; mapping?: EndpointMapping; voice?: string;
+  /** Forget the saved key. */
+  removeKey?: boolean;
+};
+export type SaveEndpointResult = { ok: true; endpoint: CustomEndpoint; host: string; local: boolean; keyDropped?: boolean } | { ok: false; error: string };
+
+const originOf = (url: string): string => { try { return new URL(url).origin; } catch { return url; } };
 
 /** Adds or updates an endpoint. A blank `apiKey` keeps the saved one; the caller must still get the host approved on the desktop. */
 export const saveEndpoint = (input: SaveEndpointInput, storage: StorageLike | null = defaultStorage()): SaveEndpointResult => {
@@ -204,12 +294,24 @@ export const saveEndpoint = (input: SaveEndpointInput, storage: StorageLike | nu
     id = base;
     for (let n = 2; existing.some((item) => item.id === id); n += 1) id = `${base}-${n}`;
   }
-  const endpoint: CustomEndpoint = { id, label, baseUrl: checked.baseUrl, models };
+  const before = existing.find((item) => item.id === id);
+  const media = input.media ?? (before ? endpointMedia(before) : 'text');
+  const format = input.format ?? (before ? endpointFormat(before) : 'openai');
+  const extras = endpointExtras(media, format, input.mapping ?? before?.mapping, input.voice ?? before?.voice);
+  if (extras.mapping) {
+    const problem = mappingProblem(extras.mapping, media);
+    if (problem) return { ok: false, error: problem };
+  }
+  const endpoint: CustomEndpoint = { id, label, baseUrl: checked.baseUrl, models, ...extras };
+  // A saved key belongs to the server it was typed for: moving the endpoint to another one forgets it.
+  const moved = Boolean(before) && originOf(before!.baseUrl) !== originOf(checked.baseUrl);
+  const keyDropped = moved && !input.apiKey?.trim() && Boolean(storage?.getItem(customEndpointKeyStorage(id)));
+  if (keyDropped || input.removeKey) { try { storage?.removeItem(customEndpointKeyStorage(id)); } catch { /* blocked */ } }
   const next = existing.some((item) => item.id === id) ? existing.map((item) => (item.id === id ? endpoint : item)) : [...existing, endpoint];
   writeEndpoints(next, storage);
   if (input.apiKey?.trim()) { try { storage?.setItem(customEndpointKeyStorage(id), input.apiKey.trim()); } catch { /* blocked */ } }
   registerCustomEndpoints(storage);
-  return { ok: true, endpoint, host: checked.host, local: checked.local };
+  return { ok: true, endpoint, host: checked.host, local: checked.local, ...(keyDropped ? { keyDropped } : {}) };
 };
 
 export const deleteEndpoint = (id: string, storage: StorageLike | null = defaultStorage()): void => {
@@ -218,15 +320,20 @@ export const deleteEndpoint = (id: string, storage: StorageLike | null = default
   registerCustomEndpoints(storage);
 };
 
-export type TextTarget = { providerId: string; label: string; baseUrl: string; apiKey: string; local: boolean };
+export type TextTarget = {
+  providerId: string; label: string; baseUrl: string; apiKey: string; local: boolean;
+  /** Set for a custom JSON text endpoint, which is not called with the chat protocol. */
+  json?: CustomEndpoint;
+};
 
 /** Where to send a text request for a provider: its API root and saved key. Undefined when it has no OpenAI-compatible API. */
 export const resolveTextTarget = (providerId: string, storage: StorageLike | null = defaultStorage()): TextTarget | undefined => {
   const provider = listModelProviders().find((item) => item.id === providerId);
-  if (!provider || provider.protocol !== 'openai-compatible' || !provider.baseUrl) return undefined;
+  const json = readEndpoints(storage).find((item) => item.id === providerId && endpointMedia(item) === 'text' && endpointFormat(item) === 'json');
+  if (!provider || (provider.protocol !== 'openai-compatible' && !json) || !provider.baseUrl) return undefined;
   const apiKey = (provider.keyStorage && storage?.getItem(provider.keyStorage)) || '';
   const checked = validateEndpointBaseUrl(provider.baseUrl);
-  return { providerId, label: provider.label, baseUrl: provider.baseUrl.replace(/\/+$/, ''), apiKey: apiKey.trim(), local: checked.ok ? checked.local : false };
+  return { providerId, label: provider.label, baseUrl: provider.baseUrl.replace(/\/+$/, ''), apiKey: apiKey.trim(), local: checked.ok ? checked.local : false, ...(json ? { json } : {}) };
 };
 
 /** Model ids from an OpenAI-style `GET /models` answer (`data[].id`), or a plain `models[]` list. */

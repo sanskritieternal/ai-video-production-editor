@@ -120,7 +120,8 @@ export const listModels = (options: ModelListOptions = {}): ModelListItem[] => {
     if (task && !record.tasks.includes(task)) continue;
     const providerId = normalizeProviderId(record.availability.providerSetting || record.provider) || 'unknown';
     const providerOfRecord = normalizeProviderId(record.provider);
-    if (wantedProvider && wantedProvider !== providerId && wantedProvider !== providerOfRecord) continue;
+    // "custom" is the whole group of self-hosted connections: the saved video connection and every added endpoint.
+    if (wantedProvider && wantedProvider !== providerId && wantedProvider !== providerOfRecord && !(wantedProvider === 'custom' && providerId.startsWith('ep-'))) continue;
     const id = (entryPoint && getModelAlias(record, entryPoint)) || record.key;
     const enabled = isModelEnabled(record.key, prefs);
     if (!enabled && !includeDisabled && !keepIds.includes(id) && !keepIds.includes(record.key)) continue;

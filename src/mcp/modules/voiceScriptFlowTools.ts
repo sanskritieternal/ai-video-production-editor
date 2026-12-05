@@ -1229,14 +1229,15 @@ const tools: StudioTool[] = [
     handler: async () => {
       const voice = await import('../../services/voiceStudio');
       const server = voice.loadVoiceServer();
-      const { parseServerUrl, HOST_KIND_LABELS, voiceServerProblem, voiceServerIsMetered } = await import('../../services/voiceServer.ts');
+      const { parseServerUrl, HOST_KIND_LABELS, voiceServerIsMetered } = await import('../../services/voiceServer.ts');
       const parsed = parseServerUrl(server.baseUrl);
       return {
         configured: Boolean(server.baseUrl.trim()),
         address: parsed.ok ? parsed.href : server.baseUrl,
         where: parsed.ok ? HOST_KIND_LABELS[parsed.kind!] : null,
         outsideYourNetwork: voiceServerIsMetered(server),
-        problem: voiceServerProblem(server),
+        savedEndpointModel: voice.loadVoiceEndpoint() || null,
+        problem: voice.customVoiceProblem(),
         mode: server.mode,
         model: server.model || null,
         language: server.language || null,

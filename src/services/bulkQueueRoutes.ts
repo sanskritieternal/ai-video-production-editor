@@ -5,6 +5,8 @@
 import type { MediaItem } from '../types';
 import type { BulkKind, BulkRow } from './bulkQueue.ts';
 import { getCustomVideoAdapterConfig, getCustomVideoDurationConfig, isCustomVideoAdapterReady } from './customVideoAdapter.ts';
+import { listEndpointChoices, type EndpointChoice } from './customEndpoints.ts';
+import { endpointTakesImage, endpointVideoShape } from './endpointRunner.ts';
 import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, pickCatalogAspect, pickCatalogDuration } from './falVideoCatalog.ts';
 
 export type BulkRoute = {
@@ -35,7 +37,7 @@ const customVideo: BulkRoute = {
   id: 'custom-video',
   kind: 'video',
   get label() { return getCustomVideoAdapterConfig().protocol === 'veo-studio' ? 'VEO Studio (Custom video)' : 'Custom video endpoint'; },
-  unavailableReason: () => (isCustomVideoAdapterReady() ? null : 'Connect VEO Studio or another endpoint in Settings → AI providers → Custom self-hosted video API.'),
+  unavailableReason: () => (isCustomVideoAdapterReady() ? null : 'Connect VEO Studio or another server in Settings → AI providers → Custom endpoints → Main video connection.'),
   aspectRatios: () => (getCustomVideoAdapterConfig().protocol === 'veo-studio' ? ['16:9', '9:16'] : ['16:9', '9:16', '1:1']),
   durations: () => getCustomVideoDurationConfig().options,
   takesStartImage: () => getCustomVideoAdapterConfig().protocol === 'veo-studio',
@@ -86,7 +88,7 @@ const veoStudioImage: BulkRoute = {
   label: 'VEO Studio image (Nano Banana Pro)',
   unavailableReason: () => {
     const config = getCustomVideoAdapterConfig();
-    return config.protocol === 'veo-studio' && config.authValue?.trim() ? null : 'Connect VEO Studio and its API key in Settings → AI providers → Custom self-hosted video API.';
+    return config.protocol === 'veo-studio' && config.authValue?.trim() ? null : 'Connect VEO Studio and its API key in Settings → AI providers → Custom endpoints → Main video connection.';
   },
   aspectRatios: () => ['16:9', '9:16', '1:1', '4:3', '3:4'],
   durations: () => [],
@@ -124,15 +126,43 @@ const imagen: BulkRoute = {
 
 export const BULK_ROUTES: BulkRoute[] = [customVideo, geminiOmni, ...catalogRoutes, veoStudioImage, nanoBanana, imagen];
 
-export const getBulkRoute = (id: string): BulkRoute | undefined => BULK_ROUTES.find((route) => route.id === id);
-export const routesFor = (kind: BulkKind) => BULK_ROUTES.filter((route) => route.kind === kind);
+const endpointRoute = (choice: EndpointChoice, kind: BulkKind): BulkRoute => {
+  const shape = kind === 'video' ? endpointVideoShape(choice.endpoint) : null;
+  return {
+    id: choice.id,
+    kind,
+    label: choice.label,
+    unavailableReason: () => null,
+    aspectRatios: () => shape?.aspectRatios || ['16:9', '9:16', '1:1', '4:3', '3:4'],
+    durations: () => shape?.durations || [],
+    takesStartImage: () => kind === 'video' && endpointTakesImage(choice.endpoint),
+    generate: async (row, onProgress) => {
+      const { generateWithEndpoint } = await import('./endpointGenerate.ts');
+      return generateWithEndpoint(choice.id, kind, {
+        prompt: row.prompt,
+        aspectRatio: pickAspect(shape?.aspectRatios || ['16:9', '9:16', '1:1', '4:3', '3:4'], row.aspectRatio),
+        ...(shape ? { durationSeconds: nearest(shape.durations, row.seconds) } : {}),
+        ...(row.startImage && endpointTakesImage(choice.endpoint) ? { imageBase64: row.startImage.base64, imageMimeType: row.startImage.mimeType } : {}),
+      }, { onProgress });
+    },
+  };
+};
+
+/** The built-in routes plus every image and video model of the user's own endpoints (read each time, so a new one shows without a restart). */
+export const allBulkRoutes = (): BulkRoute[] => [
+  ...BULK_ROUTES,
+  ...(['video', 'image'] as const).flatMap((kind) => listEndpointChoices(kind).map((choice) => endpointRoute(choice, kind))),
+];
+
+export const getBulkRoute = (id: string): BulkRoute | undefined => allBulkRoutes().find((route) => route.id === id);
+export const routesFor = (kind: BulkKind) => allBulkRoutes().filter((route) => route.kind === kind);
 
 /** Accepts a route id, a bare catalog model id ("wan-3.0-fal") or a label, as found in an imported file. */
 export const resolveBulkRouteId = (value: string | undefined, kind: BulkKind): string | undefined => {
   const text = String(value || '').trim();
   if (!text) return undefined;
   const lower = text.toLowerCase();
-  const match = BULK_ROUTES.find((route) => route.kind === kind && (route.id.toLowerCase() === lower || route.id.toLowerCase() === `fal:${lower}` || route.label.toLowerCase() === lower));
+  const match = allBulkRoutes().find((route) => route.kind === kind && (route.id.toLowerCase() === lower || route.id.toLowerCase() === `fal:${lower}` || route.label.toLowerCase() === lower));
   return match?.id;
 };
 

@@ -1,8 +1,7 @@
 // The voice self-test wired to the app: the real engines, the browser's audio decoder and the transcription chosen in Settings (see
 // voiceSelfTest.ts for what it measures). Browser only.
 import type { MediaItem } from '../types';
-import { hasAzureCredentials, isDesktopEngineAvailable, loadVoiceServer, synthesizeVoice, type VoiceSettings } from './voiceStudio';
-import { voiceServerIsMetered, voiceServerProblem } from './voiceServer';
+import { customVoiceProblem, engineIsPaid, hasAzureCredentials, isDesktopEngineAvailable, synthesizeVoice, type VoiceSettings } from './voiceStudio';
 import { decodeMediaItem } from './voiceSampleDecode';
 import { transcribeClipWordTimings } from './voiceCaptions';
 import { getBase64FromUrl } from '../utils/helpers';
@@ -19,13 +18,12 @@ const hasGeminiKey = (): boolean => {
 
 /** What this computer has set up for each engine right now. */
 export const currentEngineEnv = (): EngineEnv => {
-  const server = loadVoiceServer();
   return {
     desktop: { edge: isDesktopEngineAvailable('edge'), azure: isDesktopEngineAvailable('azure'), windows: isDesktopEngineAvailable('windows'), local: isDesktopEngineAvailable('local') },
     localInstalled: knownLocalInstalled(),
     azureCredentials: hasAzureCredentials(),
-    serverProblem: voiceServerProblem(server),
-    serverMetered: voiceServerIsMetered(server),
+    serverProblem: customVoiceProblem(),
+    serverMetered: engineIsPaid('custom'),
     keys: { gemini: hasGeminiKey(), elevenlabs: hasKey('elevenlabs_api_key'), replicate: hasKey('replicate_api_key') },
   };
 };

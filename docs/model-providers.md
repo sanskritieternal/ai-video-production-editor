@@ -15,6 +15,34 @@
 | ComfyUI (local) | none, Hugging Face token for gated downloads | Open-weights image and video models from the Local AI catalog |
 | Draw Things (local) | none | Images with the model loaded in Draw Things |
 
+## Keys
+
+**Settings → AI providers → API keys and sign-ins** has one card per provider that keeps its own key, grouped by what
+they do (all-round; images and video; voice, music, sound and subtitles; 3D worlds; text and planning; research and
+stock media), with **Get a key**, **Test key** where a free check exists (Gemini, Replicate, ElevenLabs, xAI) and
+**Fetch models** for hosted text providers. Keys on these cards are saved with the page’s **Save** button. Providers
+without a card (for example MiniMax voice, which uses the Replicate key, or providers that are not wired yet) are listed
+under **Providers without a key card**. The list of models stays under **Models and providers**.
+
+## Custom endpoints (your own or self-hosted APIs)
+
+**Settings → AI providers → Custom endpoints** holds one list of APIs you add yourself, of four types: text, image,
+video, and voice & audio. There can be several of each. For each one you give a name, a base URL, a key (optional for a
+server on your own computer or network), a request format and its model ids; **Test**, **Edit** and **Remove** are on
+the card.
+
+- **OpenAI-compatible**: text uses `POST chat/completions`; image `POST images/generations`; voice `POST audio/speech`;
+  video `POST videos`, then `videos/{id}` and `videos/{id}/content`. Image and video take a prompt only. The image,
+  voice and video shapes are built from the documented API and have not been run against a paid service.
+- **Custom JSON**: you give the submit path, a JSON body with `{{placeholders}}` and the names of the fields in the
+  answer, plus a status path for queued jobs.
+
+Test sends no prompt (it asks for the model list, or only whether the server answers). Paths stay on the endpoint's own
+server and the key is never sent anywhere else. On the desktop an internet address must be https, and you are asked once
+to allow its host. Endpoint models appear in the Settings default pickers, Make Image, Make Video, the Bulk queue, the
+Voice page (Custom server → Saved voice endpoint) and, for text, under Models → "Use for text and planning". Project Hub
+and Node Space do not offer added endpoints yet; they use the **main video connection** below.
+
 ## Default providers and self-hosted video
 
 In **Settings → AI providers → Default AI providers**, choose a starting provider for
@@ -28,9 +56,9 @@ projects without a choice follow the current defaults.
 Open image, video, Project Hub, and Sound workspaces pick up changed defaults
 without replacing an explicit project selection.
 
-For a self-hosted video server, select **Custom self-hosted video** as the video
-provider or choose it manually in Video Generation or Project Hub. Enter the
-server's base URL and JSON request/response mapping in the same settings panel.
+For the main self-hosted video server, select **Custom self-hosted video** as the video
+model or choose it manually in Video Generation or Project Hub. Enter the server's base
+URL and JSON request/response mapping under **Custom endpoints → Main video connection**.
 The mapping supports a direct video response or an asynchronous job with a status
 endpoint and a download URL/path. A host address alone is not enough to infer
 those fields; use the server's actual API contract. The desktop app sends local
@@ -44,8 +72,8 @@ project overrides in Image, Video, Project Hub, and Sound, and custom-video sele
 
 ### VEO Studio local API
 
-In the desktop editor, open **Settings → AI providers → Custom self-hosted video API**
-and select **API type → VEO Studio**. Copy the base URL from VEO Studio's API page,
+In the desktop editor, open **Settings → AI providers → Custom endpoints → Main video connection**
+and select **Request format → VEO Studio**. Copy the base URL from VEO Studio's API page,
 including `/v1` (for example `http://127.0.0.1:38108/v1`; VEO Studio v1.5.x used port 51008), and enter its API key locally.
 The editor fills in port 38108 when you pick the VEO Studio API type, and its first-run check looks for VEO Studio on both ports.
 Start VEO Studio's API Engine on the same computer. Select **Custom self-hosted video**
