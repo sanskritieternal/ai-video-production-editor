@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { KIND_USE, buildKnowledgeCoverageMarkdown } from './coverageDoc.ts';
 import { KNOWLEDGE_KINDS } from './registry.ts';
 
@@ -34,5 +34,7 @@ test('no library file imports an image or other asset, so the registry runs in p
 test('the Project Hub paths that build a prompt read the camera, lens, shot-type and light words from one helper (L-18)', () => {
   const hub = read('src/workspaces/ProjectHubWorkspace.tsx');
   assert.ok((hub.match(/shotLookWords\(shot/g) || []).length >= 3, 'storyboard, filming and the persona/preview path all use shotLookWords');
-  assert.equal((hub.match(/SHOT_TYPE_PRESETS\.find\(/g) || []).length <= 2, true, 'no second copy of the shot-type lookup');
+  // Parts of the Project Hub live in project-hub/; a copy of the lookup there counts too.
+  const parts = readdirSync(new URL('../workspaces/project-hub/', import.meta.url)).map((file) => read(`src/workspaces/project-hub/${file}`));
+  assert.equal(([hub, ...parts].join('\n').match(/SHOT_TYPE_PRESETS\.find\(/g) || []).length <= 2, true, 'no second copy of the shot-type lookup');
 });

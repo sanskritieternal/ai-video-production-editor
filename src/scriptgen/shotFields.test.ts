@@ -129,7 +129,7 @@ test('the readers: Auto and empty are empty, case and spaces are forgiven', () =
 });
 
 test('the director persona ids are the ones the editor ships', () => {
-  const source = fs.readFileSync('src/workspaces/ProjectHubWorkspace.tsx', 'utf8');
+  const source = fs.readFileSync('src/workspaces/project-hub/directorPersonas.ts', 'utf8');
   const block = source.slice(source.indexOf('const BASE_DIRECTOR_PERSONAS'));
   const ids = [...block.slice(0, block.indexOf('];')).matchAll(/\bid:\s*'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(DIRECTOR_PERSONA_IDS, ids);

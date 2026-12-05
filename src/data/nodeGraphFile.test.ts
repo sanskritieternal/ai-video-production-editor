@@ -19,7 +19,7 @@ test('a graph written to a file reads back the same, with only the listed fields
   assert.equal(back.ok, true);
   assert.deepEqual(back.issues, []);
   assert.deepEqual(back.nodes.map((node) => [node.id, node.type, node.position.x, node.position.y]), [['p', 'prompt', 10, 21], ['m', 'model', 300, 20], ['o', 'output', 600, 20]]);
-  assert.equal(back.nodes[1].data.selected, 'Imagen');
+  assert.equal(back.nodes[1].data.selected, 'imagen');
   assert.deepEqual(back.nodes[1].data.params, { aspectRatio: '16:9' });
   assert.deepEqual(back.edges.map((edge) => edge.id), ['e1', 'e2']);
 });

@@ -34,8 +34,8 @@ test('resolveSamAudioPrompt maps presets and keeps free text', () => {
   assert.equal(resolveSamAudioPrompt('Dialogue'), 'speech');
   assert.equal(resolveSamAudioPrompt('Musik'), 'music');
   assert.equal(resolveSamAudioPrompt('  footsteps on gravel '), 'footsteps on gravel');
-  assert.throws(() => resolveSamAudioPrompt('   '), /Prompt/);
-  assert.throws(() => resolveSamAudioPrompt(undefined), /Prompt/);
+  assert.throws(() => resolveSamAudioPrompt('   '), /needs a prompt/);
+  assert.throws(() => resolveSamAudioPrompt(undefined), /needs a prompt/);
 });
 
 test('samAudioRoleForPrompt routes the isolated sound to a stem bus', () => {

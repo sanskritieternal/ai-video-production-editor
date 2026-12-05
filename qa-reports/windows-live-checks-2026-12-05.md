@@ -40,3 +40,19 @@ Chroma key, LUT and opacity keyframes: PASS.
 | Real **Generate plan** and **Apply** buttons (no key, local planner) make a `before-agent` copy 2 min 41 s later | PASS (APP-367) |
 
 The folder picker was answered by the test setting `STUDIO_TEST_PROJECT_FOLDER`.
+
+## Second round: after the L-item and audit work
+
+Rebuilt editor, throw-away profile, no provider calls. `npm test`: 4309 tests, 4306 passed, 0 failed, 3 skipped. Typecheck and build pass.
+
+| Check | Result |
+|---|---|
+| `scripts/verify-on-machine.mjs` | all five checks PASS |
+| Project Hub script, world, concept, storyboard and filming pages after the file split; character sheet dialog opens | PASS, no page errors |
+| Page writing into the editor's own data folder through the project-file channel (APP-374) | refused; writing inside the project works; project save works |
+| Node Space: model stored as `flux`, shown as Flux; node linked to a shot; free local filter graph run, result sent to shot 2 as a new version and saved | PASS |
+| Photo: document and selection still there after leaving and returning; shrink by 10 px moves a rectangle selection from 100x80 to 80x60 | PASS |
+| Sound browser offers Lyria 2 and Mirelo SFX 1.5 under SFX | shown; **never run against fal** |
+| Settings: managed-keys checkbox layout | was broken (box far from capitalised text), fixed and seen |
+
+Not checked live: SAM Audio screen, clone stamp options, magic wand by mouse, node graph files from the old version, the paid-job and spend-limit fixes (unit tests only).

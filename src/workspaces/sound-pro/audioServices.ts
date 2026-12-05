@@ -17,6 +17,7 @@ export type SamAudioServiceOptions = {
   acceleration?: 'fast' | 'balanced' | 'quality';
   outputFormat?: 'wav' | 'mp3';
   sourceName?: string;
+  onStatus?: (message: string) => void;
 };
 
 export type MireloSfxServiceOptions = {
@@ -26,6 +27,7 @@ export type MireloSfxServiceOptions = {
   numSamples?: number;
   seed?: number;
   sourceName?: string;
+  onStatus?: (message: string) => void;
 };
 
 export type AudioPayload = { base64: string; mimeType: string };
@@ -41,6 +43,8 @@ export type SoundAudioServices = {
   samAudio: (source: AudioPayload | string, prompt: string, opts: SamAudioServiceOptions) => Promise<MediaItem[]>;
   /** Mirelo SFX 1.5: one item per candidate. Source: video payload or URL. */
   mireloSfx: (video: AudioPayload | string, opts: MireloSfxServiceOptions) => Promise<MediaItem[]>;
+  /** True when a fal call can run (own key, or the team proxy in the browser). */
+  falAvailable: () => Promise<boolean>;
   urlToPayload: (url: string) => Promise<AudioPayload>;
   masteringStatus: () => Promise<AudioMasteringStatus>;
   masteringSetup: () => Promise<AudioMasteringStatus>;
@@ -56,6 +60,7 @@ const defaults: SoundAudioServices = {
   demucs: async (audio) => (await import('../../services/replicateService')).separateAudioWithDemucs(audio),
   samAudio: async (source, prompt, opts) => (await import('../../services/falAudioService')).separateAudioWithSamAudio(source, prompt, opts),
   mireloSfx: async (video, opts) => (await import('../../services/falAudioService')).generateSfxWithMirelo(video, opts),
+  falAvailable: async () => (await import('../../services/falAudioService')).hasFalAudioAccess(),
   urlToPayload: async (url) => (await import('../../utils/helpers')).getBase64FromUrl(url),
   masteringStatus: async () => (await import('../../services/audioMastering/audioMasteringService')).getAudioMasteringStatus('local'),
   masteringSetup: async () => (await import('../../services/audioMastering/audioMasteringService')).setupAudioMasteringEnvironment('local'),

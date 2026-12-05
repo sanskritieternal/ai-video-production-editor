@@ -1834,9 +1834,13 @@ export type NodeGraphNode = {
   data: {
     label: string;
     value?: string;
+    /** For model, video, upscale, music and SFX nodes: a model id of data/nodeModelIds (older graphs held the label). */
     selected?: string;
     options?: string[];
+    /** params.shotId links the node to a storyboard shot (ShotPrompt.shotId). */
     params?: Record<string, any>;
+    /** The media item this node's last run put into the project. */
+    resultMediaId?: string;
   };
 };
 

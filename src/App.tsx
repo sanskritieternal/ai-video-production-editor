@@ -1,4 +1,5 @@
 
+import { resetPhotoEditor } from './workspaces/photo-pro/editorStore';
 import { SAVE_SOON_EVENT, SNAPSHOT_EVENT, requestProjectSnapshot, requestSaveSoon, type SnapshotRequest } from './services/saveSoon';
 import ProjectHistoryDialog from './components/ProjectHistoryDialog';
 import MediaHealthDialog from './components/MediaHealthDialog';
@@ -3450,6 +3451,8 @@ ${recoveredPath}`, {
                 : selectedPath;
             setIsProjectLoading(true);
             const project = await loadProjectFromFolder(folderPath);
+            // Photo documents belong to the project that is being left.
+            if (folderPath !== projectPath) resetPhotoEditor();
             setProjectRecovery(project.recovery || null);
             setProjectNewerVersion(project.schemaStatus?.state === 'newer' ? { fileVersion: project.schemaStatus.fileVersion, supported: project.schemaStatus.supported } : null);
             setStoryBible(project.storyBible || INITIAL_BIBLE);
@@ -4736,33 +4739,35 @@ It may have been moved or deleted.`);
             return;
         }
 
-        const lastClipEnd = timelineClips
-            .filter(c => c.trackId === track.id)
-            .reduce((max, c) => Math.max(max, c.end), 0);
-        const start = typeof placement?.startTime === 'number'
-            ? Math.max(0, placement.startTime)
-            : lastClipEnd;
         const mediaDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, media.duration || 5);
         const sourceIn = Number.isFinite(placement?.sourceIn) ? Math.max(0, Number(placement?.sourceIn)) : 0;
         const requestedSourceOut = Number.isFinite(placement?.sourceOut) ? Number(placement?.sourceOut) : mediaDuration;
         const sourceOut = Math.max(sourceIn + MIN_TIMELINE_CLIP_DURATION, Math.min(mediaDuration, requestedSourceOut));
         const sourceDuration = Math.max(MIN_TIMELINE_CLIP_DURATION, sourceOut - sourceIn);
-
-        const newClip = normalizeClipTiming({
-            id: `clip-${Date.now()}`,
-            mediaId: media.id,
-            trackId: track.id,
-            start,
-            end: start + sourceDuration,
-            duration: sourceDuration,
-            speed: 1,
-            sourceIn,
-            sourceOut,
-            effect: null,
-        });
+        const clipId = `clip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
         setActiveTrackId(track.id);
-        setTimelineClips([...timelineClips, newClip]);
+        // Worked out from the latest list, so several items added in one go (separated stems) all stay.
+        setTimelineClips((clips) => {
+            const lastClipEnd = clips
+                .filter(c => c.trackId === track.id)
+                .reduce((max, c) => Math.max(max, c.end), 0);
+            const start = typeof placement?.startTime === 'number'
+                ? Math.max(0, placement.startTime)
+                : lastClipEnd;
+            return [...clips, normalizeClipTiming({
+                id: clipId,
+                mediaId: media.id,
+                trackId: track.id,
+                start,
+                end: start + sourceDuration,
+                duration: sourceDuration,
+                speed: 1,
+                sourceIn,
+                sourceOut,
+                effect: null,
+            })];
+        });
     };
 
     const createTransparentTitleMedia = (name: string, duration: number): MediaItem => {
@@ -9918,6 +9923,7 @@ Or add the new clips after the last one?`,
                     mediaItems={mediaItems}
                     references={references}
                     shotPrompts={shotPrompts}
+                    onUpdateShotPrompts={setShotPrompts}
                     recentProjects={recentProjects}
                     currentProjectName={projectName || storyBible.title}
                     currentProjectPath={projectPath}

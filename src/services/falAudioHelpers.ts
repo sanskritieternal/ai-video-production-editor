@@ -43,7 +43,7 @@ export const resolveSamAudioPrompt = (value: string | null | undefined): string 
   const preset = findSamAudioPreset(value);
   if (preset) return preset.prompt;
   const text = String(value ?? '').trim();
-  if (!text) throw new Error('SAM Audio braucht einen Prompt: music, sfx, dialogue oder eine Beschreibung des Klangs.');
+  if (!text) throw new Error('SAM Audio needs a prompt: music, sfx, dialogue or a description of the sound.');
   return text;
 };
 
@@ -140,7 +140,7 @@ export type MireloSfxOptions = {
 /** Request body for mirelo-ai/sfx-v1.5/video-to-audio: duration 1–10 s (default 10), 2–8 samples (default 2). */
 export const buildMireloSfxInput = (videoUrl: string, opts: MireloSfxOptions = {}): Record<string, unknown> => {
   if (!videoUrl) throw new Error('Mirelo SFX: video_url is missing.');
-  if (videoUrl.length > 2083) throw new Error('Mirelo SFX braucht eine Video-URL (max. 2083 Zeichen), keine data-URL.');
+  if (videoUrl.length > 2083) throw new Error('Mirelo SFX needs a video URL (at most 2083 characters), not a data URL.');
   const input: Record<string, unknown> = { video_url: videoUrl };
   const prompt = typeof opts.textPrompt === 'string' ? opts.textPrompt.trim() : '';
   if (prompt) input.text_prompt = prompt;

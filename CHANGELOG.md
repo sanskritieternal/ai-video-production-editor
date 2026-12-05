@@ -6,6 +6,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Windows follow-ups (2026-12-05)
 
+- Paid jobs that are still running are not sent again; a spending limit holds when several agent calls wait on one approval (APP-371, 373, 375, 376).
+- Director apply keeps the shot identity; the export vignette follows its strength; project-file channels refuse credential folders (APP-372, 374, 377).
+- Node Space: models stored as ids, and nodes can be linked to storyboard shots (APP-384, 385).
+- Sound browser: Mirelo SFX and SAM Audio screens (not yet run against fal). Photo: documents stay open, clone options, magic wand and selection tools (APP-386 to 389).
+- macOS microphone permission; release builds refuse keys in `VITE_` variables (APP-380, 382).
 - The program preview reads custom `.cube` LUTs in the right order and draws the chroma key, matching the export (APP-369, APP-370).
 - The project history keeps a copy before an import or agent edit even when another copy was just made (APP-367).
 - Managed keys: the page no longer receives the real key, and switching the mode off while it runs asks in a native dialog (APP-363, APP-365).

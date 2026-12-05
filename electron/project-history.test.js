@@ -90,7 +90,8 @@ test('a missing history folder lists as empty and stray files are ignored and ne
     await fs.writeFile(path.join(root, '.history', 'keep-me.txt'), 'x');
     for (let i = 0; i < DEFAULT_KEEP + 2; i += 1) await snapshotProjectText(root, '{}', { now: at(i) });
     assert.equal(await fs.readFile(path.join(root, '.history', 'keep-me.txt'), 'utf8'), 'x');
-  } finally { await fs.rm(root, { recursive: true, force: true }); }
+    // Windows can hold a just-removed file for a moment, so the clean-up tries again.
+  } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }
 });
 
 test('saving a project keeps the previous version in history, throttled, without breaking the single backup', async () => {

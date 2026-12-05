@@ -243,7 +243,7 @@ export const generateSfxWithMirelo = async (
   video: FalMediaSource,
   opts: MireloSfxGenerateOptions = {},
 ): Promise<MediaItem[]> => {
-  if (typeof video !== 'string' && !isVideoSource(video.mimeType)) throw new Error('Mirelo SFX braucht ein Video als Quelle.');
+  if (typeof video !== 'string' && !isVideoSource(video.mimeType)) throw new Error('Mirelo SFX needs a video as the source.');
   opts.onStatus?.('Uploading video…');
   const ext = typeof video === 'string' ? (video.split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)?.[1] ?? 'mp4') : extFromMime(video.mimeType);
   const videoUrl = await toFalInputUrl(video, { fileName: `mirelo-source-${Date.now()}.${ext}`, allowDataUri: false });
@@ -251,7 +251,7 @@ export const generateSfxWithMirelo = async (
   opts.onStatus?.(`Generating ${input.num_samples} SFX candidates with Mirelo…`);
   const output = await runFalQueue(MIRELO_SFX_MODEL, input, { pollIntervalMs: 3000, maxChecks: 200 });
   const files = parseMireloSfxOutput(output);
-  if (files.length === 0) throw new Error('Mirelo SFX hat kein Audio geliefert.');
+  if (files.length === 0) throw new Error('Mirelo SFX returned no audio.');
   const duration = input.duration as number;
 
   recordUsage({

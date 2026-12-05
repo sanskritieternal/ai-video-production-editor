@@ -67,7 +67,7 @@ const ManagedKeysToggle: React.FC = () => {
     useEffect(() => { void secrets?.managedInfo?.().then(setInfo).catch(() => setInfo(null)); }, [secrets]);
     if (!secrets?.managedInfo || !secrets.setManaged || !info) return null;
     return (
-        <label className="pk-field" data-automation-id="settings.managedKeys" style={{ flexDirection: 'row', gap: '0.5rem', alignItems: 'flex-start' }}>
+        <label data-automation-id="settings.managedKeys" style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', textAlign: 'left', cursor: 'pointer' }}>
             <input
                 type="checkbox"
                 checked={info.requested}

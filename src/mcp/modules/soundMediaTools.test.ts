@@ -250,7 +250,7 @@ test('sound_stems_separate: a prompt alone selects SAM Audio; no residual on req
     const before = calls.length;
     const empty = await env.mcp.call('sound_stems_separate', { mediaId: 'm1', model: 'sam-audio', prompt: '  ', confirm: true });
     assert.equal(empty.ok, false);
-    assert.match(String(empty.message), /Prompt/);
+    assert.match(String(empty.message), /needs a prompt/);
     const unconfirmed = await env.mcp.call('sound_stems_separate', { mediaId: 'm1', prompt: 'sfx' });
     assert.match(String(unconfirmed.message), /confirm: true/);
     assert.equal(calls.filter((c, i) => i >= before && c.service === 'sam').length, 0, 'no provider call');
