@@ -135,7 +135,7 @@ export function collectStudioTools(getContext: () => StudioToolContext) {
           // A paid tool the agent has confirmed still needs the spending limits and a person's yes (see paidApproval.ts).
           if (tool.cost === 'paid' && (args ?? {}).confirm === true) {
             const gate = await gatePaidTool(tool.name);
-            if (!gate.ok) return { ok: false, message: gate.message };
+            if (!gate.ok) return { ok: false, message: gate.message, ...(gate.approval ? { approval: gate.approval } : {}) };
           }
           const result = await tool.handler(args ?? {}, getContext());
           // Most handlers destructure the exact fields they expect and correctly error on a

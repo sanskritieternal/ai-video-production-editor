@@ -353,6 +353,10 @@ import {
     type MarketingImageModel,
     type FilmingVideoModel,
     REFERENCE_MODEL_LABELS,
+    referenceModelOptions,
+    filmingModelOptions,
+    referenceModelName,
+    marketingModelName,
     MARKETING_MODEL_LABELS,
     REFERENCE_MODEL_OPTIONS,
     FILMING_VIDEO_MODELS,
@@ -388,6 +392,9 @@ import {
 } from './project-hub/referenceOptions';
 import { composeReferencePrompt, resolveBaseReferenceMode, composeCharacterBaseReferencePrompt, isLikelyChildReference, stabilizeReferenceImageUrl } from './project-hub/referencePrompts';
 import { OutfitModelSelect, AngleModelSelect } from './project-hub/ModelSelects';
+import { CUSTOM_ENDPOINT_PREFIX, subscribeCustomEndpoints } from '../services/customEndpoints';
+import { generateWithEndpoint } from '../services/endpointGenerate';
+import { endpointPickerSignature, endpointDurations, endpointFrames, endpointImageInput, endpointOptions, endpointReferenceLimit, endpointSpeakingModel, endpointVideoInput, loadHubVoiceEndpoint, saveHubVoiceEndpoint } from '../services/endpointPages';
 import { CameraAngleControl } from './project-hub/CameraAngleControl';
 import { ReferenceCard } from './project-hub/ReferenceCard';
 import { AspectRatioPicker } from './project-hub/AspectRatioPicker';
@@ -449,6 +456,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     chatPanel,
 }) => {
     useModelPrefs();
+    useSyncExternalStore(subscribeCustomEndpoints, endpointPickerSignature, endpointPickerSignature);
     const phaseCatalog = useMemo(
         () => ALL_PHASES.filter((phase) => (teamMode ? phase.id === 'team' : phase.id !== 'team' && (phase.id !== 'scene_wall' || canUseSceneWall))),
         [canUseSceneWall, teamMode],
@@ -623,7 +631,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [customCoverageZoneDrafts, setCustomCoverageZoneDrafts] = useState<Record<string, string>>({});
     const isKlingFalVideoModel = videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isKlingFalV3Model = videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
-    const isTextOnlyVideoModel = videoModel === 'grok-imagine-video' || videoModel === 'seedance-2.5-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'p-video';
+    const isTextOnlyVideoModel = videoModel === 'grok-imagine-video' || videoModel === 'seedance-2.5-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'p-video' || (videoModel.startsWith(CUSTOM_ENDPOINT_PREFIX) && !endpointFrames(videoModel).start);
     const supportsAudioDrivenFilmingModel = videoModel === 'aurora-fal' || videoModel === 'ltx-audio-to-video' || videoModel === 'p-video' || videoModel === 'ltx-2.3-pro' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'wan-2.7-i2v-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal');
     const requiresShotAudio = videoModel === 'aurora-fal' || videoModel === 'ltx-audio-to-video';
     const isSeedanceStoryboardPanelModel = videoModel === 'seedance-1.5-pro' || videoModel === 'seedance-2.0-fal' || videoModel === 'seedance-2.5-i2v-fal';
@@ -829,6 +837,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [fullResView, setFullResView] = useState<{ url: string; title?: string } | null>(null);
     const [compareState, setCompareState] = useState<{ shotId: number; leftIndex: number; rightIndex: number } | null>(null);
     const [elevenLabsVoices, setElevenLabsVoices] = useState<ElevenLabsVoice[]>([]);
+    const [hubVoiceEndpoint, setHubVoiceEndpoint] = useState(() => loadHubVoiceEndpoint());
     const [voiceListStatus, setVoiceListStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
     const [voiceListError, setVoiceListError] = useState<string | null>(null);
     const [activeCharacterSheetId, setActiveCharacterSheetId] = useState<string | null>(null);
@@ -1373,7 +1382,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     };
     const useFalMultiAngle = referenceImageModel === 'qwen-multiangle-fal';
-    const referenceModelLabel = REFERENCE_MODEL_LABELS[referenceImageModel] || referenceImageModel;
+    const referenceModelLabel = referenceModelName(referenceImageModel);
     const isReferenceModelMultiAngleMode = useCallback((model: ReferenceImageModel) => (
         model === 'qwen-multiangle' || model === 'qwen-multiangle-fal'
     ), []);
@@ -3315,11 +3324,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const character = (shot.voiceChangerEnabled || shot.voiceCharacterId)
                 ? resolveShotVoiceCharacter(shot)
                 : undefined;
-            const audioItem = await generateSpeechWithElevenLabs(voiceText, {
-                voiceId: character?.elevenLabsVoiceId,
-                modelId: character?.elevenLabsModelId,
-                outputFormat: character?.elevenLabsOutputFormat,
-            });
+            // A picked voice endpoint speaks with its own voice: the cast's ElevenLabs voice ids mean nothing to it.
+            const ownVoice = loadHubVoiceEndpoint();
+            const audioItem = ownVoice
+                ? await generateWithEndpoint(ownVoice, 'audio', { prompt: voiceText })
+                : await generateSpeechWithElevenLabs(voiceText, {
+                    voiceId: character?.elevenLabsVoiceId,
+                    modelId: character?.elevenLabsModelId,
+                    outputFormat: character?.elevenLabsOutputFormat,
+                });
             const voiceLabel = character?.name ? `${character.name} Voiceover` : 'Voiceover';
             const namedItem = { ...audioItem, name: `Shot ${shotNumber} ${voiceLabel}` };
             setMediaItems(prev => [...prev, namedItem]);
@@ -3394,7 +3407,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             ? { loraUrl: referenceLoraUrl.trim(), loraScale: Number.isFinite(referenceLoraScale) ? referenceLoraScale : 0.75 }
             : undefined;
         let image: MediaItem;
-        if (selectedReferenceModel === 'veo-studio-image') {
+        if (selectedReferenceModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
+            const references = endpointReferenceLimit(selectedReferenceModel) ? await buildMoodboardReferences(baseImageUrl) : [];
+            image = await generateWithEndpoint(selectedReferenceModel, 'image', endpointImageInput(selectedReferenceModel, { prompt, aspectRatio: modelAspectRatio, references }));
+        } else if (selectedReferenceModel === 'veo-studio-image') {
             image = await generateVeoStudioImage({ prompt, aspectRatio: modelAspectRatio, images: await buildMoodboardReferences(baseImageUrl) });
         } else if (selectedReferenceModel === 'midjourney') {
             // Concept renders are fresh takes: only the style references go along — unless the caller derives from the base (ages, outfits).
@@ -3674,6 +3690,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const modelAspectRatio = resolveModelAspectRatio(aspectRatio);
         const baseImageUrl = asset.imageUrl || undefined;
 
+        if (marketingImageModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
+            return applyCinemascopeCrop(await generateWithEndpoint(marketingImageModel, 'image', endpointImageInput(marketingImageModel, { prompt: enrichedPrompt, aspectRatio: modelAspectRatio, references: refs })), aspectRatio);
+        }
         if (marketingImageModel === 'veo-studio-image') {
             const portraitPoster = String(aspectRatio) === '2:3';
             const image = await generateVeoStudioImage({ prompt: enrichedPrompt, aspectRatio: portraitPoster ? '3:4' : modelAspectRatio, images: refs });
@@ -5390,7 +5409,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     effectiveModel,
                 );
                 const finalImage = await finalizeReferenceImage(currentRef, image, angleUrls);
-                const effectiveModelLabel = REFERENCE_MODEL_LABELS[effectiveModel] || effectiveModel;
+                const effectiveModelLabel = referenceModelName(effectiveModel);
                 setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, ...applyReferenceVersion(r, finalImage.imageUrl, finalImage.multiAngleUrls, effectiveModelLabel, undefined, finalImage.extraVersions), isGenerating: false } : r));
                 if (usedFallbackModel) {
                     fallbackCount += 1;
@@ -8115,7 +8134,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     ? pickImageModel({ prompt: rawPrompt, hasReferences: gptInputs.length > 0 }, REFERENCE_MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto'), 'seedream-v5-pro-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : referenceImageModel;
                 if (referenceImageModel === 'auto') console.info(`Auto model: ${activeReferenceModel}`);
-                const sendsStyleFrame = Boolean(styleFrame) && !STORYBOARD_TEXT_ONLY_MODELS.has(activeReferenceModel) && !isHiggsfieldImageModel(activeReferenceModel);
+                const ownEndpoint = activeReferenceModel.startsWith(CUSTOM_ENDPOINT_PREFIX);
+                const sendsStyleFrame = Boolean(styleFrame) && !STORYBOARD_TEXT_ONLY_MODELS.has(activeReferenceModel) && !isHiggsfieldImageModel(activeReferenceModel)
+                    && (!ownEndpoint || gptInputs.slice(0, endpointReferenceLimit(activeReferenceModel)).includes(styleFrame!));
                 const fullPrompt = adaptPromptForModel(activeReferenceModel, rawPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: supplementalReferences.length > 0, styleLock, negatives: worldLook.never, styleAnchor: sendsStyleFrame });
                 const seedreamInputs = compositionData ? [compositionData, ...supplementalReferences] : supplementalReferences;
                 const seedreamPrompt = compositionData
@@ -8144,7 +8165,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     : fullPrompt;
 
                 let imageMedia: MediaItem;
-                if (activeReferenceModel === 'veo-studio-image') {
+                if (ownEndpoint) {
+                    const sendsPictures = endpointReferenceLimit(activeReferenceModel) > 0 && gptInputs.length > 0;
+                    imageMedia = await generateWithEndpoint(activeReferenceModel, 'image', endpointImageInput(activeReferenceModel, { prompt: sendsPictures ? gptImage2Prompt : fullPrompt, aspectRatio: modelAspectRatio, references: gptInputs }));
+                } else if (activeReferenceModel === 'veo-studio-image') {
                     imageMedia = await generateVeoStudioImage({ prompt: [gptImage2Prompt, storyboardFrameInstruction(shot.description || '')].filter(Boolean).join('\n\n'), aspectRatio: modelAspectRatio, images: gptInputs });
                 } else if (activeReferenceModel === 'midjourney') {
                     // Characters become the omni reference, environments/products image prompts, the moodboard a style ref.
@@ -8984,6 +9008,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const getVideoDurationConfig = (model: typeof videoModel) => {
         const catalogEntry = getFalVideoCatalogEntry(model) || (model === 'higgsfield-dop-lite' ? DOP_ENTRY : null);
         if (catalogEntry) return { supported: !catalogEntry.noDuration, options: catalogEntry.durations, fallback: catalogEntry.defaultDuration };
+        const ownEndpoint = endpointDurations(model);
+        if (ownEndpoint) return ownEndpoint;
         switch (model) {
             case 'custom-video':
                 return getCustomVideoDurationConfig();
@@ -9332,7 +9358,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 // lives in voiceoverText, so the voice source decides what is added to the prompt
                 // that is sent (the saved motion prompt is never changed): the line, an instruction
                 // not to speak, or nothing. A Burst Frame prompt is always sent as written.
-                const modelSpeaks = audioFx.allowModelAudio && modelSpeaksFromPrompt(activeVideoModel, {
+                const modelSpeaks = audioFx.allowModelAudio && modelSpeaksFromPrompt(endpointSpeakingModel(activeVideoModel), {
                     customProtocol: activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
                     klingAudio: klingGenerateAudio,
                     ltxAudio: ltxGenerateAudio,
@@ -9358,6 +9384,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 if (voicePlan.note) {
                     const voiceNote = `Voice: ${voicePlan.note}`;
                     setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
+                }
+                if (activeVideoModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
+                    return generateWithEndpoint(activeVideoModel, 'video', endpointVideoInput(activeVideoModel, {
+                        prompt: candidateMotionPrompt,
+                        aspectRatio: referenceAspectRatio,
+                        durationSeconds: normalizedDurationSeconds,
+                        startFrame: referencePayload,
+                        endFrame: endFramePayload,
+                    }), { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
                 }
                 if (activeVideoModel === 'custom-video') {
                     return generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
@@ -10189,7 +10224,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return { generatedCount: 0, error: message };
         }
         if (requiresShotAudio && readyShots.some(s => !s.voiceoverUrl)) {
-            const message = `${FILMING_VIDEO_MODEL_OPTIONS.find(option => option.id === videoModel)?.label || 'This model'} requires a voiceover audio track for each shot.`;
+            const message = `${filmingModelOptions().find(option => option.id === videoModel)?.label || 'This model'} requires a voiceover audio track for each shot.`;
             setError(message);
             return { generatedCount: 0, error: message };
         }
@@ -10370,7 +10405,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return { ok: false, error: lastErrorRef.current || 'The provider gave no reason.' };
     };
     const batchSceneScope = effectiveSceneNumber !== null ? `in scene ${effectiveSceneNumber}` : undefined;
-    const batchVideoModelLabel = FILMING_VIDEO_MODEL_OPTIONS.find((option) => option.id === videoModel)?.label || videoModel;
+    const batchVideoModelLabel = filmingModelOptions().find((option) => option.id === videoModel)?.label || videoModel;
     const storyboardBatchItems = useMemo<BatchItem[]>(() => storyboardVisibleShots.map((shot) => ({
         id: String(shot.shot),
         label: formatShotLabel(shot),
@@ -10508,8 +10543,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         };
         onBindStudioAutomation({
             getModels: () => ({
-                image: { current: agentHandlersRef.current.referenceImageModel, options: REFERENCE_MODEL_OPTIONS.map(toOption) },
-                video: { current: agentHandlersRef.current.videoModel, options: FILMING_VIDEO_MODEL_OPTIONS.map(toOption) },
+                image: { current: agentHandlersRef.current.referenceImageModel, options: referenceModelOptions().map(toOption) },
+                video: { current: agentHandlersRef.current.videoModel, options: filmingModelOptions().map(toOption) },
                 aspectRatio: { current: agentHandlersRef.current.referenceAspectRatio, options: ASPECT_RATIO_VALUES },
             }),
             setModels: ({ imageModel, videoModel: nextVideoModel, aspectRatio }) => {
@@ -10518,11 +10553,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     setReferenceAspectRatio(aspectRatio as AspectRatioOption);
                 }
                 if (imageModel !== undefined) {
-                    if (!REFERENCE_MODEL_OPTIONS.some((option) => option.id === imageModel)) throw new Error(`Unknown image model: ${imageModel}. Use project_list_models.`);
+                    if (!referenceModelOptions().some((option) => option.id === imageModel)) throw new Error(`Unknown image model: ${imageModel}. Use project_list_models.`);
                     setReferenceImageModel(imageModel as ReferenceImageModel);
                 }
                 if (nextVideoModel !== undefined) {
-                    if (!FILMING_VIDEO_MODEL_OPTIONS.some((option) => option.id === nextVideoModel)) throw new Error(`Unknown video model: ${nextVideoModel}. Use project_list_models.`);
+                    if (!filmingModelOptions().some((option) => option.id === nextVideoModel)) throw new Error(`Unknown video model: ${nextVideoModel}. Use project_list_models.`);
                     setVideoModel(nextVideoModel as FilmingVideoModel);
                 }
                 return {
@@ -10533,11 +10568,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             },
             generateShotImage: async ({ shot }) => {
                 await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotImage(shot));
-                return { detail: `Shot ${shot} rendered with ${REFERENCE_MODEL_LABELS[agentHandlersRef.current.referenceImageModel] || agentHandlersRef.current.referenceImageModel}.` };
+                return { detail: `Shot ${shot} rendered with ${referenceModelName(agentHandlersRef.current.referenceImageModel)}.` };
             },
             generateShotVideo: async ({ shot }) => {
                 await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotVideo(shot));
-                return { detail: `Shot ${shot} filmed with ${FILMING_VIDEO_MODEL_OPTIONS.find((option) => option.id === agentHandlersRef.current.videoModel)?.label || agentHandlersRef.current.videoModel}.` };
+                return { detail: `Shot ${shot} filmed with ${filmingModelOptions().find((option) => option.id === agentHandlersRef.current.videoModel)?.label || agentHandlersRef.current.videoModel}.` };
             },
             reviewContinuity: async ({ shots }) => {
                 const results: Array<{ shot: number; review?: ShotContinuityReview; error?: string }> = [];
@@ -10603,7 +10638,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             },
             generateReferenceImage: async ({ referenceId, instruction }) => {
                 await runReportingErrors(() => agentHandlersRef.current.regenerateReferenceImage(referenceId, instruction ? { promptSuffix: instruction } : undefined));
-                return { detail: `Reference image rendered with ${REFERENCE_MODEL_LABELS[agentHandlersRef.current.referenceImageModel] || agentHandlersRef.current.referenceImageModel}.` };
+                return { detail: `Reference image rendered with ${referenceModelName(agentHandlersRef.current.referenceImageModel)}.` };
             },
             writeProjectScript: async ({ prompt, length, mode }) => {
                 const result = await runWriteProjectScript({ prompt, length, mode });
@@ -13417,14 +13452,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => setIsReferenceModelDropdownOpen(!isReferenceModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        {REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon ? (
-                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
+                                                        {referenceModelOptions().find(o => o.id === referenceImageModel)?.icon ? (
+                                                            <img src={referenceModelOptions().find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
-                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
+                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{referenceModelOptions().find(o => o.id === referenceImageModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-fg text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
+                                                        <span className="text-fg text-xs font-bold">{referenceModelOptions().find(o => o.id === referenceImageModel)?.label}</span>
                                                         {findModelCapability(referenceImageModel, 'project-hub') && (
                                                             <span className="model-capability-status">{describeModelStatus(findModelCapability(referenceImageModel, 'project-hub')!)}</span>
                                                         )}
@@ -13433,7 +13468,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                                 {isReferenceModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[300px] max-h-[300px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">
-                                                        {REFERENCE_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel)).map((option) => (
+                                                        {referenceModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel)).map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
@@ -15054,7 +15089,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         onPickReferenceModel={() => setVideoModel('seedance-2.5-omni-fal')}
                                         onSelectShot={(next) => { setBurstShotNumber(next); setStoryboardFocusShot(next); }}
                                         aspectOptions={BURST_ASPECT_RATIOS}
-                                        videoModelLabel={FILMING_VIDEO_MODEL_OPTIONS.find((option) => option.id === videoModel)?.label}
+                                        videoModelLabel={filmingModelOptions().find((option) => option.id === videoModel)?.label}
                                         videoModelTakesStartFrame={!isTextOnlyVideoModel}
                                         analysisReady={apiKeyReady}
                                         canFilm={canGenerateFilming}
@@ -15183,20 +15218,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => setIsStoryboardModelDropdownOpen(!isStoryboardModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        {REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon ? (
-                                                            <img src={REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
+                                                        {referenceModelOptions().find(o => o.id === referenceImageModel)?.icon ? (
+                                                            <img src={referenceModelOptions().find(o => o.id === referenceImageModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
-                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.provider[0]}</span>
+                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{referenceModelOptions().find(o => o.id === referenceImageModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-fg text-xs font-bold">{REFERENCE_MODEL_OPTIONS.find(o => o.id === referenceImageModel)?.label}</span>
+                                                        <span className="text-fg text-xs font-bold">{referenceModelOptions().find(o => o.id === referenceImageModel)?.label}</span>
                                                     </div>
                                                     <span className="text-fg-subtle text-[10px] text-opacity-70 ml-2">▼</span>
                                                 </div>
                                                 {isStoryboardModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[320px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded-lg shadow-2xl shadow-indigo-900/10">
-                                                        {REFERENCE_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel)).map((option) => (
+                                                        {referenceModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', referenceImageModel)).map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2.5 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2.5 transition-colors ${referenceImageModel === option.id ? 'bg-accent-fill/40' : ''}`}
@@ -15875,7 +15910,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             />
                                                                         </div>
                                                                     </div>
-                                                                    <PromptPreview modelId={referenceImageModel} modelLabel={REFERENCE_MODEL_LABELS[referenceImageModel as keyof typeof REFERENCE_MODEL_LABELS] || referenceImageModel} prompt={previewStoryboardPrompt(shot)} kind="image" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || (shot.contextReferences || []).length)} />
+                                                                    <PromptPreview modelId={referenceImageModel} modelLabel={referenceModelName(referenceImageModel)} prompt={previewStoryboardPrompt(shot)} kind="image" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || (shot.contextReferences || []).length)} />
                                                                     <div className="grid grid-cols-2 gap-2">
                                                                         <div>
                                                                             <label className="text-[10px] uppercase tracking-wide text-fg-subtle flex items-center gap-1">
@@ -16189,8 +16224,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         {hasVoiceOverrideMismatch && (
                                                                             <p className="text-[10px] text-warn">Selected voice is not in this shot’s cast.</p>
                                                                         )}
-                                                                        {!shot.voiceCharacterId && voiceMatches.length === 0 && (shot.voiceChangerEnabled ?? true) && (
+                                                                        {!hubVoiceEndpoint && !shot.voiceCharacterId && voiceMatches.length === 0 && (shot.voiceChangerEnabled ?? true) && (
                                                                             <p className="text-[10px] text-fg-subtle">No cast match — using default ElevenLabs voice.</p>
+                                                                        )}
+                                                                        {canGenerateStoryboard && endpointOptions('audio').length > 0 && (
+                                                                            <select
+                                                                                aria-label="Voice for shot voiceovers"
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                value={hubVoiceEndpoint}
+                                                                                onChange={(e) => { saveHubVoiceEndpoint(e.target.value); setHubVoiceEndpoint(e.target.value); }}
+                                                                            >
+                                                                                <option value="">Voice: ElevenLabs</option>
+                                                                                {endpointOptions('audio').map((option) => <option key={option.id} value={option.id}>Voice: {option.label}</option>)}
+                                                                            </select>
                                                                         )}
                                                                         {canGenerateStoryboard && (
                                                                             <button
@@ -16758,14 +16804,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     onClick={() => setIsFilmingModelDropdownOpen(!isFilmingModelDropdownOpen)}
                                                 >
                                                     <div className="flex items-center gap-2">
-                                                        {FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon ? (
-                                                            <img src={FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
+                                                        {filmingModelOptions().find(o => o.id === videoModel)?.icon ? (
+                                                            <img src={filmingModelOptions().find(o => o.id === videoModel)?.icon} className="w-4 h-4 rounded object-contain bg-inset" alt="" />
                                                         ) : (
                                                             <div className="w-4 h-4 rounded bg-card flex items-center justify-center border border-line">
-                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.provider[0]}</span>
+                                                                <span className="text-[9px] uppercase font-bold text-fg-muted">{filmingModelOptions().find(o => o.id === videoModel)?.provider[0]}</span>
                                                             </div>
                                                         )}
-                                                        <span className="text-fg text-xs font-bold">{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.label}</span>
+                                                        <span className="text-fg text-xs font-bold">{filmingModelOptions().find(o => o.id === videoModel)?.label}</span>
                                                         {findModelCapability(videoModel, 'project-hub') && (
                                                             <span className="model-capability-status">{describeModelStatus(findModelCapability(videoModel, 'project-hub')!)}</span>
                                                         )}
@@ -16774,7 +16820,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 </div>
                                                 {isFilmingModelDropdownOpen && (
                                                     <div className="absolute top-full left-0 mt-1 w-[340px] max-h-[340px] overflow-y-auto bg-panel border border-accent/30 rounded shadow-2xl shadow-indigo-900/10">
-                                                        {FILMING_VIDEO_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'project-hub', videoModel)).map((option) => (
+                                                        {filmingModelOptions().filter((option) => isModelOptionVisible(option.id, 'project-hub', videoModel)).map((option) => (
                                                             <div
                                                                 key={option.id}
                                                                 className={`p-2 cursor-pointer hover:bg-accent/40 border-b border-line/80 last:border-0 flex items-start gap-2 transition-colors ${videoModel === option.id ? 'bg-accent-fill/40' : ''}`}
@@ -16856,7 +16902,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <p className="text-[11px] text-fg-subtle -mt-1">Voice: {VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} A shot can choose its own under its voiceover text.</p>
                                     {renderSceneStrip('filming')}
                                     <details className="phase-settings">
-                                        <summary>Model options<small>{FILMING_VIDEO_MODEL_OPTIONS.find(o => o.id === videoModel)?.label}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
+                                        <summary>Model options<small>{filmingModelOptions().find(o => o.id === videoModel)?.label}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
                                         <div className="phase-settings__body">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
                                             <span className="text-xs font-bold text-fg-muted px-2">Persona:</span>
@@ -17303,7 +17349,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                 rows={2}
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                             />
-                                                                                <PromptPreview modelId={videoModel} modelLabel={FILMING_VIDEO_MODEL_OPTIONS.find((option) => option.id === videoModel)?.label} prompt={shot.filmingContinuityRefinedPrompt || shot.motionPrompt || ''} kind="video" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || shot.startFrameUrl)} durationSeconds={videoDurationSeconds} emptyHint="The motion prompt is written automatically when you film this shot; Generate above writes it now." />
+                                                                                <PromptPreview modelId={videoModel} modelLabel={filmingModelOptions().find((option) => option.id === videoModel)?.label} prompt={shot.filmingContinuityRefinedPrompt || shot.motionPrompt || ''} kind="video" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || shot.startFrameUrl)} durationSeconds={videoDurationSeconds} emptyHint="The motion prompt is written automatically when you film this shot; Generate above writes it now." />
                                                                             {shot.motionPromptIsGenerating && (
                                                                                 <div className="text-[10px] text-warn">Generating motion prompt...</div>
                                                                             )}
@@ -17962,7 +18008,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 'seedream-v5-lite-fal',
                                                 'seedream',
                                             ] as MarketingImageModel[]
-                                        ).map((model) => (
+                                        ).concat(endpointOptions('image').map((option) => option.id)).map((model) => (
                                             <button
                                                 key={model}
                                                 onClick={() => setMarketingImageModel(model)}
@@ -17970,7 +18016,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     ? 'bg-action border-accent text-white shadow-[0_0_0_1px_rgba(99,102,241,0.4)]'
                                                     : 'border-line text-fg-muted hover:text-white hover:border-line-strong'}`}
                                             >
-                                                {MARKETING_MODEL_LABELS[model]}
+                                                {marketingModelName(model)}
                                             </button>
                                         ))}
                                     </div>
@@ -17991,7 +18037,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     references={references}
                                     shotPrompts={shotPrompts}
                                     storyTitle={storyBible.title}
-                                    apiKeyReady={marketingImageModel === 'veo-studio-image' || apiKeyReady || isReplicateGoogleProvider() || marketingImageModel === 'nano-banana-pro'}
+                                    apiKeyReady={marketingImageModel.startsWith(CUSTOM_ENDPOINT_PREFIX) || marketingImageModel === 'veo-studio-image' || apiKeyReady || isReplicateGoogleProvider() || marketingImageModel === 'nano-banana-pro'}
                                     onGenerateAsset={async (asset) => {
                                         try {
                                             const mediaItem = await generateMarketingImage(asset);

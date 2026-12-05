@@ -1,7 +1,8 @@
 // Voice studio: text to speech with one place to pick the engine and voice.
 // Engines: free Microsoft Edge neural voices (desktop app only, no key), Azure, Windows, Gemini, ElevenLabs, MiniMax,
 // and a custom voice server (VoiceStudio, voxwell, Mirli, any OpenAI-style server on this computer, your network or the cloud).
-import { isEndpointModelId, isLocalEndpointModel } from './customEndpoints';
+import { isLocalEndpointModel } from './customEndpoints';
+import { loadVoiceEndpoint, saveVoiceEndpoint, subscribeVoiceEndpoint } from './voiceEndpoint';
 import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { GEMINI_VOICE_NAMES } from './narratorVoice';
@@ -189,17 +190,7 @@ export const loadSpeakerVoices = (): Record<string, Record<string, string>> => r
 export const saveSpeakerVoices = (choices: Record<string, Record<string, string>>) => writeStorage(SPEAKER_VOICES_KEY, choices);
 
 const SERVER_KEY = 'voice_studio_server_v1';
-const VOICE_ENDPOINT_KEY = 'voice_studio_endpoint_model_v1';
-/** A model of a saved voice endpoint that the "Custom server" engine uses instead of the address below, or '' for none. */
-export const loadVoiceEndpoint = (): string => {
-  try {
-    const id = window.localStorage.getItem(VOICE_ENDPOINT_KEY) || '';
-    return isEndpointModelId(id, 'audio') ? id : '';
-  } catch { return ''; }
-};
-export const saveVoiceEndpoint = (id: string) => {
-  try { if (id) window.localStorage.setItem(VOICE_ENDPOINT_KEY, id); else window.localStorage.removeItem(VOICE_ENDPOINT_KEY); } catch { /* storage blocked */ }
-};
+export { loadVoiceEndpoint, saveVoiceEndpoint, subscribeVoiceEndpoint };
 /** Why the "Custom server" engine cannot run, or null. */
 export const customVoiceProblem = (): string | null => (loadVoiceEndpoint() ? null : voiceServerProblem(loadVoiceServer()));
 const SERVER_SECRET_KEY = 'voice_studio_server_key_v1';

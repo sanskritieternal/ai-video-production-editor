@@ -1,7 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { checkApiKey, keyCheckProviderForRow, type KeyCheckResult } from '../services/apiKeyCheck';
+import { checkApiKey, createKeyCheckTickets, keyCheckProviderForRow, type KeyCheckResult } from '../services/apiKeyCheck';
 import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, SparklesIcon, InfoIcon } from './icons';
 import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentControlMode, Workspace } from '../types';
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
@@ -108,12 +108,15 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
     const toggleRevealed = (id: string) => setRevealedKeys((current) => ({ ...current, [id]: !current[id] }));
     const [keyChecks, setKeyChecks] = useState<Record<string, { busy?: boolean; result?: KeyCheckResult }>>({});
-    const clearKeyCheck = (id: string) => setKeyChecks((current) => (current[id] ? { ...current, [id]: {} } : current));
+    const keyCheckTickets = useRef(createKeyCheckTickets()).current;
+    const clearKeyCheck = (id: string) => { keyCheckTickets.cancel(id); setKeyChecks((current) => (current[id] ? { ...current, [id]: {} } : current)); };
     const runKeyCheck = async (id: string, value: string) => {
         const provider = keyCheckProviderForRow(id);
         if (!provider) return;
+        const stillWanted = keyCheckTickets.begin(id);
         setKeyChecks((current) => ({ ...current, [id]: { busy: true } }));
         const result = await checkApiKey(provider, value);
+        if (!stillWanted()) return;
         setKeyChecks((current) => ({ ...current, [id]: { result } }));
     };
     const [googleProvider, setGoogleProvider] = useState<GoogleModelProvider>('gemini');

@@ -13,10 +13,18 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - While the editor is still starting, agent calls say so instead of "Unknown tool" (APP-420).
 - The controls under the Timeline's monitors wrap onto a second line in a narrow panel instead of scrolling out of view.
 - The playback buttons under the monitors no longer overlap the timecode in a narrow window.
+- An agent's paid request no longer hangs on the approval box or runs later; it is answered at once and must be asked again (APP-422).
+- Paid voice tools used by an agent now need your approval in the editor and count against the spending limit (APP-426).
+- Insert and Overwrite no longer say no video track is free when an audio track is active (APP-414).
+- Offline transcription can find a repeated sentence it had skipped, and writes Gujarati in Gujarati letters (APP-139).
+- Test key no longer shows the result of an old key after you edit it (APP-278).
 
 ### Added
 
 - VEO Studio online models take pictures: up to 5 reference pictures on Make Image; a start frame, an end frame (Veo 3.1 Lite) or element references on Make Video; a start frame in the Bulk queue. Not yet run with a real key (APP-417).
+- Your custom endpoints can be chosen in Project Hub and Node Space, and OpenAI-style image and video endpoints can take a picture (APP-399).
+- Agents can list your custom endpoints (never their keys) and choose a saved voice endpoint (APP-416).
+- PDF import reads two-column pages in order, moves footnotes to a last chapter and cleans speckled scans before reading them (APP-141).
 
 ## [3.2.213] - 2026-12-06
 

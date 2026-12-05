@@ -3,6 +3,8 @@
 // without breaking saved graphs. Graphs saved before ids hold labels; they are migrated when they are read.
 // A value that is neither a known id nor a known label is kept exactly as it is and reported as unknown: never dropped.
 
+import { findEndpointChoice, listEndpointChoices } from '../services/customEndpoints.ts';
+
 export type NodeModelKind = 'image' | 'video' | 'image-upscale' | 'video-upscale' | 'music' | 'sfx';
 
 /** `provider` is the key service the model registry is told about. `hidden` models open and run, but the picker does not offer them. */
@@ -83,8 +85,22 @@ export const nodeModelLabels = (...kinds: NodeModelKind[]): string[] => nodeMode
 
 export const nodeModelProvider = (value: string): string => findNodeModel(value)?.provider ?? 'Node provider';
 
+// Model and Video nodes also run the models of the user's own endpoints (Settings > AI providers). Such a node stores the
+// endpoint model id, which is also what the model registry and the run code know it by.
+const ENDPOINT_NODE_TYPES: Readonly<Record<string, 'image' | 'video'>> = { model: 'image', video: 'video' };
+
+export const endpointNodeModels = (nodeType: string | undefined): Array<{ id: string; label: string }> => {
+  const media = ENDPOINT_NODE_TYPES[nodeType ?? ''];
+  return media ? listEndpointChoices(media).map(({ id, label }) => ({ id, label })) : [];
+};
+
+export const findEndpointNodeModel = (nodeType: string | undefined, value: string | null | undefined) => {
+  const media = ENDPOINT_NODE_TYPES[nodeType ?? ''];
+  return media ? findEndpointChoice((value ?? '').trim(), media) : undefined;
+};
+
 export const isUnknownNodeModel = (nodeType: string | undefined, selected: string | null | undefined): boolean =>
-  Boolean(NODE_TYPE_MODEL_KINDS[nodeType ?? ''] && (selected ?? '').trim() && !findNodeModel(selected));
+  Boolean(NODE_TYPE_MODEL_KINDS[nodeType ?? ''] && (selected ?? '').trim() && !findNodeModel(selected) && !findEndpointNodeModel(nodeType, selected));
 
 /** What data.selected should hold for a node of this type. */
 export const storedNodeSelection = (nodeType: string | undefined, selected: string): string =>
@@ -96,7 +112,7 @@ export const resolveNodeModelInput = (nodeType: string | undefined, value: strin
   const exact = findNodeModel(value);
   if (exact) return exact.id;
   const wanted = value.trim().toLowerCase();
-  return nodeModelsForType(nodeType!).find((entry) => entry.label.toLowerCase() === wanted || entry.id.toLowerCase() === wanted)?.id ?? value;
+  return [...nodeModelsForType(nodeType!), ...endpointNodeModels(nodeType)].find((entry) => entry.label.toLowerCase() === wanted || entry.id.toLowerCase() === wanted)?.id ?? value;
 };
 
 type ModelNodeLike = { id: string; type?: string; data?: { selected?: unknown } };

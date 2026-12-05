@@ -159,10 +159,15 @@ export const getDefaultImageModel = () => {
 };
 
 export const getDefaultHubImageModel = () => {
-  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
+  // As on Make Image, an explicit "Custom endpoint" pick is not replaced by the VEO Studio-only shortcut.
+  if (onlyVeoStudioConfigured() && getAiProviderDefaults().image !== 'custom') return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
   const providers = getAiProviderDefaults();
+  if (providers.image === 'custom') {
+    const chosen = getAiModelDefaults().image || listEndpointChoices('image')[0]?.id;
+    if (isEndpointModelId(chosen, 'image')) return chosen as EndpointModelId;
+    if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
+  }
   const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.hubId || ({
-  // Project Hub does not offer added image endpoints yet, so a "custom" default leaves it on Auto there.
   auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux', xai: 'grok-image', local: 'flux-3-klein-local', custom: 'auto',
   } as const)[providers.image];
   return resolvePreferredDefault('image', providers.image, fallback, 'project-hub');
@@ -184,8 +189,14 @@ export const getDefaultVideoModel = () => {
 };
 
 export const getDefaultHubVideoModel = () => {
-  if (onlyVeoStudioConfigured()) return resolvePreferredDefault('video', 'custom', 'custom-video', 'project-hub');
+  if (onlyVeoStudioConfigured() && getAiProviderDefaults().video !== 'custom') return resolvePreferredDefault('video', 'custom', 'custom-video', 'project-hub');
   const providers = getAiProviderDefaults();
+  if (providers.video === 'custom') {
+    const chosen = getAiModelDefaults().video;
+    if (isEndpointModelId(chosen, 'video')) return chosen as EndpointModelId;
+    const added = listEndpointChoices('video')[0];
+    if (!chosen && added && !isCustomVideoAdapterReady()) return added.id as EndpointModelId;
+  }
   const fallback = VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.hubId || ({
   auto: 'auto', gemini: 'gemini-omni-1.1-flash', fal: 'seedance-2.5-t2v-fal', replicate: 'veo-3.1-fast-generate-preview', xai: 'grok-imagine-video', local: 'ltx-23-local', custom: 'custom-video',
   } as const)[providers.video];
