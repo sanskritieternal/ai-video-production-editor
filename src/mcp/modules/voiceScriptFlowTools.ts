@@ -1224,7 +1224,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_server_get',
-    description: 'Shows the custom voice server set up on the Voice page: its address, where it is (this computer, your network, Tailscale or outside), whether it is ready to use or why not, and whether a key is stored (never the key itself). Read-only. The server can only be changed by the user on the Voice page, so ask them if it is missing or wrong. Use voice_speak with engine "custom" to speak with it.',
+    description: 'Shows the custom voice server set up on the Voice page: its address, where it is (this computer, your network, Tailscale or outside), whether it is ready to use or why not, and whether a key is stored (never the key itself). Read-only. The server can only be changed by the user on the Voice page, so ask them if it is missing or wrong (voice_endpoint_select only chooses among the voice endpoints they saved in Settings; endpoints_list shows them). Use voice_speak with engine "custom" to speak with it.',
     parameters: { type: 'object', properties: {} },
     handler: async () => {
       const voice = await import('../../services/voiceStudio');
