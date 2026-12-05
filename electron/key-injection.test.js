@@ -48,3 +48,17 @@ test('the managed-mode setting is off by default and survives a restart', () => 
   assert.equal(ki.readMode(file), false);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('while managed mode runs the page is given the placeholder for managed names only', () => {
+  const stored = { fal_api_key: 'fal-real', custom_endpoint_key_a: 'own' };
+  assert.deepEqual(ki.secretsForPage(stored, true), { fal_api_key: ki.PLACEHOLDER, custom_endpoint_key_a: 'own' });
+  assert.deepEqual(ki.secretsForPage(stored, false), stored);
+  assert.equal(stored.fal_api_key, 'fal-real', 'the main process keeps the real key');
+});
+
+test('the placeholder saved back by the page is recognised, a real key is not', () => {
+  assert.equal(ki.isPlaceholder(ki.PLACEHOLDER), true);
+  assert.equal(ki.isPlaceholder(` ${ki.PLACEHOLDER} `), true);
+  assert.equal(ki.isPlaceholder('r8_real'), false);
+  assert.equal(ki.isPlaceholder(undefined), false);
+});

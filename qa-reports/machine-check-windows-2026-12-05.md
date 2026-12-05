@@ -31,3 +31,16 @@ A separate one-off script, same build, throw-away profile, dummy key stored as `
 | Key survives the restart; managed keys still on | PASS |
 | After the restart `localStorage.getItem` gives the placeholder | PASS |
 | After the restart the page cannot read the real key at all | **FAIL**: `window.electron.secrets.loadAll()` returns it (APP-363) |
+
+## After the APP-363 fix
+
+Rebuilt with the fix; throw-away profile, dummy key, no provider call.
+
+| Check | Result |
+|---|---|
+| Managed mode after restart: `secrets.loadAll()` gives the placeholder | PASS |
+| Switched off in the same run: `loadAll()` still gives the placeholder | PASS |
+| The page saving the placeholder back does not replace the stored key (read after a third start, managed off) | PASS |
+| `scripts/verify-on-machine.mjs` again | all five checks PASS |
+| `npm test` on Windows | 4261 pass, 2 fail (APP-364) |
+| `npx tsc -p tsconfig.build.json --noEmit` and `npm run build` | PASS |

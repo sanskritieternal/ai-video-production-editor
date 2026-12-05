@@ -439,15 +439,17 @@ const secrets = () => {
   return secretStore;
 };
 ipcMain.handle('secrets:available', async () => secrets().available());
-ipcMain.handle('secrets:loadAll', async () => secrets().loadAll());
-ipcMain.handle('secrets:set', async (_event, { name, value }) => { secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+// managedActive is set once at start-up, so the page cannot switch managed mode off and then read the keys in the same run.
+ipcMain.handle('secrets:loadAll', async () => keyInjection.secretsForPage(secrets().loadAll(), managedActive));
+ipcMain.handle('secrets:set', async (_event, { name, value }) => { if (keyInjection.isPlaceholder(value)) return { ok: true }; secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
 ipcMain.handle('secrets:remove', async (_event, { name }) => { secrets().remove(name); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
-ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => { const stored = secrets().migrate(entries); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return stored; });
+ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => { const stored = secrets().migrate(Object.fromEntries(Object.entries(entries ?? {}).filter(([, value]) => !keyInjection.isPlaceholder(value))));if (typeof refreshManagedCache === 'function') refreshManagedCache(); return stored; });
 
 // Managed keys (key-injection.js): opt-in, takes effect after a restart. The page then holds a placeholder and this process swaps in the key.
 const keyInjection = require('./key-injection');
 const managedModePath = () => path.join(app.getPath('userData'), 'managed-keys.json');
 let managedSecretCache = null;
+let managedActive = false;
 const managedSecret = (name) => {
   if (!managedSecretCache) managedSecretCache = secrets().loadAll();
   return managedSecretCache[name];
@@ -460,6 +462,7 @@ const startKeyInjection = () => {
   if (!keyInjection.readMode(managedModePath()) || !secrets().available()) return;
   // Every https request of the page goes through the local request bridge (secure-network-proxy.js), which swaps the placeholder for the key.
   setKeySource(managedSecret);
+  managedActive = true;
   writeDiagnostics('managed keys on');
 };
 

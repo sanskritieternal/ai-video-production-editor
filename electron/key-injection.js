@@ -4,6 +4,7 @@
 // restart needed) the page is given a placeholder instead of the key, and this module, in the main process, swaps the placeholder for the real
 // key in requests that go to that provider's own hosts. A script or an extension in the page therefore cannot read the key, and the key
 // cannot be sent anywhere else: a request to any other host carries the useless placeholder.
+// Limit: the page owns the setting, so it can switch managed mode off; that takes effect only at the next start.
 //
 // The swap happens in the local request bridge (secure-network-proxy.js), through which every https request of the page already goes.
 // Replaced: the placeholder text inside request header values and inside the URL (a `?key=` parameter), only for hosts of the matching rule.
@@ -73,6 +74,14 @@ const rewriteRequest = ({ url, headers }, getSecret, rules = RULES) => {
   return { url: nextUrl, headers: nextHeaders, replaced, name };
 };
 
+/** What the page may be given. While managed mode is running, every managed name that has a key shows the placeholder instead (APP-363). */
+const secretsForPage = (secrets, active, rules = RULES) => (active
+  ? Object.fromEntries(Object.entries(secrets).map(([name, value]) => [name, Object.hasOwn(rules, name) ? PLACEHOLDER : value]))
+  : secrets);
+
+/** The page saving back what it was shown (for example the key dialog's Save) must not replace the real key. */
+const isPlaceholder = (value) => typeof value === 'string' && value.trim() === PLACEHOLDER;
+
 // The opt-in setting lives in the profile folder, next to the key store.
 const readMode = (filePath) => { try { return JSON.parse(fs.readFileSync(filePath, 'utf8')).managed === true; } catch { return false; } };
 const writeMode = (filePath, managed) => {
@@ -80,4 +89,4 @@ const writeMode = (filePath, managed) => {
   fs.writeFileSync(filePath, `${JSON.stringify({ managed: Boolean(managed) })}\n`);
 };
 
-module.exports = { PLACEHOLDER, RULES, managedNames, ruleFor, rewriteRequest, readMode, writeMode };
+module.exports = { PLACEHOLDER, RULES, managedNames, ruleFor, rewriteRequest, secretsForPage, isPlaceholder, readMode, writeMode };
