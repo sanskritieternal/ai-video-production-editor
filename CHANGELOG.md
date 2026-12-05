@@ -17,6 +17,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Low-contrast text on Script Generator status lines, Sound, Photo, Set Design, Microdrama and Design.
 - The program monitor's timecode is no longer cut off.
 
+## [3.2.212] - 2026-12-05
+
 ### Added
 
 - A custom endpoint saved as OpenAI-compatible on VEO Studio’s online address (api.veostudio.net) now gets VEO Studio’s own image, video and voice requests and offers only the models of its type. Text prompt only; not yet run with a real key (APP-415).
