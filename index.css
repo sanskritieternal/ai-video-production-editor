@@ -8472,3 +8472,14 @@ body[data-theme="light"] :is(
 .models-panel__row[data-enabled="false"] { opacity: 0.55; }
 .models-panel__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .models-panel__providers .model-capability-panel__list { max-height: 14rem; }
+/* The Models page sits inside the Settings card. Nothing here set a type size, so its section rows, headings and
+   filter chips fell back to the browser default and read larger than the settings around them (APP-295). */
+.models-panel { font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--app-text); }
+.models-panel summary { font-size: var(--fs-xs); font-weight: 600; line-height: 1.4; }
+.models-panel summary small { font-size: var(--fs-2xs); font-weight: 500; }
+.models-panel h4, .models-panel h5 { margin: 0.7rem 0 0.3rem; font-size: var(--fs-xs); font-weight: 650; line-height: 1.4; letter-spacing: 0; }
+.models-panel .btn-primary, .models-panel .btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 1.8rem; padding: 0.2rem 0.7rem; border: 1px solid rgb(var(--app-muted-rgb) / 0.3); border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); font-size: var(--fs-2xs); font-weight: 600; line-height: 1.3; cursor: pointer; }
+.models-panel .btn-primary { border-color: transparent; background: var(--app-action-bg); color: #fff; }
+.models-panel .btn-secondary:hover:not(:disabled) { border-color: var(--app-accent); }
+.models-panel .btn-primary:disabled, .models-panel .btn-secondary:disabled { opacity: 0.5; cursor: default; }
+.models-panel .models-panel__tabs .btn-secondary.is-active { border-color: var(--app-accent); background: rgb(var(--app-accent-rgb) / 0.16); outline: none; }
