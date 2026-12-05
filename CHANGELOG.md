@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.209] - 2026-12-05
+
 ### Windows follow-ups (2026-12-05)
 
 - Paid jobs that are still running are not sent again; a spending limit holds when several agent calls wait on one approval (APP-371, 373, 375, 376).
@@ -17,7 +19,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - FCPXML export writes timelines with several tracks as lanes and leaves disabled clips out; no target application import was run (APP-366).
 - Two tests that failed only on Windows now pass (APP-364).
 
-Work from the 2026-12-04 audit and roadmap, Releases 1 to 7 and part of 8. How each part was checked (seen live, unit-tested or only type-checked) is in the tracker rows APP-294 to APP-351 and in audit-reports/2026-12-04-cinematic-studio-audit/84_FINAL_STATUS.md. Not packaged: no version number yet.
+Work from the 2026-12-04 audit and roadmap, Releases 1 to 7 and part of 8. How each part was checked (seen live, unit-tested or only type-checked) is in the tracker rows APP-294 to APP-351 and in audit-reports/2026-12-04-cinematic-studio-audit/84_FINAL_STATUS.md. First numbered as 3.2.209; no installer was built for it.
 
 ### Added
 
