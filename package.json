@@ -183,6 +183,9 @@
       "hardenedRuntime": true,
       "entitlements": "electron/entitlements.mac.plist",
       "entitlementsInherit": "electron/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "The microphone is used only when you record your voice."
+      },
       "gatekeeperAssess": false,
       "notarize": false
     },

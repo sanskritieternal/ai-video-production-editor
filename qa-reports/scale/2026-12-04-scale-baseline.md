@@ -75,3 +75,15 @@ The window numbers (open, save, scroll) are measured by hand with the script in 
 * A project with real pictures and clips (thumbnails decoding while scrolling): the synthetic project has no media files.
 * Windows and macOS.
 * The Edit page timeline with thousands of clips (this measurement is about the Project Space pages).
+
+## Memory (live, Windows 11, 2026-12-05)
+
+`node scripts/measure-memory.mjs 100 1000 5000` (stored in `memory-2026-12-05.json`): a fresh start per size, synthetic project opened on the Storyboard page, page heap read after a forced garbage collection, and the working set of all editor processes. One run per size.
+
+| Shots | project.json | Page heap, empty to open | All processes, empty to open |
+|---|---|---|---|
+| 100 | 0.2 MB | 17 to 21 MB | 649 to 716 MB |
+| 1,000 | 1.7 MB | 17 to 25 MB | 667 to 698 MB |
+| 5,000 | 8.5 MB | 17 to 41 MB | 655 to 754 MB |
+
+The page heap grows by about 5 MB per 1,000 shots. The process total is dominated by Electron itself and moves by tens of MB between runs, so it does not show the growth reliably. No media files were in these projects.
