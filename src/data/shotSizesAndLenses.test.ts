@@ -131,7 +131,8 @@ test('old ids and names still resolve, and the new ones resolve by id, by name a
 });
 
 test('the Project Hub reads the new shot types from loose names and the angle chips have the new entries', () => {
-  const aliases = read('../workspaces/project-hub/shotPresetAliases.ts');
+  assert.match(read('../workspaces/project-hub/shotPresetAliases.ts'), /from '\.\.\/\.\.\/data\/shotPresetNames'/, 'the Hub reads the shared alias maps');
+  const aliases = read('./shotPresetNames.ts');
   for (const alias of ['medium_close_up', 'mcu', 'big_close_up', 'bcu', 'medium_long_shot', 'group_shot', 'profile_shot', 'insert_shot', 'reaction_shot', 'dirty_single_shot']) {
     assert.match(aliases, new RegExp(`\\n    ${alias}: '`), alias);
   }

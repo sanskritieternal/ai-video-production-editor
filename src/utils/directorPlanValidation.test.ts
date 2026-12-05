@@ -37,3 +37,17 @@ test('a replaced prompt keeps the shot identity with its media, so the old pictu
   assert.equal(result.shots[0].shotId, 'shot-a');
   assert.deepEqual(result.shots[0].mediaBaseline, existing[0].mediaBaseline);
 });
+
+test('unknown preset names are reported with their shots, loose names become ids (B-014)', () => {
+  const result = validateDirectorTreatment({ shots: [
+    { shotNumber: 1, sceneNumber: 1, sceneShotNumber: 1, description: 'A', prompt: 'A', shotTypePresetId: 'Close Up Shot', lightingPresetId: 'golden hour' },
+    { shotNumber: 2, sceneNumber: 1, sceneShotNumber: 2, description: 'B', prompt: 'B', shotTypePresetId: 'swoopy', lightingPresetId: 'low_key' },
+    { shotNumber: 3, sceneNumber: 1, sceneShotNumber: 3, description: 'C', prompt: 'C', shotTypePresetId: 'swoopy' },
+  ] });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.treatment?.shots.map((shot) => [shot.shotTypePresetId, shot.lightingPresetId]), [['closeup', 'golden'], ['swoopy', 'dramatic'], ['swoopy', 'natural']]);
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /Unknown shot type “swoopy” \(shot 2, 3\)/);
+  const again = validateDirectorTreatment(result.treatment);
+  assert.equal(again.treatment?.warnings?.length, 1, 'checking a checked plan does not repeat its warnings');
+});
