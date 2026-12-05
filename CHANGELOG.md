@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- The Fast (browser) export records your original video where the computer can play it, and warns when it can only record the preview copy (APP-411).
+- Running a SAM Audio or Mirelo request again while fal is still working on it fetches the result without asking or counting against your spending limit a second time (APP-412).
+
 ## [3.2.211] - 2026-12-05
 
 ### Added

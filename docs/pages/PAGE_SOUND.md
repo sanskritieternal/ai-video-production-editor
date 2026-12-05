@@ -26,4 +26,5 @@ The Sound page mixes the audio on your timeline and creates new sound. One mix i
 - Music uses Google Lyria 2 or Sonauto v3. Sonauto needs its own API key. SFX uses Lyria 2.
 - **Separate stems** uses Demucs and needs connected API keys.
 - Generation and stem separation can use provider credits.
+- **SAM Audio** (under **Stems**) and **Mirelo** run on fal with your fal key and ask before spending. If a run stops while fal is still working, run the same request again within a few hours: the result is fetched without a new charge or a second count against your spending limit.
 - **Edit page** takes you to the editing timeline.

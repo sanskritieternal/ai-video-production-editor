@@ -25,4 +25,6 @@ Use this page to turn your timeline into finished files. Simple mode calls it Do
 - In a browser you can use **Fast (browser)** (WebM without audio), a PNG still or interchange files.
 - Interchange formats include FCPXML 1.10, OpenTimelineIO, Nuke and Natron. Import into other tools is not verified for all of them, and FCPXML is not for Premiere Pro.
 - Social and cloud uploads are not available here.
+- Imported MOV, MKV and very large videos play from a smaller preview copy. The FFmpeg export always uses your original. **Fast (browser)** uses the original too where the computer can play it, and warns you when it can only record the preview copy.
+- After an FFmpeg export the file is read back; a job that says **Saved, but check the file** tells you what looks wrong.
 - Rendering does not use AI credits.
