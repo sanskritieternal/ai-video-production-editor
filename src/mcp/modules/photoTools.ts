@@ -10,7 +10,8 @@
 import { createFxInstance, getFxDefinition } from '../../fx/registry.ts';
 import { loadOfxDefinitions } from '../../fx/ofx.ts';
 import type { FxParamValues } from '../../fx/types.ts';
-import { ADJUSTMENT_TYPES, BLEND_MODE_IDS, PHOTO_LIVE, adjustmentFromArgs, parseBlendMode, parseOpacity } from '../../workspaces/photo-pro/mcpModel.ts';
+import { ADJUSTMENT_TYPES, BLEND_MODE_IDS, PHOTO_LIVE, adjustmentFromArgs, parseBlendMode, parseLayerMaskArgs, parseOpacity } from '../../workspaces/photo-pro/mcpModel.ts';
+import { LAYER_MASK_ACTIONS } from '../../workspaces/photo-pro/layerMask.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { numArg, registerStudioToolModule, str, type JsonSchema, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 
@@ -176,6 +177,25 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
       handler: pass(PHOTO_LIVE.layerSet),
     },
     {
+      name: 'photo_layer_mask',
+      description: 'Edit the layer mask of a raster layer (non-destructive, like Photoshop). Generative fill / heal / expand layers keep the WHOLE generated image and get the selection as their mask, so a fill can be widened or narrowed later without generating again: build a selection (photo_selection_set / _paint / _polygon / SAM) and use add_selection to reveal more of the generation there, subtract_selection to hide it there, or grow with amount (px, negative shrinks) to widen/narrow the whole edge. Actions: add (new mask from the selection, or reveal all without one), from_selection (replace mask by the selection), add_selection, subtract_selection, intersect_selection, reveal_all, hide_all, invert, grow (amount px), feather (feather px), enable, disable, toggle, apply (bake into the pixels, removes the mask), delete (remove mask, whole layer visible). feather softens the selection edge for the selection actions. Returns coverage (visible share 0…1) and the layers.',
+      writes: true,
+      parameters: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: [...LAYER_MASK_ACTIONS] },
+          layerId,
+          amount: { type: 'number', minimum: -200, maximum: 200, description: 'grow: px to widen (> 0) or narrow (< 0) the visible area.' },
+          feather: { type: 'number', minimum: 0, description: 'Soft edge in px (selection actions, grow, feather).' },
+        },
+        required: ['action'],
+      },
+      handler: (args, ctx) => {
+        parseLayerMaskArgs(args);
+        return live(ctx, PHOTO_LIVE.layerMask, args, 60000);
+      },
+    },
+    {
       name: 'photo_adjustment_add',
       description: 'Add a non-destructive adjustment layer above the active layer. Types and values: brightnessContrast {brightness −150…150, contrast −50…100}, hueSaturation {hue −180…180, saturation/lightness −100…100}, exposure {exposure −5…5 stops, offset −0.5…0.5, gamma 0.01…9.99}, curves {points [[x,y],…] 0…255}, colorBalance {shadows/midtones/highlights [cyan-red, magenta-green, yellow-blue] −100…100, preserveLuminosity}, invert {}, look {brightness/contrast/saturate % 50…150, hue °, blur px}.',
       writes: true,
@@ -263,7 +283,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_generative_fill',
-      description: 'Generative fill of the current selection (or heal: true to reconstruct it) with Nano Banana Pro / Nano Banana 2 (FAL) / Flux 2 Pro / Z-Turbo; the result is added as a new layer clipped to the selection. expandPadding > 0 first grows the canvas and fills the new border. Spends provider credits.',
+      description: 'Generative fill of the current selection (or heal: true to reconstruct it) with Nano Banana Pro / Nano Banana 2 (FAL) / Flux 2 Pro / Z-Turbo; the result is added as a new layer with the whole generated image and the (slightly feathered) selection as its layer mask – adjust the visible area later with photo_layer_mask instead of generating again. expandPadding > 0 first grows the canvas and fills the new border. Spends provider credits.',
       writes: true,
       parameters: {
         type: 'object',
