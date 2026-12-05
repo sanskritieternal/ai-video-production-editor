@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { confirmAction } from '../services/appDialogs';
 import {
-  deleteEndpoint, endpointFormat, endpointMedia, ensureEndpointHostAllowed, fetchEndpointModels, isLocalHostName, readEndpointKey,
+  deleteEndpoint, endpointFormat, endpointMedia, endpointModels, ensureEndpointHostAllowed, fetchEndpointModels, isLocalHostName, readEndpointKey,
   readEndpoints, saveEndpoint, validateEndpointBaseUrl, type CustomEndpoint, type CustomEndpointModel,
 } from '../services/customEndpoints';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../services/endpointMapping';
 import { probeEndpoint, type EndpointProbeResult } from '../services/endpointRunner';
 import { endpointFetch } from '../services/endpointTransport';
+import { isVeoStudioOnline } from '../services/veoStudioOnline';
 import { localHttp } from '../services/localLlmService';
 
 type Draft = {
@@ -96,6 +97,8 @@ const EndpointCard: React.FC<{ endpoint: CustomEndpoint; onEdit: () => void; onR
   const checked = validateEndpointBaseUrl(endpoint.baseUrl);
   const local = checked.ok && checked.local;
   const ready = hasKey || local;
+  const veo = isVeoStudioOnline(endpoint);
+  const models = endpointModels(endpoint);
 
   const test = async () => {
     setBusy(true);
@@ -123,11 +126,12 @@ const EndpointCard: React.FC<{ endpoint: CustomEndpoint; onEdit: () => void; onR
           <span className={`settings-provider__dot ${ready ? 'settings-provider__dot--on' : ''}`} aria-hidden="true" />
           <strong>{endpoint.label}</strong>
           <span className="pk-chip">{ENDPOINT_MEDIA_LABELS[endpointMedia(endpoint)]}</span>
-          <span className="pk-chip">{ENDPOINT_FORMAT_LABELS[endpointFormat(endpoint)]}</span>
+          <span className="pk-chip">{veo ? 'VEO Studio online' : ENDPOINT_FORMAT_LABELS[endpointFormat(endpoint)]}</span>
           <span className={`pk-chip ${hasKey ? 'pk-chip--ok' : local ? '' : 'pk-chip--warn'}`}>{hasKey ? 'key saved' : 'no key'}</span>
         </div>
       </div>
-      <p className="pk-hint settings-endpoint__where">{endpoint.baseUrl} · {endpoint.models.map((model) => model.label).join(', ') || 'no models'}</p>
+      <p className="pk-hint settings-endpoint__where">{endpoint.baseUrl} · {models.map((model) => model.label).join(', ') || 'no models'}</p>
+      {veo && <p className="pk-hint">{endpointMedia(endpoint) === 'text' ? 'VEO Studio has no text API, so nothing is offered from this endpoint. You can remove it.' : `The editor sends VEO Studio’s own requests to this address.${endpointMedia(endpoint) === 'audio' ? '' : ' Text prompt only: no reference pictures yet.'}`}</p>}
       <div className="settings-provider__test">
         <button type="button" className="edit-text-btn edit-text-btn--outline" disabled={busy} onClick={() => { void test(); }} data-automation-id={`settings.endpoint.${endpoint.id}.test`}>{busy ? 'Testing…' : 'Test'}</button>
         <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={onEdit}>Edit</button>
@@ -241,7 +245,7 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
         {draft.media === 'audio' && <label className="pk-field settings-grid__wide"><span>Voice name (used when the page picks none)</span><input value={draft.voice} placeholder="alloy" onChange={(event) => set({ voice: event.target.value })} /></label>}
         <label className="pk-field settings-grid__wide"><span>{json ? 'Models (optional, one per line, “id | name”)' : 'Models (one per line, “id | name”)'}</span><textarea rows={3} value={draft.modelsText} spellCheck={false} onChange={(event) => set({ modelsText: event.target.value })} /></label>
       </div>
-      {!json && <p className="pk-hint">{FORMAT_HINTS[draft.media]}</p>}
+      {!json && <p className="pk-hint">{isVeoStudioOnline({ baseUrl: draft.baseUrl.trim() }) ? (draft.media === 'text' ? 'VEO Studio has no text API.' : 'VEO Studio’s online API: the editor sends its own requests and offers the models of this type.') : FORMAT_HINTS[draft.media]}</p>}
       {json && (
         <>
           <p className="pk-hint">Fill this from your server’s API documentation. Paths are added to the base URL. Placeholders: {ENDPOINT_PLACEHOLDERS.map((name) => `{{${name}}}`).join(', ')}. Field names are dot paths into the JSON answer; leave the result fields empty when the answer is the file itself.{draft.media !== 'text' && draft.media !== 'audio' ? ' Put {{imageBase64}} in the body if your server takes a start or reference picture.' : ''}</p>

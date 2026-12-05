@@ -127,7 +127,7 @@ const imagen: BulkRoute = {
 export const BULK_ROUTES: BulkRoute[] = [customVideo, geminiOmni, ...catalogRoutes, veoStudioImage, nanoBanana, imagen];
 
 const endpointRoute = (choice: EndpointChoice, kind: BulkKind): BulkRoute => {
-  const shape = kind === 'video' ? endpointVideoShape(choice.endpoint) : null;
+  const shape = kind === 'video' ? endpointVideoShape(choice.endpoint, choice.modelId) : null;
   return {
     id: choice.id,
     kind,

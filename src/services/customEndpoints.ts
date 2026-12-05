@@ -14,6 +14,7 @@ import { MODEL_CAPABILITY_RECORDS, type ModelCapabilityRecord, type ModelEntryPo
 import { listModelProviders, setExtraProviders, type ModelProviderRecord } from './modelProviderRegistry.ts';
 import { buildHostedTextRecord, hostedTextAlias } from './hostedTextModels.ts';
 import { ENDPOINT_MEDIA, mappingProblem, sanitizeMapping, type EndpointFormat, type EndpointMapping, type EndpointMedia } from './endpointMapping.ts';
+import { isVeoStudioOnline, veoStudioModels } from './veoStudioOnline.ts';
 
 export const CUSTOM_ENDPOINTS_STORAGE_KEY = 'custom_endpoints_v1';
 export const CUSTOM_ENDPOINT_PREFIX = 'ep-';
@@ -38,6 +39,8 @@ export type CustomEndpoint = {
 
 export const endpointMedia = (endpoint: Pick<CustomEndpoint, 'media'>): EndpointMedia => endpoint.media || 'text';
 export const endpointFormat = (endpoint: Pick<CustomEndpoint, 'format'>): EndpointFormat => endpoint.format || 'openai';
+/** The models a picker offers: the saved ones, except for a service the editor knows (see veoStudioOnline.ts). */
+export const endpointModels = (endpoint: CustomEndpoint): CustomEndpointModel[] => (isVeoStudioOnline(endpoint) ? veoStudioModels(endpointMedia(endpoint), endpoint.models) : endpoint.models);
 
 const endpointExtras = (media: EndpointMedia, format: EndpointFormat, mapping: unknown, voice: unknown) => ({
   ...(media !== 'text' ? { media } : {}),
@@ -151,12 +154,12 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
   const media = endpointMedia(endpoint);
   const notes = `Custom endpoint ${endpoint.label}. Not run with a real key yet.`;
   const availability = { kind: 'custom-configuration' as const, providerSetting: endpoint.id };
-  if (media === 'text') return endpoint.models.map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, { availability, notes }));
+  if (media === 'text') return endpointModels(endpoint).map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, { availability, notes }));
   const takesImage = Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}'));
   const tasks: ModelTask[] = media === 'audio' ? ['voice-synthesis']
     : media === 'image' ? ['text-to-image', ...(takesImage ? ['image-edit' as const] : [])]
       : ['text-to-video', ...(takesImage ? ['image-to-video' as const] : [])];
-  return endpoint.models.map((model) => {
+  return endpointModels(endpoint).map((model) => {
     const alias = hostedTextAlias(endpoint.id, model.id);
     const entry = WORKSPACE_ENTRY[media];
     return {
@@ -180,7 +183,7 @@ export type EndpointChoice = { id: string; label: string; modelId: string; model
 
 /** Every model of every saved endpoint of one kind. `id` is what a picker stores. */
 export const listEndpointChoices = (media: EndpointMedia, storage: StorageLike | null = defaultStorage()): EndpointChoice[] =>
-  readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media).flatMap((endpoint) => endpoint.models.map((model) => ({
+  readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media).flatMap((endpoint) => endpointModels(endpoint).map((model) => ({
     id: hostedTextAlias(endpoint.id, model.id),
     label: `${model.label} (${endpoint.label})`,
     modelId: model.id,
