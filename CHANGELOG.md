@@ -4,17 +4,75 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.209] - 2026-12-05
+
+### Windows follow-ups (2026-12-05)
+
+- Paid jobs that are still running are not sent again; a spending limit holds when several agent calls wait on one approval (APP-371, 373, 375, 376).
+- Director apply keeps the shot identity; the export vignette follows its strength; project-file channels refuse credential folders (APP-372, 374, 377).
+- Node Space: models stored as ids, and nodes can be linked to storyboard shots (APP-384, 385).
+- Sound browser: Mirelo SFX and SAM Audio screens (not yet run against fal). Photo: documents stay open, clone options, magic wand and selection tools (APP-386 to 389).
+- macOS microphone permission; release builds refuse keys in `VITE_` variables (APP-380, 382).
+- The program preview reads custom `.cube` LUTs in the right order and draws the chroma key, matching the export (APP-369, APP-370).
+- The project history keeps a copy before an import or agent edit even when another copy was just made (APP-367).
+- Managed keys: the page no longer receives the real key, and switching the mode off while it runs asks in a native dialog (APP-363, APP-365).
+- FCPXML export writes timelines with several tracks as lanes and leaves disabled clips out; no target application import was run (APP-366).
+- Two tests that failed only on Windows now pass (APP-364).
+
+Work from the 2026-12-04 audit and roadmap, Releases 1 to 7 and part of 8. How each part was checked (seen live, unit-tested or only type-checked) is in the tracker rows APP-294 to APP-351 and in audit-reports/2026-12-04-cinematic-studio-audit/84_FINAL_STATUS.md. First numbered as 3.2.209; no installer was built for it.
+
 ### Added
 
-- Nothing recorded yet.
+- Shot lists scroll smoothly at 5,000 shots: Storyboard and Filming draw only the tiles in view (APP-353). Long scripts are turned into shot lists in chunks (APP-358).
+- Costume, prop, sound and cut-grammar libraries, and one source for shot-type, light, camera and lens prompt phrases (APP-355, APP-356). Shots link references by id, so a rename keeps the link (APP-357).
+- Optional managed keys: the desktop app adds the provider key to requests so the page never holds it (APP-354; needs a keyring, not yet tried on a real machine).
+- Agent tools for video prompts (`project_video_prompt_guide`, `project_set_video_prompts`), and SAM Audio and Mirelo SFX in the sound tools; both paid, unit-tested with fakes only (APP-359, APP-360).
+- Frame-rate selector in the Pro program monitor; the dropped-frame badge is easier to read (APP-352).
+- Cinematic library: composition (14) and weather (14) presets, a conflict check between choices (for example a fisheye lens on a close-up), and the Director now draws on the whole shot-type and lighting library. Shots can carry a composition, weather, focal length and f-stop that go into the storyboard picture prompt; agents get project_cinematic_vocabulary and project_check_shot_knowledge. No picker in the shot inspector yet (APP-323, APP-324).
+- Export: EDL (CMX 3600 cut list), SRT and WebVTT subtitle files; FCPXML and OpenTimelineIO now export timelines with transitions, speed changes, effects or titles as plain cuts and list what was left out instead of refusing (APP-321).
+- The HQ video export now draws chroma key, custom clip LUTs and opacity keyframes like the preview (APP-320).
+- The Bulk queue and the batch checkpoints are kept in the project folder (bulk-queue.json, batch-checkpoints.json): one queue per project, up to 5,000 rows, and a batch can be resumed on another computer. The queue from the old global storage moves into the first project you open (APP-319).
+- Storyboard and Filming offer 'Redo N out of date' to make new versions of only the pictures or clips that no longer match their shot (APP-318).
+- Edit: press D (or use the clip menu) to disable a clip: it stays on the timeline but is not played, mixed or exported, so the track below shows through; agents can do the same with timeline_clip_enable (APP-315, from upstream).
+- Agents can take screenshots of the editor (the window, pages, one element or a region) and list the elements on screen (APP-316, from upstream).
+- Export: blend modes (screen, multiply, overlay, darken, lighten, colour dodge, soft light, difference) and halation and bloom are rendered in the FFmpeg export (APP-325); a loudness target in LUFS (APP-326); Premiere / Final Cut 7 XML (xmeml) (APP-330).
+- Frame rates: 23.976, 29.97 and 59.94 with drop-frame timecode, chosen per project in the Edit program monitor; timecode, frame steps, EDL, FCPXML, xmeml and the export follow it (APP-327).
+- Sound policy per film, scene and shot (automatic, narration only, dialogue only, no music, silent, model sound on); it decides whether the video model may make sound and adds a line about music (APP-328).
+- Shots: eyeline, screen side and focus distance; a Shot look panel with composition, weather, eyeline, screen side, focal length, aperture and focus distance, with the conflict notes; the Script Generator writes and reads them (APP-322, 324, 337).
+- Storyboard: Review coverage panel (scene coverage, camera direction notes, conflicting choices, continuity defects with an Intended mark) and an agent tool project_continuity_check (APP-338, 341).
+- References: Approval (draft, approved, locked) and Priority on every reference card; a locked reference is not regenerated; ranking uses both (APP-343).
+- The auto-refine loops of Storyboard and Filming now respect the spending limits (APP-342); a retry, a Cancel running button and keep-awake for the Bulk queue; provider failures are classified, and only the ones that may pass are retried (APP-331, 332, 336).
+- Node Space: ports have types and a wrong connection is refused, a failed run can resume without redoing finished steps, graphs can be saved to and opened from a file (APP-333 to 335).
+- Project menu > Media Health: unused files, missing files and copies of the same file; cleanup moves files to the project's .trash and can be undone; relink finds missing files in another folder (APP-346).
+- Program monitor: dropped-frame badge while playing (from upstream, APP-351).
+- Scale: measured 100 to 5,000 shots (qa-reports/scale); shot tiles skip off-screen work and the Bulk queue table renders only visible rows (APP-344, 345, 347).
+- A custom video server's auth value, custom endpoint keys and the Unsplash key move to the encrypted key store; Save As keeps keys this build does not know; shot links follow a shot when shots are renumbered (APP-348 to 350).
+- Electron 45.6.1; the public-release check passes by path allow-list; `npm audit` shows no high or critical advisory (APP-304, 305).
+- Each shot has a stable id, and the Storyboard shows 'Out of date' on a shot whose picture or clip no longer matches its prompt, camera, cast, place or motion; an agent tool lists those shots (APP-313, APP-314).
+- Spending limits (paid items per run and per session) on the Bulk queue page, enforced in batch runs, the bulk queue, agent paid tools and the fal queue; the first paid agent tool call per session now asks you in the editor (APP-306, APP-308).
+- A fal video job that was submitted is remembered, so a retry or a restart polls it instead of submitting and paying again (APP-307).
+- Project menu > Restore Earlier Version, and a copy of the project kept before a package import and before an agent's timeline edits (APP-296).
+- Project files now carry a checked format version. A project saved by a newer editor opens read-only with a banner and "Save a copy", and keys this editor does not know are written back unchanged (APP-295).
+- A rolling history of `project.json` (`.history` folder: the previous version, at most one per 10 minutes, newest 10 kept) next to the single backup. The restore screen is not built yet (APP-296).
+- A page error boundary: when one page fails to draw, a panel offers Try again, Save project now and Go to Dashboard, and the sidebar and header keep working (APP-294).
+- ComfyUI starts only from a command line you allowed in a native dialog; a changed program, argument or folder asks again (APP-300).
+- A pull-request workflow (typecheck, tests, tracker check). It cannot run until the GitHub Actions account issue is fixed (APP-302).
 
 ### Changed
 
-- Nothing recorded yet.
+- API keys and cloud sign-in tokens are encrypted with the operating system's credential store and no longer sit in plain text in the page's storage. On a Linux session without a keyring nothing changes (APP-298).
+- An error or promise rejection that nobody caught no longer replaces the whole app with a stack trace after start-up; it shows a notice (APP-294).
+- Renaming a character, location or prop updates the shots that use it once typing pauses; renaming onto an existing name is refused with a notice (APP-297).
+- Reading a file for the editor refuses places that hold secrets (ssh keys, cloud credentials, browser profiles, system folders, the editor's own data), and "Open folder" only opens folders (APP-299).
+- Updated cross-spawn, ws and tar to fix security advisories (the critical one included). The Electron upgrade is not part of this (APP-305).
 
 ### Fixed
 
-- Nothing recorded yet.
+- A clip with opacity 0 was exported at full opacity; it is now transparent (APP-320).
+- The Director's Apply button now sets the shot's movement dropdown, like the agent tools do (APP-310); Auto model choice on the Video page finds its models (APP-311); written shots stay with their scene when scenes are moved, added or removed (APP-312).
+- After a restart the bulk queue no longer runs a row again by itself when it was running at the time: it shows that the provider may have charged, and runs again on Retry (APP-309).
+- Opening or closing another project from a read-only (newer-format) project no longer tries to save it first.
+- The export filename cleaner now strips Windows-style separators on every system (APP-303).
 
 ### Removed
 

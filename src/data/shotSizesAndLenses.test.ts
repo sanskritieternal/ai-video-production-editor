@@ -5,9 +5,13 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { checkProject, type CheckContext, type ProjectFiles } from '../scriptgen/checker/core.ts';
 import { createProjectAgentExecutor, upsertShots, type ProjectAgentState } from '../services/projectAgentTools.ts';
+import { CAMERA_PROMPTS, LENS_PROMPTS, LIGHTING_PROMPTS, SHOT_TYPE_PROMPTS } from './promptPhrases.ts';
 import { CAMERA_MOVEMENT_PRESETS, LENS_PRESET_OPTIONS, normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS } from './shotPresetIds.ts';
 
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+// The libraries read their words from promptPhrases.ts (L-07); the words are put back into the text here so the checks below still compare real phrases.
+const PHRASES: Record<string, Record<string, string>> = { SHOT_TYPE_PROMPTS, LIGHTING_PROMPTS, CAMERA_PROMPTS, LENS_PROMPTS };
+const withPhrases = (source: string) => source.replace(/\b(SHOT_TYPE_PROMPTS|LIGHTING_PROMPTS|CAMERA_PROMPTS|LENS_PROMPTS)\["([^"]+)"\]/g, (_all, map: string, id: string) => `'${(PHRASES[map][id] ?? '').replace(/'/g, "\\'")}'`);
+const read = (path: string) => withPhrases(readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n'));
 const text = (single: string | undefined, double: string | undefined) => (single ?? double ?? '').replace(/\\'/g, "'");
 const QUOTED = `(?:'((?:\\\\'|[^'])*)'|"([^"]*)")`;
 
@@ -79,7 +83,7 @@ test('the lens lists agree: shared list, image-generation picker and Project Hub
   for (const id of OLD_LENSES) assert.ok(shared.includes(id), id);
   for (const { id, label } of NEW_LENSES) assert.deepEqual(LENS_PRESET_OPTIONS.find((option) => option.id === id), { id, label });
   const camera = lensEntries(read('./cameraData.ts'), 'export const LENS_PRESETS: LensPreset[] = [');
-  const hub = lensEntries(read('../workspaces/ProjectHubWorkspace.tsx'), 'const LENS_PRESETS_BUILT_IN: LensPreset[] = [');
+  const hub = lensEntries(read('../workspaces/project-hub/cameraPresets.ts'), 'const LENS_PRESETS_BUILT_IN: LensPreset[] = [');
   assert.deepEqual(camera.map((entry) => entry.id), shared, 'cameraData.ts has the same ids in the same order');
   assert.deepEqual(hub.map((entry) => entry.id), shared, 'the hub has the same ids in the same order');
   for (const list of [camera, hub]) {
@@ -96,15 +100,15 @@ test('the lens lists agree: shared list, image-generation picker and Project Hub
 
 test('every new lens has its own picture in the image-generation picker and the hub chips (APP-199), and the hub chip still tolerates none', () => {
   const camera = read('./cameraData.ts');
-  const hubSource = read('../workspaces/ProjectHubWorkspace.tsx');
+  const hubSource = read('../workspaces/project-hub/cameraPresets.ts');
   for (const { id } of NEW_LENSES) {
     assert.match(camera, new RegExp(`id: '${id}',[^\\n]*image: lens[A-Za-z0-9]+,`), id);
     assert.doesNotMatch(camera, new RegExp(`id: '${id}',[^\\n]*image: defaultLens,`), `${id} no longer uses the generic picture`);
     assert.match(hubSource, new RegExp(`\\{ id: '${id}', label: '[^']*', prompt: '[^']*', image: lens[A-Za-z0-9]+ \\},`), `${id} chip has a picture`);
     assert.ok(existsSync(new URL(`../assets/lenses/${id}.jpg`, import.meta.url)), `${id}.jpg exists`);
   }
+  assert.match(hubSource, /type LensPreset = \{[^}]*image\?: string/);
   const hub = read('../workspaces/ProjectHubWorkspace.tsx');
-  assert.match(hub, /type LensPreset = \{[^}]*image\?: string/);
   assert.match(hub, /\{preset\.image && \(/);
 });
 
@@ -127,11 +131,12 @@ test('old ids and names still resolve, and the new ones resolve by id, by name a
 });
 
 test('the Project Hub reads the new shot types from loose names and the angle chips have the new entries', () => {
-  const hub = read('../workspaces/ProjectHubWorkspace.tsx');
+  const aliases = read('../workspaces/project-hub/shotPresetAliases.ts');
   for (const alias of ['medium_close_up', 'mcu', 'big_close_up', 'bcu', 'medium_long_shot', 'group_shot', 'profile_shot', 'insert_shot', 'reaction_shot', 'dirty_single_shot']) {
-    assert.match(hub, new RegExp(`\\n    ${alias}: '`), alias);
+    assert.match(aliases, new RegExp(`\\n    ${alias}: '`), alias);
   }
-  const block = hub.slice(hub.indexOf('const STORYBOARD_ANGLE_PRESETS'), hub.indexOf('const CHARACTER_ANGLE_PRESETS'));
+  const angles = read('../workspaces/project-hub/anglePresets.ts');
+  const block = angles.slice(angles.indexOf('const STORYBOARD_ANGLE_PRESETS'), angles.indexOf('const CHARACTER_ANGLE_PRESETS'));
   const presets = [...block.matchAll(/id: '([^']+)', label: '([^']+)', yaw: (-?\d+), pitch: (-?\d+)/g)].map(([, id, , yaw, pitch]) => ({ id, yaw: Number(yaw), pitch: Number(pitch) }));
   assert.deepEqual(presets.map((preset) => preset.id), ['front', 'side', 'back', 'top', 'above-eye', 'below-eye', 'top-down']);
   assert.deepEqual(presets.find((preset) => preset.id === 'top'), { id: 'top', yaw: 0, pitch: 45 }, 'the old Top is unchanged');

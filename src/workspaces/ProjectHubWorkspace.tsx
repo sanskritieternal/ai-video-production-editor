@@ -2,16 +2,49 @@ import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoS
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { storyboardFrameInstruction } from '../services/storyboardFrameInstruction';
-import { baseImageForRegeneration, forObjectLook, forObjectPicture, peopleRuleFor, withoutTextCues } from '../services/referencePromptRules';
+import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextCues } from '../services/referencePromptRules';
 import { buildObjectPicturePrompt } from '../services/objectPicturePrompt';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../services/referenceTextMatch';
 
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../services/burstReferences';
+import WindowedGrid from '../components/WindowedGrid';
+import ShotLookPanel from '../components/ShotLookPanel';
+import CoverageReviewPanel from '../components/CoverageReviewPanel';
+import { checkSpend, recordSpend } from '../services/spendGuard';
+import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
+import { isProtected } from '../services/referenceApproval';
+import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
+import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
 import { registerLiveCommands } from '../mcp/liveCommands';
-import { MediaItem, StoryBible, ProjectCollaboration, ProjectSyncConfig, ProjectCollaboratorRole, ProjectCollaborativeLock, ReferenceItem, ShotPrompt, ShotContinuityReview, ReviewFeedback, ScriptLength, CinematographyCritique, ScriptQualityReport, ScriptDoctorImprovement, RecentProject, CharacterOutfit, OutfitGarmentPiece, GarmentCategory, ProjectChatAttachment, ProjectMeetingProvider, ProjectStorageProvider, DirectorTreatment, DirectorSceneSelectionScope, DirectorStoryboardSnapshot, ExtraAsset, AngleMetadata, AnglePresetSelection, SceneWallState, SetDesignAsset } from '../types';
+import {
+    MediaItem,
+    StoryBible,
+    ProjectSyncConfig,
+    ProjectCollaboratorRole,
+    ReferenceItem,
+    ShotPrompt,
+    ShotContinuityReview,
+    ReviewFeedback,
+    ScriptLength,
+    CinematographyCritique,
+    ScriptQualityReport,
+    ScriptDoctorImprovement,
+    CharacterOutfit,
+    OutfitGarmentPiece,
+    GarmentCategory,
+    ProjectChatAttachment,
+    ProjectMeetingProvider,
+    ProjectStorageProvider,
+    DirectorTreatment,
+    DirectorSceneSelectionScope,
+    DirectorStoryboardSnapshot,
+    ExtraAsset,
+    AngleMetadata,
+    AnglePresetSelection,
+} from '../types';
 import { PRODUCTION_FORMATS, getProductionFormat } from '../data/productionFormats';
 import { COMMERCIAL_SUBJECTS, getCommercialSubject } from '../data/commercialSubjects';
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
@@ -60,19 +93,91 @@ import {
 import { buildLoreSuggestionPrompt, parseLoreSuggestions } from '../data/loreGuide';
 import { summarizeWorld } from '../data/worldbuildingPresets';
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
-import { generateImageWithZTurbo, generateImageWithZImage, generateImageWithFlux, generateImageWithFluxKlein, generateImageWithFlux2Turbo, generateImageWithSeedream, generateImageWithSeedreamReferences, generateImageWithWan27ImagePro, generateImageWithQwenImage, generateImageWithGptImage15, generateOpenPose, generateVideoWithSeedance, generateVideoWithWanI2V, generateVideoWithKling, generateVideoWithKlingMotionControl, generateVideoWithLtx, generateVideoWithLtx23Fast, generateVideoWithLtx23Pro, generateVideoWithLtxAudioToVideo, generateVideoWithPVideo, inpaintWithNanoBanana, inpaintWithFlux2Pro, inpaintWithZTurboInpaint, editImageWithQwen, editImageWithQwenMultiAngle, editImageWithFireRed, relightImageWithReplicate, generateImageWithNanoBananaPro, generateImageWithGemini3ProReplicateOnly } from '../services/replicateService';
+import {
+    generateImageWithZTurbo,
+    generateImageWithZImage,
+    generateImageWithFlux,
+    generateImageWithFluxKlein,
+    generateImageWithFlux2Turbo,
+    generateImageWithSeedream,
+    generateImageWithSeedreamReferences,
+    generateImageWithWan27ImagePro,
+    generateImageWithQwenImage,
+    generateImageWithGptImage15,
+    generateOpenPose,
+    generateVideoWithSeedance,
+    generateVideoWithWanI2V,
+    generateVideoWithKling,
+    generateVideoWithKlingMotionControl,
+    generateVideoWithLtx,
+    generateVideoWithLtx23Fast,
+    generateVideoWithLtx23Pro,
+    generateVideoWithLtxAudioToVideo,
+    generateVideoWithPVideo,
+    editImageWithQwen,
+    editImageWithQwenMultiAngle,
+    editImageWithFireRed,
+    relightImageWithReplicate,
+    generateImageWithNanoBananaPro,
+    generateImageWithGemini3ProReplicateOnly,
+} from '../services/replicateService';
 import { generateImageWithGrok, generateVideoWithGrok } from '../services/xaiService';
-import { editImageWithFalGptImage2, editImageWithFalNanoBanana2, editImageWithFalQwenMultiAngle, editImageWithFalGrokImagine, editImageWithFalWanV27Pro, generateImageWithFalGptImage2, generateImageWithFalGrokImagine, generateImageWithFalNanoBanana2, generateImageWithFalQwenImageMax, generateImageWithFalQwenImage21, editImageWithFalQwenImage21, generateImageWithFalSeedreamV5Lite, generateImageWithFalSeedreamV5Pro, editImageWithFalSeedreamV5Pro, generateImageWithFalKrea2, generateImageWithFalIdeogramV4, generateImageWithFalWanV27Pro, generateVideoWithFalKlingO3, generateVideoWithFalKlingV3Image, generateVideoWithFalKlingV3Text, generateVideoWithFalCreatifyAurora, generateVideoWithFalGrokImagineI2V, generateVideoWithFalPixverseC1Reference, generateVideoWithFalSeedanceImage, generateVideoWithFalSeedanceReference, generateVideoWithFalSeedance25Image, generateVideoWithFalSeedance25Reference, generateVideoWithFalSeedance25Text, generateVideoWithFalMinimaxH3Reference, type FalMinimaxH3AspectRatio, generateVideoWithFalWanV27Image, generateVideoWithFalWanV27Text, generateImageWithFalKrea3, editImageWithFalKrea3, generateImageWithFalFlux3, editImageWithFalFlux3, toFlux3Options, editImageWithFalGptImage25, generate3dWithFalHunyuan3dV3, generate3dWithFalRodinV25, generate3dWithFalTrellis2 } from '../services/falAiService';
+import {
+    editImageWithFalGptImage2,
+    editImageWithFalNanoBanana2,
+    editImageWithFalQwenMultiAngle,
+    editImageWithFalWanV27Pro,
+    generateImageWithFalGptImage2,
+    generateImageWithFalGrokImagine,
+    generateImageWithFalNanoBanana2,
+    generateImageWithFalQwenImageMax,
+    generateImageWithFalQwenImage21,
+    editImageWithFalQwenImage21,
+    generateImageWithFalSeedreamV5Lite,
+    generateImageWithFalSeedreamV5Pro,
+    editImageWithFalSeedreamV5Pro,
+    generateImageWithFalKrea2,
+    generateImageWithFalIdeogramV4,
+    generateImageWithFalWanV27Pro,
+    generateVideoWithFalKlingO3,
+    generateVideoWithFalKlingV3Image,
+    generateVideoWithFalKlingV3Text,
+    generateVideoWithFalCreatifyAurora,
+    generateVideoWithFalGrokImagineI2V,
+    generateVideoWithFalPixverseC1Reference,
+    generateVideoWithFalSeedanceImage,
+    generateVideoWithFalSeedanceReference,
+    generateVideoWithFalSeedance25Image,
+    generateVideoWithFalSeedance25Reference,
+    generateVideoWithFalSeedance25Text,
+    generateVideoWithFalMinimaxH3Reference,
+    type FalMinimaxH3AspectRatio,
+    generateVideoWithFalWanV27Image,
+    generateVideoWithFalWanV27Text,
+    generateImageWithFalKrea3,
+    editImageWithFalKrea3,
+    generateImageWithFalFlux3,
+    editImageWithFalFlux3,
+    toFlux3Options,
+    editImageWithFalGptImage25,
+    generate3dWithFalHunyuan3dV3,
+    generate3dWithFalRodinV25,
+    generate3dWithFalTrellis2,
+} from '../services/falAiService';
 import { getMidjourneyConcurrency, generateImagesWithMidjourney, type MidjourneyReference } from '../services/midjourneyAgentService';
 import { dropContextOfReference } from '../services/projectAgentTools';
 import { confirmAction, getPendingConfirmations, notify } from '../services/appDialogs';
-import type { StyleReference, CharacterAgeVariant } from '../types';
+import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
+import { directorMovementFields } from '../utils/directorAgent';
+import { shotStaleness } from '../services/shotIdentity';
+import { appendShotKnowledge, shotKnowledgePrompt } from '../knowledge/registry';
+import type { CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
 import { generateImageWithMachgen } from '../services/machgenService';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
-import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
+import { describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import { applyCameraMovementToPrompt, applyCameraMovementsToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
@@ -85,7 +190,17 @@ import MyLensesControl from '../components/MyLensesControl';
 import { loadCustomLenses, mergedLensPresets } from '../services/customLenses';
 import { importProjectCustomCamera, sameCustomCamera, usedCustomCamera } from '../services/projectCustomCamera';
 import { applyCameraFeelToPrompt } from '../services/cameraFeelPrompt';
-import { applyVoicePlan, modelSpeaksFromPrompt, planVoice, resolveVoiceSource, resolveVoiceType, shouldAskWhoSpeaks, VOICE_SOURCES, VOICE_SOURCE_HINTS, VOICE_SOURCE_LABELS, VOICE_TYPES, VOICE_TYPE_LABELS, type VoiceSource, type VoiceType } from '../services/videoNarrationPrompt';
+import {
+    applyVoicePlan,
+    modelSpeaksFromPrompt,
+    planVoice,
+    resolveVoiceSource,
+    shouldAskWhoSpeaks,
+    VOICE_SOURCES,
+    VOICE_SOURCE_HINTS,
+    VOICE_SOURCE_LABELS,
+    type VoiceSource,
+} from '../services/videoNarrationPrompt';
 import type { BatchItem } from '../services/batchRun';
 import { CuePlanPanel } from '../components/CuePlanPanel';
 import { NarratorPanel } from '../components/NarratorPanel';
@@ -96,27 +211,24 @@ import { withoutExtraDocument } from '../services/extraDocuments';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
-import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt, EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, POSE_CHOICES, TURNAROUND_VIEWS } from '../services/characterSheetPrompts';
-import type { TurnaroundView } from '../services/characterSheetPrompts';
+import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiNoticeTone, geminiQuotaActive, geminiStepAnnouncer, isGeminiLimitError, localRankReferences, markGeminiQuotaHit } from '../services/filmingRefine';
 import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
-import type { StudioToolContext } from '../mcp/toolModules';
 import { useBatchRun } from '../hooks/useBatchRun';
 import { BatchControls } from '../components/BatchControls';
 import { ConceptAreaHelp } from '../components/ConceptAreaHelp';
-import { useBatchFailure } from '../services/batchFailures';
 import { ConceptBrandKitPanel } from '../components/ConceptBrandKitPanel';
 import { buildWorldLook, joinStyleParts, MOODBOARD_LOOK_ONLY_CATEGORIES, moodboardLook, resolveStyleLock, styleLockWriterNote } from '../services/styleLock';
 import { asQuotaErrorIfExhausted, isGeminiQuotaError } from '../services/geminiRetry';
 import PromptPreview from '../components/PromptPreview';
-import { FAL_VIDEO_CATALOG, getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
+import { getFalVideoCatalogEntry, isFalCatalogVideoModel, pickCatalogAspect } from '../services/falVideoCatalog';
 import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { startTask } from '../services/taskCenter';
 import { calculateProjectProgress, type ProjectProgressMetric } from '../services/projectProgress';
 import { getExportState, subscribeExportState } from './export-pro/exportStore';
-import { DOP_ENTRY, HIGGSFIELD_IMAGE_MODELS, generateImageWithHiggsfield, higgsfieldHostsVideoModel, isHiggsfieldImageModel } from '../services/higgsfieldService';
+import { DOP_ENTRY, generateImageWithHiggsfield, higgsfieldHostsVideoModel, isHiggsfieldImageModel } from '../services/higgsfieldService';
 import { pickImageModel, pickVideoModel } from '../utils/modelAutoSelect';
 import { generateWorldFromImageUrl, generateWorldFromImageViews, generateWorldFromText, getWorldAssetUrls, hasWorldLabsApiKey, MarbleModel } from '../services/worldLabsService';
 import { DEFAULT_WORLD_MODEL_ID, getWorldModelGeneratedBy, getWorldModelLabel, getWorldModelOptionsForProvider, normalizeWorldModelId } from '../services/worldModelProviderRegistry';
@@ -126,41 +238,8 @@ import {
     ScriptIcon, MagicWandIcon, PdfIcon, UserCircleIcon, LandscapeIcon,
     FilmIcon, CameraIcon, ListIcon, GridIcon, EditIcon, PaletteIcon, BrushIcon, ClipboardCheckIcon, SparklesIcon, BrainIcon, ApertureIcon, BoxIcon, PlayIcon, FolderIcon, ChevronLeftIcon, ChevronRightIcon, UploadIcon, TrashIcon, DownloadIcon, ClapperboardIcon, AudioIcon
 } from '../components/icons';
-import logoGemini from '../assets/logos/logo_gemini_1772276093848.png';
-import logoNanabanana from '../assets/logos/logo_nanabanana_1772276159682.png';
-import logoOpenai from '../assets/logos/logo_openai_1772276078244.png';
-import logoGrok from '../assets/logos/logo_grok_1772276108537.png';
-import logoSeedream from '../assets/logos/logo_seedream_1772276120681.png';
-import logoBytedance from '../assets/logos/logo_bytedance_1772276133419.png';
-import logoQwen from '../assets/logos/logo_qwen_1772276147335.png';
 // Camera images
-import camArriAlexa35 from '../assets/cameras/arri-alexa35.png';
-import camRedVraptor from '../assets/cameras/red-vraptor.png';
-import camSonyVenice2 from '../assets/cameras/sony-venice2.png';
-import camBlackmagic6k from '../assets/cameras/blackmagic-6k.png';
-import camFilm35mm from '../assets/cameras/film-35mm.png';
-import camFilm16mm from '../assets/cameras/film-16mm.png';
-import camImax70mm from '../assets/cameras/imax-70mm.png';
-import camIphone15 from '../assets/cameras/iphone-15.png';
 // Lens images
-import lens14mm from '../assets/lenses/14mm.png';
-import lens20mm from '../assets/lenses/20mm.jpg';
-import lens28mm from '../assets/lenses/28mm.jpg';
-import lens40mm from '../assets/lenses/40mm.jpg';
-import lens65mm from '../assets/lenses/65mm.jpg';
-import lens70mm from '../assets/lenses/70mm.jpg';
-import lensMacro100 from '../assets/lenses/macro-100.jpg';
-import lens200mm from '../assets/lenses/200mm.jpg';
-import lensFisheye8 from '../assets/lenses/fisheye-8.jpg';
-import lens24mm from '../assets/lenses/24mm.png';
-import lens35mm from '../assets/lenses/35mm.png';
-import lens50mm from '../assets/lenses/50mm.png';
-import lens85mm from '../assets/lenses/85mm.png';
-import lens135mm from '../assets/lenses/135mm.png';
-import lensAnamorphic40 from '../assets/lenses/anamorphic-40.png';
-import lensTiltShift45 from '../assets/lenses/tilt-shift-45.png';
-import lensProbe24 from '../assets/lenses/probe-24.png';
-import lensVintage58 from '../assets/lenses/vintage-58.png';
 import { parsePdfScript, extractPdfPageImages } from '../services/pdfParsingService';
 import { parseScriptDocument } from '../services/documentParsingService';
 import { getBase64FromUrl, fileToBase64, getVideoDuration } from '../utils/helpers';
@@ -179,11 +258,9 @@ import { SHOT_TYPE_PRESETS } from '../data/shotTypeData';
 import { LIGHTING_PRESETS } from '../data/lightingData';
 import { FilmLookPanel } from '../components/FilmLookPanel';
 import { FilmLookDriftCheck } from '../components/FilmLookDriftCheck';
-import { appendChanges, CHANGE_SCOPES, describeChange, lockChangeEntries, makeChange, pictureVersionEntry, type ChangeScope } from '../services/characterHistory';
-import { LOCK_GROUPS, LOCK_STATES, lockPromptLines, lockStateOf, recognitionSignatureLine, withLockState, cleanLockStates, type LockState } from '../services/characterLocks';
-import { characterMotionLinesForShot, characterReferenceNoteLines, characterRuleLinesForShot } from '../services/characterPromptNotes';
+import { characterMotionLinesForShot, characterRuleLinesForShot } from '../services/characterPromptNotes';
 import { leaveOutLine } from '../services/shotLeaveOut';
-import { normalizeRelationshipKind, RELATIONSHIP_KINDS, relationshipLinesForShot, unknownRelationshipNames } from '../services/characterRelationships';
+import { relationshipLinesForShot } from '../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty, normalizeFilmLook } from '../services/filmLook';
 import { buildShotFilmLookPrompt, describeFilmLookOverride, normalizeFilmLookOverride, projectFilmLookStrength } from '../services/shotFilmLook';
 import SketchCanvas from '../components/SketchCanvas';
@@ -206,4600 +283,123 @@ import {
     getResolvedPipelineTextSelection,
     type PipelineTextProviderId,
 } from '../services/pipelineTextService';
-
-type ProjectSyncStatus = {
-    state: 'idle' | 'checking' | 'up-to-date' | 'incoming' | 'error';
-    message?: string;
-    lastCheckedAt?: string;
-    incoming?: { by?: string; at?: string };
-    lock?: { by?: string; at?: string; isActive?: boolean };
-};
-
-export type ProjectHubStudioAutomationBindings = {
-    writeProjectScript: (payload: {
-        prompt: string;
-        length?: ScriptLength;
-        mode?: 'fast' | 'slow';
-    }) => Promise<{ detail: string; script: string }>;
-    improveProjectScript: (payload?: {
-        instruction?: string;
-        targetScore?: number;
-        maxPasses?: number;
-    }) => Promise<{ detail: string; score?: number; passesApplied: number }>;
-    generateProjectConcepts: (payload?: {
-        limit?: number;
-    }) => Promise<{ detail: string; generatedCount: number }>;
-    generateEnvironmentAngles: (payload?: {
-        environmentName?: string;
-    }) => Promise<{ detail: string; generatedCount: number }>;
-    buildEnvironment3d: (payload?: {
-        environmentName?: string;
-        engine?: string;
-    }) => Promise<{ detail: string; builtCount: number }>;
-    runDirectorPass: () => Promise<{ detail: string; shotCount: number }>;
-    applyDirectorTreatment: () => Promise<{ detail: string; shotCount: number }>;
-    generateStoryboardImages: (payload?: { limit?: number }) => Promise<{ detail: string; generatedCount: number }>;
-    generateStoryboardVideos: (payload?: { limit?: number }) => Promise<{ detail: string; generatedCount: number }>;
-    /** Image and video model pickers: current choice and every option. */
-    getModels: () => ProjectHubModelCatalog;
-    setModels: (payload: { imageModel?: string; videoModel?: string; aspectRatio?: string }) => { imageModel: string; videoModel: string; aspectRatio: string };
-    /** One shot's storyboard frame / video, or one reference image, with the selected models. Throws with the hub's error. */
-    generateShotImage: (payload: { shot: number }) => Promise<{ detail: string }>;
-    generateShotVideo: (payload: { shot: number }) => Promise<{ detail: string }>;
-    generateReferenceImage: (payload: { referenceId: string; instruction?: string }) => Promise<{ detail: string }>;
-    /** Outfit model picker; "same" resolves to the image model's edit sibling (or Seedream). */
-    getOutfitModels: () => { current: string; resolved: string; options: Array<{ id: string; label: string; group: string }> };
-    setOutfitModel: (model: string) => void;
-    /** Render one outfit: the character's base reference image (+ clothing refs) through the outfit model. */
-    renderOutfit: (payload: { characterId: string; outfitId: string }) => Promise<{ detail: string }>;
-    /** The hub's own planner: outfits from the script, then renders them. */
-    planOutfits: (payload: { characterId: string; count?: number }) => Promise<{ detail: string }>;
-    /** Storyboard continuity auto-refine (Gemini reviews each frame and re-renders up to 3 times). */
-    getStoryboardOptions: () => { autoRefine: boolean };
-    setStoryboardOptions: (payload: { autoRefine?: boolean }) => void;
-    getFilmingOptions: () => { autoRefine: boolean };
-    setFilmingOptions: (payload: { autoRefine?: boolean }) => void;
-    /** Visual continuity review of rendered frames (screen-order neighbours + references); stores the review on each shot. */
-    reviewContinuity: (payload: { shots: number[] }) => Promise<Array<{ shot: number; review?: ShotContinuityReview; error?: string }>>;
-    /** One new view of a reference from a camera yaw (180 = reverse side), stored with its angles. */
-    generateReferenceAngle: (payload: { referenceId: string; yaw: number; note?: string }) => Promise<{ url: string }>;
-};
-
-export type ProjectHubModelOption = { id: string; label: string; provider: string; goodFor?: string; tasks?: readonly string[]; availability?: string; verification?: string };
-export type ProjectHubModelCatalog = {
-    image: { current: string; options: ProjectHubModelOption[] };
-    video: { current: string; options: ProjectHubModelOption[] };
-    /** Frame for concept and storyboard renders (the Concept tab's aspect picker). */
-    aspectRatio: { current: string; options: string[] };
-};
-
-interface ProjectHubWorkspaceProps {
-    storyBible: StoryBible;
-    setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
-    projectPath: string | null;
-    projectSync: ProjectSyncConfig;
-    setProjectSync: React.Dispatch<React.SetStateAction<ProjectSyncConfig>>;
-    projectCollaboration: ProjectCollaboration;
-    setProjectCollaboration: React.Dispatch<React.SetStateAction<ProjectCollaboration>>;
-    syncStatus: ProjectSyncStatus;
-    activeProfileName: string;
-    onReloadProject: () => void;
-    onPushToCloud: () => void;
-    onPullFromCloud: () => void;
-    shotPrompts: ShotPrompt[];
-    /** Current project timeline size, used only as the truthful delivery prerequisite denominator. */
-    timelineClipCount?: number;
-    /** The app's timeline and media context, used to place the planned soundtrack and transitions. */
-    studioContext?: StudioToolContext;
-    setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
-    onRoughCutReady: (newMedia: MediaItem[]) => void;
-    apiKeyReady: boolean;
-    setApiKeyReady: (isReady: boolean) => void;
-    setMediaItems: React.Dispatch<React.SetStateAction<MediaItem[]>>;
-    references: ReferenceItem[];
-    setReferences: React.Dispatch<React.SetStateAction<ReferenceItem[]>>;
-    recentProjects: RecentProject[];
-    onOpenProjectPicker: () => void;
-    onCreateNewProject?: (folderPath: string, name: string) => Promise<boolean> | boolean;
-    onOpenSettings?: () => void;
-    onOpenWorkspace?: (workspace: 'EXPORT' | 'PROJECTS' | 'BRAND_KIT') => void;
-    canUseSceneWall?: boolean;
-    sceneWallEnabled?: boolean;
-    sceneWallState?: SceneWallState | null;
-    onChangeSceneWallState?: (next: SceneWallState) => void;
-    onToggleSceneWallFeature?: (enabled: boolean) => void;
-    onBuildSceneWallFromContext?: (sourceName?: string) => void;
-    allowedPhases?: ProductionPhase[];
-    initialPhase?: ProductionPhase;
-    requestedPhase?: ProductionPhase | null;
-    collaborativeLocks?: ProjectCollaborativeLock[];
-    onActivityChange?: (activity: {
-        activePhase: ProductionPhase;
-        activeShotNumber: number | null;
-    }) => void;
-    onBindStudioAutomation?: (bindings: ProjectHubStudioAutomationBindings | null) => void;
-    /** This project's AI chat. When given, an optional "AI Chat" entry sits above the numbered steps. */
-    chatPanel?: React.ReactNode;
-    allowedFeatures?: StoryProjectFeature[];
-    disabledFeatures?: StoryProjectFeature[];
-    onSendWorldMeshToSetDesign?: (asset: SetDesignAsset) => void;
-    onAskAssistant?: (prompt: string) => void;
-    /** Render only the Team layer (collaboration, sync, chat) as its own workspace. */
-    teamMode?: boolean;
-}
-
-type ProductionPhase = 'script' | 'worldbuilding' | 'director' | 'concept' | 'scene_wall' | 'storyboard' | 'filming' | 'review' | 'marketing' | 'publishing' | 'team';
-type ConceptEntityTab = 'characters' | 'environments' | 'props' | 'branding' | 'brand_kit';
-type ConceptCharacterSubtab = 'base_ref' | 'angles' | 'outfits' | 'ages';
-type ConceptEnvironmentSubtab = 'base_ref' | 'angles' | 'time_of_day';
-type ConceptPropSubtab = 'base_ref' | 'angles' | 'state';
-type ConceptBrandingSubtab = 'base_ref' | 'variations';
-type AspectRatioOption = '16:9' | '9:16' | '4:3' | '3:4' | '1:1' | '21:9' | '2.39:1' | '235:100' | '239:100';
-const ASPECT_RATIO_VALUES: AspectRatioOption[] = ['16:9', '9:16', '4:3', '3:4', '1:1', '21:9', '2.39:1', '235:100', '239:100'];
-type ModelAspectRatio = '16:9' | '9:16' | '4:3' | '3:4' | '1:1';
-
-/** Models that can dress a character from reference images (outfits and garment pieces). */
-type OutfitImageModel =
-    | 'same'
-    | 'seedream'
-    | 'nano'
-    | 'gemini-pro'
-    | 'veo-studio-image'
-    | 'nano-banana-2-fal'
-    | 'nano-21'
-    | 'nano-banana-21-fal'
-    | 'seedream-v5-pro-edit-fal'
-    | 'gpt-image-2-fal'
-    | 'gpt-image-25-flare-fal'
-    | 'gpt-image-25-sunburst-fal'
-    | 'flux-3-edit-fal'
-    | 'krea-3-edit-fal'
-    | 'wan-2.7-image-pro'
-    | 'wan-2.7-pro-fal'
-    | 'firered'
-    | 'qwen-multiangle-fal'
-    | 'qwen-image-21-fal'
-    | 'machgen-flux2-dev'
-    | 'flux-3-klein-local'
-    | 'qwen-image-21-local'
-    | 'qwen-image-21-turbo-local'
-    | 'flux-2-klein-4b-local'
-    | 'draw-things';
-
-/**
- * Some catalog entries name the maker, not the service that runs the model. Each of these was traced to its call in this file's
- * generators (APP-281): the Seedream, Qwen, Seedance, Wan and Kling entries and GPT Image 1.5 all call Replicate models
- * (bytedance/*, qwen/*, wan-video/*, kwaivgi/*, openai/gpt-image-1.5); Nano Banana is the Gemini image model.
- * The label shown to the user stays the same; only the registry's "needs a key for" setting changes.
- */
-const HUB_SERVICE_BY_LABEL: Record<string, string> = { Bytedance: 'replicate', Qwen: 'replicate', Seedream: 'replicate', OpenAI: 'replicate', Banana: 'gemini' };
-const hubServiceFor = (provider: string): string => HUB_SERVICE_BY_LABEL[provider] || provider;
-
-const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
-    { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', group: 'Local' },
-    { id: 'same', label: 'Same as image model', group: '' },
-    { id: 'seedream', label: 'Seedream 4.5 (Replicate)', group: 'Cloud' },
-    { id: 'seedream-v5-pro-edit-fal', label: 'Seedream 5.0 Pro Edit (FAL)', group: 'Cloud' },
-    { id: 'nano-21', label: 'Nano Banana 2.1 (Gemini)', group: 'Cloud' },
-    { id: 'nano-banana-21-fal', label: 'Nano Banana 2.1 Edit (FAL) · up to 14 refs', group: 'Cloud' },
-    { id: 'nano', label: 'Nano Banana 2 (Gemini)', group: 'Cloud' },
-    { id: 'gemini-pro', label: 'Gemini 3 Pro Image', group: 'Cloud' },
-    { id: 'nano-banana-2-fal', label: 'Nano Banana 2 Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-25-flare-fal', label: 'GPT Image 2.5 Flare Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst Edit (FAL)', group: 'Cloud' },
-    { id: 'flux-3-edit-fal', label: 'FLUX.3 Edit (FAL)', group: 'Cloud' },
-    { id: 'krea-3-edit-fal', label: 'Krea 3 Edit (FAL)', group: 'Cloud' },
-    { id: 'wan-2.7-image-pro', label: 'WAN 2.7 Image Pro (Replicate)', group: 'Cloud' },
-    { id: 'wan-2.7-pro-fal', label: 'WAN 2.7 Pro Edit (FAL)', group: 'Cloud' },
-    { id: 'firered', label: 'FireRed Edit (Replicate)', group: 'Cloud' },
-    { id: 'qwen-multiangle-fal', label: 'Qwen Image Max Edit (FAL)', group: 'Cloud' },
-    { id: 'qwen-image-21-fal', label: 'Qwen Image 2.1 Edit (FAL) · up to 10 refs', group: 'Cloud' },
-    { id: 'machgen-flux2-dev', label: 'FLUX.2 dev Edit (MachGen) · up to 4 refs', group: 'Cloud' },
-    { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (Local)', group: 'Local' },
-    { id: 'qwen-image-21-local', label: 'Qwen Image 2.1 (Local)', group: 'Local' },
-    { id: 'qwen-image-21-turbo-local', label: 'Qwen Image 2.1 Turbo (Local)', group: 'Local' },
-    { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', group: 'Local' },
-    { id: 'draw-things', label: 'Draw Things (Local, img2img)', group: 'Local' },
-];
-
-const OUTFIT_MODEL_STORAGE_KEY = 'outfit_image_model_v1';
-/** Text-to-image models whose edit sibling can dress a character from references. */
-const OUTFIT_EDIT_SIBLINGS: Record<string, Exclude<OutfitImageModel, 'same'>> = {
-    'seedream-v5-lite-fal': 'seedream-v5-pro-edit-fal',
-    'seedream-v5-pro-fal': 'seedream-v5-pro-edit-fal',
-    'flux-3-fal': 'flux-3-edit-fal',
-    'krea-3-fal': 'krea-3-edit-fal',
-    'gpt-image-2-fal-t2i': 'gpt-image-2-fal',
-    'qwen-max-fal': 'qwen-multiangle-fal',
-};
-const OUTFIT_FALLBACK_MODEL: Exclude<OutfitImageModel, 'same'> = 'seedream';
-
-/** The reference-capable edit model behind an image model: itself or its edit sibling. */
-const editModelForImageModel = (imageModel: string): Exclude<OutfitImageModel, 'same'> | null => {
-    const direct = OUTFIT_MODEL_OPTIONS.find((option) => option.id !== 'same' && option.id === imageModel);
-    if (direct) return direct.id as Exclude<OutfitImageModel, 'same'>;
-    return OUTFIT_EDIT_SIBLINGS[imageModel] || null;
-};
-/** The outfit model "Same as image model" stands for: the image model itself, its edit sibling, or Seedream 4.5. */
-const outfitModelForImageModel = (imageModel: string): Exclude<OutfitImageModel, 'same'> =>
-    editModelForImageModel(imageModel) || OUTFIT_FALLBACK_MODEL;
-const outfitModelLabel = (model: OutfitImageModel) => OUTFIT_MODEL_OPTIONS.find((option) => option.id === model)?.label || model;
-
-/** Models for angles and coverage: the camera-aware Qwen Multi-Angle plus every reference edit model. */
-type AngleImageModel = OutfitImageModel | 'qwen-multiangle';
-const ANGLE_MODEL_OPTIONS: Array<{ id: AngleImageModel; label: string; group: 'Cloud' | 'Local' | '' }> = [
-    { id: 'qwen-multiangle', label: 'Qwen Multi-Angle (Replicate) · camera-aware', group: 'Cloud' },
-    ...OUTFIT_MODEL_OPTIONS.filter((option) => option.id !== 'same'),
-];
-const ANGLE_MODEL_STORAGE_KEY = 'angle_image_model_v1';
-const angleModelForImageModel = (imageModel: string): Exclude<AngleImageModel, 'same'> =>
-    imageModel === 'qwen-multiangle' ? 'qwen-multiangle' : editModelForImageModel(imageModel) || 'qwen-multiangle';
-const angleModelLabel = (model: AngleImageModel) => ANGLE_MODEL_OPTIONS.find((option) => option.id === model)?.label || model;
-const isQwenAngleModel = (model: AngleImageModel) => model === 'qwen-multiangle' || model === 'qwen-multiangle-fal';
-
-/** Prop views for models without a camera parameter: one call per view. */
-const PROP_VIEW_PRESETS: AnglePresetSelection[] = [
-    { id: 'prop-front', label: 'Front', yaw: 0, pitch: 0 },
-    { id: 'prop-left', label: 'Left Side', yaw: -90, pitch: 0 },
-    { id: 'prop-right', label: 'Right Side', yaw: 90, pitch: 0 },
-    { id: 'prop-back', label: 'Back', yaw: 180, pitch: 0 },
-    { id: 'prop-top', label: 'Top', yaw: 0, pitch: 45 },
-];
-
-const LOCAL_COMFY_IMAGE_MODELS = new Set<string>(['flux-3-klein-local', 'qwen-image-21-local', 'qwen-image-21-turbo-local', 'z-image-turbo-local', 'flux-2-klein-4b-local']);
-const isLocalImageModel = (model: string) => model === 'draw-things' || LOCAL_COMFY_IMAGE_MODELS.has(model);
-/** Concept models that take reference images next to the prompt, so the project's style frame can be sent along. */
-const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-2.7-image-pro', 'wan-2.7-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-image-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'nano', 'nano-21', 'seedream', 'gpt-image-2-fal', 'seedream-v5-pro-edit-fal', 'krea-2-large-fal', 'krea-3-edit-fal', 'flux-3-edit-fal']);
-/** Storyboard models that rework their first input image: a style frame in that slot would become the picture. */
-const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-klein', 'flux-2-turbo', 'qwen-2512', 'qwen', 'qwen-multiangle', 'qwen-multiangle-fal']);
-/** Storyboard models that render from the prompt alone and never see the reference images. */
-const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal-t2i', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney']);
-
-type Environment3dEngine = 'hunyuan3d-v3' | 'rodin-v2.5' | 'trellis-2' | 'marble-views';
-const ENVIRONMENT_3D_ENGINES: Array<{ id: Environment3dEngine; label: string; short: string }> = defineModelCatalog(['project-hub', 'assistant'], '3d', [
-    { id: 'hunyuan3d-v3', label: 'Blockout · Hunyuan3D v3 (front/back/left/right)', short: 'Hunyuan3D v3' },
-    { id: 'rodin-v2.5', label: 'Blockout · Rodin 2.5 (up to 5 views)', short: 'Rodin 2.5' },
-    { id: 'trellis-2', label: 'Blockout · Trellis 2 (base image)', short: 'Trellis 2' },
-    { id: 'marble-views', label: 'World · Marble from views', short: 'Marble world' },
-], (option) => ({
-    tasks: ['object-generation'],
-    inputs: { prompt: true, image: 'required', references: option.id !== 'trellis-2' },
-    availability: { kind: 'provider-configuration', providerSetting: option.id === 'marble-views' ? 'worldlabs' : 'fal' },
-    notes: option.id === 'marble-views'
-        ? 'World Labs route is integrated but has no live returned-world evidence in this environment.'
-        : 'Cloud mesh route is integrated but has no live mesh artifact evidence in this environment.',
-}));
-const ENVIRONMENT_3D_STORAGE_KEY = 'environment_3d_engine_v1';
-
-function EditModelSelect<T extends string>({ value, onChange, options, sameLabel, title, className }: {
-    value: T;
-    onChange: (model: T) => void;
-    options: Array<{ id: T; label: string; group: 'Cloud' | 'Local' | '' }>;
-    sameLabel: string;
-    title: string;
-    className?: string;
-}) {
-    useModelPrefs();
-    return (
-        <select
-            value={value}
-            onChange={(e) => onChange(e.target.value as T)}
-            className={className || 'bg-card text-fg text-xs px-2 py-1.5 rounded border border-line max-w-[15rem]'}
-            title={title}
-        >
-            <option value="same">{sameLabel}</option>
-            {(['Cloud', 'Local'] as const).map((group) => (
-                <optgroup key={group} label={group === 'Local' ? 'Local (download in Local AI)' : 'Cloud'}>
-                    {options.filter((option) => option.group === group && isModelOptionVisible(option.id, 'project-hub', value)).map((option) => (
-                        <option key={option.id} value={option.id}>{option.label}</option>
-                    ))}
-                </optgroup>
-            ))}
-        </select>
-    );
-}
-
-const OutfitModelSelect: React.FC<{
-    value: OutfitImageModel;
-    onChange: (model: OutfitImageModel) => void;
-    sameLabel: string;
-    className?: string;
-}> = (props) => <EditModelSelect {...props} options={OUTFIT_MODEL_OPTIONS} title="Model used for outfits and garment pieces" />;
-
-const AngleModelSelect: React.FC<{
-    value: AngleImageModel;
-    onChange: (model: AngleImageModel) => void;
-    sameLabel: string;
-    className?: string;
-}> = (props) => <EditModelSelect {...props} options={ANGLE_MODEL_OPTIONS} title="Model used for angles and coverage" />;
-type CameraPreset = { id: string; label: string; prompt: string; image?: string };
-type LensPreset = { id: string; label: string; prompt: string; aspectRatioOverride?: AspectRatioOption; aspectRatioHint?: string; image?: string };
-type ReferenceSuggestion = { type: 'character' | 'environment' | 'product' | 'prop'; name: string; description: string };
-type MoodboardImage = { id: string; url: string };
-type MoodboardLinkDecision = 'pending' | 'approved' | 'rejected';
-type MoodboardLinkRollback =
-    | { kind: 'linked'; referenceBefore: ReferenceItem }
-    | { kind: 'created'; referenceId: string }
-    | { kind: 'none' };
-type MoodboardLinkReportEntry = {
-    itemId: string;
-    label: string;
-    type: 'character' | 'environment' | 'product' | 'prop';
-    confidence: number;
-    action: 'linked' | 'created' | 'skipped';
-    targetName?: string;
-    reason: string;
-    decision: MoodboardLinkDecision;
-    rollback: MoodboardLinkRollback;
-};
-type ReferenceImageModel =
-    | 'auto'
-    | 'imagen'
-    | 'nano'
-    | 'gemini-pro'
-    | 'veo-studio-image'
-    | 'grok-image'
-    | 'grok-image-fal'
-    | 'wan-2.7-image-pro'
-    | 'wan-2.7-pro-fal'
-    | 'nano-banana-2-fal'
-    | 'nano-21'
-    | 'nano-banana-21-fal'
-    | 'firered'
-    | 'z-image'
-    | 'z-turbo'
-    | 'flux'
-    | 'flux-klein'
-    | 'flux-2-turbo'
-    | 'gpt-image-2-fal-t2i'
-    | 'gpt-image-2-fal'
-    | 'gpt-image-1.5'
-    | 'seedream'
-    | 'seedream-v5-lite-fal'
-    | 'seedream-v5-pro-fal'
-    | 'seedream-v5-pro-edit-fal'
-    | 'krea-2-large-fal'
-    | 'krea-2-turbo-fal'
-    | 'ideogram-v4-fal'
-    | 'krea-3-fal'
-    | 'krea-3-edit-fal'
-    | 'flux-3-fal'
-    | 'flux-3-edit-fal'
-    | 'qwen'
-    | 'qwen-2512'
-    | 'qwen-max-fal'
-    | 'qwen-multiangle'
-    | 'qwen-multiangle-fal'
-    | 'qwen-image-21-fal'
-    | 'machgen-flux2-dev'
-    | 'machgen-hidream-o1'
-    | 'midjourney'
-    | 'draw-things'
-    | 'flux-3-klein-local'
-    | 'qwen-image-21-local'
-    | 'qwen-image-21-turbo-local'
-    | 'z-image-turbo-local'
-    | 'flux-2-klein-4b-local'
-    | 'soul-standard-hf'
-    | 'soul-2-hf'
-    | 'soul-cinema-hf';
-type MarketingImageModel = ReferenceImageModel | 'nano-banana-pro';
-type FilmingVideoModel =
-    | 'auto'
-    | 'custom-video'
-    | 'ltx-23-local'
-    | 'gemini-omni-1.1-flash'
-    | 'veo-3.1-fast-generate-preview'
-    | 'veo-3.1-generate-preview'
-    | 'seedance-1.5-pro'
-    | 'seedance-2.0-fal'
-    | 'seedance-2.0-omni-fal'
-    | 'seedance-2.5-t2v-fal'
-    | 'seedance-2.5-i2v-fal'
-    | 'seedance-2.5-omni-fal'
-    | 'minimax-h3-reference-fal'
-    | 'wan-2.2-i2v-fast'
-    | 'wan-2.7-t2v-fal'
-    | 'wan-2.7-i2v-fal'
-    | 'ltx-2-fast'
-    | 'ltx-2.3-fast'
-    | 'ltx-2.3-pro'
-    | 'ltx-audio-to-video'
-    | 'p-video'
-    | 'kling-v2.5-turbo-pro'
-    | 'kling-v2.6-motion-control'
-    | 'kling-o3-pro-fal'
-    | 'kling-v3-pro-i2v-fal'
-    | 'kling-v3-pro-t2v-fal'
-    | 'pixverse-c1-reference-fal'
-    | 'grok-imagine-i2v-fal'
-    | 'aurora-fal'
-    | 'grok-imagine-video'
-    | 'kling-v3-std-fal'
-    | 'kling-v3-4k-fal'
-    | 'minimax-h3-fal'
-    | 'hailuo-2.3-fal'
-    | 'pixverse-v6-fal'
-    | 'ltx-2.5-pro-fal'
-    | 'wan-3.0-fal'
-    | 'wan-3.0-prime-fal'
-    | 'higgsfield-dop-lite';
-type LibraryAsset = {
-    id: string;
-    name: string;
-    url: string;
-    projectName: string;
-    detail?: string;
-    source?: string;
-};
-type LibraryTarget =
-    | { kind: 'reference'; id: string }
-    | { kind: 'shot'; shot: number };
-type RelightTarget =
-    | { kind: 'reference'; id: string }
-    | { kind: 'shot'; shot: number };
-type RelightModel = 'gemini' | 'replicate' | 'veo-studio';
-type DirectorPersona = {
-    id: string;
-    label: string;
-    summary: string;
-    prompt: string;
-};
-type DirectorSceneTargetMode = 'all' | 'range' | 'list';
-type ScriptSceneBlock = {
-    sceneNumber: number;
-    slugline: string;
-    text: string;
-};
-
-const BASE_DIRECTOR_PERSONAS: DirectorPersona[] = [
-    { id: 'none', label: 'None', summary: 'No director persona applied.', prompt: '' },
-    {
-        id: 'large-format-realist',
-        label: 'Large-Format Realist',
-        summary: 'Large-format realism, practical lighting, tense pacing.',
-        prompt: 'large-format cinematic realism, practical lighting, grounded scale, tense pacing, precise blocking',
-    },
-    {
-        id: 'kinetic-dialogue',
-        label: 'Kinetic Dialogue',
-        summary: 'Bold color, long takes, punchy closeups.',
-        prompt: 'bold color, stylized dialogue energy, long takes, punchy closeups, low-angle wides',
-    },
-    {
-        id: 'symmetric-pastel',
-        label: 'Symmetric Pastel',
-        summary: 'Symmetry, pastel palette, precise blocking.',
-        prompt: 'symmetrical framing, centered compositions, pastel palette, precise blocking, deadpan tone',
-    },
-    {
-        id: 'classic-suspense',
-        label: 'Classic Suspense',
-        summary: 'Suspense, dramatic shadows, slow push-ins.',
-        prompt: 'suspenseful staging, dramatic shadows, slow push-ins, voyeuristic framing, restrained camera',
-    },
-    {
-        id: 'warm-adventure',
-        label: 'Warm Adventure',
-        summary: 'Warm backlight, emotional reactions, dynamic blocking.',
-        prompt: 'warm backlight, emotional reaction shots, dynamic blocking, gentle dolly moves, classic adventure tone',
-    },
-    {
-        id: 'lucas',
-        label: 'George Lucas',
-        summary: 'Epic sci-fi scale, heroic framing.',
-        prompt: 'clean sci-fi aesthetic, heroic framing, epic scale, high-contrast silhouettes, adventurous tone',
-    },
-    {
-        id: 'custom',
-        label: 'Custom',
-        summary: 'Write your own director-style prompt.',
-        prompt: '',
-    },
-];
-
-const buildDirectorPersonaPrompt = (personas: DirectorPersona[], id?: string, customPrompt?: string) => {
-    const persona = personas.find((item) => item.id === id);
-    if (!persona || persona.id === 'none') return '';
-    if (persona.id === 'custom') return (customPrompt || '').trim();
-    return persona.prompt;
-};
-
-const normalizePersonaId = (value?: string) =>
-    value?.trim().toLowerCase().replace(/\s+/g, '_').replace(/-+/g, '_') || '';
-
-const normalizeCustomPersonas = (value: any): DirectorPersona[] => {
-    const rawList = Array.isArray(value) ? value : value ? [value] : [];
-    const result: DirectorPersona[] = [];
-    rawList.forEach((item) => {
-        if (!item || typeof item !== 'object') return;
-        const label = String(item.label || item.name || '').trim();
-        const prompt = String(item.prompt || '').trim();
-        if (!label || !prompt) return;
-        const id = normalizePersonaId(item.id || label);
-        if (!id || id === 'none' || id === 'custom') return;
-        result.push({
-            id,
-            label,
-            summary: String(item.summary || 'Custom persona').trim(),
-            prompt,
-        });
-    });
-    return result;
-};
-
-const parseSceneListInput = (input: string, maxSceneNumber: number) => {
-    const tokens = input
-        .split(/[\s,;]+/)
-        .map((token) => token.trim())
-        .filter(Boolean);
-    const sceneNumbers: number[] = [];
-    const invalidTokens: string[] = [];
-    const outOfRange: number[] = [];
-
-    tokens.forEach((token) => {
-        const rangeMatch = token.match(/^(\d+)-(\d+)$/);
-        if (rangeMatch) {
-            const rawStart = Number.parseInt(rangeMatch[1], 10);
-            const rawEnd = Number.parseInt(rangeMatch[2], 10);
-            const start = Math.min(rawStart, rawEnd);
-            const end = Math.max(rawStart, rawEnd);
-            if (!Number.isFinite(start) || !Number.isFinite(end) || start <= 0 || end <= 0) {
-                invalidTokens.push(token);
-                return;
-            }
-            for (let value = start; value <= end; value += 1) {
-                if (value > maxSceneNumber) {
-                    outOfRange.push(value);
-                } else {
-                    sceneNumbers.push(value);
-                }
-            }
-            return;
-        }
-
-        if (/^\d+$/.test(token)) {
-            const value = Number.parseInt(token, 10);
-            if (!Number.isFinite(value) || value <= 0) {
-                invalidTokens.push(token);
-            } else if (value > maxSceneNumber) {
-                outOfRange.push(value);
-            } else {
-                sceneNumbers.push(value);
-            }
-            return;
-        }
-
-        invalidTokens.push(token);
-    });
-
-    return {
-        sceneNumbers: Array.from(new Set(sceneNumbers)).sort((a, b) => a - b),
-        invalidTokens,
-        outOfRange: Array.from(new Set(outOfRange)).sort((a, b) => a - b),
-    };
-};
-
-const formatSceneNumberRanges = (sceneNumbers: number[]) => {
-    if (sceneNumbers.length === 0) return '';
-    const sorted = Array.from(new Set(sceneNumbers)).sort((a, b) => a - b);
-    const parts: string[] = [];
-    let start = sorted[0];
-    let end = sorted[0];
-
-    for (let i = 1; i < sorted.length; i += 1) {
-        const value = sorted[i];
-        if (value === end + 1) {
-            end = value;
-            continue;
-        }
-        parts.push(start === end ? `${start}` : `${start}-${end}`);
-        start = value;
-        end = value;
-    }
-    parts.push(start === end ? `${start}` : `${start}-${end}`);
-
-    return parts.join(', ');
-};
-
-const CINEMASCOPE_RATIOS: Record<string, number> = {
-    '21:9': 21 / 9,
-    '2.39:1': 2.39,
-    '239:100': 2.39,
-    '235:100': 2.35,
-};
-const PHOTOREALISM_HINT = 'realistic lighting, natural textures, real-world detail, lifelike skin tones, no illustration, no CGI';
-const DEFAULT_RELIGHT_SETTINGS: RelightSettings = {
-    presetId: RELIGHT_PRESETS[0]?.id || 'neutral',
-    directionId: RELIGHT_DIRECTIONS[0]?.id || 'front',
-    intensity: 0.7,
-    softness: 0.6,
-    color: '#ffffff',
-    environment: '',
-    notes: '',
-};
-
-const isPhotorealisticStyle = (style: string) => /photo\s*real|photoreal/i.test(style);
-const isCinemascopeRatio = (ratio: AspectRatioOption) => ratio in CINEMASCOPE_RATIOS;
-/** CSS aspect-ratio value for a project aspect option — frames and tiles follow the chosen format instead of a fixed 16:9. */
-const aspectRatioToCss = (ratio: AspectRatioOption | undefined): string => {
-    switch (ratio) {
-        case '9:16': return '9 / 16';
-        case '4:3': return '4 / 3';
-        case '3:4': return '3 / 4';
-        case '1:1': return '1 / 1';
-        case '21:9': return '21 / 9';
-        case '2.39:1': return '2.39 / 1';
-        case '235:100': return '2.35 / 1';
-        case '239:100': return '2.39 / 1';
-        default: return '16 / 9';
-    }
-};
-const isPortraitAspect = (ratio: AspectRatioOption | undefined) => ratio === '9:16' || ratio === '3:4';
-const getCinemascopeRatio = (ratio: AspectRatioOption) => CINEMASCOPE_RATIOS[ratio];
-const formatCinemascopeLabel = (ratio: AspectRatioOption) => {
-    if (ratio === '235:100') return '2.35:1';
-    if (ratio === '239:100') return '2.39:1';
-    return ratio;
-};
-const buildCinemascopeHint = (ratio: AspectRatioOption, override?: string) => {
-    if (override) return override;
-    return `cinemascope ${formatCinemascopeLabel(ratio)}, anamorphic de-squeezed, widescreen framing`;
-};
-const buildVerticalCompositionHint = () =>
-    'native 9:16 vertical composition, subject centered on the X-axis, eyeline near the upper third, minimal headroom, horizon near the lower third, vertical depth layers from bottom to top, favor 40mm-70mm lensing, avoid ultra-wide distortion and rapid horizontal pans, prioritize full-body singles or vertically isolated details, keep critical action inside the centered safe zone for 4:5 previews and mobile UI overlays';
-const buildAspectRatioPromptHint = (ratio: AspectRatioOption, override?: string) => {
-    if (ratio === '9:16') {
-        return buildVerticalCompositionHint();
-    }
-    if (isCinemascopeRatio(ratio)) {
-        return `${buildCinemascopeHint(ratio, override)}, compose for width, lateral blocking, asymmetrical negative space, layered left-to-right depth, panoramic horizon, and deliberate side-to-side motion`;
-    }
-    return '';
-};
-const buildStylePrompt = (style: string) => {
-    const clean = style.trim();
-    if (!clean) return '';
-    if (isPhotorealisticStyle(clean)) {
-        return `${clean}, ${PHOTOREALISM_HINT}`;
-    }
-    return clean;
-};
-const normalizePresetId = (value?: string) =>
-    value?.trim().toLowerCase().replace(/\s+/g, '_').replace(/-+/g, '_') || '';
-const SHOT_TYPE_ALIASES: Record<string, string> = {
-    portrait: 'closeup',
-    close_up: 'closeup',
-    closeup_shot: 'closeup',
-    close_up_shot: 'closeup',
-    extreme_close_up: 'extreme_closeup',
-    extreme_closeup_shot: 'extreme_closeup',
-    extreme_close_up_shot: 'extreme_closeup',
-    medium_shot: 'medium',
-    wide_shot: 'wide',
-    extreme_wide_shot: 'extreme_wide',
-    full_body_shot: 'full_body',
-    over_the_shoulder: 'ots',
-    over_the_shoulder_shot: 'ots',
-    broll: 'b_roll',
-    medium_close_up: 'medium_closeup',
-    medium_close_up_shot: 'medium_closeup',
-    mcu: 'medium_closeup',
-    big_close_up: 'big_closeup',
-    big_close_up_shot: 'big_closeup',
-    bcu: 'big_closeup',
-    medium_long_shot: 'medium_long',
-    twoshot: 'two_shot',
-    group_shot: 'group',
-    profile_shot: 'profile',
-    insert_shot: 'insert',
-    reaction_shot: 'reaction',
-    dirty_single_shot: 'dirty_single',
-    frame_in_frame: 'frame_within_frame',
-};
-const LIGHTING_ALIASES: Record<string, string> = {
-    golden_hour: 'golden',
-    low_key: 'dramatic',
-    low_key_shadows: 'dramatic',
-    neon_cyberpunk: 'neon',
-};
-const resolveShotTypePresetId = (value?: string) => {
-    const normalized = normalizePresetId(value);
-    if (!normalized) return undefined;
-    const aliased = SHOT_TYPE_ALIASES[normalized] || normalized;
-    return SHOT_TYPE_PRESETS.some((preset) => preset.id === aliased) ? aliased : undefined;
-};
-const resolveLightingPresetId = (value?: string) => {
-    const normalized = normalizePresetId(value);
-    if (!normalized) return undefined;
-    const aliased = LIGHTING_ALIASES[normalized] || normalized;
-    return LIGHTING_PRESETS.some((preset) => preset.id === aliased) ? aliased : undefined;
-};
-const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
-    'veo-studio-image': 'VEO Studio Nano Banana Pro',
-    auto: 'Auto (best for the shot)',
-    imagen: 'Imagen 4',
-    'gemini-pro': 'Gemini 3 Pro',
-    nano: 'Nano Banana 2',
-    'grok-image': 'Grok Image',
-    'grok-image-fal': 'Grok Imagine (FAL)',
-    'wan-2.7-image-pro': 'WAN 2.7 Image Pro',
-    'wan-2.7-pro-fal': 'WAN 2.7 Pro (FAL)',
-    'nano-banana-2-fal': 'Nano Banana 2 (FAL)',
-    'nano-21': 'Nano Banana 2.1',
-    'nano-banana-21-fal': 'Nano Banana 2.1 (FAL)',
-    'draw-things': 'Draw Things (Local)',
-    'flux-3-klein-local': 'FLUX.3 Klein (Local)',
-    'qwen-image-21-local': 'Qwen Image 2.1 (Local)',
-    'qwen-image-21-turbo-local': 'Qwen Image 2.1 Turbo (Local)',
-    'z-image-turbo-local': 'Z-Image Turbo (Local)',
-    'flux-2-klein-4b-local': 'FLUX.2 Klein 4B (Local)',
-    firered: 'FireRed Edit',
-    'z-image': 'Z-Image',
-    'z-turbo': 'Z-Turbo',
-    flux: 'Flux 1.1 Pro',
-    'flux-klein': 'Flux 2 Klein',
-    'flux-2-turbo': 'Flux 2 Turbo',
-    'gpt-image-2-fal-t2i': 'GPT Image 2 (FAL)',
-    'gpt-image-2-fal': 'GPT Image 2 Edit (FAL)',
-    'gpt-image-1.5': 'GPT Image 1.5',
-    seedream: 'Seedream 4.5',
-    'seedream-v5-lite-fal': 'Seedream v5 Lite (FAL)',
-    'seedream-v5-pro-fal': 'Seedream 5.0 Pro (FAL)',
-    'seedream-v5-pro-edit-fal': 'Seedream 5.0 Pro Edit (FAL)',
-    'krea-2-large-fal': 'Krea 2 Large (FAL)',
-    'krea-2-turbo-fal': 'Krea 2 Turbo (FAL)',
-    'ideogram-v4-fal': 'Ideogram 4 (FAL)',
-    'krea-3-fal': 'Krea 3 (FAL)',
-    'krea-3-edit-fal': 'Krea 3 Edit (FAL)',
-    'flux-3-fal': 'FLUX.3 (FAL)',
-    'flux-3-edit-fal': 'FLUX.3 Edit (FAL)',
-    midjourney: 'Midjourney · Jeff',
-    'soul-standard-hf': 'Higgsfield Soul (Higgsfield)',
-    'soul-2-hf': 'Higgsfield Soul 2 (Higgsfield)',
-    'soul-cinema-hf': 'Higgsfield Soul Cinema (Higgsfield)',
-    qwen: 'Qwen 2511',
-    'qwen-2512': 'Qwen 2512',
-    'qwen-max-fal': 'Qwen Image Max (FAL)',
-    'qwen-multiangle': 'Qwen Multi-Angle',
-    'qwen-multiangle-fal': 'Qwen Image Max Edit (FAL)',
-    'qwen-image-21-fal': 'Qwen Image 2.1 (FAL)',
-    'machgen-flux2-dev': 'FLUX.2 dev (MachGen)',
-    'machgen-hidream-o1': 'HiDream O1 (MachGen)',
-};
-const MARKETING_MODEL_LABELS: Record<MarketingImageModel, string> = {
-    ...REFERENCE_MODEL_LABELS,
-    'nano-banana-pro': 'Nano Banana Pro',
-};
-
-const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = defineModelCatalog(['project-hub', 'auto-routing', 'assistant'], 'image', [
-    { id: 'veo-studio-image', label: 'VEO Studio Nano Banana Pro', provider: 'VEO Studio', goodFor: 'Uses the saved local VEO Studio API connection' },
-    { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Picks Nano Banana / GPT Image 2 for people, Krea 2 for creatures and stylised art, Seedream 5 Pro for environments, Ideogram for typography', badge: '✨ Auto' },
-    { id: 'imagen', label: 'Imagen 4', provider: 'Google', icon: logoGemini, goodFor: 'Cinematic quality and stylized artistic renders' },
-    { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Google', icon: logoGemini, goodFor: 'Prompt adherence and complex reasoning' },
-    { id: 'nano-21', label: 'Nano Banana 2.1', provider: 'Google', icon: logoNanabanana, goodFor: 'Newest Nano Banana: conversational editing, up to 14 references, up to 4K', badge: '🆕 New' },
-    { id: 'nano', label: 'Nano Banana 2', provider: 'Banana', icon: logoNanabanana, goodFor: 'Speed, photorealism and detailed context', badge: '⭐ Recommended' },
-    { id: 'wan-2.7-image-pro', label: 'WAN 2.7 Image Pro', provider: 'Replicate', icon: logoBytedance, goodFor: '4K-capable generation and multi-image editing in one model' },
-    { id: 'nano-banana-21-fal', label: 'Nano Banana 2.1 (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Newest Nano Banana through FAL, up to 14 references and 4K', badge: '🆕 New' },
-    { id: 'nano-banana-2-fal', label: 'Nano Banana 2 (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Fast and photorealistic generation' },
-    { id: 'wan-2.7-pro-fal', label: 'WAN 2.7 Pro (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'High-detail cinematic generation with reference-aware editing' },
-    { id: 'grok-image', label: 'Grok Image', provider: 'xAI', icon: logoGrok, goodFor: 'Creative and diverse artistic generations' },
-    { id: 'grok-image-fal', label: 'Grok Imagine (FAL)', provider: 'FAL', icon: logoGrok, goodFor: 'Creative rendering through FAL' },
-    { id: 'z-image', label: 'Z-Image', provider: 'Replicate', goodFor: 'Fast and general-purpose', badge: '⭐ Recommended' },
-    { id: 'z-turbo', label: 'Z-Turbo', provider: 'Replicate', goodFor: 'Maximum speed lightweight generation', badge: '⚡ Fastest' },
-    { id: 'flux', label: 'Flux 1.1 Pro', provider: 'Replicate', goodFor: 'High fidelity and prompt adherence' },
-    { id: 'flux-klein', label: 'Flux 2 Klein', provider: 'Replicate', goodFor: 'Fast and reliable standard generation' },
-    { id: 'flux-2-turbo', label: 'Flux 2 Turbo', provider: 'Replicate', goodFor: 'Extremely fast real-time image generation', badge: '⚡ Fast' },
-    { id: 'firered', label: 'FireRed Edit', provider: 'Replicate', goodFor: 'Multi-reference contextual editing and continuity-preserving redraws' },
-    { id: 'gpt-image-2-fal-t2i', label: 'GPT Image 2 (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
-    { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Reference-aware concept art and storyboard continuity with strong prompt adherence' },
-    { id: 'gpt-image-1.5', label: 'GPT Image 1.5', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Versatile and highly detailed artistic styles' },
-    { id: 'seedream', label: 'Seedream 4.5', provider: 'Seedream', icon: logoSeedream, goodFor: 'Exceptional cinematic realism and depth' },
-    { id: 'seedream-v5-lite-fal', label: 'Seedream v5 Lite (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Fast cinematic realism and detailed environments', badge: '⭐ Recommended' },
-    { id: 'seedream-v5-pro-fal', label: 'Seedream 5.0 Pro (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Flagship realism, dense layouts and native text', badge: '⭐ Recommended' },
-    { id: 'seedream-v5-pro-edit-fal', label: 'Seedream 5.0 Pro Edit (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Reference-aware storyboard continuity, keeps the rest of the frame intact' },
-    { id: 'krea-2-large-fal', label: 'Krea 2 Large (FAL)', provider: 'FAL', goodFor: 'Aesthetic-first concept art with film-stock looks' },
-    { id: 'krea-2-turbo-fal', label: 'Krea 2 Turbo (FAL)', provider: 'FAL', goodFor: 'Fast Krea look for quick concept passes', badge: '⚡ Fast' },
-    { id: 'ideogram-v4-fal', label: 'Ideogram 4 (FAL)', provider: 'FAL', goodFor: 'Typography, posters and title cards with clean text' },
-    { id: 'krea-3-fal', label: 'Krea 3 (FAL)', provider: 'FAL', goodFor: 'Krea\'s newest model for polished, art-directed concept frames' },
-    { id: 'krea-3-edit-fal', label: 'Krea 3 Edit (FAL)', provider: 'FAL', goodFor: 'Keeps characters and products consistent across shots from your concept refs (up to 8)' },
-    { id: 'flux-3-fal', label: 'FLUX.3 (FAL)', provider: 'FAL', goodFor: 'Photoreal detail and prompt adherence, up to 4K' },
-    { id: 'flux-3-edit-fal', label: 'FLUX.3 Edit (FAL)', provider: 'FAL', goodFor: 'Multi-reference continuity (up to 10 refs) that leaves the rest of the frame untouched' },
-    { id: 'midjourney', label: 'Midjourney · Jeff', provider: 'Midjourney', goodFor: 'Your own Midjourney account, driven by a background browser agent. Returns the 4-grid as versions; storyboard shots get concept refs as --oref / --sref', badge: '🧭 Agent' },
-    ...HIGGSFIELD_IMAGE_MODELS.map((model) => ({ id: model.id as ReferenceImageModel, label: model.label, provider: 'Higgsfield', goodFor: model.goodFor, badge: model.badge })),
-    { id: 'draw-things', label: 'Draw Things (Local)', provider: 'Local', goodFor: 'Whatever model is loaded in Draw Things on this Mac; turn on its API server (Local AI → Draw Things)' },
-    { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (Local)', provider: 'Local', goodFor: 'ComfyUI on this machine; edits from a base image or sketch (download in Local AI)' },
-    { id: 'qwen-image-21-local', label: 'Qwen Image 2.1 (Local)', provider: 'Local', goodFor: 'ComfyUI on this machine; text, layouts and reference edits (download in Local AI)' },
-    { id: 'qwen-image-21-turbo-local', label: 'Qwen Image 2.1 Turbo (Local)', provider: 'Local', goodFor: 'Fast local Qwen passes through ComfyUI (download in Local AI)' },
-    { id: 'z-image-turbo-local', label: 'Z-Image Turbo (Local)', provider: 'Local', goodFor: 'Fast local text-to-image through ComfyUI (download in Local AI)' },
-    { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', provider: 'Local', goodFor: 'Lightweight local FLUX through ComfyUI (download in Local AI)' },
-    { id: 'qwen', label: 'Qwen 2511', provider: 'Qwen', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
-    { id: 'qwen-2512', label: 'Qwen 2512', provider: 'Qwen', icon: logoQwen, goodFor: 'Improved aesthetic logic and detailed composition' },
-    { id: 'qwen-max-fal', label: 'Qwen Image Max (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Maximum quality multilingual generation' },
-    { id: 'qwen-multiangle', label: 'Qwen Multi-Angle', provider: 'Qwen', icon: logoQwen, goodFor: 'Consistent character generation across angles' },
-    { id: 'qwen-multiangle-fal', label: 'Qwen Image Max Edit (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'High fidelity and detailed image editing workflows' },
-    { id: 'qwen-image-21-fal', label: 'Qwen Image 2.1 (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Generation and editing in one model: combines up to 10 concept refs, strong text, up to 2K', badge: '🆕 New' },
-    { id: 'machgen-flux2-dev', label: 'FLUX.2 dev (MachGen)', provider: 'MachGen', goodFor: 'Open-weights FLUX.2 on your MachGen key; edits from up to 4 concept refs' },
-    { id: 'machgen-hidream-o1', label: 'HiDream O1 (MachGen)', provider: 'MachGen', goodFor: 'Open-weights HiDream O1 on your MachGen key; text-to-image only' },
-], (option) => {
-    const editOnly = option.id.includes('edit') || option.id === 'firered' || option.id.includes('multiangle');
-    return {
-        tasks: editOnly ? ['image-edit'] : ['text-to-image'],
-        inputs: { prompt: true, ...(editOnly ? { image: 'required' as const, references: true } : {}) },
-        ...(option.id === 'veo-studio-image' ? {
-            verification: 'live-output-verified' as const,
-            evidence: {
-                checkedAt: '2026-11-07', entryPoint: 'project-hub' as const,
-                source: 'future-improve/provider-output-retest.md',
-                artifactChecks: ['decoded JPEG output', 'reference regeneration', 'project save and reload'],
-            },
-        } : {}),
-        availability: option.id === 'auto'
-            ? { kind: 'built-in-routing' as const }
-            : option.provider === 'Local'
-                ? { kind: 'local-setup' as const, providerSetting: option.provider }
-                : { kind: 'provider-configuration' as const, providerSetting: hubServiceFor(option.provider) },
-    };
-});
-
-/**
- * Steps are the production order shown in the navigation. Tools open from a step
- * (Director and Scene Wall from Storyboard, Projects and Team from the header)
- * and never count as their own step.
- */
-type PhaseKind = 'step' | 'tool';
-const ALL_PHASES: Array<{ id: ProductionPhase; label: string; icon: React.ComponentType<{ className?: string }>; kind: PhaseKind; parent?: ProductionPhase }> = [
-    { id: 'script', label: 'Script', icon: ScriptIcon, kind: 'step' },
-    { id: 'worldbuilding', label: 'World', icon: LandscapeIcon, kind: 'step' },
-    { id: 'concept', label: 'Concept', icon: UserCircleIcon, kind: 'step' },
-    { id: 'storyboard', label: 'Storyboard', icon: GridIcon, kind: 'step' },
-    { id: 'director', label: 'Director', icon: ClapperboardIcon, kind: 'tool', parent: 'storyboard' },
-    { id: 'scene_wall', label: 'Scene Wall', icon: ListIcon, kind: 'tool', parent: 'storyboard' },
-    { id: 'filming', label: 'Filming', icon: FilmIcon, kind: 'step' },
-    { id: 'review', label: 'Review', icon: ClipboardCheckIcon, kind: 'step' },
-    { id: 'marketing', label: 'Marketing', icon: SparklesIcon, kind: 'step' },
-    { id: 'publishing', label: 'Publishing', icon: ClipboardCheckIcon, kind: 'step' },
-    { id: 'team', label: 'Team', icon: UserCircleIcon, kind: 'tool', parent: 'script' },
-];
-const getPhaseMeta = (phase: ProductionPhase) => ALL_PHASES.find((entry) => entry.id === phase);
-
-const PHASE_DESCRIPTIONS: Record<ProductionPhase, string> = {
-    script: 'Write the story base',
-    worldbuilding: 'World rules and lore · optional',
-    director: 'Shot list with cinematic direction',
-    concept: 'Cast, sets, props and style',
-    scene_wall: 'Reels and scene cards for long scripts',
-    storyboard: 'Shots and frames, scene by scene',
-    filming: 'Film the frames, scene by scene',
-    review: 'Continuity check and approval',
-    marketing: 'Posters, thumbnails, promo',
-    publishing: 'YouTube details and finished extras · copy out',
-    team: 'Sync, chat and meetings',
-};
-
-
-const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
-    'auto',
-    'custom-video',
-    'ltx-23-local',
-    'gemini-omni-1.1-flash',
-    'veo-3.1-fast-generate-preview',
-    'veo-3.1-generate-preview',
-    'seedance-1.5-pro',
-    'seedance-2.0-fal',
-    'seedance-2.0-omni-fal',
-    'seedance-2.5-t2v-fal',
-    'seedance-2.5-i2v-fal',
-    'seedance-2.5-omni-fal',
-    'minimax-h3-reference-fal',
-    'wan-2.2-i2v-fast',
-    'wan-2.7-t2v-fal',
-    'wan-2.7-i2v-fal',
-    'ltx-2-fast',
-    'ltx-2.3-fast',
-    'ltx-2.3-pro',
-    'ltx-audio-to-video',
-    'p-video',
-    'kling-v2.5-turbo-pro',
-    'kling-v2.6-motion-control',
-    'kling-o3-pro-fal',
-    'kling-v3-pro-i2v-fal',
-    'kling-v3-pro-t2v-fal',
-    'pixverse-c1-reference-fal',
-    'grok-imagine-i2v-fal',
-    'aurora-fal',
-    'grok-imagine-video',
-    ...(FAL_VIDEO_CATALOG.map((entry) => entry.id) as FilmingVideoModel[]),
-    'higgsfield-dop-lite',
-];
-
-const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: string; provider: string; icon?: string; goodFor?: string; badge?: string }> = defineModelCatalog(['project-hub', 'auto-routing', 'assistant'], 'video', [
-    { id: 'custom-video', label: 'Custom self-hosted video', provider: 'Local', goodFor: 'Uses the custom API mapping in Settings → AI providers' },
-    { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Veo for dialogue, Kling v3 for human performance, Seedance 2.5 for action, commercial and long takes, Omni engines when references must match', badge: '✨ Auto' },
-    { id: 'ltx-23-local', label: 'LTX-2.3 (Local ComfyUI)', provider: 'Local', goodFor: 'Self-hosted video through ComfyUI; install the model in Local AI first' },
-    { id: 'gemini-omni-1.1-flash', label: 'Gemini Omni Flash', provider: 'Google', icon: logoGemini, goodFor: 'Short video with audio from a prompt or image' },
-    { id: 'veo-3.1-fast-generate-preview', label: 'Veo 3.1 Fast (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Fast cinematic video with audio generation' },
-    { id: 'veo-3.1-generate-preview', label: 'Veo 3.1 HQ (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Highest quality cinematic video with audio' },
-    { id: 'grok-imagine-video', label: 'Grok Imagine (Text)', provider: 'xAI', icon: logoGrok, goodFor: 'Creative text-to-video generation' },
-    { id: 'seedance-1.5-pro', label: 'Seedance 1.5 Pro', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fluid motion and dance choreography' },
-    { id: 'seedance-2.0-fal', label: 'Seedance 2.0 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Image-to-video with optional end frame and synced audio', badge: '⭐ Recommended' },
-    { id: 'seedance-2.0-omni-fal', label: 'Seedance 2.0 Omni (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Native multi-reference video with optional audio/video refs' },
-    { id: 'seedance-2.5-i2v-fal', label: 'Seedance 2.5 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Newest ByteDance model: 4-30s single shot, synced audio, up to 1080p', badge: '⭐ Recommended' },
-    { id: 'seedance-2.5-omni-fal', label: 'Seedance 2.5 Omni (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Up to 30 image refs plus video and audio cues, 4-30s' },
-    { id: 'minimax-h3-reference-fal', label: 'MiniMax H3 Reference (FAL)', provider: 'FAL', goodFor: 'Hailuo 3 from up to 9 reference images (cast, location, props), no start frame needed; 768P native, up to 4K' },
-    { id: 'seedance-2.5-t2v-fal', label: 'Seedance 2.5 T2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Text-only shots with native audio, 4-30s' },
-    { id: 'wan-2.2-i2v-fast', label: 'Wan 2.2 I2V Fast', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fast image-to-video at low cost', badge: '💰 Cheapest' },
-    { id: 'wan-2.7-t2v-fal', label: 'WAN 2.7 (FAL) T2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Cinematic text-to-video with optional driving audio' },
-    { id: 'wan-2.7-i2v-fal', label: 'WAN 2.7 (FAL) I2V', provider: 'FAL', icon: logoBytedance, goodFor: 'High-quality image-to-video with optional end frame and audio', badge: '⭐ Recommended' },
-    { id: 'pixverse-c1-reference-fal', label: 'PixVerse C1 Reference (FAL)', provider: 'FAL', goodFor: 'Named subject/background reference video generation' },
-    { id: 'grok-imagine-i2v-fal', label: 'Grok Imagine (FAL) I2V', provider: 'FAL', icon: logoGrok, goodFor: 'Creative image-to-video via FAL' },
-    { id: 'kling-v2.6-motion-control', label: 'Kling 2.6 Motion Control', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Precise motion control with reference video' },
-    { id: 'kling-v2.5-turbo-pro', label: 'Kling 2.6 Turbo Pro', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fast turbo video generation' },
-    { id: 'kling-o3-pro-fal', label: 'Kling O3 Pro (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'High quality with optional reference video' },
-    { id: 'kling-v3-pro-i2v-fal', label: 'Kling v3 Pro (FAL) I2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Top-tier image-to-video quality', badge: '⭐ Recommended' },
-    { id: 'kling-v3-pro-t2v-fal', label: 'Kling v3 Pro (FAL) T2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Top-tier text-to-video quality' },
-    { id: 'aurora-fal', label: 'Creatify Aurora (FAL)', provider: 'FAL', goodFor: 'Voice-driven avatar video generation' },
-    { id: 'ltx-2-fast', label: 'LTX 2 Fast', provider: 'Replicate', goodFor: 'Ultra-fast experimental video generation', badge: '⚡ Fast' },
-    { id: 'ltx-2.3-fast', label: 'LTX 2.3 Fast', provider: 'Replicate', goodFor: 'Fast 2.3 generation with end-frame guidance', badge: '⚡ Fast' },
-    { id: 'ltx-2.3-pro', label: 'LTX 2.3 Pro', provider: 'Replicate', goodFor: 'Higher quality multimodal generation with optional audio', badge: '⭐ Recommended' },
-    { id: 'ltx-audio-to-video', label: 'LTX Audio-to-Video', provider: 'Replicate', goodFor: 'Drive shots from audio and optional key art' },
-    { id: 'p-video', label: 'P-Video', provider: 'Replicate', goodFor: 'Flexible text/image/audio video generation with draft mode' },
-    ...FAL_VIDEO_CATALOG.map((entry) => ({ id: entry.id as FilmingVideoModel, label: entry.label, provider: 'FAL', goodFor: entry.goodFor, badge: entry.badge })),
-    { id: 'higgsfield-dop-lite' as FilmingVideoModel, label: DOP_ENTRY.label, provider: 'Higgsfield', goodFor: DOP_ENTRY.goodFor },
-], (option) => {
-    const id = option.id;
-    const imageRequired = id.includes('i2v') || id.includes('reference') || id === 'aurora-fal';
-    const textOnly = id.includes('t2v') || id === 'grok-imagine-video';
-    const audioRequired = id === 'ltx-audio-to-video' || id === 'aurora-fal';
-    return {
-        tasks: audioRequired ? ['audio-to-video'] : imageRequired ? ['image-to-video'] : textOnly ? ['text-to-video'] : ['text-to-video', 'image-to-video'],
-        inputs: {
-            prompt: true,
-            ...(!textOnly ? { image: imageRequired ? 'required' as const : 'optional' as const } : {}),
-            ...(audioRequired ? { audio: 'required' as const } : {}),
-        },
-        availability: id === 'auto'
-            ? { kind: 'built-in-routing' as const }
-            : id === 'custom-video'
-                ? { kind: 'custom-configuration' as const, providerSetting: option.provider }
-                : option.provider === 'Local'
-                    ? { kind: 'local-setup' as const, providerSetting: option.provider }
-                    : { kind: 'provider-configuration' as const, providerSetting: hubServiceFor(option.provider) },
-    };
-});
-
-const PROJECT_HUB_UI_PREFS_KEY = 'project_hub_ui_prefs_v1';
-const DIRECTOR_SNAPSHOT_LIMIT = 60;
-const STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS = 3;
-const FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS = 3;
-
-type ProjectHubUiPrefs = {
-    activePhase?: ProductionPhase;
-    conceptEntityTab?: ConceptEntityTab;
-    conceptCharacterSubtab?: ConceptCharacterSubtab;
-    conceptEnvironmentSubtab?: ConceptEnvironmentSubtab;
-    conceptPropSubtab?: ConceptPropSubtab;
-    conceptBrandingSubtab?: ConceptBrandingSubtab;
-    referenceImageModel?: ReferenceImageModel;
-    marketingImageModel?: MarketingImageModel;
-    videoModel?: FilmingVideoModel;
-    directorSceneTargetMode?: DirectorSceneTargetMode;
-    directorSceneRangeStart?: string;
-    directorSceneRangeEnd?: string;
-    directorSceneListInput?: string;
-    useGeminiContextMemory?: boolean;
-    useStoryboardContinuityAutoRefine?: boolean;
-    useFilmingContinuityAutoRefine?: boolean;
-    selectedSceneNumber?: number | null;
-};
-
-const isProductionPhase = (value: string): value is ProductionPhase =>
-    ALL_PHASES.some((phase) => phase.id === value);
-
-const isConceptEntityTab = (value: string): value is ConceptEntityTab =>
-    value === 'characters' || value === 'environments' || value === 'props' || value === 'branding' || value === 'brand_kit';
-
-const isConceptCharacterSubtab = (value: string): value is ConceptCharacterSubtab =>
-    value === 'base_ref' || value === 'angles' || value === 'outfits' || value === 'ages';
-
-const isConceptEnvironmentSubtab = (value: string): value is ConceptEnvironmentSubtab =>
-    value === 'base_ref' || value === 'angles' || value === 'time_of_day';
-
-const isConceptPropSubtab = (value: string): value is ConceptPropSubtab =>
-    value === 'base_ref' || value === 'angles' || value === 'state';
-
-const isConceptBrandingSubtab = (value: string): value is ConceptBrandingSubtab =>
-    value === 'base_ref' || value === 'variations';
-
-const isReferenceImageModel = (value: string): value is ReferenceImageModel =>
-    Object.prototype.hasOwnProperty.call(REFERENCE_MODEL_LABELS, value);
-
-const isMarketingImageModel = (value: string): value is MarketingImageModel =>
-    Object.prototype.hasOwnProperty.call(MARKETING_MODEL_LABELS, value);
-
-const isFilmingVideoModel = (value: string): value is FilmingVideoModel =>
-    FILMING_VIDEO_MODELS.includes(value as FilmingVideoModel);
-
-const isDirectorSceneTargetMode = (value: string): value is DirectorSceneTargetMode =>
-    value === 'all' || value === 'range' || value === 'list';
-
-const readProjectHubUiPrefs = (scope: string): ProjectHubUiPrefs => {
-    if (typeof window === 'undefined') return {};
-    try {
-        const raw = localStorage.getItem(PROJECT_HUB_UI_PREFS_KEY);
-        if (!raw) return {};
-        const all = JSON.parse(raw) as Record<string, ProjectHubUiPrefs>;
-        const scoped = all?.[scope];
-        if (!scoped || typeof scoped !== 'object') return {};
-        const safe: ProjectHubUiPrefs = {};
-        if (typeof scoped.activePhase === 'string' && isProductionPhase(scoped.activePhase)) {
-            safe.activePhase = scoped.activePhase;
-        }
-        if (typeof scoped.conceptEntityTab === 'string' && isConceptEntityTab(scoped.conceptEntityTab)) {
-            safe.conceptEntityTab = scoped.conceptEntityTab;
-        }
-        if (typeof scoped.conceptCharacterSubtab === 'string' && isConceptCharacterSubtab(scoped.conceptCharacterSubtab)) {
-            safe.conceptCharacterSubtab = scoped.conceptCharacterSubtab;
-        }
-        if (typeof scoped.conceptEnvironmentSubtab === 'string' && isConceptEnvironmentSubtab(scoped.conceptEnvironmentSubtab)) {
-            safe.conceptEnvironmentSubtab = scoped.conceptEnvironmentSubtab;
-        }
-        if (typeof scoped.conceptPropSubtab === 'string' && isConceptPropSubtab(scoped.conceptPropSubtab)) {
-            safe.conceptPropSubtab = scoped.conceptPropSubtab;
-        }
-        if (typeof scoped.conceptBrandingSubtab === 'string' && isConceptBrandingSubtab(scoped.conceptBrandingSubtab)) {
-            safe.conceptBrandingSubtab = scoped.conceptBrandingSubtab;
-        }
-        if (typeof scoped.referenceImageModel === 'string' && isReferenceImageModel(scoped.referenceImageModel)) {
-            safe.referenceImageModel = scoped.referenceImageModel;
-        }
-        if (typeof scoped.marketingImageModel === 'string' && isMarketingImageModel(scoped.marketingImageModel)) {
-            safe.marketingImageModel = scoped.marketingImageModel;
-        }
-        if (typeof scoped.videoModel === 'string' && isFilmingVideoModel(scoped.videoModel)) {
-            safe.videoModel = scoped.videoModel;
-        }
-        if (typeof scoped.directorSceneTargetMode === 'string' && isDirectorSceneTargetMode(scoped.directorSceneTargetMode)) {
-            safe.directorSceneTargetMode = scoped.directorSceneTargetMode;
-        }
-        if (typeof scoped.directorSceneRangeStart === 'string') {
-            safe.directorSceneRangeStart = scoped.directorSceneRangeStart;
-        }
-        if (typeof scoped.directorSceneRangeEnd === 'string') {
-            safe.directorSceneRangeEnd = scoped.directorSceneRangeEnd;
-        }
-        if (typeof scoped.directorSceneListInput === 'string') {
-            safe.directorSceneListInput = scoped.directorSceneListInput;
-        }
-        if (typeof scoped.useGeminiContextMemory === 'boolean') {
-            safe.useGeminiContextMemory = scoped.useGeminiContextMemory;
-        }
-        if (typeof scoped.useStoryboardContinuityAutoRefine === 'boolean') {
-            safe.useStoryboardContinuityAutoRefine = scoped.useStoryboardContinuityAutoRefine;
-        }
-        if (typeof scoped.useFilmingContinuityAutoRefine === 'boolean') {
-            safe.useFilmingContinuityAutoRefine = scoped.useFilmingContinuityAutoRefine;
-        }
-        if (scoped.selectedSceneNumber === null || (typeof scoped.selectedSceneNumber === 'number' && Number.isFinite(scoped.selectedSceneNumber))) {
-            safe.selectedSceneNumber = scoped.selectedSceneNumber;
-        }
-        return safe;
-    } catch {
-        return {};
-    }
-};
-
-const writeProjectHubUiPrefs = (scope: string, patch: ProjectHubUiPrefs) => {
-    if (typeof window === 'undefined') return;
-    try {
-        const raw = localStorage.getItem(PROJECT_HUB_UI_PREFS_KEY);
-        const all = raw ? JSON.parse(raw) as Record<string, ProjectHubUiPrefs> : {};
-        all[scope] = { ...(all[scope] || {}), ...patch };
-        localStorage.setItem(PROJECT_HUB_UI_PREFS_KEY, JSON.stringify(all));
-    } catch {
-        // ignore storage errors
-    }
-};
-
-const formatTimestamp = (value?: string) => {
-    if (!value) return '-';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleString();
-};
-
-const normalizePath = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
-const isPathWithinRoot = (root?: string, target?: string | null) => {
-    if (!root || !target) return false;
-    const normalizedRoot = normalizePath(root);
-    const normalizedTarget = normalizePath(target);
-    return normalizedTarget === normalizedRoot || normalizedTarget.startsWith(`${normalizedRoot}/`);
-};
-
-const resolveModelAspectRatio = (ratio: AspectRatioOption): ModelAspectRatio => (
-    isCinemascopeRatio(ratio) ? '16:9' : (ratio as ModelAspectRatio)
-);
-
-const cropImageToAspectRatio = async (url: string, targetRatio: number): Promise<string> => {
-    try {
-        const response = await fetch(url);
-        const blob = await response.blob();
-        const bitmap = await createImageBitmap(blob);
-        const srcWidth = bitmap.width;
-        const srcHeight = bitmap.height;
-        const srcRatio = srcWidth / srcHeight;
-
-        if (Math.abs(srcRatio - targetRatio) < 0.01) {
-            bitmap.close();
-            return url;
-        }
-
-        let cropWidth = srcWidth;
-        let cropHeight = srcHeight;
-        let sx = 0;
-        let sy = 0;
-
-        if (srcRatio > targetRatio) {
-            cropWidth = Math.round(srcHeight * targetRatio);
-            sx = Math.round((srcWidth - cropWidth) / 2);
-        } else {
-            cropHeight = Math.round(srcWidth / targetRatio);
-            sy = Math.round((srcHeight - cropHeight) / 2);
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = cropWidth;
-        canvas.height = cropHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-            bitmap.close();
-            return url;
-        }
-        ctx.drawImage(bitmap, sx, sy, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
-        bitmap.close();
-
-        // Project saves can run long after this crop finishes and may cross an
-        // isolated Studio Connect execution boundary. A blob URL is tied to the
-        // renderer that created it, so persisting one can later fail with
-        // "Failed to fetch". Keep the cropped pixels in a durable data URL until
-        // the project service collects them into the project's media folder.
-        const outputMime = /^image\/(png|jpeg|webp)$/i.test(blob.type)
-            ? blob.type
-            : 'image/jpeg';
-        return canvas.toDataURL(outputMime, 0.95);
-    } catch (error) {
-        console.warn('Aspect ratio crop failed, using original image.', error);
-        return url;
-    }
-};
-
-const applyCinemascopeCrop = async (media: MediaItem, aspectRatio: AspectRatioOption): Promise<MediaItem> => {
-    const targetRatio = getCinemascopeRatio(aspectRatio);
-    if (!targetRatio) return media;
-    const croppedUrl = await cropImageToAspectRatio(media.url, targetRatio);
-    return { ...media, url: croppedUrl };
-};
-
-const CAMERA_PRESETS: CameraPreset[] = [
-    { id: 'auto', label: 'Auto (No Camera Hint)', prompt: '' },
-    { id: 'arri-alexa35', label: 'ARRI Alexa 35', prompt: 'shot on ARRI Alexa 35, cinematic digital, high dynamic range', image: camArriAlexa35 },
-    { id: 'red-vraptor', label: 'RED V-Raptor 8K', prompt: 'shot on RED V-Raptor 8K, ultra-detailed, crisp', image: camRedVraptor },
-    { id: 'sony-venice2', label: 'Sony Venice 2', prompt: 'shot on Sony Venice 2, rich cinematic color', image: camSonyVenice2 },
-    { id: 'blackmagic-6k', label: 'Blackmagic 6K', prompt: 'shot on Blackmagic 6K, filmic, Super 35', image: camBlackmagic6k },
-    { id: 'film-35mm', label: '35mm Film', prompt: 'shot on 35mm film, subtle grain, halation', image: camFilm35mm },
-    { id: 'film-16mm', label: '16mm Film', prompt: 'shot on 16mm film, visible grain, organic texture', image: camFilm16mm },
-    { id: 'imax-70mm', label: 'IMAX 70mm', prompt: 'shot on IMAX 70mm, large format, ultra clean detail', image: camImax70mm },
-    { id: 'iphone-15', label: 'iPhone 15 Pro', prompt: 'shot on iPhone 15 Pro, handheld, modern mobile look', image: camIphone15 },
-];
-
-const LENS_PRESETS_BUILT_IN: LensPreset[] = [
-    { id: 'auto', label: 'Auto (No Lens Hint)', prompt: '' },
-    { id: '14mm', label: '14mm Ultra Wide', prompt: '14mm ultra-wide lens, dramatic perspective', image: lens14mm },
-    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth', image: lens20mm },
-    { id: '24mm', label: '24mm Wide', prompt: '24mm wide lens, expansive field of view', image: lens24mm },
-    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel', image: lens28mm },
-    { id: '35mm', label: '35mm', prompt: '35mm lens, natural perspective', image: lens35mm },
-    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis', image: lens40mm },
-    { id: '50mm', label: '50mm', prompt: '50mm standard lens, balanced framing', image: lens50mm },
-    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing', image: lens65mm },
-    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation', image: lens70mm },
-    { id: '85mm', label: '85mm Portrait', prompt: '85mm portrait lens, soft background separation', image: lens85mm },
-    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail', image: lensMacro100 },
-    { id: '135mm', label: '135mm Telephoto', prompt: '135mm telephoto lens, compressed perspective', image: lens135mm },
-    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background', image: lens200mm },
-    {
-        id: 'anamorphic-40',
-        label: '40mm Anamorphic 2x',
-        prompt: '40mm anamorphic lens, oval bokeh, cinematic flares',
-        aspectRatioOverride: '2.39:1',
-        aspectRatioHint: 'cinemascope 2.39:1, anamorphic de-squeezed, widescreen framing',
-        image: lensAnamorphic40
-    },
-    { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: '45mm tilt-shift lens, selective focus', image: lensTiltShift45 },
-    { id: 'probe-24', label: '24mm Probe Macro', prompt: '24mm probe lens, macro close-up, deep focus', image: lensProbe24 },
-    { id: 'vintage-58', label: '58mm Vintage', prompt: '58mm vintage lens, swirly bokeh, dreamy highlights', image: lensVintage58 },
-    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view', image: lensFisheye8 },
-];
-
-type AnglePreset = AnglePresetSelection;
-
-const STORYBOARD_ANGLE_PRESETS: AnglePreset[] = [
-    { id: 'front', label: 'Front', yaw: 0, pitch: 0 },
-    { id: 'side', label: 'Side', yaw: 90, pitch: 0 },
-    { id: 'back', label: 'Back', yaw: 180, pitch: 0 },
-    { id: 'top', label: 'Top', yaw: 0, pitch: 45 },
-    // Camera height in small steps (a tilt, not a real height) and a straight-down view.
-    { id: 'above-eye', label: 'Above Eye', yaw: 0, pitch: 10 },
-    { id: 'below-eye', label: 'Below Eye', yaw: 0, pitch: -10 },
-    { id: 'top-down', label: 'Top-Down 90\u00b0', yaw: 0, pitch: 90 },
-];
-
-const CHARACTER_ANGLE_PRESETS: AnglePreset[] = [
-    { id: 'front', label: 'Front', yaw: 0, pitch: 0 },
-    { id: 'three-quarter-left', label: '3/4 Left', yaw: -45, pitch: 0 },
-    { id: 'three-quarter-right', label: '3/4 Right', yaw: 45, pitch: 0 },
-    { id: 'left', label: 'Left Side', yaw: -90, pitch: 0 },
-    { id: 'right', label: 'Right Side', yaw: 90, pitch: 0 },
-    { id: 'back', label: 'Back', yaw: 180, pitch: 0 },
-    { id: 'face-closeup', label: 'Face Close-Up', yaw: 0, pitch: 5 },
-    { id: 'top', label: 'Top', yaw: 0, pitch: 45 },
-    { id: 'low', label: 'Low Angle', yaw: 0, pitch: -20 },
-];
-
-const DEFAULT_CHARACTER_ANGLE_IDS = new Set(['left', 'right', 'back', 'face-closeup']);
-
-const ENVIRONMENT_COVERAGE_PRESETS: Array<{
-    id: string;
-    label: string;
-    yaw?: number;
-    pitch?: number;
-    prompt: string;
-}> = [
-        { id: 'env-master-wide', label: 'Master Wide', yaw: 0, pitch: 0, prompt: 'master wide overview of the full environment layout' },
-        { id: 'env-left-wide', label: 'Left Wide', yaw: -90, pitch: 0, prompt: 'left-side wide view, show left zone architecture and circulation' },
-        { id: 'env-right-wide', label: 'Right Wide', yaw: 90, pitch: 0, prompt: 'right-side wide view, show right zone architecture and circulation' },
-        { id: 'env-reverse-wide', label: 'Reverse Wide', yaw: 180, pitch: 0, prompt: 'reverse wide view from opposite direction, reveal depth and rear zones' },
-        { id: 'env-top-overview', label: 'Top Overview', yaw: 0, pitch: 40, prompt: 'high angle top overview to read spatial organization and pathways' },
-    ];
-
-const ENVIRONMENT_ZONE_SUGGESTIONS = [
-    'bar counter',
-    'seating area',
-    'window area',
-    'entrance area',
-    'service counter',
-    'back room',
-    'stage area',
-    'stair or hallway',
-];
-
-const buildAngleMetaFromUrls = (urls: string[]): AngleMetadata[] =>
-    urls.filter(Boolean).map((url, index) => ({
-        id: `angle-${index}`,
-        url,
-        label: `Angle ${index + 1}`,
-    }));
-
-const buildAngleMetaFromPresets = (angles: AnglePreset[], urls: string[]): AngleMetadata[] =>
-    angles.flatMap((angle, index) => {
-        const url = urls[index];
-        if (!url) return [];
-        return [{
-            id: angle.id,
-            angleId: angle.id,
-            label: angle.label,
-            yaw: angle.yaw,
-            pitch: angle.pitch,
-            url,
-        }];
-    });
-
-const getReferenceAngleMeta = (reference: ReferenceItem): AngleMetadata[] => {
-    if (reference.multiAngleMeta && reference.multiAngleMeta.length > 0) {
-        return reference.multiAngleMeta.filter((meta) => Boolean(meta.url));
-    }
-    const urls = (reference.multiAngleUrls || []).filter(Boolean);
-    if (urls.length === 0) return [];
-    return buildAngleMetaFromUrls(urls);
-};
-type PosePreset = {
-    id: string;
-    label: string;
-    joints: Record<string, { x: number; y: number }>;
-    links: Array<[string, string]>;
-};
-
-const POSE_PRESETS: PosePreset[] = [
-    {
-        id: 'hero-stand',
-        label: 'Hero Stand',
-        joints: {
-            head: { x: 0.5, y: 0.16 },
-            neck: { x: 0.5, y: 0.26 },
-            hip: { x: 0.5, y: 0.52 },
-            lShoulder: { x: 0.42, y: 0.3 },
-            rShoulder: { x: 0.58, y: 0.3 },
-            lElbow: { x: 0.36, y: 0.42 },
-            rElbow: { x: 0.64, y: 0.42 },
-            lWrist: { x: 0.32, y: 0.55 },
-            rWrist: { x: 0.68, y: 0.55 },
-            lKnee: { x: 0.45, y: 0.72 },
-            rKnee: { x: 0.55, y: 0.72 },
-            lAnkle: { x: 0.43, y: 0.92 },
-            rAnkle: { x: 0.57, y: 0.92 },
-        },
-        links: [
-            ['head', 'neck'],
-            ['neck', 'lShoulder'],
-            ['neck', 'rShoulder'],
-            ['lShoulder', 'lElbow'],
-            ['lElbow', 'lWrist'],
-            ['rShoulder', 'rElbow'],
-            ['rElbow', 'rWrist'],
-            ['neck', 'hip'],
-            ['hip', 'lKnee'],
-            ['hip', 'rKnee'],
-            ['lKnee', 'lAnkle'],
-            ['rKnee', 'rAnkle'],
-        ],
-    },
-    {
-        id: 'walk-cycle',
-        label: 'Walk Cycle',
-        joints: {
-            head: { x: 0.5, y: 0.18 },
-            neck: { x: 0.5, y: 0.28 },
-            hip: { x: 0.5, y: 0.54 },
-            lShoulder: { x: 0.42, y: 0.32 },
-            rShoulder: { x: 0.58, y: 0.32 },
-            lElbow: { x: 0.36, y: 0.46 },
-            rElbow: { x: 0.66, y: 0.42 },
-            lWrist: { x: 0.32, y: 0.6 },
-            rWrist: { x: 0.7, y: 0.52 },
-            lKnee: { x: 0.42, y: 0.7 },
-            rKnee: { x: 0.6, y: 0.64 },
-            lAnkle: { x: 0.34, y: 0.9 },
-            rAnkle: { x: 0.66, y: 0.85 },
-        },
-        links: [
-            ['head', 'neck'],
-            ['neck', 'lShoulder'],
-            ['neck', 'rShoulder'],
-            ['lShoulder', 'lElbow'],
-            ['lElbow', 'lWrist'],
-            ['rShoulder', 'rElbow'],
-            ['rElbow', 'rWrist'],
-            ['neck', 'hip'],
-            ['hip', 'lKnee'],
-            ['hip', 'rKnee'],
-            ['lKnee', 'lAnkle'],
-            ['rKnee', 'rAnkle'],
-        ],
-    },
-    {
-        id: 'seated',
-        label: 'Seated',
-        joints: {
-            head: { x: 0.5, y: 0.22 },
-            neck: { x: 0.5, y: 0.32 },
-            hip: { x: 0.5, y: 0.6 },
-            lShoulder: { x: 0.42, y: 0.36 },
-            rShoulder: { x: 0.58, y: 0.36 },
-            lElbow: { x: 0.36, y: 0.5 },
-            rElbow: { x: 0.64, y: 0.5 },
-            lWrist: { x: 0.34, y: 0.64 },
-            rWrist: { x: 0.66, y: 0.64 },
-            lKnee: { x: 0.42, y: 0.72 },
-            rKnee: { x: 0.58, y: 0.72 },
-            lAnkle: { x: 0.52, y: 0.86 },
-            rAnkle: { x: 0.66, y: 0.86 },
-        },
-        links: [
-            ['head', 'neck'],
-            ['neck', 'lShoulder'],
-            ['neck', 'rShoulder'],
-            ['lShoulder', 'lElbow'],
-            ['lElbow', 'lWrist'],
-            ['rShoulder', 'rElbow'],
-            ['rElbow', 'rWrist'],
-            ['neck', 'hip'],
-            ['hip', 'lKnee'],
-            ['hip', 'rKnee'],
-            ['lKnee', 'lAnkle'],
-            ['rKnee', 'rAnkle'],
-        ],
-    },
-];
-
-const CHARACTER_BACKGROUND_OPTIONS = [
-    { value: 'auto', label: 'Auto', prompt: '' },
-    { value: 'white', label: 'White Studio', prompt: 'clean white studio background, seamless backdrop' },
-    { value: 'black', label: 'Black Studio', prompt: 'deep black studio background, low spill' },
-    { value: 'green', label: 'Green Screen', prompt: 'green screen background, chroma key' },
-    { value: 'natural', label: 'Natural Environment', prompt: 'natural background that matches the scene environment' },
-];
-
-const CHARACTER_PERSPECTIVE_OPTIONS = [
-    { value: 'auto', label: 'Auto', prompt: '' },
-    { value: 'close_up', label: 'Close-up (Face)', prompt: 'tight close-up portrait of face' },
-    { value: 'full_body', label: 'Full Body', prompt: 'full body shot, head to toe framing' },
-    { value: 'side', label: 'Side Shot', prompt: 'side angle view, 3/4 profile' },
-    { value: 'profile_full', label: 'Profile Full Body', prompt: 'full body profile shot' },
-    { value: 'back', label: 'Back Shot', prompt: 'back view, rear angle' },
-];
-
-const ENVIRONMENT_TIME_OPTIONS = [
-    { value: 'auto', label: 'Auto', prompt: '' },
-    { value: 'day', label: 'Day', prompt: 'daytime lighting, sun overhead' },
-    { value: 'night', label: 'Night', prompt: 'nighttime lighting, moody shadows' },
-    { value: 'sunset', label: 'Sunset', prompt: 'golden hour sunset light' },
-    { value: 'sunrise', label: 'Sunrise', prompt: 'soft sunrise light' },
-];
-
-const ASPECT_RATIO_OPTIONS: Array<{ value: AspectRatioOption; label: string; icon: { w: number; h: number } }> = [
-    { value: '16:9', label: '16:9', icon: { w: 22, h: 12 } },
-    { value: '9:16', label: '9:16', icon: { w: 10, h: 18 } },
-    { value: '4:3', label: '4:3', icon: { w: 18, h: 14 } },
-    { value: '3:4', label: '3:4', icon: { w: 14, h: 18 } },
-    { value: '1:1', label: '1:1', icon: { w: 14, h: 14 } },
-    { value: '21:9', label: '21:9', icon: { w: 24, h: 10 } },
-    { value: '2.39:1', label: '2.39', icon: { w: 24, h: 10 } },
-    { value: '235:100', label: '235:100', icon: { w: 24, h: 10 } },
-    { value: '239:100', label: '239:100', icon: { w: 24, h: 10 } },
-];
-
-const CONTEXT_TAG_OPTIONS = [
-    { value: 'lighting', label: 'Lighting' },
-    { value: 'wardrobe', label: 'Wardrobe' },
-    { value: 'props', label: 'Props' },
-    { value: 'other', label: 'Other' },
-];
-
-const GARMENT_CATEGORY_OPTIONS: Array<{ value: GarmentCategory; label: string; hint: string }> = [
-    { value: 'top', label: 'Top', hint: 'shirt, blouse, hoodie, sweater' },
-    { value: 'bottom', label: 'Bottom', hint: 'pants, skirt, shorts' },
-    { value: 'shoes', label: 'Shoes', hint: 'sneakers, boots, heels' },
-    { value: 'outerwear', label: 'Outerwear', hint: 'jacket, coat, blazer' },
-    { value: 'accessory', label: 'Accessory', hint: 'bag, belt, jewelry' },
-    { value: 'headwear', label: 'Headwear', hint: 'hat, cap, scarf' },
-];
-
-const getGarmentCategoryLabel = (category: GarmentCategory) =>
-    GARMENT_CATEGORY_OPTIONS.find((option) => option.value === category)?.label || category;
-
-const getOptionPrompt = (options: { value: string; prompt: string }[], value?: string) => {
-    return options.find(option => option.value === value)?.prompt || '';
-};
-
-const normalizeAngle = (degrees: number) => {
-    const normalized = degrees % 360;
-    return normalized < 0 ? normalized + 360 : normalized;
-};
-
-const getCameraViewLabel = (yawDegrees: number) => {
-    const angle = normalizeAngle(yawDegrees);
-    if (angle < 22.5 || angle >= 337.5) return 'front view';
-    if (angle < 67.5) return 'front-right three-quarter view';
-    if (angle < 112.5) return 'right side view';
-    if (angle < 157.5) return 'rear-right three-quarter view';
-    if (angle < 202.5) return 'back view';
-    if (angle < 247.5) return 'rear-left three-quarter view';
-    if (angle < 292.5) return 'left side view';
-    return 'front-left three-quarter view';
-};
-
-const formatCameraAngleHintFromAngles = (yaw: number, pitch: number) => {
-    const viewLabel = getCameraViewLabel(yaw);
-    const pitchLabel = pitch === 0
-        ? 'level'
-        : `tilt ${pitch > 0 ? 'down' : 'up'} ${Math.abs(Math.round(pitch))}°`;
-    return `Camera angle: ${viewLabel}, yaw ${Math.round(yaw)}°, ${pitchLabel}`;
-};
-
-const formatCameraAngleHint = (reference: ReferenceItem) => {
-    const yaw = reference.cameraYaw ?? 0;
-    const pitch = reference.cameraPitch ?? 0;
-    return formatCameraAngleHintFromAngles(yaw, pitch);
-};
-
-const composeReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean }) => {
-    const includeCamera = opts?.includeCamera ?? false;
-    const writtenPrompt = reference.prompt || reference.description || reference.name;
-    // The model reads "family animation look" as people, so a picture of an object gets the look without that word.
-    const basePrompt = reference.type === 'prop' || reference.type === 'product' || reference.type === 'environment' ? forObjectPicture(writtenPrompt) || writtenPrompt : writtenPrompt;
-    const extras: string[] = [];
-    if (reference.type === 'character') {
-        // The base age was only used for age variants, so a prompt like "ambiguous middle age" drew someone far older.
-        if (reference.baseAge && !/\b\d{1,3}[- ]?(?:year|yr)s?[- ]?old\b|\bage[d]?\s*\d{1,3}\b/i.test(basePrompt)) {
-            extras.push(`The person looks about ${reference.baseAge} years old, not older`);
-        }
-        // What makes the character recognisable comes first among the identity details.
-        extras.push(recognitionSignatureLine(reference.recognitionSignature));
-        extras.push(peopleRuleFor(reference));
-        extras.push(getOptionPrompt(CHARACTER_BACKGROUND_OPTIONS, reference.characterBackground));
-        extras.push(getOptionPrompt(CHARACTER_PERSPECTIVE_OPTIONS, reference.characterPerspective));
-        extras.push(...lockPromptLines(reference.consistencyLocks, reference.consistencyLockStates));
-        if (reference.consistencyNotes) {
-            extras.push(reference.consistencyNotes);
-        }
-        // The design notes and the rules, only for a character whose switch is on (APP-205).
-        extras.push(...characterReferenceNoteLines(reference));
-    }
-    if (reference.type === 'prop' || reference.type === 'product') {
-        // A prop reference shows the object. Without this the picture adds the people who use it.
-        const objectRule = peopleRuleFor(reference);
-        if (objectRule) extras.push(objectRule);
-    }
-    if (reference.type === 'environment') {
-        extras.push(peopleRuleFor(reference));
-        extras.push(getOptionPrompt(ENVIRONMENT_TIME_OPTIONS, reference.environmentTimeOfDay));
-    }
-    if (includeCamera) {
-        extras.push(formatCameraAngleHint(reference));
-    }
-    return [basePrompt, ...extras].filter(Boolean).join('. ');
-};
-
-/**
- * Neutral base (form-fitting base layer, T-pose) is right for humans whose wardrobe changes per scene.
- * Creatures, armour, uniforms, mechs and children get their first outfit instead — a neutral base
- * would be meaningless or inappropriate.
- */
-const OUTFIT_BASE_HINT_REGEX = /\b(creature|monster|beast|alien|dragon|robot|android|droid|mech|cyborg|animal|dog|cat|wolf|horse|bird|fish|insect|demon|ghost|zombie|skeleton|golem|elemental|spirit|soldier|trooper|knight|samurai|warrior|armou?r|armored|uniform|police|officer|firefighter|astronaut|spacesuit|space suit|pilot|nurse|doctor|surgeon|priest|monk|nun|mascot|costume|superhero|kreatur|monster|tier|soldat|ritter|rüstung|uniform|polizist|astronaut)\b/i;
-const resolveBaseReferenceMode = (reference: ReferenceItem): 'neutral' | 'outfit' => {
-    if (reference.baseReferenceMode && reference.baseReferenceMode !== 'auto') return reference.baseReferenceMode;
-    if (isLikelyChildReference(reference)) return 'outfit';
-    const text = [reference.name, reference.description, reference.prompt, ...(reference.tags || [])].filter(Boolean).join(' ');
-    return OUTFIT_BASE_HINT_REGEX.test(text) ? 'outfit' : 'neutral';
-};
-
-const composeCharacterBaseReferencePrompt = (reference: ReferenceItem, opts?: { includeCamera?: boolean; stylePrompt?: string }) => {
-    const mode = resolveBaseReferenceMode(reference);
-    const firstOutfit = reference.outfits?.[0];
-    const outfitLine = firstOutfit
-        ? `wearing their first outfit: ${[firstOutfit.name, firstOutfit.description || firstOutfit.prompt].filter(Boolean).join(' — ')}`
-        : 'wearing their signature outfit exactly as described, complete and consistent';
-    const enforcedBase: ReferenceItem = {
-        ...reference,
-        characterBackground: 'white',
-        characterPerspective: reference.characterPerspective && reference.characterPerspective !== 'auto'
-            ? reference.characterPerspective
-            : 'full_body',
-    };
-    const basePrompt = composeReferencePrompt(enforcedBase, opts);
-    return [
-        basePrompt,
-        // The project's style can go stale here otherwise - it's only ever baked into
-        // reference.prompt once, the first time "Write prompt with AI" runs for that
-        // character, and never touched again even if the style changes later or the prompt
-        // was written/edited by hand.
-        opts?.stylePrompt ? `Rendered in ${opts.stylePrompt}` : undefined,
-        // "studio"/"clean studio reference look" read as a photography direction and pushed
-        // human subjects toward a realistic photo look even under a painted/illustrated
-        // style; say what the shot actually needs (plain background, nothing covering the
-        // pose, even lighting) without implying photography.
-        'plain neutral white or light gray background, nothing else in frame',
-        mode === 'outfit'
-            ? outfitLine
-            : 'plain neutral form-fitting base layer (simple solid-color sports underwear or swimsuit), no outerwear, no shoes, no accessories',
-        'full body visible, even lighting',
-        'straight standing full-body t-pose, arms extended horizontally, neutral expression'
-    ].filter(Boolean).join('. ');
-};
-
-const CHILD_HINT_REGEX = /\b(child|kid|minor|teen|teenager|toddler|preteen|boy|girl|schoolboy|schoolgirl|kind|kinder|junge|maedchen|jugendlich|minderjaehrig)\b/i;
-const ADULT_HINT_REGEX = /\b(adult|grown-up|grownup|man|woman|middle-aged|elderly|senior)\b/i;
-const AGE_HINT_PATTERNS = [
-    /\b(\d{1,2})\s*[- ]?\s*(?:year|yr)s?[- ]?old\b/gi,
-    /\b(\d{1,2})\s*(?:yo|y\/o)\b/gi,
-    /\bage\s*[:=]?\s*(\d{1,2})\b/gi,
-    /\balter\s*[:=]?\s*(\d{1,2})\b/gi,
-    /\b(\d{1,2})\s*jahre?\s*alt\b/gi,
-];
-
-const extractAgeHint = (text: string): number | null => {
-    const normalized = String(text || '').toLowerCase();
-    for (const pattern of AGE_HINT_PATTERNS) {
-        const match = pattern.exec(normalized);
-        pattern.lastIndex = 0;
-        if (match?.[1]) {
-            const parsed = Number.parseInt(match[1], 10);
-            if (Number.isFinite(parsed) && parsed > 0 && parsed < 120) {
-                return parsed;
-            }
-        }
-    }
-    return null;
-};
-
-const isLikelyChildReference = (reference: ReferenceItem): boolean => {
-    const mergedText = [
-        reference.name,
-        reference.description,
-        reference.prompt,
-        reference.designNotes,
-        reference.backstory,
-        reference.personalityNotes,
-        (reference.tags || []).join(' '),
-    ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-    const age = extractAgeHint(mergedText);
-    if (typeof age === 'number') {
-        return age < 18;
-    }
-    const hasChildHint = CHILD_HINT_REGEX.test(mergedText);
-    const hasAdultHint = ADULT_HINT_REGEX.test(mergedText);
-    return hasChildHint && !hasAdultHint;
-};
-
-const convertBlobUrlToDataUrl = async (url: string) => {
-    if (!url.startsWith('blob:')) return url;
-    try {
-        const response = await fetch(url);
-        const blob = await response.blob();
-        return await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(String(reader.result || url));
-            reader.onerror = () => resolve(url);
-            reader.readAsDataURL(blob);
-        });
-    } catch {
-        return url;
-    }
-};
-
-const stabilizeReferenceImageUrl = async (reference: ReferenceItem, url: string) => {
-    if (reference.type !== 'product') return url;
-    return convertBlobUrlToDataUrl(url);
-};
-
-const drawWireframePreview = (
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number,
-    yaw: number,
-    pitch: number
-) => {
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = '#0b1220';
-    ctx.fillRect(0, 0, width, height);
-
-    const centerX = width / 2;
-    const centerY = height / 2;
-    const scale = Math.min(width, height) * 0.35;
-    const yawRad = (yaw * Math.PI) / 180;
-    const pitchRad = (pitch * Math.PI) / 180;
-
-    const rotate = (x: number, y: number, z: number) => {
-        const cosY = Math.cos(yawRad);
-        const sinY = Math.sin(yawRad);
-        const cosP = Math.cos(pitchRad);
-        const sinP = Math.sin(pitchRad);
-
-        const x1 = x * cosY + z * sinY;
-        const z1 = -x * sinY + z * cosY;
-        const y1 = y * cosP - z1 * sinP;
-        const z2 = y * sinP + z1 * cosP;
-
-        const perspective = 2.6 / (2.6 + z2);
-        return {
-            x: centerX + x1 * scale * perspective,
-            y: centerY + y1 * scale * perspective,
-            depth: z2
-        };
-    };
-
-    const vertices = [
-        [-1, -1, -1],
-        [1, -1, -1],
-        [1, 1, -1],
-        [-1, 1, -1],
-        [-1, -1, 1],
-        [1, -1, 1],
-        [1, 1, 1],
-        [-1, 1, 1],
-    ];
-
-    const projected = vertices.map(([x, y, z]) => rotate(x, y, z));
-    const edges = [
-        [0, 1], [1, 2], [2, 3], [3, 0],
-        [4, 5], [5, 6], [6, 7], [7, 4],
-        [0, 4], [1, 5], [2, 6], [3, 7],
-    ];
-
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    edges.forEach(([a, b]) => {
-        ctx.moveTo(projected[a].x, projected[a].y);
-        ctx.lineTo(projected[b].x, projected[b].y);
-    });
-    ctx.stroke();
-
-    const nose = rotate(0, 0, 1.35);
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(nose.x, nose.y, 3, 0, Math.PI * 2);
-    ctx.fill();
-
-    const up = rotate(0, 1.4, 0);
-    ctx.strokeStyle = '#22c55e';
-    ctx.beginPath();
-    ctx.moveTo(centerX, centerY);
-    ctx.lineTo(up.x, up.y);
-    ctx.stroke();
-};
-
-const CameraAngleControl: React.FC<{
-    yaw?: number;
-    pitch?: number;
-    onChange: (next: { cameraYaw: number; cameraPitch: number }) => void;
-}> = ({ yaw, pitch, onChange }) => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const yawValue = yaw ?? 0;
-    const pitchValue = pitch ?? 0;
-
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        const size = 120;
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = size * dpr;
-        canvas.height = size * dpr;
-        canvas.style.width = `${size}px`;
-        canvas.style.height = `${size}px`;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        drawWireframePreview(ctx, size, size, yawValue, pitchValue);
-    }, [yawValue, pitchValue]);
-
-    const update = (nextYaw: number, nextPitch: number) => {
-        onChange({ cameraYaw: nextYaw, cameraPitch: nextPitch });
-    };
-
-    return (
-        <div className="space-y-2">
-            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Camera Angle</div>
-            <div className="flex items-center gap-3">
-                <canvas ref={canvasRef} className="rounded-lg border border-line bg-surface" />
-                <div className="flex-1 space-y-2">
-                    <div className="text-[11px] text-fg-muted font-semibold">{getCameraViewLabel(yawValue)}</div>
-                    <div>
-                        <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Yaw {Math.round(yawValue)}°</label>
-                        <input
-                            type="range"
-                            min={-180}
-                            max={180}
-                            value={yawValue}
-                            onChange={(e) => update(Number(e.target.value), pitchValue)}
-                            className="w-full"
-                        />
-                    </div>
-                    <div>
-                        <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Pitch {Math.round(pitchValue)}°</label>
-                        <input
-                            type="range"
-                            min={-45}
-                            max={45}
-                            value={pitchValue}
-                            onChange={(e) => update(yawValue, Number(e.target.value))}
-                            className="w-full"
-                        />
-                    </div>
-                </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-                <button
-                    type="button"
-                    onClick={() => update(0, 0)}
-                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
-                >
-                    Front
-                </button>
-                <button
-                    type="button"
-                    onClick={() => update(45, 0)}
-                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
-                >
-                    3/4 Right
-                </button>
-                <button
-                    type="button"
-                    onClick={() => update(90, 0)}
-                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
-                >
-                    Right
-                </button>
-                <button
-                    type="button"
-                    onClick={() => update(180, 0)}
-                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
-                >
-                    Back
-                </button>
-                <button
-                    type="button"
-                    onClick={() => update(-90, 0)}
-                    className="px-2 py-1 rounded bg-card text-[10px] text-fg hover:bg-raised"
-                >
-                    Left
-                </button>
-            </div>
-        </div>
-    );
-};
-
-const ReferenceCard: React.FC<{
-    reference: ReferenceItem;
-    onUpdate: (id: string, updates: Partial<ReferenceItem>) => void;
-    onGenerateDetails: (id: string) => void;
-    onRegenerateImage: (id: string) => void;
-    /** Makes the picture again from the written prompt alone, without the old picture as a reference. */
-    onRegenerateFromText?: (id: string) => void;
-    onUpload: (id: string, file: File) => void;
-    onImportFromLibrary: (id: string) => void;
-    onRemove: (id: string) => void;
-    onViewFull: (url: string, title?: string) => void;
-    onRelight?: (id: string) => void;
-    extraContent?: React.ReactNode;
-    showCameraControls?: boolean;
-    detailsContent?: React.ReactNode;
-    /** CSS aspect-ratio for the media box; defaults to the classic 3:4 portrait card. */
-    aspect?: string;
-    detailsLabel?: string;
-    defaultExpanded?: boolean;
-    showAngleStrip?: boolean;
-    onOpenSheet?: (id: string) => void;
-    /** Image model the card will generate with; enables the "Prompt for …" preview. */
-    previewModelId?: string;
-    /** The exact text a picture of this reference is made from (props and products); shown in the preview in place of the card prompt. */
-    finalPromptFor?: (reference: ReferenceItem) => string | undefined;
-}> = ({ reference, onUpdate, onGenerateDetails, previewModelId, finalPromptFor, onRegenerateImage, onRegenerateFromText, onUpload, onImportFromLibrary, onRemove, onViewFull, onRelight, extraContent, showCameraControls, detailsContent, detailsLabel, defaultExpanded, showAngleStrip, onOpenSheet ,
-    aspect,
-}) => {
-    // Set when this reference failed in the last Concept batch.
-    const referenceFailure = useBatchFailure('concept', reference.id);
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const angleMeta = getReferenceAngleMeta(reference);
-    const multiAngleUrls = angleMeta.map((meta) => meta.url).filter(Boolean);
-    const hasMultiAngle = multiAngleUrls.length > 0;
-    const visibleAngles = multiAngleUrls.slice(0, 4);
-    const extraAngles = Math.max(multiAngleUrls.length - visibleAngles.length, 0);
-    const [detailsOpen, setDetailsOpen] = useState(!!defaultExpanded);
-    const imageVersions = (reference.imageVersions || []).filter(Boolean);
-    if (reference.imageUrl && !imageVersions.includes(reference.imageUrl)) {
-        imageVersions.push(reference.imageUrl);
-    }
-    const selectedVersionIndex = imageVersions.length > 0
-        ? Math.min(reference.selectedVersionIndex ?? (imageVersions.length - 1), imageVersions.length - 1)
-        : 0;
-
-    const handleUploadClick = () => fileInputRef.current?.click();
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (e.target.files?.[0]) onUpload(reference.id, e.target.files[0]);
-    };
-
-    const getIcon = () => {
-        switch (reference.type) {
-            case 'character': return <UserCircleIcon className="w-12 h-12 opacity-20 mb-2" />;
-            case 'environment': return <LandscapeIcon className="w-12 h-12 opacity-20 mb-2" />;
-            case 'product': return <BoxIcon className="w-12 h-12 opacity-20 mb-2" />;
-            case 'prop': return <BoxIcon className="w-12 h-12 opacity-20 mb-2" />;
-            default: return <UserCircleIcon className="w-12 h-12 opacity-20 mb-2" />;
-        }
-    };
-
-    const hasImage = Boolean(reference.imageUrl);
-    const versionCount = imageVersions.length;
-    const goToVersion = (index: number) => {
-        const next = Math.max(0, Math.min(versionCount - 1, index));
-        onUpdate(reference.id, { selectedVersionIndex: next, imageUrl: imageVersions[next] });
-    };
-    const resolvedBaseMode = reference.type === 'character' ? resolveBaseReferenceMode(reference) : null;
-    const isVoiceOnlyCharacter = reference.type === 'character' && Boolean(reference.voiceOnly);
-    const closeMenu = (event: React.MouseEvent) => {
-        (event.currentTarget.closest('details') as HTMLDetailsElement | null)?.removeAttribute('open');
-    };
-
-    return (
-        <div className="ref-card">
-            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*" />
-
-            <div className="ref-card__media" style={{ aspectRatio: aspect || '3 / 4' }}>
-                {hasMultiAngle ? (
-                    <div className="grid grid-cols-2 grid-rows-2 w-full h-full">
-                        {visibleAngles.map((url, index) => {
-                            const isSelected = url === reference.imageUrl;
-                            return (
-                                <button
-                                    key={`${reference.id}-angle-${index}`}
-                                    type="button"
-                                    onClick={() => onUpdate(reference.id, { imageUrl: url })}
-                                    onDoubleClick={() => onViewFull(url, `${reference.name || 'Reference'} angle ${index + 1}`)}
-                                    className="relative overflow-hidden focus:outline-none"
-                                    title="Set as primary angle"
-                                >
-                                    <img src={url} className="w-full h-full object-cover" alt={`${reference.name} angle ${index + 1}`} />
-                                    {isSelected && <div className="absolute inset-0 ring-2 ring-inset" style={{ boxShadow: 'inset 0 0 0 2px var(--app-accent)' }}></div>}
-                                    {index === visibleAngles.length - 1 && extraAngles > 0 && (
-                                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white text-xs font-bold">+{extraAngles}</div>
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-                ) : hasImage ? (
-                    <img
-                        src={reference.imageUrl!}
-                        className="w-full h-full object-cover cursor-zoom-in"
-                        alt={reference.name}
-                        onDoubleClick={() => onViewFull(reference.imageUrl!, reference.name)}
-                        title="Double-click for full view"
-                    />
-                ) : isVoiceOnlyCharacter ? (
-                    <div className="ref-card__empty" title="Heard but never shown - no base reference image is generated, and this character is never attached as visual context to a shot.">
-                        <AudioIcon className="w-12 h-12 opacity-20 mb-2" />
-                        <span className="pk-label">Voice only</span>
-                    </div>
-                ) : (
-                    <div className="ref-card__empty">
-                        {getIcon()}
-                        <span className="pk-label">{reference.type}</span>
-                    </div>
-                )}
-
-                {referenceFailure && !reference.isGenerating && (
-                    <div className="pk-alert pk-alert--warn" role="alert" style={{ position: 'absolute', left: '0.4rem', right: '0.4rem', bottom: '0.4rem', zIndex: 2, fontSize: '0.72rem', lineHeight: 1.35, maxHeight: '45%', overflow: 'auto' }}>
-                        <strong>Failed in the last batch.</strong> {referenceFailure}
-                    </div>
-                )}
-
-                {reference.isGenerating && (
-                    <div className="ref-card__busy">
-                        <span className="pk-spinner" />
-                        <span>Generating…</span>
-                    </div>
-                )}
-
-                {hasMultiAngle && <span className="fx-tile__badge fx-tile__badge--left">Multi-angle</span>}
-                {reference.generatedBy && !hasMultiAngle && <span className="fx-tile__badge fx-tile__badge--left" title="Generated with">{reference.generatedBy}</span>}
-
-                {versionCount > 1 && (
-                    <div className="ref-card__versions" onDoubleClick={(event) => event.stopPropagation()}>
-                        <button type="button" onClick={() => goToVersion(selectedVersionIndex - 1)} disabled={selectedVersionIndex === 0} aria-label="Previous version">‹</button>
-                        <span className="pk-mono">{selectedVersionIndex + 1}/{versionCount}</span>
-                        <button type="button" onClick={() => goToVersion(selectedVersionIndex + 1)} disabled={selectedVersionIndex >= versionCount - 1} aria-label="Next version">›</button>
-                    </div>
-                )}
-            </div>
-
-            <div className="ref-card__body">
-                <input
-                    type="text"
-                    value={reference.name}
-                    onChange={e => onUpdate(reference.id, { name: e.target.value })}
-                    className="ref-card__name"
-                    placeholder="Name"
-                    aria-label="Reference name"
-                />
-                <textarea
-                    value={reference.description}
-                    onChange={e => onUpdate(reference.id, { description: e.target.value })}
-                    placeholder="Brief description…"
-                    rows={2}
-                    className="ref-card__desc"
-                    aria-label="Reference description"
-                />
-
-                {(reference.type === 'prop' || reference.type === 'product') && (
-                    <input
-                        type="text"
-                        value={reference.leaveOut || ''}
-                        onChange={e => onUpdate(reference.id, { leaveOut: e.target.value })}
-                        className="ref-card__name"
-                        placeholder="Leave out (optional): what the picture must not show"
-                        aria-label="Leave out of the picture"
-                        title="Added to the end of the picture's prompt as 'Do not include: ...'"
-                    />
-                )}
-
-                {reference.type === 'character' && (
-                    <label className="ref-card__base" style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }} title="Heard but never shown (e.g. a narrator): skips base reference image generation, and this character is never attached as visual context to a shot.">
-                        <input
-                            type="checkbox"
-                            checked={Boolean(reference.voiceOnly)}
-                            onChange={(e) => onUpdate(reference.id, { voiceOnly: e.target.checked })}
-                        />
-                        <span className="pk-label">Voice only (no image)</span>
-                    </label>
-                )}
-
-                {reference.type === 'character' && (() => {
-                    const written = resolveVoiceType({ voiceNotes: reference.voiceNotes || reference.speechStyle, about: reference.description });
-                    return (
-                        <label className="ref-card__base" style={{ display: 'grid', gap: 4 }}>
-                            <span className="pk-label">Voice when the video model speaks</span>
-                            <select
-                                className="app-select"
-                                aria-label={`Voice of ${reference.name || 'this character'}`}
-                                value={reference.voiceType || ''}
-                                onChange={(e) => onUpdate(reference.id, { voiceType: (e.target.value || undefined) as VoiceType | undefined })}
-                            >
-                                <option value="">{written ? `From the description (${VOICE_TYPE_LABELS[written].toLowerCase()})` : 'Not set: the model chooses'}</option>
-                                {VOICE_TYPES.map((type) => <option key={type} value={type}>{VOICE_TYPE_LABELS[type]}</option>)}
-                            </select>
-                            {!reference.voiceType && !written && (
-                                <span className="pk-hint">
-                                    Not set, so the voice can change from clip to clip. Choose one here, or write "man", "woman", "boy" or "girl" in the description{reference.voiceOnly ? ' (this character has no image, so the description is all the model gets)' : ''}.
-                                </span>
-                            )}
-                        </label>
-                    );
-                })()}
-
-                {resolvedBaseMode && !isVoiceOnlyCharacter && (
-                    <div className="ref-card__base" title="What the base reference wears: a neutral base layer in T-pose, or the first outfit. Auto picks Outfit for creatures, uniforms, armour and children.">
-                        <span className="pk-label">Base wardrobe{(reference.baseReferenceMode || 'auto') === 'auto' ? ` · auto → ${resolvedBaseMode}` : ''}</span>
-                        <div className="pk-seg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                            {([['auto', 'Auto'], ['neutral', 'Neutral'], ['outfit', 'Outfit']] as const).map(([mode, label]) => (
-                                <button key={mode} type="button" aria-pressed={(reference.baseReferenceMode || 'auto') === mode} onClick={() => onUpdate(reference.id, { baseReferenceMode: mode })}>{label}</button>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                <div className="ref-card__actions">
-                    {!isVoiceOnlyCharacter && (
-                        <button type="button" className="edit-text-btn edit-text-btn--primary grow" onClick={() => onRegenerateImage(reference.id)} disabled={reference.isGenerating}>
-                            <MagicWandIcon className="w-3.5 h-3.5" />
-                            {hasImage ? 'Generate again' : 'Generate'}
-                        </button>
-                    )}
-                    <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={handleUploadClick} title="Upload an image">Upload</button>
-                    <details className="ref-card__menu">
-                        <summary className="edit-icon-btn" aria-label="More actions" title="More">⋯</summary>
-                        <div className="app-menu ref-card__menu-panel" role="menu">
-                            <div className="app-menu__section app-menu__section--list">
-                                <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onGenerateDetails(reference.id); }}>Write prompt with AI</button>
-                                <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onImportFromLibrary(reference.id); }}>Pick from library…</button>
-                                {hasImage && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onViewFull(reference.imageUrl!, reference.name); }}>Full view</button>}
-                                {hasImage && <a className="app-menu-item" href={reference.imageUrl!} download onClick={closeMenu}>Download</a>}
-                                {hasImage && onRegenerateFromText && <button type="button" className="app-menu-item" title="Makes a new picture from the prompt alone. Generate again hands the old picture to the model, so anything unwanted in it (a person in a prop picture) comes back. The old picture stays as an earlier version." onClick={(e) => { closeMenu(e); onRegenerateFromText(reference.id); }} disabled={reference.isGenerating}>Start over from the text</button>}
-                                {hasImage && onRelight && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onRelight(reference.id); }}>Relight…</button>}
-                                {onOpenSheet && <button type="button" className="app-menu-item" onClick={(e) => { closeMenu(e); onOpenSheet(reference.id); }}>Open sheet</button>}
-                            </div>
-                            <div className="app-menu__section app-menu__section--list">
-                                <button type="button" className="app-menu-item app-menu-item--danger" onClick={(e) => { closeMenu(e); void confirmAction(`Remove "${reference.name || 'this reference'}"? This cannot be undone.`, { confirmLabel: 'Remove reference', danger: true }).then((ok) => { if (ok) onRemove(reference.id); }); }}>Remove reference</button>
-                            </div>
-                        </div>
-                    </details>
-                </div>
-
-                {previewModelId && (
-                    <PromptPreview modelId={previewModelId} prompt={finalPromptFor?.(reference) || composeReferencePrompt(reference)} kind="image" hasReferences={Boolean(reference.imageUrl)} negatives={finalPromptFor?.(reference) ? [] : undefined} asWritten={Boolean(finalPromptFor?.(reference))} />
-                )}
-
-                {detailsContent && (
-                    <details className="pk-details" open={detailsOpen} onToggle={(event) => setDetailsOpen((event.currentTarget as HTMLDetailsElement).open)}>
-                        <summary>{detailsLabel || 'Details'}</summary>
-                        <div className="pk-details__body">
-                            {showAngleStrip && hasMultiAngle && (
-                                <div className="space-y-1">
-                                    <div className="pk-label">Angle library</div>
-                                    <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
-                                        {multiAngleUrls.map((url, index) => {
-                                            const isSelected = url === reference.imageUrl;
-                                            return (
-                                                <button
-                                                    key={`${reference.id}-angle-strip-${index}`}
-                                                    type="button"
-                                                    onClick={() => onUpdate(reference.id, { imageUrl: url })}
-                                                    className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0"
-                                                    style={{ boxShadow: isSelected ? '0 0 0 2px var(--app-accent)' : 'inset 0 0 0 1px var(--edit-hairline-strong)' }}
-                                                    title="Set as primary angle"
-                                                >
-                                                    <img src={url} alt={`${reference.name} angle ${index + 1}`} className="w-full h-full object-cover" />
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            )}
-                            {detailsContent}
-                        </div>
-                    </details>
-                )}
-                {showCameraControls && !detailsContent && (
-                    <div className="pt-2" style={{ borderTop: '1px solid var(--edit-hairline)' }}>
-                        <CameraAngleControl
-                            yaw={reference.cameraYaw}
-                            pitch={reference.cameraPitch}
-                            onChange={(next) => onUpdate(reference.id, next)}
-                        />
-                    </div>
-                )}
-                {extraContent && (
-                    <div className="pt-2" style={{ borderTop: '1px solid var(--edit-hairline)' }}>
-                        {extraContent}
-                    </div>
-                )}
-            </div>
-        </div>
-    );
-};
-
-const AspectRatioPicker: React.FC<{
-    value: AspectRatioOption;
-    onChange: (value: AspectRatioOption) => void;
-}> = ({ value, onChange }) => (
-    <div className="flex items-center gap-1 bg-card p-1 rounded-lg border border-line">
-        {ASPECT_RATIO_OPTIONS.map(option => {
-            const isActive = value === option.value;
-            return (
-                <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => onChange(option.value)}
-                    aria-pressed={isActive}
-                    title={isCinemascopeRatio(option.value) ? `${formatCinemascopeLabel(option.value)} Cinemascope` : option.label}
-                    className={`px-2 py-1 rounded transition-colors ${isActive ? 'bg-accent-fill/80 text-white' : 'text-fg-muted hover:text-fg hover:bg-raised'}`}
-                >
-                    <span className="flex items-center gap-1">
-                        <span
-                            className={`inline-flex items-center justify-center border rounded-sm ${isActive ? 'border-fg/80 bg-fg/10' : 'border-line-strong/70 bg-panel/60'}`}
-                            style={{ width: option.icon.w, height: option.icon.h }}
-                        />
-                        <span className={`text-[10px] font-semibold ${isActive ? 'text-fg' : 'text-fg-muted'}`}>{option.label}</span>
-                    </span>
-                </button>
-            );
-        })}
-    </div>
-);
-
-const FullResModal: React.FC<{
-    url: string;
-    title?: string;
-    onClose: () => void;
-}> = ({ url, title, onClose }) => (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={onClose}>
-        <div className="bg-panel border border-line-strong rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="p-4 border-b border-line flex items-center justify-between">
-                <div className="text-sm font-bold text-fg">{title || 'Full View'}</div>
-                <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
-            </div>
-            <div className="bg-black p-4 overflow-auto max-h-[80vh]">
-                <img src={url} className="w-full h-auto object-contain" alt={title || 'Full View'} />
-            </div>
-        </div>
-    </div>
-);
-
-const LibraryPickerModal: React.FC<{
-    isOpen: boolean;
-    assets: LibraryAsset[];
-    isLoading: boolean;
-    error?: string | null;
-    search: string;
-    onSearch: (value: string) => void;
-    onSelect: (asset: LibraryAsset) => void;
-    onClose: () => void;
-}> = ({ isOpen, assets, isLoading, error, search, onSearch, onSelect, onClose }) => {
-    if (!isOpen) return null;
-    return (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={onClose}>
-            <div className="bg-panel border border-line-strong rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                <div className="p-4 border-b border-line flex items-center justify-between">
-                    <div>
-                        <div className="text-sm font-bold text-fg">Asset Library</div>
-                        <div className="text-xs text-fg-muted">Pick an image from recent projects.</div>
-                    </div>
-                    <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
-                </div>
-                <div className="p-4 border-b border-line flex items-center gap-3">
-                    <input
-                        value={search}
-                        onChange={(e) => onSearch(e.target.value)}
-                        placeholder="Search assets or project names..."
-                        className="w-full bg-card border border-line rounded-lg p-2 text-sm text-fg"
-                    />
-                    <span className="text-xs text-fg-subtle whitespace-nowrap">{assets.length} items</span>
-                </div>
-                <div className="p-4 overflow-y-auto max-h-[70vh] custom-scrollbar">
-                    {isLoading && (
-                        <div className="text-sm text-fg-muted">Loading assets...</div>
-                    )}
-                    {error && (
-                        <div className="text-sm text-warn">{error}</div>
-                    )}
-                    {!isLoading && !error && assets.length === 0 && (
-                        <div className="text-sm text-fg-subtle">No assets found.</div>
-                    )}
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {assets.map(asset => (
-                            <button
-                                key={asset.id}
-                                onClick={() => onSelect(asset)}
-                                className="bg-card border border-line rounded-xl overflow-hidden text-left hover:border-accent/60 transition-colors"
-                            >
-                                <div className="aspect-video bg-black">
-                                    <img src={asset.url} alt={asset.name} className="w-full h-full object-cover" />
-                                </div>
-                                <div className="p-3">
-                                    <div className="text-sm font-semibold text-fg truncate">{asset.name}</div>
-                                    <div className="text-[10px] text-fg-muted truncate">{asset.projectName}</div>
-                                    {asset.detail && (
-                                        <div className="text-[10px] text-fg-subtle mt-1">{asset.detail}</div>
-                                    )}
-                                </div>
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-const NewProjectModal: React.FC<{
-    isOpen: boolean;
-    isCreating: boolean;
-    error?: string | null;
-    onCreate: (name: string) => Promise<void> | void;
-    onClose: () => void;
-}> = ({ isOpen, isCreating, error, onCreate, onClose }) => {
-    const [name, setName] = useState('');
-    useEffect(() => {
-        if (isOpen) setName('');
-    }, [isOpen]);
-    if (!isOpen) return null;
-    return (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={isCreating ? undefined : onClose}>
-            <div className="bg-panel border border-line-strong rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                <div className="p-4 border-b border-line flex items-center justify-between">
-                    <div>
-                        <div className="text-sm font-bold text-fg">New Project</div>
-                        <div className="text-xs text-fg-muted">Name it, then choose where to save it.</div>
-                    </div>
-                    <button onClick={onClose} disabled={isCreating} className="text-fg-muted hover:text-fg text-xl font-bold disabled:opacity-40">&times;</button>
-                </div>
-                <div className="p-4 space-y-4">
-                    <div className="space-y-1.5">
-                        <label htmlFor="new-project-name" className="text-xs font-semibold text-fg-muted">Project name</label>
-                        <input
-                            id="new-project-name"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="Untitled Project"
-                            autoFocus
-                            disabled={isCreating}
-                            className="w-full bg-card border border-line rounded-lg p-2 text-sm text-fg disabled:opacity-60"
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !isCreating) onCreate(name);
-                            }}
-                        />
-                    </div>
-                    <p className="text-xs text-fg-subtle">You'll be asked to pick or create a folder to save it in.</p>
-                    {error && <div className="text-xs text-warn">{error}</div>}
-                    <div className="flex justify-end gap-2 pt-1">
-                        <button type="button" onClick={onClose} disabled={isCreating} className="app-button app-tertiary text-sm disabled:opacity-60">Cancel</button>
-                        <button
-                            type="button"
-                            onClick={() => onCreate(name)}
-                            disabled={isCreating}
-                            className="app-button app-primary text-sm disabled:opacity-60"
-                        >
-                            {isCreating ? 'Creating…' : 'Choose Folder & Create'}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-type SheetPictureSpec =
-    | { kind: 'turnaround'; view: TurnaroundView }
-    | { kind: 'expression'; label: string }
-    | { kind: 'pose'; label: string }
-    | { kind: 'swatch'; label: string }
-    | { kind: 'scale' };
-
-const CharacterSheetModal: React.FC<{
-    character: ReferenceItem;
-    onMakeSheetPicture: (characterId: string, spec: SheetPictureSpec) => Promise<string>;
-    onClose: () => void;
-    onUpdate: (id: string, updates: Partial<ReferenceItem>) => void;
-    onUpdateOutfit: (characterId: string, outfitId: string, updates: Partial<CharacterOutfit>) => void;
-    onGenerateOutfits: (characterId: string, options?: { count?: number }) => void;
-    onGenerateSwimsuitBase: (characterId: string) => void;
-    onRegenerateOutfit: (characterId: string, outfitId: string) => void;
-    onGenerateCharacterAngles: (characterId: string, options?: { angles?: AnglePreset[]; replaceAngleIds?: string[] }) => void;
-    onGenerateOutfitAngles: (characterId: string, outfitId: string) => void;
-    onViewFull: (url: string, title?: string) => void;
-    showCameraControls: boolean;
-    outfitModel: OutfitImageModel;
-    onOutfitModelChange: (model: OutfitImageModel) => void;
-    outfitSameLabel: string;
-    angleModel: AngleImageModel;
-    onAngleModelChange: (model: AngleImageModel) => void;
-    angleSameLabel: string;
-    /** Names of the other characters of the project, offered when writing a relationship. */
-    otherCharacterNames: string[];
-}> = ({
-    character,
-    onMakeSheetPicture,
-    onClose,
-    onUpdate,
-    onUpdateOutfit,
-    onGenerateOutfits,
-    onGenerateSwimsuitBase,
-    onRegenerateOutfit,
-    onGenerateCharacterAngles,
-    onGenerateOutfitAngles,
-    onViewFull,
-    showCameraControls,
-    outfitModel,
-    onOutfitModelChange,
-    outfitSameLabel,
-    angleModel,
-    onAngleModelChange,
-    angleSameLabel,
-    otherCharacterNames,
-}) => {
-        const [activeTab, setActiveTab] = useState<'bio' | 'look' | 'wardrobe' | 'angles' | 'versions'>('bio');
-        const [outfitCount, setOutfitCount] = useState(4);
-        const [lockInput, setLockInput] = useState('');
-        const history = character.changeHistory || [];
-        const [changeDraft, setChangeDraft] = useState<{ what: string; reason: string; scope: ChangeScope; scene: string }>({ what: '', reason: '', scope: 'permanent', scene: '' });
-        const newChange = (input: Parameters<typeof makeChange>[0]) => makeChange(input, () => Date.now(), buildSheetId);
-        const [selectedAngles, setSelectedAngles] = useState<AnglePreset[]>(
-            CHARACTER_ANGLE_PRESETS.filter((preset) => DEFAULT_CHARACTER_ANGLE_IDS.has(preset.id))
-        );
-        const [customAngle, setCustomAngle] = useState<{ yaw: number; pitch: number }>({ yaw: 0, pitch: 0 });
-        const [regenAngleIds, setRegenAngleIds] = useState<string[]>([]);
-        const angleMeta = getReferenceAngleMeta(character);
-        const angleUrls = angleMeta.map((meta) => meta.url).filter(Boolean);
-        const hasAngles = angleUrls.length > 0;
-        const outfits = character.outfits || [];
-        const turnaroundUrls: Record<'front' | 'side' | 'back', string | undefined> = {
-            front: character.turnaroundUrls?.front,
-            side: character.turnaroundUrls?.side,
-            back: character.turnaroundUrls?.back,
-        };
-        const expressionSet = character.expressionSet || [];
-        const relationships = character.relationships || [];
-        const poseSet = character.poseSet || [];
-        const materialSwatches = character.materialSwatches || [];
-        const imageVersions = (character.imageVersions || []).filter(Boolean);
-        if (character.imageUrl && !imageVersions.includes(character.imageUrl)) {
-            imageVersions.push(character.imageUrl);
-        }
-        const versionNotes = imageVersions.map((_, index) => character.imageVersionNotes?.[index] ?? '');
-
-        useEffect(() => {
-            setActiveTab('bio');
-            setLockInput('');
-            setOutfitCount(4);
-            setSelectedAngles(resolveSavedAngles());
-            setCustomAngle({ yaw: 0, pitch: 0 });
-            setRegenAngleIds([]);
-        }, [character.id]);
-
-        const update = (updates: Partial<ReferenceItem>) => onUpdate(character.id, updates);
-        const updateOutfit = (outfitId: string, updates: Partial<CharacterOutfit>) => onUpdateOutfit(character.id, outfitId, updates);
-        useEffect(() => {
-            const presetIds = selectedAngles
-                .filter((angle) => CHARACTER_ANGLE_PRESETS.some((preset) => preset.id === angle.id))
-                .map((angle) => angle.id);
-            const customAngles = selectedAngles.filter(
-                (angle) => !CHARACTER_ANGLE_PRESETS.some((preset) => preset.id === angle.id)
-            );
-            const samePresetIds =
-                presetIds.length === (character.anglePresetIds || []).length &&
-                presetIds.every((id, index) => id === character.anglePresetIds?.[index]);
-            const existingCustom = character.customAnglePresets || [];
-            const sameCustom =
-                customAngles.length === existingCustom.length &&
-                customAngles.every((angle, index) => {
-                    const current = existingCustom[index];
-                    return (
-                        current?.id === angle.id &&
-                        current?.label === angle.label &&
-                        current?.yaw === angle.yaw &&
-                        current?.pitch === angle.pitch
-                    );
-                });
-            if (!samePresetIds || !sameCustom) {
-                update({ anglePresetIds: presetIds, customAnglePresets: customAngles });
-            }
-        }, [character.anglePresetIds, character.customAnglePresets, selectedAngles]);
-        useEffect(() => {
-            setRegenAngleIds((prev) => {
-                const filtered = prev.filter((id) => angleMeta.some((angle) => angle.id === id));
-                if (filtered.length === prev.length && filtered.every((id, index) => id === prev[index])) {
-                    return prev;
-                }
-                return filtered;
-            });
-        }, [angleMeta]);
-        const buildSheetId = () => {
-            if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-                return crypto.randomUUID();
-            }
-            return `sheet_${Date.now()}_${Math.random().toString(16).slice(2)}`;
-        };
-        const fileToDataUrl = async (file: File) => {
-            const base64 = await fileToBase64(file);
-            const mime = file.type || 'image/png';
-            return `data:${mime};base64,${base64}`;
-        };
-        const appendOutfitReferenceFiles = async (outfit: CharacterOutfit, files: FileList | null) => {
-            if (!files || files.length === 0) return;
-            const uploaded = await Promise.all(Array.from(files).map((file) => fileToDataUrl(file)));
-            const nextUrls = Array.from(new Set([...(outfit.clothingReferenceUrls || []), ...uploaded]));
-            updateOutfit(outfit.id, { clothingReferenceUrls: nextUrls });
-        };
-        const removeOutfitReference = (outfit: CharacterOutfit, url: string) => {
-            const nextUrls = (outfit.clothingReferenceUrls || []).filter((item) => item !== url);
-            updateOutfit(outfit.id, { clothingReferenceUrls: nextUrls });
-        };
-        const updateConsistencyLocks = (nextLocks: string[]) => {
-            // A lock that was removed leaves no state behind; adding or removing a lock is written to the change history.
-            const nextStates = cleanLockStates(nextLocks, character.consistencyLockStates);
-            update({
-                consistencyLocks: nextLocks,
-                consistencyLockStates: nextStates,
-                changeHistory: appendChanges(history, lockChangeEntries({ locks: character.consistencyLocks, states: character.consistencyLockStates }, { locks: nextLocks, states: nextStates }, newChange)),
-            });
-        };
-        const handleAddLock = () => {
-            const value = lockInput.trim();
-            if (!value) return;
-            const nextLocks = Array.from(new Set([...(character.consistencyLocks || []), value]));
-            updateConsistencyLocks(nextLocks);
-            setLockInput('');
-        };
-        const updateTurnaround = (key: 'front' | 'side' | 'back', url?: string | null) => {
-            const next = { ...turnaroundUrls };
-            if (url) {
-                next[key] = url;
-            } else {
-                delete next[key];
-            }
-            update({ turnaroundUrls: next });
-        };
-        const updateExpressionSet = (id: string, updates: Partial<{ label: string; url: string }>) => {
-            const next = expressionSet.map((item) => (item.id === id ? { ...item, ...updates } : item));
-            update({ expressionSet: next });
-        };
-        const updateRelationship = (id: string, updates: Partial<{ withName: string; kind: string; note: string }>) => {
-            update({ relationships: relationships.map((item) => (item.id === id ? { ...item, ...updates } : item)) });
-        };
-        const updatePoseSet = (id: string, updates: Partial<{ label: string; url: string }>) => {
-            const next = poseSet.map((item) => (item.id === id ? { ...item, ...updates } : item));
-            update({ poseSet: next });
-        };
-        const updateMaterialSwatches = (id: string, updates: Partial<{ label: string; url: string }>) => {
-            const next = materialSwatches.map((item) => (item.id === id ? { ...item, ...updates } : item));
-            update({ materialSwatches: next });
-        };
-        // Generate buttons of the Look tab. One kind runs at a time; each picture is saved as soon as it is made.
-        const [sheetBusy, setSheetBusy] = useState<string | null>(null);
-        const [sheetError, setSheetError] = useState('');
-        // Which button failed, so its message shows beside that button and not only at the top of the tab (APP-103).
-        const [sheetErrorKey, setSheetErrorKey] = useState<string | null>(null);
-        const [pickedExpressions, setPickedExpressions] = useState<string[]>(['Neutral', 'Happy', 'Sad', 'Angry']);
-        const [pickedPoses, setPickedPoses] = useState<string[]>(['Neutral Standing', 'Sitting', 'Walking']);
-        const [swatchInput, setSwatchInput] = useState('');
-        const hasBasePicture = Boolean(character.imageUrl);
-        const suggestedMaterials = materialsFromText(character.description, ...(character.outfits || []).map((outfit) => outfit.prompt));
-        const runSheetJob = async (busyKey: string, job: () => Promise<void>) => {
-            if (sheetBusy) return;
-            setSheetBusy(busyKey);
-            setSheetError('');
-            setSheetErrorKey(null);
-            try { await job(); } catch (error) { setSheetError(error instanceof Error ? error.message : String(error)); setSheetErrorKey(busyKey); } finally { setSheetBusy(null); }
-        };
-        const makeTurnarounds = (views: TurnaroundView[]) => runSheetJob('turnaround', async () => {
-            const next = { ...turnaroundUrls };
-            for (const view of views) {
-                next[view] = await onMakeSheetPicture(character.id, { kind: 'turnaround', view });
-                update({ turnaroundUrls: { ...next } });
-            }
-        });
-        const makeExpressions = () => runSheetJob('expression', async () => {
-            const next = [...expressionSet];
-            for (const label of pickedExpressions) {
-                const url = await onMakeSheetPicture(character.id, { kind: 'expression', label });
-                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
-                if (existing >= 0) next[existing] = { ...next[existing], url };
-                else next.push({ id: buildSheetId(), label, url });
-                update({ expressionSet: [...next] });
-            }
-        });
-        const makePoses = () => runSheetJob('pose', async () => {
-            const next = [...poseSet];
-            for (const label of pickedPoses) {
-                const url = await onMakeSheetPicture(character.id, { kind: 'pose', label });
-                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
-                if (existing >= 0) next[existing] = { ...next[existing], url };
-                else next.push({ id: buildSheetId(), label, url });
-                update({ poseSet: [...next] });
-            }
-        });
-        const makeSwatches = () => runSheetJob('swatch', async () => {
-            const wanted = (swatchInput.trim() ? swatchInput.split(',') : suggestedMaterials).map((item) => item.trim()).filter(Boolean).slice(0, 8);
-            if (wanted.length === 0) throw new Error('Type the materials first, for example: leather, linen, brass.');
-            const next = [...materialSwatches];
-            for (const label of wanted) {
-                const url = await onMakeSheetPicture(character.id, { kind: 'swatch', label });
-                const existing = next.findIndex((item) => item.label.trim().toLowerCase() === label.toLowerCase());
-                if (existing >= 0) next[existing] = { ...next[existing], url };
-                else next.push({ id: buildSheetId(), label, url });
-                update({ materialSwatches: [...next] });
-            }
-        });
-        const makeScaleReference = () => runSheetJob('scale', async () => {
-            update({ scaleReferenceUrl: await onMakeSheetPicture(character.id, { kind: 'scale' }) });
-        });
-        const resolveSavedAngles = () => {
-            const savedPresetIds = character.anglePresetIds || [];
-            const savedPresets = savedPresetIds
-                .map((id) => CHARACTER_ANGLE_PRESETS.find((preset) => preset.id === id))
-                .filter(Boolean) as AnglePreset[];
-            const savedCustom = (character.customAnglePresets || []).filter(Boolean) as AnglePreset[];
-            const combined = [...savedPresets, ...savedCustom];
-            const unique: AnglePreset[] = [];
-            const seen = new Set<string>();
-            for (const angle of combined) {
-                if (seen.has(angle.id)) continue;
-                seen.add(angle.id);
-                unique.push(angle);
-            }
-            if (unique.length > 0) return unique;
-            return CHARACTER_ANGLE_PRESETS.filter((preset) => DEFAULT_CHARACTER_ANGLE_IDS.has(preset.id));
-        };
-        const toggleAnglePreset = (preset: AnglePreset) => {
-            setSelectedAngles((prev) => {
-                if (prev.some((item) => item.id === preset.id)) {
-                    return prev.filter((item) => item.id !== preset.id);
-                }
-                return [...prev, preset];
-            });
-        };
-        const handleAddCustomAngle = () => {
-            const yaw = customAngle.yaw;
-            const pitch = customAngle.pitch;
-            const label = `${getCameraViewLabel(yaw)} (${Math.round(yaw)}°/${Math.round(pitch)}°)`;
-            const id = `custom-angle-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
-            setSelectedAngles((prev) => [...prev, { id, label, yaw, pitch }]);
-        };
-        const handleRemoveAngle = (id: string) => {
-            setSelectedAngles((prev) => prev.filter((item) => item.id !== id));
-        };
-        const handleRenameAngle = (id: string, label: string) => {
-            const nextMeta = angleMeta.map((item) => (item.id === id ? { ...item, label } : item));
-            update({ multiAngleMeta: nextMeta, multiAngleUrls: nextMeta.map((item) => item.url) });
-        };
-        const toggleRegenAngle = (id: string) => {
-            setRegenAngleIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-        };
-        const handleGenerateSelectedAngles = () => {
-            if (selectedAngles.length === 0) return;
-            onGenerateCharacterAngles(character.id, { angles: selectedAngles });
-        };
-        const handleRegenerateSelectedAngles = () => {
-            if (regenAngleIds.length === 0) return;
-            const selectedMeta = angleMeta.filter((angle) => regenAngleIds.includes(angle.id));
-            const angles = selectedMeta.map((angle) => {
-                if (typeof angle.yaw === 'number' && typeof angle.pitch === 'number') {
-                    return {
-                        id: angle.angleId || angle.id,
-                        label: angle.label || 'Angle',
-                        yaw: angle.yaw,
-                        pitch: angle.pitch,
-                    };
-                }
-                const byId = angle.angleId
-                    ? CHARACTER_ANGLE_PRESETS.find((preset) => preset.id === angle.angleId)
-                    : undefined;
-                if (byId) return byId;
-                const byLabel = angle.label
-                    ? CHARACTER_ANGLE_PRESETS.find(
-                        (preset) => preset.label.toLowerCase() === angle.label.toLowerCase()
-                    )
-                    : undefined;
-                return (
-                    byLabel || {
-                        id: angle.angleId || angle.id,
-                        label: angle.label || 'Angle',
-                        yaw: 0,
-                        pitch: 0,
-                    }
-                );
-            });
-            onGenerateCharacterAngles(character.id, {
-                angles,
-                replaceAngleIds: selectedMeta.map((angle) => angle.id),
-            });
-            setRegenAngleIds([]);
-        };
-
-        return (
-            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
-                <div className="character-sheet-workspace bg-panel border border-line rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-                    <div className="p-4 border-b border-line flex items-center justify-between">
-                        <div>
-                            <div className="text-lg font-bold text-fg">{character.name || 'Character Sheet'}</div>
-                            <div className="text-xs text-fg-muted">Detailed character reference</div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <button
-                                onClick={() => onGenerateCharacterAngles(character.id, selectedAngles.length > 0 ? { angles: selectedAngles } : undefined)}
-                                className="px-3 py-1.5 rounded text-xs font-semibold bg-accent-fill/80 text-white hover:brightness-110"
-                            >
-                                {character.isGeneratingAngles ? 'Generating Angles...' : 'Generate Angles'}
-                            </button>
-                            <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
-                        </div>
-                    </div>
-                    <div className="flex flex-1 overflow-hidden">
-                        <div className="w-72 border-r border-line p-4 space-y-3 overflow-y-auto">
-                            <div className="aspect-[3/4] bg-surface rounded-xl border border-line overflow-hidden">
-                                {character.imageUrl ? (
-                                    <img src={character.imageUrl} alt={character.name} className="w-full h-full object-cover" />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-xs text-fg-subtle">
-                                        No image yet
-                                    </div>
-                                )}
-                            </div>
-                            {character.imageUrl && (
-                                <button
-                                    onClick={() => onViewFull(character.imageUrl!, character.name)}
-                                    className="w-full text-xs font-semibold bg-card hover:bg-raised text-fg py-2 rounded-lg"
-                                >
-                                    Full View
-                                </button>
-                            )}
-                            {hasAngles && (
-                                <div className="space-y-2">
-                                    <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Angle Library</div>
-                                    <div className="grid grid-cols-3 gap-2">
-                                        {angleMeta.map((angle, index) => {
-                                            const isSelected = angle.url === character.imageUrl;
-                                            const label = angle.label || `Angle ${index + 1}`;
-                                            return (
-                                                <button
-                                                    key={`${character.id}-angle-modal-${angle.id}`}
-                                                    type="button"
-                                                    onClick={() => update({ imageUrl: angle.url })}
-                                                    className={`aspect-square rounded-md overflow-hidden border ${isSelected ? 'border-accent' : 'border-line'}`}
-                                                    title={`Set as primary angle (${label})`}
-                                                >
-                                                    <img src={angle.url} alt={`${character.name} ${label}`} className="w-full h-full object-cover" />
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                        <div className="flex-1 flex flex-col overflow-hidden">
-                            <div className="flex border-b border-line bg-panel/60">
-                                {(['bio', 'look', 'wardrobe', 'angles', 'versions'] as const).map(tab => (
-                                    <button
-                                        key={tab}
-                                        onClick={() => setActiveTab(tab)}
-                                        className={`px-4 py-3 text-xs font-semibold uppercase tracking-wide ${activeTab === tab ? 'text-accent border-b-2 border-accent' : 'text-fg-muted hover:text-fg'}`}
-                                    >
-                                        {tab === 'bio' && 'Bio'}
-                                        {tab === 'look' && 'Look'}
-                                        {tab === 'wardrobe' && 'Wardrobe'}
-                                        {tab === 'angles' && 'Angles'}
-                                        {tab === 'versions' && 'Versions'}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                                {activeTab === 'bio' && (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <label className="md:col-span-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-fg">
-                                            <input type="checkbox" checked={Boolean(character.useNotesInPrompts)} onChange={(e) => update({ useNotesInPrompts: e.target.checked })} />
-                                            Use these notes when drawing and filming
-                                            <span className="font-normal text-fg-muted">Rules, gestures, personality and design notes go into the prompts. Backstory, goals and arc stay on the sheet. Off until you switch it on.</span>
-                                        </label>
-                                        <textarea
-                                            value={character.personalityNotes || ''}
-                                            onChange={(e) => update({ personalityNotes: e.target.value })}
-                                            placeholder="Personality & emotional tone"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <textarea
-                                            value={character.voiceNotes || ''}
-                                            onChange={(e) => update({ voiceNotes: e.target.value })}
-                                            placeholder="Voice, accent, cadence"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <textarea
-                                            value={character.speechStyle || ''}
-                                            onChange={(e) => update({ speechStyle: e.target.value })}
-                                            placeholder="Speech style (formal, casual, pace, tone)"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <textarea
-                                            value={character.gestureNotes || ''}
-                                            onChange={(e) => update({ gestureNotes: e.target.value })}
-                                            placeholder="Gesture / motion notes"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <textarea
-                                            value={character.doDontRules || ''}
-                                            onChange={(e) => update({ doDontRules: e.target.value })}
-                                            placeholder="Do / Don't rules"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <textarea
-                                            value={character.backstory || ''}
-                                            onChange={(e) => update({ backstory: e.target.value })}
-                                            placeholder="Backstory & history"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <textarea
-                                            value={character.characterGoals || ''}
-                                            onChange={(e) => update({ characterGoals: e.target.value })}
-                                            placeholder="Needs, goals, or motivations"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <textarea
-                                            value={character.characterArc || ''}
-                                            onChange={(e) => update({ characterArc: e.target.value })}
-                                            placeholder="Arc / change over story"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <div className="space-y-2 col-span-full">
-                                            <div className="flex items-center justify-between">
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Relationships</div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => update({ relationships: [...relationships, { id: buildSheetId(), withName: '', kind: '' }] })}
-                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
-                                                >
-                                                    Add relationship
-                                                </button>
-                                            </div>
-                                            <datalist id={`relationship-names-${character.id}`}>
-                                                {otherCharacterNames.map((name) => <option key={name} value={name} />)}
-                                            </datalist>
-                                            <datalist id="relationship-kinds">
-                                                {RELATIONSHIP_KINDS.map((kind) => <option key={kind} value={kind} />)}
-                                            </datalist>
-                                            {relationships.length === 0 ? (
-                                                <div className="text-xs text-fg-subtle">None yet. Say who {character.name || 'this character'} is to the others (a mentor, a rival, a best friend). It is read when two related characters share a shot.</div>
-                                            ) : (
-                                                <div className="space-y-2">
-                                                    {relationships.map((item) => (
-                                                        <div key={item.id} className="flex flex-wrap items-center gap-2 bg-panel/70 border border-line rounded-lg p-2">
-                                                            <input
-                                                                value={item.withName}
-                                                                list={`relationship-names-${character.id}`}
-                                                                onChange={(e) => updateRelationship(item.id, { withName: e.target.value })}
-                                                                placeholder="Who"
-                                                                aria-label="Related character"
-                                                                className="w-36 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                            />
-                                                            <input
-                                                                value={item.kind}
-                                                                list="relationship-kinds"
-                                                                onChange={(e) => updateRelationship(item.id, { kind: e.target.value })}
-                                                                onBlur={(e) => updateRelationship(item.id, { kind: normalizeRelationshipKind(e.target.value) })}
-                                                                placeholder="Kind (mentor, rival, ...)"
-                                                                aria-label="Kind of relationship"
-                                                                className="w-40 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                            />
-                                                            <input
-                                                                value={item.note || ''}
-                                                                onChange={(e) => updateRelationship(item.id, { note: e.target.value })}
-                                                                placeholder="Short note (optional)"
-                                                                aria-label="Relationship note"
-                                                                className="flex-1 min-w-[140px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                            />
-                                                            <button type="button" onClick={() => update({ relationships: relationships.filter((entry) => entry.id !== item.id) })} className="text-[10px] text-danger hover:text-danger">Remove</button>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            {unknownRelationshipNames(relationships, [...otherCharacterNames.map((name) => ({ type: 'character', name })), { type: 'character', name: character.name }]).map((name) => (
-                                                <div key={name} className="text-[11px] text-warning">There is no character named "{name}" in this project yet.</div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                                {activeTab === 'look' && (
-                                    <div className="space-y-4">
-                                        <textarea
-                                            value={character.description || ''}
-                                            onChange={(e) => update({ description: e.target.value })}
-                                            placeholder="Physical description"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <textarea
-                                            value={character.designNotes || ''}
-                                            onChange={(e) => update({ designNotes: e.target.value })}
-                                            placeholder="Design notes (wardrobe, silhouette, materials)"
-                                            rows={3}
-                                            className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                        />
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <div>
-                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Background</label>
-                                                <select
-                                                    value={character.characterBackground || 'auto'}
-                                                    onChange={(e) => update({ characterBackground: e.target.value as any })}
-                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
-                                                >
-                                                    {CHARACTER_BACKGROUND_OPTIONS.map(option => (
-                                                        <option key={option.value} value={option.value}>{option.label}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Perspective</label>
-                                                <select
-                                                    value={character.characterPerspective || 'auto'}
-                                                    onChange={(e) => update({ characterPerspective: e.target.value as any })}
-                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
-                                                >
-                                                    {CHARACTER_PERSPECTIVE_OPTIONS.map(option => (
-                                                        <option key={option.value} value={option.value}>{option.label}</option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle" htmlFor={`signature-${character.id}`}>Recognition signature</label>
-                                            <input
-                                                id={`signature-${character.id}`}
-                                                value={character.recognitionSignature || ''}
-                                                onChange={(e) => update({ recognitionSignature: e.target.value })}
-                                                placeholder="What makes them recognisable at a glance (a red scarf, a silver bun, a limp)"
-                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                            />
-                                            <p className="text-[10px] text-fg-subtle">One short line. It goes first among the identity details of every picture prompt of this character.</p>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Consistency Locks</label>
-                                            <div className="flex gap-2">
-                                                <input
-                                                    value={lockInput}
-                                                    onChange={(e) => setLockInput(e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') {
-                                                            e.preventDefault();
-                                                            handleAddLock();
-                                                        }
-                                                    }}
-                                                    placeholder="e.g., face, hair, outfit"
-                                                    className="flex-1 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={handleAddLock}
-                                                    className="px-3 py-2 text-xs font-semibold bg-raised text-fg rounded hover:bg-raised-2"
-                                                >
-                                                    Add
-                                                </button>
-                                            </div>
-                                            {(character.consistencyLocks || []).length > 0 && (
-                                                <div className="flex flex-wrap gap-2">
-                                                    {(character.consistencyLocks || []).map((lock) => (
-                                                        <span
-                                                            key={lock}
-                                                            className={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 text-[10px] rounded-full border ${lockStateOf(character.consistencyLockStates, lock) === 'locked' ? 'bg-accent/20 text-accent border-accent/40' : 'bg-card text-fg-muted border-line'}`}
-                                                        >
-                                                            {lock}
-                                                            <select
-                                                                aria-label={`State of ${lock}`}
-                                                                value={lockStateOf(character.consistencyLockStates, lock)}
-                                                                onChange={(e) => {
-                                                                    const nextStates = withLockState(character.consistencyLockStates, lock, e.target.value as LockState);
-                                                                    update({
-                                                                        consistencyLockStates: nextStates,
-                                                                        changeHistory: appendChanges(history, lockChangeEntries({ locks: character.consistencyLocks, states: character.consistencyLockStates }, { locks: character.consistencyLocks, states: nextStates }, newChange)),
-                                                                    });
-                                                                }}
-                                                                className="bg-transparent text-[10px] border-0 focus:ring-0 py-0"
-                                                            >
-                                                                {LOCK_STATES.map((state) => <option key={state.id} value={state.id}>{state.label}</option>)}
-                                                            </select>
-                                                            <button
-                                                                type="button"
-                                                                aria-label={`Remove ${lock}`}
-                                                                onClick={() => updateConsistencyLocks((character.consistencyLocks || []).filter((item) => item !== lock))}
-                                                                className="px-1 hover:text-fg"
-                                                            >
-                                                                ×
-                                                            </button>
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            <div className="flex flex-wrap gap-1" aria-label="Quick-add lock groups">
-                                                {LOCK_GROUPS.filter((group) => !(character.consistencyLocks || []).some((lock) => lock.trim().toLowerCase() === group.toLowerCase())).map((group) => (
-                                                    <button
-                                                        key={group}
-                                                        type="button"
-                                                        onClick={() => updateConsistencyLocks([...(character.consistencyLocks || []), group])}
-                                                        className="px-2 py-0.5 text-[10px] rounded-full border border-dashed border-line text-fg-subtle hover:text-fg hover:border-accent"
-                                                    >
-                                                        + {group}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            <textarea
-                                                value={character.consistencyNotes || ''}
-                                                onChange={(e) => update({ consistencyNotes: e.target.value })}
-                                                placeholder="Notes that must stay consistent across versions"
-                                                rows={2}
-                                                className="w-full bg-panel text-fg text-xs p-3 rounded border border-line focus:border-accent"
-                                            />
-                                        </div>
-                                        <div className="space-y-3">
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Turnarounds</div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => { void makeTurnarounds(TURNAROUND_VIEWS.map((view) => view.key)); }}
-                                                    disabled={!hasBasePicture || Boolean(sheetBusy)}
-                                                    title={hasBasePicture ? 'Makes the front, side and back pictures from the base picture (3 pictures)' : 'Make the base picture first'}
-                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                >
-                                                    {sheetBusy === 'turnaround' ? 'Generating...' : 'Generate turnaround (3 pictures)'}
-                                                </button>
-                                            </div>
-                                            {!hasBasePicture && (
-                                                <div className="text-xs text-fg-subtle">These pictures are made from the character&apos;s base picture. Make the base picture first (close this sheet and generate the character), or upload your own below.</div>
-                                            )}
-                                            {sheetError && sheetErrorKey === 'turnaround' && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
-                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                                {([
-                                                    { key: 'front', label: 'Front' },
-                                                    { key: 'side', label: 'Side' },
-                                                    { key: 'back', label: 'Back' },
-                                                ] as const).map(({ key, label }) => {
-                                                    const url = turnaroundUrls[key];
-                                                    return (
-                                                        <div key={key} className="bg-panel/70 border border-line rounded-lg p-2 space-y-2">
-                                                            <div className="text-[10px] text-fg-muted">{label}</div>
-                                                            <div className="aspect-[3/4] bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
-                                                                {url ? (
-                                                                    <img
-                                                                        src={url}
-                                                                        alt={`${character.name || 'Character'} ${label}`}
-                                                                        className="w-full h-full object-cover"
-                                                                        onDoubleClick={() => onViewFull(url, `${character.name || 'Character'} ${label}`)}
-                                                                    />
-                                                                ) : (
-                                                                    <span>No image</span>
-                                                                )}
-                                                            </div>
-                                                            <div className="flex items-center gap-2">
-                                                                <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
-                                                                    Upload
-                                                                    <input
-                                                                        type="file"
-                                                                        accept="image/*"
-                                                                        className="hidden"
-                                                                        onChange={async (event) => {
-                                                                            const inputEl = event.currentTarget;
-                                                                            const file = event.target.files?.[0];
-                                                                            if (!file) return;
-                                                                            const dataUrl = await fileToDataUrl(file);
-                                                                            updateTurnaround(key, dataUrl);
-                                                                            inputEl.value = '';
-                                                                        }}
-                                                                    />
-                                                                </label>
-                                                                {hasBasePicture && (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => { void makeTurnarounds([key]); }}
-                                                                        disabled={Boolean(sheetBusy)}
-                                                                        className="text-[10px] text-accent hover:text-accent disabled:opacity-50"
-                                                                    >
-                                                                        {url ? 'Again' : 'Generate'}
-                                                                    </button>
-                                                                )}
-                                                                {url && (
-                                                                    <>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => updateTurnaround(key, null)}
-                                                                            className="text-[10px] text-fg-muted hover:text-fg"
-                                                                        >
-                                                                            Clear
-                                                                        </button>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => onViewFull(url, `${character.name || 'Character'} ${label}`)}
-                                                                            className="text-[10px] text-accent hover:text-accent"
-                                                                        >
-                                                                            Full
-                                                                        </button>
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between">
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Expression Set</div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => update({
-                                                        expressionSet: [...expressionSet, { id: buildSheetId(), label: '', url: '' }],
-                                                    })}
-                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
-                                                >
-                                                    Add Expression
-                                                </button>
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                {[{ title: 'Core', labels: EXPRESSION_CHOICES as readonly string[] }, { title: 'More', labels: EXPRESSION_CHOICES_MORE as readonly string[] }].map((rowOfChips) => (
-                                                    <div key={rowOfChips.title} className="flex w-full flex-wrap items-center gap-2">
-                                                        <span className="w-12 text-[10px] uppercase tracking-wide text-fg-subtle">{rowOfChips.title}</span>
-                                                        {rowOfChips.labels.map((label) => {
-                                                            const picked = pickedExpressions.includes(label);
-                                                            return (
-                                                                <button
-                                                                    key={label}
-                                                                    type="button"
-                                                                    aria-pressed={picked}
-                                                                    onClick={() => setPickedExpressions((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]))}
-                                                                    className={`px-2 py-1 rounded text-[10px] font-semibold border ${picked ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}
-                                                                >
-                                                                    {label}
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                ))}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => { void makeExpressions(); }}
-                                                    disabled={!hasBasePicture || pickedExpressions.length === 0 || Boolean(sheetBusy)}
-                                                    title={hasBasePicture ? `Makes ${pickedExpressions.length} face pictures from the base picture` : 'Make the base picture first'}
-                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                >
-                                                    {sheetBusy === 'expression' ? 'Generating...' : `Generate ${pickedExpressions.length} expression${pickedExpressions.length === 1 ? '' : 's'}`}
-                                                </button>
-                                            </div>
-                                            {sheetError && sheetErrorKey === 'expression' && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
-                                            {expressionSet.length === 0 ? (
-                                                <div className="text-xs text-fg-subtle">No expressions yet.{hasBasePicture ? '' : ' Make the base picture first to generate them.'}</div>
-                                            ) : (
-                                                <div className="space-y-2">
-                                                    {expressionSet.map((item) => (
-                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-panel/70 border border-line rounded-lg p-3">
-                                                            <div className="w-16 h-16 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
-                                                                {item.url ? (
-                                                                    <img
-                                                                        src={item.url}
-                                                                        alt={item.label || 'Expression'}
-                                                                        className="w-full h-full object-cover"
-                                                                        onDoubleClick={() => onViewFull(item.url, item.label || 'Expression')}
-                                                                    />
-                                                                ) : (
-                                                                    <span>None</span>
-                                                                )}
-                                                            </div>
-                                                            <input
-                                                                value={item.label}
-                                                                onChange={(e) => updateExpressionSet(item.id, { label: e.target.value })}
-                                                                placeholder="Expression label"
-                                                                className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                            />
-                                                            <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
-                                                                Upload
-                                                                <input
-                                                                    type="file"
-                                                                    accept="image/*"
-                                                                    className="hidden"
-                                                                    onChange={async (event) => {
-                                                                        const inputEl = event.currentTarget;
-                                                                        const file = event.target.files?.[0];
-                                                                        if (!file) return;
-                                                                        const dataUrl = await fileToDataUrl(file);
-                                                                        updateExpressionSet(item.id, { url: dataUrl });
-                                                                        inputEl.value = '';
-                                                                    }}
-                                                                />
-                                                            </label>
-                                                            {item.url && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => updateExpressionSet(item.id, { url: '' })}
-                                                                    className="text-[10px] text-fg-muted hover:text-fg"
-                                                                >
-                                                                    Clear
-                                                                </button>
-                                                            )}
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => update({ expressionSet: expressionSet.filter((entry) => entry.id !== item.id) })}
-                                                                className="text-[10px] text-danger hover:text-danger"
-                                                            >
-                                                                Remove
-                                                            </button>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between">
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Pose Set</div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => update({ poseSet: [...poseSet, { id: buildSheetId(), label: '', url: '' }] })}
-                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
-                                                >
-                                                    Add Pose
-                                                </button>
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                {POSE_CHOICES.map((label) => {
-                                                    const picked = pickedPoses.includes(label);
-                                                    return (
-                                                        <button
-                                                            key={label}
-                                                            type="button"
-                                                            aria-pressed={picked}
-                                                            onClick={() => setPickedPoses((prev) => (prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]))}
-                                                            className={`px-2 py-1 rounded text-[10px] font-semibold border ${picked ? 'bg-action text-white border-accent' : 'bg-card text-fg-muted border-line hover:border-accent'}`}
-                                                        >
-                                                            {label}
-                                                        </button>
-                                                    );
-                                                })}
-                                                <button
-                                                    type="button"
-                                                    onClick={() => { void makePoses(); }}
-                                                    disabled={!hasBasePicture || pickedPoses.length === 0 || Boolean(sheetBusy)}
-                                                    title={hasBasePicture ? `Makes ${pickedPoses.length} whole-body pictures from the base picture` : 'Make the base picture first'}
-                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                >
-                                                    {sheetBusy === 'pose' ? 'Generating...' : `Generate ${pickedPoses.length} pose${pickedPoses.length === 1 ? '' : 's'}`}
-                                                </button>
-                                            </div>
-                                            {sheetError && sheetErrorKey === 'pose' && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
-                                            {poseSet.length === 0 ? (
-                                                <div className="text-xs text-fg-subtle">No poses yet.{hasBasePicture ? '' : ' Make the base picture first to generate them.'}</div>
-                                            ) : (
-                                                <div className="space-y-2">
-                                                    {poseSet.map((item) => (
-                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-panel/70 border border-line rounded-lg p-3">
-                                                            <div className="w-16 h-20 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
-                                                                {item.url ? (
-                                                                    <img
-                                                                        src={item.url}
-                                                                        alt={item.label || 'Pose'}
-                                                                        className="w-full h-full object-cover"
-                                                                        onDoubleClick={() => onViewFull(item.url, item.label || 'Pose')}
-                                                                    />
-                                                                ) : (
-                                                                    <span>None</span>
-                                                                )}
-                                                            </div>
-                                                            <input
-                                                                value={item.label}
-                                                                onChange={(e) => updatePoseSet(item.id, { label: e.target.value })}
-                                                                placeholder="Pose label"
-                                                                className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                            />
-                                                            <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
-                                                                Upload
-                                                                <input
-                                                                    type="file"
-                                                                    accept="image/*"
-                                                                    className="hidden"
-                                                                    onChange={async (event) => {
-                                                                        const inputEl = event.currentTarget;
-                                                                        const file = event.target.files?.[0];
-                                                                        if (!file) return;
-                                                                        const dataUrl = await fileToDataUrl(file);
-                                                                        updatePoseSet(item.id, { url: dataUrl });
-                                                                        inputEl.value = '';
-                                                                    }}
-                                                                />
-                                                            </label>
-                                                            {item.url && (
-                                                                <button type="button" onClick={() => updatePoseSet(item.id, { url: '' })} className="text-[10px] text-fg-muted hover:text-fg">Clear</button>
-                                                            )}
-                                                            <button type="button" onClick={() => update({ poseSet: poseSet.filter((entry) => entry.id !== item.id) })} className="text-[10px] text-danger hover:text-danger">Remove</button>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="space-y-3">
-                                            <div className="flex items-center justify-between">
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Materials & Texture Swatches</div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => update({
-                                                        materialSwatches: [...materialSwatches, { id: buildSheetId(), label: '', url: '' }],
-                                                    })}
-                                                    className="text-[10px] px-2 py-1 rounded bg-card text-fg hover:bg-raised"
-                                                >
-                                                    Add Swatch
-                                                </button>
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <input
-                                                    value={swatchInput}
-                                                    onChange={(e) => setSwatchInput(e.target.value)}
-                                                    placeholder={suggestedMaterials.length ? `Materials, e.g. ${suggestedMaterials.join(', ')}` : 'Materials, e.g. leather, linen, brass'}
-                                                    className="flex-1 min-w-[200px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => { void makeSwatches(); }}
-                                                    disabled={Boolean(sheetBusy)}
-                                                    title="Makes one flat close-up picture per material (no base picture needed)"
-                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                >
-                                                    {sheetBusy === 'swatch' ? 'Generating...' : 'Generate swatches'}
-                                                </button>
-                                            </div>
-                                            {sheetError && sheetErrorKey === 'swatch' && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
-                                            {materialSwatches.length === 0 ? (
-                                                <div className="text-xs text-fg-subtle">No swatches yet. Leave the box empty to use the materials found in the description{suggestedMaterials.length ? ` (${suggestedMaterials.join(', ')})` : ''}.</div>
-                                            ) : (
-                                                <div className="space-y-2">
-                                                    {materialSwatches.map((item) => (
-                                                        <div key={item.id} className="flex flex-wrap items-center gap-3 bg-panel/70 border border-line rounded-lg p-3">
-                                                            <div className="w-16 h-16 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
-                                                                {item.url ? (
-                                                                    <img
-                                                                        src={item.url}
-                                                                        alt={item.label || 'Swatch'}
-                                                                        className="w-full h-full object-cover"
-                                                                        onDoubleClick={() => onViewFull(item.url, item.label || 'Swatch')}
-                                                                    />
-                                                                ) : (
-                                                                    <span>None</span>
-                                                                )}
-                                                            </div>
-                                                            <input
-                                                                value={item.label}
-                                                                onChange={(e) => updateMaterialSwatches(item.id, { label: e.target.value })}
-                                                                placeholder="Material label"
-                                                                className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                            />
-                                                            <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
-                                                                Upload
-                                                                <input
-                                                                    type="file"
-                                                                    accept="image/*"
-                                                                    className="hidden"
-                                                                    onChange={async (event) => {
-                                                                        const inputEl = event.currentTarget;
-                                                                        const file = event.target.files?.[0];
-                                                                        if (!file) return;
-                                                                        const dataUrl = await fileToDataUrl(file);
-                                                                        updateMaterialSwatches(item.id, { url: dataUrl });
-                                                                        inputEl.value = '';
-                                                                    }}
-                                                                />
-                                                            </label>
-                                                            {item.url && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => updateMaterialSwatches(item.id, { url: '' })}
-                                                                    className="text-[10px] text-fg-muted hover:text-fg"
-                                                                >
-                                                                    Clear
-                                                                </button>
-                                                            )}
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => update({ materialSwatches: materialSwatches.filter((entry) => entry.id !== item.id) })}
-                                                                className="text-[10px] text-danger hover:text-danger"
-                                                            >
-                                                                Remove
-                                                            </button>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="space-y-3">
-                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Scale Reference</div>
-                                            <div className="flex flex-wrap items-start gap-3 bg-panel/70 border border-line rounded-lg p-3">
-                                                <div className="w-24 h-24 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
-                                                    {character.scaleReferenceUrl ? (
-                                                        <img
-                                                            src={character.scaleReferenceUrl}
-                                                            alt="Scale reference"
-                                                            className="w-full h-full object-cover"
-                                                            onDoubleClick={() => onViewFull(character.scaleReferenceUrl!, 'Scale reference')}
-                                                        />
-                                                    ) : (
-                                                        <span>None</span>
-                                                    )}
-                                                </div>
-                                                <div className="flex-1 min-w-[200px] space-y-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
-                                                            Upload
-                                                            <input
-                                                                type="file"
-                                                                accept="image/*"
-                                                                className="hidden"
-                                                                onChange={async (event) => {
-                                                                    const inputEl = event.currentTarget;
-                                                                    const file = event.target.files?.[0];
-                                                                    if (!file) return;
-                                                                    const dataUrl = await fileToDataUrl(file);
-                                                                    update({ scaleReferenceUrl: dataUrl });
-                                                                    inputEl.value = '';
-                                                                }}
-                                                            />
-                                                        </label>
-                                                        {hasBasePicture && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => { void makeScaleReference(); }}
-                                                                disabled={Boolean(sheetBusy)}
-                                                                title="Makes one full-body picture next to a measuring marker, using the scale notes"
-                                                                className="text-[10px] bg-action text-white px-2 py-1 rounded hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                            >
-                                                                {sheetBusy === 'scale' ? 'Generating...' : character.scaleReferenceUrl ? 'Generate again' : 'Generate'}
-                                                            </button>
-                                                        )}
-                                                        {sheetError && sheetErrorKey === 'scale' && <span role="alert" className="text-[10px] text-red-400">{sheetError}</span>}
-                                                        {character.scaleReferenceUrl && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => update({ scaleReferenceUrl: '' })}
-                                                                className="text-[10px] text-fg-muted hover:text-fg"
-                                                            >
-                                                                Clear
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                    <textarea
-                                                        value={character.scaleReferenceNote || ''}
-                                                        onChange={(e) => update({ scaleReferenceNote: e.target.value })}
-                                                        placeholder="Scale notes (height, proportions, comparison object)"
-                                                        rows={2}
-                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                                {activeTab === 'wardrobe' && (
-                                    <div className="space-y-4">
-                                        <div className="flex items-center justify-between">
-                                            <div className="text-sm font-semibold text-fg">Outfit Variations</div>
-                                            <div className="flex items-center gap-2">
-                                                <OutfitModelSelect value={outfitModel} onChange={onOutfitModelChange} sameLabel={outfitSameLabel} />
-                                                <select
-                                                    value={outfitCount}
-                                                    onChange={(e) => setOutfitCount(Number(e.target.value) || 4)}
-                                                    className="bg-card text-fg text-xs px-2 py-1.5 rounded border border-line"
-                                                >
-                                                    <option value={1}>1 outfit</option>
-                                                    <option value={2}>2 outfits</option>
-                                                    <option value={3}>3 outfits</option>
-                                                    <option value={4}>4 outfits</option>
-                                                    <option value={5}>5 outfits</option>
-                                                    <option value={6}>6 outfits</option>
-                                                    <option value={7}>7 outfits</option>
-                                                </select>
-                                                <button
-                                                    onClick={() => onGenerateOutfits(character.id, { count: outfitCount })}
-                                                    className="text-xs px-3 py-1.5 rounded bg-accent-fill/80 text-white hover:brightness-110"
-                                                >
-                                                    {character.isGeneratingOutfits ? 'Generating...' : 'Generate Outfits'}
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div className="bg-panel/70 border border-line rounded-xl p-3 space-y-3">
-                                            <div className="flex items-center justify-between">
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Swimsuit Base (Character)</div>
-                                                <div className="text-[10px] text-fg-subtle">
-                                                    {character.swimsuitBaseUrl ? 'Configured' : 'Optional, recommended'}
-                                                </div>
-                                            </div>
-                                            <div className="flex items-start gap-3">
-                                                <div className="w-20 h-20 bg-surface border border-line rounded-md overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
-                                                    {character.swimsuitBaseUrl ? (
-                                                        <img
-                                                            src={character.swimsuitBaseUrl}
-                                                            alt={`${character.name} swimsuit base`}
-                                                            className="w-full h-full object-cover"
-                                                            onDoubleClick={() => onViewFull(character.swimsuitBaseUrl!, `${character.name} swimsuit base`)}
-                                                        />
-                                                    ) : (
-                                                        <span>No base</span>
-                                                    )}
-                                                </div>
-                                                <div className="flex-1 min-w-[200px] space-y-2">
-                                                    <div className="text-[10px] text-fg-muted">
-                                                        This base is combined with outfit references to generate a clean outfit reference in white studio background and T-pose.
-                                                    </div>
-                                                    <div className="text-[10px] text-fg-subtle">
-                                                        Auto model routing: Nano Banana 2 (default) -&gt; Seedream v5 Lite for child profiles.
-                                                    </div>
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <label className="text-[10px] bg-card text-fg px-2 py-1 rounded cursor-pointer">
-                                                            Upload Base
-                                                            <input
-                                                                type="file"
-                                                                accept="image/*"
-                                                                className="hidden"
-                                                                onChange={async (event) => {
-                                                                    const inputEl = event.currentTarget;
-                                                                    const file = event.target.files?.[0];
-                                                                    if (!file) return;
-                                                                    const dataUrl = await fileToDataUrl(file);
-                                                                    update({ swimsuitBaseUrl: dataUrl });
-                                                                    inputEl.value = '';
-                                                                }}
-                                                            />
-                                                        </label>
-                                                        {character.imageUrl && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => update({ swimsuitBaseUrl: character.imageUrl || undefined })}
-                                                                className="text-[10px] bg-card text-fg px-2 py-1 rounded hover:bg-raised"
-                                                            >
-                                                                Use Current Character
-                                                            </button>
-                                                        )}
-                                                        {character.imageUrl && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => onGenerateSwimsuitBase(character.id)}
-                                                                disabled={!!character.isGeneratingSwimsuitBase}
-                                                                className="text-[10px] bg-action text-white px-2 py-1 rounded hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed"
-                                                            >
-                                                                {character.isGeneratingSwimsuitBase ? 'Generating Base...' : 'AI Swimsuit Base'}
-                                                            </button>
-                                                        )}
-                                                        {character.swimsuitBaseUrl && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => update({ swimsuitBaseUrl: '' })}
-                                                                className="text-[10px] text-fg-muted hover:text-fg"
-                                                            >
-                                                                Clear
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {outfits.length === 0 && (
-                                            <div className="text-xs text-fg-subtle">No outfits generated yet.{hasBasePicture ? '' : ' Outfits are made from the base picture: make the base picture first.'}</div>
-                                        )}
-                                        <div className="space-y-3">
-                                            {outfits.map(outfit => {
-                                                const outfitRefs = (outfit.clothingReferenceUrls || []).filter(Boolean);
-                                                const outfitRefCount = outfitRefs.length;
-                                                return (
-                                                    <div key={outfit.id} className="bg-panel/70 border border-line rounded-xl p-4 space-y-3">
-                                                        <div className="flex gap-4">
-                                                            <div className="w-28 h-28 bg-card rounded-lg overflow-hidden flex items-center justify-center text-[10px] text-fg-subtle">
-                                                                {outfit.imageUrl ? (
-                                                                    <img src={outfit.imageUrl} className="w-full h-full object-cover" alt={outfit.name} />
-                                                                ) : (
-                                                                    <span>No image</span>
-                                                                )}
-                                                            </div>
-                                                            <div className="flex-1 space-y-2">
-                                                                <input
-                                                                    value={outfit.name}
-                                                                    onChange={(e) => updateOutfit(outfit.id, { name: e.target.value })}
-                                                                    className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                                />
-                                                                <textarea
-                                                                    value={outfit.prompt}
-                                                                    onChange={(e) => updateOutfit(outfit.id, { prompt: e.target.value })}
-                                                                    rows={2}
-                                                                    className="w-full bg-card text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
-                                                                />
-                                                                <div className="text-[10px] text-fg-subtle">
-                                                                    {(character.swimsuitBaseUrl ? 'Swimsuit base active' : 'No swimsuit base') + ` · ${outfitRefCount} outfit ref${outfitRefCount === 1 ? '' : 's'}`}
-                                                                </div>
-                                                                <div className="space-y-2">
-                                                                    <div className="flex items-center justify-between">
-                                                                        <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Outfit References</div>
-                                                                        <label className="text-[10px] bg-raised text-fg px-2 py-1 rounded cursor-pointer hover:bg-raised-2">
-                                                                            Add Refs
-                                                                            <input
-                                                                                type="file"
-                                                                                accept="image/*"
-                                                                                multiple
-                                                                                className="hidden"
-                                                                                onChange={async (event) => {
-                                                                                    const inputEl = event.currentTarget;
-                                                                                    await appendOutfitReferenceFiles(outfit, event.target.files);
-                                                                                    inputEl.value = '';
-                                                                                }}
-                                                                            />
-                                                                        </label>
-                                                                    </div>
-                                                                    <div className="text-[10px] text-warn">
-                                                                        Use garment-only refs (no person/model/mannequin visible).
-                                                                    </div>
-                                                                    {outfitRefs.length === 0 ? (
-                                                                        <div className="text-[10px] text-fg-subtle">
-                                                                            Add garment references (e.g. jacket, pants, shoes) without any human in frame.
-                                                                        </div>
-                                                                    ) : (
-                                                                        <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
-                                                                            {outfitRefs.map((url, index) => (
-                                                                                <div key={`${outfit.id}-cloth-ref-${index}`} className="relative w-16 h-16 rounded-md overflow-hidden border border-line flex-shrink-0 bg-panel">
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={() => onViewFull(url, `${outfit.name} reference ${index + 1}`)}
-                                                                                        className="absolute inset-0"
-                                                                                    >
-                                                                                        <img src={url} alt={`${outfit.name} reference ${index + 1}`} className="w-full h-full object-cover" />
-                                                                                    </button>
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        onClick={(event) => {
-                                                                                            event.stopPropagation();
-                                                                                            removeOutfitReference(outfit, url);
-                                                                                        }}
-                                                                                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white text-[10px] leading-none flex items-center justify-center"
-                                                                                        title="Remove reference"
-                                                                                    >
-                                                                                        ×
-                                                                                    </button>
-                                                                                </div>
-                                                                            ))}
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                                <div className="flex flex-wrap gap-2">
-                                                                    <button
-                                                                        onClick={() => onRegenerateOutfit(character.id, outfit.id)}
-                                                                        className="text-[10px] px-2 py-1 rounded bg-raised text-fg hover:bg-raised-2"
-                                                                    >
-                                                                        {outfit.isGenerating ? 'Generating...' : 'Regenerate'}
-                                                                    </button>
-                                                                    <button
-                                                                        onClick={() => onGenerateOutfitAngles(character.id, outfit.id)}
-                                                                        className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110"
-                                                                    >
-                                                                        {outfit.isGeneratingAngles ? 'Angles...' : 'Generate Angles'}
-                                                                    </button>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        {showCameraControls && (
-                                                            <CameraAngleControl
-                                                                yaw={outfit.cameraYaw}
-                                                                pitch={outfit.cameraPitch}
-                                                                onChange={(next) => updateOutfit(outfit.id, next)}
-                                                            />
-                                                        )}
-                                                        {(outfit.multiAngleUrls || []).length > 0 && (
-                                                            <div className="space-y-1">
-                                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Outfit Angles</div>
-                                                                <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1">
-                                                                    {(outfit.multiAngleUrls || []).map((url, index) => (
-                                                                        <button
-                                                                            key={`${outfit.id}-angle-${index}`}
-                                                                            type="button"
-                                                                            onClick={() => updateOutfit(outfit.id, { imageUrl: url })}
-                                                                            className={`w-16 h-16 rounded-md overflow-hidden border ${url === outfit.imageUrl ? 'border-accent' : 'border-line'} flex-shrink-0`}
-                                                                            title="Set as primary angle"
-                                                                        >
-                                                                            <img src={url} alt={`${outfit.name} angle ${index + 1}`} className="w-full h-full object-cover" />
-                                                                        </button>
-                                                                    ))}
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
-                                {activeTab === 'angles' && (
-                                    <div className="space-y-4">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <div className="text-[10px] text-fg-subtle">Angle model</div>
-                                            <AngleModelSelect value={angleModel} onChange={onAngleModelChange} sameLabel={angleSameLabel} />
-                                        </div>
-                                        <div className="bg-panel/60 border border-line rounded-xl p-4 space-y-4">
-                                            <div className="text-[10px] text-fg-muted">
-                                                Default set: Left Side, Right Side, Back, Face Close-Up.
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Preset Angles</div>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {CHARACTER_ANGLE_PRESETS.map((preset) => {
-                                                        const selected = selectedAngles.some((item) => item.id === preset.id);
-                                                        return (
-                                                            <button
-                                                                key={preset.id}
-                                                                type="button"
-                                                                onClick={() => toggleAnglePreset(preset)}
-                                                                className={`px-2 py-1 rounded text-[10px] font-semibold border ${selected
-                                                                    ? 'bg-action text-white border-accent'
-                                                                    : 'bg-card text-fg-muted border-line hover:border-accent'
-                                                                    }`}
-                                                            >
-                                                                {preset.label}
-                                                            </button>
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Custom Angle</div>
-                                                <CameraAngleControl
-                                                    yaw={customAngle.yaw}
-                                                    pitch={customAngle.pitch}
-                                                    onChange={(next) => setCustomAngle({ yaw: next.cameraYaw, pitch: next.cameraPitch })}
-                                                />
-                                                <div className="mt-2 flex items-center justify-between gap-2">
-                                                    <span className="text-[10px] text-fg-muted">
-                                                        {formatCameraAngleHintFromAngles(customAngle.yaw, customAngle.pitch)}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleAddCustomAngle}
-                                                        className="text-[10px] text-accent hover:text-accent font-semibold"
-                                                    >
-                                                        Add Angle
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle mb-2">Selected Angles</div>
-                                                {selectedAngles.length === 0 ? (
-                                                    <div className="text-[10px] text-fg-subtle">Pick at least one angle to generate.</div>
-                                                ) : (
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {selectedAngles.map((angle) => (
-                                                            <div
-                                                                key={angle.id}
-                                                                className="flex items-center gap-1 bg-card border border-line rounded-full px-2 py-1 text-[10px] text-fg"
-                                                            >
-                                                                <span>{angle.label}</span>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleRemoveAngle(angle.id)}
-                                                                    className="text-fg-muted hover:text-fg"
-                                                                >
-                                                                    &times;
-                                                                </button>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                                <div className="mt-3 flex items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleGenerateSelectedAngles}
-                                                        disabled={selectedAngles.length === 0 || character.isGeneratingAngles}
-                                                        className="px-3 py-1.5 rounded text-xs font-semibold bg-accent-fill/80 text-white hover:brightness-110 disabled:opacity-50"
-                                                    >
-                                                        {character.isGeneratingAngles ? 'Generating...' : 'Generate Selected Angles'}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setSelectedAngles([])}
-                                                        className="text-[10px] text-fg-muted hover:text-fg"
-                                                    >
-                                                        Clear
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {hasAngles ? (
-                                            <div className="space-y-3">
-                                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                                    <div className="text-sm text-fg-muted">Click an angle to set it as the primary image.</div>
-                                                    <div className="flex items-center gap-2">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setRegenAngleIds(angleMeta.map((item) => item.id))}
-                                                            className="text-[10px] text-fg-muted hover:text-fg"
-                                                        >
-                                                            Select all
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setRegenAngleIds([])}
-                                                            className="text-[10px] text-fg-muted hover:text-fg"
-                                                        >
-                                                            Clear
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleRegenerateSelectedAngles}
-                                                            disabled={regenAngleIds.length === 0 || character.isGeneratingAngles}
-                                                            className="px-3 py-1.5 rounded text-[10px] font-semibold bg-accent-fill/80 text-white hover:brightness-110 disabled:opacity-50"
-                                                        >
-                                                            {character.isGeneratingAngles ? 'Regenerating...' : 'Regenerate Selected'}
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                                    {angleMeta.map((angle, index) => (
-                                                        <div
-                                                            key={`${character.id}-angles-tab-${angle.id}`}
-                                                            className="bg-panel/60 border border-line rounded-lg p-2 space-y-2"
-                                                        >
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => update({ imageUrl: angle.url })}
-                                                                className={`w-full aspect-square rounded-md overflow-hidden border ${angle.url === character.imageUrl ? 'border-accent' : 'border-line'}`}
-                                                            >
-                                                                <img src={angle.url} alt={`${character.name} angle ${index + 1}`} className="w-full h-full object-cover" />
-                                                            </button>
-                                                            <input
-                                                                value={angle.label || ''}
-                                                                onChange={(e) => handleRenameAngle(angle.id, e.target.value)}
-                                                                placeholder={`Angle ${index + 1}`}
-                                                                className="w-full bg-panel text-fg text-[10px] p-2 rounded border border-line focus:border-accent"
-                                                            />
-                                                            <label className="flex items-center gap-2 text-[10px] text-fg-muted">
-                                                                <input
-                                                                    type="checkbox"
-                                                                    checked={regenAngleIds.includes(angle.id)}
-                                                                    onChange={() => toggleRegenAngle(angle.id)}
-                                                                    className="rounded border-line-strong bg-card"
-                                                                />
-                                                                Re-generate
-                                                            </label>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <div className="text-sm text-fg-subtle">No angles generated yet.{hasBasePicture ? '' : ' Angles are made from the base picture: make the base picture first.'}</div>
-                                        )}
-                                    </div>
-                                )}
-                                {activeTab === 'versions' && (
-                                    <div className="space-y-4">
-                                        {imageVersions.length === 0 ? (
-                                            <div className="text-sm text-fg-subtle">No versions saved yet. Each picture made for this character is kept here once the base picture exists.</div>
-                                        ) : (
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                {imageVersions.map((url, index) => {
-                                                    const isSelected = index === (character.selectedVersionIndex ?? (imageVersions.length - 1));
-                                                    return (
-                                                        <div key={`version-${index}`} className="bg-panel/70 border border-line rounded-xl p-3 space-y-2">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    const entry = pictureVersionEntry(character.selectedVersionIndex ?? (imageVersions.length - 1), index, newChange);
-                                                                    update({ selectedVersionIndex: index, imageUrl: url, ...(entry ? { changeHistory: appendChanges(history, [entry]) } : {}) });
-                                                                }}
-                                                                className={`w-full aspect-[3/4] rounded-lg overflow-hidden border ${isSelected ? 'border-accent' : 'border-line'}`}
-                                                                title="Set as primary"
-                                                            >
-                                                                <img src={url} alt={`Version ${index + 1}`} className="w-full h-full object-cover" />
-                                                            </button>
-                                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Version {index + 1}</div>
-                                                            <textarea
-                                                                value={versionNotes[index] || ''}
-                                                                onChange={(e) => {
-                                                                    const nextNotes = [...versionNotes];
-                                                                    nextNotes[index] = e.target.value;
-                                                                    update({ imageVersionNotes: nextNotes });
-                                                                }}
-                                                                placeholder="Notes / differences"
-                                                                rows={2}
-                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                            />
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
-                                        <div className="space-y-3 border-t border-line pt-4">
-                                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Change history</div>
-                                            <p className="text-[11px] text-fg-subtle">What changed on this sheet, why, and from which scene. Lock changes and a new primary picture are written here automatically; add your own entries too.</p>
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <input
-                                                    value={changeDraft.what}
-                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, what: e.target.value }))}
-                                                    placeholder="What changed (cut her hair)"
-                                                    aria-label="What changed"
-                                                    className="flex-1 min-w-[180px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                />
-                                                <input
-                                                    value={changeDraft.reason}
-                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, reason: e.target.value }))}
-                                                    placeholder="Why (after the fire)"
-                                                    aria-label="Why it changed"
-                                                    className="flex-1 min-w-[160px] bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                />
-                                                <select
-                                                    value={changeDraft.scope}
-                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, scope: e.target.value as ChangeScope }))}
-                                                    aria-label="How long it holds"
-                                                    className="bg-panel text-fg text-xs p-2 rounded border border-line"
-                                                >
-                                                    {CHANGE_SCOPES.map((scope) => <option key={scope.id} value={scope.id}>{scope.label}</option>)}
-                                                </select>
-                                                <input
-                                                    value={changeDraft.scene}
-                                                    onChange={(e) => setChangeDraft((prev) => ({ ...prev, scene: e.target.value }))}
-                                                    placeholder="Scene (optional)"
-                                                    aria-label="From which scene"
-                                                    className="w-32 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    disabled={!changeDraft.what.trim()}
-                                                    onClick={() => {
-                                                        update({ changeHistory: appendChanges(history, [newChange({ what: changeDraft.what, reason: changeDraft.reason, scope: changeDraft.scope, scene: changeDraft.scene })]) });
-                                                        setChangeDraft({ what: '', reason: '', scope: 'permanent', scene: '' });
-                                                    }}
-                                                    className="text-[10px] px-2 py-1 rounded bg-action text-white hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-                                                >
-                                                    Add to history
-                                                </button>
-                                            </div>
-                                            {history.length === 0 ? (
-                                                <div className="text-xs text-fg-subtle">Nothing recorded yet.</div>
-                                            ) : (
-                                                <ul className="space-y-1" aria-label="Change history">
-                                                    {[...history].reverse().map((item) => (
-                                                        <li key={item.id} className="flex flex-wrap items-baseline gap-2 text-xs bg-panel/70 border border-line rounded-lg px-3 py-2">
-                                                            <span className="text-[10px] text-fg-subtle whitespace-nowrap">{new Date(item.at).toLocaleString()}</span>
-                                                            <span className="flex-1 min-w-[200px] text-fg">{describeChange(item)}</span>
-                                                            {item.auto && <span className="text-[10px] text-fg-subtle">automatic</span>}
-                                                            <button
-                                                                type="button"
-                                                                aria-label={`Remove history entry ${item.what}`}
-                                                                onClick={() => update({ changeHistory: history.filter((entry) => entry.id !== item.id) })}
-                                                                className="text-[10px] text-danger hover:text-danger"
-                                                            >
-                                                                Remove
-                                                            </button>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    };
-
-const ShotInpaintModal: React.FC<{
-    shot: ShotPrompt | null;
-    onClose: () => void;
-    onApply: (url: string, shotId: number) => void;
-}> = ({ shot, onClose, onApply }) => {
-    const baseCanvasRef = useRef<HTMLCanvasElement>(null);
-    const maskCanvasRef = useRef<HTMLCanvasElement>(null);
-    const [maskMode, setMaskMode] = useState<'paint' | 'erase'>('paint');
-    const [brushSize, setBrushSize] = useState(28);
-    const [maskHasPaint, setMaskHasPaint] = useState(false);
-    const [inpaintPrompt, setInpaintPrompt] = useState('');
-    const [inpaintModel, setInpaintModel] = useState<'nano-banana-pro' | 'nano-banana-2-fal' | 'flux-2-pro' | 'z-turbo-inpaint' | 'grok-imagine-edit-fal'>('nano-banana-pro');
-    const [resolution, setResolution] = useState<'1K' | '2K' | '4K' | 'match_input_image' | '0.5 MP' | '1 MP' | '2 MP' | '4 MP'>('2K');
-    const [isInpainting, setIsInpainting] = useState(false);
-    const [status, setStatus] = useState('');
-    const [canvasSize, setCanvasSize] = useState({ width: 16, height: 9 });
-    const isDrawingRef = useRef(false);
-
-    useEffect(() => {
-        if (inpaintModel === 'nano-banana-pro' || inpaintModel === 'nano-banana-2-fal') {
-            setResolution('2K');
-        } else if (inpaintModel === 'flux-2-pro') {
-            setResolution('match_input_image');
-        } else {
-            setResolution('2K');
-        }
-    }, [inpaintModel]);
-
-    const clearMask = () => {
-        const maskCanvas = maskCanvasRef.current;
-        const ctx = maskCanvas?.getContext('2d');
-        if (!maskCanvas || !ctx) return;
-        ctx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
-        setMaskHasPaint(false);
-    };
-
-    const loadImageToCanvas = (url: string) => {
-        const img = new Image();
-        img.onload = () => {
-            const baseCanvas = baseCanvasRef.current;
-            const maskCanvas = maskCanvasRef.current;
-            if (!baseCanvas || !maskCanvas) return;
-            const ctx = baseCanvas.getContext('2d');
-            if (!ctx) return;
-            baseCanvas.width = img.width;
-            baseCanvas.height = img.height;
-            ctx.clearRect(0, 0, img.width, img.height);
-            ctx.drawImage(img, 0, 0);
-            maskCanvas.width = img.width;
-            maskCanvas.height = img.height;
-            setCanvasSize({ width: img.width, height: img.height });
-            clearMask();
-        };
-        img.src = url;
-    };
-
-    useEffect(() => {
-        if (shot?.imageUrl) {
-            loadImageToCanvas(shot.imageUrl);
-            setStatus('');
-        }
-    }, [shot?.imageUrl]);
-
-    if (!shot || !shot.imageUrl) return null;
-
-    const getCanvasPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
-        const canvas = maskCanvasRef.current;
-        if (!canvas) return { x: 0, y: 0 };
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        return {
-            x: (event.clientX - rect.left) * scaleX,
-            y: (event.clientY - rect.top) * scaleY
-        };
-    };
-
-    const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
-        const canvas = maskCanvasRef.current;
-        const ctx = canvas?.getContext('2d');
-        if (!canvas || !ctx) return;
-        const point = getCanvasPoint(event);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)';
-        ctx.lineWidth = brushSize;
-        ctx.globalCompositeOperation = maskMode === 'erase' ? 'destination-out' : 'source-over';
-        ctx.beginPath();
-        ctx.moveTo(point.x, point.y);
-        setMaskHasPaint(true);
-        isDrawingRef.current = true;
-        canvas.setPointerCapture(event.pointerId);
-    };
-
-    const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-        if (!isDrawingRef.current) return;
-        const canvas = maskCanvasRef.current;
-        const ctx = canvas?.getContext('2d');
-        if (!canvas || !ctx) return;
-        const point = getCanvasPoint(event);
-        ctx.lineTo(point.x, point.y);
-        ctx.stroke();
-        setMaskHasPaint(true);
-    };
-
-    const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
-        if (!isDrawingRef.current) return;
-        isDrawingRef.current = false;
-        maskCanvasRef.current?.releasePointerCapture(event.pointerId);
-    };
-
-    const buildMaskedImageDataUrl = () => {
-        const baseCanvas = baseCanvasRef.current;
-        const maskCanvas = maskCanvasRef.current;
-        if (!baseCanvas || !maskCanvas) return null;
-        const offscreen = document.createElement('canvas');
-        offscreen.width = baseCanvas.width;
-        offscreen.height = baseCanvas.height;
-        const ctx = offscreen.getContext('2d');
-        if (!ctx) return null;
-        ctx.drawImage(baseCanvas, 0, 0);
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.drawImage(maskCanvas, 0, 0);
-        return offscreen.toDataURL('image/png');
-    };
-
-    const handleInpaint = async () => {
-        if (!maskHasPaint) {
-            setStatus('Paint a mask before inpainting.');
-            return;
-        }
-        const maskedDataUrl = buildMaskedImageDataUrl();
-        if (!maskedDataUrl) return;
-        setIsInpainting(true);
-        setStatus('Inpainting...');
-        try {
-            const prompt = inpaintPrompt || 'Reconstruct the masked area seamlessly.';
-            const toInlineImage = (dataUrl: string) => {
-                const match = dataUrl.match(/^data:(.*?);base64,(.*)$/);
-                if (match && match[1] && match[2]) {
-                    return { mimeType: match[1], base64: match[2] };
-                }
-                const [, fallbackBase64 = ''] = dataUrl.split(',');
-                return { mimeType: 'image/png', base64: fallbackBase64 };
-            };
-            const item = inpaintModel === 'nano-banana-pro'
-                ? await inpaintWithNanoBanana(prompt, maskedDataUrl, resolution as '1K' | '2K' | '4K')
-                : inpaintModel === 'nano-banana-2-fal'
-                    ? await editImageWithFalNanoBanana2(prompt, toInlineImage(maskedDataUrl), {
-                        resolution: resolution as '1K' | '2K' | '4K',
-                    }).then((images) => {
-                        if (!images.length) throw new Error('FAL Nano Banana 2 Edit returned no images.');
-                        return images[0];
-                    })
-                    : inpaintModel === 'flux-2-pro'
-                        ? await inpaintWithFlux2Pro(prompt, maskedDataUrl, resolution as 'match_input_image' | '0.5 MP' | '1 MP' | '2 MP' | '4 MP')
-                        : inpaintModel === 'grok-imagine-edit-fal'
-                            ? await editImageWithFalGrokImagine(prompt, toInlineImage(maskedDataUrl))
-                            : await inpaintWithZTurboInpaint(prompt, maskedDataUrl);
-            onApply(item.url, shot.shot);
-            loadImageToCanvas(item.url);
-            setStatus('Inpaint applied to shot.');
-        } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            setStatus(`Inpaint failed: ${msg}`);
-        } finally {
-            setIsInpainting(false);
-        }
-    };
-
-    const aspectRatioStyle = canvasSize.width && canvasSize.height ? { aspectRatio: `${canvasSize.width} / ${canvasSize.height}` } : undefined;
-
-    return (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-6">
-            <div className="bg-panel border border-line-strong rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden">
-                <div className="p-4 border-b border-line flex items-center justify-between">
-                    <div>
-                        <h3 className="text-lg font-bold text-fg">Inpaint Shot {shot.shot}</h3>
-                        <p className="text-xs text-fg-muted">Paint a mask over the area you want to replace.</p>
-                    </div>
-                    <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
-                </div>
-                <div className="p-4 grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
-                    <div className="bg-black rounded-xl border border-line p-3">
-                        <div className="relative w-full" style={aspectRatioStyle}>
-                            <canvas ref={baseCanvasRef} className="absolute inset-0 w-full h-full rounded-lg" />
-                            <canvas
-                                ref={maskCanvasRef}
-                                className="absolute inset-0 w-full h-full rounded-lg cursor-crosshair"
-                                onPointerDown={handlePointerDown}
-                                onPointerMove={handlePointerMove}
-                                onPointerUp={handlePointerUp}
-                                onPointerLeave={handlePointerUp}
-                            />
-                        </div>
-                    </div>
-                    <div className="space-y-3">
-                        <div className="flex items-center gap-2">
-                            <button onClick={() => setMaskMode('paint')} className={`px-3 py-2 rounded-lg text-xs font-bold ${maskMode === 'paint' ? 'bg-action text-white' : 'bg-card text-fg-muted hover:bg-raised'}`}>
-                                Paint
-                            </button>
-                            <button onClick={() => setMaskMode('erase')} className={`px-3 py-2 rounded-lg text-xs font-bold ${maskMode === 'erase' ? 'bg-action text-white' : 'bg-card text-fg-muted hover:bg-raised'}`}>
-                                Erase
-                            </button>
-                            <button onClick={clearMask} className="px-3 py-2 rounded-lg text-xs font-bold bg-card text-fg-muted hover:bg-raised">
-                                Clear Mask
-                            </button>
-                        </div>
-                        <div>
-                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Brush Size</label>
-                            <input
-                                type="range"
-                                min={6}
-                                max={120}
-                                value={brushSize}
-                                onChange={(e) => setBrushSize(Number(e.target.value))}
-                                className="w-full"
-                            />
-                        </div>
-                        <div>
-                            <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Prompt</label>
-                            <textarea
-                                value={inpaintPrompt}
-                                onChange={(e) => setInpaintPrompt(e.target.value)}
-                                className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                rows={3}
-                                placeholder="Replace with..."
-                            />
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                            <div>
-                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Model</label>
-                                <select
-                                    value={inpaintModel}
-                                    onChange={(e) => setInpaintModel(e.target.value as 'nano-banana-pro' | 'nano-banana-2-fal' | 'flux-2-pro' | 'z-turbo-inpaint' | 'grok-imagine-edit-fal')}
-                                    className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                >
-                                    <option value="nano-banana-pro">Nano Banana Pro</option>
-                                    <option value="nano-banana-2-fal">Nano Banana 2 Edit (FAL)</option>
-                                    <option value="flux-2-pro">Flux 2 Pro</option>
-                                    <option value="z-turbo-inpaint">Z-Turbo Inpaint</option>
-                                    <option value="grok-imagine-edit-fal">Grok Imagine Edit (FAL)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Resolution</label>
-                                {inpaintModel === 'z-turbo-inpaint' || inpaintModel === 'grok-imagine-edit-fal' ? (
-                                    <div className="w-full bg-card text-fg-muted text-xs p-2 rounded border border-line">
-                                        Auto
-                                    </div>
-                                ) : (
-                                    <select
-                                        value={resolution}
-                                        onChange={(e) => setResolution(e.target.value as any)}
-                                        className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                    >
-                                        {inpaintModel === 'nano-banana-pro' || inpaintModel === 'nano-banana-2-fal' ? (
-                                            <>
-                                                <option value="1K">1K</option>
-                                                <option value="2K">2K</option>
-                                                <option value="4K">4K</option>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <option value="match_input_image">Match Input</option>
-                                                <option value="0.5 MP">0.5 MP</option>
-                                                <option value="1 MP">1 MP</option>
-                                                <option value="2 MP">2 MP</option>
-                                                <option value="4 MP">4 MP</option>
-                                            </>
-                                        )}
-                                    </select>
-                                )}
-                            </div>
-                        </div>
-                        <button
-                            onClick={handleInpaint}
-                            disabled={!maskHasPaint || isInpainting}
-                            className="w-full bg-action hover:brightness-110 disabled:bg-raised text-white font-bold py-2 rounded-lg text-sm"
-                        >
-                            {isInpainting ? 'Inpainting...' : 'Run Inpaint'}
-                        </button>
-                        {status && <p className="text-xs text-fg-muted">{status}</p>}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-const RelightModal: React.FC<{
-    isOpen: boolean;
-    imageUrl: string;
-    title: string;
-    model: RelightModel;
-    presetId: string;
-    directionId: string;
-    intensity: number;
-    softness: number;
-    color: string;
-    environment: string;
-    notes: string;
-    status?: string | null;
-    isRunning?: boolean;
-    onModelChange: (value: RelightModel) => void;
-    onPresetChange: (value: string) => void;
-    onDirectionChange: (value: string) => void;
-    onIntensityChange: (value: number) => void;
-    onSoftnessChange: (value: number) => void;
-    onColorChange: (value: string) => void;
-    onEnvironmentChange: (value: string) => void;
-    onNotesChange: (value: string) => void;
-    onClose: () => void;
-    onApply: () => void;
-    onViewFull: (url: string, title?: string) => void;
-}> = ({
-    isOpen,
-    imageUrl,
-    title,
-    model,
-    presetId,
-    directionId,
-    intensity,
-    softness,
-    color,
-    environment,
-    notes,
-    status,
-    isRunning,
-    onModelChange,
-    onPresetChange,
-    onDirectionChange,
-    onIntensityChange,
-    onSoftnessChange,
-    onColorChange,
-    onEnvironmentChange,
-    onNotesChange,
-    onClose,
-    onApply,
-    onViewFull,
-}) => {
-        if (!isOpen) return null;
-        const promptPreview = buildRelightPrompt({
-            presetId,
-            directionId,
-            intensity,
-            softness,
-            color,
-            environment,
-            notes,
-        });
-        return (
-            <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
-                <div className="relight-workspace bg-panel border border-line rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col">
-                    <div className="p-4 border-b border-line flex items-center justify-between">
-                        <div>
-                            <div className="text-lg font-bold text-fg">{title}</div>
-                            <div className="text-xs text-fg-muted">Relight the scene while preserving composition.</div>
-                        </div>
-                        <button onClick={onClose} className="text-fg-muted hover:text-fg text-xl font-bold">&times;</button>
-                    </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-4 p-5 overflow-y-auto">
-                        <div className="space-y-3">
-                            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Source Image</div>
-                            <div className="aspect-video bg-black/60 rounded-lg overflow-hidden">
-                                <img src={imageUrl} alt="Relight source" className="w-full h-full object-cover" />
-                            </div>
-                            <button
-                                onClick={() => onViewFull(imageUrl, title)}
-                                className="w-full text-xs font-semibold bg-card hover:bg-raised text-fg py-2 rounded-lg"
-                            >
-                                Full View
-                            </button>
-                        </div>
-                        <div className="space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Model</label>
-                                    <select
-                                        value={model}
-                                        onChange={(event) => onModelChange(event.target.value as RelightModel)}
-                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                    >
-                                        <option value="veo-studio">VEO Studio Nano Banana Pro</option>
-                                        <option value="gemini">Gemini 3 Pro</option>
-                                        <option value="replicate">Replicate (Qwen Edit)</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Preset</label>
-                                    <select
-                                        value={presetId}
-                                        onChange={(event) => onPresetChange(event.target.value)}
-                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                    >
-                                        {RELIGHT_PRESETS.map((preset) => (
-                                            <option key={preset.id} value={preset.id}>{preset.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Direction</label>
-                                    <select
-                                        value={directionId}
-                                        onChange={(event) => onDirectionChange(event.target.value)}
-                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                    >
-                                        {RELIGHT_DIRECTIONS.map((direction) => (
-                                            <option key={direction.id} value={direction.id}>{direction.label}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Light Color</label>
-                                    <div className="flex items-center gap-2">
-                                        <input
-                                            type="color"
-                                            value={color}
-                                            onChange={(event) => onColorChange(event.target.value)}
-                                            className="h-9 w-12 rounded border border-line bg-panel"
-                                        />
-                                        <input
-                                            value={color}
-                                            onChange={(event) => onColorChange(event.target.value)}
-                                            className="flex-1 bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Intensity</label>
-                                    <div className="flex items-center gap-2 text-[10px] text-fg-muted">
-                                        <input
-                                            type="range"
-                                            min={0}
-                                            max={1}
-                                            step={0.05}
-                                            value={intensity}
-                                            onChange={(event) => onIntensityChange(Number(event.target.value))}
-                                            className="flex-1"
-                                        />
-                                        <span className="text-fg-muted">{intensity.toFixed(2)}</span>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Softness</label>
-                                    <div className="flex items-center gap-2 text-[10px] text-fg-muted">
-                                        <input
-                                            type="range"
-                                            min={0}
-                                            max={1}
-                                            step={0.05}
-                                            value={softness}
-                                            onChange={(event) => onSoftnessChange(Number(event.target.value))}
-                                            className="flex-1"
-                                        />
-                                        <span className="text-fg-muted">{softness.toFixed(2)}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Environment</label>
-                                    <input
-                                        value={environment}
-                                        onChange={(event) => onEnvironmentChange(event.target.value)}
-                                        placeholder="e.g., rainy alley, studio haze"
-                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Notes</label>
-                                    <input
-                                        value={notes}
-                                        onChange={(event) => onNotesChange(event.target.value)}
-                                        placeholder="e.g., keep skin tones natural"
-                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
-                                    />
-                                </div>
-                            </div>
-                            <div className="text-[10px] text-fg-subtle">
-                                {promptPreview.slice(0, 160)}{promptPreview.length > 160 ? '...' : ''}
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                                <button
-                                    onClick={onApply}
-                                    disabled={isRunning}
-                                    className="bg-action hover:brightness-110 disabled:bg-raised text-white font-bold py-2 px-6 rounded-lg text-sm"
-                                >
-                                    {isRunning ? 'Relighting...' : 'Relight Image'}
-                                </button>
-                                {status && <span className="text-xs text-fg-muted">{status}</span>}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    };
-
-/** Compact shot tile for the Storyboard / Filming boards. Details live in the inspector beside the grid. */
-const ShotTile: React.FC<{
-    shot: ShotPrompt;
-    label: string;
-    active: boolean;
-    mode: 'storyboard' | 'filming';
-    onSelect: () => void;
-    /** CSS aspect-ratio of the frame, e.g. "9 / 16". */
-    aspect?: string;
-}> = ({ shot, label, active, mode, onSelect, aspect = '16 / 9' }) => {
-    const image = shot.imageUrl || shot.startFrameUrl || shot.sketchUrl || null;
-    const busy = mode === 'filming'
-        ? Boolean(shot.isFilming)
-        : Boolean(shot.isGenerating || shot.isEditing || shot.isSketching || shot.isAngleGenerating);
-    const hasVideo = Boolean(shot.videoUrl);
-    // Set when this shot failed in the last batch on this page.
-    const failure = useBatchFailure(mode, shot.shot);
-    const critique = shot.cinematographyCritique;
-    const score = critique ? Math.round(((critique.lightingScore + critique.compositionScore) / 2) * 10) : null;
-    return (
-        <button type="button" className={`shot-tile ${active ? 'shot-tile--active' : ''}`} onClick={onSelect} aria-pressed={active} title={shot.description || shot.prompt}>
-            <span className="shot-tile__thumb" style={{ aspectRatio: aspect }}>
-                {mode === 'filming' && hasVideo ? (
-                    <video src={shot.videoUrl} muted playsInline preload="metadata" />
-                ) : image ? (
-                    <img src={image} alt="" draggable={false} />
-                ) : (
-                    <span className="shot-tile__placeholder"><FilmIcon className="w-5 h-5" /></span>
-                )}
-                {busy && <span className="fx-tile__shimmer" />}
-                <span className="shot-tile__label">{label}</span>
-                <span className="shot-tile__status">
-                    {busy && <span className="pk-chip pk-chip--accent">{mode === 'filming' ? 'Filming…' : 'Generating…'}</span>}
-                    {!busy && failure && <span className="pk-chip pk-chip--warn" title={`Failed in the last batch: ${failure}`}>Failed</span>}
-                    {!busy && hasVideo && <span className="pk-chip pk-chip--ok">Video</span>}
-                    {!busy && !hasVideo && image && mode === 'filming' && <span className="pk-chip">Frame ready</span>}
-                    {!busy && !hasVideo && !image && mode === 'filming' && <span className="pk-chip pk-chip--warn">No frame</span>}
-                    {!busy && mode === 'storyboard' && score !== null && <span className="pk-chip" title="Cinematography score">{score}%</span>}
-                    {shot.burstFrame && <span className="pk-chip pk-chip--accent" title="Burst Frame: Filming uses the 20-shot burst prompt (5 s, no audio)">Burst</span>}
-                </span>
-            </span>
-            <span className="shot-tile__text">
-                <strong>{shot.sceneSlugline || shot.environment || 'Shot'}</strong>
-                <small>{shot.description || shot.prompt}</small>
-            </span>
-        </button>
-    );
-};
-
-const DEFAULT_MIDJOURNEY_PARAMS = '--v 8.2 --style raw';
-
-/**
- * Picks the images that define the look: this project's own concept art and frames, its moodboard,
- * library images, or fresh uploads. The first one is the style frame sent with every image;
- * Midjourney takes up to five as --sref.
- */
-const StyleReferencePicker: React.FC<{
-    open: boolean;
-    onClose: () => void;
-    storyBible: StoryBible;
-    setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
-    libraryAssets: LibraryAsset[];
-    references: ReferenceItem[];
-    shotPrompts: ShotPrompt[];
-}> = ({ open, onClose, storyBible, setStoryBible, libraryAssets, references, shotPrompts }) => {
-    const uploadRef = useRef<HTMLInputElement>(null);
-    const [tab, setTab] = useState<'project' | 'moodboard' | 'library' | 'uploads'>('project');
-    if (!open) return null;
-    const projectEntries: Array<{ id: string; url: string; label: string; group: string }> = [
-        ...references.filter((ref) => ref.imageUrl).map((ref) => ({ id: `ref-${ref.id}`, url: ref.imageUrl!, label: ref.name || ref.type, group: 'Concept art' })),
-        ...shotPrompts.filter((shot) => shot.imageUrl).map((shot) => ({ id: `shot-${shot.shot}`, url: shot.imageUrl!, label: `Shot ${shot.shot}`, group: 'Storyboard frames' })),
-    ];
-    const projectGroups = Array.from(new Set(projectEntries.map((entry) => entry.group)));
-    const makeStyleFrame = (id: string) => {
-        setStoryBible((prev) => {
-            const list = prev.styleReferences || [];
-            const picked = list.find((entry) => entry.id === id);
-            return picked ? { ...prev, styleReferences: [picked, ...list.filter((entry) => entry.id !== id)] } : prev;
-        });
-    };
-    const selected = storyBible.styleReferences || [];
-    const selectedIds = new Set(selected.map((ref) => ref.id));
-    const categories = storyBible.categorizedMoodboard?.categories || [];
-    const categoryLabel = (id: string) => categories.find((c) => c.id === id)?.label || id.replace(/_/g, ' ');
-    const moodboardEntries: Array<{ id: string; url: string; label: string; group: string }> = [
-        ...(storyBible.categorizedMoodboard?.items || []).filter((item) => item.url && item.kind !== 'text' && item.kind !== 'note').map((item) => ({ id: `mb-${item.id}`, url: item.url!, label: item.label || '', group: categoryLabel(item.categoryId) })),
-        ...(storyBible.moodboard || []).filter((item) => item.url).map((item) => ({ id: `mb-${item.id}`, url: item.url, label: item.label || '', group: 'Moodboard' })),
-    ];
-    const seen = new Set<string>();
-    const uniqueMoodboard = moodboardEntries.filter((e) => (seen.has(e.url) ? false : (seen.add(e.url), true)));
-    const groups = Array.from(new Set(uniqueMoodboard.map((e) => e.group)));
-    const libraryImages = libraryAssets.filter((asset) => asset.url && (/\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(asset.url) || asset.url.startsWith('data:image/')));
-    const uploads = selected.filter((ref) => ref.source === 'upload');
-    const toggle = (ref: StyleReference) => {
-        setStoryBible((prev) => {
-            const list = prev.styleReferences || [];
-            const exists = list.some((entry) => entry.id === ref.id);
-            return { ...prev, styleReferences: exists ? list.filter((entry) => entry.id !== ref.id) : [...list, ref] };
-        });
-    };
-    const handleUpload = async (files: FileList | null) => {
-        if (!files || files.length === 0) return;
-        const next: StyleReference[] = [];
-        for (const file of Array.from(files).slice(0, 8)) {
-            const base64 = await fileToBase64(file);
-            next.push({ id: `up-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`, url: `data:${file.type || 'image/png'};base64,${base64}`, label: file.name, source: 'upload' });
-        }
-        setStoryBible((prev) => ({ ...prev, styleReferences: [...(prev.styleReferences || []), ...next] }));
-        setTab('uploads');
-    };
-    const tile = (ref: StyleReference) => {
-        const active = selectedIds.has(ref.id);
-        return (
-            <button key={ref.id} type="button" className={`style-pick__tile ${active ? 'style-pick__tile--on' : ''}`} onClick={() => toggle(ref)} title={ref.label || ref.source} aria-pressed={active}>
-                <img src={ref.url} alt="" draggable={false} />
-                {active && <span className="style-pick__check">✓</span>}
-            </button>
-        );
-    };
-    return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="style-pick-title" onClick={onClose}>
-            <div className="style-pick" onClick={(event) => event.stopPropagation()}>
-                <header className="style-pick__head">
-                    <div>
-                        <h3 id="style-pick-title">Style references</h3>
-                        <p className="pk-hint">The look every generated image should follow. The first one is the style frame: it is sent with every concept image and storyboard frame, for models that accept reference images. Midjourney uses up to five as <code className="pk-mono">--sref</code>, in this order.</p>
-                    </div>
-                    <button type="button" className="edit-text-btn" onClick={onClose}>Done</button>
-                </header>
-                <div className="style-pick__selected">
-                    {selected.length === 0 ? <span className="pk-hint">Nothing selected — no style frame is sent. Midjourney falls back to the project's first moodboard image.</span> : selected.map((ref, index) => (
-                        <span key={ref.id} className="style-pick__chip" title={ref.label || ref.source}>
-                            <img src={ref.url} alt="" />
-                            {index === 0
-                                ? <span className="pk-mono">Style frame</span>
-                                : <button type="button" className="pk-mono style-pick__promote" title="Make this the style frame" onClick={() => makeStyleFrame(ref.id)}>{index + 1} · Make first</button>}
-                            <button type="button" aria-label="Remove" onClick={() => toggle(ref)}>×</button>
-                        </span>
-                    ))}
-                </div>
-                <div className="style-pick__controls">
-                    <label className="pk-field" style={{ flex: 1 }}>
-                        <span>Style weight · {storyBible.styleWeight ?? 100}</span>
-                        <input type="range" min={0} max={1000} step={10} value={storyBible.styleWeight ?? 100} onChange={(event) => setStoryBible((prev) => ({ ...prev, styleWeight: Number(event.target.value) }))} />
-                    </label>
-                    <label className="pk-field" style={{ flex: 1 }}>
-                        <span>Midjourney defaults</span>
-                        <input type="text" value={storyBible.midjourneyParams ?? DEFAULT_MIDJOURNEY_PARAMS} onChange={(event) => setStoryBible((prev) => ({ ...prev, midjourneyParams: event.target.value }))} placeholder={DEFAULT_MIDJOURNEY_PARAMS} spellCheck={false} />
-                    </label>
-                </div>
-                <div className="fx-filters" role="tablist">
-                    {([['project', `This project · ${projectEntries.length}`], ['moodboard', `Moodboard · ${uniqueMoodboard.length}`], ['library', `Library · ${libraryImages.length}`], ['uploads', `Uploads · ${uploads.length}`]] as const).map(([id, label]) => (
-                        <button key={id} type="button" role="tab" aria-selected={tab === id} className={`fx-filters__item ${tab === id ? 'fx-filters__item--active' : ''}`} onClick={() => setTab(id)}>{label}</button>
-                    ))}
-                </div>
-                <div className="style-pick__scroll">
-                    {tab === 'project' && (projectEntries.length === 0 ? (
-                        <div className="pk-empty"><strong>No project images yet</strong><span>Generate a concept image or a storyboard frame you like, then pick it here as the style frame.</span></div>
-                    ) : projectGroups.map((group) => (
-                        <section key={group} className="fx-section">
-                            <header className="fx-section__title">{group}</header>
-                            <div className="style-pick__grid">{projectEntries.filter((entry) => entry.group === group).map((entry) => tile({ id: entry.id, url: entry.url, label: entry.label, source: 'project' }))}</div>
-                        </section>
-                    )))}
-                    {tab === 'moodboard' && (uniqueMoodboard.length === 0 ? (
-                        <div className="pk-empty"><strong>No moodboard images yet</strong><span>Add images in the Moodboard workspace, or upload style references here.</span></div>
-                    ) : groups.map((group) => (
-                        <section key={group} className="fx-section">
-                            <header className="fx-section__title">{group}</header>
-                            <div className="style-pick__grid">{uniqueMoodboard.filter((e) => e.group === group).map((e) => tile({ id: e.id, url: e.url, label: e.label, source: 'moodboard' }))}</div>
-                        </section>
-                    )))}
-                    {tab === 'library' && (libraryImages.length === 0 ? (
-                        <div className="pk-empty"><strong>No library images</strong><span>Images from your other projects show up here once a project folder is set.</span></div>
-                    ) : (
-                        <div className="style-pick__grid">{libraryImages.map((asset) => tile({ id: `lib-${asset.id}`, url: asset.url!, label: `${asset.name} · ${asset.projectName}`, source: 'library' }))}</div>
-                    ))}
-                    {tab === 'uploads' && (
-                        <div className="pk-stack">
-                            <input ref={uploadRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => { void handleUpload(event.target.files); event.currentTarget.value = ''; }} />
-                            <button type="button" className="edit-text-btn edit-text-btn--outline self-start" onClick={() => uploadRef.current?.click()}>Upload images…</button>
-                            {uploads.length > 0 && <div className="style-pick__grid">{uploads.map(tile)}</div>}
-                        </div>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
-};
+import type {
+    ProjectHubWorkspaceProps,
+    ConceptEntityTab,
+    ConceptCharacterSubtab,
+    ConceptEnvironmentSubtab,
+    ConceptPropSubtab,
+    ConceptBrandingSubtab,
+    ReferenceSuggestion,
+    MoodboardImage,
+    MoodboardLinkRollback,
+    MoodboardLinkReportEntry,
+    LibraryAsset,
+    LibraryTarget,
+    RelightTarget,
+    RelightModel,
+} from './project-hub/types';
+import { type ProductionPhase, ALL_PHASES, getPhaseMeta, PHASE_DESCRIPTIONS } from './project-hub/phases';
+import {
+    type AspectRatioOption,
+    ASPECT_RATIO_VALUES,
+    type ModelAspectRatio,
+    isCinemascopeRatio,
+    aspectRatioToCss,
+    isPortraitAspect,
+    buildAspectRatioPromptHint,
+    buildStylePrompt,
+    resolveModelAspectRatio,
+    cropImageToAspectRatio,
+    applyCinemascopeCrop,
+} from './project-hub/aspectRatio';
+import { resolveShotTypePresetId, resolveLightingPresetId } from './project-hub/shotPresetAliases';
+import { type LensPreset, CAMERA_PRESETS, LENS_PRESETS_BUILT_IN } from './project-hub/cameraPresets';
+import {
+    PROP_VIEW_PRESETS,
+    type AnglePreset,
+    STORYBOARD_ANGLE_PRESETS,
+    CHARACTER_ANGLE_PRESETS,
+    DEFAULT_CHARACTER_ANGLE_IDS,
+    ENVIRONMENT_COVERAGE_PRESETS,
+    ENVIRONMENT_ZONE_SUGGESTIONS,
+    buildAngleMetaFromUrls,
+    buildAngleMetaFromPresets,
+    getReferenceAngleMeta,
+    formatCameraAngleHintFromAngles,
+} from './project-hub/anglePresets';
+import {
+    type OutfitImageModel,
+    OUTFIT_MODEL_OPTIONS,
+    OUTFIT_MODEL_STORAGE_KEY,
+    outfitModelForImageModel,
+    outfitModelLabel,
+    type AngleImageModel,
+    ANGLE_MODEL_OPTIONS,
+    ANGLE_MODEL_STORAGE_KEY,
+    angleModelForImageModel,
+    angleModelLabel,
+    isQwenAngleModel,
+} from './project-hub/outfitAngleModels';
+import {
+    isLocalImageModel,
+    STYLE_FRAME_CONCEPT_MODELS,
+    STORYBOARD_FIRST_IMAGE_IS_BASE,
+    STORYBOARD_TEXT_ONLY_MODELS,
+    type Environment3dEngine,
+    ENVIRONMENT_3D_ENGINES,
+    ENVIRONMENT_3D_STORAGE_KEY,
+    type ReferenceImageModel,
+    type MarketingImageModel,
+    type FilmingVideoModel,
+    REFERENCE_MODEL_LABELS,
+    MARKETING_MODEL_LABELS,
+    REFERENCE_MODEL_OPTIONS,
+    FILMING_VIDEO_MODELS,
+    FILMING_VIDEO_MODEL_OPTIONS,
+} from './project-hub/modelCatalogs';
+import {
+    type DirectorPersona,
+    type DirectorSceneTargetMode,
+    BASE_DIRECTOR_PERSONAS,
+    buildDirectorPersonaPrompt,
+    normalizeCustomPersonas,
+    parseSceneListInput,
+    formatSceneNumberRanges,
+} from './project-hub/directorPersonas';
+import {
+    DIRECTOR_SNAPSHOT_LIMIT,
+    STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS,
+    FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS,
+    isReferenceImageModel,
+    readProjectHubUiPrefs,
+    writeProjectHubUiPrefs,
+} from './project-hub/hubPrefs';
+import { formatTimestamp, isPathWithinRoot } from './project-hub/formatting';
+import {
+    type PosePreset,
+    POSE_PRESETS,
+    CHARACTER_BACKGROUND_OPTIONS,
+    CHARACTER_PERSPECTIVE_OPTIONS,
+    ENVIRONMENT_TIME_OPTIONS,
+    CONTEXT_TAG_OPTIONS,
+    GARMENT_CATEGORY_OPTIONS,
+    getGarmentCategoryLabel,
+} from './project-hub/referenceOptions';
+import { composeReferencePrompt, resolveBaseReferenceMode, composeCharacterBaseReferencePrompt, isLikelyChildReference, stabilizeReferenceImageUrl } from './project-hub/referencePrompts';
+import { OutfitModelSelect, AngleModelSelect } from './project-hub/ModelSelects';
+import { CameraAngleControl } from './project-hub/CameraAngleControl';
+import { ReferenceCard } from './project-hub/ReferenceCard';
+import { AspectRatioPicker } from './project-hub/AspectRatioPicker';
+import { FullResModal } from './project-hub/FullResModal';
+import { LibraryPickerModal } from './project-hub/LibraryPickerModal';
+import { type SheetPictureSpec, CharacterSheetModal } from './project-hub/CharacterSheetModal';
+import { ShotInpaintModal } from './project-hub/ShotInpaintModal';
+import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './project-hub/RelightModal';
+import { ShotTile } from './project-hub/ShotTile';
+import { StyleReferencePicker } from './project-hub/StyleReferencePicker';
+
+export type { ProjectHubStudioAutomationBindings, ProjectHubModelOption, ProjectHubModelCatalog } from './project-hub/types';
 
 const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     storyBible,
@@ -7495,6 +3095,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
     const resolveShotLensPreset = (shot: ShotPrompt) =>
         LENS_PRESETS.find((preset) => preset.id === (shot.lensPresetId || lensPresetId));
+    // The camera, lens, shot-type and lighting words of one shot, read the same way by every path that builds a prompt (L-18): a choice on the shot
+    // wins over the project's default, a wording is snapped to the library id, and a painted project leaves the camera body out.
+    const shotLookWords = (shot: ShotPrompt, options?: { omitCameraBody?: boolean }) => {
+        const cameraPreset = CAMERA_PRESETS.find((preset) => preset.id === (shot.cameraPresetId || cameraPresetId));
+        const lensPreset = resolveShotLensPreset(shot);
+        const shotTypeId = resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId;
+        const lightingId = resolveLightingPresetId(shot.lightingPresetId) || shot.lightingPresetId;
+        return {
+            cameraPreset,
+            lensPreset,
+            shotTypePrompt: SHOT_TYPE_PRESETS.find((preset) => preset.id === shotTypeId)?.prompt || '',
+            lightingPrompt: LIGHTING_PRESETS.find((preset) => preset.id === lightingId)?.prompt || '',
+            cameraLensPrompt: [options?.omitCameraBody ? '' : cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', '),
+        };
+    };
     const resolveShotEffectiveAspectRatio = (shot: ShotPrompt): AspectRatioOption =>
         resolveShotLensPreset(shot)?.aspectRatioOverride || referenceAspectRatio;
     const resolveFilmingDeliveryAspectRatio = () => {
@@ -9971,8 +5586,36 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     };
 
+    // Shots find their references by name. A name typed into a card is applied to the shots once typing pauses,
+    // so every keystroke does not rewrite them (APP-297).
+    const latestReferencesRef = useRef(references);
+    latestReferencesRef.current = references;
+    const pendingRenamesRef = useRef(new Map<string, { type: ReferenceItem['type']; original: string; timer: number }>());
+    const scheduleShotRename = (id: string) => {
+        const pending = pendingRenamesRef.current.get(id);
+        const current = latestReferencesRef.current.find(ref => ref.id === id);
+        if (!pending && !current) return;
+        const original = pending?.original ?? current!.name;
+        const type = pending?.type ?? current!.type;
+        if (pending) window.clearTimeout(pending.timer);
+        const timer = window.setTimeout(() => {
+            pendingRenamesRef.current.delete(id);
+            const latest = latestReferencesRef.current;
+            const target = latest.find(ref => ref.id === id);
+            if (!target) return;
+            const clash = findNameCollision(latest, id, type, target.name);
+            if (clash) {
+                notify(`"${target.name.trim()}" is already the name of another ${clash.type}. Shots that use "${original.trim()}" were left as they are; give the two different names.`, { tone: 'warning' });
+                return;
+            }
+            setShotPrompts(prev => renameReferenceInShots(prev, { type, oldName: original, newName: target.name }).shots);
+        }, 700);
+        pendingRenamesRef.current.set(id, { type, original, timer });
+    };
+
     /** Edits from a reference card. Ticking "Voice only" also takes the character out of the context saved on shots. */
     const updateReferenceFields = (id: string, updates: Partial<ReferenceItem>) => {
+        if (typeof updates.name === 'string') scheduleShotRename(id);
         setReferences(prev => prev.map(ref => ref.id === id ? { ...ref, ...updates } : ref));
         if (updates.voiceOnly === true) {
             const target = references.find(ref => ref.id === id);
@@ -9987,6 +5630,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const target = references.find((ref) => ref.id === referenceId);
         if (target?.type === 'character' && target.voiceOnly) {
             throw new Error(`"${target.name || 'This character'}" is marked voice only - turn that off first if you want a base reference image for them.`);
+        }
+        // A locked reference is the one the person signed off: it is not regenerated until it is unlocked.
+        if (target && isProtected(target)) {
+            throw new Error(`"${target.name || 'This reference'}" is locked. Unlock it (Approval on its card) before making a new picture.`);
         }
         const reference = await ensureReferencePrompt(referenceId);
         if (!reference) return;
@@ -12404,22 +8051,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 sketchData = { base64, mimeType: 'image/png' };
             }
 
-            const cameraPreset = CAMERA_PRESETS.find(preset => preset.id === (shot.cameraPresetId || cameraPresetId));
-            const lensPreset = LENS_PRESETS.find(preset => preset.id === (shot.lensPresetId || lensPresetId));
+            // A painted or illustrated project has no camera body; the lens preset keeps only its framing words (see stripPhotoWording).
+            const { cameraPreset, lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt } = shotLookWords(shot, { omitCameraBody: Boolean(styleLock) });
             const effectiveAspectRatio = lensPreset?.aspectRatioOverride || referenceAspectRatio;
             const modelAspectRatio = resolveModelAspectRatio(effectiveAspectRatio);
             const aspectRatioHint = buildAspectRatioPromptHint(effectiveAspectRatio, lensPreset?.aspectRatioHint);
-            // A painted or illustrated project has no camera body; the lens preset keeps only its framing words (see stripPhotoWording).
-            const cameraLensPrompt = [styleLock ? '' : cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
             const shotYaw = shot.cameraYaw ?? 0;
             const shotPitch = shot.cameraPitch ?? 0;
             const angleHint = (shotYaw !== 0 || shotPitch !== 0)
                 ? formatCameraAngleHintFromAngles(shotYaw, shotPitch)
                 : '';
-            const resolvedShotType = resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId;
             const resolvedLighting = resolveLightingPresetId(shot.lightingPresetId) || shot.lightingPresetId;
-            const shotTypePrompt = SHOT_TYPE_PRESETS.find((preset) => preset.id === resolvedShotType)?.prompt || '';
-            const lightingPrompt = LIGHTING_PRESETS.find((preset) => preset.id === resolvedLighting)?.prompt || '';
             const directorAngleHint = shot.cameraAngle ? `camera angle: ${shot.cameraAngle}` : '';
             const visualTriggerHint = shot.visualTriggers && shot.visualTriggers.length > 0
                 ? `visual triggers: ${shot.visualTriggers.join(', ')}`
@@ -12451,11 +8093,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 && useGeminiContextMemory
                 && isGeminiEmbedding2Configured();
 
+            // Composition, weather and a typed focal length or f-stop (Release 2): the words the cinematic library adds for this shot.
+            const knowledgePromptBits = shotKnowledgePrompt(shot);
             const buildStoryboardPrompt = (promptCore: string) => [
                 stylePromptForShot(shot),
                 promptCore,
                 shotTypePrompt,
                 lightingPrompt,
+                ...knowledgePromptBits,
                 directorAngleHint,
                 cameraLensPrompt,
                 aspectRatioHint,
@@ -12742,6 +8387,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const totalAttempts = shouldAutoRefineStoryboardContinuity ? STORYBOARD_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
+                // A refine pass is another paid render: it is held to the same spending limits as the first one (the batch counted that one).
+                if (attempt > 1) {
+                    const gate = checkSpend({ provider: referenceImageModel });
+                    if (!gate.ok) {
+                        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} render${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best render so far is kept.`] } : s));
+                        break;
+                    }
+                    recordSpend({ provider: referenceImageModel });
+                }
                 const rendered = await renderStoryboardAttempt(promptText);
                 const review = await reviewStoryboardAttempt(rendered.image.url, rendered.promptText);
                 attemptResults.push({ ...rendered, review });
@@ -12910,11 +8564,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isAngleGenerating: true } : s));
         try {
             const baseImage = await getBase64FromUrl(shot.imageUrl);
-            const cameraPreset = CAMERA_PRESETS.find(preset => preset.id === (shot.cameraPresetId || cameraPresetId));
-            const lensPreset = LENS_PRESETS.find(preset => preset.id === (shot.lensPresetId || lensPresetId));
+            const { cameraPreset, lensPreset, cameraLensPrompt } = shotLookWords(shot);
             const effectiveAspectRatio = lensPreset?.aspectRatioOverride || referenceAspectRatio;
             const aspectRatioHint = buildAspectRatioPromptHint(effectiveAspectRatio, lensPreset?.aspectRatioHint);
-            const cameraLensPrompt = [cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
             const yaw = shot.cameraYaw ?? 0;
             const pitch = shot.cameraPitch ?? 0;
             const angleHint = formatCameraAngleHintFromAngles(yaw, pitch);
@@ -13476,6 +9128,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
+        // Audio policy (project, scene, shot): may the model make sound, and what does the prompt say about music.
+        const audioFx = audioPolicyEffects(resolveAudioPolicy(shot, getProjectAudioPolicies()).policy);
         try {
             // After a Gemini limit (429) Gemini is skipped for an hour: no ranking call, no review, no self-refine; references are matched by name instead.
             const geminiOnForShot = !burstPrompt && useGeminiContextMemory && isGeminiEmbedding2Configured();
@@ -13678,7 +9332,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 // lives in voiceoverText, so the voice source decides what is added to the prompt
                 // that is sent (the saved motion prompt is never changed): the line, an instruction
                 // not to speak, or nothing. A Burst Frame prompt is always sent as written.
-                const modelSpeaks = modelSpeaksFromPrompt(activeVideoModel, {
+                const modelSpeaks = audioFx.allowModelAudio && modelSpeaksFromPrompt(activeVideoModel, {
                     customProtocol: activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
                     klingAudio: klingGenerateAudio,
                     ltxAudio: ltxGenerateAudio,
@@ -13693,14 +9347,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasRecording: Boolean(voiceoverPayload),
                     });
                 const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
-                const candidateMotionPrompt = applyVoicePlan(baseMotionPrompt, voicePlan, shot.voiceoverText, {
+                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(burstPrompt || isStructuredShotPrompt(baseMotionPrompt) ? baseMotionPrompt : appendShotKnowledge(baseMotionPrompt, shot), voicePlan, shot.voiceoverText, {
                     type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
                     name: narrationSpeaker?.name,
                     voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
                     voiceType: narrationSpeaker?.voiceType,
                     about: narrationSpeaker?.description,
                     voiceOnly: narrationSpeaker?.voiceOnly,
-                });
+                }), burstPrompt ? { allowModelAudio: true, promptSuffix: '' } : audioFx);
                 if (voicePlan.note) {
                     const voiceNote = `Voice: ${voicePlan.note}`;
                     setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
@@ -13748,7 +9402,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalKlingV3Text(candidateMotionPrompt, {
                         duration: normalizedDurationSeconds,
                         aspectRatio: klingAspectRatio,
-                        generateAudio: !burstPrompt && (klingGenerateAudio),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
                         negativePrompt: klingNegative || undefined,
                         cfgScale: normalizedKlingCfg,
                         voiceIds: klingVoiceIds.length > 0 ? klingVoiceIds : undefined,
@@ -13789,7 +9443,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (true),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
                 if (activeVideoModel === 'seedance-2.0-omni-fal') {
@@ -13803,7 +9457,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (Boolean(voiceoverPayload)),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
                 }
                 if (activeVideoModel === 'seedance-2.5-i2v-fal') {
@@ -13814,7 +9468,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (true),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
                 if (activeVideoModel === 'minimax-h3-reference-fal') {
@@ -13843,7 +9497,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (Boolean(voiceoverPayload)),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
                 }
                 if (activeVideoModel === 'seedance-2.5-t2v-fal') {
@@ -13851,7 +9505,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (true),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
                 if (activeVideoModel === 'pixverse-c1-reference-fal') {
@@ -13862,7 +9516,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: '720p',
-                        generateAudio: !burstPrompt && (false),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (false),
                     });
                 }
                 if (activeVideoModel === 'wan-2.2-i2v-fast') {
@@ -13907,7 +9561,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         resolution: ltxResolution,
                         fps: ltxFps,
                         cameraMotion: ltxCameraMotion,
-                        generateAudio: !burstPrompt && (ltxGenerateAudio),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (ltxGenerateAudio),
                     });
                 }
                 if (activeVideoModel === 'p-video') {
@@ -13963,7 +9617,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalKlingO3(candidateMotionPrompt, referencePayload, {
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
-                        generateAudio: !burstPrompt && (klingGenerateAudio),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
                         aspectRatio: klingAspectRatio,
                         multiPrompt: klingMultiPrompt.length > 0 ? klingMultiPrompt : undefined,
                         shotType: klingShotType === 'static' ? 'static' : 'dynamic',
@@ -13980,7 +9634,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
                         aspectRatio: klingAspectRatio,
-                        generateAudio: !burstPrompt && (klingGenerateAudio),
+                        generateAudio: !burstPrompt && audioFx.allowModelAudio && (klingGenerateAudio),
                         negativePrompt: klingNegative || undefined,
                         cfgScale: normalizedKlingCfg,
                         voiceIds: klingVoiceIds.length > 0 ? klingVoiceIds : undefined,
@@ -14077,6 +9731,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const totalAttempts = shouldAutoRefineFilmingContinuity ? FILMING_CONTINUITY_AUTO_REFINE_MAX_ATTEMPTS : 1;
 
             for (let attempt = 1; attempt <= totalAttempts; attempt += 1) {
+                // A refine pass is another paid clip: it is held to the same spending limits as the first one (the batch counted that one).
+                if (attempt > 1) {
+                    const gate = checkSpend({ provider: videoModel });
+                    if (!gate.ok) {
+                        setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Refinement stopped')), `Refinement stopped after ${attempt - 1} clip${attempt === 2 ? '' : 's'}: ${gate.reason || 'the spending limit was reached.'} The best clip so far is kept.`] } : s));
+                        break;
+                    }
+                    recordSpend({ provider: videoModel });
+                }
                 const ratioAwarePrompt = applyFilmingAspectRatioToPrompt(promptText, shot);
                 const renderedVideo = await renderVideoAttempt(ratioAwarePrompt);
                 const review = await reviewVideoAttempt(renderedVideo.url, ratioAwarePrompt);
@@ -14416,7 +10079,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             description: shot.description,
             characters: shot.characters || [],
             environment: shot.environment?.trim() || null,
-            motionPrompt: shot.cameraMovement && !/^static$/i.test(shot.cameraMovement.trim()) ? `Camera: ${shot.cameraMovement.trim()}` : undefined,
+            // The same words-to-fields rule the agent tools use (APP-193): "dolly in" sets the movement dropdown, not only text.
+            ...directorMovementFields(shot.cameraMovement),
             shotTypePresetId: resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId,
             lightingPresetId: resolveLightingPresetId(shot.lightingPresetId) || shot.lightingPresetId,
             cameraAngle: shot.cameraAngle,
@@ -14712,6 +10376,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         label: formatShotLabel(shot),
         group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
         done: Boolean(shot.imageUrl),
+        stale: shotStaleness(shot).image,
     })), [storyboardVisibleShots, formatShotLabel]);
     const filmingBatchItems = useMemo<BatchItem[]>(() => filmingVisibleShots.map((shot) => {
         const needsFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
@@ -14725,6 +10390,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             label: formatShotLabel(shot),
             group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
             done: Boolean(shot.videoUrl),
+            stale: shotStaleness(shot).video,
             blocked,
         };
     }), [filmingVisibleShots, formatShotLabel, isTextOnlyVideoModel, videoModel, klingUseReferenceVideoForO3, requiresShotAudio, canAutoResolveFilmingMotionReference]);
@@ -15716,11 +11382,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     /** Same parts as the storyboard generation prompt, for the inspector preview. */
     const previewStoryboardPrompt = (shot: ShotPrompt) => {
-        const shotTypePrompt = SHOT_TYPE_PRESETS.find((preset) => preset.id === (resolveShotTypePresetId(shot.shotTypePresetId) || shot.shotTypePresetId))?.prompt || '';
-        const lightingPrompt = LIGHTING_PRESETS.find((preset) => preset.id === (resolveLightingPresetId(shot.lightingPresetId) || shot.lightingPresetId))?.prompt || '';
-        const cameraPreset = CAMERA_PRESETS.find((preset) => preset.id === (shot.cameraPresetId || cameraPresetId));
-        const lensPreset = LENS_PRESETS.find((preset) => preset.id === (shot.lensPresetId || lensPresetId));
-        const cameraLensPrompt = [cameraPreset?.prompt, lensPreset?.prompt].filter(Boolean).join(', ');
+        const { lensPreset, shotTypePrompt, lightingPrompt, cameraLensPrompt } = shotLookWords(shot);
         return [
             stylePrompt,
             shot.continuityRefinedPrompt?.trim() || shot.prompt || shot.description || '',
@@ -19431,6 +15093,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {shotPrompts.length > 0 && canGenerateStoryboard && storyboardVisibleShots.length > 0 && (
                                             <>
                                                 <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
+                                                <CoverageReviewPanel script={storyBible.script || ''} shots={shotPrompts} references={references} format={storyBible.productionFormat} />
                                                 <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                             </>
                                         )}
@@ -19774,11 +15437,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 {shotPrompts.length > 0 ? (
                                     storyboardVisibleShots.length > 0 ? (
                                         <div className="shot-page">
-                                            <div className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`}>
-                                                {storyboardVisibleShots.map((shot) => (
+                                            <WindowedGrid items={storyboardVisibleShots} className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`} renderItem={(shot) => (
                                                     <ShotTile key={shot.shot} shot={shot} label={formatShotLabel(shot)} active={focusedStoryboardShot?.shot === shot.shot} mode="storyboard" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setStoryboardFocusShot(shot.shot)} />
-                                                ))}
-                                            </div>
+                                                )} />
                                             <aside className="shot-page__inspector">
                                             <div className="shot-page__inspector-head">
                                                 <span>{focusedStoryboardShot ? `Shot ${formatShotLabel(focusedStoryboardShot)}` : 'Inspector'}</span>
@@ -20416,6 +16077,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     <option value="narrator">Narrator</option>
                                                                                     <option value="character">Character</option>
                                                                                 </select>
+                                                                            </div>
+                                                                            <ShotLookPanel shot={shot} onChange={(patch) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...patch } : s))} />
+                                                                            <div className="col-span-2">
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Sound policy (this shot)</label>
+                                                                                <PolicySelect
+                                                                                    value={shot.audioPolicy ?? 'auto'}
+                                                                                    label={`Sound policy for shot ${shot.shot}`}
+                                                                                    automationId={`shot.${shot.shot}.audioPolicy`}
+                                                                                    inheritLabel="Like the scene or film"
+                                                                                    onChange={(value) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, audioPolicy: value === 'auto' ? undefined : value } : s))}
+                                                                                />
                                                                             </div>
                                                                             <div className="col-span-2">
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Film look</label>
@@ -21062,6 +16734,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         {canGenerateFilming && (
                                             <>
                                                 <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
+                                                <AudioPolicyPanel shots={shotPrompts} />
                                                 <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                                 <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
@@ -21484,11 +17157,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     {shotPrompts.length > 0 ? (
                                         filmingVisibleShots.length > 0 ? (
                                             <>
-                                            <div className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`}>
-                                                {filmingVisibleShots.map((shot) => (
+                                            <WindowedGrid items={filmingVisibleShots} className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`} renderItem={(shot) => (
                                                     <ShotTile key={shot.shot} shot={shot} label={formatShotLabel(shot)} active={focusedFilmingShot?.shot === shot.shot} mode="filming" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setFilmingFocusShot(shot.shot)} />
-                                                ))}
-                                            </div>
+                                                )} />
                                             <aside className="shot-page__inspector">
                                             <div className="shot-page__inspector-head">
                                                 <span>{focusedFilmingShot ? `Shot ${formatShotLabel(focusedFilmingShot)}` : 'Inspector'}</span>

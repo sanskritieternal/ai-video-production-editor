@@ -10,6 +10,7 @@ const { formatCaptions } = require('../src/services/voiceTiming.ts');
 const { captionFontsDir, verifyCaptionFonts, captionFontFamilies } = require('./caption-fonts');
 const { captionLineMeasurer } = require('./caption-measure');
 const { resolveFfmpegPath } = require('./studio-render');
+const { systemHasFontFamily } = require('./test-support/ffmpeg-capabilities');
 
 /**
  * The Latin stand-ins for the Windows fonts (APP-155): the looks that use Impact, Courier New, Georgia, Comic Sans or Segoe Print draw their
@@ -73,7 +74,8 @@ test('the measurer reads the bundled stand-ins from the fonts folder, and answer
 });
 
 for (const style of STAND_IN_LOOKS) {
-  test(`${style.id}: the stand-in ${style.bundledFont.family} is really drawn, and as tall as ${style.font}`, { timeout: 120000 }, () => {
+  // The height is compared with the real Windows font, so it can only be measured where that font is installed.
+  test(`${style.id}: the stand-in ${style.bundledFont.family} is really drawn, and as tall as ${style.font}`, { timeout: 120000, skip: systemHasFontFamily(style.font) ? false : `${style.font} is not installed on this computer` }, () => {
     const dir = workDir();
     // The same line with nothing but the face to tell the pictures apart: white capitals, no outline, shadow, box, glow or animation.
     const plain = { ...style, primary: '#FFFFFF', highlight: '#FFFFFF', outline: '#000000', outlineWidth: 0, shadow: 0, box: undefined, roundedBox: undefined, glow: undefined, animation: 'none', highlightMode: 'none', uppercase: true, wordsPerLine: 8, position: 'middle', italic: false };

@@ -100,4 +100,5 @@ export const EDIT_SHORTCUT_DOCS: Array<{ keys: string; desc: string }> = [
     { keys: '= / - / \\', desc: 'Zoom timeline / fit sequence' },
     { keys: 'Shift+= / Shift+-', desc: 'Increase / decrease all track heights' },
     { keys: 'Shift+Delete / Alt+Delete', desc: 'Delete and close gap' },
+    { keys: 'D', desc: 'Disable / enable the selected clip (it stays on the timeline but is not played or exported)' },
 ];

@@ -59,6 +59,31 @@ interface ApiKeyModalProps {
     onRestartOnboarding?: () => void;
 }
 
+/** Opt-in: keep provider keys out of the page. The page gets a placeholder and the desktop app adds the key to requests (needs a restart). */
+const ManagedKeysToggle: React.FC = () => {
+    const secrets = typeof window !== 'undefined' ? window.electron?.secrets : undefined;
+    const [info, setInfo] = useState<{ enabled: boolean; requested: boolean } | null>(null);
+    const [saved, setSaved] = useState(false);
+    useEffect(() => { void secrets?.managedInfo?.().then(setInfo).catch(() => setInfo(null)); }, [secrets]);
+    if (!secrets?.managedInfo || !secrets.setManaged || !info) return null;
+    return (
+        <label data-automation-id="settings.managedKeys" style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start', textAlign: 'left', cursor: 'pointer' }}>
+            <input
+                type="checkbox"
+                checked={info.requested}
+                onChange={(event) => { const enabled = event.target.checked; void secrets.setManaged!(enabled).then((result) => { if (!result.ok) return; setInfo({ ...info, requested: enabled }); setSaved(true); }); }}
+            />
+            <span>
+                Keep provider keys out of the page (experimental)
+                <span className="pk-hint" style={{ display: 'block' }}>
+                    The page only sees a placeholder; the desktop app adds the real key to requests for that provider's own addresses, so a script in the page cannot read it or send it elsewhere.
+                    {info.requested !== info.enabled || saved ? ' Restart the editor to apply.' : info.enabled ? ' On.' : ''} If a provider stops working with this on, turn it off.
+                </span>
+            </span>
+        </label>
+    );
+};
+
 const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     onKeySelected,
     onClose,
@@ -652,6 +677,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                     <div className="settings__scroll">
                         {section === 'providers' && (
                             <div className="pk-stack">
+                                <ManagedKeysToggle />
                                 <div className="settings__head">
                                     <h3>AI providers</h3>
                                     <p className="pk-hint">

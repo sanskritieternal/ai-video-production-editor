@@ -6,10 +6,16 @@
 import type { ReferenceItem, ShotPrompt } from '../types';
 import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds.ts';
+import { directorVocabulary, knowledgeConflicts, listKnowledge, resolveKnowledge } from '../knowledge/registry.ts';
 import { isSceneHeading,splitScriptIntoScenes, targetShotCount, type ScriptSceneBlock } from './directorScenes.ts';
 
-export const DIRECTOR_SHOT_TYPES = ['closeup', 'extreme_closeup', 'portrait', 'medium', 'full_body', 'wide', 'extreme_wide', 'low_angle', 'overhead', 'ots', 'b_roll', 'medium_closeup', 'two_shot', 'insert', 'reaction'] as const;
-export const DIRECTOR_LIGHTING = ['golden', 'studio', 'cinematic', 'neon', 'dramatic', 'fantasy', 'natural'] as const;
+/** The Director may use any shot type and light of the library (Release 2: this used to be a shorter copy that drifted). */
+export const DIRECTOR_SHOT_TYPES: readonly string[] = directorVocabulary('shotType');
+export const DIRECTOR_LIGHTING: readonly string[] = directorVocabulary('lighting');
+export const DIRECTOR_COMPOSITION: readonly string[] = listKnowledge('composition').map((entry) => entry.id);
+export const DIRECTOR_WEATHER: readonly string[] = listKnowledge('weather').map((entry) => entry.id);
+export const DIRECTOR_EYELINE: readonly string[] = listKnowledge('eyeline').map((entry) => entry.id);
+export const DIRECTOR_SCREEN_SIDE: readonly string[] = listKnowledge('screenSide').map((entry) => entry.id);
 export const DIRECTOR_CAMERA_MOVES = ['static', 'pan', 'tilt', 'dolly in', 'dolly out', 'tracking', 'handheld', 'crane', 'drone'] as const;
 
 export const DIRECTOR_COUNT_RULE = 'Aim for about the target shot count of each scene (more for dialogue and action, fewer for simple transitions). List shots in screen order. For a scene split into parts, cover only what happens in that part.';
@@ -19,6 +25,22 @@ export const DIRECTOR_PROMPT_RULE = '"prompt": one self-contained English image 
 export const DIRECTOR_TEXT_RULE = '"description" and "rationale" are written in the language of the script. "rationale" says what the shot does for the story or the edit.';
 /** The Director words that name exactly one movement preset (APP-193). The others (pan, tilt, tracking, crane, drone) do not say a direction, so they stay free text. */
 export const DIRECTOR_MOVE_PRESET_IDS: Record<string, string> = { static: 'none', 'dolly in': 'dolly-in', 'dolly out': 'dolly-out', handheld: 'handheld' };
+
+/**
+ * The shot fields a Director camera word sets. One function for every way a treatment becomes shots (the agent tools and the
+ * in-app Apply), so both give the same result: a word that names one preset sets the movement dropdown and writes the line the
+ * dropdown writes; any other word stays free text; "static" with no preset line writes nothing.
+ */
+export const directorMovementFields = (word: string | undefined | null): { cameraMovementPreset?: string; motionPrompt?: string } => {
+  const move = String(word || '').trim();
+  if (!move) return {};
+  const presetId = DIRECTOR_MOVE_PRESET_IDS[move.toLowerCase()];
+  const preset = presetId ? CAMERA_MOVEMENT_PRESETS.find((item) => item.id === presetId) : undefined;
+  if (preset) {
+    return { cameraMovementPreset: preset.id, ...(preset.prompt ? { motionPrompt: `Camera movement: ${preset.prompt}.` } : {}) };
+  }
+  return /^static$/i.test(move) ? {} : { motionPrompt: `Camera: ${move}` };
+};
 
 export const DIRECTOR_MOVE_RULE = `"cameraMovement": ${DIRECTOR_CAMERA_MOVES.join(', ')}.`;
 /** The shared camera rules block (data/cameraRules), added to the Director's rules. */
@@ -266,9 +288,25 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
     const environment = canonical(str(input.environment), places);
     if (str(input.environment) && !environment.known) warnings.push(`Shot ${index + 1}: location "${str(input.environment)}" is not in the concept list.`);
     const products = list(input.props ?? input.products).map((name) => canonical(name, props).value as string);
-    const shotType = str(input.shotType) || str(input.shotTypePresetId);
-    if (shotType && !(DIRECTOR_SHOT_TYPES as readonly string[]).includes(shotType)) warnings.push(`Shot ${index + 1}: shot type "${shotType}" is not one of ${DIRECTOR_SHOT_TYPES.join(', ')}.`);
-    const lighting = str(input.lighting) || str(input.lightingPresetId);
+    // A wording is snapped to the library id ("Close Up" -> closeup); a word that matches nothing is reported, never silently replaced.
+    const rawShotType = str(input.shotType) || str(input.shotTypePresetId);
+    const shotType = rawShotType ? (resolveKnowledge('shotType', rawShotType)?.id ?? rawShotType) : undefined;
+    if (rawShotType && !resolveKnowledge('shotType', rawShotType)) warnings.push(`Shot ${index + 1}: shot type "${rawShotType}" is not in the library (use one of ${DIRECTOR_SHOT_TYPES.join(', ')}).`);
+    const rawLighting = str(input.lighting) || str(input.lightingPresetId);
+    const lighting = rawLighting ? (resolveKnowledge('lighting', rawLighting)?.id ?? rawLighting) : undefined;
+    if (rawLighting && !resolveKnowledge('lighting', rawLighting)) warnings.push(`Shot ${index + 1}: lighting "${rawLighting}" is not in the library (use one of ${DIRECTOR_LIGHTING.join(', ')}).`);
+    const rawComposition = str(input.composition) || str(input.compositionPresetId);
+    const composition = rawComposition ? resolveKnowledge('composition', rawComposition)?.id : undefined;
+    if (rawComposition && !composition) warnings.push(`Shot ${index + 1}: composition "${rawComposition}" is not in the library (use one of ${DIRECTOR_COMPOSITION.join(', ')}).`);
+    const rawWeather = str(input.weather) || str(input.weatherPresetId);
+    const weather = rawWeather ? resolveKnowledge('weather', rawWeather)?.id : undefined;
+    if (rawWeather && !weather) warnings.push(`Shot ${index + 1}: weather "${rawWeather}" is not in the library (use one of ${DIRECTOR_WEATHER.join(', ')}).`);
+    const rawEyeline = str(input.eyeline) || str(input.eyelinePresetId);
+    const eyeline = rawEyeline ? resolveKnowledge('eyeline', rawEyeline)?.id : undefined;
+    if (rawEyeline && !eyeline) warnings.push(`Shot ${index + 1}: eyeline "${rawEyeline}" is not in the library (use one of ${DIRECTOR_EYELINE.join(', ')}).`);
+    const rawScreenSide = str(input.screenSide) || str(input.screenSideId);
+    const screenSide = rawScreenSide ? resolveKnowledge('screenSide', rawScreenSide)?.id : undefined;
+    if (rawScreenSide && !screenSide) warnings.push(`Shot ${index + 1}: screen side "${rawScreenSide}" is not in the library (use one of ${DIRECTOR_SCREEN_SIDE.join(', ')}).`);
     // Wardrobe per shot: { "Nora Vale": "Boardroom black dress" } → outfitSelections { characterId: outfitId }.
     const outfitSelections: Record<string, string> = {};
     if (input.outfits && typeof input.outfits === 'object' && !Array.isArray(input.outfits)) {
@@ -279,9 +317,10 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
         else warnings.push(`Shot ${index + 1}: outfit "${String(outfitName)}" for "${who}" not found.`);
       }
     }
-    const move = str(input.cameraMovement);
-    const movePresetId = DIRECTOR_MOVE_PRESET_IDS[(move || '').toLowerCase()];
-    const movePreset = movePresetId ? CAMERA_MOVEMENT_PRESETS.find((preset) => preset.id === movePresetId) : undefined;
+    const movementFields = directorMovementFields(str(input.cameraMovement));
+    for (const conflict of knowledgeConflicts({ shotType, lighting, composition, weather, eyeline, screenSide, movement: movementFields.cameraMovementPreset })) {
+      warnings.push(`Shot ${index + 1}: ${conflict.message}`);
+    }
     return {
       shot: index + 1,
       sceneNumber: scene.sceneNumber,
@@ -296,10 +335,13 @@ export const buildSceneShots = (scene: ScriptSceneBlock, inputs: Array<Record<st
       ...(Object.keys(outfitSelections).length ? { outfitSelections } : {}),
       ...(shotType ? { shotTypePresetId: shotType } : {}),
       ...(lighting ? { lightingPresetId: lighting } : {}),
+      ...(composition ? { compositionPresetId: composition } : {}),
+      ...(weather ? { weatherPresetId: weather } : {}),
+      ...(eyeline ? { eyelinePresetId: eyeline } : {}),
+      ...(screenSide ? { screenSideId: screenSide } : {}),
       ...(str(input.cameraAngle) ? { cameraAngle: str(input.cameraAngle) } : {}),
       // A word that names one preset sets the Filming dropdown and writes the same line the dropdown writes; the other words stay free text.
-      ...(movePreset ? { cameraMovementPreset: movePreset.id } : {}),
-      ...(movePreset?.prompt ? { motionPrompt: `Camera movement: ${movePreset.prompt}.` } : move && !movePreset ? { motionPrompt: `Camera: ${move}` } : {}),
+      ...movementFields,
       ...(list(input.visualTriggers).length ? { visualTriggers: list(input.visualTriggers) } : {}),
       ...(str(input.rationale) ? { analysisNotes: [`Director: ${str(input.rationale)}`] } : {}),
     } as ShotPrompt;

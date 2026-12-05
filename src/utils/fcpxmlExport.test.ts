@@ -119,3 +119,21 @@ test('buildFcpxmlFromShotPrompts uses measured shot durations', async () => {
   assert.match(xml, /offset="66\/30s" start="0\/30s" duration="90\/30s"/);
   assert.match(xml, /<sequence duration="156\/30s"/);
 });
+
+test('29.97 and 23.976 are written with the exact 1001 time base, and drop-frame is marked (audit E-014)', async () => {
+  const { buildFcpxmlFromTimeline } = await import('./fcpxmlExport.ts');
+  const media = [{ id: 'm', name: 'A', type: 'video' as const, url: 'file:///a.mp4', source: 'upload' as const, duration: 10 }];
+  const clips = [{ id: 'c', mediaId: 'm', trackId: 'v', start: 0, end: 2, duration: 2, speed: 1, effect: null, sourceIn: 0, sourceOut: 2 }];
+  const tracks = [{ id: 'v', name: 'V1', type: 'video' as const, isLocked: false, isMuted: false }];
+  const ntsc = buildFcpxmlFromTimeline({ fps: 29.97, dropFrame: true, mediaItems: media as never, timelineClips: clips as never, timelineTracks: tracks });
+  assert.match(ntsc, /frameDuration="1001\/30000s"/);
+  assert.match(ntsc, /tcFormat="DF"/);
+  // 2 s is 60 frames (59.94 frames at 29.97, rounded) = 60 * 1001 / 30000 s
+  assert.match(ntsc, /duration="60060\/30000s"/);
+  const film = buildFcpxmlFromTimeline({ fps: 23.976, mediaItems: media as never, timelineClips: clips as never, timelineTracks: tracks });
+  assert.match(film, /frameDuration="1001\/24000s"/);
+  assert.match(film, /tcFormat="NDF"/);
+  const whole = buildFcpxmlFromTimeline({ fps: 25, dropFrame: true, mediaItems: media as never, timelineClips: clips as never, timelineTracks: tracks });
+  assert.match(whole, /frameDuration="1\/25s"/);
+  assert.match(whole, /tcFormat="NDF"/);
+});

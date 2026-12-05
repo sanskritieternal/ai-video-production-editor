@@ -6,6 +6,7 @@ import {
   approveScript, budgetFor, chapterOpeningCard, draftChapterWithAi, draftPlanWithAi, frameApplies, reopenScript, sceneCards, scriptIssues, scriptOf, scriptToText, startScript, withChapters, withScript,
 } from '../../scriptgen/script.ts';
 import type { Run, Script, ScriptLine, ScriptScene } from '../../scriptgen/types.ts';
+import { remapForChapterReplace, remapForInsert, remapForRemove, remapForSwap, remapSceneDrafts, shotsOf, withShots } from '../../scriptgen/shots.ts';
 import { IdsInput } from './ResearchStep';
 import { BeatsCard } from './SidePanels';
 import { downloadText } from './ui';
@@ -34,7 +35,11 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
   const speakers = ['NARRATOR (V.O.)', ...bible.characters.filter((c) => c.id !== 'CH-NARRATOR').map((c) => (c.fields.name || '').toUpperCase())].filter(Boolean);
   const codes = [...bible.characters.filter((c) => c.id !== 'CH-NARRATOR').map((c) => ({ id: c.id, name: c.fields.name || c.id })), ...bible.props.map((p) => ({ id: p.id, name: p.name }))];
 
-  const update = (next: Script) => commit(withScript(run, { ...next, approved: false }));
+  // A structural edit (move, add, remove a scene) also moves each scene's written shots with it (audit C-001).
+  const update = (next: Script, remap?: (oldIndex: number) => number | null) => {
+    const edited = withScript(run, { ...next, approved: false });
+    commit(remap ? withShots(edited, remapSceneDrafts(shotsOf(edited), remap)) : edited);
+  };
   const setScene = (index: number, patch: Partial<ScriptScene>) => update({ ...script, scenes: script.scenes.map((scene, i) => (i === index ? { ...scene, ...patch } : scene)) });
   const setLine = (sceneIndex: number, lineIndex: number, patch: Partial<ScriptLine>) => setScene(sceneIndex, { lines: script.scenes[sceneIndex].lines.map((line, i) => (i === lineIndex ? { ...line, ...patch } : line)) });
   const moveScene = (index: number, by: number) => {
@@ -42,13 +47,13 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
     if (target < 0 || target >= script.scenes.length || script.scenes[target].chapter !== script.scenes[index].chapter) return;
     const scenes = [...script.scenes];
     [scenes[index], scenes[target]] = [scenes[target], scenes[index]];
-    update({ ...script, scenes });
+    update({ ...script, scenes }, remapForSwap(index, target));
   };
   const addScene = (chapter: number) => {
     const last = script.scenes.map((s, i) => ({ s, i })).filter((entry) => entry.s.chapter === chapter).pop();
     const scene: ScriptScene = { chapter, slugline: 'EXT. LOCATION - DAY', action: '', environment: bible.places[0]?.id ?? '', characters: [], facts: [], shots: 1, lines: [{ speaker: 'NARRATOR (V.O.)', text: '' }] };
     const at = last ? last.i + 1 : script.scenes.filter((s) => s.chapter < chapter).length;
-    update({ ...script, scenes: [...script.scenes.slice(0, at), scene, ...script.scenes.slice(at)] });
+    update({ ...script, scenes: [...script.scenes.slice(0, at), scene, ...script.scenes.slice(at)] }, remapForInsert(at));
   };
 
   const ask = async (kind: 'plan' | number) => {
@@ -59,7 +64,9 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
     try {
       const { askStructuredJson } = await import('../../services/geminiService');
       const result = kind === 'plan' ? await draftPlanWithAi(askStructuredJson, run, { niche }) : await draftChapterWithAi(askStructuredJson, run, kind, { niche });
-      commit(withScript(run, result.script), true);
+      const redrafted = withScript(run, result.script);
+      // The chapter's scenes are new; the scenes of other chapters keep their written shots even if their numbers shifted.
+      commit(kind === 'plan' ? redrafted : withShots(redrafted, remapSceneDrafts(shotsOf(redrafted), remapForChapterReplace(script.scenes, result.script.scenes, kind))), true);
       setMessage({ tone: 'info', text: `${kind === 'plan' ? 'Drafted the chapter plan.' : `Drafted chapter ${kind + 1}.`} Read it before you approve.${result.ignored.length ? ` Left out or changed: ${result.ignored.join('; ')}.` : ''}` });
     } catch (error) {
       setMessage({ tone: 'error', text: error instanceof Error ? error.message : String(error) });
@@ -133,7 +140,7 @@ export const ScriptStep: React.FC<Props> = ({ run, library, commit }) => {
                     <div className="sg-actions">
                       <button type="button" className="app-button app-secondary" aria-label={`Move scene ${sceneIndex + 1} up`} disabled={locked} onClick={() => moveScene(sceneIndex, -1)}>↑</button>
                       <button type="button" className="app-button app-secondary" aria-label={`Move scene ${sceneIndex + 1} down`} disabled={locked} onClick={() => moveScene(sceneIndex, 1)}>↓</button>
-                      <button type="button" className="app-button app-secondary" aria-label={`Remove scene ${sceneIndex + 1}`} disabled={locked} onClick={() => update({ ...script, scenes: script.scenes.filter((_, i) => i !== sceneIndex) })}>Remove</button>
+                      <button type="button" className="app-button app-secondary" aria-label={`Remove scene ${sceneIndex + 1}`} disabled={locked} onClick={() => update({ ...script, scenes: script.scenes.filter((_, i) => i !== sceneIndex) }, remapForRemove(sceneIndex))}>Remove</button>
                     </div>
                   </div>
                   <div className="sg-grid">

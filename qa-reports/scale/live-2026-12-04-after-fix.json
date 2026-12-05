@@ -1,0 +1,68 @@
+{
+  "measuredAt": "2026-12-04T20:57:35.049Z",
+  "results": [
+    {
+      "shots": 100,
+      "openCallMs": 549,
+      "untilListedMs": 583,
+      "listed": 100,
+      "heapBeforeMB": 40,
+      "heapAfterOpenMB": 40,
+      "storyboardMs": 413,
+      "storyboardDom": 1909,
+      "storyboardHeap": 40,
+      "filmingMs": 397,
+      "filmingDom": 2125,
+      "filmingHeap": 40,
+      "scroll": {
+        "scrollHeight": 23339,
+        "medianFrameMs": 17,
+        "worstFrameMs": 23
+      },
+      "saveMs": 216,
+      "saveOk": true
+    },
+    {
+      "shots": 1000,
+      "openCallMs": 526,
+      "untilListedMs": 588,
+      "listed": 1000,
+      "heapBeforeMB": 40,
+      "heapAfterOpenMB": 40,
+      "storyboardMs": 554,
+      "storyboardDom": 12145,
+      "storyboardHeap": 40,
+      "filmingMs": 494,
+      "filmingDom": 13369,
+      "filmingHeap": 40,
+      "scroll": {
+        "scrollHeight": 215714,
+        "medianFrameMs": 25,
+        "worstFrameMs": 46
+      },
+      "saveMs": 325,
+      "saveOk": true
+    },
+    {
+      "shots": 5000,
+      "openCallMs": 991,
+      "untilListedMs": 1303,
+      "listed": 5000,
+      "heapBeforeMB": 40,
+      "heapAfterOpenMB": 40,
+      "storyboardMs": 1228,
+      "storyboardDom": 57645,
+      "storyboardHeap": 40,
+      "filmingMs": 929,
+      "filmingDom": 63369,
+      "filmingHeap": 40,
+      "scroll": {
+        "scrollHeight": 1070714,
+        "medianFrameMs": 124,
+        "worstFrameMs": 477
+      },
+      "saveMs": 671,
+      "saveOk": true
+    }
+  ]
+}

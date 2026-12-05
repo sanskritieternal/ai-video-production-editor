@@ -99,3 +99,30 @@ export const updateNodeJob = (
 export const canRetryNodeJob = (job: NodeJobRecord) => job.status === 'failed' || job.status === 'cancelled' || job.status === 'interrupted';
 
 export const canCancelNodeJob = (job: NodeJobRecord) => job.status === 'queued' || job.status === 'running';
+
+/**
+ * Resume (audit D-019): what an earlier failed, cancelled or interrupted run already finished. A retry of the unchanged graph keeps those
+ * results and runs only the rest, so finished (and billed) work is not paid for twice. A step counts as finished when it completed and
+ * its picture or clip is still there (`stillExists`) or it produced text.
+ */
+export const finishedSteps = (
+  sourceJob: NodeJobRecord,
+  stillExists: (mediaId: string) => boolean,
+): { nodeIds: Set<string>; outputMediaIds: string[]; textOutputs: NonNullable<NodeJobRecord['textOutputs']> } => {
+  const nodeIds = new Set<string>();
+  const outputMediaIds: string[] = [];
+  const textOutputs: NonNullable<NodeJobRecord['textOutputs']> = [];
+  const texts = sourceJob.textOutputs ?? [];
+  for (const step of sourceJob.steps) {
+    if (step.status !== 'completed') continue;
+    if (step.outputMediaId) {
+      if (!stillExists(step.outputMediaId)) continue;
+      nodeIds.add(step.nodeId);
+      if (!outputMediaIds.includes(step.outputMediaId)) outputMediaIds.push(step.outputMediaId);
+      continue;
+    }
+    const text = texts.find((entry) => entry.id.endsWith(`-${step.nodeId}`));
+    if (text) { nodeIds.add(step.nodeId); textOutputs.push(text); }
+  }
+  return { nodeIds, outputMediaIds, textOutputs };
+};

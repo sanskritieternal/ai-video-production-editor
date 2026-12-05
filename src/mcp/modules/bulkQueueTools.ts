@@ -5,6 +5,7 @@
  * returns at once (poll bulk_queue_get for progress).
  */
 import { registerStudioToolModule, str, type StudioTool } from '../toolModules.ts';
+import { describeSpendStatus } from '../../services/spendGuard.ts';
 import { CONFIRM_PROP, requireConfirm } from '../paidGuard.ts';
 import {
   MAX_CONCURRENCY, addBulkPrompts, getBulkQueue, parsePromptImport, requeueRows, setBulkQueue, summarizeRows,
@@ -37,6 +38,12 @@ const pick = (rows: BulkRow[], args: Record<string, unknown>) => {
 };
 
 const tools: StudioTool[] = [
+  {
+    name: 'spend_guard_status',
+    description: 'Reads the spending limits the user set (paid items per run and per session) and how many paid items have been started this session. Read-only: only the user changes the limits, in the Bulk queue page. Check it before starting a large paid batch.',
+    parameters: { type: 'object', properties: {} },
+    handler: async () => ({ ...describeSpendStatus() }),
+  },
   {
     name: 'bulk_queue_get',
     description: 'Reads the Bulk queue: run state (idle, running, paused, stopping), counts, default settings and the rows (number, prompt, kind, route, aspect, length, status, error, result file name and media id). Pass includeRoutes: true to list the models (routes) a row can use and whether each is set up.',

@@ -85,7 +85,7 @@ test('a note as text: what | why | scope | scene, with only the first part neede
 
 test('the editor writes lock and picture changes to the history and shows a History section on the Versions tab', async () => {
   const { readFileSync } = await import('node:fs');
-  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const hub = readFileSync(new URL('../workspaces/project-hub/CharacterSheetModal.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.match(hub, /changeHistory: appendChanges\(history, lockChangeEntries\(\{ locks: character\.consistencyLocks, states: character\.consistencyLockStates \}, \{ locks: nextLocks, states: nextStates \}, newChange\)\),/);
   assert.match(hub, /lockChangeEntries\(\{ locks: character\.consistencyLocks, states: character\.consistencyLockStates \}, \{ locks: character\.consistencyLocks, states: nextStates \}, newChange\)/);
   assert.match(hub, /pictureVersionEntry\(character\.selectedVersionIndex \?\? \(imageVersions\.length - 1\), index, newChange\)/);

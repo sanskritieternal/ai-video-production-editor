@@ -7,6 +7,7 @@ One place to see everything that is wrong, could be better, or was suggested, ol
 | [MASTER.md](MASTER.md) | Every item from every area in one list: open first, then completed, then closed. **Generated; do not edit by hand.** |
 | [APP.md](APP.md) | Items for the editor app, with the detail (what, version, evidence). |
 | [SCRIPT_GENERATOR.md](SCRIPT_GENERATOR.md) | Items for the script generator and the scripts it writes. |
+| [OWNER_TODO.md](OWNER_TODO.md) | Decisions, checks and saved-for-later work that need the owner. Hand-edited; not part of MASTER.md. |
 | `build_master.py` | Builds MASTER.md from the area files. `--check` reports whether MASTER.md is out of date. |
 
 ## When something new turns up

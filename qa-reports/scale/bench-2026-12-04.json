@@ -1,0 +1,63 @@
+{
+  "measuredAt": "2026-12-04T21:06:23.125Z",
+  "node": "v22.23.5",
+  "note": "Node-side costs only (serialising, parsing, history compression, tracking, checks). Window numbers are in the live run notes.",
+  "rows": [
+    {
+      "shots": 100,
+      "projectJsonKB": 182,
+      "gzipKB": 7,
+      "stringifyMs": 0.2,
+      "parseMs": 0.2,
+      "gzipMs": 0.7,
+      "gunzipMs": 0.1,
+      "reconcileMs": 0.9,
+      "continuityMs": 0.3,
+      "coverageReviewMs": 2.1,
+      "shotsStringifyMs": 0.2,
+      "heapMB": 3
+    },
+    {
+      "shots": 500,
+      "projectJsonKB": 874,
+      "gzipKB": 32,
+      "stringifyMs": 1.1,
+      "parseMs": 1,
+      "gzipMs": 3.5,
+      "gunzipMs": 0.9,
+      "reconcileMs": 3.2,
+      "continuityMs": 1.1,
+      "coverageReviewMs": 7.3,
+      "shotsStringifyMs": 1.1,
+      "heapMB": 10
+    },
+    {
+      "shots": 1000,
+      "projectJsonKB": 1740,
+      "gzipKB": 62,
+      "stringifyMs": 2.7,
+      "parseMs": 1.5,
+      "gzipMs": 7,
+      "gunzipMs": 2,
+      "reconcileMs": 7.1,
+      "continuityMs": 0.8,
+      "coverageReviewMs": 15,
+      "shotsStringifyMs": 3.4,
+      "heapMB": 15
+    },
+    {
+      "shots": 5000,
+      "projectJsonKB": 8703,
+      "gzipKB": 304,
+      "stringifyMs": 18.3,
+      "parseMs": 11.1,
+      "gzipMs": 36.9,
+      "gunzipMs": 7.1,
+      "reconcileMs": 40.8,
+      "continuityMs": 9.8,
+      "coverageReviewMs": 103.9,
+      "shotsStringifyMs": 11.6,
+      "heapMB": 70
+    }
+  ]
+}

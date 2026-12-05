@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CHECKPOINTS_LOADED_EVENT } from '../services/projectQueueFiles';
+import { checkSpend, recordSpend, isPaidKind } from '../services/spendGuard';
 import {
   createBatchRun, createStartGate, planBatchQueue, describeBatchProgress, checkpointFromSnapshot, unresolvedFailures, isBatchSettled, saveBatchCheckpoint, loadBatchCheckpoint, pendingFromCheckpoint, resumeFromCheckpoint, suggestNextStep,
   type StartGate, type BatchCheckpoint, type BatchFailure, type BatchItem, type BatchItemResult, type BatchPlanMode, type BatchPlanOptions, type BatchRun, type BatchSnapshot,
@@ -92,8 +94,14 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
 
   // A batch cut short by closing the editor left a checkpoint behind.
   useEffect(() => {
-    const snapshot = liveFor(key).snapshot;
-    setCheckpoint(snapshot && ACTIVE.includes(snapshot.status) ? null : loadBatchCheckpoint(page, projectKey));
+    const look = () => {
+      const snapshot = liveFor(key).snapshot;
+      setCheckpoint(snapshot && ACTIVE.includes(snapshot.status) ? null : loadBatchCheckpoint(page, projectKey));
+    };
+    look();
+    // The project's own checkpoint file is read a moment after the project opens (see App); look again when it has been.
+    window.addEventListener(CHECKPOINTS_LOADED_EVENT, look);
+    return () => window.removeEventListener(CHECKPOINTS_LOADED_EVENT, look);
   }, [key, page, projectKey]);
 
   const snapshot = entry.snapshot;
@@ -140,6 +148,9 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
     });
     const run = createBatchRun({
       queue, mode, total, parallel: current.parallel,
+      // Paid kinds are held to the spending limits (spendGuard); each submission, retries included, counts as one item.
+      spendCheck: isPaidKind(current.kind) ? (started) => checkSpend({ runItems: started, provider: current.provider }) : undefined,
+      onAttempt: isPaidKind(current.kind) ? () => recordSpend({ provider: current.provider }) : undefined,
       retries: current.retries, pauseAfterFailures: current.pauseAfterFailures,
       onRetry: (id, attempt, error) => {
         const total = current.retries || 0;
