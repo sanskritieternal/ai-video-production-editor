@@ -15,3 +15,15 @@ Result links downloaded without any extra host approval. Reference pictures and 
 Test project: `F:\ai-video-production-editor-qa\veo-online-test-2026-12-05`.
 
 Also seen: APP-421 to APP-424.
+
+## Pictures (APP-417), 2026-12-06
+
+Dev editor on main after PR 318.
+
+| Check | Result |
+|---|---|
+| Image with one reference picture, Nano Banana Pro, 16:9, prompt asking for the same lake at night | Worked: same lake, dock, canoe and trees, now under a full moon |
+| Clip from a start frame, Veo 3.1 Lite, 4 s, 9:16, from a 16:9 picture | Worked in about 70 s: 720x1280, 3.92 s; its first frames match the middle cut of the picture, then the canoe rocks |
+| End frame, element references, Omni 10, Bulk queue, a picture over 8 MB | Not run |
+
+Before it worked, two requests waited 15 minutes each on the paid-tools approval and sent nothing (APP-422).
