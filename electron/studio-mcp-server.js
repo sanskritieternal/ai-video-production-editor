@@ -21,6 +21,7 @@ const { app, ipcMain, BrowserWindow } = require('electron');
 const DEFAULT_PORT = 47820;
 const CALL_TIMEOUT_MS = 15 * 60 * 1000;
 const TOOL_WAIT_MS = 10 * 1000;
+const STILL_STARTING = 'The editor is still starting and its tools are not ready yet. Nothing was run; try again in a few seconds.';
 // STUDIO_CONNECT_FILE moves the connection file (the bridge reads the same variable), so a second
 // editor started for testing does not replace the file the user's own sessions are reading.
 const DISCOVERY_FILE = process.env.STUDIO_CONNECT_FILE || path.join(os.homedir(), '.ai-video-production-editor', 'studio-connect.json');
@@ -55,7 +56,10 @@ const labelForClient = (name) => {
 let toolHost = null;
 ipcMain.handle('studioTools:register', (_event, list) => {
   toolHost = _event.sender;
+  const first = tools.length === 0;
   tools = Array.isArray(list) ? list : [];
+  // The first start of a new install can take a minute or more (APP-420); the log says how long it was.
+  if (first && tools.length) console.log(`[studio-mcp] ${tools.length} tools ready ${Math.round(process.uptime())} s after start`);
   for (const resolve of toolWaiters) resolve();
   toolWaiters.clear();
   return { ok: true, count: tools.length };
@@ -385,7 +389,7 @@ const handleRpc = async (message, context = {}) => {
       }
       await waitForTools();
       const known = tools.find((tool) => tool.name === name);
-      if (!known) return rpcError(id, -32602, `Unknown tool: ${name}`);
+      if (!known) return rpcError(id, -32602, tools.length ? `Unknown tool: ${name}` : STILL_STARTING);
       try {
         const session = sessions.get(context.sessionId) || {};
         const result = await callTool(name, params.arguments, 'mcp', session.name || null, session.contextId || context.contextId || null);
@@ -428,6 +432,7 @@ const handleRest = async (req, res, url) => {
   if (match && req.method === 'POST') {
     await waitForTools();
     const name = match[1];
+    if (!tools.length) return sendJson(res, 503, { ok: false, error: STILL_STARTING }, { 'Retry-After': '5' });
     if (!tools.find((tool) => tool.name === name)) return sendJson(res, 404, { ok: false, error: `Unknown tool: ${name}` });
     const raw = await readBody(req);
     const args = raw ? JSON.parse(raw) : {};
