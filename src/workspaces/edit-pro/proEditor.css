@@ -225,11 +225,12 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
 .ppx-monitor--type .ppx-monitor__canvas { cursor: text; }
 .ppx-monitor__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   flex: none;
-  height: 26px;
-  padding: 0 6px;
+  min-height: 26px;
+  padding: 1px 6px;
   border-top: 1px solid #111;
   background: var(--ppx-head);
   font-size: 11px;
@@ -238,7 +239,8 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
 .ppx-monitor__dur { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; color: var(--ppx-dim); font-variant-numeric: tabular-nums; }
 .ppx-monitor__spacer { flex: 1; }
 .ppx-monitor .edit-transport { border-radius: 0; border: 0; border-top: 1px solid #111; }
-.ppx-monitor__name { color: var(--ppx-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+/* The name takes only the room that is left over, so it never pushes controls onto a second line. */
+.ppx-monitor__name { flex: 1 1 0; min-width: 0; color: var(--ppx-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .ppx-safe { position: absolute; inset: 0; pointer-events: none; }
 .ppx-safe__box { position: absolute; border: 1px solid rgb(var(--wash) / 0.55); }
 .ppx-safe__cross { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; }
