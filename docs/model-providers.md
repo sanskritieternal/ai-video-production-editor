@@ -15,6 +15,15 @@
 | ComfyUI (local) | none, Hugging Face token for gated downloads | Open-weights image and video models from the Local AI catalog |
 | Draw Things (local) | none | Images with the model loaded in Draw Things |
 
+## Keys
+
+**Settings → AI providers → API keys and sign-ins** has one card per provider that keeps its own key, grouped by what
+they do (all-round; images and video; voice, music, sound and subtitles; 3D worlds; text and planning; research and
+stock media), with **Get a key**, **Test key** where a free check exists (Gemini, Replicate, ElevenLabs, xAI) and
+**Fetch models** for hosted text providers. Keys on these cards are saved with the page’s **Save** button. Providers
+without a card (for example MiniMax voice, which uses the Replicate key, or providers that are not wired yet) are listed
+under **Providers without a key card**. The list of models stays under **Models and providers**.
+
 ## Custom endpoints (your own or self-hosted APIs)
 
 **Settings → AI providers → Custom endpoints** holds one list of APIs you add yourself, of four types: text, image,

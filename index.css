@@ -7672,6 +7672,19 @@ body[data-theme="light"] .settings select { color-scheme: light; }
   .settings-provider { padding: 0.8rem 0.85rem; }
 }
 
+/* Key cards grouped by what the providers do (APP-298) */
+.settings-keygroup { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.settings-keygroup__title { margin: 0.2rem 0 0; font-size: var(--fs-2xs); font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--app-muted); }
+.settings-keynotes > summary { cursor: pointer; font-size: var(--fs-xs); font-weight: 600; color: var(--app-text); }
+.settings-keynotes > summary small { margin-left: 0.35rem; font-size: var(--fs-2xs); color: var(--app-muted); }
+.settings-keynotes ul { display: grid; gap: 0.55rem; margin: 0.7rem 0 0; padding: 0; list-style: none; }
+.settings-keynotes li { display: grid; gap: 0.15rem; font-size: var(--fs-2xs); line-height: 1.45; }
+.settings-keynotes li strong { font-size: var(--fs-xs); font-weight: 600; }
+.settings-keynotes li span { color: var(--app-muted); }
+.provider-connection__fetched { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.provider-connection__fetched select { width: 100%; }
+.provider-connection__fetched .edit-text-btn { height: 1.9rem; padding: 0 0.85rem; border: 1px solid var(--edit-hairline-strong, rgb(var(--app-muted-rgb) / 0.3)); border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); font-size: var(--fs-xs); font-weight: 600; }
+
 /* Custom endpoints list (APP-296) */
 .settings-endpoints { gap: 0.85rem; }
 .settings-endpoints > .pk-hint { line-height: 1.5; max-width: 72ch; }

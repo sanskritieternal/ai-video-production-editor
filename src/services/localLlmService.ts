@@ -502,8 +502,8 @@ export const generateContentWithLocalLlm = async (params: { model?: string; cont
   const body = buildChatCompletionRequest(params, config.model, config.provider);
   // A hosted provider or custom endpoint chosen on the Models page: its own API root and key, over HTTPS.
   const remote = config.remoteProviderId ? resolveTextTarget(config.remoteProviderId) : undefined;
-  if (config.remoteProviderId && !remote) throw new Error(`The provider ${config.remoteProviderId} is not available any more. Pick another text model in Models.`);
-  if (remote && !remote.apiKey && !remote.local) throw new Error(`Add an API key for ${remote.label} in Models. The Studio did not switch this request to another provider.`);
+  if (config.remoteProviderId && !remote) throw new Error(`The provider ${config.remoteProviderId} is not available any more. Pick another text model in Settings > AI providers > Models and providers.`);
+  if (remote && !remote.apiKey && !remote.local) throw new Error(`Add an API key for ${remote.label} in Settings > AI providers. The Studio did not switch this request to another provider.`);
   if (remote?.json) {
     // A custom JSON endpoint takes one prompt and answers with text: no tools, no schema.
     if (body.tools) throw new Error(`${remote.label} is a custom JSON endpoint, which cannot call tools. Pick another text model for the assistant.`);
