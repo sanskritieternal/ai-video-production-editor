@@ -426,10 +426,12 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
 .media-bin--compact .grid.grid-cols-2 { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .media-bin--compact > .flex-grow { margin-right: 0; padding-right: 0; }
 
-/* Monitor transports in narrow docked panels */
-.ppx-dark .ppx-group__body .edit-transport__row { flex-wrap: nowrap; min-width: 0; }
+/* Monitor transports in narrow docked panels: whole groups move to a second line; nothing overlaps or is cut off. */
+.ppx-dark .ppx-group__body .edit-transport__row { flex-wrap: wrap; justify-content: center; row-gap: 2px; min-width: 0; }
+.ppx-dark .ppx-group__body .edit-transport__row > .edit-transport__group:first-child,
+.ppx-dark .ppx-group__body .edit-transport__row > .edit-timecode { flex: none; }
 .ppx-dark .ppx-group__body .edit-transport__range { display: none; }
-.ppx-dark .ppx-group__body .edit-transport__group--end { min-width: 0; flex-shrink: 1; overflow: hidden; }
+.ppx-dark .ppx-group__body .edit-transport__group--end { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
 .ppx-dark .ppx-group__body .edit-transport__actions .edit-text-btn { padding-left: 6px; padding-right: 6px; }
 
 @media (max-width: 760px), (max-height: 520px) {

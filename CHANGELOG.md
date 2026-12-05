@@ -7,6 +7,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - The controls under the Timeline's monitors wrap onto a second line in a narrow panel instead of scrolling out of view.
+- The playback buttons under the monitors no longer overlap the timecode in a narrow window.
 
 ### Added
 
