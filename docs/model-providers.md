@@ -37,6 +37,13 @@ the card.
 - **Custom JSON**: you give the submit path, a JSON body with `{{placeholders}}` and the names of the fields in the
   answer, plus a status path for queued jobs.
 
+**VEO Studio online** (`https://api.veostudio.net/v1`, [its API docs](https://veostudio.net/docs/api)): add it as an
+OpenAI-compatible image, video or voice endpoint with your key. The editor recognises the address
+(`src/services/veoStudioOnline.ts`) and sends VEO Studio's own requests, offering only the models of that type (Nano
+Banana; Veo 3.1 Lite at 4, 6 or 8 seconds and Omni 10 at 10; one Voiceover model). Voice needs at least 20 characters;
+the voice is the endpoint's voice name, or `en-us-andrew`. It has no text API, and reference pictures are not sent yet.
+Not run with a real key yet. It is separate from the VEO Studio desktop app's local API Engine, described below.
+
 Test sends no prompt (it asks for the model list, or only whether the server answers). Paths stay on the endpoint's own
 server and the key is never sent anywhere else. On the desktop an internet address must be https, and you are asked once
 to allow its host. Endpoint models appear in the Settings default pickers, Make Image, Make Video, the Bulk queue, the

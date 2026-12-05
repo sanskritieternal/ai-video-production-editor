@@ -13,6 +13,7 @@ import { endpointFormat, endpointMedia, fetchEndpointModels, isLocalHostName, va
 import { readCustomVideoField, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
 import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping } from './endpointMapping.ts';
 import type { LocalHttpResult } from './localLlmService.ts';
+import { isVeoStudioOnline, veoStudioAspectRatios, veoStudioDurations, veoStudioInput, veoStudioMapping, veoStudioReply } from './veoStudioOnline.ts';
 
 export type EndpointHttp = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number }) => Promise<LocalHttpResult>;
 
@@ -42,6 +43,7 @@ export const mappingFor = (endpoint: CustomEndpoint): EndpointMapping => {
   const media = endpointMedia(endpoint);
   if (endpointFormat(endpoint) === 'openai') {
     if (media === 'text') throw new Error('OpenAI-compatible text endpoints use the chat protocol.');
+    if (isVeoStudioOnline(endpoint)) return veoStudioMapping(media);
     return OPENAI_MAPPINGS[media];
   }
   if (!endpoint.mapping) throw new Error(`${endpoint.label} has no request mapping. Edit it in Settings > AI providers.`);
@@ -53,7 +55,11 @@ export const endpointTakesImage = (endpoint: CustomEndpoint): boolean =>
   endpointFormat(endpoint) === 'json' && Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}'));
 
 /** The lengths and shapes a video endpoint is offered with. */
-export const endpointVideoShape = (endpoint: CustomEndpoint): { durations: number[]; fallbackDuration: number; aspectRatios: string[] } => {
+export const endpointVideoShape = (endpoint: CustomEndpoint, modelId?: string): { durations: number[]; fallbackDuration: number; aspectRatios: string[] } => {
+  if (isVeoStudioOnline(endpoint)) {
+    const lengths = veoStudioDurations(modelId);
+    return { durations: lengths, fallbackDuration: lengths[lengths.length - 1], aspectRatios: veoStudioAspectRatios('video') };
+  }
   const mapping = endpointFormat(endpoint) === 'openai' ? OPENAI_MAPPINGS.video : endpoint.mapping;
   const durations = mapping?.durationOptions?.length ? [...new Set(mapping.durationOptions)].sort((a, b) => a - b) : [2, 3, 4, 5, 6, 8, 10];
   const fallbackDuration = durations.reduce((best, seconds) => (Math.abs(seconds - 5) < Math.abs(best - 5) ? seconds : best), durations[0]);
@@ -105,7 +111,7 @@ const fieldString = (value: unknown, path?: string): string => {
 
 const httpError = (endpoint: CustomEndpoint, result: LocalHttpResult, errorField: string | undefined, apiKey?: string): Error => {
   let message = '';
-  try { message = fieldString(JSON.parse(result.text), errorField) || fieldString(JSON.parse(result.text), 'error.message'); } catch { /* not JSON */ }
+  try { message = fieldString(JSON.parse(result.text), errorField) || fieldString(JSON.parse(result.text), 'error.message') || fieldString(JSON.parse(result.text), 'error'); } catch { /* not JSON */ }
   const detail = withoutKey(message || result.text || '', apiKey).slice(0, 400);
   return new Error(`${endpoint.label} returned HTTP ${result.status}${detail ? `: ${detail}` : ''}`);
 };
@@ -178,14 +184,17 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   if (media === 'text') throw new Error(`${endpoint.label} is a text endpoint.`);
   const mapping = mappingFor(endpoint);
   if (input.imageBase64 && !endpointTakesImage(endpoint)) throw new Error(`${endpoint.label} does not take a reference picture. Remove it, or pick another model.`);
+  const veo = isVeoStudioOnline(endpoint);
+  const request = veo ? veoStudioInput(endpoint, media, input) : input;
   options.onProgress?.(`Sending to ${endpoint.label}…`);
-  const sent = await submit(endpoint, mapping, input, options);
+  const sent = await submit(endpoint, mapping, request, options);
   if (sent.result.base64) {
     if (!sent.result.ok) throw new Error(`${endpoint.label} returned HTTP ${sent.result.status}.`);
     return asMedia(endpoint, media, sent.result.base64, sent.result.contentType);
   }
 
-  const readState = (payload: unknown, previousId?: string): CustomVideoJobState => {
+  const readState = (reply: unknown, previousId?: string): CustomVideoJobState => {
+    const payload = veo ? veoStudioReply(media, reply) : reply;
     const id = fieldString(payload, mapping.jobIdField) || previousId;
     const status = fieldString(payload, mapping.statusField).toLowerCase();
     const link = fieldString(payload, mapping.resultUrlField);
@@ -218,7 +227,8 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   const target = resolveResultUrl(sent.baseUrl, state.videoUrl!);
   options.onProgress?.(`Downloading from ${endpoint.label}…`);
   const downloaded = await options.http(target.url, { headers: target.sameServer ? sent.headers : {}, timeoutMs: 300000 });
-  if (!downloaded.ok) throw new Error(`${endpoint.label}: the download returned HTTP ${downloaded.status}.`);
+  // The host is named (never the signed link): a result on a host the desktop app does not allow fails here.
+  if (!downloaded.ok) throw new Error(`${endpoint.label}: the download from ${new URL(target.url).hostname} returned HTTP ${downloaded.status}${downloaded.text ? `: ${withoutKey(downloaded.text, options.apiKey).slice(0, 160)}` : ''}.`);
   if (!downloaded.base64) throw new Error(`${endpoint.label}: the download did not return a media file.`);
   return asMedia(endpoint, media, downloaded.base64, downloaded.contentType);
 };

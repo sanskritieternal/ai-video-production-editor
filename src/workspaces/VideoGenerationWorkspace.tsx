@@ -261,7 +261,7 @@ const endpointModelOption = (choice: EndpointChoice): ModelOption => ({
   id: choice.id as VideoModelId, label: choice.modelLabel, provider: choice.endpoint.label, supportsImage: endpointTakesImage(choice.endpoint),
 });
 const endpointDurationConfig = (choice: EndpointChoice) => {
-  const shape = endpointVideoShape(choice.endpoint);
+  const shape = endpointVideoShape(choice.endpoint, choice.modelId);
   return { supported: true, options: shape.durations, fallback: shape.fallbackDuration };
 };
 
@@ -706,7 +706,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const allModelOptions = [...MODEL_OPTIONS, ...endpointChoices.map(endpointModelOption)];
   const modelOption = allModelOptions.find((option) => option.id === modelId);
   const readyForGeneration = apiKeyReady !== false;
-  const availableAspectRatios = endpointChoice ? endpointVideoShape(endpointChoice.endpoint).aspectRatios as AspectRatioOption[]
+  const availableAspectRatios = endpointChoice ? endpointVideoShape(endpointChoice.endpoint, endpointChoice.modelId).aspectRatios as AspectRatioOption[]
     : modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio'
     ? MODEL_ASPECT_RATIOS['veo-fast'] : MODEL_ASPECT_RATIOS[modelId] || ASPECT_RATIOS;
   const supportsAspectRatioControl = Boolean(endpointChoice) || MODELS_WITH_ASPECT_RATIO_CONTROL.has(modelId);

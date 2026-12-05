@@ -31,6 +31,7 @@ Status values: **Open** (nobody has done it), **Blocked** (needs something named
 | O-19 | Allow bundling the Plus Jakarta Sans font | Open | The default look loads its font from Google Fonts, so without a network a system font shows. Say yes to download the font files (OFL licence) into the project. | APP-408 |
 | O-20 | Check the 2026-12-05 export and import fixes with your own files | Open | The branch was pushed, merged as PR 309 and released in 3.2.211. In the desktop app: import a large (over 1 GB) video and a MOV from your camera and export; with a Gemini key, run the agent review pass once and listen to the draft; leave a long export running and confirm the PC stays awake. | APP-391, APP-394 |
 | O-21 | Check the browser export and resumed sound run fixes with your own files | Open | The pull request was opened on 2026-12-05. In the desktop app: a **Fast (browser)** export of your own camera MOV, listening to it; with a real fal key, one interrupted and repeated SAM Audio or Mirelo run. | APP-411, APP-412 |
+| O-22 | Live run of the VEO Studio online endpoints | Open | Say whether to merge the VEO Studio fix and update the running editor's folder. Then one image, one video and one voiceover with your key. The VEO Studio text endpoint can be removed (no text API). | APP-415 to APP-417 |
 
 ## B. Work saved for later (an agent can do these when asked)
 
