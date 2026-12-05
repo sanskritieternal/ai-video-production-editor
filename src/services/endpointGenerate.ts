@@ -5,6 +5,7 @@
  */
 import type { MediaItem } from '../types';
 import { endpointMedia, findEndpointChoice, readEndpointKey, type EndpointChoice } from './customEndpoints.ts';
+import { prepareEndpointPicture } from './endpointPicture.ts';
 import { runEndpointMedia, type EndpointInput } from './endpointRunner.ts';
 import type { EndpointMedia } from './endpointMapping.ts';
 import { localHttp } from './localLlmService.ts';
@@ -44,6 +45,7 @@ export const generateWithEndpoint = async (
       http: localHttp,
       apiKey: readEndpointKey(endpoint.id),
       isCancelled: () => cancelled,
+      preparePicture: prepareEndpointPicture,
       onProgress: (message) => { task.update({ message }); options.onProgress?.(message); },
     });
     // A picture is kept as a data address, so it is still there after the project is saved and opened again, like the other image routes.

@@ -155,7 +155,7 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
   const notes = `Custom endpoint ${endpoint.label}. Not run with a real key yet.`;
   const availability = { kind: 'custom-configuration' as const, providerSetting: endpoint.id };
   if (media === 'text') return endpointModels(endpoint).map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, { availability, notes }));
-  const takesImage = Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}'));
+  const takesImage = media !== 'audio' && (isVeoStudioOnline(endpoint) || Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}')));
   const tasks: ModelTask[] = media === 'audio' ? ['voice-synthesis']
     : media === 'image' ? ['text-to-image', ...(takesImage ? ['image-edit' as const] : [])]
       : ['text-to-video', ...(takesImage ? ['image-to-video' as const] : [])];

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { findEndpointChoice, isEndpointModelId, listEndpointChoices } from '../services/customEndpoints';
-import { endpointTakesImage } from '../services/endpointRunner';
+import { endpointPictureSupport } from '../services/endpointRunner';
 import { generateWithEndpoint } from '../services/endpointGenerate';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt, DirectorTreatment, DirectorShot } from '../types';
@@ -1143,7 +1143,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     || modelId === 'comfyui';
   const readyForGeneration = modelId === 'comfyui' ? true : apiKeyReady !== false;
   const endpointChoice = findEndpointChoice(modelId, 'image');
-  const referenceLimit = endpointChoice ? (endpointTakesImage(endpointChoice.endpoint) ? 1 : 0) : MODEL_REFERENCE_LIMITS[modelId] || 0;
+  const referenceLimit = endpointChoice ? endpointPictureSupport(endpointChoice.endpoint, endpointChoice.modelId).references : MODEL_REFERENCE_LIMITS[modelId] || 0;
   const supportsReferences = referenceLimit > 0;
   const supportsLora = LORA_SUPPORTED_MODELS.has(modelId);
   const hasMoodboard = moodboard.length > 0;
@@ -2488,12 +2488,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       const shapedPrompt = adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'image', aspectRatio: effectiveAspectRatio, hasReferences: referenceImages.length > 0, negatives: effectiveNegative ? [effectiveNegative] : undefined });
       if (resolvedModelId.startsWith('ep-')) {
-        if (referenceImages.length > 1) throw new Error('An added endpoint takes one reference image. Remove the others, or pick another model.');
         item = await generateWithEndpoint(resolvedModelId, 'image', {
           prompt: shapedPrompt,
           aspectRatio: effectiveAspectRatio,
-          imageBase64: referenceImages[0]?.base64,
-          imageMimeType: referenceImages[0]?.mimeType,
+          references: referenceImages,
         }, { onProgress: setStatus });
       } else switch (resolvedModelId) {
         case 'veo-studio-image': {

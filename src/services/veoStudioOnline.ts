@@ -6,6 +6,9 @@
  * models of its kind. Nothing saved is rewritten, and a Custom JSON endpoint is
  * left exactly as typed.
  *
+ * Pictures (start and end frames, reference pictures) are uploaded first with
+ * `POST /uploads`, and the request then carries their ids (APP-417).
+ *
  * This is not the VEO Studio desktop app's local API Engine (veoStudioVideo.ts).
  *
  * Pure code (no browser, no app state), so it runs under node's test runner.
@@ -80,7 +83,60 @@ export const veoStudioReply = (media: FileMedia, payload: unknown): unknown => {
   return reply && typeof reply === 'object' && !reply[key] && typeof reply.id === 'string' ? { [key]: reply } : payload;
 };
 
-export const veoStudioDurations = (modelId: string | undefined): number[] => (modelId === 'omni-10' ? [10] : [4, 6, 8]);
+/** Clip lengths of a video model. Veo 3.1 Lite renders reference pictures at 8 seconds only. */
+export const veoStudioDurations = (modelId: string | undefined, withReferences = false): number[] => (modelId === 'omni-10' ? [10] : withReferences ? [8] : [4, 6, 8]);
+
+export type PictureSupport = { startFrame: boolean; endFrame: boolean; references: number };
+
+/** Which pictures a model takes. */
+export const veoStudioPictureSupport = (media: EndpointMedia, modelId: string | undefined): PictureSupport => {
+  if (media === 'image') return { startFrame: false, endFrame: false, references: 5 };
+  if (media !== 'video') return { startFrame: false, endFrame: false, references: 0 };
+  return modelId === 'omni-10' ? { startFrame: true, endFrame: false, references: 10 } : { startFrame: true, endFrame: true, references: 3 };
+};
+
+export type EndpointPicture = { base64: string; mimeType: string; name?: string };
+export type VeoPictureInput = { imageBase64?: string; imageMimeType?: string; endImage?: EndpointPicture; references?: readonly EndpointPicture[] };
+export type VeoPicturePlan = {
+  /** In upload order. `fitAspect` is set for frames: the API wants them in the clip's own shape. */
+  uploads: Array<{ picture: EndpointPicture; fitAspect?: string }>;
+  /** The fields of the request, from the ids the uploads answered with. */
+  fields: (ids: readonly string[]) => Record<string, unknown>;
+};
+
+/** Decides which pictures go with a request, and refuses a combination the API has no mode for, before anything is uploaded. */
+export const veoStudioPicturePlan = (media: FileMedia, model: string, aspectRatio: string, input: VeoPictureInput): VeoPicturePlan => {
+  const support = veoStudioPictureSupport(media, model);
+  const label = MODELS[media].find((item) => item.id === model)?.label || model;
+  const first = input.imageBase64 ? { base64: input.imageBase64, mimeType: input.imageMimeType || 'image/png' } : undefined;
+  const references = (input.references || []).filter((picture) => picture.base64);
+  const tooMany = (count: number) => { if (count > support.references) throw new Error(`${label} takes at most ${support.references} reference pictures. Remove ${count - support.references}.`); };
+  if (media === 'audio') {
+    if (first || input.endImage || references.length) throw new Error('A voiceover takes no pictures.');
+    return { uploads: [], fields: () => ({}) };
+  }
+  if (media === 'image') {
+    const pictures = references.length ? references : first ? [first] : [];
+    tooMany(pictures.length);
+    return { uploads: pictures.map((picture) => ({ picture })), fields: (ids) => (ids.length ? { images: [...ids] } : {}) };
+  }
+  const end = input.endImage?.base64 ? input.endImage : undefined;
+  if (references.length && (first || end)) throw new Error('VEO Studio takes a start and end frame, or reference pictures, not both. Remove one kind.');
+  if (end && !first) throw new Error('VEO Studio needs a start frame when you give an end frame.');
+  if (end && !support.endFrame) throw new Error(`${label} takes no end frame. Use Veo 3.1 Lite, or remove the end frame.`);
+  if (references.length) {
+    tooMany(references.length);
+    const names = references.map((picture, index) => picture.name?.trim() || `Reference ${index + 1}`);
+    return { uploads: references.map((picture) => ({ picture })), fields: (ids) => ({ images: [...ids], ...(references.some((picture) => picture.name?.trim()) ? { image_names: names } : {}) }) };
+  }
+  if (!first) return { uploads: [], fields: () => ({}) };
+  const frames = end ? [first, end] : [first];
+  return { uploads: frames.map((picture) => ({ picture, fitAspect: aspectRatio })), fields: (ids) => (end ? { first_frame: ids[0], last_frame: ids[1] } : { image: ids[0] }) };
+};
+
+export const VEO_STUDIO_UPLOAD_PATH = 'uploads';
+export const VEO_STUDIO_UPLOAD_LIMIT = 8 * 1024 * 1024;
+export const VEO_STUDIO_UPLOAD_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
 
 const nearest = (values: readonly number[], wanted: number) => values.reduce((best, value) => (Math.abs(value - wanted) < Math.abs(best - wanted) ? value : best), values[0]);
 
@@ -99,7 +155,7 @@ export const VEO_STUDIO_DEFAULT_VOICE = 'en-us-andrew';
 const isVoiceId = (voice: string) => /^[a-z]{2,3}-[a-z]{2}-[a-z0-9]+$/.test(voice);
 
 /** Fits what a page asks for to what the API accepts. */
-export const veoStudioInput = <T extends { prompt: string; model: string; aspectRatio?: string; durationSeconds?: number; voice?: string }>(endpoint: Pick<CustomEndpoint, 'voice'>, media: FileMedia, input: T): T => {
+export const veoStudioInput = <T extends { prompt: string; model: string; aspectRatio?: string; durationSeconds?: number; voice?: string; references?: readonly EndpointPicture[] }>(endpoint: Pick<CustomEndpoint, 'voice'>, media: FileMedia, input: T): T => {
   const model = MODELS[media].some((item) => item.id === input.model) ? input.model : MODELS[media][0].id;
   if (media === 'audio') {
     if (input.prompt.trim().length < 20) throw new Error('VEO Studio needs at least 20 characters of text for a voiceover.');
@@ -110,6 +166,6 @@ export const veoStudioInput = <T extends { prompt: string; model: string; aspect
     ...input,
     model,
     aspectRatio: aspectFor(media, input.aspectRatio || '16:9'),
-    ...(media === 'video' ? { durationSeconds: nearest(veoStudioDurations(model), input.durationSeconds ?? 8) } : {}),
+    ...(media === 'video' ? { durationSeconds: nearest(veoStudioDurations(model, Boolean(input.references?.length)), input.durationSeconds ?? 8) } : {}),
   };
 };

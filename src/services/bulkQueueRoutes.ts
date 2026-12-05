@@ -135,14 +135,14 @@ const endpointRoute = (choice: EndpointChoice, kind: BulkKind): BulkRoute => {
     unavailableReason: () => null,
     aspectRatios: () => shape?.aspectRatios || ['16:9', '9:16', '1:1', '4:3', '3:4'],
     durations: () => shape?.durations || [],
-    takesStartImage: () => kind === 'video' && endpointTakesImage(choice.endpoint),
+    takesStartImage: () => kind === 'video' && endpointTakesImage(choice.endpoint, choice.modelId),
     generate: async (row, onProgress) => {
       const { generateWithEndpoint } = await import('./endpointGenerate.ts');
       return generateWithEndpoint(choice.id, kind, {
         prompt: row.prompt,
         aspectRatio: pickAspect(shape?.aspectRatios || ['16:9', '9:16', '1:1', '4:3', '3:4'], row.aspectRatio),
         ...(shape ? { durationSeconds: nearest(shape.durations, row.seconds) } : {}),
-        ...(row.startImage && endpointTakesImage(choice.endpoint) ? { imageBase64: row.startImage.base64, imageMimeType: row.startImage.mimeType } : {}),
+        ...(row.startImage && endpointTakesImage(choice.endpoint, choice.modelId) ? { imageBase64: row.startImage.base64, imageMimeType: row.startImage.mimeType } : {}),
       }, { onProgress });
     },
   };

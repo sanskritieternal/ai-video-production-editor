@@ -131,7 +131,7 @@ const EndpointCard: React.FC<{ endpoint: CustomEndpoint; onEdit: () => void; onR
         </div>
       </div>
       <p className="pk-hint settings-endpoint__where">{endpoint.baseUrl} · {models.map((model) => model.label).join(', ') || 'no models'}</p>
-      {veo && <p className="pk-hint">{endpointMedia(endpoint) === 'text' ? 'VEO Studio has no text API, so nothing is offered from this endpoint. You can remove it.' : `The editor sends VEO Studio’s own requests to this address.${endpointMedia(endpoint) === 'audio' ? '' : ' Text prompt only: no reference pictures yet.'}`}</p>}
+      {veo && <p className="pk-hint">{endpointMedia(endpoint) === 'text' ? 'VEO Studio has no text API, so nothing is offered from this endpoint. You can remove it.' : `The editor sends VEO Studio’s own requests to this address.${endpointMedia(endpoint) === 'audio' ? '' : endpointMedia(endpoint) === 'video' ? ' Start and end frames and reference pictures are uploaded with the request.' : ' Reference pictures are uploaded with the request.'}`}</p>}
       <div className="settings-provider__test">
         <button type="button" className="edit-text-btn edit-text-btn--outline" disabled={busy} onClick={() => { void test(); }} data-automation-id={`settings.endpoint.${endpoint.id}.test`}>{busy ? 'Testing…' : 'Test'}</button>
         <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={onEdit}>Edit</button>
