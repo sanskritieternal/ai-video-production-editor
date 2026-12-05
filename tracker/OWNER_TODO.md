@@ -25,7 +25,7 @@ Status values: **Open** (nobody has done it), **Blocked** (needs something named
 | O-13 | AAF export | Open | AAF is a binary container; it needs a library (for example pyaaf2) and a customer who needs it. Say if you want it and which tool reads it. Not built. | APP-330 |
 | O-14 | Run the machine check script | Open | On your Windows or macOS computer: `git pull`, `npm ci`, `npm run build`, then `node scripts/verify-on-machine.mjs`. Paste `verify-report.md` back; Done on Windows on 2026-12-05, all checks PASS; macOS not run. A PASS does not settle O-04 (restart) or APP-354 (one cheap provider call). | APP-362 |
 | O-15 | Live checks of the 2026-12-05 additions | Open | In the running editor: (1) open a Node Space graph saved before 3.2.209 and a version 1 graph file; (2) clone stamp with Aligned and Sample all layers; magic wand by mouse; (3) Sound, Stems, SAM Audio screen; with a fal key and a spending limit, one Mirelo and one SAM Audio run; (4) a macOS build records from the microphone. | APP-382, 384, 386, 388, 389 |
-| O-16 | Tracker ids may collide with another branch | Open | `claude/app-settings-providers-layout` uses row numbers (APP-294 onwards) that this branch also uses for other items. Whichever merges second must renumber. | `tracker/APP.md` |
+| O-16 | Tracker ids may collide with another branch | Open | The settings branch (PR 303) was renumbered to APP-396 when `main` was merged into it. The local branch `claude/plan50-help-design-sync` still uses APP-295 to APP-304 for its own items and must renumber before it merges (APP-397 onwards). | `tracker/APP.md` |
 
 ## B. Work saved for later (an agent can do these when asked)
 

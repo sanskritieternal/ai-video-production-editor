@@ -50,6 +50,8 @@ type StartupPreferences = {
 interface ApiKeyModalProps {
     onKeySelected: () => void;
     onClose?: () => void;
+    /** Show Settings as a page in the main area instead of a popup. */
+    page?: boolean;
     shortcuts?: ShortcutMap;
     onUpdateShortcuts?: (shortcuts: ShortcutMap) => void;
     autosaveSettings?: AutosaveSettings;
@@ -87,6 +89,7 @@ const ManagedKeysToggle: React.FC = () => {
 const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     onKeySelected,
     onClose,
+    page = false,
     shortcuts,
     onUpdateShortcuts,
     autosaveSettings,
@@ -597,7 +600,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                 {row.id === 'higgsfield' && (
                     <div className="pk-field settings-provider__extra">
                         <span>Video host for shared models</span>
-                        <div className="pk-seg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                        <div className="pk-seg settings-seg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
                             {(['auto', 'fal', 'higgsfield'] as VideoProviderPreference[]).map((option) => (
                                 <button key={option} type="button" aria-pressed={videoProvider === option} onClick={() => setVideoProvider(option)}>{option === 'auto' ? 'Auto' : option === 'fal' ? 'fal.ai' : 'Higgsfield'}</button>
                             ))}
@@ -655,8 +658,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     ];
 
     return (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-            <div className="settings">
+        <div className={page ? 'settings-page' : 'fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4'} role={page ? 'region' : 'dialog'} aria-modal={page ? undefined : true} aria-labelledby="settings-title">
+            <div className={page ? 'settings settings--page' : 'settings'}>
                 <aside className="settings__nav">
                     <div className="settings__brand">
                         <h2 id="settings-title">Settings</h2>
@@ -670,7 +673,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                             </button>
                         ))}
                     </nav>
-                    {onClose && <button type="button" className="edit-text-btn settings__close" onClick={onClose}>Close</button>}
+                    {onClose && <button type="button" className="edit-text-btn settings__close" onClick={onClose}>{page ? '← Back' : 'Close'}</button>}
                 </aside>
 
                 <div className="settings__main">
@@ -688,7 +691,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                 </div>
                                 <div className="settings-provider">
                                     <div className="settings-provider__head"><div className="settings-provider__name"><strong>Default AI providers</strong></div></div>
-                                    <div className="settings-provider__extra">
+                                    <div className="settings-defaults">
+                                        <section className="settings-group">
+                                        <h4 className="settings-group__title">Preferred provider</h4>
                                         <div className="pk-field" data-testid="preferred-provider-settings">
                                             <span>App-wide preferred provider</span>
                                             <select value={preferredProvider.provider} onChange={(event) => setPreferredProvider((current) => ({ ...current, provider: event.target.value as AppWideProviderPreference['provider'] }))}>
@@ -716,15 +721,31 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                                 })}
                                             </div>
                                         </details>}
-                                        <div className="pk-field"><span>Production pipeline text</span><strong>{describePipelineTextSelection(pipelineTextSelection)}</strong><small className="pk-hint">Change this under Local agents. It is independent from image and video defaults.</small></div>
+                                        </section>
+                                        <section className="settings-group">
+                                        <h4 className="settings-group__title">Text</h4>
+                                        <div className="pk-field"><span>Production pipeline text</span><strong className="settings-value">{describePipelineTextSelection(pipelineTextSelection)}</strong><small className="pk-hint">Change this under Local agents. It is independent from image and video defaults.</small></div>
+                                        </section>
+                                        <section className="settings-group">
+                                        <h4 className="settings-group__title">Images and video</h4>
+                                        <div className="settings-grid">
                                         <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="auto">Auto</option></select></label>
                                         {aiDefaults.image !== 'auto' && <label className="pk-field"><span>Image model</span><ModelPicker entryPoint="settings" media="image" provider={aiDefaults.image} value={aiModels.image} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, image: id }))} />{aiModels.image && findModelCapability(aiModels.image, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.image, 'settings')!)}</small>}</label>}
                                         <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted API</option><option value="auto">Auto</option></select></label>
                                         {aiDefaults.video !== 'auto' && <label className="pk-field"><span>Video model</span><ModelPicker entryPoint="settings" media="video" provider={aiDefaults.video} value={aiModels.video} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, video: id }))} />{aiModels.video && findModelCapability(aiModels.video, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.video, 'settings')!)}</small>}</label>}
+                                        </div>
+                                        </section>
+                                        <section className="settings-group">
+                                        <h4 className="settings-group__title">Voice, subtitles and music</h4>
+                                        <div className="settings-grid">
                                         <label className="pk-field"><span>Voice</span><select value={aiDefaults.voice} onChange={(event) => { setAiDefaults((current) => ({ ...current, voice: event.target.value as AiProviderDefaults['voice'] })); setAiModels((current) => ({ ...current, voice: '' })); }}><option value="elevenlabs">ElevenLabs</option><option value="minimax">Minimax (Replicate)</option></select></label>
                                         {aiDefaults.voice === 'elevenlabs' && <label className="pk-field"><span>ElevenLabs voice model</span><input value={aiModels.voice} maxLength={100} placeholder="eleven_multilingual_v2 (provider preset)" onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))} /></label>}
-                                        <label className="pk-field" data-testid="transcription-provider-setting"><span>Subtitle transcription</span><select value={transcriptionProvider} onChange={(event) => setTranscriptionProviderState(event.target.value as TranscriptionProvider)}><option value="gemini">Gemini Flash (existing)</option><option value="elevenlabs-scribe-v3">ElevenLabs Scribe v3 (evaluation)</option><option value="deepgram">Deepgram Nova-3 (key in Models)</option><option value="local-whisper">Whisper on this computer (offline, free)</option></select><small className="model-capability-status">{transcriptionProvider === 'local-whisper' ? 'Needs the desktop app and the model: install it on the Voice page (Offline transcription). English is read well; Hindi is poor with this small model; word times are placed on the speech, not measured.' : transcriptionProvider === 'elevenlabs-scribe-v3' ? (elevenLabsKey.trim() ? 'Configured for release-gate evaluation · output not yet live verified' : 'Requires an ElevenLabs key · output not yet live verified') : (googleKey.trim() ? 'Configured / ready' : 'Requires a Gemini key')}</small></label>
+                                        <label className="pk-field settings-grid__wide" data-testid="transcription-provider-setting"><span>Subtitle transcription</span><select value={transcriptionProvider} onChange={(event) => setTranscriptionProviderState(event.target.value as TranscriptionProvider)}><option value="gemini">Gemini Flash (existing)</option><option value="elevenlabs-scribe-v3">ElevenLabs Scribe v3 (evaluation)</option><option value="deepgram">Deepgram Nova-3 (key in Models)</option><option value="local-whisper">Whisper on this computer (offline, free)</option></select><small className="model-capability-status">{transcriptionProvider === 'local-whisper' ? 'Needs the desktop app and the model: install it on the Voice page (Offline transcription). English is read well; Hindi is poor with this small model; word times are placed on the speech, not measured.' : transcriptionProvider === 'elevenlabs-scribe-v3' ? (elevenLabsKey.trim() ? 'Configured for release-gate evaluation · output not yet live verified' : 'Requires an ElevenLabs key · output not yet live verified') : (googleKey.trim() ? 'Configured / ready' : 'Requires a Gemini key')}</small></label>
                                         <label className="pk-field"><span>Music</span><select value={aiDefaults.music} onChange={(event) => setAiDefaults((current) => ({ ...current, music: event.target.value as AiProviderDefaults['music'] }))}><option value="lyria2">Lyria 2 (Replicate)</option><option value="sonauto-v3">Sonauto v3</option></select></label>
+                                        </div>
+                                        </section>
+                                        <section className="settings-group">
+                                        <h4 className="settings-group__title">Models and advanced</h4>
                                         <details className="pk-field model-capability-panel" data-testid="models-page">
                                             <summary>Models and providers <small>{capabilityInventorySummary.total} registered routes</small></summary>
                                             <p className="model-capability-panel__intro">Current session: {capabilityInventorySummary.byGate['live-output-verified']} live verified · {capabilityInventorySummary.byGate['fixture-tested']} fixture tested · {capabilityInventorySummary.byGate['integrated-unverified']} integrated, output unverified · {capabilityInventorySummary.byGate['blocked-provider-configuration']} need provider setup · {capabilityInventorySummary.byGate['blocked-local-setup']} need local setup.</p>
@@ -774,8 +795,10 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                             <label className="pk-field"><span>Request timeout (seconds, 30 to 3600)</span><input type="number" min="30" max="3600" step="10" value={customVideo.requestTimeoutSec ?? ''} placeholder="300" onChange={(event) => setCustomVideo((current) => ({ ...current, requestTimeoutSec: event.target.value === '' ? undefined : Number(event.target.value) }))} /></label>
                                         </details>
                                         <span className="pk-hint" style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>Defaults apply where supported. Saved project choices and manual picks take priority. A provider must support the task; connecting a key alone does not add a model.</span>
+                                        </section>
                                     </div>
                                 </div>
+                                <h4 className="settings-group__title settings-group__title--page">API keys and sign-ins <span className="pk-chip">{connectedCount} of {providerTotal} connected</span></h4>
                                 <div className="settings__providers">
                                     <div className={`settings-provider ${mjStatus.connected ? 'settings-provider--on' : ''}`}>
                                         <div className="settings-provider__head">
@@ -803,7 +826,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         {mjStatus.available && (
                                             <div className="pk-field settings-provider__extra">
                                                 <span>Parallel jobs</span>
-                                                <div className="pk-seg" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
+                                                <div className="pk-seg settings-seg" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
                                                     {[1, 2, 3, 4, 5, 6].map((count) => (
                                                         <button key={count} type="button" aria-pressed={mjConcurrency === count} onClick={() => setMjConcurrency(setMidjourneyConcurrency(count))}>{count}</button>
                                                     ))}

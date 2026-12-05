@@ -974,12 +974,21 @@ function App() {
     const [billingStatus, setBillingStatus] = useState<BillingStatus | null>(null);
     const [showAbout, setShowAbout] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
+    // First run (no key yet) keeps the small popup; every other time Settings is a page in the main area.
+    const [settingsPopup, setSettingsPopup] = useState(false);
     const [showPricing, setShowPricing] = useState(false);
     const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
 
     // Application State
     const lastHistoryDomainRef = useRef<AppHistoryDomain | null>(null);
     const [activeWorkspace, setActiveWorkspaceState] = useState<Workspace>('DASHBOARD');
+    const settingsOpenedOnWorkspace = useRef<Workspace | null>(null);
+    // Settings is a page that replaces the workspace: picking another workspace in the sidebar leaves it.
+    useEffect(() => {
+        if (!showSettings || settingsPopup) { settingsOpenedOnWorkspace.current = null; return; }
+        if (settingsOpenedOnWorkspace.current === null) { settingsOpenedOnWorkspace.current = activeWorkspace; return; }
+        if (settingsOpenedOnWorkspace.current !== activeWorkspace) { settingsOpenedOnWorkspace.current = null; setShowSettings(false); }
+    }, [showSettings, settingsPopup, activeWorkspace]);
     // APP-228: a page change nobody clicked (the Script Generator wizard once jumped away during AI steps) is hard to trace after the fact.
     // Every change is logged as a console warning, which the main process copies to diagnostics.log, with the cause when the caller names one.
     const workspaceCauseRef = useRef<{ cause: string; at: number } | null>(null);
@@ -8467,6 +8476,7 @@ It may have been moved or deleted.`);
 
         // Do not push Settings at someone whose local setup can already generate.
         if (!hasAnyLocalApiKey() && !options?.connected) {
+            setSettingsPopup(true);
             setShowSettings(true);
         }
 
@@ -8695,6 +8705,29 @@ It may have been moved or deleted.`);
             />
         );
     }
+
+    const renderSettings = (page: boolean) => (
+        <ApiKeyModal
+                    page={page}
+                    onKeySelected={() => {
+                        setApiKeyReady(true);
+                        setShowSettings(false);
+                        setSettingsPopup(false);
+                    }}
+                    onClose={() => { setShowSettings(false); setSettingsPopup(false); }}
+                    shortcuts={shortcuts}
+                    onUpdateShortcuts={setShortcuts}
+                    autosaveSettings={autosaveSettings}
+                    onUpdateAutosaveSettings={setAutosaveSettings}
+                    startupPreferences={startupPreferences}
+                    onUpdateStartupPreferences={setStartupPreferences}
+                    onRestartOnboarding={() => {
+                        localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
+                        setShowSettings(false);
+                        setShowOnboarding(true);
+                    }}
+                />
+    );
 
     const renderWorkspace = () => {
         const commonProps = {
@@ -10472,11 +10505,11 @@ Or add the new clips after the last one?`,
                     <main ref={mainSurfaceRef} className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
                         <WorkspaceErrorBoundary
                             name="This page"
-                            resetKey={activeWorkspace}
+                            resetKey={`${activeWorkspace}:${showSettings}`}
                             onSaveProject={() => saveProjectAtRef.current(undefined, { throwOnError: true })}
                             onGoHome={() => setActiveWorkspace('DASHBOARD', 'error-boundary')}
                         >
-                            {renderWorkspace()}
+                            {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
                         </WorkspaceErrorBoundary>
                     </main>
                     {isPostPage(activeWorkspace) && (
@@ -10619,26 +10652,7 @@ Or add the new clips after the last one?`,
                 onSelectUIMode={setUiMode}
             />
 
-            {(!showOnboarding && showSettings) && (
-                <ApiKeyModal
-                    onKeySelected={() => {
-                        setApiKeyReady(true);
-                        setShowSettings(false);
-                    }}
-                    onClose={() => setShowSettings(false)}
-                    shortcuts={shortcuts}
-                    onUpdateShortcuts={setShortcuts}
-                    autosaveSettings={autosaveSettings}
-                    onUpdateAutosaveSettings={setAutosaveSettings}
-                    startupPreferences={startupPreferences}
-                    onUpdateStartupPreferences={setStartupPreferences}
-                    onRestartOnboarding={() => {
-                        localStorage.removeItem(ONBOARDING_COMPLETED_KEY);
-                        setShowSettings(false);
-                        setShowOnboarding(true);
-                    }}
-                />
-            )}
+            {(!showOnboarding && showSettings && settingsPopup) && renderSettings(false)}
             {showPricing && (
                 <PricingScreen
                     onSelectPlan={(plan) => {

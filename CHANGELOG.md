@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Settings
+
+- Settings opens as a page in the main area (the first-run key prompt stays a popup); the AI providers tab groups the defaults and spaces the key cards (APP-396).
+
 ## [3.2.209] - 2026-12-05
 
 ### Windows follow-ups (2026-12-05)
