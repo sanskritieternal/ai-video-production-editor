@@ -4,6 +4,19 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- The editing pages (Timeline, Cut, Color, Composite, Export, Upscale, Set Design, Photo, Sound and the media page) take their greys from the chosen style. Classic keeps their own colours.
+- In the Vivid style the Create pages draw their panels as rounded cards.
+- Fewer buttons look like the main action: template, model and rough-cut buttons are now secondary.
+- Small controls on Timeline, Sound, Set Design, Color and Promo Templates have larger click areas.
+
+### Fixed
+
+- Export no longer scrolls sideways in a window 1024 wide.
+- Low-contrast text on Script Generator status lines, Sound, Photo, Set Design, Microdrama and Design.
+- The program monitor's timecode is no longer cut off.
+
 ## [3.2.212] - 2026-12-05
 
 ### Added

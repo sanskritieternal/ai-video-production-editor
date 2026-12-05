@@ -1,6 +1,7 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { DESIGN_STYLES, resolveDesignStyle, styleSheet, rgbChannels, type StyleThemeTokens } from './designStyles.ts';
+import { DESIGN_STYLES, PRO_PAGES, resolveDesignStyle, styleSheet, rgbChannels, type StyleThemeTokens } from './designStyles.ts';
 
 const lum = (hex: string) => {
   const [r, g, b] = rgbChannels(hex).split(' ').map((v) => {
@@ -41,4 +42,16 @@ test('with nothing chosen the app is Vivid; a chosen style, classic included, is
   assert.equal(resolveDesignStyle('unknown'), 'vivid');
   assert.equal(resolveDesignStyle('classic'), 'classic');
   assert.equal(resolveDesignStyle('studio'), 'studio');
+});
+
+test('every variable a style fills on an editing page is one that page defines', () => {
+  const files: Record<string, string> = {
+    ppx: 'edit-pro/proEditor.css', cp: 'color-pro/colorPro.css', xp: 'export-pro/exportPro.css', ups: 'upscale-pro/upscalePro.css', sdx: 'set-pro/setPro.css',
+    psx: 'photo-pro/photoPro.css', snd: 'sound-pro/sound.css', cutp: 'cut-pro/cutPage.css', fx: 'fusion-pro/fusionPro.css', mpx: 'media-pro/mediaPro.css',
+  };
+  assert.equal(PRO_PAGES.length, Object.keys(files).length);
+  for (const page of PRO_PAGES) {
+    const css = readFileSync(new URL(`../workspaces/${files[page.prefix]}`, import.meta.url), 'utf8');
+    for (const name of page.names) assert.ok(css.includes(`--${page.prefix}-${name}:`), `${files[page.prefix]} has no --${page.prefix}-${name}`);
+  }
 });

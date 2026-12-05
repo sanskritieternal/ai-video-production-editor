@@ -20,6 +20,7 @@ A reference page showing the colors, text sizes, buttons and fields used across 
 5. Scroll through the sections to find the token or control you need.
 
 ## Good to know
+- Every style except Classic also colours the editing pages (Timeline, Color, Export and the others).
 - Vivid cards is the default. Classic brings back the earlier look and list sidebar. Vivid also has its own layout: an icon rail with a page panel on the left, and the card dashboard on Home. When you collapse the sidebar, or in a narrow window, the panel opens over the page after you click a group.
 - The page is shown in Pro mode only, so switching styles needs Pro mode.
 - Values are read from the running app, so they match your version.

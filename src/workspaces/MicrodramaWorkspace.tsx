@@ -394,13 +394,13 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                 <div className="flex gap-1.5">
                                     <button
                                         onClick={() => { void handleAIScriptDraft('billionaire'); }}
-                                        className="px-2.5 py-1 text-[11px] bg-warn/25 text-warn border border-accent/30 rounded hover:bg-warn-fill/40 transition"
+                                        className="px-2.5 py-1 text-[11px] bg-warn/10 text-warn border border-accent/30 rounded hover:bg-warn-fill/40 transition"
                                     >
                                         💡 Billionaire Drama Presets
                                     </button>
                                     <button
                                         onClick={() => { void handleAIScriptDraft('enemies_to_lovers'); }}
-                                        className="px-2.5 py-1 text-[11px] bg-accent/25 text-accent border border-accent/30 rounded hover:bg-accent-fill/40 transition"
+                                        className="px-2.5 py-1 text-[11px] bg-accent/10 text-accent border border-accent/30 rounded hover:bg-accent-fill/40 transition"
                                     >
                                         ⚡ Intense Enemies Presets
                                     </button>

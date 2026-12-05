@@ -41,7 +41,7 @@ const TemplateCard: React.FC<CardProps> = ({ template, favourite, onUse, onToggl
       <div className="relative">
         <CardPreview template={template} playing={playing} />
         <button
-          type="button" className="absolute right-1 top-1 rounded-full bg-black/55 px-2 py-0.5 text-sm leading-none text-white"
+          type="button" className="absolute right-1 top-1 grid min-h-6 min-w-6 place-items-center rounded-full bg-black/55 px-2 py-0.5 text-sm leading-none text-white"
           onClick={() => onToggleFavourite(template.id)} aria-pressed={favourite} aria-label={favourite ? `Remove ${template.name} from favourites` : `Add ${template.name} to favourites`}
           data-testid={`promo-fav-${template.id}`}
         >{favourite ? '★' : '☆'}</button>
@@ -51,7 +51,7 @@ const TemplateCard: React.FC<CardProps> = ({ template, favourite, onUse, onToggl
         <div className="text-[11px] text-fg-muted">{cardFacts(template)} · {PROMO_CATEGORY_LABELS[template.category]}</div>
         {template.summary && <div className="mt-1 text-[11px] text-fg-muted">{template.summary}</div>}
       </div>
-      <button type="button" className="app-button app-primary mt-auto text-xs" onClick={() => onUse(template.id)} data-testid={`promo-use-${template.id}`}>Use template</button>
+      <button type="button" className="app-button app-secondary mt-auto text-xs" onClick={() => onUse(template.id)} data-testid={`promo-use-${template.id}`}>Use template</button>
     </article>
   );
 };

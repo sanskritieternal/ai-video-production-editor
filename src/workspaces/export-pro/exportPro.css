@@ -137,7 +137,7 @@ textarea.xp-input { height: 52px; padding: 5px 7px; resize: vertical; }
 .xp-viewer__burn { position: absolute; padding: 1px 5px; background: rgb(0 0 0 / 0.55); color: #fff; font-family: ui-monospace, Menlo, monospace; pointer-events: none; white-space: nowrap; }
 .xp-viewer__empty { color: #b5b7bf; text-align: center; padding: 20px; }
 .xp-viewer__rec { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 3px; background: #c0392b; color: #fff; font-weight: 700; font-size: 10.5px; letter-spacing: 0.08em; }
-.xp-transport { display: flex; align-items: center; gap: 6px; flex: none; padding: 6px 10px; background: var(--xp-head); border-top: 1px solid var(--xp-line); }
+.xp-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; padding: 6px 10px; background: var(--xp-head); border-top: 1px solid var(--xp-line); }
 .xp-transport__tc { font-family: ui-monospace, Menlo, monospace; color: var(--xp-tc); font-variant-numeric: tabular-nums; min-width: 92px; }
 .xp-transport__tc--dim { color: var(--xp-dim); }
 
