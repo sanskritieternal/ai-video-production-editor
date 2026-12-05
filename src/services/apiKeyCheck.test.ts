@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkApiKey, keyCheckProviderForRow, keyTail } from './apiKeyCheck.ts';
+import { checkApiKey, createKeyCheckTickets, keyCheckProviderForRow, keyTail } from './apiKeyCheck.ts';
 
 type Reply = { status: number; body?: unknown };
 const KEY = 'AQ.test-key-1234567890-ABCDEFGH-L8w';
@@ -137,4 +137,18 @@ test('a network failure is reported as unreachable, not as a bad key', async () 
 test('a server error is reported as unreachable', async () => {
   const result = await checkApiKey('xai', KEY, fakeFetch({ 'https://api.x.ai/v1/api-key': { status: 503 } }).fetchFn);
   assert.equal(result.status, 'unreachable');
+});
+
+test('an answer about a key that was edited or tested again is no longer wanted', () => {
+  const tickets = createKeyCheckTickets();
+  const first = tickets.begin('google');
+  const other = tickets.begin('xai');
+  assert.equal(first(), true);
+  tickets.cancel('google');
+  assert.equal(first(), false);
+  const second = tickets.begin('google');
+  const third = tickets.begin('google');
+  assert.equal(second(), false);
+  assert.equal(third(), true);
+  assert.equal(other(), true);
 });
