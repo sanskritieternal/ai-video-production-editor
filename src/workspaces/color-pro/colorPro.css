@@ -195,15 +195,19 @@ body[data-theme="light"] .cp-root .tl-header { background: var(--cp-head); box-s
 .cp-timeline { flex: none; height: 220px; background: var(--cp-panel); }
 
 /* ── Bottom palettes ── */
-.cp-bottom { flex: 0 0 auto; height: var(--cp-palette-h, 312px); display: flex; flex-direction: column; gap: 2px; min-height: 0; }
-.cp-tabs { display: flex; align-items: center; gap: 2px; padding: 0 6px; min-height: 28px; background: var(--cp-panel); }
-.cp-tabs__group { display: flex; gap: 1px; }
+.cp-bottom { flex: 0 0 auto; height: var(--cp-palette-h, 312px); display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 0; }
+.cp-tabs { display: flex; align-items: center; gap: 2px; padding: 0 6px; min-width: 0; min-height: 28px; flex: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; background: var(--cp-panel); }
+.cp-tabs__group { display: flex; flex: none; gap: 1px; }
 .cp-tabs__spacer { flex: 1; }
 .cp-tab { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 3px; border: 0; background: transparent; color: var(--cp-dim); cursor: pointer; }
 .cp-tab svg { width: 14px; height: 14px; }
 .cp-tab:hover { color: var(--cp-text); background: var(--cp-hover); }
 .cp-tab--active { color: var(--cp-accent); }
-.cp-palettes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(420px, 1.25fr) minmax(320px, 1fr) minmax(260px, 0.8fr); gap: 2px; }
+.cp-palettes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(420px, 1.25fr) minmax(320px, 1fr) minmax(260px, 0.8fr); gap: 2px; overflow-x: auto; }
+/* In a narrow window the palette strip scrolls by itself and the side columns give the viewer room, so the page does not scroll sideways. */
+@media (max-width: 1280px) {
+  .cp-top { grid-template-columns: var(--cp-gallery-w, 170px) minmax(0, 1fr) var(--cp-nodes-w, 240px); }
+}
 
 .cp-fieldrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 8px; }
 .cp-field { display: inline-flex; align-items: center; gap: 5px; color: var(--cp-dim); }
