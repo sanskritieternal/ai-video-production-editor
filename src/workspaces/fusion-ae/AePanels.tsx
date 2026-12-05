@@ -194,7 +194,7 @@ export function EffectControlsPanel(props: { comp: Composition; layer: AeLayer |
 
 // ---------------------------------------------------------------- Effects & Presets
 
-const CATEGORY_LABELS: Record<FxCategory, string> = { lens: 'Lens', film: 'Film', grain: 'Grain', color: 'Color', repair: 'Repair', diagnostic: 'Diagnostics', stylize: 'Stylize' };
+const CATEGORY_LABELS: Record<FxCategory, string> = { lens: 'Lens', film: 'Film', grain: 'Grain', color: 'Color', repair: 'Repair', diagnostic: 'Diagnostics', stylize: 'Stylize', vr: '360° / VR' };
 
 export const BUILTINS = [
   { id: 'builtin:solid', name: 'Solid (new layer)' },
