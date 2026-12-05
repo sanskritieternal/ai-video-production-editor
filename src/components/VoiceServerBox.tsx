@@ -1,12 +1,12 @@
 // The Voice page's "Custom server" settings: where the voice server is, how to talk to it, which voice, and a Test button.
 // Everything is stored on this computer. The key is kept with the server it was typed for (see keyForServer).
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   DEFAULT_VOICE_SERVER, HOST_KIND_LABELS, VOICE_SERVER_PRESETS, parseServerUrl, parseTemplateBody, voiceServerProblem,
   type ServerVoice, type VoiceServerSettings,
 } from '../services/voiceServer';
 import {
-  fetchServerVoices, loadVoiceEndpoint, saveVoiceEndpoint, loadVoiceServer, loadVoiceServerKey, saveVoiceServer, saveVoiceServerKey, testVoiceServer, type VoiceSettings,
+  fetchServerVoices, loadVoiceEndpoint, saveVoiceEndpoint, subscribeVoiceEndpoint, loadVoiceServer, loadVoiceServerKey, saveVoiceServer, saveVoiceServerKey, testVoiceServer, type VoiceSettings,
 } from '../services/voiceStudio';
 import { listEndpointChoices } from '../services/customEndpoints';
 
@@ -29,7 +29,9 @@ const VoiceServerBox: React.FC<Props> = ({ settings, onVoice }) => {
 
   const endpointChoices = listEndpointChoices('audio');
   const [endpointModel, setEndpointModel] = useState(() => loadVoiceEndpoint());
-  const pickEndpoint = (id: string) => { saveVoiceEndpoint(id); setEndpointModel(id); setStatus({ tone: 'idle', text: '' }); };
+  const pickEndpoint = (id: string) => saveVoiceEndpoint(id);
+  // Also follows a choice made by an agent tool while the page is open.
+  useEffect(() => subscribeVoiceEndpoint(() => { setEndpointModel(loadVoiceEndpoint()); setStatus({ tone: 'idle', text: '' }); }), []);
 
   const update = (patch: Partial<VoiceServerSettings>) => {
     const next = { ...server, ...patch };

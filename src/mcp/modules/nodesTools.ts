@@ -4,7 +4,7 @@
  * face restore, background removal, RIFE, music/SFX, LLM). Editing, templates,
  * layout and Run go through the page; the saved graph can be read without it.
  */
-import { findUnknownNodeModels, migrateNodeModels, NODE_MODELS, nodeModelLabel, findNodeModel } from '../../data/nodeModelIds.ts';
+import { endpointNodeModels, findUnknownNodeModels, migrateNodeModels, NODE_MODELS, nodeModelLabel, findNodeModel } from '../../data/nodeModelIds.ts';
 import { NODE_PORTS, quickTemplateOptions } from '../../data/nodeSpaceBlueprints.ts';
 import type { NodeGraphState } from '../../types';
 import { createLivePageModule } from '../livePageTools.ts';
@@ -63,7 +63,10 @@ pageModule.tools.unshift({
     return {
       graph,
       nodeTypes: NODE_PORTS,
-      models: NODE_MODELS.map(({ id, label, provider, kind }) => ({ id, label, provider, kind })),
+      models: [
+        ...NODE_MODELS.map(({ id, label, provider, kind }) => ({ id, label, provider, kind })),
+        ...(['model', 'video'] as const).flatMap((type) => endpointNodeModels(type).map((entry) => ({ ...entry, provider: 'Custom endpoint', kind: type === 'model' ? 'image' : 'video' }))),
+      ],
       unknownModels: findUnknownNodeModels(nodes),
       templates: quickTemplateOptions.map(({ id, label }) => ({ id, label })),
     };

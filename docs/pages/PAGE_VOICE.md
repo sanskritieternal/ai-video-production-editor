@@ -28,3 +28,4 @@ The Voice page turns text into speech. You can add the clips to Media, to the ti
 - Local voices are installed once, about 126 MB.
 - Azure, Gemini, ElevenLabs and MiniMax need their keys. Paid engines use provider credits.
 - Voice history is kept by the desktop app.
+- With the custom server engine, you can pick a voice endpoint saved in Settings, AI providers. An agent can list the saved endpoints (never their keys) and pick one too. For one outside your computer and network it must confirm first.

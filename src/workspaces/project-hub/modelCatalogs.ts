@@ -1,5 +1,7 @@
 // The Project Hub image, video and 3D model lists. They stay in one file so they register in the model capability registry in a fixed order.
 
+import type { EndpointModelId } from '../../services/aiProviderDefaults';
+import { endpointLabel, endpointOptions } from '../../services/endpointPages';
 import { defineModelCatalog } from '../../services/modelCapabilityRegistry';
 import { FAL_VIDEO_CATALOG } from '../../services/falVideoCatalog';
 import { DOP_ENTRY, HIGGSFIELD_IMAGE_MODELS } from '../../services/higgsfieldService';
@@ -51,6 +53,7 @@ export const ENVIRONMENT_3D_ENGINES: Array<{ id: Environment3dEngine; label: str
 export const ENVIRONMENT_3D_STORAGE_KEY = 'environment_3d_engine_v1';
 
 export type ReferenceImageModel =
+    | EndpointModelId
     | 'auto'
     | 'imagen'
     | 'nano'
@@ -105,6 +108,7 @@ export type ReferenceImageModel =
 export type MarketingImageModel = ReferenceImageModel | 'nano-banana-pro';
 
 export type FilmingVideoModel =
+    | EndpointModelId
     | 'auto'
     | 'custom-video'
     | 'ltx-23-local'
@@ -362,3 +366,10 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
                     : { kind: 'provider-configuration' as const, providerSetting: hubServiceFor(option.provider) },
     };
 });
+
+// The pickers also offer the models of the user's own endpoints. Auto never picks one, so they are kept out of the
+// catalogs above and added here.
+export const referenceModelOptions = (): typeof REFERENCE_MODEL_OPTIONS => [...REFERENCE_MODEL_OPTIONS, ...endpointOptions('image')];
+export const filmingModelOptions = (): typeof FILMING_VIDEO_MODEL_OPTIONS => [...FILMING_VIDEO_MODEL_OPTIONS, ...endpointOptions('video')];
+export const referenceModelName = (id: string): string => (REFERENCE_MODEL_LABELS as Record<string, string>)[id] || endpointLabel(id, 'image') || id;
+export const marketingModelName = (id: string): string => (MARKETING_MODEL_LABELS as Record<string, string>)[id] || endpointLabel(id, 'image') || id;

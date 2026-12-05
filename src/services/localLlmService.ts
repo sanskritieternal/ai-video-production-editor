@@ -88,7 +88,7 @@ export const isLocalLlmReady = (config = getLocalLlmConfig()) => Boolean(config.
 
 type LocalAiBridge = {
   downloadVeoVideo?: (payload: { url: string; kind?: 'video' | 'image' }) => Promise<{ ok: boolean; status: number; base64?: string; contentType?: string; error?: string }>;
-  request: (payload: { url: string; method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number }) => Promise<{ ok: boolean; status: number; body?: string; base64?: string; contentType?: string; error?: string }>;
+  request: (payload: { url: string; method?: string; headers?: Record<string, string>; body?: unknown; bodyBase64?: string; timeoutMs?: number }) => Promise<{ ok: boolean; status: number; body?: string; base64?: string; contentType?: string; error?: string }>;
   stream: (payload: { id: string; url: string; method?: string; body?: unknown }) => Promise<{ ok: boolean; error?: string }>;
   cancelStream: (payload: { id: string }) => Promise<{ ok: boolean }>;
   onStreamEvent: (callback: (event: { id: string; data?: any; done?: boolean; error?: string }) => void) => () => void;
@@ -101,11 +101,23 @@ const trimUrl = (url: string) => url.replace(/\/+$/, '');
 
 export type LocalHttpResult = { ok: boolean; status: number; text: string; base64?: string; contentType?: string };
 
-/** JSON request to a local server; returns the raw text so callers can report server errors verbatim. */
-export const localHttp = async (url: string, init: { method?: string; headers?: Record<string, string>; body?: unknown; timeoutMs?: number } = {}): Promise<LocalHttpResult> => {
+/** A body that is already encoded, for example a form with a file. */
+export type RawBody = { contentType: string; bytes: Uint8Array };
+
+const base64Of = (bytes: Uint8Array): string => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+};
+
+/** JSON (or already encoded) request to a local server; returns the raw text so callers can report server errors verbatim. */
+export const localHttp = async (url: string, init: { method?: string; headers?: Record<string, string>; body?: unknown; rawBody?: RawBody; timeoutMs?: number } = {}): Promise<LocalHttpResult> => {
+  const raw = init.rawBody;
+  const hasBody = Boolean(raw) || init.body !== undefined;
+  const headers = raw ? { ...init.headers, 'Content-Type': raw.contentType } : init.headers;
   const bridge = /^https:\/\//i.test(url) ? undefined : localAiBridge();
   if (bridge) {
-    const result = await bridge.request({ url, method: init.method || (init.body === undefined ? 'GET' : 'POST'), headers: init.headers, body: init.body, timeoutMs: init.timeoutMs });
+    const result = await bridge.request({ url, method: init.method || (hasBody ? 'POST' : 'GET'), headers, body: init.body, ...(raw ? { bodyBase64: base64Of(raw.bytes) } : {}), timeoutMs: init.timeoutMs });
     if (result.error && !result.status) throw new Error(result.error);
     return { ok: result.ok, status: result.status, text: result.body || '', base64: result.base64, contentType: result.contentType };
   }
@@ -113,10 +125,10 @@ export const localHttp = async (url: string, init: { method?: string; headers?: 
   const timer = globalThis.setTimeout(() => controller.abort(), init.timeoutMs || 120000);
   try {
     const response = await fetch(url, {
-      method: init.method || (init.body === undefined ? 'GET' : 'POST'),
+      method: init.method || (hasBody ? 'POST' : 'GET'),
       redirect: 'error',
-      headers: { ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }), ...init.headers },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      headers: { ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }), ...headers },
+      body: raw ? (raw.bytes as unknown as BodyInit) : init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: controller.signal,
     });
     const contentType = response.headers.get('content-type') || '';

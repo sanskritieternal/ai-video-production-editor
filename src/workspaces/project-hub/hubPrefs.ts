@@ -1,5 +1,6 @@
 // Saved Project Hub view settings and fixed limits.
 
+import { isEndpointModelId } from '../../services/customEndpoints';
 import { type ProductionPhase, ALL_PHASES } from './phases';
 import type { ConceptEntityTab, ConceptCharacterSubtab, ConceptEnvironmentSubtab, ConceptPropSubtab, ConceptBrandingSubtab } from './types';
 import { type ReferenceImageModel, type MarketingImageModel, type FilmingVideoModel, REFERENCE_MODEL_LABELS, MARKETING_MODEL_LABELS, FILMING_VIDEO_MODELS } from './modelCatalogs';
@@ -49,13 +50,13 @@ export const isConceptBrandingSubtab = (value: string): value is ConceptBranding
     value === 'base_ref' || value === 'variations';
 
 export const isReferenceImageModel = (value: string): value is ReferenceImageModel =>
-    Object.prototype.hasOwnProperty.call(REFERENCE_MODEL_LABELS, value);
+    Object.prototype.hasOwnProperty.call(REFERENCE_MODEL_LABELS, value) || isEndpointModelId(value, 'image');
 
 export const isMarketingImageModel = (value: string): value is MarketingImageModel =>
-    Object.prototype.hasOwnProperty.call(MARKETING_MODEL_LABELS, value);
+    Object.prototype.hasOwnProperty.call(MARKETING_MODEL_LABELS, value) || isEndpointModelId(value, 'image');
 
 export const isFilmingVideoModel = (value: string): value is FilmingVideoModel =>
-    FILMING_VIDEO_MODELS.includes(value as FilmingVideoModel);
+    FILMING_VIDEO_MODELS.includes(value as FilmingVideoModel) || isEndpointModelId(value, 'video');
 
 export const isDirectorSceneTargetMode = (value: string): value is DirectorSceneTargetMode =>
     value === 'all' || value === 'range' || value === 'list';

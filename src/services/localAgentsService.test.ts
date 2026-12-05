@@ -50,6 +50,24 @@ test('a new conversation starts on a backend that can run', () => {
   assert.equal(pickDefaultAssistantBackend(false, []), 'gemini');
 });
 
+test('a tool call that arrives after its caller stopped waiting is not run', async () => {
+  const { registerStudioTools } = await import('./localAgentsService.ts');
+  let onCall: ((call: any) => Promise<void>) | undefined;
+  const replies: any[] = [];
+  (globalThis as any).window.electron.studioTools = {
+    register: async () => ({ ok: true, count: 1 }),
+    onCall: (callback: any) => { onCall = callback; return () => undefined; },
+    reply: (payload: any) => replies.push(payload),
+  };
+  let runs = 0;
+  registerStudioTools([{ name: 'paid_thing' }], { paid_thing: () => { runs += 1; return { ok: true }; } });
+  await onCall!({ callId: 'late', name: 'paid_thing', args: {}, expiresAt: Date.now() - 1 });
+  assert.equal(runs, 0);
+  assert.match(replies[0].error, /was not run/);
+  await onCall!({ callId: 'in-time', name: 'paid_thing', args: {}, expiresAt: Date.now() + 60_000 });
+  assert.equal(runs, 1);
+});
+
 test('an agent counts as a connected provider only when it can run and a sign-in is found', () => {
   const agent = (patch: Record<string, unknown>) => ({ id: 'codex', label: 'Codex', installed: true, binary: 'x', version: '1', adapterAvailable: true, login: 'signed-in', loginHint: '', running: false, ...patch }) as any;
   assert.equal(isLocalAgentConnected(agent({})), true);

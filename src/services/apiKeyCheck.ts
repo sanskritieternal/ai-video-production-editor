@@ -130,6 +130,20 @@ const withTimeout = (fetchFn: FetchLike, ms: number): FetchLike => (url, init) =
   return (fetchFn as (u: string, i?: unknown) => ReturnType<FetchLike>)(url, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
 };
 
+/**
+ * Keeps an answer for the key it was asked about: each test takes a ticket, and editing the key (or testing again)
+ * voids it, so a slow answer about an old key is never shown under a new one.
+ */
+export const createKeyCheckTickets = () => {
+  const latest = new Map<string, number>();
+  const next = (id: string) => { const ticket = (latest.get(id) || 0) + 1; latest.set(id, ticket); return ticket; };
+  return {
+    /** Returns a function that says whether this test is still the one to show. */
+    begin: (id: string) => { const ticket = next(id); return () => latest.get(id) === ticket; },
+    cancel: (id: string) => { next(id); },
+  };
+};
+
 export async function checkApiKey(provider: KeyCheckProvider, rawKey: string, fetchFn: FetchLike = (url, init) => fetch(url, init)): Promise<KeyCheckResult> {
   const key = rawKey.trim();
   if (!key) return { status: 'empty', tail: '', message: `${KEY_CHECK_PROVIDERS[provider]}: there is no key to test. Paste one first.` };

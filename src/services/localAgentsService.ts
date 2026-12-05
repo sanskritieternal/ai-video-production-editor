@@ -51,7 +51,7 @@ type LocalAgentsBridge = {
 type StudioToolSource = 'mcp' | 'api' | 'agent';
 type StudioToolsBridge = {
   register: (tools: Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>) => Promise<{ ok: boolean; count: number }>;
-  onCall: (callback: (call: { callId: string; name: string; args: Record<string, unknown>; source?: StudioToolSource; contextId?: string | null }) => void) => () => void;
+  onCall: (callback: (call: { callId: string; name: string; args: Record<string, unknown>; source?: StudioToolSource; contextId?: string | null; expiresAt?: number }) => void) => () => void;
   reply: (payload: { callId: string; result?: unknown; error?: string }) => void;
 };
 
@@ -158,9 +158,11 @@ export const registerStudioTools = (
     inputSchema: toJsonSchema(tool.parameters) || { type: 'object', properties: {} },
   }));
   void api.register(list);
-  return api.onCall(async ({ callId, name, args, source, contextId }) => {
+  return api.onCall(async ({ callId, name, args, source, contextId, expiresAt }) => {
     const fn = executor[name];
     if (!fn) { api.reply({ callId, error: `Unknown tool: ${name}` }); return; }
+    // A call that reaches the page only after its caller was told it timed out is dropped.
+    if (expiresAt && Date.now() >= expiresAt) { api.reply({ callId, error: `${name} was not run: the editor got to it after the caller had stopped waiting.` }); return; }
     try {
       const result = await fn(args || {}, { source: source || 'agent', contextId: contextId || undefined });
       api.reply({ callId, result: result ?? { ok: true } });

@@ -164,7 +164,50 @@ test('a failed job, an error answer and a refused picture are reported without t
   const refused = scripted([reply({ error: { message: 'bad key sk-secret' } }, { ok: false, status: 401 })]);
   await assert.rejects(runEndpointMedia(imageEndpoint, { prompt: 'p', model: 'paint-1' }, { http: refused.http, apiKey: 'sk-secret' }), (error: Error) => /HTTP 401/.test(error.message) && !error.message.includes('sk-secret'));
   const none = scripted([]);
-  await assert.rejects(runEndpointMedia(imageEndpoint, { prompt: 'p', model: 'paint-1', imageBase64: PNG, imageMimeType: 'image/png' }, { http: none.http }), /does not take a reference picture/);
+  const noSlot: CustomEndpoint = { ...imageEndpoint, format: 'json', mapping: { submitPath: 'generate', requestBody: '{"p":"{{prompt}}"}', base64Field: 'image' } };
+  await assert.rejects(runEndpointMedia(noSlot, { prompt: 'p', model: 'paint-1', imageBase64: PNG, imageMimeType: 'image/png' }, { http: none.http }), /does not take a reference picture/);
+});
+
+const formText = (call: { rawBody?: { bytes: Uint8Array } }) => Buffer.from(call.rawBody!.bytes).toString('latin1');
+const recording = (answers: Array<ReturnType<typeof reply>>) => {
+  const calls: Array<{ url: string; body?: unknown; rawBody?: { contentType: string; bytes: Uint8Array }; headers?: Record<string, string> }> = [];
+  const http: EndpointHttp = async (url, init = {}) => { calls.push({ url, body: init.body, rawBody: init.rawBody, headers: init.headers }); return answers.shift()!; };
+  return { calls, http };
+};
+
+test('an OpenAI-compatible image request with a reference picture goes to images/edits as a form with the file', async () => {
+  const { calls, http } = recording([reply({ data: [{ b64_json: PNG }] })]);
+  await runEndpointMedia(imageEndpoint, { prompt: 'a "red" cat', model: 'paint-1', aspectRatio: '16:9', references: [{ base64: PNG, mimeType: 'image/png' }] }, { http, apiKey: 'k' });
+  assert.equal(calls[0].url, 'https://api.example.com/v1/images/edits');
+  assert.equal(calls[0].body, undefined);
+  assert.equal(calls[0].headers?.Authorization, 'Bearer k');
+  const boundary = /^multipart\/form-data; boundary=(.+)$/.exec(calls[0].rawBody!.contentType)![1];
+  const body = formText(calls[0]);
+  assert.ok(body.startsWith(`--${boundary}\r\n`) && body.endsWith(`\r\n--${boundary}--\r\n`));
+  for (const [name, value] of [['model', 'paint-1'], ['prompt', 'a "red" cat'], ['n', '1'], ['size', '1536x1024']]) assert.ok(body.includes(`name="${name}"\r\n\r\n${value}\r\n`), name);
+  assert.ok(body.includes(`name="image"; filename="reference.png"\r\nContent-Type: image/png\r\n\r\n${Buffer.from(PNG, 'base64').toString('latin1')}\r\n`));
+});
+
+test('an OpenAI-compatible clip sends its start picture as input_reference, drawn at the clip size', async () => {
+  const { calls, http } = recording([reply({ data: 1, id: 'v', status: 'completed' }), reply('', { base64: 'AAAAIGZ0eXA=', contentType: 'video/mp4' })]);
+  const wanted: Array<string | undefined> = [];
+  await runEndpointMedia(videoEndpoint, { prompt: 'rain', model: 'move-1', durationSeconds: 4, aspectRatio: '9:16', imageBase64: `data:image/png;base64,${PNG}`, imageMimeType: 'image/png' }, {
+    http, preparePicture: async (picture, options) => { wanted.push(options.exactSize); return { ...picture, mimeType: 'image/jpeg' }; },
+  });
+  assert.deepEqual(wanted, ['720x1280']);
+  assert.equal(calls[0].url, 'https://api.example.com/v1/videos');
+  const body = formText(calls[0]);
+  assert.ok(body.includes('name="input_reference"; filename="reference.jpg"'));
+  assert.ok(body.includes('name="seconds"\r\n\r\n4\r\n'));
+});
+
+test('an OpenAI-compatible request refuses pictures it has no place for before anything is sent', async () => {
+  const none = scripted([]);
+  const one = { base64: PNG, mimeType: 'image/png' };
+  await assert.rejects(runEndpointMedia(imageEndpoint, { prompt: 'p', model: 'paint-1', references: [one, one] }, { http: none.http }), /one reference picture/);
+  await assert.rejects(runEndpointMedia(videoEndpoint, { prompt: 'p', model: 'move-1', references: [one] }, { http: none.http }), /start picture, not reference/);
+  await assert.rejects(runEndpointMedia(videoEndpoint, { prompt: 'p', model: 'move-1', endImage: one }, { http: none.http }), /end frame/);
+  assert.equal(none.calls.length, 0);
 });
 
 test('Test asks for the model list or only whether the server answers, and says what it did not prove', async () => {
@@ -201,7 +244,7 @@ test('a default of "Custom endpoint" is not replaced by the VEO Studio-only shor
   const previous = (globalThis as any).window;
   (globalThis as any).window = { localStorage: storage };
   try {
-    const { getDefaultImageModel, getDefaultVideoModel, getDefaultHubImageModel, setAiModelDefaults, setAiProviderDefaults, getAiProviderDefaults } = await import('./aiProviderDefaults.ts');
+    const { getDefaultImageModel, getDefaultVideoModel, getDefaultHubImageModel, getDefaultHubVideoModel, setAiModelDefaults, setAiProviderDefaults, getAiProviderDefaults } = await import('./aiProviderDefaults.ts');
     const { createVeoStudioConfig } = await import('./veoStudioVideo.ts');
     storage.setItem('custom_video_adapter_v1', JSON.stringify({ ...createVeoStudioConfig(), authValue: 'veo_test' }));
     assert.equal(getDefaultImageModel(), 'veo-studio-image');
@@ -211,7 +254,8 @@ test('a default of "Custom endpoint" is not replaced by the VEO Studio-only shor
     setAiModelDefaults({ image: 'ep-painter/one', video: 'ep-mover/two', voice: '' });
     assert.equal(getDefaultImageModel(), 'ep-painter/one');
     assert.equal(getDefaultVideoModel(), 'ep-mover/two');
-    assert.equal(getDefaultHubImageModel(), 'veo-studio-image');
+    assert.equal(getDefaultHubVideoModel(), 'ep-mover/two');
+    assert.equal(getDefaultHubImageModel(), 'ep-painter/one');
     setAiModelDefaults({ image: '', video: 'custom-video', voice: '' });
     assert.equal(getDefaultVideoModel(), 'custom-video');
     deleteEndpoint('ep-painter', storage);

@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useSyncExternalStore, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import ReactFlow, {
@@ -46,6 +46,9 @@ import { UGC_DEMO_LINES, UGC_PRESENTER_PROMPT, ugcScenePrompt } from '../data/ug
 import { buildNodeCapabilityAudit, buildLocalUgcFinish } from '../data/nodeCapabilityAudit';
 import { nodeReviewGateAction, nodeRunBlockedReason, NODE_EXECUTION_MODE_COPY, NODE_PROVIDER_KINDS, NODE_SAFETY_MODE_COPY } from '../services/nodeRunPolicy';
 import { createNodeJob, finishedSteps, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
+import { CUSTOM_ENDPOINT_PREFIX, subscribeCustomEndpoints } from '../services/customEndpoints';
+import { generateWithEndpoint } from '../services/endpointGenerate';
+import { endpointFrames, endpointPickerSignature, endpointVideoInput } from '../services/endpointPages';
 import { defineModelCatalog, describeModelAvailabilityRequirement, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 import {
   generateImageWithControlNet,
@@ -106,6 +109,8 @@ import { nodeRunFingerprint, parseNodeGraph, serializeNodeGraph } from '../data/
 import {
   findNodeModel,
   isUnknownNodeModel,
+  endpointNodeModels,
+  findEndpointNodeModel,
   migrateNodeModels,
   NODE_MODELS,
   nodeModelId,
@@ -260,15 +265,20 @@ const ImageInputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   );
 };
 
+const endpointModelList = () => ([['model', 'image'], ['video', 'video']] as const)
+  .flatMap(([nodeType, kind]) => endpointNodeModels(nodeType).map((entry) => ({ ...entry, provider: 'Custom endpoint', kind })));
+
 /** The model picker of a node: shows labels, stores ids. A model this editor does not know stays selected and is marked. */
 const NodeModelSelect: React.FC<{ nodeType: string; data: NodeData; className: string; fallback?: string; hideSwitchedOff?: boolean }> = ({ nodeType, data, className, fallback = '', hideSwitchedOff }) => {
   const value = data.selected ? nodeModelId(data.selected) : fallback;
   const listed: Array<{ id: string; label: string }> = data.options
     ? data.options.map((option) => ({ id: nodeModelId(option), label: nodeModelLabel(option) }))
     : nodeModelsForType(nodeType).filter((entry) => !entry.hidden || entry.id === value);
+  useSyncExternalStore(subscribeCustomEndpoints, endpointPickerSignature, endpointPickerSignature);
+  const own = endpointNodeModels(nodeType).filter((entry) => !listed.some((option) => option.id === entry.id));
   const options = hideSwitchedOff
-    ? listed.filter((option) => isModelOptionVisible(option.label, 'nodes', nodeModelLabel(value)))
-    : listed;
+    ? [...listed.filter((option) => isModelOptionVisible(option.label, 'nodes', nodeModelLabel(value))), ...own.filter((option) => isModelOptionVisible(option.id, 'nodes', value))]
+    : [...listed, ...own];
   const unknown = isUnknownNodeModel(nodeType, value);
   const extra = value && !options.some((option) => option.id === value)
     ? [{ id: value, label: findNodeModel(value)?.label ?? `${value} (unknown model)` }]
@@ -2017,7 +2027,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           }
           if (!modelLabel) {
             addError(`Output ${node.id} needs a model selection.`);
-          } else if (!IMAGE_MODEL_SET.has(modelLabel)) {
+          } else if (!IMAGE_MODEL_SET.has(modelLabel) && !findEndpointNodeModel('model', modelLabel)) {
             addError(`Output ${node.id} uses an unsupported model (${modelLabel}).`);
           }
         }
@@ -2046,8 +2056,11 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         }
         if (!modelLabel) {
           addError(`Video ${node.id} needs a model selection.`);
-        } else if (!VIDEO_MODEL_SET.has(modelLabel)) {
+        } else if (!VIDEO_MODEL_SET.has(modelLabel) && !findEndpointNodeModel('video', modelLabel)) {
           addError(`Video ${node.id} uses an unsupported model (${modelLabel}).`);
+        }
+        if (hasImageInput && findEndpointNodeModel('video', modelLabel) && !endpointFrames(modelLabel).start) {
+          addError(`Video ${node.id}: this endpoint model takes no picture. Disconnect the image or pick another model.`);
         }
         if (modelLabel === 'Wan I2V' && !hasImageInput) {
           addError(`Video ${node.id} (Wan I2V) needs an Image In node.`);
@@ -2724,6 +2737,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     loraOptions?: { loraUrl?: string; loraScale?: number }
   ) => {
     const ratio = aspectRatio || '16:9';
+    if (modelLabel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
+      // A connected picture is never dropped in silence: an endpoint with no place for it refuses before anything is sent.
+      return generateWithEndpoint(modelLabel, 'image', { prompt, aspectRatio: ratio, ...(reference ? { references: [reference] } : {}) }, { onProgress: setRunStatus });
+    }
     switch (modelLabel) {
       case 'VEO Studio Image':
         return generateVeoStudioImage({ prompt, aspectRatio: ratio, images: reference ? [reference] : [] });
@@ -2819,6 +2836,15 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   ) => {
     const ratio = aspectRatio || '16:9';
     const reference = await resolveAssetPayload(imageInput);
+    if (modelLabel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
+      if (reference && !endpointFrames(modelLabel).start) throw new Error('This endpoint model takes no picture. Disconnect the image or pick another model.');
+      const item = await generateWithEndpoint(modelLabel, 'video', endpointVideoInput(modelLabel, { prompt, aspectRatio: ratio, startFrame: reference || undefined }), { onProgress: setRunStatus });
+      try {
+        const measured = await getVideoDuration(item.url);
+        if (Number.isFinite(measured) && measured > 0) return { ...item, duration: measured };
+      } catch { /* Keep the output available if metadata decoding is unsupported. */ }
+      return item;
+    }
     switch (modelLabel) {
       case 'VEO Studio Video (8s)': {
         const config = getCustomVideoAdapterConfig();
@@ -3128,7 +3154,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         const aspectRatio = resolveAspectRatioParam(node.data.params);
         const loraOptions = resolveLoraParams(node.data.params, modelLabel);
         const item = await runImagePipeline(promptText, modelLabel, referencePayload || null, referenceIsSketch, aspectRatio, loraOptions);
-        const itemWithMeta = { ...item, generatedBy: modelLabel };
+        const itemWithMeta = { ...item, generatedBy: findEndpointNodeModel('model', modelLabel)?.label ?? modelLabel };
         return store({ kind: 'image', item: itemWithMeta, sourceType: node.type });
       }
       case 'sampler': {
@@ -3154,7 +3180,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         }
         const aspectRatio = resolveAspectRatioParam(node.data.params);
         const item = await runVideoPipeline(promptText, modelLabel, reference?.item.url, aspectRatio);
-        const itemWithMeta = { ...item, generatedBy: modelLabel };
+        const itemWithMeta = { ...item, generatedBy: findEndpointNodeModel('video', modelLabel)?.label ?? modelLabel };
         setNodePreview(node.id, itemWithMeta);
         return store({ kind: 'video', item: itemWithMeta, sourceType: node.type });
       }
@@ -3794,10 +3820,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       catalogs: {
         nodeTypes: paletteItems.map((item) => ({ ...item, ports: NODE_PORTS[item.type] })),
         templates: quickTemplateOptions,
-        imageModels: [...IMAGE_MODEL_SET],
-        videoModels: [...VIDEO_MODEL_SET],
-        models: NODE_MODELS.map(({ id, label, provider, kind }) => ({ id, label, provider, kind })),
-        modelCapabilities: [...IMAGE_MODEL_SET, ...VIDEO_MODEL_SET].map((id) => {
+        imageModels: [...IMAGE_MODEL_SET, ...endpointNodeModels('model').map((entry) => entry.id)],
+        videoModels: [...VIDEO_MODEL_SET, ...endpointNodeModels('video').map((entry) => entry.id)],
+        models: [...NODE_MODELS.map(({ id, label, provider, kind }) => ({ id, label, provider, kind })), ...endpointModelList()],
+        modelCapabilities: [...IMAGE_MODEL_SET, ...VIDEO_MODEL_SET, ...endpointModelList().map((entry) => entry.id)].map((id) => {
           const capability = findModelCapability(id, 'nodes');
           return { id, media: capability?.media, tasks: capability?.tasks || [], inputs: capability?.inputs || null, availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded' };
         }),

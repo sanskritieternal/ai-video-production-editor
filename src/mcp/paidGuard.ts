@@ -3,6 +3,7 @@
  * and refuse without it (same pattern as upscaleTools).
  */
 import type { JsonSchema, StudioTool, StudioToolModule } from './toolModules.ts';
+import { gatePaidTool } from './paidApproval.ts';
 
 export const CONFIRM_PROP: Record<'confirm', JsonSchema> = {
   confirm: { type: 'boolean', description: 'Must be true (spends provider credits).' },
@@ -12,6 +13,18 @@ export function requireConfirm(args: Record<string, unknown>, what: string, reas
   if (args.confirm !== true) {
     throw new Error(`${what} ${reason ?? 'spends provider credits'}. ${reason ? 'Tell the user what will run first, t' : 'C'}hen call again with confirm: true.`);
   }
+}
+
+/**
+ * For a tool that spends only on some calls (a paid engine, a paid transcription), so it cannot carry
+ * `cost: 'paid'` and is not stopped by the tool executor. The agent sets `confirm` itself, so the call
+ * also needs the person's yes in the editor and room in the spending limits (paidApproval.ts).
+ * Tools marked `cost: 'paid'` must keep using requireConfirm: the executor already gates them.
+ */
+export async function confirmSpending(tool: string, args: Record<string, unknown>, what: string, reason?: string): Promise<void> {
+  requireConfirm(args, what, reason);
+  const gate = await gatePaidTool(tool);
+  if (!gate.ok) throw new Error(gate.message);
 }
 
 /**

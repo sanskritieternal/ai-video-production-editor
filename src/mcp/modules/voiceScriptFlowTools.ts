@@ -4,7 +4,7 @@
  * The voice service is loaded only when a voice tool runs (it needs the browser and the desktop bridge).
  */
 import { registerStudioToolModule, str, type StudioTool } from '../toolModules.ts';
-import { CONFIRM_PROP, requireConfirm } from '../paidGuard.ts';
+import { CONFIRM_PROP, confirmSpending } from '../paidGuard.ts';
 import { BUILT_IN_TEMPLATES, SPLIT_MODE_LABELS, buildScenePromptRequest, estimateNarrationSeconds, splitScript, type ScriptFlowSplitMode } from '../../services/scriptFlow.ts';
 import {
   applyPronunciations, loadPronunciations, mergePronunciations, pronunciationContext, sanitizePronunciations, savePronunciations,
@@ -285,7 +285,7 @@ const tools: StudioTool[] = [
       const engine = locked && (ENGINES as readonly string[]).includes(locked.engine) ? locked.engine as typeof ENGINES[number] : (ENGINES as readonly string[]).includes(args.engine as string) ? args.engine as typeof ENGINES[number] : 'edge';
       // The custom server is free on this computer or your network; one outside it is a paid service.
       const paid = engine === 'custom' ? (await import('../../services/voiceStudio')).engineIsPaid('custom') : !FREE_ENGINES.includes(engine);
-      if (paid) requireConfirm(args, engine === 'custom' ? 'Speech with a voice server outside your network' : `Speech with ${engine}`);
+      if (paid) await confirmSpending('voice_speak', args, engine === 'custom' ? 'Speech with a voice server outside your network' : `Speech with ${engine}`);
       const usePronunciations = args.applyPronunciations !== false;
       const voice = await import('../../services/voiceStudio');
       const { speakScripted, planVoiceLine } = await import('../../services/voiceScripted');
@@ -460,7 +460,7 @@ const tools: StudioTool[] = [
         const availability = getPipelineTextAvailability(selection);
         if (!availability.available) throw new Error(availability.reason || 'No text provider is ready. Choose one in Settings.');
       }
-      if (selection.providerId === 'gemini-api') requireConfirm(args, 'Translating with Gemini');
+      if (selection.providerId === 'gemini-api') await confirmSpending('voice_translate_script', args, 'Translating with Gemini');
       const extra = parseKeepList([...(Array.isArray(args.keep) ? args.keep : []).map(String), ...(Array.isArray(args.glossary) ? args.glossary : []).map((entry) => { const row = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>; return `${String(row.source ?? '')} = ${String(row.target ?? '')}`; })].join('\n'));
       const ask = translationAsker || (async (prompt: string, shape: 'lines' | 'line') => (await import('../../services/geminiService')).askVoiceTranslation(prompt, shape));
       // The model's answers of earlier sessions (not under a test's own asker, and not where the window has no database).
@@ -531,7 +531,7 @@ const tools: StudioTool[] = [
       const item = state.mediaItems.find((entry) => entry.id === mediaId);
       if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
       if (item.type !== 'audio' && item.type !== 'video') throw new Error(`"${item.name}" is not an audio or video clip.`);
-      if (!(await transcriptionFree())) requireConfirm(args, `Transcribing "${item.name}"`);
+      if (!(await transcriptionFree())) await confirmSpending('voice_dub_lines', args, `Transcribing "${item.name}"`);
       const speakersMode = args.speakers === 'local' || args.speakers === 'auto' ? args.speakers : 'provider';
       // A local finding that cannot run is refused before anything is sent to the provider (the transcription costs credits).
       let localRunner: SpeakerRunner | null = null;
@@ -838,7 +838,7 @@ const tools: StudioTool[] = [
       const ready = chosen.filter((engine) => probeOf(engine)?.ready);
       const spending = ready.filter((engine) => probeOf(engine)?.paid);
       if (spending.length || (hearBack && ready.length)) {
-        requireConfirm(args, `${spending.length ? `A self-test with ${spending.map((engine) => TEST_ENGINE_LABELS[engine]).join(', ')} (one short line each)` : 'Playing the test clips back to the transcription'}${hearBack && spending.length ? ', each played back to the transcription' : ''}`);
+        await confirmSpending('voice_self_test', args, `${spending.length ? `A self-test with ${spending.map((engine) => TEST_ENGINE_LABELS[engine]).join(', ')} (one short line each)` : 'Playing the test clips back to the transcription'}${hearBack && spending.length ? ', each played back to the transcription' : ''}`);
       }
       const voice = typeof args.elevenLabsVoiceId === 'string' ? args.elevenLabsVoiceId.trim() : '';
       const page: PageVoice = voice ? { engine: 'elevenlabs', voice } : { engine: '', voice: '' };
@@ -1020,7 +1020,7 @@ const tools: StudioTool[] = [
           const availability = getPipelineTextAvailability(selection);
           if (!availability.available) throw new Error(availability.reason || 'No text provider is ready. Choose one in Settings.');
         }
-        if (selection.providerId === 'gemini-api') requireConfirm(args, 'Asking Gemini what a direction means');
+        if (selection.providerId === 'gemini-api') await confirmSpending('voice_direct_line', args, 'Asking Gemini what a direction means');
         const ask = directionAsker || (async (prompt: string) => (await import('../../services/geminiService')).askVoiceTranslation(prompt, 'line'));
         const answer = parseDirectionAnswer(await ask(directionPrompt(note, first.before)));
         if (answer === null) throw new Error('The text provider\'s answer could not be read as a mood and a speed. Try other words.');
@@ -1090,7 +1090,7 @@ const tools: StudioTool[] = [
       if (!item) throw new Error(`No media item "${mediaId}" in the Media Bin.`);
       if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
       if (!voiceId) throw new Error('Pass the ElevenLabs voice id to change the clip into.');
-      requireConfirm(args, `Changing the voice of "${item.name}" with ElevenLabs`);
+      await confirmSpending('voice_convert', args, `Changing the voice of "${item.name}" with ElevenLabs`);
       const label = typeof args.voiceName === 'string' && args.voiceName.trim() ? args.voiceName.trim() : 'voice';
       const convert = voiceConverter || (await import('../../services/voiceConvertClip')).convertClipVoice;
       const result = await convert(item, { voiceId, label }, {
@@ -1126,7 +1126,7 @@ const tools: StudioTool[] = [
       if (item.type !== 'audio') throw new Error(`"${item.name}" is not an audio clip.`);
       const meant = typeof args.text === 'string' && args.text.trim() ? args.text : String(item.prompt || '');
       if (!meant.trim()) throw new Error('This clip has no saved text. Pass what it was meant to say in "text".');
-      if (!(await transcriptionFree())) requireConfirm(args, `Checking "${item.name}" with a transcription`);
+      if (!(await transcriptionFree())) await confirmSpending('voice_check_speech', args, `Checking "${item.name}" with a transcription`);
       const transcribe = dubTranscriber || (await import('../../services/voiceCaptions')).transcribeForDubbing;
       const result = await transcribe(item);
       const spoken = parseDirectives(meant).spoken || meant;
@@ -1210,7 +1210,7 @@ const tools: StudioTool[] = [
       const format = (CAPTION_FORMATS.some((entry) => entry.id === args.format) ? args.format : 'srt') as CaptionFormat;
       let clip = item;
       if (args.transcribe === true) {
-        if (!(await transcriptionFree())) requireConfirm(args, 'Transcribing this clip');
+        if (!(await transcriptionFree())) await confirmSpending('voice_captions', args, 'Transcribing this clip');
         const { provider: _provider, ...timed } = await (await import('../../services/voiceCaptions')).transcribeClipWordTimings(item);
         clip = { ...item, ...timed };
       }
@@ -1224,7 +1224,7 @@ const tools: StudioTool[] = [
   },
   {
     name: 'voice_server_get',
-    description: 'Shows the custom voice server set up on the Voice page: its address, where it is (this computer, your network, Tailscale or outside), whether it is ready to use or why not, and whether a key is stored (never the key itself). Read-only. The server can only be changed by the user on the Voice page, so ask them if it is missing or wrong. Use voice_speak with engine "custom" to speak with it.',
+    description: 'Shows the custom voice server set up on the Voice page: its address, where it is (this computer, your network, Tailscale or outside), whether it is ready to use or why not, and whether a key is stored (never the key itself). Read-only. The server can only be changed by the user on the Voice page, so ask them if it is missing or wrong (voice_endpoint_select only chooses among the voice endpoints they saved in Settings; endpoints_list shows them). Use voice_speak with engine "custom" to speak with it.',
     parameters: { type: 'object', properties: {} },
     handler: async () => {
       const voice = await import('../../services/voiceStudio');
