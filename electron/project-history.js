@@ -65,14 +65,16 @@ const pruneProjectSnapshots = async (rootPath, keep = DEFAULT_KEEP) => {
 
 /**
  * Stores a compressed copy of `raw` (a project.json text that already parsed as valid).
- * With `minIntervalMs` > 0 the copy is skipped when the newest snapshot is younger than that.
+ * With `minIntervalMs` > 0 the copy is skipped when the newest snapshot of the same reason is younger than that, so a recent autosave
+ * copy does not stop the copy before an import or an agent's edits.
  * Returns the snapshot entry, or null when skipped.
  */
 const snapshotProjectText = async (rootPath, raw, options = {}) => {
   const { reason = 'auto', now = new Date(), keep = DEFAULT_KEEP, minIntervalMs = 0 } = options;
   if (typeof raw !== 'string' || raw.length === 0) return null;
   if (minIntervalMs > 0) {
-    const [newest] = await listProjectSnapshots(rootPath);
+    const wanted = parseName(fileNameFor(now, reason)).reason;
+    const newest = (await listProjectSnapshots(rootPath)).find((entry) => entry.reason === wanted);
     if (newest && now.getTime() - newest.time < minIntervalMs) return null;
   }
   const dir = historyDir(rootPath);

@@ -54,6 +54,17 @@ test('a snapshot is skipped when the newest one is younger than the minimum inte
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
 
+test('the interval counts per reason: a recent autosave copy does not stop the copy before an import', async () => {
+  const root = await tmp();
+  try {
+    assert.ok(await snapshotProjectText(root, '{"a":1}', { now: at(0), reason: 'auto', minIntervalMs: 600000 }));
+    assert.ok(await snapshotProjectText(root, '{"a":2}', { now: at(1), reason: 'before-import', minIntervalMs: 300000 }));
+    assert.equal(await snapshotProjectText(root, '{"a":3}', { now: at(2), reason: 'before-import', minIntervalMs: 300000 }), null);
+    assert.ok(await snapshotProjectText(root, '{"a":4}', { now: at(3), reason: 'before-agent', minIntervalMs: 300000 }));
+    assert.deepEqual((await listProjectSnapshots(root)).map((entry) => entry.reason), ['before-agent', 'before-import', 'auto']);
+  } finally { await fs.rm(root, { recursive: true, force: true }); }
+});
+
 test('reading a snapshot refuses anything that is not a snapshot file name', async () => {
   const root = await tmp();
   try {
