@@ -6,6 +6,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Windows follow-ups (2026-12-05)
 
+- The program preview reads custom `.cube` LUTs in the right order and draws the chroma key, matching the export (APP-369, APP-370).
+- The project history keeps a copy before an import or agent edit even when another copy was just made (APP-367).
 - Managed keys: the page no longer receives the real key, and switching the mode off while it runs asks in a native dialog (APP-363, APP-365).
 - FCPXML export writes timelines with several tracks as lanes and leaves disabled clips out; no target application import was run (APP-366).
 - Two tests that failed only on Windows now pass (APP-364).

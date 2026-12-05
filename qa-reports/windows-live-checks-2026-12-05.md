@@ -28,3 +28,15 @@ Chroma key, LUT and opacity keyframes: PASS.
 - `npm test`: 4264 passed, 0 failed. Typecheck and build pass.
 - `node scripts/check-public-release.mjs`: passed (O-06).
 - Not checked: installer, playback, reopening a project, FCPXML or Premiere XML import (no Final Cut, Premiere or Resolve), macOS.
+
+## Reopen, playback and history copies (later the same day)
+
+| Check | Result |
+|---|---|
+| A restarted editor reopens the saved project with its clip, key, LUT and keyframes | PASS |
+| Playback from 0 reaches the end of the 3 s clip | PASS (playhead sampled; smoothness and sound not judged) |
+| Program monitor against the export, centre pixel at 0.02 / 1.0 / 2.5 s | 0,0,53 / 0,0,152 / 0,0,254 against 0,3,57 / 0,9,161 / 0,15,255: PASS after APP-369 and APP-370 (before: unkeyed, red) |
+| Real **Import into this project** button makes a `before-import` copy | PASS |
+| Real **Generate plan** and **Apply** buttons (no key, local planner) make a `before-agent` copy 2 min 41 s later | PASS (APP-367) |
+
+The folder picker was answered by the test setting `STUDIO_TEST_PROJECT_FOLDER`.

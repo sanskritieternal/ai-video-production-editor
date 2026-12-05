@@ -7,6 +7,7 @@ import { BrandClipPreview } from './BrandClipPreview';
 import { useActiveBrandKit } from '../services/brandKitStore';
 import { buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
 import { applyCubeLutToImageData } from '../utils/lut';
+import { applyColorKeyToImageData, isUsableColorKey } from '../utils/colorKey';
 import { buildStyleFilterForEffect, getClipEffectLayers, hasOverlayRenderer, mergeFilterChunk } from '../utils/effects';
 import { applyFxStack, FX_PREVIEW_UPDATED_EVENT } from '../fx/preview';
 import { interpolateKeyframes } from '../fx/keyframes';
@@ -320,6 +321,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     const requestRef = useRef<number | null>(null);
     const grainCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const lutCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const keyCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const playheadRef = useRef(playheadPosition);
     // Dropped-frame meter (UP-019): counts the sequence frames playback skipped, shown on the monitor while playing.
     const frameMeterRef = useRef<FrameMeter>(new FrameMeter(timelineFps()));
@@ -805,6 +807,27 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 });
             };
 
+            // Chroma key comes before everything else on the picture, as in the HQ export.
+            const keyedSource = (source: CanvasImageSource, width: number, height: number): CanvasImageSource => {
+                if (!isUsableColorKey(clip.chromaKey) || !width || !height) return source;
+                const scale = Math.min(1, canvas.width / width, canvas.height / height);
+                const keyed = keyCanvasRef.current ?? (keyCanvasRef.current = document.createElement('canvas'));
+                keyed.width = Math.max(1, Math.round(width * scale));
+                keyed.height = Math.max(1, Math.round(height * scale));
+                const keyedCtx = keyed.getContext('2d', { willReadFrequently: true });
+                if (!keyedCtx) return source;
+                keyedCtx.drawImage(source, 0, 0, keyed.width, keyed.height);
+                try {
+                    const imageData = keyedCtx.getImageData(0, 0, keyed.width, keyed.height);
+                    applyColorKeyToImageData(imageData, clip.chromaKey);
+                    keyedCtx.putImageData(imageData, 0, 0);
+                } catch (error) {
+                    console.warn('Chroma key skipped (tainted canvas)', error);
+                    return source;
+                }
+                return keyed;
+            };
+
             // Draw Video or Image
             if (media.type === 'video') {
                 const videoEl = element as HTMLVideoElement;
@@ -819,7 +842,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 if (videoEl.readyState >= 2) {
                     drawW = canvas.width;
                     drawH = drawW / (videoEl.videoWidth / videoEl.videoHeight);
-                    const fxVideo = applyFxStack(videoEl, clip.fxStack, clipTime, { keyframeTime, maxDimension: fxMaxDimensionRef.current });
+                    const fxVideo = applyFxStack(keyedSource(videoEl, videoEl.videoWidth, videoEl.videoHeight), clip.fxStack, clipTime, { keyframeTime, maxDimension: fxMaxDimensionRef.current });
                     if (hasCustomLut) {
                         drawWithCustomLut(fxVideo);
                     } else {
@@ -839,7 +862,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                         drawH = canvas.height;
                         drawW = canvas.height * ratio;
                     }
-                    const fxImage = applyFxStack(imgEl, clip.fxStack, keyframeTime, { keyframeTime, maxDimension: fxMaxDimensionRef.current });
+                    const fxImage = applyFxStack(keyedSource(imgEl, imgEl.naturalWidth, imgEl.naturalHeight), clip.fxStack, keyframeTime, { keyframeTime, maxDimension: fxMaxDimensionRef.current });
                     if (hasCustomLut) {
                         drawWithCustomLut(fxImage);
                     } else {
