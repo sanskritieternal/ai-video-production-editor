@@ -1,4 +1,4 @@
-import { CubeLut } from '../types';
+import type { CubeLut } from '../types';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -126,7 +126,8 @@ const sample3d = (lut: CubeLut, r: number, g: number, b: number) => {
   const fg = gScaled - g0;
   const fb = bScaled - b0;
 
-  const idx = (ri: number, gi: number, bi: number) => (ri * size * size + gi * size + bi) * 3;
+  // A .cube table (and the tables this app builds) runs with red changing fastest, then green, then blue.
+  const idx = (ri: number, gi: number, bi: number) => (bi * size * size + gi * size + ri) * 3;
 
   const c000 = idx(r0, g0, b0);
   const c001 = idx(r0, g0, b1);

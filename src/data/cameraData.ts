@@ -29,6 +29,7 @@ import lensProbe24 from '../assets/lenses/probe-24.png';
 import lensVintage58 from '../assets/lenses/vintage-58.png';
 
 import { AspectRatioOption } from '../workspaces/ImageGenerationWorkspace';
+import { CAMERA_PROMPTS, LENS_PROMPTS } from './promptPhrases';
 
 export type CameraPreset = {
     id: string;
@@ -49,45 +50,45 @@ export type LensPreset = {
 };
 
 export const CAMERA_PRESETS: CameraPreset[] = [
-    { id: 'auto', label: 'Auto Camera', prompt: '', image: defaultCamera },
-    { id: 'arri-alexa35', label: 'ARRI Alexa 35', prompt: 'shot on ARRI Alexa 35, cinematic digital, high dynamic range', image: arriAlexa35 },
-    { id: 'red-vraptor', label: 'RED V-Raptor 8K', prompt: 'shot on RED V-Raptor 8K, ultra-detailed, crisp', image: redVraptor },
-    { id: 'sony-venice2', label: 'Sony Venice 2', prompt: 'shot on Sony Venice 2, rich cinematic color', image: sonyVenice2 },
-    { id: 'blackmagic-6k', label: 'Blackmagic 6K', prompt: 'shot on Blackmagic 6K, filmic, Super 35', image: blackmagic6k },
-    { id: 'film-35mm', label: '35mm Film', prompt: 'shot on 35mm film, subtle grain, halation', image: film35mm },
-    { id: 'film-16mm', label: '16mm Film', prompt: 'shot on 16mm film, visible grain, organic texture', image: film16mm },
-    { id: 'imax-70mm', label: 'IMAX 70mm', prompt: 'shot on IMAX 70mm, large format, ultra clean detail', image: imax70mm },
-    { id: 'iphone-15', label: 'iPhone 15 Pro', prompt: 'shot on iPhone 15 Pro, handheld, modern mobile look', image: iphone15 },
+    { id: 'auto', label: 'Auto Camera', prompt: CAMERA_PROMPTS["auto"], image: defaultCamera },
+    { id: 'arri-alexa35', label: 'ARRI Alexa 35', prompt: CAMERA_PROMPTS["arri-alexa35"], image: arriAlexa35 },
+    { id: 'red-vraptor', label: 'RED V-Raptor 8K', prompt: CAMERA_PROMPTS["red-vraptor"], image: redVraptor },
+    { id: 'sony-venice2', label: 'Sony Venice 2', prompt: CAMERA_PROMPTS["sony-venice2"], image: sonyVenice2 },
+    { id: 'blackmagic-6k', label: 'Blackmagic 6K', prompt: CAMERA_PROMPTS["blackmagic-6k"], image: blackmagic6k },
+    { id: 'film-35mm', label: '35mm Film', prompt: CAMERA_PROMPTS["film-35mm"], image: film35mm },
+    { id: 'film-16mm', label: '16mm Film', prompt: CAMERA_PROMPTS["film-16mm"], image: film16mm },
+    { id: 'imax-70mm', label: 'IMAX 70mm', prompt: CAMERA_PROMPTS["imax-70mm"], image: imax70mm },
+    { id: 'iphone-15', label: 'iPhone 15 Pro', prompt: CAMERA_PROMPTS["iphone-15"], image: iphone15 },
 ];
 
 export const LENS_PRESETS: LensPreset[] = [
-    { id: 'auto', label: 'Auto Lens', prompt: '', image: defaultLens, focalLength: '-', type: 'Spherical' },
-    { id: '14mm', label: '14mm Ultra Wide', prompt: '14mm ultra-wide lens, dramatic perspective', image: lens14mm, focalLength: '14mm', type: 'Spherical' },
+    { id: 'auto', label: 'Auto Lens', prompt: LENS_PROMPTS["auto"], image: defaultLens, focalLength: '-', type: 'Spherical' },
+    { id: '14mm', label: '14mm Ultra Wide', prompt: LENS_PROMPTS["14mm"], image: lens14mm, focalLength: '14mm', type: 'Spherical' },
     // Lenses without a picture of their own use the generic lens picture.
-    { id: '20mm', label: '20mm Wide', prompt: '20mm wide lens, broad field of view, strong sense of depth', image: lens20mm, focalLength: '20mm', type: 'Spherical' },
-    { id: '24mm', label: '24mm Wide', prompt: '24mm wide lens, expansive field of view', image: lens24mm, focalLength: '24mm', type: 'Spherical' },
-    { id: '28mm', label: '28mm Wide', prompt: '28mm lens, wide natural perspective, documentary feel', image: lens28mm, focalLength: '28mm', type: 'Spherical' },
-    { id: '35mm', label: '35mm', prompt: '35mm lens, natural perspective', image: lens35mm, focalLength: '35mm', type: 'Spherical' },
-    { id: '40mm', label: '40mm', prompt: '40mm lens, natural perspective, gentle subject emphasis', image: lens40mm, focalLength: '40mm', type: 'Spherical' },
-    { id: '50mm', label: '50mm', prompt: '50mm standard lens, balanced framing', image: lens50mm, focalLength: '50mm', type: 'Spherical' },
-    { id: '65mm', label: '65mm', prompt: '65mm lens, slightly compressed perspective, flattering framing', image: lens65mm, focalLength: '65mm', type: 'Spherical' },
-    { id: '70mm', label: '70mm', prompt: '70mm lens, mild compression, clean subject separation', image: lens70mm, focalLength: '70mm', type: 'Spherical' },
-    { id: '85mm', label: '85mm Portrait', prompt: '85mm portrait lens, soft background separation', image: lens85mm, focalLength: '85mm', type: 'Spherical' },
-    { id: 'macro-100', label: '100mm Macro', prompt: '100mm macro lens, extreme close focus, razor-thin depth of field, fine surface detail', image: lensMacro100, focalLength: '100mm', type: 'Specialty' },
-    { id: '135mm', label: '135mm Telephoto', prompt: '135mm telephoto lens, compressed perspective', image: lens135mm, focalLength: '135mm', type: 'Spherical' },
-    { id: '200mm', label: '200mm Telephoto', prompt: '200mm telephoto lens, strongly compressed perspective, flattened background', image: lens200mm, focalLength: '200mm', type: 'Spherical' },
+    { id: '20mm', label: '20mm Wide', prompt: LENS_PROMPTS["20mm"], image: lens20mm, focalLength: '20mm', type: 'Spherical' },
+    { id: '24mm', label: '24mm Wide', prompt: LENS_PROMPTS["24mm"], image: lens24mm, focalLength: '24mm', type: 'Spherical' },
+    { id: '28mm', label: '28mm Wide', prompt: LENS_PROMPTS["28mm"], image: lens28mm, focalLength: '28mm', type: 'Spherical' },
+    { id: '35mm', label: '35mm', prompt: LENS_PROMPTS["35mm"], image: lens35mm, focalLength: '35mm', type: 'Spherical' },
+    { id: '40mm', label: '40mm', prompt: LENS_PROMPTS["40mm"], image: lens40mm, focalLength: '40mm', type: 'Spherical' },
+    { id: '50mm', label: '50mm', prompt: LENS_PROMPTS["50mm"], image: lens50mm, focalLength: '50mm', type: 'Spherical' },
+    { id: '65mm', label: '65mm', prompt: LENS_PROMPTS["65mm"], image: lens65mm, focalLength: '65mm', type: 'Spherical' },
+    { id: '70mm', label: '70mm', prompt: LENS_PROMPTS["70mm"], image: lens70mm, focalLength: '70mm', type: 'Spherical' },
+    { id: '85mm', label: '85mm Portrait', prompt: LENS_PROMPTS["85mm"], image: lens85mm, focalLength: '85mm', type: 'Spherical' },
+    { id: 'macro-100', label: '100mm Macro', prompt: LENS_PROMPTS["macro-100"], image: lensMacro100, focalLength: '100mm', type: 'Specialty' },
+    { id: '135mm', label: '135mm Telephoto', prompt: LENS_PROMPTS["135mm"], image: lens135mm, focalLength: '135mm', type: 'Spherical' },
+    { id: '200mm', label: '200mm Telephoto', prompt: LENS_PROMPTS["200mm"], image: lens200mm, focalLength: '200mm', type: 'Spherical' },
     {
         id: 'anamorphic-40',
         label: '40mm Anamorphic',
-        prompt: '40mm anamorphic lens, oval bokeh, cinematic flares',
+        prompt: LENS_PROMPTS["anamorphic-40"],
         image: lensAnamorphic40,
         focalLength: '40mm',
         type: 'Anamorphic',
         aspectRatioOverride: '239:100',
         aspectRatioHint: 'cinemascope 2.39:1, anamorphic de-squeezed, widescreen framing',
     },
-    { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: '45mm tilt-shift lens, selective focus', image: lensTiltShift45, focalLength: '45mm', type: 'Specialty' },
-    { id: 'probe-24', label: '24mm Probe Macro', prompt: '24mm probe lens, macro close-up, deep focus', image: lensProbe24, focalLength: '24mm', type: 'Specialty' },
-    { id: 'vintage-58', label: '58mm Vintage', prompt: '58mm vintage lens, swirly bokeh, dreamy highlights', image: lensVintage58, focalLength: '58mm', type: 'Specialty' },
-    { id: 'fisheye-8', label: '8mm Fisheye', prompt: '8mm fisheye lens, extreme barrel distortion, curved lines, very wide field of view', image: lensFisheye8, focalLength: '8mm', type: 'Specialty' },
+    { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: LENS_PROMPTS["tilt-shift-45"], image: lensTiltShift45, focalLength: '45mm', type: 'Specialty' },
+    { id: 'probe-24', label: '24mm Probe Macro', prompt: LENS_PROMPTS["probe-24"], image: lensProbe24, focalLength: '24mm', type: 'Specialty' },
+    { id: 'vintage-58', label: '58mm Vintage', prompt: LENS_PROMPTS["vintage-58"], image: lensVintage58, focalLength: '58mm', type: 'Specialty' },
+    { id: 'fisheye-8', label: '8mm Fisheye', prompt: LENS_PROMPTS["fisheye-8"], image: lensFisheye8, focalLength: '8mm', type: 'Specialty' },
 ];

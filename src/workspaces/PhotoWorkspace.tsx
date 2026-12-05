@@ -11,7 +11,7 @@
  * neural looks, crop, text layers, mask painting (quick mask) and Save to
  * Media Bin.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FilePlus, FolderOpen, History as HistoryIcon, Palette, SlidersHorizontal, Sparkles, WandSparkles, X } from 'lucide-react';
 import { MediaItem } from '../types';
 import { inpaintWithNanoBanana, inpaintWithFlux2Pro, inpaintWithZTurboInpaint, removeBackgroundWithRembg } from '../services/replicateService';
@@ -34,10 +34,14 @@ import LayersPanel from './photo-pro/LayersPanel.tsx';
 import { AdjustmentsPanel, PropertiesPanel } from './photo-pro/PropertiesPanel.tsx';
 import { ColorPanel, Dialog, HistoryPanel, SwatchesPanel } from './photo-pro/panels.tsx';
 import type { DialogSpec } from './photo-pro/panels.tsx';
-import { PixelStore } from './photo-pro/pixelStore.ts';
+import { photoEditor } from './photo-pro/editorStore.ts';
+import type { PhotoSession } from './photo-pro/editorStore.ts';
+import { cloneSampleLayers, cloneStrokeOffset } from './photo-pro/cloneStamp.ts';
+import { alphaBounds, colourRange, combineAlpha, growSelectionAlpha, magicWand, parseHexColour, shrinkSelectionAlpha } from './photo-pro/selectionOps.ts';
+import { ASSISTANT_UNSAVED_ID_KEY } from '../services/assistantConversations';
 import { usePhotoAiLiveCommands } from './photo-pro/usePhotoAiLiveCommands';
 import {
-  canMergeDown, createDoc, docPixelKeys, docReducer, getActiveLayer, makeAdjustmentLayer, makeRasterLayer,
+  canMergeDown, createDoc, docReducer, getActiveLayer, makeAdjustmentLayer, makeRasterLayer,
   makeTextLayer, nextLayerName,
 } from './photo-pro/layers.ts';
 import type { DocAction, Layer, PhotoDoc, RasterLayer, TextLayer } from './photo-pro/layers.ts';
@@ -51,7 +55,7 @@ import {
 } from './photo-pro/viewport.ts';
 import type { View } from './photo-pro/viewport.ts';
 import {
-  CROP_RATIOS, clampRect, dragCropHandle, fitRatioRect, pointsBounds, rectFromDrag, rectIsEmpty, resolveCropRatio,
+  CROP_RATIOS, SELECTION_MODES, clampRect, dragCropHandle, fitRatioRect, pointsBounds, rectFromDrag, rectIsEmpty, resolveCropRatio,
   roundOutRect, selectionModeFromModifiers, unionRect,
 } from './photo-pro/selection.ts';
 import type { CropHandle, Point, Rect, SelectionMode } from './photo-pro/selection.ts';
@@ -60,7 +64,7 @@ import type { AdjustmentType } from './photo-pro/adjustments.ts';
 import { DEFAULT_BRUSH, dabSpacing, dabsBounds, interpolateDabs, rgbToHex, stepBrushSize } from './photo-pro/brush.ts';
 import type { BrushSettings } from './photo-pro/brush.ts';
 import {
-  antsPattern, blurCanvas, canvasPayload, checkerTile, cloneCanvas, combineMask, ctx2d, drawLinearGradient,
+  alphaOfCanvas, antsPattern, blurCanvas, canvasFromAlpha, canvasPayload, checkerTile, cloneCanvas, combineMask, ctx2d, drawLinearGradient,
   featherMask, flipCanvas, fullMask, invertMask, loadImage, makeCanvas, makeDab, maskFromAlpha, renderMaskOutline,
   scaleCanvas, scanMaskBounds, traceShape,
 } from './photo-pro/canvasOps.ts';
@@ -107,7 +111,7 @@ const NEURAL_PRESETS: NeuralPreset[] = [
 type InpaintModel = 'nano-banana-pro' | 'nano-banana-2-fal' | 'flux-2-pro' | 'z-turbo-inpaint';
 type Resolution = '1K' | '2K' | '4K' | 'match_input_image' | '0.5 MP' | '1 MP' | '2 MP' | '4 MP';
 
-type Session = { id: string; history: History<PhotoDoc> };
+type Session = PhotoSession;
 type FlyPanel = 'history' | 'fx' | 'generative' | 'neural' | null;
 type DockState = {
   showColor: boolean;
@@ -144,6 +148,14 @@ const readDock = (): DockState => {
   }
 };
 
+/**
+ * Changes when the project is closed or a new one is created. Opening another
+ * saved project does not change it: that needs `resetPhotoEditor()` from the app.
+ */
+const readProjectMark = (): string | null => {
+  try { return window.localStorage.getItem(ASSISTANT_UNSAVED_ID_KEY); } catch { return null; }
+};
+
 const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Strg+';
 const sc = (keys: string) => keys.replace('Mod+', MOD).replace('Shift+', '⇧').replace('Alt+', '⌥');
 
@@ -165,6 +177,8 @@ type PaintStroke = {
   last: Point;
   carry: number;
   cloneOffset: Point | null;
+  /** "Sample all layers": the composite the clone stamp reads instead of the layer itself. */
+  sample: HTMLCanvasElement | null;
   bounds: Rect | null;
 };
 
@@ -178,14 +192,12 @@ type Interaction =
   | { kind: 'paint' };
 
 const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, seedImageUrl, onConsumeSeed }) => {
-  const storeRef = useRef<PixelStore | null>(null);
-  storeRef.current ??= new PixelStore();
-  const store = storeRef.current;
-
   // ---------- Documents & history ----------
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [views, setViews] = useState<Record<string, View>>({});
+  // Documents and pixels live in photoEditor, so they survive leaving the page; another project closes them.
+  useState(() => photoEditor.syncProject(readProjectMark()));
+  useEffect(() => { photoEditor.syncProject(readProjectMark()); });
+  const { sessions, activeId, views, busy, epoch } = useSyncExternalStore(photoEditor.subscribe, photoEditor.getSnapshot);
+  const { pixels: store, setSessions, setActiveId, setViews, setBusy } = photoEditor;
   const session = sessions.find((s) => s.id === activeId) ?? null;
   const doc = session ? currentState(session.history) : null;
   const [liveDoc, setLiveDoc] = useState<PhotoDoc | null>(null);
@@ -209,6 +221,8 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const [bg, setBg] = useState('#ffffff');
   const [brush, setBrushState] = useState<BrushSettings>(DEFAULT_BRUSH);
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('new');
+  const [wand, setWand] = useState({ tolerance: 32, contiguous: true, sampleAll: false });
+  const [clone, setClone] = useState({ aligned: false, sampleAll: false });
   const [featherState, setFeather] = useState(0);
   const feather = featherState;
   const [cropRatioId, setCropRatioId] = useState('free');
@@ -218,7 +232,6 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const [textStyle, setTextStyle] = useState<TextStyle>({ fontFamily: 'Inter, Helvetica, Arial, sans-serif', fontSize: 72, color: '#ffffff', bold: false, italic: false, align: 'left' });
   const [textEdit, setTextEdit] = useState<{ layerId: string; isNew: boolean; draft: string; x: number; y: number; style: TextStyle } | null>(null);
   const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
   const [showGrid, setShowGrid] = useState(true);
   const [dock, setDock] = useState<DockState>(readDock);
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
@@ -269,12 +282,12 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const interRef = useRef<Interaction | null>(null);
   const polyRef = useRef<Point[] | null>(null);
   const pointerRef = useRef<Point | null>(null);
-  const pinnedRef = useRef(new Set<string>());
   const cloneSourceRef = useRef<Point | null>(null);
+  /** Offset kept between strokes while the clone stamp is aligned. */
+  const cloneKeptRef = useRef<Point | null>(null);
   const lastPaintRef = useRef<Point | null>(null);
   const edgesRef = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
   const antsPhaseRef = useRef(0);
-  const clipboardRef = useRef<{ canvas: HTMLCanvasElement; x: number; y: number } | null>(null);
   const fxRendererRef = useRef<FxRenderer | null>(null);
   const fxCacheRef = useRef(new Map<string, { key: string; canvas: HTMLCanvasElement | null }>());
   const fxJobsRef = useRef(new Map<string, { running: boolean; want: RasterLayer | null }>());
@@ -326,12 +339,28 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const handleUndo = useCallback(() => setHistory(undo), [setHistory]);
   const handleRedo = useCallback(() => setHistory(redo), [setHistory]);
 
+  // Another project closed the documents while the page is open: drop what pointed into them.
+  const epochRef = useRef(epoch);
+  useEffect(() => {
+    if (epochRef.current === epoch) return;
+    epochRef.current = epoch;
+    setLiveDoc(null);
+    setTextEdit(null);
+    setCrop(null);
+    setDialog(null);
+    strokeRef.current = null;
+    interRef.current = null;
+    polyRef.current = null;
+    cloneSourceRef.current = null;
+    cloneKeptRef.current = null;
+    lastPaintRef.current = null;
+    edgesRef.current = null;
+    fxCacheRef.current.clear();
+  }, [epoch]);
+
   // Garbage-collect pixels no history state references; trim history over budget.
   useEffect(() => {
-    const live = new Set<string>(pinnedRef.current);
-    for (const s of sessions) for (const entry of s.history.entries) docPixelKeys(entry.state, live);
-    if (clipboardRef.current) { /* clipboard canvas lives outside the store */ }
-    store.gc(live);
+    photoEditor.releaseUnused();
     const layerIds = new Set(sessions.flatMap((s) => s.history.entries.flatMap((e) => e.state.layers.map((l) => l.id))));
     for (const id of [...fxCacheRef.current.keys()]) if (!layerIds.has(id)) fxCacheRef.current.delete(id);
     for (const id of [...fxJobsRef.current.keys()]) if (!layerIds.has(id) && !fxJobsRef.current.get(id)?.running) fxJobsRef.current.delete(id);
@@ -342,7 +371,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         setStatus('History trimmed to fit the memory budget.');
       }
     }
-  }, [sessions, store]);
+  }, [sessions, store, setSessions]);
 
   // ---------- View ----------
   const setView = useCallback((next: View | ((v: View) => View)) => {
@@ -694,7 +723,8 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     }
     // Clone source marker
     if (toolRef.current === 'clone-stamp' && cloneSourceRef.current) {
-      const s = toS(cloneSourceRef.current);
+      // during a stroke the marker follows the point being sampled
+      const s = toS(stroke?.cloneOffset ? { x: stroke.last.x - stroke.cloneOffset.x, y: stroke.last.y - stroke.cloneOffset.y } : cloneSourceRef.current);
       ctx.save();
       ctx.strokeStyle = '#fff';
       ctx.beginPath(); ctx.moveTo(s.x - 6, s.y); ctx.lineTo(s.x + 6, s.y); ctx.moveTo(s.x, s.y - 6); ctx.lineTo(s.x, s.y + 6); ctx.stroke();
@@ -719,6 +749,10 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const textEditRef = useRef(textEdit);
   textEditRef.current = textEdit;
 
+  // The frame is drawn later: it must use the renderers of then (a returning page measures its viewport in between).
+  const renderersRef = useRef({ renderComposite, drawDisplay, drawOverlay });
+  renderersRef.current = { renderComposite, drawDisplay, drawOverlay };
+
   const schedule = useCallback((what: { composite?: boolean; display?: boolean; overlay?: boolean }) => {
     const need = needRef.current;
     if (what.composite) need.composite = true;
@@ -734,9 +768,10 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       rafRef.current = null;
       const n = { ...needRef.current };
       needRef.current = { composite: false, display: false, overlay: false };
-      if (n.composite) renderComposite();
-      if (n.composite || n.display) drawDisplay();
-      if (n.composite || n.display || n.overlay) drawOverlay();
+      const draw = renderersRef.current;
+      if (n.composite) draw.renderComposite();
+      if (n.composite || n.display) draw.drawDisplay();
+      if (n.composite || n.display || n.overlay) draw.drawOverlay();
     };
     rafRef.current = window.requestAnimationFrame(run);
     timer = window.setTimeout(run, 60);
@@ -813,7 +848,9 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const openImage = useCallback(async (url: string, name: string): Promise<boolean> => {
     try {
       setBusy('Opening image…');
+      const startedIn = photoEditor.getSnapshot().epoch;
       const img = await loadImage(url);
+      if (photoEditor.getSnapshot().epoch !== startedIn) return false; // the project changed meanwhile
       const { key, canvas } = store.create(img.naturalWidth || img.width, img.naturalHeight || img.height);
       ctx2d(canvas).drawImage(img, 0, 0);
       const layer = makeRasterLayer(uid('L'), 'Background', key, canvas.width, canvas.height);
@@ -1034,14 +1071,14 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       c.globalCompositeOperation = 'destination-in';
       c.drawImage(mask, -bounds.x, -bounds.y);
     }
-    clipboardRef.current = { canvas: clip, x: bounds.x, y: bounds.y };
+    photoEditor.clipboard = { canvas: clip, x: bounds.x, y: bounds.y };
     if (cut) clearSelection();
     say(cut ? 'Cut.' : 'Copied.');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clearSelection, say, store]);
 
   const paste = useCallback((label = 'Paste') => {
-    const clip = clipboardRef.current;
+    const clip = photoEditor.clipboard;
     const d = docRef.current;
     if (!clip || !d) { say('The clipboard is empty.'); return; }
     const key = store.put(cloneCanvas(clip.canvas));
@@ -1113,6 +1150,79 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     const out = featherMask(mask, radius);
     commitSelection(out, clampRect({ x: d.selection!.bounds.x - radius * 2, y: d.selection!.bounds.y - radius * 2, width: d.selection!.bounds.width + radius * 4, height: d.selection!.bounds.height + radius * 4 }, d.width, d.height), 'Feather Selection');
   }, [commitSelection, store]);
+
+  /** Document-sized RGBA of the active layer, or of all visible layers. */
+  const samplePixels = useCallback(async (d: PhotoDoc, allLayers: boolean) => {
+    await ensureSmartFilters(d);
+    const layer = getActiveLayer(d);
+    let canvas: HTMLCanvasElement;
+    if (!allLayers && layer?.kind === 'raster') {
+      canvas = makeCanvas(d.width, d.height);
+      const source = layerSourceFor(layer, false);
+      if (source) ctx2d(canvas, true).drawImage(source, layer.x, layer.y, layer.width, layer.height);
+    } else {
+      canvas = flattenDoc(d, exportEnv);
+    }
+    return ctx2d(canvas, true).getImageData(0, 0, d.width, d.height).data;
+  }, [ensureSmartFilters, exportEnv, layerSourceFor]);
+
+  /** Combines a computed selection with the current one and commits it. */
+  const commitAlpha = useCallback((alpha: Uint8ClampedArray, mode: SelectionMode, label: string) => {
+    const d = docRef.current;
+    if (!d) return;
+    const previous = store.get(d.selection?.pixelKey);
+    const combined = combineAlpha(previous && mode !== 'new' ? alphaOfCanvas(previous, d.width, d.height) : null, alpha, mode);
+    const bounds = alphaBounds(combined, d.width, d.height);
+    commitSelection(bounds ? canvasFromAlpha(combined, d.width, d.height) : null, bounds, label);
+  }, [commitSelection, store]);
+
+  /** Magic wand and colour range: read pixels, compute, commit to the document they were read from. */
+  const selectByColour = useCallback(async (label: string, allLayers: boolean, mode: SelectionMode, compute: (data: Uint8ClampedArray, d: PhotoDoc) => Uint8ClampedArray): Promise<boolean> => {
+    const d = docRef.current;
+    const target = activeIdRef.current;
+    if (!d) return false;
+    try {
+      const alpha = compute(await samplePixels(d, allLayers), d);
+      if (activeIdRef.current !== target) return false;
+      if (!alphaBounds(alpha, d.width, d.height)) { say(`${label}: no pixels match.`); return false; }
+      commitAlpha(alpha, mode, label);
+      say(`${label} applied.`);
+      return true;
+    } catch (error) {
+      say(`${label} failed: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    }
+  }, [commitAlpha, samplePixels, say]);
+
+  const magicWandAt = useCallback(async (point: Point, mode: SelectionMode, options: { tolerance: number; contiguous: boolean; sampleAll: boolean }): Promise<boolean> => {
+    const d = docRef.current;
+    if (!d) return false;
+    if (point.x < 0 || point.y < 0 || point.x >= d.width || point.y >= d.height) {
+      if (mode === 'new') deselect();
+      say('Magic wand: click inside the image.');
+      return false;
+    }
+    return selectByColour('Magic wand', options.sampleAll, mode, (data, doc2) => magicWand(data, doc2.width, doc2.height, point.x, point.y, options));
+  }, [deselect, say, selectByColour]);
+
+  const selectColourRange = useCallback(async (colour: string, fuzziness: number, mode: SelectionMode): Promise<boolean> => {
+    const rgb = parseHexColour(colour);
+    if (!rgb) { say('Color range: enter a six-digit hex color, for example # followed by FF8800.'); return false; }
+    return selectByColour('Color range', true, mode, (data, d) => colourRange(data, d.width, d.height, rgb, fuzziness));
+  }, [say, selectByColour]);
+
+  const resizeSelection = useCallback((direction: 'grow' | 'shrink', radius: number): boolean => {
+    const d = docRef.current;
+    const mask = store.get(d?.selection?.pixelKey);
+    if (!d || !mask) { say('There is no selection.'); return false; }
+    const label = direction === 'grow' ? 'Grow selection' : 'Shrink selection';
+    const change = direction === 'grow' ? growSelectionAlpha : shrinkSelectionAlpha;
+    const alpha = change(alphaOfCanvas(mask, d.width, d.height), d.width, d.height, radius);
+    const bounds = alphaBounds(alpha, d.width, d.height);
+    commitSelection(bounds ? canvasFromAlpha(alpha, d.width, d.height) : null, bounds, label);
+    say(bounds ? `${label}: ${Math.round(radius)} px.` : 'Nothing is left of the selection.');
+    return true;
+  }, [commitSelection, say, store]);
 
   const flattenedPayload = useCallback(async (d: PhotoDoc, maxSide?: number) => {
     await ensureSmartFilters(d);
@@ -1470,10 +1580,13 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     b.save();
     b.globalAlpha = st.flow;
     for (const q of local) {
-      if (st.cloneOffset && st.base) {
+      const from = st.sample ?? st.base;
+      if (st.cloneOffset && from) {
+        // the composite is in document pixels, the layer's own pixels in layer pixels
+        const shift = st.sample ? st.offset : { x: 0, y: 0 };
         const tmp = makeCanvas(d, d);
         const t = ctx2d(tmp);
-        t.drawImage(st.base, q.x - st.cloneOffset.x - r, q.y - st.cloneOffset.y - r, d, d, 0, 0, d, d);
+        t.drawImage(from, q.x + shift.x - st.cloneOffset.x - r, q.y + shift.y - st.cloneOffset.y - r, d, d, 0, 0, d, d);
         t.globalCompositeOperation = 'destination-in';
         t.drawImage(st.dab, 0, 0);
         b.drawImage(tmp, q.x - r, q.y - r);
@@ -1504,16 +1617,20 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       st = {
         tool: t, target: 'mask', mode: t === 'eraser' ? 'erase' : 'add', layerId: null, key, base, working: canvas,
         buffer: makeCanvas(canvas.width, canvas.height), offset: { x: 0, y: 0 }, dab: makeDab(b.size, b.hardness, '#ffffff'),
-        size: b.size, flow: t === 'spot-heal' ? 1 : b.flow, opacity: t === 'spot-heal' ? 1 : b.opacity, clip: undefined, last: p, carry: 0, cloneOffset: null, bounds: d.selection?.bounds ?? null,
+        size: b.size, flow: t === 'spot-heal' ? 1 : b.flow, opacity: t === 'spot-heal' ? 1 : b.opacity, clip: undefined, last: p, carry: 0, cloneOffset: null, sample: null, bounds: d.selection?.bounds ?? null,
       };
     } else {
       const layer = requireRaster(TOOL_INFO[t].label);
       if (!layer) return false;
       let cloneOffset: Point | null = null;
+      let sample: HTMLCanvasElement | null = null;
       if (t === 'clone-stamp') {
-        if (e.altKey) { cloneSourceRef.current = p; say('Clone source set.'); schedule({ overlay: true }); return false; }
+        if (e.altKey) { cloneSourceRef.current = p; cloneKeptRef.current = null; say('Clone source set.'); schedule({ overlay: true }); return false; }
         if (!cloneSourceRef.current) { say('Alt-click to set the clone source.'); return false; }
-        cloneOffset = { x: p.x - cloneSourceRef.current.x, y: p.y - cloneSourceRef.current.y };
+        const picked = cloneStrokeOffset(cloneSourceRef.current, p, clone.aligned, cloneKeptRef.current);
+        cloneOffset = picked.offset;
+        cloneKeptRef.current = picked.keep;
+        if (clone.sampleAll) sample = compositeDoc(makeCanvas(d.width, d.height), d, { layerSource: (l) => layerSourceFor(l, true) }, 1, { layers: cloneSampleLayers(d.layers, layer.id) });
       }
       const base = store.get(layer.pixelKey);
       const { key, canvas } = store.copy(layer.pixelKey);
@@ -1522,10 +1639,10 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         tool: t, target: 'layer', mode: t === 'eraser' ? 'erase' : t === 'dodge' || t === 'burn' ? 'dodge' : 'add', layerId: layer.id, key, base, working: canvas,
         buffer: makeCanvas(canvas.width, canvas.height), offset: { x: layer.x, y: layer.y }, dab: makeDab(b.size, b.hardness, color),
         size: b.size, flow: t === 'dodge' || t === 'burn' ? 1 : b.flow, opacity: t === 'dodge' || t === 'burn' ? b.opacity * 0.6 : b.opacity,
-        clip: store.get(d.selection?.pixelKey), last: p, carry: 0, cloneOffset, bounds: null,
+        clip: store.get(d.selection?.pixelKey), last: p, carry: 0, cloneOffset, sample, bounds: null,
       };
     }
-    pinnedRef.current.add(st.key);
+    photoEditor.pinned.add(st.key);
     strokeRef.current = st;
     const from = e.shiftKey && lastPaintRef.current ? lastPaintRef.current : null;
     if (from) {
@@ -1558,7 +1675,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       if (!bounds) dispatch({ type: 'selection', selection: null }, 'Masking Mode');
       else dispatch({ type: 'selection', selection: { pixelKey: st.key, bounds } }, st.tool === 'spot-heal' ? 'Spot Healing Brush' : 'Masking Mode');
     }
-    window.setTimeout(() => pinnedRef.current.delete(st.key), 0);
+    window.setTimeout(() => photoEditor.pinned.delete(st.key), 0);
   };
 
   const applyGradient = (from: Point, to: Point) => {
@@ -1677,6 +1794,9 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       }
       case 'object-select':
         void selectSubject();
+        return;
+      case 'magic-wand':
+        void magicWandAt(p, mode, wand);
         return;
       case 'move': {
         let layer = getActiveLayer(d);
@@ -1886,6 +2006,25 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     setDialog({ id: 'feather', title: 'Refine Selection Edge: Feather', fields: [{ kind: 'number', id: 'radius', label: 'Radius', value: 8, min: 0.5, max: 250, step: 0.5, unit: 'px' }], onOk: (vals) => featherSelection(Number(vals.radius)) });
   };
 
+  const openColourRangeDialog = () => {
+    if (!docRef.current) return;
+    setDialog({
+      id: 'color-range',
+      title: 'Select by color range',
+      fields: [
+        { kind: 'text', id: 'color', label: 'Color (starts as the foreground)', value: fg },
+        { kind: 'number', id: 'fuzziness', label: 'Fuzziness', value: 40, min: 0, max: 255 },
+        { kind: 'select', id: 'mode', label: 'Selection', value: 'new', options: SELECTION_MODES.map((m) => ({ value: m.id, label: m.label })) },
+      ],
+      onOk: (vals) => { void selectColourRange(String(vals.color), Number(vals.fuzziness), vals.mode as SelectionMode); },
+    });
+  };
+
+  const openResizeSelectionDialog = (direction: 'grow' | 'shrink') => {
+    if (!docRef.current?.selection) return;
+    setDialog({ id: `${direction}-selection`, title: direction === 'grow' ? 'Grow selection' : 'Shrink selection', fields: [{ kind: 'number', id: 'radius', label: 'By', value: 4, min: 1, max: 500, unit: 'px' }], onOk: (vals) => { resizeSelection(direction, Number(vals.radius)); } });
+  };
+
   const openFly = (fly: FlyPanel) => setDock((cur) => ({ ...cur, fly: cur.fly === fly ? null : fly }));
 
   const openFxPanel = (layerId?: string) => {
@@ -2006,6 +2145,11 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     window.addEventListener('keyup', onUp, true);
     return () => { window.removeEventListener('keydown', onDown, true); window.removeEventListener('keyup', onUp, true); };
   }, []);
+
+  // Leaving the page: the documents stay, so finish what is half done.
+  const leaveRef = useRef<() => void>(() => undefined);
+  leaveRef.current = () => { if (strokeRef.current) endPaint(); finishTextEdit(); };
+  useEffect(() => () => leaveRef.current(), []);
 
   // ---------- MCP live commands (src/mcp/modules/photoTools.ts) ----------
   const sessionsRef = useRef(sessions);
@@ -2166,6 +2310,18 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         }
         case 'subject':
           if (!(await selectSubject(combine))) fail('Select Subject failed.');
+          break;
+        case 'magic-wand': {
+          const options = { tolerance: Number(args.tolerance ?? wand.tolerance), contiguous: args.contiguous !== false, sampleAll: args.sampleAllLayers === true };
+          if (!(await magicWandAt({ x: Number(args.x), y: Number(args.y) }, combine, options))) fail('Magic wand failed.');
+          break;
+        }
+        case 'color-range':
+          if (!(await selectColourRange(String(args.color), Number(args.fuzziness ?? 40), combine))) fail('Color range failed.');
+          break;
+        case 'grow':
+        case 'shrink':
+          if (!resizeSelection(args.mode, Number(args.pixels))) fail('The selection could not be changed.');
           break;
         default:
           throw new Error(`Unknown selection mode ${String(args.mode)}.`);
@@ -2373,9 +2529,16 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         item('inverse', 'Inverse', inverseSelection, { shortcut: 'Shift+Mod+I', disabled: !hasSel }),
         sep,
         item('subject', 'Subject (AI)', () => void selectSubject(), { disabled: !hasDoc || Boolean(busy) }),
+        item('color-range', 'Color Range …', openColourRangeDialog, { disabled: !hasDoc }),
         sep,
         item('feather', 'Feather …', openFeatherDialog, { disabled: !hasSel }),
-        item('modify', 'Modify', undefined, { disabled: true }),
+        item('modify', 'Modify', undefined, {
+          disabled: !hasSel,
+          submenu: [
+            item('grow', 'Grow …', () => openResizeSelectionDialog('grow'), { disabled: !hasSel }),
+            item('shrink', 'Shrink …', () => openResizeSelectionDialog('shrink'), { disabled: !hasSel }),
+          ],
+        }),
         sep,
         item('quick-mask', 'Edit in Quick Mask mode', () => setQuickMask((q) => !q), { shortcut: 'Q', checked: quickMask, disabled: !hasDoc }),
       ],
@@ -2471,6 +2634,10 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         onBrush={setBrush}
         selectionMode={selectionMode}
         onSelectionMode={setSelectionMode}
+        wand={wand}
+        onWand={(patch) => setWand((cur) => ({ ...cur, ...patch }))}
+        clone={clone}
+        onClone={(patch) => { if (patch.aligned === false) cloneKeptRef.current = null; setClone((cur) => ({ ...cur, ...patch })); }}
         feather={feather}
         onFeather={setFeather}
         cropRatioId={cropRatioId}

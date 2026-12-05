@@ -414,6 +414,18 @@ export type ShotDraft = {
   voice?: string;
   /** What the picture of this shot must not show, written as things (`text, a logo`). The app adds it to the picture prompt as "Do not include: ...". Written as leaveOut only when filled. */
   leaveOut?: string;
+  // Plan 48 slice 3 (APP-322): how the frame is built and how the sound is handled. Drafts saved before it have none; empty = not set.
+  /** Library ids of the app (data/compositionData, weatherData, eyelineData): the frame, the weather, where the subject looks, which side of the frame. */
+  composition?: string;
+  weather?: string;
+  eyeline?: string;
+  screenSide?: string;
+  /** Numbers as text: focal length in mm (8 to 800), aperture as an f-stop (0.95 to 32), focus distance in metres (0.1 to 1000). */
+  focalLength?: string;
+  aperture?: string;
+  focusDistance?: string;
+  /** What sound the shot may have: automatic, narration-only, dialogue-only, no-music, silent or model-audio (services/audioPolicy); empty = follow the scene and the project. */
+  audioPolicy?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */

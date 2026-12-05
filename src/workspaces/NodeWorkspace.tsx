@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import ReactFlow, {
@@ -45,7 +45,7 @@ import { isCodexTextReady } from '../services/pipelineTextService';
 import { UGC_DEMO_LINES, UGC_PRESENTER_PROMPT, ugcScenePrompt } from '../data/ugcAdDemo';
 import { buildNodeCapabilityAudit, buildLocalUgcFinish } from '../data/nodeCapabilityAudit';
 import { nodeReviewGateAction, nodeRunBlockedReason, NODE_EXECUTION_MODE_COPY, NODE_PROVIDER_KINDS, NODE_SAFETY_MODE_COPY } from '../services/nodeRunPolicy';
-import { createNodeJob, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
+import { createNodeJob, finishedSteps, normalizeNodeJobs, recoverInterruptedNodeJobs, updateNodeJob } from '../services/nodeJobQueue';
 import { defineModelCatalog, describeModelAvailabilityRequirement, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 import {
   generateImageWithControlNet,
@@ -100,13 +100,49 @@ import {
   type PaletteItem,
   type QuickTemplateOption,
 } from '../data/nodeSpaceBlueprints';
+import { confirmAction } from '../services/appDialogs';
+import { checkConnection, findGraphPortIssues } from '../data/nodePortTypes';
+import { nodeRunFingerprint, parseNodeGraph, serializeNodeGraph } from '../data/nodeGraphFile';
+import {
+  findNodeModel,
+  isUnknownNodeModel,
+  migrateNodeModels,
+  NODE_MODELS,
+  nodeModelId,
+  nodeModelLabel,
+  nodeModelLabels,
+  nodeModelProvider,
+  nodeModelsForType,
+  resolveNodeModelInput,
+  storedNodeSelection,
+} from '../data/nodeModelIds';
+import {
+  canSendToShot,
+  findNodeResult,
+  findShotForLink,
+  nodesWithMissingShot,
+  NODE_SHOT_PARAM,
+  resolveShotLink,
+  sendResultToShot,
+  shotName,
+  shotOptionLabel,
+  shotSourcesFor,
+  shotSourceValue,
+  temporaryUrlsForSend,
+  withShotLink,
+  type ShotSource,
+} from '../utils/nodeShotLink';
+import { downloadTextFile } from '../utils/fcpxmlExport';
 
 type NodeData = {
   label: string;
   value?: string;
   options?: string[];
+  /** For model, video, upscale, music and SFX nodes: a model id of data/nodeModelIds. */
   selected?: string;
   params?: Record<string, any>;
+  /** The media item this node's last run put into the project. */
+  resultMediaId?: string;
   onChange?: (updates: Partial<NodeData>) => void;
 };
 
@@ -224,6 +260,33 @@ const ImageInputNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   );
 };
 
+/** The model picker of a node: shows labels, stores ids. A model this editor does not know stays selected and is marked. */
+const NodeModelSelect: React.FC<{ nodeType: string; data: NodeData; className: string; fallback?: string; hideSwitchedOff?: boolean }> = ({ nodeType, data, className, fallback = '', hideSwitchedOff }) => {
+  const value = data.selected ? nodeModelId(data.selected) : fallback;
+  const listed: Array<{ id: string; label: string }> = data.options
+    ? data.options.map((option) => ({ id: nodeModelId(option), label: nodeModelLabel(option) }))
+    : nodeModelsForType(nodeType).filter((entry) => !entry.hidden || entry.id === value);
+  const options = hideSwitchedOff
+    ? listed.filter((option) => isModelOptionVisible(option.label, 'nodes', nodeModelLabel(value)))
+    : listed;
+  const unknown = isUnknownNodeModel(nodeType, value);
+  const extra = value && !options.some((option) => option.id === value)
+    ? [{ id: value, label: findNodeModel(value)?.label ?? `${value} (unknown model)` }]
+    : [];
+  return (
+    <>
+      <select value={value} onChange={(event) => data.onChange?.({ selected: event.target.value })} className={className}>
+        {[...options, ...extra].map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      {unknown && <div className="mt-1 max-w-[220px] text-[10px] text-warn">Unknown model, kept as saved. Choose another to run.</div>}
+    </>
+  );
+};
+
 const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   useModelPrefs();
   const params = data.params || {};
@@ -236,47 +299,15 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     : '16:9';
   const hasPreset = NODE_ASPECT_RATIOS.includes(ratioValue as any);
   const selectedRatio = mode === 'custom' ? 'custom' : (hasPreset ? ratioValue : 'custom');
-  const supportsLora = LORA_SUPPORTED_NODE_MODELS.has(data.selected || '');
+  const supportsLora = LORA_SUPPORTED_NODE_MODELS.has(nodeModelLabel(data.selected));
   const loraScale = typeof params.loraScale === 'number' ? params.loraScale : 0.75;
   return (
     <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[200px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-success">Model</div>
-      <select aria-label="Model"
-        value={data.selected || ''}
-        onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
-      >
-        {(data.options || [
-          'VEO Studio Image',
-          'Imagen',
-          'Gemini 3 Pro',
-          'Nano Banana 2',
-          'Gemini 3 Pro (Replicate)',
-          'Seedream',
-          'Flux',
-          'Flux 2 Klein',
-          'Flux 2 Turbo',
-          'Z-Image',
-          'Z-Turbo',
-          'Qwen',
-          'Nano Banana Pro',
-          'Qwen Image Max (FAL)',
-          'Grok Imagine (FAL)',
-          'GPT Image 1.5',
-          'Runway Gen-4 Turbo',
-          'ControlNet',
-          'ControlNet Scribble',
-          'ControlNet Normal',
-          'Rodin 3D',
-        ]).filter((option) => isModelOptionVisible(option, 'nodes', data.selected)).map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <NodeModelSelect nodeType="model" data={data} hideSwitchedOff className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success" />
       <div className="mt-2">
         <div className="text-[10px] text-fg-muted mb-1">Aspect Ratio</div>
-        <select aria-label="Aspect Ratio"
+        <select
           value={selectedRatio}
           onChange={(event) => {
             const value = event.target.value;
@@ -314,7 +345,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           />
           <div className="mt-2 flex items-center gap-2 text-[10px] text-fg-muted">
             Strength
-            <input aria-label="LoRA strength"
+            <input
               type="range"
               min={0}
               max={1}
@@ -404,20 +435,10 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-danger/40 rounded-lg p-3 min-w-[220px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-danger">Video</div>
-      <select aria-label="Video model"
-        value={data.selected || ''}
-        onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
-      >
-        {(data.options || ['VEO Studio Video (8s)', 'Veo 3.1 Fast', 'Veo 3.1', 'Seedance 1.5', 'Kling 2.6', 'Wan I2V']).filter((option) => isModelOptionVisible(option, 'nodes', data.selected)).map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <NodeModelSelect nodeType="video" data={data} hideSwitchedOff className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger" />
       <div className="mt-2">
         <div className="text-[10px] text-fg-muted mb-1">Aspect Ratio</div>
-        <select aria-label="Aspect Ratio"
+        <select
           value={selectedRatio}
           onChange={(event) => {
             const value = event.target.value;
@@ -467,20 +488,10 @@ const UpscaleNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[230px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">Upscale</div>
-      <select aria-label="Upscale model"
-        value={data.selected || 'Crystal Upscaler'}
-        onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
-      >
-        {(data.options || ['Crystal Upscaler', 'Clarity Upscaler', 'Topaz Upscale', 'Real-ESRGAN 4x', 'Crystal Video Upscaler', 'Topaz Video Upscale']).map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <NodeModelSelect nodeType="upscale" data={data} fallback="crystal-upscaler" className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent" />
       <div className="text-[10px] text-fg-muted">Scale</div>
       <div className="flex items-center gap-2">
-        <input aria-label="Scale"
+        <input
           type="range"
           min={1}
           max={8}
@@ -489,7 +500,7 @@ const UpscaleNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           onChange={(event) => updateParam('scale', Number(event.target.value))}
           className="flex-1"
         />
-        <input aria-label="Scale value"
+        <input
           type="number"
           min={1}
           max={8}
@@ -624,7 +635,7 @@ const FilterNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         </label>
         <div className="space-y-1">
           <div className="text-[10px] text-fg-muted">LUT</div>
-          <select aria-label="LUT"
+          <select
             value={params.lut ?? 'none'}
             onChange={(event) => updateParam('lut', event.target.value)}
             className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -705,7 +716,7 @@ const ChromaKeyNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
     <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-success">Chroma Key</div>
       <div className="flex items-center gap-2">
-        <input aria-label="Key color"
+        <input
           type="color"
           value={params.keyColor ?? '#00ff00'}
           onChange={(event) => updateParam('keyColor', event.target.value)}
@@ -738,7 +749,7 @@ const BlendNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-warn/40 rounded-lg p-3 min-w-[220px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-warn">Composite</div>
-      <select aria-label="Composite mode"
+      <select
         value={params.mode ?? 'normal'}
         onChange={(event) => updateParam('mode', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-warn"
@@ -817,7 +828,7 @@ const DepthNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">Depth Map</div>
-      <select aria-label="Depth map model"
+      <select
         value={params.model || 'dpt'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -839,7 +850,7 @@ const FaceRestoreNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[220px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-success">Face Restore</div>
-      <select aria-label="Face restore model"
+      <select
         value={params.model || 'gfpgan'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
@@ -881,17 +892,7 @@ const MusicNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-danger/40 rounded-lg p-3 min-w-[220px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-danger">Music</div>
-      <select aria-label="Music model"
-        value={data.selected || ''}
-        onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger"
-      >
-        {(data.options || ['Sonilo Video-to-Music']).map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <NodeModelSelect nodeType="music" data={data} className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger" />
       <textarea
         value={data.value || ''}
         placeholder="Style hint (optional)..."
@@ -929,17 +930,7 @@ const SfxNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[220px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">SFX</div>
-      <select aria-label="SFX model"
-        value={data.selected || ''}
-        onChange={(event) => data.onChange?.({ selected: event.target.value })}
-        className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
-      >
-        {(data.options || ['Sonilo Video-to-SFX']).map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <NodeModelSelect nodeType="sfx" data={data} className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent" />
       <textarea
         value={data.value || ''}
         placeholder="Describe the sound effects (optional)..."
@@ -979,7 +970,7 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[240px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">LLM</div>
-      <select aria-label="LLM model"
+      <select
         value={params.model || 'gemini-3-pro-replicate'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -1007,7 +998,24 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   );
 };
 
-const nodeTypes = {
+const ShotLinkContext = React.createContext<ShotPrompt[]>([]);
+
+/** Shows on the canvas which storyboard shot a node is linked to, or that the shot is gone. */
+const withShotBadge = (Component: React.FC<NodeProps<NodeData>>): React.FC<NodeProps<NodeData>> => (props) => {
+  const link = resolveShotLink(props.data.params, useContext(ShotLinkContext));
+  return (
+    <>
+      <Component {...props} />
+      {link.status !== 'none' && (
+        <div className={`absolute -top-6 left-0 whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] ${link.status === 'ok' ? 'border-accent/40 bg-panel text-accent' : 'border-warn/50 bg-panel text-warn'}`}>
+          {link.status === 'ok' ? shotName(link.shot) : 'Linked shot is missing'}
+        </div>
+      )}
+    </>
+  );
+};
+
+const nodeTypes = Object.fromEntries(Object.entries({
   prompt: PromptNode,
   imageInput: ImageInputNode,
   model: ModelNode,
@@ -1027,6 +1035,17 @@ const nodeTypes = {
   music: MusicNode,
   sfx: SfxNode,
   llm: LlmNode,
+}).map(([type, component]) => [type, withShotBadge(component)]));
+
+/** A lasting copy of a temporary (blob:) address, so a shot version survives saving and reopening. */
+const lastingUrl = async (url: string): Promise<string> => {
+  const blob = await (await fetch(url)).blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 };
 
 type NodeWorkspaceProps = {
@@ -1038,6 +1057,8 @@ type NodeWorkspaceProps = {
   mediaItems?: MediaItem[];
   references?: ReferenceItem[];
   shotPrompts?: ShotPrompt[];
+  /** Writes to the storyboard; used only when the user or an agent sends a node result to a shot. */
+  onUpdateShotPrompts?: (update: (shots: ShotPrompt[]) => ShotPrompt[]) => void;
   recentProjects?: RecentProject[];
   currentProjectName?: string | null;
   currentProjectPath?: string | null;
@@ -1054,7 +1075,7 @@ const initialNodes: Node<NodeData>[] = [
     id: 'model-1',
     type: 'model',
     position: { x: 500, y: 120 },
-    data: { label: 'Model', selected: 'Imagen' },
+    data: { label: 'Model', selected: 'imagen' },
   },
   {
     id: 'sampler-1',
@@ -1076,45 +1097,10 @@ const initialEdges: Edge[] = [
   { id: 'e3', source: 'sampler-1', sourceHandle: 'sampled', target: 'output-1', targetHandle: 'image' },
 ];
 
-/**
- * The Node workspace chooses models by name. Each name below was traced to the generator it calls in NodeWorkspace's
- * run functions (APP-281): the Gemini service (Imagen, Gemini 3 Pro, Nano Banana, Veo), the Replicate service (most of the
- * rest) or the fal service (the two named FAL). The registry uses this to say which key a node model needs.
- */
-const NODE_SERVICE_BY_NAME: Record<string, string> = {
-  'Imagen': 'gemini', 'Gemini 3 Pro': 'gemini', 'Nano Banana 2': 'gemini', 'Gemini Flash': 'gemini', 'Veo 3.1 Fast': 'gemini', 'Veo 3.1': 'gemini',
-  'Qwen Image Max (FAL)': 'fal', 'Grok Imagine (FAL)': 'fal',
-  'Gemini 3 Pro (Replicate)': 'replicate', 'Seedream': 'replicate', 'Flux': 'replicate', 'Flux 2 Klein': 'replicate', 'Flux 2 Turbo': 'replicate',
-  'Z-Image': 'replicate', 'Z-Turbo': 'replicate', 'Qwen': 'replicate', 'Nano Banana Pro': 'replicate', 'GPT Image 1.5': 'replicate',
-  'Runway Gen-4 Turbo': 'replicate', 'ControlNet': 'replicate', 'ControlNet Scribble': 'replicate', 'ControlNet Normal': 'replicate', 'Rodin 3D': 'replicate',
-  'Seedance 1.5': 'replicate', 'Kling 2.6': 'replicate', 'Wan I2V': 'replicate',
-};
-const nodeServiceFor = (name: string): string => (name.startsWith('VEO Studio') ? 'VEO Studio' : NODE_SERVICE_BY_NAME[name] || 'Node provider');
-
-const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', [
-  'VEO Studio Image',
-  'Imagen',
-  'Gemini 3 Pro',
-  'Nano Banana 2',
-  'Gemini Flash',
-  'Gemini 3 Pro (Replicate)',
-  'Seedream',
-  'Flux',
-  'Flux 2 Klein',
-  'Flux 2 Turbo',
-  'Z-Image',
-  'Z-Turbo',
-  'Qwen',
-  'Nano Banana Pro',
-  'Qwen Image Max (FAL)',
-  'Grok Imagine (FAL)',
-  'GPT Image 1.5',
-  'Runway Gen-4 Turbo',
-  'ControlNet',
-  'ControlNet Scribble',
-  'ControlNet Normal',
-  'Rodin 3D',
-].map((id) => ({ id, label: id, provider: nodeServiceFor(id) })), (option) => ({
+// The model registry knows the node models by label (their 'nodes' alias); graphs store ids (data/nodeModelIds), so every
+// lookup and every set below goes through nodeModelLabel.
+const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', nodeModelLabels('image')
+  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), (option) => ({
   tasks: option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? ['image-edit'] : ['text-to-image'],
   inputs: { prompt: true, ...(option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? { image: 'required' as const } : {}) },
   verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
@@ -1129,14 +1115,8 @@ const MODEL_REQUIRES_IMAGE = new Set<string>([
   'Rodin 3D',
 ]);
 
-const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'video', [
-  'VEO Studio Video (8s)',
-  'Veo 3.1 Fast',
-  'Veo 3.1',
-  'Seedance 1.5',
-  'Kling 2.6',
-  'Wan I2V',
-].map((id) => ({ id, label: id, provider: nodeServiceFor(id) })), (option) => ({
+const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'video', nodeModelLabels('video')
+  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), (option) => ({
   tasks: option.id === 'Wan I2V' ? ['image-to-video'] : ['text-to-video', 'image-to-video'],
   inputs: { prompt: true, image: option.id === 'Wan I2V' ? 'required' as const : 'optional' as const },
   verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
@@ -1144,16 +1124,14 @@ const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'
   availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
 })).map((option) => option.id));
 
-const MUSIC_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'music', [
-  'Sonilo Video-to-Music',
-].map((id) => ({ id, label: id, provider: 'Sonilo' })), () => ({
+const MUSIC_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'music', nodeModelLabels('music')
+  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), () => ({
   tasks: ['video-to-music'], inputs: { prompt: true, video: 'required' },
   availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
 })).map((option) => option.id));
 
-const SFX_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'sound', [
-  'Sonilo Video-to-SFX',
-].map((id) => ({ id, label: id, provider: 'Sonilo' })), () => ({
+const SFX_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'sound', nodeModelLabels('sfx')
+  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), () => ({
   tasks: ['video-to-sfx'], inputs: { prompt: true, video: 'required' },
   availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
 })).map((option) => option.id));
@@ -1172,17 +1150,9 @@ defineModelCatalog('nodes', 'text', [
   notes: option.id === 'codex' ? 'Uses the selected signed-in Codex text route.' : 'Provider route is checked immediately before submission.',
 }));
 
-const UPSCALE_IMAGE_SET = new Set<string>([
-  'Crystal Upscaler',
-  'Clarity Upscaler',
-  'Topaz Upscale',
-  'Real-ESRGAN 4x',
-]);
+const UPSCALE_IMAGE_SET = new Set<string>(nodeModelLabels('image-upscale'));
 
-const UPSCALE_VIDEO_SET = new Set<string>([
-  'Crystal Video Upscaler',
-  'Topaz Video Upscale',
-]);
+const UPSCALE_VIDEO_SET = new Set<string>(nodeModelLabels('video-upscale'));
 
 const IMAGE_OUTPUT_TYPES = new Set<NodeKind>([
   'imageInput',
@@ -1223,11 +1193,17 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   mediaItems = [],
   references = [],
   shotPrompts = [],
+  onUpdateShotPrompts,
   recentProjects = [],
   currentProjectName,
   currentProjectPath,
 }) => {
-  const [nodes, setNodes, onNodesChange] = useNodesState((nodeGraph?.nodes ?? initialNodes) as Node<NodeData>[]);
+  const [nodes, setNodes, onNodesChange] = useNodesState(migrateNodeModels((nodeGraph?.nodes ?? initialNodes) as Node<NodeData>[]));
+  // Pictures and clips each node made in this session, also nodes in the middle of a chain (their output is not in the media bin).
+  const [sessionResults, setSessionResults] = useState<Record<string, MediaItem>>({});
+  const [sendingNodeId, setSendingNodeId] = useState<string | null>(null);
+  const shotPromptsRef = useRef(shotPrompts);
+  shotPromptsRef.current = shotPrompts;
   // `apiKeyReady` is intentionally not treated as proof that every node route
   // is configured. Each provider adapter performs its own preflight before a
   // request, so mixed graphs can still complete local branches truthfully.
@@ -1296,7 +1272,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       case 'model':
         defaults = {
           label: 'Model',
-          selected: 'Imagen',
+          selected: 'imagen',
           params: {
             aspectRatio: '16:9',
             aspectRatioMode: 'preset',
@@ -1313,16 +1289,16 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         defaults = { label: 'Output' };
         break;
       case 'video':
-        defaults = { label: 'Video', selected: 'Veo 3.1 Fast', params: { aspectRatio: '16:9', aspectRatioMode: 'preset', customAspectRatio: '' } };
+        defaults = { label: 'Video', selected: 'veo-3.1-fast', params: { aspectRatio: '16:9', aspectRatioMode: 'preset', customAspectRatio: '' } };
         break;
       case 'music':
-        defaults = { label: 'Music', selected: 'Sonilo Video-to-Music', value: '' };
+        defaults = { label: 'Music', selected: 'sonilo-video-to-music', value: '' };
         break;
       case 'sfx':
-        defaults = { label: 'SFX', selected: 'Sonilo Video-to-SFX', value: '' };
+        defaults = { label: 'SFX', selected: 'sonilo-video-to-sfx', value: '' };
         break;
       case 'upscale':
-        defaults = { label: 'Upscale', selected: 'Crystal Upscaler', params: { scale: 4, resolution: '' } };
+        defaults = { label: 'Upscale', selected: 'crystal-upscaler', params: { scale: 4, resolution: '' } };
         break;
       case 'filter':
         defaults = {
@@ -1374,7 +1350,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       default:
         break;
     }
-    return { ...defaults, ...data };
+    const merged = { ...defaults, ...data };
+    // Saved graphs, graph files and templates may still name a model by its label.
+    if (typeof merged.selected === 'string') merged.selected = storedNodeSelection(type, merged.selected);
+    return merged;
   }, []);
 
   const getNextNodeId = useCallback((type: NodeKind) => {
@@ -1467,6 +1446,15 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     }
   }, [nodes, selectedNodeId]);
 
+  // A deleted node's result must not pass to a later node that gets the same id.
+  useEffect(() => {
+    setSessionResults((prev) => {
+      const gone = Object.keys(prev).filter((id) => !nodes.some((node) => node.id === id));
+      if (gone.length === 0) return prev;
+      return Object.fromEntries(Object.entries(prev).filter(([id]) => !gone.includes(id)));
+    });
+  }, [nodes]);
+
   const buildGraphState = useCallback((currentNodes: Node<NodeData>[], currentEdges: Edge[], nextViewport: NodeGraphViewport) => {
     return {
       nodes: currentNodes.map((node) => {
@@ -1481,6 +1469,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             selected: node.data.selected,
             options: node.data.options,
             params,
+            ...(node.data.resultMediaId ? { resultMediaId: node.data.resultMediaId } : {}),
           },
         };
       }),
@@ -1518,9 +1507,24 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     };
   }, [nodes, edges, viewport, executionMode, safetyMode, jobs, onNodeGraphChange, buildGraphState]);
 
+  // A connection must fit the types of the two ports (a clip cannot go into a prompt input); a second connection into one input replaces nothing, it is refused.
+  const connectionProblem = useCallback((params: { source: string | null; target: string | null; targetHandle?: string | null }): string | null => {
+    const source = nodes.find((node) => node.id === params.source);
+    const target = nodes.find((node) => node.id === params.target);
+    if (!source || !target) return null;
+    if (source.id === target.id) return 'A node cannot be connected to itself.';
+    const check = checkConnection(source.type ?? '', target.type ?? '', params.targetHandle);
+    if (!check.ok) return check.reason ?? 'These ports do not fit.';
+    if (edges.some((edge) => edge.target === target.id && edge.targetHandle === params.targetHandle)) return 'This input already has a connection. Remove it first.';
+    return null;
+  }, [edges, nodes]);
+  const isValidConnection = useCallback((connection: Connection | Edge) => connectionProblem(connection) === null, [connectionProblem]);
+
   const onConnect = useCallback((params: Connection) => {
+    const problem = connectionProblem(params);
+    if (problem) { setRunStatus(`Not connected: ${problem}`); return; }
     setEdges((eds) => addEdge({ ...params, animated: true }, eds));
-  }, [setEdges]);
+  }, [connectionProblem, setEdges]);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -1601,7 +1605,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       const clone = createNodeInstance(
         original.type as NodeKind,
         { x: original.position.x + 60, y: original.position.y + 60 },
-        original.data
+        { ...original.data, resultMediaId: undefined }
       );
       const [nodeWithHandlers] = attachNodeHandlers([clone]);
       nextSelectedId = nodeWithHandlers.id;
@@ -1622,7 +1626,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
-      const isTyping = tag === 'input' || tag === 'textarea' || target?.isContentEditable;
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable;
       if (isTyping) return;
       if (event.key === 'Delete' || event.key === 'Backspace') {
         if (!selectedNodeId) return;
@@ -2006,7 +2010,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         }
         if (!hasImageInput || modelNode) {
           const promptValue = promptNode?.data.value?.trim() || '';
-          const modelLabel = modelNode?.data.selected?.trim() || '';
+          const modelLabel = nodeModelLabel(modelNode?.data.selected);
 
           if (!promptValue) {
             addError(`Output ${node.id} needs a prompt node or an image input.`);
@@ -2032,7 +2036,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       if (node.type === 'video') {
         const promptNode = findUpstreamNode(node.id, 'prompt');
         const promptValue = promptNode?.data.value?.trim() || '';
-        const modelLabel = node.data.selected?.trim() || '';
+        const modelLabel = nodeModelLabel(node.data.selected);
         const imageSource = findHandleSource(node.id, 'image');
         const hasImageInput = Boolean(imageSource);
         const imageValue = imageSource?.data.value?.trim() || '';
@@ -2069,7 +2073,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       if (node.type === 'upscale') {
         const imageSource = findHandleSource(node.id, 'image');
         const imageValue = imageSource?.data.value?.trim() || '';
-        const modelLabel = node.data.selected?.trim() || '';
+        const modelLabel = nodeModelLabel(node.data.selected);
 
         if (!modelLabel) {
           addError(`Upscale ${node.id} needs a model selection.`);
@@ -2266,7 +2270,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       if (node.type === 'music') {
         const videoSource = findHandleSource(node.id, 'video');
         const videoValue = videoSource?.data.value?.trim() || '';
-        const modelLabel = node.data.selected?.trim() || '';
+        const modelLabel = nodeModelLabel(node.data.selected);
         if (!modelLabel) {
           addError(`Music ${node.id} needs a model selection.`);
         } else if (!MUSIC_MODEL_SET.has(modelLabel)) {
@@ -2291,7 +2295,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       if (node.type === 'sfx') {
         const videoSource = findHandleSource(node.id, 'video');
         const videoValue = videoSource?.data.value?.trim() || '';
-        const modelLabel = node.data.selected?.trim() || '';
+        const modelLabel = nodeModelLabel(node.data.selected);
         if (!modelLabel) {
           addError(`SFX ${node.id} needs a model selection.`);
         } else if (!SFX_MODEL_SET.has(modelLabel)) {
@@ -2322,9 +2326,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           addError(`Composite ${node.id} needs base + overlay inputs.`);
         } else if (baseNode?.type === 'video' || overlayNode?.type === 'video') {
           addError(`Composite ${node.id} requires image inputs.`);
-        } else if (baseNode?.type === 'upscale' && UPSCALE_VIDEO_SET.has(baseNode.data.selected || '')) {
+        } else if (baseNode?.type === 'upscale' && UPSCALE_VIDEO_SET.has(nodeModelLabel(baseNode.data.selected))) {
           addError(`Composite ${node.id} requires image inputs.`);
-        } else if (overlayNode?.type === 'upscale' && UPSCALE_VIDEO_SET.has(overlayNode.data.selected || '')) {
+        } else if (overlayNode?.type === 'upscale' && UPSCALE_VIDEO_SET.has(nodeModelLabel(overlayNode.data.selected))) {
           addError(`Composite ${node.id} requires image inputs.`);
         } else if (baseNode?.type === 'imageInput' && !baseValue) {
           addError(`Composite ${node.id} base input is empty.`);
@@ -2370,6 +2374,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (pipelines.length === 0) {
       addError('No end nodes to run. Leave a node unconnected or add an Output node.');
     }
+
+    // Typed ports: wrong-typed connections (also in graphs saved before the check existed), doubled inputs and loops.
+    // Missing inputs are reported above in their own words.
+    findGraphPortIssues(nodes, edges).filter((issue) => !/needs something connected/.test(issue)).forEach(addError);
 
     return { pipelines, errors };
   }, [nodes, edges, isVideoAsset]);
@@ -3110,7 +3118,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         const reference = await resolveMediaFromHandle(node.id, 'image', ['image']);
         const referencePayload = reference ? await resolveAssetPayload(reference.item.url) : undefined;
         const referenceIsSketch = reference?.sourceType === 'sketch' || reference?.sourceType === 'openpose';
-        const modelLabel = node.data.selected?.trim() || '';
+        const modelLabel = nodeModelLabel(node.data.selected);
         if (!modelLabel) {
           throw new Error(`Model ${node.id} needs a selection.`);
         }
@@ -3140,7 +3148,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           throw new Error(`Video ${node.id} needs a prompt.`);
         }
         const reference = await resolveMediaFromHandle(node.id, 'image', ['image']);
-        const modelLabel = node.data.selected?.trim() || '';
+        const modelLabel = nodeModelLabel(node.data.selected);
         if (!modelLabel) {
           throw new Error(`Video ${node.id} needs a model selection.`);
         }
@@ -3151,7 +3159,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         return store({ kind: 'video', item: itemWithMeta, sourceType: node.type });
       }
       case 'upscale': {
-        const modelLabel = node.data.selected?.trim() || '';
+        const modelLabel = nodeModelLabel(node.data.selected);
         const allowVideo = UPSCALE_VIDEO_SET.has(modelLabel);
         const input = await resolveMediaFromHandle(node.id, 'image', allowVideo ? ['video'] : ['image']);
         if (!input) {
@@ -3243,7 +3251,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           throw new Error(`Music ${node.id} needs a video input.`);
         }
         const promptText = (await resolvePromptText(node.id)) || node.data.value?.trim() || '';
-        const modelLabel = node.data.selected?.trim() || 'Sonilo Video-to-Music';
+        const modelLabel = nodeModelLabel(node.data.selected) || 'Sonilo Video-to-Music';
         const item = await runMusicPipeline(input.item.url, promptText, input.item.name);
         const itemWithMeta = { ...item, generatedBy: modelLabel };
         setNodePreview(node.id, itemWithMeta);
@@ -3255,7 +3263,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           throw new Error(`SFX ${node.id} needs a video input.`);
         }
         const promptText = (await resolvePromptText(node.id)) || node.data.value?.trim() || '';
-        const modelLabel = node.data.selected?.trim() || 'Sonilo Video-to-SFX';
+        const modelLabel = nodeModelLabel(node.data.selected) || 'Sonilo Video-to-SFX';
         const item = await runSfxPipeline(input.item.url, promptText, input.item.name);
         const itemWithMeta = { ...item, generatedBy: modelLabel };
         setNodePreview(node.id, itemWithMeta);
@@ -3328,11 +3336,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       return;
     }
 
-    const graphFingerprint = JSON.stringify({
-      nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
-      edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
-      executionMode,
-    });
+    const graphFingerprint = nodeRunFingerprint(nodes, edges, executionMode);
     const gateAction = nodeReviewGateAction(safetyMode, reviewedGraphFingerprint === graphFingerprint);
     if (gateAction === 'stage') {
       setReviewedGraphFingerprint(graphFingerprint);
@@ -3367,6 +3371,18 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     });
     pendingRetryOfRef.current = null;
     cancelRequestedRef.current = false;
+    // Resume: what the earlier run already finished (and still has its picture or clip) is kept and not run, or paid for, again.
+    const earlierJob = retrySource ? jobs.find((entry) => entry.id === retrySource) : undefined;
+    const kept = earlierJob ? finishedSteps(earlierJob, (mediaId) => (mediaItems || []).some((item) => item.id === mediaId)) : null;
+    if (kept && kept.nodeIds.size > 0) {
+      job.steps = job.steps.map((step) => {
+        if (!kept.nodeIds.has(step.nodeId)) return step;
+        const earlierStep = earlierJob!.steps.find((entry) => entry.nodeId === step.nodeId);
+        return { ...step, status: 'completed' as const, detail: 'Kept from the earlier run (not run again).', ...(earlierStep?.outputMediaId ? { outputMediaId: earlierStep.outputMediaId } : {}) };
+      });
+      job.outputMediaIds = [...kept.outputMediaIds];
+      if (kept.textOutputs.length) job.textOutputs = [...kept.textOutputs];
+    }
     const startedAt = new Date().toISOString();
     setJobs((prev) => [{ ...job, status: 'running' as const, startedAt, updatedAt: startedAt }, ...prev].slice(0, 50));
     setIsRunning(true);
@@ -3390,6 +3406,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       if (cancelRequestedRef.current) {
         setRunTrace((prev) => prev.map((entry) => entry.status === 'queued' ? { ...entry, status: 'error', detail: 'Cancelled before submission.' } : entry));
         break;
+      }
+      if (kept?.nodeIds.has(pipeline.nodeId)) {
+        setRunTrace((prev) => prev.map((entry) => entry.nodeId === pipeline.nodeId ? { ...entry, status: 'done', detail: 'Kept from the earlier run (not run again).' } : entry));
+        continue;
       }
       try {
         setJobs((prev) => {
@@ -3435,6 +3455,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           const itemWithMeta = { ...output.item, generatedBy: output.item.generatedBy || pipeline.model };
           onAddGeneratedMedia?.(itemWithMeta);
           newResults.push(itemWithMeta);
+          setNodes((prev) => prev.map((node) => (node.id === pipeline.nodeId ? { ...node, data: { ...node.data, resultMediaId: itemWithMeta.id } } : node)));
           setRunTrace((prev) =>
             prev.map((entry) =>
               entry.nodeId === pipeline.nodeId
@@ -3475,6 +3496,12 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         }
       }
     }
+
+    const produced: Record<string, MediaItem> = {};
+    cache.forEach((output, nodeId) => {
+      if (output.item && output.item.type !== 'audio' && canSendToShot(nodeMap.get(nodeId)?.type)) produced[nodeId] = output.item;
+    });
+    setSessionResults((prev) => ({ ...prev, ...produced }));
 
     if (newResults.length > 0) {
       setRunResults((prev) => [...newResults, ...prev].slice(0, 6));
@@ -3517,7 +3544,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       }, finishedAt);
     });
     setIsRunning(false);
-  }, [onAddGeneratedMedia, pipelineNeedsApi, resolveNodeOutput, validation.pipelines, validation.errors.length, safetyMode, executionMode, isRunning, nodes, edges, jobs, reviewedGraphFingerprint]);
+  }, [onAddGeneratedMedia, pipelineNeedsApi, resolveNodeOutput, validation.pipelines, validation.errors.length, safetyMode, executionMode, isRunning, nodes, nodeMap, setNodes, edges, jobs, mediaItems, reviewedGraphFingerprint]);
 
   const finishableVideos = useMemo(() => {
     const isSavedLocalVideo = (item: MediaItem | undefined): item is MediaItem => Boolean(item?.type === 'video' && (/^file:/i.test(item.url) || /^[a-zA-Z]:[\\/]/.test(item.url)));
@@ -3570,16 +3597,33 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
   const handlePrepareRetry = useCallback((job: NodeJobRecord) => {
     if (job.kind === 'finish') { void handleNativeFinish(); return; }
-    const currentFingerprint = JSON.stringify({
-      nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
-      edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })), executionMode,
-    });
+    const currentFingerprint = nodeRunFingerprint(nodes, edges, executionMode);
     if (job.graphFingerprint !== currentFingerprint) { setRunStatus('This job belongs to an earlier graph revision. Restore that graph or run the current graph as a new job.'); return; }
     pendingRetryOfRef.current = job.id;
     setReviewedGraphFingerprint(null);
     if (safetyMode === 'draft') void handleRun(job.id);
     else setRunStatus('Retry prepared without submission. Review the unchanged graph, then approve it explicitly.');
   }, [edges, executionMode, handleNativeFinish, handleRun, nodes, safetyMode]);
+
+  // Graph files: write the graph to a file, or read one back (typed connections are checked when it opens).
+  const graphFileInputRef = useRef<HTMLInputElement | null>(null);
+  const handleExportGraph = useCallback(() => {
+    const text = serializeNodeGraph(nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: node.data as unknown as Record<string, unknown> })), edges.map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, sourceHandle: edge.sourceHandle, targetHandle: edge.targetHandle })));
+    downloadTextFile('node-graph.json', text, 'application/json');
+    setRunStatus(`Graph written to node-graph.json (${nodes.length} nodes, ${edges.length} connections).`);
+  }, [edges, nodes]);
+  const handleImportGraph = useCallback(async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = parseNodeGraph(await file.text());
+    if (!parsed.ok) { setRunStatus(`Graph not opened: ${parsed.error}`); return; }
+    if (nodes.length > 0 && !(await confirmAction(`Replace the ${nodes.length} nodes now on the canvas with the ${parsed.nodes.length} nodes in this file?`, { confirmLabel: 'Replace', danger: true }))) return;
+    const created = parsed.nodes.map((entry) => ({ id: entry.id, type: entry.type, position: entry.position, data: buildNodeData(entry.type as NodeKind, entry.data as NodeData) })) as Node<NodeData>[];
+    setNodes(attachNodeHandlers(created));
+    setSessionResults({});
+    setEdges(parsed.edges.map((edge) => ({ id: edge.id || `e-${edge.source}-${edge.target}`, source: edge.source, target: edge.target, sourceHandle: edge.sourceHandle ?? undefined, targetHandle: edge.targetHandle ?? undefined, animated: true })));
+    setSelectedNodeId(null);
+    setRunStatus(parsed.issues.length ? `Graph opened with ${parsed.issues.length} problem${parsed.issues.length === 1 ? '' : 's'}: ${parsed.issues[0]}` : `Graph opened: ${parsed.nodes.length} nodes, ${parsed.edges.length} connections.`);
+  }, [attachNodeHandlers, buildNodeData, nodes.length, setEdges, setNodes]);
 
   const handleAutoSpace = useCallback(() => {
     setNodes((prev) => {
@@ -3657,6 +3701,50 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const runBlockedReason = nodeRunBlockedReason(safetyMode, executionMode, requiresApi);
   const runActionEnabled = readyForRun && !runBlockedReason;
 
+  // Storyboard shot links (utils/nodeShotLink): taking from a shot and sending to it happen only on request.
+  const linkShot = (node: Node<NodeData>, shotId: string | null) => {
+    handleNodeDataChange(node.id, { params: withShotLink(node.data.params, shotId) });
+  };
+  const takeFromShot = (node: Node<NodeData>, source: ShotSource) => {
+    const link = resolveShotLink(node.data.params, shotPrompts);
+    if (link.status !== 'ok') return;
+    const value = shotSourceValue(link.shot, source);
+    if (!value) { setRunStatus(`${shotName(link.shot)} has no ${source === 'picture' ? 'picture' : source === 'motion' ? 'motion prompt' : 'prompt'} yet.`); return; }
+    handleNodeDataChange(node.id, { value });
+    setRunStatus(`${shotName(link.shot)}: ${source === 'picture' ? 'picture' : source === 'motion' ? 'motion prompt' : 'prompt'} copied into ${node.id}.`);
+  };
+  const sendToShot = async (node: Node<NodeData>) => {
+    if (!onUpdateShotPrompts) throw new Error('The storyboard cannot be changed here.');
+    const link = resolveShotLink(node.data.params, shotPrompts);
+    if (link.status === 'none') throw new Error(`Link ${node.id} to a storyboard shot first.`);
+    if (link.status === 'missing') throw new Error('The linked shot is no longer in the storyboard.');
+    const result = findNodeResult(node, { sessionResults, mediaItems });
+    if (!result) throw new Error(`${node.id} has no picture or video to send yet. Run the graph first.`);
+    setSendingNodeId(node.id);
+    try {
+      const lasting: Record<string, string> = {};
+      for (const url of temporaryUrlsForSend(link.shot, result)) {
+        try {
+          lasting[url] = await lastingUrl(url);
+        } catch {
+          if (url === result.url) throw new Error('The result is no longer available. Run the node again.');
+        }
+      }
+      // The storyboard may have changed while the copy was made.
+      const outcome = sendResultToShot(shotPromptsRef.current, link.shotId, result, lasting);
+      if ('error' in outcome) throw new Error(outcome.error);
+      onUpdateShotPrompts((previous) => {
+        const applied = sendResultToShot(previous, link.shotId, result, lasting);
+        return 'shots' in applied ? applied.shots : previous;
+      });
+      const what = outcome.kind === 'video' ? 'video' : 'picture';
+      setRunStatus(`${shotName(link.shot)}: ${what} version ${outcome.versionIndex + 1} of ${outcome.versionCount} ${outcome.added ? 'added and selected' : 'was already there and is selected'}.`);
+      return { shotId: link.shotId, shot: link.shot.shot, kind: outcome.kind, versionIndex: outcome.versionIndex, versionCount: outcome.versionCount, added: outcome.added };
+    } finally {
+      setSendingNodeId(null);
+    }
+  };
+
   // MCP (nodes_* tools): graph editing, templates, layout and Run as live commands.
   const nodeById = (id: unknown) => {
     const node = nodes.find((entry) => entry.id === id);
@@ -3667,7 +3755,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     const updates: Partial<NodeData> = {};
     if (typeof args.label === 'string') updates.label = args.label;
     if (args.value !== undefined) updates.value = args.value === null ? '' : String(args.value);
-    if (typeof args.selected === 'string') updates.selected = args.selected;
+    if (typeof args.selected === 'string') updates.selected = resolveNodeModelInput(node.type, args.selected);
     if (args.params && typeof args.params === 'object') updates.params = { ...(node.data.params || {}), ...(args.params as Record<string, unknown>) } as NodeData['params'];
     return updates;
   };
@@ -3682,8 +3770,16 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     info: () => ({
       nodes: nodes.map((node) => {
         const { previewUrl, previewType, ...params } = (node.data.params || {}) as Record<string, unknown>;
-        return { id: node.id, type: node.type, position: node.position, label: node.data.label, value: node.data.value, selected: node.data.selected, options: node.data.options, params, preview: previewUrl ? { url: previewUrl, type: previewType } : null };
+        const link = resolveShotLink(node.data.params, shotPrompts);
+        return {
+          id: node.id, type: node.type, position: node.position, label: node.data.label, value: node.data.value, selected: node.data.selected, options: node.data.options, params, preview: previewUrl ? { url: previewUrl, type: previewType } : null,
+          ...(findNodeModel(node.data.selected) ? { selectedLabel: nodeModelLabel(node.data.selected) } : {}),
+          ...(isUnknownNodeModel(node.type, node.data.selected) ? { unknownModel: true } : {}),
+          ...(link.status !== 'none' ? { shotLink: { shotId: link.shotId, status: link.status, ...(link.status === 'ok' ? { shot: link.shot.shot } : {}) } } : {}),
+          ...(findNodeResult(node, { sessionResults, mediaItems }) ? { canSendResult: true } : {}),
+        };
       }),
+      shots: shotPrompts.map((shot) => ({ shotId: shot.shotId, shot: shot.shot, label: shotOptionLabel(shot) })),
       edges: edges.map(({ id, source, sourceHandle, target, targetHandle }) => ({ id, source, sourceHandle, target, targetHandle })),
       selectedNodeId,
       validation: { errors: validation.errors, targets: validation.pipelines.map((pipeline) => ({ nodeId: pipeline.nodeId, kind: pipeline.kind, model: pipeline.model })) },
@@ -3700,6 +3796,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         templates: quickTemplateOptions,
         imageModels: [...IMAGE_MODEL_SET],
         videoModels: [...VIDEO_MODEL_SET],
+        models: NODE_MODELS.map(({ id, label, provider, kind }) => ({ id, label, provider, kind })),
         modelCapabilities: [...IMAGE_MODEL_SET, ...VIDEO_MODEL_SET].map((id) => {
           const capability = findModelCapability(id, 'nodes');
           return { id, media: capability?.media, tasks: capability?.tasks || [], inputs: capability?.inputs || null, availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded' };
@@ -3740,7 +3837,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       },
       duplicate_node: (args) => {
         const node = nodeById(args.nodeId);
-        const clone = createNodeInstance(node.type as NodeKind, { x: node.position.x + 60, y: node.position.y + 60 }, node.data);
+        const clone = createNodeInstance(node.type as NodeKind, { x: node.position.x + 60, y: node.position.y + 60 }, { ...node.data, resultMediaId: undefined });
         const [withHandlers] = attachNodeHandlers([clone]);
         setNodes((prev) => prev.concat(withHandlers));
         setSelectedNodeId(withHandlers.id);
@@ -3781,6 +3878,14 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         if (!asset?.url) throw new Error(`Library asset ${String(args.assetId)} not found.`);
         handleNodeDataChange(node.id, { value: asset.url });
       },
+      link_shot: (args) => {
+        const node = nodeById(args.nodeId);
+        const clear = !args.shotId && typeof args.shot !== 'number';
+        const shot = clear ? null : findShotForLink(shotPrompts, args);
+        linkShot(node, shot?.shotId ?? null);
+        return { nodeId: node.id, shotId: shot?.shotId ?? null, shot: shot?.shot ?? null };
+      },
+      send_to_shot: (args) => sendToShot(nodeById(args.nodeId)),
       run: () => handleRun(),
     },
   });
@@ -3808,7 +3913,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const selectedParams = useMemo(() => {
     if (!selectedNode?.data.params) return [];
     return Object.entries(selectedNode.data.params)
-      .filter(([key]) => key !== 'previewUrl' && key !== 'previewType' && key !== 'lutText')
+      .filter(([key]) => key !== 'previewUrl' && key !== 'previewType' && key !== 'lutText' && key !== NODE_SHOT_PARAM)
       .slice(0, 6)
       .map(([key, value]) => ({
         key,
@@ -3819,7 +3924,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (!selectedNode) return null;
     const routeId = selectedNode.type === 'llm'
       ? String(selectedNode.data.params?.model || 'gemini-3-pro-replicate')
-      : String(selectedNode.data.selected || '');
+      : nodeModelLabel(selectedNode.data.selected);
     return routeId ? findModelCapability(routeId, 'nodes') || null : null;
   }, [selectedNode]);
   const graphHealth = useMemo(() => {
@@ -3835,11 +3940,10 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     return { icon, ...NODE_EXECUTION_MODE_COPY[executionMode] };
   }, [executionMode]);
   const safetyModeMeta = NODE_SAFETY_MODE_COPY[safetyMode];
-  const graphFingerprint = useMemo(() => JSON.stringify({
-    nodes: nodes.map((node) => ({ id: node.id, type: node.type, position: node.position, data: { label: node.data.label, value: node.data.value, selected: node.data.selected, params: node.data.params } })),
-    edges: edges.map(({ id, source, target, sourceHandle, targetHandle }) => ({ id, source, target, sourceHandle, targetHandle })),
-    executionMode,
-  }), [nodes, edges, executionMode]);
+  const graphFingerprint = useMemo(() => nodeRunFingerprint(nodes, edges, executionMode), [nodes, edges, executionMode]);
+  const missingShotNodes = useMemo(() => nodesWithMissingShot(nodes, shotPrompts), [nodes, shotPrompts]);
+  const selectedShotLink = selectedNode ? resolveShotLink(selectedNode.data.params, shotPrompts) : null;
+  const selectedResult = selectedNode ? findNodeResult(selectedNode, { sessionResults, mediaItems }) : null;
   const reviewGateReady = safetyMode === 'review' && reviewedGraphFingerprint === graphFingerprint;
   const runTracePreview = runTrace;
   const HealthIcon = graphHealth.icon;
@@ -3891,6 +3995,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               <GitBranch className="h-4 w-4" />
               Auto space
             </button>
+            <button className="app-button app-secondary justify-center text-xs" onClick={handleExportGraph} title="Write this graph to a file">Save graph file</button>
+            <button className="app-button app-secondary justify-center text-xs" onClick={() => graphFileInputRef.current?.click()} title="Open a graph file (replaces the canvas)">Open graph file</button>
+            <input ref={graphFileInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => { void handleImportGraph(event.target.files?.[0]); event.target.value = ''; }} />
             <button className="app-button app-secondary justify-center text-xs" onClick={() => { void getVeoStudioJobSummary().then(setRunStatus).catch(error => setRunStatus(error instanceof Error ? error.message : String(error))); }}>VEO jobs</button>
           </div>
         </div>
@@ -4141,17 +4248,25 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
               </div>
             )}
 
+            {missingShotNodes.length > 0 && (
+              <div data-testid="node-missing-shot" className="border-b border-warn/20 bg-warn/10 px-4 py-2 text-xs text-warn">
+                {missingShotNodes.length === 1 ? 'A node is linked' : `${missingShotNodes.length} nodes are linked`} to a shot that is no longer in the storyboard: {missingShotNodes.map((node) => node.data.label || node.id).slice(0, 3).join(', ')}. Pick another shot or remove the link in the Inspector.
+              </div>
+            )}
+
             <div
               ref={flowWrapperRef}
               className="min-h-0 flex-1 overflow-hidden p-2"
               style={{ minHeight: 180 }}
             >
+              <ShotLinkContext.Provider value={shotPrompts}>
               <ReactFlow
                 nodes={nodes}
                 edges={edges}
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 onConnect={onConnect}
+                isValidConnection={isValidConnection}
                 onDrop={onDrop}
                 onDragOver={onDragOver}
                 onMoveEnd={handleMoveEnd}
@@ -4169,6 +4284,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                 <Controls />
                 <Background gap={20} size={1} color="#1f2937" />
               </ReactFlow>
+              </ShotLinkContext.Provider>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-fg/10 px-4 py-3 text-xs text-fg-muted">
@@ -4246,6 +4362,65 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
 
             <div className="min-h-0 flex-1 overflow-auto p-4">
               <div className="grid gap-3">
+                {selectedNode && selectedShotLink && (
+                  <div data-testid="node-shot-link" className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
+                    <div className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Storyboard shot</div>
+                    <select
+                      aria-label="Linked storyboard shot"
+                      value={selectedShotLink.status === 'none' ? '' : selectedShotLink.shotId}
+                      onChange={(event) => linkShot(selectedNode, event.target.value || null)}
+                      className="w-full rounded border border-fg/10 bg-inset p-1.5 text-xs text-fg"
+                    >
+                      <option value="">Not linked</option>
+                      {selectedShotLink.status === 'missing' && <option value={selectedShotLink.shotId}>Missing shot</option>}
+                      {shotPrompts.filter((shot) => shot.shotId).map((shot) => (
+                        <option key={shot.shotId} value={shot.shotId}>{shotOptionLabel(shot)}</option>
+                      ))}
+                    </select>
+                    {selectedShotLink.status === 'missing' && (
+                      <div role="alert" className="mt-2 text-[11px] text-warn">The linked shot is no longer in the storyboard. Pick another shot or choose "Not linked".</div>
+                    )}
+                    {selectedShotLink.status === 'ok' && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {shotSourcesFor(selectedNode.type).map((source) => (
+                          <button
+                            key={source}
+                            type="button"
+                            className="app-button app-secondary px-2 py-1 text-[10px] disabled:opacity-50"
+                            disabled={!shotSourceValue(selectedShotLink.shot, source)}
+                            title="Copies the shot's current value into this node, replacing what the node holds"
+                            onClick={() => takeFromShot(selectedNode, source)}
+                          >
+                            {source === 'picture' ? 'Use shot picture' : source === 'motion' ? 'Use motion prompt' : 'Use shot prompt'}
+                          </button>
+                        ))}
+                        {canSendToShot(selectedNode.type) && (
+                          <button
+                            type="button"
+                            className="app-button app-secondary px-2 py-1 text-[10px] disabled:opacity-50"
+                            disabled={!selectedResult || !onUpdateShotPrompts || isRunning || sendingNodeId !== null}
+                            title="Adds this node's result to the shot as a new version and selects it; earlier versions stay"
+                            onClick={() => { void sendToShot(selectedNode).catch((error) => setRunStatus(error instanceof Error ? error.message : String(error))); }}
+                          >
+                            {sendingNodeId === selectedNode.id ? 'Sending' : 'Send result to shot'}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {selectedShotLink.status === 'ok' && canSendToShot(selectedNode.type) && (
+                      selectedResult ? (
+                        <div className="mt-2 overflow-hidden rounded border border-fg/10 bg-black/50">
+                          {selectedResult.type === 'video'
+                            ? <video controls playsInline preload="metadata" src={selectedResult.url} className="h-24 w-full object-contain" />
+                            : <img src={selectedResult.url} alt="Result to send" className="h-24 w-full object-contain" />}
+                        </div>
+                      ) : (
+                        <div className="mt-2 text-[10px] text-fg-subtle">No result to send yet. Run the graph first.</div>
+                      )
+                    )}
+                  </div>
+                )}
+
                 <div className="rounded-lg border border-fg/10 bg-fg/[0.045] p-3">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <div className="text-xs font-semibold uppercase tracking-[0.16em] text-fg-muted">Graph health</div>
@@ -4354,7 +4529,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
                         </details>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {(job.status === 'running' || job.status === 'queued') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => { void handleCancelJob(job); }}><Square className="h-3 w-3" />{job.kind === 'finish' ? 'Cancel now' : 'Stop after step'}</button>}
-                          {(job.status === 'failed' || job.status === 'cancelled' || job.status === 'interrupted') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => handlePrepareRetry(job)}>Prepare retry</button>}
+                          {(job.status === 'failed' || job.status === 'cancelled' || job.status === 'interrupted') && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => handlePrepareRetry(job)} title="Runs the unchanged graph again; steps this run already finished are kept, not run or paid for again">Prepare retry (resume)</button>}
                           {job.outputMediaIds.length > 0 && <button className="app-button app-secondary px-2 py-1 text-[10px]" onClick={() => { const item = mediaItems.find((media) => job.outputMediaIds.includes(media.id)); if (item) { setRunResults((prev) => [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 6)); setRunStatus(`Opened output ${item.name}.`); } }}>Open output</button>}
                         </div>
                       </div>

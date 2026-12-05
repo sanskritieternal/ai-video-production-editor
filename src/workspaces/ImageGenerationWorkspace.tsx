@@ -1121,7 +1121,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       subject: prompt.trim(),
       camera: [cameraLensPrompt, lensAspectHint].filter(Boolean).join(', ') || undefined,
       negative: effectiveNegative || undefined,
-    }, 'image', { formatSuffix: format?.lookSuffix, appendDefaultStyle: !format });
+    }, 'image', { formatSuffix: format?.lookSuffix, appendDefaultStyle: !format, keepOrder: true });
     return { prompt: result.prompt, notes: result.notes, guideLabel: result.guide.label };
   }, [modelId, effectiveNegative, prompt, stylePrompt, shotTypePrompt, lightingPrompt, styleReferenceHint, cameraLensPrompt, lensAspectHint, productionFormatId, smartPromptStructure]);
   const finalPrompt = structuredPrompt?.prompt || '';

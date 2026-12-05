@@ -185,6 +185,25 @@ const VIDEO_MULTI_REFERENCE: string[] = ['seedance-2.5-omni-fal', 'seedance-2.0-
 const VIDEO_TEXT_ONLY: string[] = ['seedance-2.5-t2v-fal', 'veo-3.1-generate-preview', 'veo-3.1-fast-generate-preview', 'kling-v3-pro-t2v-fal', 'wan-2.7-t2v-fal'];
 const VIDEO_LONG_TAKE: string[] = ['seedance-2.5-i2v-fal', 'seedance-2.5-omni-fal', 'seedance-2.5-t2v-fal'];
 
+/**
+ * The Video page names its models differently from the Project Hub (seedance-25-i2v-fal / seedance-2.5-i2v-fal). The
+ * rankings are written in Project Hub ids, so each ranked id also lists its Video-page id: Auto then finds the model in either
+ * namespace instead of silently matching nothing on the Video page (audit D-004).
+ */
+export const VIDEO_PAGE_ID_FOR_RANKED: Record<string, string> = {
+  'veo-3.1-generate-preview': 'veo',
+  'veo-3.1-fast-generate-preview': 'veo-fast',
+  'seedance-2.5-i2v-fal': 'seedance-25-i2v-fal',
+  'seedance-2.5-t2v-fal': 'seedance-25-t2v-fal',
+  'seedance-2.5-omni-fal': 'seedance-25-ref-fal',
+  'seedance-2.0-fal': 'seedance-2-fal',
+  'seedance-2.0-omni-fal': 'seedance-2-omni-fal',
+  'wan-2.7-i2v-fal': 'wan-v27-i2v-fal',
+  'wan-2.7-t2v-fal': 'wan-v27-t2v-fal',
+  'kling-v2.6-motion-control': 'kling-motion',
+  'pixverse-c1-reference-fal': 'pixverse-c1-ref-fal',
+};
+
 export const pickVideoModel = <T extends string>(
   context: ShotContext,
   available: readonly T[],
@@ -212,6 +231,7 @@ export const pickVideoModel = <T extends string>(
   ranked = ranked.flatMap((id) => id.startsWith('veo-3.1-')
     ? ['gemini-omni-1.1-flash', 'gemini-omni', id]
     : [id]);
+  ranked = ranked.flatMap((id) => (VIDEO_PAGE_ID_FOR_RANKED[id] ? [id, VIDEO_PAGE_ID_FOR_RANKED[id]] : [id]));
   const filtered = ranked.filter((id, index, list) => list.indexOf(id) === index && availableSet.has(id)) as T[];
   const model = filtered[0] || (availableSet.has(fallback) ? fallback : [...availableSet][0] as T | undefined) || fallback;
   return {

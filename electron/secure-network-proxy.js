@@ -101,6 +101,20 @@ const validateTarget = async (rawUrl, lookupHost = lookup) => {
   return url;
 };
 
+// Managed keys (key-injection.js): when set, the placeholder the page sends in place of a provider key is swapped for the real key here,
+// only for that provider's own hosts. `getSecret(name)` returns the key; null turns the feature off.
+let keySource = null;
+const setKeySource = (getSecret) => { keySource = typeof getSecret === 'function' ? getSecret : null; };
+const injectKeys = (target, headers) => {
+  if (!keySource) return target;
+  const { rewriteRequest } = require('./key-injection');
+  const plain = {};
+  for (const [name, value] of headers) plain[name] = value;
+  const result = rewriteRequest({ url: target.toString(), headers: plain }, keySource);
+  if (result.headers) for (const [name, value] of Object.entries(result.headers)) headers.set(name, value);
+  return result.url ? new URL(result.url) : target;
+};
+
 const stripHopHeaders = (headers) => {
   const copy = new Headers(headers);
   for (const name of [
@@ -148,6 +162,7 @@ const handleRemoteRequest = async (request, response, token, fetchRemote = fetch
     let target = await validate(request.headers['x-studio-target']);
     let method = request.method;
     let headers = stripHopHeaders(request.headers);
+    target = injectKeys(target, headers);
     let uploadPath = null;
     if (method !== 'GET' && method !== 'HEAD') {
       uploadDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'studio-upload-'));
@@ -228,4 +243,4 @@ const startSecureNetworkProxy = async () => {
   };
 };
 
-module.exports = { startSecureNetworkProxy, handleRemoteRequest, validateTarget, isAllowedHost, isPublicAddress, createPublicLookup, setApprovedHosts, addApprovedHost, listApprovedHosts, normalizeApprovedHost };
+module.exports = { setKeySource, injectKeys, startSecureNetworkProxy, handleRemoteRequest, validateTarget, isAllowedHost, isPublicAddress, createPublicLookup, setApprovedHosts, addApprovedHost, listApprovedHosts, normalizeApprovedHost };

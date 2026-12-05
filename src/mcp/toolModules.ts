@@ -12,6 +12,7 @@
  * live commands (see liveCommands.ts).
  */
 import type { MediaItem, TimelineClip, TimelineTrack, Workspace } from '../types';
+import { gatePaidTool } from './paidApproval.ts';
 
 export type JsonSchema = {
   type: 'object' | 'string' | 'number' | 'integer' | 'boolean' | 'array';
@@ -131,6 +132,11 @@ export function collectStudioTools(getContext: () => StudioToolContext) {
       declarations.push({ name: tool.name, description: `${prefix}${tool.description}${tool.writes ? ' (changes the project)' : ''}`, parameters: tool.parameters });
       executor[tool.name] = async (args) => {
         try {
+          // A paid tool the agent has confirmed still needs the spending limits and a person's yes (see paidApproval.ts).
+          if (tool.cost === 'paid' && (args ?? {}).confirm === true) {
+            const gate = await gatePaidTool(tool.name);
+            if (!gate.ok) return { ok: false, message: gate.message };
+          }
           const result = await tool.handler(args ?? {}, getContext());
           // Most handlers destructure the exact fields they expect and correctly error on a
           // missing one, but a few just read `args.someField` directly — a caller who gets a

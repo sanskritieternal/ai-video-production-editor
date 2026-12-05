@@ -185,8 +185,10 @@ test('ffmpeg preflight mirrors the renderer checks', async () => {
     const media = [{ id: 'm1', name: 'Shot', type: 'video' as const, url: '', source: 'upload' as const }];
     const base = { id: 'c1', mediaId: 'm1', trackId: 'v1', start: 0, end: 2, duration: 2, speed: 1, effect: null };
     assert.deepEqual(ffmpegPreflight([base], media, []), []);
-    const issues = ffmpegPreflight([{ ...base, blendMode: 'screen' }, { ...base, id: 'c2', blendMode: 'multiply' }], media, []);
-    assert.equal(issues.length, 2);
+    // Known blend modes are rendered now; an unknown one is reported.
+    assert.deepEqual(ffmpegPreflight([{ ...base, blendMode: 'screen' }, { ...base, id: 'c2', blendMode: 'multiply' }], media, []), []);
+    const issues = ffmpegPreflight([{ ...base, blendMode: 'wobble' as never }], media, []);
+    assert.equal(issues.length, 1);
     assert.match(issues[0].message, /Blend mode/);
     assert.equal(ffmpegPreflight([{ ...base, blendMode: 'screen' }], media, [{ id: 'v1', name: 'V1', type: 'video', isLocked: false, isMuted: true }]).length, 0);
 });
@@ -228,4 +230,38 @@ test('a caption look chosen on the Export page reaches only a video file; no loo
   const old = clone();
   delete old.effects.captions;
   assert.deepEqual(buildRenderPayload('media', old, { start: 0, end: 10, duration: 10 }, 'j3').delivery.captions, { styleId: null, overrides: {} });
+});
+
+test('the Premiere / Final Cut 7 XML has the sequence rate, one track per timeline track and the cut points (audit E-008)', async () => {
+    const { buildXmeml } = await import('../../utils/xmemlExport.ts');
+    const media = [
+        { id: 'v', name: 'Shot A.mp4', type: 'video' as const, url: 'file:///media/Shot%20A.mp4', source: 'upload' as const, duration: 10 },
+        { id: 'a', name: 'Music.wav', type: 'audio' as const, url: 'file:///media/Music.wav', source: 'upload' as const, duration: 30 },
+    ];
+    const clips = [
+        { id: 'c1', mediaId: 'v', trackId: 'v1', start: 0, end: 2, duration: 2, speed: 1, effect: null, sourceIn: 1, sourceOut: 3 },
+        { id: 'c2', mediaId: 'v', trackId: 'v1', start: 2, end: 4, duration: 2, speed: 1, effect: null, sourceIn: 5, sourceOut: 7 },
+        { id: 'c3', mediaId: 'a', trackId: 'a1', start: 0, end: 4, duration: 4, speed: 1, effect: null, sourceIn: 0, sourceOut: 4 },
+    ];
+    const tracks = [
+        { id: 'v1', name: 'V1', type: 'video' as const, isLocked: false, isMuted: false },
+        { id: 'a1', name: 'A1', type: 'audio' as const, isLocked: false, isMuted: false },
+    ];
+    const xml = buildXmeml({ projectName: 'Cut & Co', fps: 25, width: 1280, height: 720, mediaItems: media as never, timelineClips: clips as never, timelineTracks: tracks });
+    assert.match(xml, /<xmeml version="4">/);
+    assert.match(xml, /<name>Cut &amp; Co<\/name>/);
+    assert.match(xml, /<timebase>25<\/timebase><ntsc>FALSE<\/ntsc>/);
+    assert.match(xml, /<start>0<\/start><end>50<\/end><in>25<\/in><out>75<\/out>/);
+    assert.match(xml, /<start>50<\/start><end>100<\/end><in>125<\/in><out>175<\/out>/);
+    assert.match(xml, /<pathurl>file:\/\/localhost\/media\/Shot%20A\.mp4<\/pathurl>/);
+    // the second use of the same file refers to it by id
+    assert.equal((xml.match(/<file id="file-1">/g) || []).length, 1);
+    assert.match(xml, /<file id="file-1"\/>/);
+    assert.match(xml, /<sourcetrack><mediatype>audio<\/mediatype><trackindex>1<\/trackindex>/);
+    assert.match(xml, /<duration>100<\/duration>/);
+    const ntsc = buildXmeml({ fps: 29.97, dropFrame: true, mediaItems: media as never, timelineClips: clips as never, timelineTracks: tracks });
+    assert.match(ntsc, /<timebase>30<\/timebase><ntsc>TRUE<\/ntsc>/);
+    assert.match(ntsc, /<displayformat>DF<\/displayformat>/);
+    assert.match(ntsc, /<string>01:00:00;00<\/string>/);
+    assert.throws(() => buildXmeml({ mediaItems: [], timelineClips: [], timelineTracks: [] }), /No exportable clips/);
 });

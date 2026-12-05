@@ -48,6 +48,14 @@ export const Field: React.FC<{ label: string; hint?: React.ReactNode; stack?: bo
 
 type Option = { value: string; label: string; disabled?: boolean };
 
+const LOUDNESS_TARGETS: Option[] = [
+    { value: 'off', label: 'Off (keep the mix as it is)' },
+    { value: '-14', label: '-14 LUFS (YouTube, Spotify)' },
+    { value: '-16', label: '-16 LUFS (podcast, Apple)' },
+    { value: '-23', label: '-23 LUFS (EBU R128 broadcast)' },
+    { value: '-24', label: '-24 LUFS (ATSC A/85)' },
+];
+
 export const Select: React.FC<{ aid: string; value: string; options: Option[]; onChange: (value: string) => void; disabled?: boolean; title?: string }> = ({ aid, value, options, onChange, disabled, title }) => (
     <select className="xp-select" aria-label={React.useContext(FieldName) ?? title} data-automation-id={aid} value={value} disabled={disabled} title={title} onChange={(event) => onChange(event.target.value)}>
         {options.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
@@ -135,7 +143,10 @@ const POSITION_OPTIONS: Option[] = [
     { value: 'bottom-center', label: 'Bottom center' },
     { value: 'bottom-right', label: 'Bottom right' },
 ];
-const FPS_OPTIONS: Option[] = [24, 25, 30, 48, 50, 60].map((fps) => ({ value: String(fps), label: `${fps} fps` }));
+const FPS_OPTIONS: Option[] = [
+    ...[[24000 / 1001, '23.976'], [24, '24'], [25, '25'], [30000 / 1001, '29.97'], [30, '30'], [48, '48'], [50, '50'], [60000 / 1001, '59.94'], [60, '60']]
+        .map(([fps, label]) => ({ value: String(fps), label: `${label} fps` })),
+];
 const SAMPLE_RATES: Option[] = [44100, 48000, 96000].map((rate) => ({ value: String(rate), label: `${(rate / 1000).toLocaleString('en-US')} kHz` }));
 const CHANNELS: Option[] = [{ value: '2', label: 'Stereo' }, { value: '1', label: 'Mono' }];
 const AUDIO_CODEC_LABELS: Record<AudioCodec, string> = {
@@ -358,9 +369,12 @@ export const AudioFields: React.FC<FieldEnv> = ({ settings, dispatch }) => {
                             <Select aid="export.settings.audio.bitrate" value={String(audio.bitrateKbps)} options={[128, 192, 256, 320].map((k) => ({ value: String(k), label: `${k} kbit/s` }))} onChange={(value) => a({ bitrateKbps: Number(value) })} />
                         </Field>
                     ) : null}
+                    <Field label="Loudness target">
+                        <Select aid="export.settings.audio.loudness" value={audio.loudnessLufs == null ? 'off' : String(audio.loudnessLufs)} options={LOUDNESS_TARGETS} onChange={(value) => a({ loudnessLufs: value === 'off' ? null : Number(value) })} />
+                    </Field>
                     <Check aid="export.settings.audio.limiter" label="Limit peaks (stops loud clips from clipping)" checked={audio.limiter !== false} onChange={(limiter) => a({ limiter })} />
                     <Check aid="export.settings.audio.fromMixer" label="Audio from Mixer (Sound Mixdown)" checked={audio.fromMixer} onChange={(fromMixer) => a({ fromMixer })} />
-                    <span className="xp-field__hint" style={{ gridColumn: 1 }}>Uses the Sound page mixdown when installed; otherwise uses clip levels and volume keyframes.</span>
+                    <span className="xp-field__hint" style={{ gridColumn: 1 }}>Uses the Sound page mixdown when the project has a mix or this is on; otherwise clip levels and volume keyframes. Both end in the same stage: loudness target, then the peak limiter.</span>
                 </>
             ) : null}
         </>

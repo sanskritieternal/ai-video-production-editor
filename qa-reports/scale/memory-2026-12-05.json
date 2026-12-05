@@ -1,0 +1,33 @@
+{
+  "measuredAt": "2026-12-05T06:38:02.749Z",
+  "os": "win32 10.0.26300",
+  "rows": [
+    {
+      "shots": 100,
+      "listedShots": 100,
+      "projectJsonMB": 0.2,
+      "emptyHeapMB": 17,
+      "openHeapMB": 21,
+      "emptyProcessesMB": 649,
+      "openProcessesMB": 716
+    },
+    {
+      "shots": 1000,
+      "listedShots": 1000,
+      "projectJsonMB": 1.7,
+      "emptyHeapMB": 17,
+      "openHeapMB": 25,
+      "emptyProcessesMB": 667,
+      "openProcessesMB": 698
+    },
+    {
+      "shots": 5000,
+      "listedShots": 5000,
+      "projectJsonMB": 8.5,
+      "emptyHeapMB": 17,
+      "openHeapMB": 41,
+      "emptyProcessesMB": 655,
+      "openProcessesMB": 754
+    }
+  ]
+}

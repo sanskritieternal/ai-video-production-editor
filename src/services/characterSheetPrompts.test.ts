@@ -143,11 +143,12 @@ test('every sheet picture says no name, lettering, caption or border, because a 
 });
 
 test('a failed sheet button shows its message beside that button, not only at the top of the tab (APP-103)', () => {
-  const source = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const source = readFileSync(new URL('../workspaces/project-hub/CharacterSheetModal.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.match(source, /setSheetError\(error instanceof Error \? error\.message : String\(error\)\); setSheetErrorKey\(busyKey\)/);
   for (const key of ['turnaround', 'expression', 'pose', 'swatch', 'scale']) {
     assert.ok(source.includes(`sheetError && sheetErrorKey === '${key}'`), `a message line for ${key}`);
   }
   // The old line that showed any message under the Turnarounds heading is gone.
-  assert.ok(!source.includes('{sheetError && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}'));
+  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  for (const file of [source, hub]) assert.ok(!file.includes('{sheetError && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}'));
 });

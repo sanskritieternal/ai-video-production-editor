@@ -1,4 +1,7 @@
+import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
+import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey } from './providerJobLedger';
+import { checkSpend } from './spendGuard';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage } from '../utils/usageTracker';
@@ -78,7 +81,7 @@ const proxyFalUrl = (url: string) => {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const toDataUri = (image: { base64: string; mimeType: string }) => {
+export const toDataUri = (image: { base64: string; mimeType: string }) => {
     return image.base64.startsWith('data:')
         ? image.base64
         : `data:${image.mimeType};base64,${image.base64}`;
@@ -252,7 +255,7 @@ const runFalInner = async (model: string, input: Record<string, any>) => {
         });
     }
 
-    const response = await fetch(proxyFalUrl(url), {
+    const response = await providerFetch(proxyFalUrl(url), {
         method: 'POST',
         headers: {
             'Authorization': `Key ${token}`,
@@ -301,9 +304,19 @@ const runFalQueueInner = async (
     const managedProxy = shouldUseByokProxy('fal');
     assertProviderOutputReady('fal', Boolean(token), managedProxy);
     const url = `https://queue.fal.run/${model}`;
-    const start = token
+    // The same request already running at fal (a retry after a timeout, a restart, a second click) is polled, not submitted again:
+    // a submitted job is billed whether or not this app waited for it.
+    const jobKey = requestKey('fal', model, input);
+    const resumed = findPendingJob(jobKey);
+    if (!resumed) {
+        const decision = checkSpend({ provider: 'fal' });
+        if (!decision.ok) throw new Error(decision.reason);
+    }
+    const start = resumed
+        ? ({ request_id: resumed.requestId, status: 'IN_QUEUE', status_url: resumed.statusUrl, response_url: resumed.responseUrl, cancel_url: resumed.cancelUrl } as FalQueueStatus)
+        : token
         ? (await (async () => {
-            const response = await fetch(proxyFalUrl(url), {
+            const response = await providerFetch(proxyFalUrl(url), {
                 method: 'POST',
                 headers: {
                     'Authorization': `Key ${token}`,
@@ -340,6 +353,10 @@ const runFalQueueInner = async (
     if (!requestId) {
         throw new Error('FAL Queue did not return a request_id.');
     }
+    if (!resumed) {
+        // Counting happens where work is started (batch, bulk queue, agent tools); here a limit already reached stops a direct call too.
+        rememberJob({ key: jobKey, provider: 'fal', model, requestId, statusUrl: start.status_url, responseUrl: start.response_url, cancelUrl: start.cancel_url });
+    }
     control?.onQueued?.(start.cancel_url || (token ? `https://queue.fal.run/${model}/requests/${requestId}/cancel` : null));
 
     let status = (start.status || '').toUpperCase();
@@ -355,6 +372,7 @@ const runFalQueueInner = async (
             break;
         }
         if (status === 'FAILED' || status === 'ERROR' || status === 'CANCELED') {
+            forgetJob(jobKey); // finished (badly): the next attempt may submit a new job
             throw new Error(`FAL Queue failed (${status}).`);
         }
         checks += 1;
@@ -366,13 +384,14 @@ const runFalQueueInner = async (
 
         const statusBody = token
             ? (await (async () => {
-                const statusResponse = await fetch(proxyFalUrl(statusUrl), {
+                const statusResponse = await providerFetch(proxyFalUrl(statusUrl), {
                     headers: {
                         'Authorization': `Key ${token}`,
                     },
                 });
                 if (!statusResponse.ok) {
                     const errorText = await statusResponse.text().catch(() => '');
+                    if (isDeadJobStatus(statusResponse.status)) forgetJob(jobKey);
                     throw new Error(`FAL Queue status error (${statusResponse.status}): ${errorText || statusResponse.statusText}`);
                 }
                 return statusResponse.json().catch(() => ({}));
@@ -400,17 +419,19 @@ const runFalQueueInner = async (
             statusUrl = statusBody.status_url;
         }
         if (statusBody.error) {
+            forgetJob(jobKey);
             throw new Error(`FAL Queue error: ${statusBody.error}`);
         }
     }
 
     if (status !== 'COMPLETED') {
-        throw new Error('FAL Queue timed out before completion.');
+        // Still running there: keep the job id so a retry polls it, and say so instead of an ordinary (retryable) timeout.
+        throw new ProviderJobStillRunningError('fal', requestId, jobKey);
     }
 
     const resultUrl = responseUrl || `https://queue.fal.run/${model}/requests/${requestId}`;
     if (!token) {
-        return byokProxyJson<any>({
+        const proxied = await byokProxyJson<any>({
             provider: 'fal',
             url: resultUrl,
             method: 'GET',
@@ -424,9 +445,11 @@ const runFalQueueInner = async (
                 note: `FAL queue result ${model}`,
             },
         });
+        forgetJob(jobKey);
+        return proxied;
     }
 
-    const resultResponse = await fetch(proxyFalUrl(resultUrl), {
+    const resultResponse = await providerFetch(proxyFalUrl(resultUrl), {
         headers: {
             'Authorization': `Key ${token}`,
         },
@@ -434,13 +457,16 @@ const runFalQueueInner = async (
 
     if (!resultResponse.ok) {
         const errorText = await resultResponse.text().catch(() => '');
+        if (isDeadJobStatus(resultResponse.status)) forgetJob(jobKey);
         throw new Error(`FAL Queue result error (${resultResponse.status}): ${errorText || resultResponse.statusText}`);
     }
 
-    return resultResponse.json();
+    const result = await resultResponse.json();
+    forgetJob(jobKey); // the result is in hand: asking again later is a new request
+    return result;
 };
 
-const runFalQueue = async (
+export const runFalQueue = async (
     model: string,
     input: Record<string, any>,
     opts?: { pollIntervalMs?: number; maxChecks?: number }
@@ -459,7 +485,7 @@ const runFalQueue = async (
             cancelled = true;
             const token = getFalKeyOptional();
             if (cancelUrl && token) {
-                fetch(proxyFalUrl(cancelUrl), { method: 'PUT', headers: { Authorization: `Key ${token}` } }).catch(() => undefined);
+                providerFetch(proxyFalUrl(cancelUrl), { method: 'PUT', headers: { Authorization: `Key ${token}` } }).catch(() => undefined);
             }
         },
     });

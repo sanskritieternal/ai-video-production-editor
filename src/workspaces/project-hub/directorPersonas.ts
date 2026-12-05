@@ -1,0 +1,166 @@
+// Director personas and the scene selection helpers of the Director step.
+
+export type DirectorPersona = {
+    id: string;
+    label: string;
+    summary: string;
+    prompt: string;
+};
+
+export type DirectorSceneTargetMode = 'all' | 'range' | 'list';
+
+export type ScriptSceneBlock = {
+    sceneNumber: number;
+    slugline: string;
+    text: string;
+};
+
+export const BASE_DIRECTOR_PERSONAS: DirectorPersona[] = [
+    { id: 'none', label: 'None', summary: 'No director persona applied.', prompt: '' },
+    {
+        id: 'large-format-realist',
+        label: 'Large-Format Realist',
+        summary: 'Large-format realism, practical lighting, tense pacing.',
+        prompt: 'large-format cinematic realism, practical lighting, grounded scale, tense pacing, precise blocking',
+    },
+    {
+        id: 'kinetic-dialogue',
+        label: 'Kinetic Dialogue',
+        summary: 'Bold color, long takes, punchy closeups.',
+        prompt: 'bold color, stylized dialogue energy, long takes, punchy closeups, low-angle wides',
+    },
+    {
+        id: 'symmetric-pastel',
+        label: 'Symmetric Pastel',
+        summary: 'Symmetry, pastel palette, precise blocking.',
+        prompt: 'symmetrical framing, centered compositions, pastel palette, precise blocking, deadpan tone',
+    },
+    {
+        id: 'classic-suspense',
+        label: 'Classic Suspense',
+        summary: 'Suspense, dramatic shadows, slow push-ins.',
+        prompt: 'suspenseful staging, dramatic shadows, slow push-ins, voyeuristic framing, restrained camera',
+    },
+    {
+        id: 'warm-adventure',
+        label: 'Warm Adventure',
+        summary: 'Warm backlight, emotional reactions, dynamic blocking.',
+        prompt: 'warm backlight, emotional reaction shots, dynamic blocking, gentle dolly moves, classic adventure tone',
+    },
+    {
+        id: 'lucas',
+        label: 'George Lucas',
+        summary: 'Epic sci-fi scale, heroic framing.',
+        prompt: 'clean sci-fi aesthetic, heroic framing, epic scale, high-contrast silhouettes, adventurous tone',
+    },
+    {
+        id: 'custom',
+        label: 'Custom',
+        summary: 'Write your own director-style prompt.',
+        prompt: '',
+    },
+];
+
+export const buildDirectorPersonaPrompt = (personas: DirectorPersona[], id?: string, customPrompt?: string) => {
+    const persona = personas.find((item) => item.id === id);
+    if (!persona || persona.id === 'none') return '';
+    if (persona.id === 'custom') return (customPrompt || '').trim();
+    return persona.prompt;
+};
+
+export const normalizePersonaId = (value?: string) =>
+    value?.trim().toLowerCase().replace(/\s+/g, '_').replace(/-+/g, '_') || '';
+
+export const normalizeCustomPersonas = (value: any): DirectorPersona[] => {
+    const rawList = Array.isArray(value) ? value : value ? [value] : [];
+    const result: DirectorPersona[] = [];
+    rawList.forEach((item) => {
+        if (!item || typeof item !== 'object') return;
+        const label = String(item.label || item.name || '').trim();
+        const prompt = String(item.prompt || '').trim();
+        if (!label || !prompt) return;
+        const id = normalizePersonaId(item.id || label);
+        if (!id || id === 'none' || id === 'custom') return;
+        result.push({
+            id,
+            label,
+            summary: String(item.summary || 'Custom persona').trim(),
+            prompt,
+        });
+    });
+    return result;
+};
+
+export const parseSceneListInput = (input: string, maxSceneNumber: number) => {
+    const tokens = input
+        .split(/[\s,;]+/)
+        .map((token) => token.trim())
+        .filter(Boolean);
+    const sceneNumbers: number[] = [];
+    const invalidTokens: string[] = [];
+    const outOfRange: number[] = [];
+
+    tokens.forEach((token) => {
+        const rangeMatch = token.match(/^(\d+)-(\d+)$/);
+        if (rangeMatch) {
+            const rawStart = Number.parseInt(rangeMatch[1], 10);
+            const rawEnd = Number.parseInt(rangeMatch[2], 10);
+            const start = Math.min(rawStart, rawEnd);
+            const end = Math.max(rawStart, rawEnd);
+            if (!Number.isFinite(start) || !Number.isFinite(end) || start <= 0 || end <= 0) {
+                invalidTokens.push(token);
+                return;
+            }
+            for (let value = start; value <= end; value += 1) {
+                if (value > maxSceneNumber) {
+                    outOfRange.push(value);
+                } else {
+                    sceneNumbers.push(value);
+                }
+            }
+            return;
+        }
+
+        if (/^\d+$/.test(token)) {
+            const value = Number.parseInt(token, 10);
+            if (!Number.isFinite(value) || value <= 0) {
+                invalidTokens.push(token);
+            } else if (value > maxSceneNumber) {
+                outOfRange.push(value);
+            } else {
+                sceneNumbers.push(value);
+            }
+            return;
+        }
+
+        invalidTokens.push(token);
+    });
+
+    return {
+        sceneNumbers: Array.from(new Set(sceneNumbers)).sort((a, b) => a - b),
+        invalidTokens,
+        outOfRange: Array.from(new Set(outOfRange)).sort((a, b) => a - b),
+    };
+};
+
+export const formatSceneNumberRanges = (sceneNumbers: number[]) => {
+    if (sceneNumbers.length === 0) return '';
+    const sorted = Array.from(new Set(sceneNumbers)).sort((a, b) => a - b);
+    const parts: string[] = [];
+    let start = sorted[0];
+    let end = sorted[0];
+
+    for (let i = 1; i < sorted.length; i += 1) {
+        const value = sorted[i];
+        if (value === end + 1) {
+            end = value;
+            continue;
+        }
+        parts.push(start === end ? `${start}` : `${start}-${end}`);
+        start = value;
+        end = value;
+    }
+    parts.push(start === end ? `${start}` : `${start}-${end}`);
+
+    return parts.join(', ');
+};

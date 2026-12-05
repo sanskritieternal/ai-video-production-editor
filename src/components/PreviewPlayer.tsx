@@ -7,10 +7,13 @@ import { BrandClipPreview } from './BrandClipPreview';
 import { useActiveBrandKit } from '../services/brandKitStore';
 import { buildFilterString, getBloomStrength, getGrainStrength, getHalationStrength, getVignetteStrength, normalizeFilters } from '../utils/colorGrading';
 import { applyCubeLutToImageData } from '../utils/lut';
+import { applyColorKeyToImageData, isUsableColorKey } from '../utils/colorKey';
 import { buildStyleFilterForEffect, getClipEffectLayers, hasOverlayRenderer, mergeFilterChunk } from '../utils/effects';
 import { applyFxStack, FX_PREVIEW_UPDATED_EVENT } from '../fx/preview';
 import { interpolateKeyframes } from '../fx/keyframes';
 import { slideFrame } from '../utils/slideTransitions';
+import { FrameMeter, type FrameMeterSnapshot } from '../playback/frameMeter';
+import { getActiveFrameRate, timelineFps } from '../utils/timecode';
 import { normalizeSpeedRamp, speedRampAt, speedRampAverage } from '../utils/speedRamp';
 
 export interface PreviewPlayerHandle {
@@ -318,7 +321,11 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     const requestRef = useRef<number | null>(null);
     const grainCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const lutCanvasRef = useRef<HTMLCanvasElement | null>(null);
+    const keyCanvasRef = useRef<HTMLCanvasElement | null>(null);
     const playheadRef = useRef(playheadPosition);
+    // Dropped-frame meter (UP-019): counts the sequence frames playback skipped, shown on the monitor while playing.
+    const frameMeterRef = useRef<FrameMeter>(new FrameMeter(timelineFps()));
+    const [meter, setMeter] = useState<FrameMeterSnapshot | null>(null);
     const [frameRevision, setFrameRevision] = useState(0);
     const requestRedraw = useCallback(() => {
         setFrameRevision((prev) => prev + 1);
@@ -525,6 +532,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
             const track = trackMap.get(clip.trackId);
             const media = mediaMapRef.current.get(clip.mediaId);
             if (!media || !isTrackActiveForMedia(track, media.type)) continue;
+            if (clip.disabled === true) continue; // a disabled clip (Edit page "D") is skipped: the track below shows through
             if (playhead >= clip.start && playhead < clip.end) {
                 activeClips.push(clip);
             }
@@ -799,6 +807,27 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 });
             };
 
+            // Chroma key comes before everything else on the picture, as in the HQ export.
+            const keyedSource = (source: CanvasImageSource, width: number, height: number): CanvasImageSource => {
+                if (!isUsableColorKey(clip.chromaKey) || !width || !height) return source;
+                const scale = Math.min(1, canvas.width / width, canvas.height / height);
+                const keyed = keyCanvasRef.current ?? (keyCanvasRef.current = document.createElement('canvas'));
+                keyed.width = Math.max(1, Math.round(width * scale));
+                keyed.height = Math.max(1, Math.round(height * scale));
+                const keyedCtx = keyed.getContext('2d', { willReadFrequently: true });
+                if (!keyedCtx) return source;
+                keyedCtx.drawImage(source, 0, 0, keyed.width, keyed.height);
+                try {
+                    const imageData = keyedCtx.getImageData(0, 0, keyed.width, keyed.height);
+                    applyColorKeyToImageData(imageData, clip.chromaKey);
+                    keyedCtx.putImageData(imageData, 0, 0);
+                } catch (error) {
+                    console.warn('Chroma key skipped (tainted canvas)', error);
+                    return source;
+                }
+                return keyed;
+            };
+
             // Draw Video or Image
             if (media.type === 'video') {
                 const videoEl = element as HTMLVideoElement;
@@ -813,7 +842,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 if (videoEl.readyState >= 2) {
                     drawW = canvas.width;
                     drawH = drawW / (videoEl.videoWidth / videoEl.videoHeight);
-                    const fxVideo = applyFxStack(videoEl, clip.fxStack, clipTime, { keyframeTime, maxDimension: fxMaxDimensionRef.current });
+                    const fxVideo = applyFxStack(keyedSource(videoEl, videoEl.videoWidth, videoEl.videoHeight), clip.fxStack, clipTime, { keyframeTime, maxDimension: fxMaxDimensionRef.current });
                     if (hasCustomLut) {
                         drawWithCustomLut(fxVideo);
                     } else {
@@ -833,7 +862,7 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                         drawH = canvas.height;
                         drawW = canvas.height * ratio;
                     }
-                    const fxImage = applyFxStack(imgEl, clip.fxStack, keyframeTime, { keyframeTime, maxDimension: fxMaxDimensionRef.current });
+                    const fxImage = applyFxStack(keyedSource(imgEl, imgEl.naturalWidth, imgEl.naturalHeight), clip.fxStack, keyframeTime, { keyframeTime, maxDimension: fxMaxDimensionRef.current });
                     if (hasCustomLut) {
                         drawWithCustomLut(fxImage);
                     } else {
@@ -1183,14 +1212,23 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
         }
 
         let isActive = true;
+        const frameMeter = frameMeterRef.current;
+        frameMeter.sequenceFps = Math.max(1, getActiveFrameRate().fps);
+        frameMeter.setPlaying(true);
+        const readout = window.setInterval(() => setMeter(frameMeter.snapshot()), 500);
         const animate = () => {
             if (!isActive) return;
+            const started = performance.now();
             draw();
+            const finished = performance.now();
+            frameMeter.record({ now: finished, playhead: playheadRef.current, drawMs: finished - started });
             requestRef.current = requestAnimationFrame(animate);
         };
         requestRef.current = requestAnimationFrame(animate);
         return () => {
             isActive = false;
+            window.clearInterval(readout);
+            frameMeter.setPlaying(false);
             if (requestRef.current) cancelAnimationFrame(requestRef.current);
         };
     }, [timelineClips, isPlaying, mediaItems]);
@@ -1221,6 +1259,17 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
                 />
                 {showBrandKit && brandKit && <BrandLogoOverlay logos={brandKit.logos} frameWidth={canvasWidth} frameHeight={canvasHeight} />}
                 {showBrandKit && brandKit && <BrandClipPreview kit={brandKit} />}
+                {isPlaying && meter && meter.shownFrames > 0 && (
+                    <button
+                        type="button"
+                        className={`absolute right-2 top-2 rounded px-1.5 py-0.5 font-mono text-[10px] ${meter.droppedPercent <= 0.5 ? 'bg-black/80 text-green-300' : meter.droppedPercent <= 5 ? 'bg-black/80 text-yellow-300' : 'bg-danger/80 text-white'}`}
+                        title={`Playback: ${meter.displayFps} of ${meter.sequenceFps} frames per second (${meter.realtimeFactor}x), ${meter.droppedFrames} skipped frames (${meter.droppedPercent} %), drawing on average ${meter.avgDrawMs} ms, at most ${meter.maxDrawMs} ms. Click to reset.`}
+                        onClick={() => { frameMeterRef.current.reset(); setMeter(frameMeterRef.current.snapshot()); }}
+                        data-automation-id="pp.program.droppedFrames"
+                    >
+                        {meter.displayFps} fps · {meter.droppedFrames} dropped
+                    </button>
+                )}
             </div>
             {showControls && (
                 <div className="flex items-center justify-between bg-card/50 p-2 rounded-lg border border-line">

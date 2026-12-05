@@ -2,7 +2,9 @@
 // director persona, the per-shot Creative DNA and the voice source, and the plain reading of what a model or a person wrote. Plain functions only.
 
 import { DNA } from './checker/core.ts';
-import { DIRECTOR_PERSONA_IDS, FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES } from './shotIds.ts';
+import { listKnowledge, resolveKnowledge, type KnowledgeKind } from '../knowledge/registry.ts';
+import { isAudioPolicy } from '../services/audioPolicy.ts';
+import { AUDIO_POLICY_IDS, DIRECTOR_PERSONA_IDS, FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES } from './shotIds.ts';
 
 export { DIRECTOR_PERSONA_IDS, FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES };
 
@@ -15,6 +17,31 @@ export const readFeelId = (ids: string[], raw: unknown): string | undefined => {
   if (id === 'none' || id === 'auto') return '';
   return ids.includes(id) ? id : undefined;
 };
+
+/** A library id (composition, weather, eyeline, screenSide) from an id, a label or an alias; empty for none, undefined when it is not in the library. */
+export const readKnowledgeId = (kind: KnowledgeKind, raw: unknown): string | undefined => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  if (/^(none|auto)$/i.test(raw.trim())) return '';
+  return resolveKnowledge(kind, raw)?.id;
+};
+export const knowledgeIds = (kind: KnowledgeKind): string[] => listKnowledge(kind).map((entry) => entry.id);
+
+/** A number inside a range as text (`35`, `2.8`); empty when nothing was written, undefined when it is not a number or is outside the range. */
+export const readRangedNumber = (raw: unknown, min: number, max: number): string | undefined => {
+  if (raw === undefined || raw === null || raw === '') return '';
+  const n = typeof raw === 'number' ? raw : Number.parseFloat(String(raw).replace(',', '.').replace(/^\s*f\s*\/?\s*/i, '').replace(/\s*(mm|m)\s*$/i, ''));
+  if (!Number.isFinite(n) || n < min || n > max) return undefined;
+  return String(Math.round(n * 100) / 100);
+};
+
+/** An audio policy id (`narration-only`); empty for auto, undefined when it is not one. */
+export const readAudioPolicyId = (raw: unknown): string | undefined => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const id = slug(raw);
+  if (id === 'auto' || id === 'none') return '';
+  return isAudioPolicy(id) ? id : undefined;
+};
+export { AUDIO_POLICY_IDS };
 
 /** The continuity context of a shot: '' = Auto, `on` = Force On, `off` = Force Off; undefined when it is none of them. */
 export const readContinuity = (raw: unknown): '' | 'on' | 'off' | undefined => {
@@ -78,4 +105,7 @@ export const SHOT_FIELDS_PROMPT = [
   `- dna: Creative DNA for this shot only, as "field: value" pairs separated by commas, from: ${Object.entries(DNA).map(([k, v]) => `${k} (${[...v].join('|')})`).join('; ')}. Usually empty.`,
   '- triggers: two to five short phrases (comma separated) for what the picture must show; usually empty.',
   '- transitionSeconds: the length of the transition in seconds (0.2 to 5); empty means 1.',
+  `- composition, one of: ${knowledgeIds('composition').join(', ')}. weather, one of: ${knowledgeIds('weather').join(', ')}. eyeline (where the subject looks), one of: ${knowledgeIds('eyeline').join(', ')}. screenSide (which side of the frame the subject is on), one of: ${knowledgeIds('screenSide').join(', ')}. Usually empty.`,
+  '- focalLength in mm (8 to 800), aperture as an f-stop number (0.95 to 32), focusDistance in metres (0.1 to 1000): only when the shot needs a specific one; usually empty.',
+  `- audioPolicy, one of: ${AUDIO_POLICY_IDS.join(', ')}: only when this shot must differ from the rest of the film in what sound it may have; usually empty.`,
 ].join('\n');

@@ -511,6 +511,8 @@ export type TimelineClip = {
     tolerance: number;
   };
   kenBurns?: KenBurnsConfig;
+  /** Clip disabled (Resolve "D"): stays on the timeline, skipped by playback and export. Missing = enabled. */
+  disabled?: boolean;
 };
 
 export enum EffectType {
@@ -1358,8 +1360,21 @@ export type StyleReference = {
   source: 'moodboard' | 'upload' | 'library' | 'project';
 };
 
+/** What the media health scan reports about a project folder (electron/project-media.js). */
+export type ProjectMediaReport = {
+  files: number; bytes: number; referenced: number;
+  orphans: Array<{ path: string; size: number }>; orphanBytes: number;
+  missing: string[];
+  duplicates: Array<{ hash: string; size: number; keep: string; copies: Array<{ path: string; referenced: boolean }> }>;
+  reclaimableDuplicateBytes: number;
+};
+
 export type ReferenceItem = {
   id: string;
+  /** Sign-off of the reference picture: draft, approved or locked (a locked one is not regenerated). See services/referenceApproval. */
+  approval?: import('./services/referenceApproval').ApprovalState;
+  /** How early the reference is used when a shot has more matches than fit: 1 to 5, 3 by default. */
+  priority?: number;
   type: 'character' | 'environment' | 'product' | 'prop';
   name: string;
   description: string;
@@ -1662,6 +1677,10 @@ export type CreativeDNAShotOverride = Partial<CreativeDNAProfile> & {
 
 export type ShotPrompt = {
   shot: number;
+  /** A stable id given once; the shot number can change when shots are renumbered (Release 1b). */
+  shotId?: string;
+  /** What the picture and the clip were made from when they appeared, to tell when they are out of date. */
+  mediaBaseline?: { image?: { hash: string; media: string }; video?: { hash: string; media: string } };
   /** This shot leaves the project's film look or changes its strength, with a reason (APP-150). */
   filmLookOverride?: import('./services/shotFilmLook').FilmLookOverride;
   sceneNumber?: number;
@@ -1673,8 +1692,28 @@ export type ShotPrompt = {
   characters: string[];
   environment: string | null;
   products?: string[];
+  /** The reference each name above means, by id (empty where no reference has that name); kept by the editor, see services/referenceLinks. */
+  characterIds?: string[];
+  environmentId?: string;
+  productIds?: string[];
   shotTypePresetId?: string;
   lightingPresetId?: string;
+  /** How the frame is built (rule of thirds, leading lines ...): an id of data/compositionData (Release 2). */
+  compositionPresetId?: string;
+  /** What sound this shot may have (set per shot, scene or project); see services/audioPolicy. Auto follows the scene, then the project. */
+  audioPolicy?: import('./services/audioPolicy').AudioPolicy;
+  /** Where the subject looks: an id of data/eyelineData (Release 3). */
+  eyelinePresetId?: string;
+  /** Which side of the frame the subject is on: an id of data/eyelineData (Release 3). */
+  screenSideId?: string;
+  /** Distance to the point in focus, in metres (Release 3). Added to the picture prompt as words. */
+  focusDistanceM?: number;
+  /** Weather or atmosphere in the shot: an id of data/weatherData (Release 2). */
+  weatherPresetId?: string;
+  /** A focal length in mm written as a number; used in the picture prompt when no lens preset is chosen. */
+  focalLengthMm?: number;
+  /** An aperture as an f-stop number (for example 1.8); adds a depth-of-field phrase to the picture prompt. */
+  apertureStop?: number;
   cameraAngle?: string;
   visualTriggers?: string[];
   imageUrl?: string;
@@ -1798,9 +1837,13 @@ export type NodeGraphNode = {
   data: {
     label: string;
     value?: string;
+    /** For model, video, upscale, music and SFX nodes: a model id of data/nodeModelIds (older graphs held the label). */
     selected?: string;
     options?: string[];
+    /** params.shotId links the node to a storyboard shot (ShotPrompt.shotId). */
     params?: Record<string, any>;
+    /** The media item this node's last run put into the project. */
+    resultMediaId?: string;
   };
 };
 
@@ -2146,6 +2189,15 @@ export interface ElectronProjectApi {
   probeFolder: (payload: { folderPath: string }) => Promise<{ exists: boolean }>;
   initFolder: (payload: { folderPath: string }) => Promise<{ ok: boolean }>;
   saveProject: (payload: { folderPath: string; project: any; assets?: any[] }) => Promise<{ ok: boolean }>;
+  mediaScan?: (payload: { folderPath: string }) => Promise<ProjectMediaReport>;
+  mediaCleanup?: (payload: { folderPath: string; paths: string[] }) => Promise<{ stamp: string | null; moved: string[]; skipped: Array<{ path: string; reason: string }> }>;
+  mediaTrashList?: (payload: { folderPath: string }) => Promise<Array<{ stamp: string; movedAt: string; files: string[] }>>;
+  mediaRestore?: (payload: { folderPath: string; stamp: string }) => Promise<{ restored: string[]; kept: Array<{ path: string; reason: string }> }>;
+  mediaRelinkSearch?: (payload: { folderPath: string; searchFolder?: string }) => Promise<{ cancelled: boolean; searchFolder?: string; matches: Array<{ path: string; found: string[] }> }>;
+  mediaRelinkApply?: (payload: { folderPath: string; pairs: Array<{ path: string; found: string }> }) => Promise<{ done: Array<{ path: string }>; failed: Array<{ path: string; error: string }> }>;
+  listProjectHistory?: (payload: { folderPath: string }) => Promise<Array<{ file: string; savedAt: string; reason: string; size: number }>>;
+  snapshotProject?: (payload: { folderPath: string; reason?: string; minIntervalMs?: number }) => Promise<{ ok: boolean }>;
+  restoreProjectVersion?: (payload: { folderPath: string; file: string }) => Promise<{ ok: boolean }>;
   loadProject: (payload: { folderPath: string }) => Promise<{
     project: any;
     recoveredFromBackup?: boolean;

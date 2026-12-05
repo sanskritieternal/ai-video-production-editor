@@ -19,6 +19,12 @@ const DENIED_HEADERS = new Set(['host', 'content-length', 'connection', 'transfe
 
 const fail = (code, error, extra = {}) => ({ ok: false, code, error, ...extra });
 
+/** Link-local and cloud metadata addresses, which hand out machine credentials. */
+const isMetadataHost = (hostname) => {
+  const host = String(hostname).toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+  return host === 'metadata.google.internal' || /^169\.254\./.test(host) || /^fe[89ab][0-9a-f]:/.test(host) || host === 'fd00:ec2::254' || /^::ffff:(169\.254\.|a9fe:)/.test(host);
+};
+
 /** The request as it will be sent, or the reason it is refused. */
 const checkRequest = (spec) => {
   if (!spec || typeof spec !== 'object') return fail('BAD_REQUEST', 'There is no request to send.');
@@ -26,6 +32,7 @@ const checkRequest = (spec) => {
   try { url = new URL(String(spec.url || '')); } catch { return fail('BAD_REQUEST', 'The address of the voice server is not valid.'); }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return fail('BAD_REQUEST', 'The voice server address must start with http:// or https://.');
   if (url.username || url.password) return fail('BAD_REQUEST', 'Put the key in the API key field, not in the address.');
+  if (isMetadataHost(url.hostname)) return fail('BAD_REQUEST', 'That address is a cloud machine\'s internal service, not a voice server.');
   const method = String(spec.method || 'POST').toUpperCase();
   if (method !== 'GET' && method !== 'POST') return fail('BAD_REQUEST', 'Only GET and POST requests are sent.');
   let body = null;

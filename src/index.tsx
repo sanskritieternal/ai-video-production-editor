@@ -4,6 +4,10 @@ import SplashHost from './splash/SplashHost';
 import { installDesktopNetworkProxy } from './desktopNetworkProxy';
 import { installInPageUrlFetch } from './utils/blobRegistry';
 import { registerCustomEndpoints } from './services/customEndpoints';
+import { installSecretStorage } from './services/secretStorage';
+import { decideFatalErrorAction, describeError, isIgnorableWindowError, markAppMounted } from './services/fatalErrorPolicy';
+import { confirmAction, notify } from './services/appDialogs';
+import { setPaidToolApprover } from './mcp/paidApproval';
 
 // The page's policy refuses fetch() of its own blob: and data: addresses, so a clip or an image that was made as a Blob could not be read
 // back by anything that does fetch(media.url). This answers those two kinds of address from memory and leaves every other request alone.
@@ -11,7 +15,7 @@ import { registerCustomEndpoints } from './services/customEndpoints';
 installInPageUrlFetch(window);
 
 // Saved custom endpoints and added provider models join the shared model registry before anything reads it.
-registerCustomEndpoints();
+// (Moved below: it runs after the secret store is in place, so a saved endpoint's key is found.)
 
 const renderFatalError = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
@@ -37,12 +41,25 @@ const renderFatalError = (error: unknown) => {
   overlay.textContent = `Renderer error:\n${message}\n\n${stack}`.trim();
 };
 
+// Once the app is running, an uncaught error or rejection is reported and logged but never wipes the page:
+// the open project and its unsaved work stay on screen. Only a failure to start shows the full-page overlay.
+const handleUncaught = (error: unknown) => {
+  if (decideFatalErrorAction() === 'overlay') {
+    renderFatalError(error);
+    return;
+  }
+  const message = describeError(error);
+  if (isIgnorableWindowError(message)) return;
+  console.error('[uncaught]', error);
+  notify(`Something went wrong in the background: ${message}`, { tone: 'warning' });
+};
+
 window.addEventListener('error', (event) => {
-  renderFatalError(event.error || event.message);
+  handleUncaught(event.error || event.message);
 });
 
 window.addEventListener('unhandledrejection', (event) => {
-  renderFatalError(event.reason);
+  handleUncaught(event.reason);
 });
 
 const applyPlatformAttributes = () => {
@@ -70,6 +87,15 @@ if (!rootElement) {
   const root = ReactDOM.createRoot(rootElement);
   // Let the splash paint its first frame before the app module is evaluated (about two frames).
   new Promise<void>((resolve) => { requestAnimationFrame(() => requestAnimationFrame(() => resolve())); setTimeout(resolve, 120); })
+    // API keys and cloud tokens move to the OS credential store before anything reads them; with none available this does nothing.
+    .then(() => installSecretStorage(Storage.prototype as never, window.localStorage, window.electron?.secrets))
+    .then((result) => { if (result.state === 'failed') console.warn('[secrets] secure storage failed to start:', result.error); })
+    .then(() => registerCustomEndpoints())
+    // A person, not the agent, allows paid tools: the dialog is in the editor and an agent cannot answer it.
+    .then(() => setPaidToolApprover(({ tool, limitsOn }) => confirmAction(
+      `An agent wants to run "${tool}", which spends provider credits.\n\n${limitsOn ? 'Your spending limits still apply.' : 'No spending limit is set. Ask the agent to stop, or set a limit, if you want one.'}\n\nAllow agent-started paid tools until you close the editor?`,
+      { title: 'Allow paid tools?', confirmLabel: 'Allow for this session', cancelLabel: 'Not now', danger: true },
+    )))
     .then(() => installDesktopNetworkProxy())
     .then(() => import('./App'))
     .then(({ default: App }) => {
@@ -78,6 +104,7 @@ if (!rootElement) {
           <App />
         </React.StrictMode>
       );
+      markAppMounted();
     })
     .catch(renderFatalError);
 }

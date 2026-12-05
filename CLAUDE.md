@@ -16,6 +16,10 @@ Tests fail when these fall behind; fix the source, do not weaken the test (plan 
 - A document-like page scrolls through `app-page-scroll`. Look at a UI change in dark and light, 1600 and 1024 wide (`node scripts/audit-ui-pages.mjs` against a dev server).
 - The MCP, Changelog and Design system pages read from the app itself; do not add hand-written lists to them.
 
+## Open items for the owner
+
+When you finish work and something is left for the owner (a decision, a check on their own machine or accounts, a release or pull-request choice) or you leave work for later on purpose, add a row to [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md) before you say you are done: next free `O-` (owner) or `L-` (later) number, what to do, and a pointer to the tracker row or report. Mark a row Done instead of deleting it.
+
 ## Commands
 
 - Tests: `npm test`

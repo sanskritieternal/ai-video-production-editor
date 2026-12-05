@@ -295,6 +295,9 @@ export const splitBrief = (raw: string): PromptBrief => {
   return brief;
 };
 
+/** The order a page assembles its parts in when the guide does not reorder them. */
+const NATURAL_ORDER: PromptSectionKey[] = ['style', 'shot', 'lighting', 'subject', 'action', 'scene', 'camera', 'text', 'audio', 'negative'];
+
 const stripTrailingPunctuation = (value: string) => value.replace(/[.,;\s]+$/g, '');
 
 /**
@@ -306,7 +309,7 @@ export const structurePromptForModel = (
   modelIdOrLabel: string,
   input: string | PromptBrief,
   kind: PromptMediaKind,
-  options?: { appendDefaultStyle?: boolean; formatSuffix?: string; negative?: string },
+  options?: { appendDefaultStyle?: boolean; formatSuffix?: string; negative?: string; keepOrder?: boolean },
 ): { prompt: string; guide: PromptGuide; negative?: string; notes: string[] } => {
   const guide = getPromptGuide(modelIdOrLabel, kind);
   const brief: PromptBrief = typeof input === 'string' ? splitBrief(input) : { ...input };
@@ -315,7 +318,10 @@ export const structurePromptForModel = (
   }
   const notes: string[] = [];
   const sections: string[] = [];
-  guide.order.forEach((key) => {
+  // With keepOrder the sections keep the order the caller wrote them in (style, shot, lighting, subject ...) and the per-model recipe of
+  // adaptPromptForModel is the only thing that reorders (audit B-021: two shaping systems each reordered the prompt).
+  const sectionOrder = options?.keepOrder ? NATURAL_ORDER : guide.order;
+  sectionOrder.forEach((key) => {
     let value = brief[key];
     if (!value) return;
     value = stripTrailingPunctuation(value);

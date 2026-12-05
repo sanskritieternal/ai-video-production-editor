@@ -1046,3 +1046,19 @@ test('the project agent can list the looks and choose a Script Generator Library
   const bad = await executor.project_update_world({ lookStyleIds: ['sg-vs-02', 'no-such-look'] }) as any;
   assert.deepEqual(bad.unknownLookIds, ['no-such-look']);
 });
+
+test('upsertShots accepts composition, weather and numeric lens fields; words are snapped to ids; conflicts and unknown words are reported (Release 2)', () => {
+  const result = upsertShots([], [
+    { shot: 1, prompt: 'A face', shotTypePresetId: 'closeup', lensPresetId: '8mm Fisheye', compositionPresetId: 'Thirds', weatherPresetId: 'drizzle', focalLengthMm: 5000, apertureStop: 1.8 },
+    { shot: 2, prompt: 'A pan', weatherPresetId: 'rain-ish', compositionPresetId: 'symmetrical', shotTypePresetId: 'dutch' },
+  ]);
+  const [one, two] = result.shots;
+  assert.equal(one.compositionPresetId, 'rule_of_thirds', 'an alias becomes the id');
+  assert.equal(one.weatherPresetId, 'light_rain');
+  assert.equal(one.focalLengthMm, 800, 'a too-large focal length is clamped');
+  assert.equal(one.apertureStop, 1.8);
+  assert.equal(two.weatherPresetId, undefined, 'an unknown word is not stored as if it were an id');
+  assert.ok(result.warnings.some((w) => /weatherPresetId "rain-ish" matches no preset/.test(w)));
+  assert.ok(result.warnings.some((w) => /Shot 1: A fisheye lens stretches a face/.test(w)), 'a conflict is reported');
+  assert.ok(result.warnings.some((w) => /Shot 2: A tilted \(Dutch\) frame breaks symmetry/.test(w)));
+});
