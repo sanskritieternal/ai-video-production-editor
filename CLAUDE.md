@@ -6,6 +6,16 @@ Rules for any agent working here. `AGENTS.md` points to this file.
 
 Every bug, issue, improvement or suggestion that turns up, or changes status, goes into [tracker/](tracker/README.md): add or change the row in `tracker/APP.md` (the app) or `tracker/SCRIPT_GENERATOR.md` (the script generator and its scripts), then run `python tracker/build_master.py` and commit both the area file and `tracker/MASTER.md`. Do not edit `MASTER.md` by hand. When you finish a fix, set its row to Completed with the version and say whether it was checked live or only unit-tested.
 
+## Keeping the app in step
+
+Tests fail when these fall behind; fix the source, do not weaken the test (plan 50).
+
+- A new or renamed sidebar page gets a guide in `docs/pages/PAGE_<ID>.md`, in simple English. When you change what a page does, update its guide in the same pull request.
+- The newest release in `CHANGELOG.md` equals the version in `package.json`. The app reads the version from there; never type it into a component.
+- Colours come from tokens; shared buttons are defined once in `index.css`; the limits in `src/config/designTokens.test.ts` only go down. A token change is written into `DESIGN.md` too.
+- A document-like page scrolls through `app-page-scroll`. Look at a UI change in dark and light, 1600 and 1024 wide (`node scripts/audit-ui-pages.mjs` against a dev server).
+- The MCP, Changelog and Design system pages read from the app itself; do not add hand-written lists to them.
+
 ## Open items for the owner
 
 When you finish work and something is left for the owner (a decision, a check on their own machine or accounts, a release or pull-request choice) or you leave work for later on purpose, add a row to [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md) before you say you are done: next free `O-` (owner) or `L-` (later) number, what to do, and a pointer to the tracker row or report. Mark a row Done instead of deleting it.

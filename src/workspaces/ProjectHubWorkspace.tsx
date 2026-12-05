@@ -11772,7 +11772,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </div>
                                             <div>
                                                 <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Director Persona</label>
-                                                <select
+                                                <select aria-label="Director persona"
                                                     value={directorPersona}
                                                     onChange={(e) => {
                                                         const next = e.target.value;
@@ -12475,7 +12475,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                                     <div>
                                                         <label className="block text-xs font-bold text-fg-muted uppercase tracking-wider mb-1">Provider</label>
-                                                        <select
+                                                        <select aria-label="Cloud sync provider"
                                                             value={projectSync.provider || ''}
                                                             onChange={(e) => handleSyncProviderChange(e.target.value)}
                                                             className="w-full bg-panel border border-line rounded-lg p-3 text-sm focus:ring-2 focus:ring-accent transition-shadow text-fg"
@@ -12599,7 +12599,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         onChange={(e) => updateCollaborator(collab.id, { name: e.target.value })}
                                                                         className="flex-1 bg-transparent text-xs text-fg outline-none"
                                                                     />
-                                                                    <select
+                                                                    <select aria-label="Collaborator role"
                                                                         value={collab.role}
                                                                         onChange={(e) => updateCollaborator(collab.id, { role: e.target.value as ProjectCollaboratorRole })}
                                                                         className="bg-panel border border-line rounded px-2 py-1 text-[10px] text-fg-muted"
@@ -12626,7 +12626,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             placeholder="Add name or email"
                                                             className="flex-1 min-w-[180px] bg-panel border border-line rounded-lg p-2 text-xs text-fg"
                                                         />
-                                                        <select
+                                                        <select aria-label="New collaborator role"
                                                             value={newCollaboratorRole}
                                                             onChange={(e) => setNewCollaboratorRole(e.target.value as ProjectCollaboratorRole)}
                                                             className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
@@ -12685,7 +12685,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         </div>
                                                     )}
                                                     <div className="mt-3 flex flex-wrap gap-2">
-                                                        <select
+                                                        <select aria-label="Meeting provider"
                                                             value={meetingProvider}
                                                             onChange={(e) => setMeetingProvider(e.target.value as ProjectMeetingProvider)}
                                                             className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
@@ -12745,7 +12745,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         </div>
                                                     )}
                                                     <div className="mt-3 flex flex-wrap gap-2">
-                                                        <select
+                                                        <select aria-label="Shared folder provider"
                                                             value={storageProvider}
                                                             onChange={(e) => setStorageProvider(e.target.value as ProjectStorageProvider)}
                                                             className="bg-panel border border-line rounded-lg p-2 text-xs text-fg"
@@ -12778,7 +12778,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 <div>
                                                     <div className="flex items-center justify-between mb-2">
                                                         <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">Project Chat</span>
-                                                        <select
+                                                        <select aria-label="Shared folder scope"
                                                             value={activeChatThreadId}
                                                             onChange={(e) => handleSelectChatThread(e.target.value)}
                                                             className="bg-panel border border-line rounded-lg px-2 py-1 text-[10px] text-fg-muted"

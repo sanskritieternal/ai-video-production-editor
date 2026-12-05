@@ -1,0 +1,28 @@
+<!-- guide: pages | title: Project work | page: PROJECT | summary: Take one project from script to storyboard, filming, review and publishing. -->
+
+# Project work
+
+This is where you build one film or series. The steps on the left follow the production order. In Simple mode the sidebar calls this page "My Project".
+
+## What you can do here
+- Pick a "Format" for the project.
+- Work through Script, World, Concept, Storyboard, Filming, Review, Marketing and Publishing.
+- Fill in the Story Bible: title, logline, director persona and style.
+- Open "AI Chat" to talk about this project.
+- Follow the "Next step" box and the "Setup checklist".
+- Open "Team & sync" for sharing, or "Switch project" to go to the Projects page.
+
+## Steps
+1. On the Script step, type or paste your script in the "Editor" tab. You can also use the "Import" menu, for example "Script file" or "Script package folder".
+2. Fill in the project title and logline in the Story Bible.
+3. Press "Analyze Script" to extract characters, locations and assets.
+4. Open Concept and make or add pictures for the cast, sets and props.
+5. Open Storyboard and prepare the shots and frames.
+6. Open Filming to make the clips, then Review to check continuity and approve.
+
+## Good to know
+- AI actions need a working text, image or video connection: a provider key, a local model or a local agent, depending on the step.
+- Generating with a paid provider uses that provider's credits.
+- The "Text" menu on the Script step lets this project use a different text connection from the global one.
+- A tick on a step means it has produced something. World is optional.
+- Saving to a folder needs the desktop app.

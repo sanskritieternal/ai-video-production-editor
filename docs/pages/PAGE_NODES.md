@@ -1,0 +1,29 @@
+<!-- guide: pages | title: Nodes | page: NODES | summary: Build chains of AI and processing steps by linking nodes on a canvas. -->
+
+# Nodes
+
+Nodes lets you build multi-step AI workflows for images, video, text agents, compositing and finishing. Each box is a step, and links pass results from one step to the next.
+
+## What you can do here
+- Insert a ready-made graph from **Blueprints**.
+- Search the **Node library** and drag nodes onto the canvas.
+- Select a node to see its role, links and settings in the **Inspector**.
+- Choose routing: **Local Only**, **Mixed Routing** or **Provider Allowed**.
+- Choose the run rule: **Run Immediately**, **Review Before Run** or **Locked**.
+- Tidy the layout with **Auto space**.
+- Join saved videos under **Native finishing**.
+
+## Steps
+1. Click a blueprint such as **Text → Image**.
+2. Type your prompt and set each node's options.
+3. Read any warnings above the canvas and fix them.
+4. Choose routing and the run rule.
+5. With **Review Before Run**, press **Review graph**, check the plan, then press **Approve & run**.
+6. Look at the run trace and **Durable jobs** to follow progress.
+
+## Good to know
+- Nodes that call a provider need that provider set up. If setup is missing, that route fails, while local branches can still run.
+- Provider nodes can use credits.
+- **Native finishing** needs the desktop app, a saved project and at least two saved videos from one run.
+- **Locked** stops the graph from running.
+- **VEO jobs** shows a summary of VEO Studio jobs.

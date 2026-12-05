@@ -80,7 +80,7 @@ const OutputTab: React.FC<{ scene: SetDesignState; onError: (m: string) => void 
     <>
       <Panel title="Format" automationId="setdesign-props-output">
         <Prop label="Preset">
-          <select
+          <select aria-label="Preset"
             className="sdx-select"
             style={{ width: '100%' }}
             value={OUTPUT_PRESETS.find((p) => p.width === output.width && p.height === output.height)?.label || ''}
@@ -108,7 +108,7 @@ const SceneTab: React.FC<{ scene: SetDesignState; ui: SetDesignUiState; onError:
   <>
     <Panel title="Scene" automationId="setdesign-props-scene">
       <Prop label="Camera">
-        <select className="sdx-select" style={{ width: '100%' }} value={scene.activeCameraId || ''} onChange={(event) => runCommand('camera.set_active', { object: event.target.value }, onError)} data-automation-id="setdesign-scene-camera">
+        <select aria-label="Camera" className="sdx-select" style={{ width: '100%' }} value={scene.activeCameraId || ''} onChange={(event) => runCommand('camera.set_active', { object: event.target.value }, onError)} data-automation-id="setdesign-scene-camera">
           {(scene.cameras || []).map((camera) => <option key={camera.id} value={camera.id}>{camera.name}</option>)}
         </select>
       </Prop>
@@ -126,7 +126,7 @@ const WorldTab: React.FC<{ scene: SetDesignState; onError: (m: string) => void }
   const world = scene.world || { color: '#3d3d40', strength: 0.6 };
   return (
     <Panel title="World" automationId="setdesign-props-world">
-      <Prop label="Color"><input type="color" value={world.color} onChange={(event) => runCommand('scene.world', { color: event.target.value }, onError)} style={{ width: '100%', height: 22 }} /></Prop>
+      <Prop label="Color"><input aria-label="World color" type="color" value={world.color} onChange={(event) => runCommand('scene.world', { color: event.target.value }, onError)} style={{ width: '100%', height: 22 }} /></Prop>
       <Prop label="Strength"><NumberField value={world.strength} digits={2} step={0.05} min={0} max={5} {...edit('World')} onChange={(v) => runCommand('scene.world', { strength: v }, onError)} automationId="setdesign-world-strength" /></Prop>
       <div className="sdx-note">Background and ambient light in the "Rendered", Clay and Depth shading modes.</div>
       <Prop label="HDRI">
@@ -174,7 +174,7 @@ const ObjectTab: React.FC<{ scene: SetDesignState; objectRef: SceneObjectRef; on
         {d.scale && axis('scale', 'Scale', '', 0.1, 3)}
       </Panel>
       <Panel title="Object">
-        <Prop label="Name"><input className="sdx-input" style={{ width: '100%' }} defaultValue={d.name} key={d.name} onBlur={(event) => { if (event.target.value.trim() && event.target.value !== d.name) runCommand('object.update', { object: id, name: event.target.value }, onError); }} onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Enter') (event.target as HTMLInputElement).blur(); }} data-automation-id="setdesign-object-name" /></Prop>
+        <Prop label="Name"><input aria-label="Name" className="sdx-input" style={{ width: '100%' }} defaultValue={d.name} key={d.name} onBlur={(event) => { if (event.target.value.trim() && event.target.value !== d.name) runCommand('object.update', { object: id, name: event.target.value }, onError); }} onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Enter') (event.target as HTMLInputElement).blur(); }} data-automation-id="setdesign-object-name" /></Prop>
         <label className="sdx-check"><input type="checkbox" checked={!objectRef.object.hidden} onChange={(event) => runCommand('object.update', { object: id, hidden: !event.target.checked }, onError)} /> Visible</label>
         {objectRef.kind !== 'light' && <label className="sdx-check"><input type="checkbox" checked={locked} onChange={(event) => runCommand('object.update', { object: id, locked: event.target.checked }, onError)} /> Locked</label>}
         {objectRef.kind === 'asset' && objectRef.object.attribution && <div className="sdx-note">{objectRef.object.attribution.author} · {objectRef.object.attribution.license}</div>}
@@ -211,13 +211,13 @@ const CameraTab: React.FC<{ scene: SetDesignState; camera: SetDesignCameraObject
       </Panel>
       <Panel title="Camera (Sensor)" automationId="setdesign-props-sensor">
         <Prop label="Format">
-          <select className="sdx-select" style={{ width: '100%' }} value={sensor?.id || ''} onChange={(event) => { if (event.target.value) update({ sensorPreset: event.target.value }); }} data-automation-id="setdesign-camera-sensor-preset">
+          <select aria-label="Sensor format" className="sdx-select" style={{ width: '100%' }} value={sensor?.id || ''} onChange={(event) => { if (event.target.value) update({ sensorPreset: event.target.value }); }} data-automation-id="setdesign-camera-sensor-preset">
             <option value="">Custom size</option>
             {SENSOR_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </Prop>
         <Prop label="Fit">
-          <select className="sdx-select" style={{ width: '100%' }} value={camera.sensorFit || 'auto'} onChange={(event) => update({ sensorFit: event.target.value })}>
+          <select aria-label="Sensor fit" className="sdx-select" style={{ width: '100%' }} value={camera.sensorFit || 'auto'} onChange={(event) => update({ sensorFit: event.target.value })}>
             <option value="auto">Automatic</option>
             <option value="horizontal">Horizontal</option>
             <option value="vertical">Vertical</option>
@@ -278,7 +278,7 @@ const LightTab: React.FC<{ light: SetDesignLight; onError: (m: string) => void }
             </div>
           </Prop>
         ) : (
-          <Prop label="Color"><input type="color" value={light.color || '#ffffff'} onChange={(event) => update({ color: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-light-color" /></Prop>
+          <Prop label="Color"><input aria-label="Light color" type="color" value={light.color || '#ffffff'} onChange={(event) => update({ color: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-light-color" /></Prop>
         )}
         {light.useTemperature && (
           <div className="sdx-chips">
@@ -316,7 +316,7 @@ const MaterialTab: React.FC<{ objectRef: Extract<SceneObjectRef, { kind: 'asset'
       <Crumb type={asset.kind === 'model' ? 'model' : asset.primitive || 'box'} name={asset.name} />
       <Panel title="Surface" automationId="setdesign-props-material">
         {asset.kind === 'model' && <div className="sdx-note">Imported models keep their own materials; these values apply in Solid Shading and as the base color.</div>}
-        <Prop label="Base Color"><input type="color" value={material.color || '#b4b4b8'} onChange={(event) => update({ color: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-material-color" /></Prop>
+        <Prop label="Base Color"><input aria-label="Base Color" type="color" value={material.color || '#b4b4b8'} onChange={(event) => update({ color: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-material-color" /></Prop>
         <Prop label="Roughness"><NumberField value={material.roughness ?? 0.8} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ roughness: v })} automationId="setdesign-material-roughness" /></Prop>
         <Prop label="Metalness"><NumberField value={material.metalness ?? 0} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ metalness: v })} /></Prop>
         <Prop label="Opacity"><NumberField value={material.opacity ?? 1} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ opacity: v })} /></Prop>

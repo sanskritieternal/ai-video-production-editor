@@ -67,7 +67,7 @@ const HeaderButtons: React.FC<{ track: TimelineTrack; mix: SoundMix; run: RunCom
       <button type="button" className="snd-tog snd-tog--m" aria-pressed={track.isMuted} title="Mute" data-automation-id={`sound-head-mute-${track.id}`} onClick={() => run('mixer.toggleMute', { trackId: track.id })}>M</button>
       <button type="button" className="snd-tog snd-tog--l" aria-pressed={track.isLocked} title="Lock track" data-automation-id={`sound-head-lock-${track.id}`} onClick={() => run('mixer.toggleLock', { trackId: track.id })}>L</button>
       {automation ? (
-        <select className="snd-select" style={{ width: 62 }} value={t.automationMode} data-automation-id={`sound-head-auto-${track.id}`} onChange={(e) => run('automation.setMode', { trackId: track.id, mode: e.target.value as AutomationMode })}>
+        <select aria-label={`${track.name ?? track.id} automation mode`} className="snd-select" style={{ width: 62 }} value={t.automationMode} data-automation-id={`sound-head-auto-${track.id}`} onChange={(e) => run('automation.setMode', { trackId: track.id, mode: e.target.value as AutomationMode })}>
           {['off', 'read', 'touch', 'latch', 'write'].map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
       ) : (
@@ -267,7 +267,7 @@ export const StudioView: React.FC<ViewProps> = (p) => {
                 </div>
                 {bus ? (
                   <div className="snd-stem__fader">
-                    <input type="range" min={-40} max={12} step={0.5} value={Math.max(-40, bus.gainDb)} data-automation-id={`sound-stem-${role}-fader`} onChange={(e) => p.run('bus.set', { busId: bus.id, gainDb: Number(e.target.value) <= -40 ? MIN_DB : Number(e.target.value) })} onDoubleClick={() => p.run('bus.set', { busId: bus.id, gainDb: 0 })} />
+                    <input aria-label={`${STEM_LABELS[role]} level`} type="range" min={-40} max={12} step={0.5} value={Math.max(-40, bus.gainDb)} data-automation-id={`sound-stem-${role}-fader`} onChange={(e) => p.run('bus.set', { busId: bus.id, gainDb: Number(e.target.value) <= -40 ? MIN_DB : Number(e.target.value) })} onDoubleClick={() => p.run('bus.set', { busId: bus.id, gainDb: 0 })} />
                     <span style={{ width: 44, textAlign: 'right' }}>{formatDb(bus.gainDb)}</span>
                   </div>
                 ) : <span className="snd-hint">Bus missing – "Assign Stems" creates it.</span>}
@@ -279,7 +279,7 @@ export const StudioView: React.FC<ViewProps> = (p) => {
         <SoundTimeline id="sound-studio-timeline" mix={p.mix} tracks={p.tracks} clips={p.clips} media={p.media} playhead={p.playhead} isPlaying={p.isPlaying} waveformCache={p.waveformCache} run={p.run} sourcesVersion={p.sourcesVersion} headerWidth={170}
           renderHeader={(track) => (
             <div className="snd-tl__head-row">
-              <select className="snd-select" style={{ width: 80 }} value={trackMixOf(p.mix, track.id).role ?? 'none'} data-automation-id={`sound-studio-role-${track.id}`} onChange={(e) => p.run('mixer.setRole', { trackId: track.id, role: e.target.value })}>
+              <select aria-label={`${track.name ?? track.id} role`} className="snd-select" style={{ width: 80 }} value={trackMixOf(p.mix, track.id).role ?? 'none'} data-automation-id={`sound-studio-role-${track.id}`} onChange={(e) => p.run('mixer.setRole', { trackId: track.id, role: e.target.value })}>
                 <option value="none">Role –</option>
                 {STEM_ROLES.map((r) => <option key={r} value={r}>{STEM_LABELS[r]}</option>)}
               </select>

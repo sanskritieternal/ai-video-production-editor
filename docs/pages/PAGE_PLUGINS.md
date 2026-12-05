@@ -1,0 +1,28 @@
+<!-- guide: pages | title: Plugins | page: PLUGINS | summary: Install LUT packs, presets and other files from GitHub repositories. -->
+
+# Plugins
+
+Plugins lets you add effect packs, LUTs, DCTLs and presets straight from GitHub. Usable .cube LUTs are added to the Color page.
+
+## What you can do here
+- Inspect any public repository by its address or "owner/repo".
+- Get a pack from the "Featured" list.
+- Turn an installed plugin on or off, check for updates or uninstall it.
+- Add or remove single LUTs in Color.
+- Download other files and read the plugin's README.
+
+## Steps
+1. Paste a GitHub address into the box.
+2. Press "Inspect" and wait for the file list.
+3. Read the author, license and files.
+4. Press "Install".
+5. Select the plugin under "Installed" to see its LUTs and files.
+6. Press "Open Color" to use the LUTs.
+
+## Good to know
+- Inspecting and installing need an internet connection.
+- DCTL and OpenFX files do not run in this editor. They are saved for programs such as DaVinci Resolve, Premiere or Nuke.
+- Installer files are not run for you by this page. Download only from authors you trust.
+- If a plugin is turned off, its LUTs are not offered in Color.
+- Check each license before using a pack in published work.
+- To make your own plugin, add a studio-plugin.json file to a public repository with a name, description, version and asset list. Without it, the editor still scans releases and files.

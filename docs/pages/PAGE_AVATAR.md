@@ -1,0 +1,27 @@
+<!-- guide: pages | title: Avatar | page: AVATAR | summary: Save character pictures as avatars and turn them into talking or animated videos. -->
+
+# Avatar
+
+The Avatar page keeps a library of characters and presenters and makes videos from their pictures.
+
+## What you can do here
+- Create an avatar from a name and a reference image.
+- Pick a saved avatar, or delete one.
+- Choose a model: OmniHuman or Creatify Aurora (avatar plus audio), Wan Animate Replace (video plus avatar), Wan 2.2 Animate, Kling 2.6, or Kling Motion Control.
+- Upload audio, or type voiceover text and press **Generate Voiceover**.
+- Set model options such as resolution, length or aspect ratio when they appear.
+
+## Steps
+1. Under **Avatar Library**, type a name and use **Upload reference image**.
+2. Press **Create Avatar**.
+3. In **AI Avatar Studio**, select the avatar and a model.
+4. Add what the model asks for. OmniHuman and Aurora need audio or voiceover text. Wan Animate Replace and Kling Motion Control need a video. Wan 2.2 Animate, Kling 2.6 and Kling Motion Control need a prompt.
+5. Press **Generate**.
+6. Find the finished video in the Media Bin.
+
+## Good to know
+- The video models run through Replicate or FAL, so the matching key must be set in Settings.
+- Voiceover uses ElevenLabs and needs an ElevenLabs API key.
+- Generating video or voice can use provider credits.
+- Use pictures and voices only when you have the right to use them.
+- Some models are marked as not yet verified. Test with a short clip first.

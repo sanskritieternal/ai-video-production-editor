@@ -1,0 +1,26 @@
+<!-- guide: pages | title: Composite | page: COMPOSITING | summary: Layer, key and blend shots in a node or layer based composition. -->
+
+# Composite
+
+Use this page to combine several pictures or clips into one shot. The bottom bar calls it Fusion, and Standard mode calls it Comp.
+
+## What you can do here
+- Create a composition from a clip, or start an **Empty composition**.
+- View the same composition in **Fusion**, **After Effects** or **Nuke** style.
+- Add sources from the Media Bin.
+- Duplicate or delete compositions, and undo or redo changes.
+- Open **Tools** for Node Studio, Merge, Keyer, Relight, Pose & Replace, Reframe and Kling Bridge.
+- Send the result back to your media with **Render → Media**.
+
+## Steps
+1. Press **New composition from clip** (it needs a suitable clip), or **Empty composition**.
+2. Add your sources from the **From Media** list.
+3. Build the shot in the view you prefer.
+4. Check the picture in the viewer.
+5. Press **Render → Media** to add the result to the Media Bin.
+
+## Good to know
+- Render → Media makes a video in the desktop app. In a browser it saves a PNG still.
+- AI tools need API keys from Settings and can cost credits. This includes Luma Reframe and Kling O3.
+- Green screen keying with CorridorKey works only in the desktop app and needs a local CorridorKey folder that you select.
+- Press **Back to composition** to leave the Tools view.

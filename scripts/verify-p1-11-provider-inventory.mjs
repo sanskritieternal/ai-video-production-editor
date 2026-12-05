@@ -35,7 +35,7 @@ for (const testCase of cases) {
     const button = page.locator(`[data-studio-action="${action}"]`).first();
     if (await button.count()) { await button.evaluate((element) => element.click()); await page.waitForTimeout(150); }
   }
-  await page.locator('.app-sidebar').getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
+  await page.locator('.app-sidebar, .vside').getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   const details = dialog.locator('.model-capability-panel');
   await details.locator('summary').click();

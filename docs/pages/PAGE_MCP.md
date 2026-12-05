@@ -1,0 +1,28 @@
+<!-- guide: pages | title: MCP | page: MCP | summary: Connect Claude, Codex or another agent to the editor and browse the tools it gets. -->
+
+# MCP
+
+Use this page to let an outside AI agent read and change your open project, and to see which tools it can use.
+
+## What you can do here
+- **Connect** or **Disconnect** Claude Code, Codex or Claude Desktop.
+- Press **Test connection**.
+- Copy a configuration for another MCP client with **Copy config**.
+- See recent agent actions.
+- Open **Direct HTTP access for scripts** for the MCP address, REST address and token.
+- Search the tool list, or filter by **All**, **Read only**, **Changes the project**, **Costs credits** or **Deletes**.
+
+## Steps
+1. Open the desktop app and the project you want to work on.
+2. Open **MCP** under Help.
+3. Press **Connect** beside your client. Restart Claude Desktop if that is the one.
+4. Press **Test connection**.
+5. Ask the agent for a task and watch the changes in the editor.
+
+## Good to know
+- Connecting works in the desktop app only.
+- A client marked **not installed** cannot be connected.
+- Tools marked **costs credits** can spend money; tools marked **deletes** remove things.
+- Assistant tools are listed as a group that is not marked by kind.
+- The token and connection file give access to the editor. Treat them like a password. **New token** replaces the token.
+- The copied config contains no token.

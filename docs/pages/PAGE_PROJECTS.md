@@ -1,0 +1,26 @@
+<!-- guide: pages | title: Projects | page: PROJECTS | summary: Create, open, rename, filter and delete your projects. -->
+
+# Projects
+
+The Projects page lists your saved projects. Use it to start a new project or switch to another one.
+
+## What you can do here
+- Create a project with "New Project", or open one with "Open Project Folder".
+- Filter the list by All, Pending, Active, Paused or Completed, and search by name or folder.
+- See shots filmed, last saved time and folder for each project.
+- Rename a project with the pencil button, or delete it with the trash button.
+- Tick several projects and press "Run autonomous" to run them one after another.
+
+## Steps
+1. Press "New Project".
+2. Type a name.
+3. Under "Start in", choose Project Space, Microdrama or Nodes.
+4. Choose a "Narrator voice" option, or leave it on asking when the first clip is made.
+5. Press "Choose folder & create" and pick or create a folder.
+
+## Good to know
+- Creating and opening project folders needs the desktop app.
+- The status is worked out from the project's contents. "Pending" means it has no shots or no references. "Completed" means every shot is filmed. "Paused" means it has not been touched for 14 days or more.
+- You cannot rename the project that is open now. Close it first.
+- "Remove from list" keeps the files on disk. "Delete files too" moves the folder to the app's DeletedProjects recovery folder.
+- "Run autonomous" imports each project's script folder and generates everything without asking. This can use paid credits from your providers. You can pause or stop the run. A project that fails shows "Needs you" with "Retry" and "Change script folder".

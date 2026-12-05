@@ -344,13 +344,13 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
             {LENS_PRESETS_MM.map((mm) => <button key={mm} type="button" className={`sdx-chip${Math.abs(active.lensMm - mm) < 0.05 ? ' is-on' : ''}`} onClick={() => run('object.update', { object: active.id, lensMm: mm })}>{mm}</button>)}
           </div>
           <Prop label="Sensor">
-            <select className="sdx-select" style={{ width: '100%' }} value={SENSOR_PRESETS.find((p) => Math.abs(p.widthMm - active.sensorWidthMm) < 0.05)?.id || ''} onChange={(event) => event.target.value && run('object.update', { object: active.id, sensorPreset: event.target.value })}>
+            <select aria-label="Sensor" className="sdx-select" style={{ width: '100%' }} value={SENSOR_PRESETS.find((p) => Math.abs(p.widthMm - active.sensorWidthMm) < 0.05)?.id || ''} onChange={(event) => event.target.value && run('object.update', { object: active.id, sensorPreset: event.target.value })}>
               <option value="">Custom size</option>
               {SENSOR_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>
           </Prop>
           <Prop label="Format">
-            <select className="sdx-select" style={{ width: '100%' }} value={OUTPUT_PRESETS.find((p) => p.width === output.width && p.height === output.height)?.label || ''} onChange={(event) => { const p = OUTPUT_PRESETS.find((entry) => entry.label === event.target.value); if (p) run('scene.output', { width: p.width, height: p.height }); }}>
+            <select aria-label="Format" className="sdx-select" style={{ width: '100%' }} value={OUTPUT_PRESETS.find((p) => p.width === output.width && p.height === output.height)?.label || ''} onChange={(event) => { const p = OUTPUT_PRESETS.find((entry) => entry.label === event.target.value); if (p) run('scene.output', { width: p.width, height: p.height }); }}>
               <option value="">{output.width} × {output.height}</option>
               {OUTPUT_PRESETS.map((p) => <option key={p.label} value={p.label}>{p.label}</option>)}
             </select>
@@ -373,13 +373,13 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
           ))}
         </div>
         <Prop label="Storyboard">
-          <select className="sdx-select" style={{ width: '100%' }} value={captureShot} onChange={(event) => setCaptureShot(event.target.value)} data-automation-id="setdesign-capture-shot">
+          <select aria-label="Storyboard" className="sdx-select" style={{ width: '100%' }} value={captureShot} onChange={(event) => setCaptureShot(event.target.value)} data-automation-id="setdesign-capture-shot">
             <option value="">No shot</option>
             {shotPrompts.map((shot) => <option key={shot.shot} value={shot.shot}>Shot {shot.shot}{shot.description ? ` – ${shot.description.slice(0, 32)}` : ''}</option>)}
           </select>
         </Prop>
         <Prop label="Reference">
-          <select className="sdx-select" style={{ width: '100%' }} value={captureReference} onChange={(event) => setCaptureReference(event.target.value)} data-automation-id="setdesign-capture-reference">
+          <select aria-label="Reference" className="sdx-select" style={{ width: '100%' }} value={captureReference} onChange={(event) => setCaptureReference(event.target.value)} data-automation-id="setdesign-capture-reference">
             <option value="">none</option>
             {[...references].sort((a, b) => (a.type === 'environment' ? -1 : 0) - (b.type === 'environment' ? -1 : 0)).map((ref) => <option key={ref.id} value={ref.id}>{ref.type === 'environment' ? 'Location' : ref.type === 'character' ? 'Character' : ref.type === 'product' ? 'Product' : 'Prop'}: {ref.name}</option>)}
           </select>
@@ -434,7 +434,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
         <button type="button" className="sdx-btn sdx-btn--primary" onClick={() => fileInputRef.current?.click()} data-automation-id="setdesign-import-file"><Upload size={13} /> File (GLB, glTF, OBJ, FBX)</button>
         <div style={{ display: 'flex', gap: 4 }}>
           <input className="sdx-input" style={{ flex: 1 }} placeholder="https://…/modell.glb" value={urlInput} onChange={(event) => setUrlInput(event.target.value)} onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Enter' && urlInput.trim()) { run('object.add_model', { url: urlInput.trim() }); setUrlInput(''); } }} data-automation-id="setdesign-import-url" />
-          <button type="button" className="sdx-btn" onClick={() => { if (urlInput.trim()) { run('object.add_model', { url: urlInput.trim() }); setUrlInput(''); } }}><Link size={13} /></button>
+          <button aria-label="Add model from URL" type="button" className="sdx-btn" onClick={() => { if (urlInput.trim()) { run('object.add_model', { url: urlInput.trim() }); setUrlInput(''); } }}><Link size={13} /></button>
         </div>
       </div>
       <div className="sdx-left__section">

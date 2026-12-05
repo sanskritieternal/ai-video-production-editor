@@ -72,7 +72,7 @@ export const ColorPanel: React.FC<{ fg: string; bg: string; onFg: (c: string) =>
         <label style={{ background: bg, outline: target === 'bg' ? '2px solid rgb(var(--psx-accent-rgb))' : undefined }} title="Background color" onClick={() => setTarget('bg')}>
           <input type="color" value={bg} onChange={(e) => onBg(e.target.value)} />
         </label>
-        <input
+        <input aria-label="Hex color"
           className="psx-input"
           style={{ width: 80 }}
           value={hex}
@@ -84,7 +84,7 @@ export const ColorPanel: React.FC<{ fg: string; bg: string; onFg: (c: string) =>
       {(['R', 'G', 'B'] as const).map((ch, i) => (
         <div key={ch} className="psx-row">
           <label style={{ minWidth: 14 }}>{ch}</label>
-          <input
+          <input aria-label={ch}
             className="psx-range"
             style={{ flex: 1 }}
             type="range"

@@ -349,7 +349,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
       {generateTool === 'voice' && (
         <div className="fl-form">
-          <select value={voiceProvider} onChange={(event) => {
+          <select aria-label="Voice provider" value={voiceProvider} onChange={(event) => {
             const provider = event.target.value as VoiceProvider;
             setVoiceProvider(provider);
             saveSoundProviderPref(providerScope, { voice: provider });
@@ -378,7 +378,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
 
       {generateTool === 'music' && (
         <div className="fl-form">
-          <select value={musicProvider} onChange={(event) => {
+          <select aria-label="Music provider" value={musicProvider} onChange={(event) => {
             const provider = event.target.value as MusicProvider;
             setMusicProvider(provider);
             saveSoundProviderPref(providerScope, { music: provider });

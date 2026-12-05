@@ -160,7 +160,7 @@ export const NumberField: React.FC<NumberFieldProps> = ({
       {!editing && <span className="sdx-num__value" style={label ? { textAlign: 'right' } : undefined}>{format(value, digits)}{unit ? ` ${unit}` : ''}</span>}
       {!editing && !slider && <button type="button" className="sdx-num__arrow" onClick={() => nudge(1)} tabIndex={-1} aria-label="Increase">›</button>}
       {editing && (
-        <input
+        <input aria-label={label || title || 'Value'}
           ref={inputRef}
           value={text}
           onChange={(event) => setText(event.target.value)}

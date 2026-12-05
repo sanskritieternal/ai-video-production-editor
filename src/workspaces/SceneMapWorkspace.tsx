@@ -479,7 +479,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                         <div className="property-fields">
                             <div className="property-group">
                                 <label>Label</label>
-                                <input
+                                <input aria-label="Label"
                                     type="text"
                                     value={selectedElement.label}
                                     onChange={(e) => updateElement(selectedElement.id, { label: e.target.value })}
@@ -489,7 +489,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                             <div className="property-group">
                                 <label>Position</label>
                                 <div className="property-row">
-                                    <input
+                                    <input aria-label="Position X"
                                         type="number"
                                         value={selectedElement.position.x}
                                         onChange={(e) =>
@@ -498,7 +498,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                                             })
                                         }
                                     />
-                                    <input
+                                    <input aria-label="Position Y"
                                         type="number"
                                         value={selectedElement.position.y}
                                         onChange={(e) =>
@@ -513,7 +513,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                             <div className="property-group">
                                 <label>Size</label>
                                 <div className="property-row">
-                                    <input
+                                    <input aria-label="Width"
                                         type="number"
                                         value={selectedElement.size.width}
                                         onChange={(e) =>
@@ -522,7 +522,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                                             })
                                         }
                                     />
-                                    <input
+                                    <input aria-label="Height"
                                         type="number"
                                         value={selectedElement.size.height}
                                         onChange={(e) =>
@@ -536,7 +536,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
 
                             <div className="property-group">
                                 <label>Rotation</label>
-                                <input
+                                <input aria-label="Rotation"
                                     type="number"
                                     value={selectedElement.rotation}
                                     onChange={(e) =>
@@ -547,7 +547,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
 
                             <div className="property-group">
                                 <label>Color</label>
-                                <input
+                                <input aria-label="Color"
                                     type="color"
                                     value={selectedElement.color || '#6366f1'}
                                     onChange={(e) => updateElement(selectedElement.id, { color: e.target.value })}

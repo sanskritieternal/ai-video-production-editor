@@ -1,0 +1,30 @@
+<!-- guide: pages | title: Voice | page: VOICE | summary: Turn text into speech with free or paid voices and place it in your project. -->
+
+# Voice
+
+The Voice page turns text into speech. You can add the clips to Media, to the timeline or under storyboard shots.
+
+## What you can do here
+- Choose an engine: Edge neural voices (free), Azure, Windows, Local (offline), Gemini, ElevenLabs, MiniMax or a custom server.
+- Type text or use **Import script file**.
+- Make one clip, one per paragraph or one per line.
+- Give characters fixed voices with **Character voices**.
+- Fix how words are said under **Pronunciation**.
+- Use script tools, dubbing and translation panels.
+- Adjust speed, pitch and volume where the engine allows.
+- Save captions for clips.
+
+## Steps
+1. Pick an engine at the top, then a voice on the left.
+2. Type or paste your text. Blank lines separate paragraphs. Write [pause 1s] for silence.
+3. Choose how to split it under **Make**.
+4. Press **Speak**.
+5. Play each clip, then press **Add to Media** or **Timeline**. **All to Timeline** places them in order.
+6. For storyboard shots, use **Record missing lines**, then **Place under shots**.
+
+## Good to know
+- Edge, Windows, Local, speaker tools and offline transcription need the desktop app.
+- Edge voices need no key but use an unofficial Microsoft service that can change.
+- Local voices are installed once, about 126 MB.
+- Azure, Gemini, ElevenLabs and MiniMax need their keys. Paid engines use provider credits.
+- Voice history is kept by the desktop app.

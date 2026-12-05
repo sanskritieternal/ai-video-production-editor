@@ -41,7 +41,7 @@ for (const testCase of CASES) {
   const projectStatus = await projectSelect.locator('..').locator('.model-capability-status').textContent();
   const projectHint = await projectSelect.locator('..').innerText();
 
-  const sidebar = page.locator('.app-sidebar');
+  const sidebar = page.locator('.app-sidebar, .vside');
   await sidebar.getByText('Settings', { exact: true }).evaluate((element) => element.closest('button')?.click());
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.waitFor({ timeout: 20_000 });

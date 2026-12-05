@@ -1,0 +1,29 @@
+<!-- guide: pages | title: Sound | page: SOUND | summary: Mix the project's audio and generate voice, music, effects and stems. -->
+
+# Sound
+
+The Sound page mixes the audio on your timeline and creates new sound. One mix is shown in three views.
+
+## What you can do here
+- Switch between **Fairlight**, **Pro Tools** and **Studio** views.
+- Play the timeline and add tracks with **+ Track**.
+- Under **Generate**, make **Voice**, **Music**, **SFX** or **Stems**.
+- Browse project and library audio under **Library**.
+- Use the **Mastering** tab.
+- In Studio view, set stem levels, press **Assign Stems**, **Duck Music Under Dialog** or **Measure Mix**, and save with **Mixdown as WAV**.
+
+## Steps
+1. Open **Studio** view for a compact layout.
+2. Under **Generate**, pick a type, choose a provider if offered, and describe what you want.
+3. Leave **Place result at the playhead in the timeline** ticked to put it on the timeline.
+4. Press the generate button.
+5. Press **Assign Stems** and check each track's role.
+6. Press **Measure Mix** and read the loudness and mix check.
+7. Press **Mixdown as WAV**.
+
+## Good to know
+- Voice uses ElevenLabs or MiniMax. MiniMax runs through Replicate.
+- Music uses Google Lyria 2 or Sonauto v3. Sonauto needs its own API key. SFX uses Lyria 2.
+- **Separate stems** uses Demucs and needs connected API keys.
+- Generation and stem separation can use provider credits.
+- **Edit page** takes you to the editing timeline.

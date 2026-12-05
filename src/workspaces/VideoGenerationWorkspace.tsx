@@ -1928,7 +1928,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 </div>
               <div>
                 <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Video Engine</label>
-                <select
+                <select aria-label="Video Engine"
                   value={modelId}
                   onChange={(event) => setModelId(event.target.value as VideoModelId)}
                   className="app-select mt-2"
@@ -2003,7 +2003,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               </div>
               <div>
                 <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Duration</label>
-                <select
+                <select aria-label="Duration"
                   value={normalizedDurationSeconds}
                   onChange={(event) => setVideoDurationSeconds(Number(event.target.value) || durationConfig.fallback)}
                   disabled={!durationConfig.supported}
@@ -2133,7 +2133,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
                     <label className="text-[10px] text-fg-muted">Shot Type</label>
-                    <select
+                    <select aria-label="Shot Type"
                       value={klingShotType}
                       onChange={(event) => setKlingShotType(event.target.value as 'static' | 'dynamic' | 'customize' | 'intelligent')}
                       className="app-select mt-1"
@@ -2238,7 +2238,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <div>
                     <label className="text-[10px] text-fg-muted">Resolution</label>
-                    <select value={ltxResolution} onChange={(event) => setLtxResolution(event.target.value as '1080p' | '2k' | '4k')} className="app-select mt-1">
+                    <select aria-label="Resolution" value={ltxResolution} onChange={(event) => setLtxResolution(event.target.value as '1080p' | '2k' | '4k')} className="app-select mt-1">
                       <option value="1080p">1080p</option>
                       <option value="2k">2K</option>
                       <option value="4k">4K</option>
@@ -2246,7 +2246,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   </div>
                   <div>
                     <label className="text-[10px] text-fg-muted">FPS</label>
-                    <select value={ltxFps} onChange={(event) => setLtxFps(Number(event.target.value) as 24 | 25 | 48 | 50)} className="app-select mt-1">
+                    <select aria-label="FPS" value={ltxFps} onChange={(event) => setLtxFps(Number(event.target.value) as 24 | 25 | 48 | 50)} className="app-select mt-1">
                       <option value={24}>24</option>
                       <option value={25}>25</option>
                       <option value={48}>48</option>
@@ -2256,7 +2256,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   {modelId === 'ltx-23-pro' && (
                     <div>
                       <label className="text-[10px] text-fg-muted">Camera Motion</label>
-                      <select value={ltxCameraMotion} onChange={(event) => setLtxCameraMotion(event.target.value as 'none' | 'low' | 'medium' | 'high')} className="app-select mt-1">
+                      <select aria-label="Camera Motion" value={ltxCameraMotion} onChange={(event) => setLtxCameraMotion(event.target.value as 'none' | 'low' | 'medium' | 'high')} className="app-select mt-1">
                         <option value="none">None</option>
                         <option value="low">Low</option>
                         <option value="medium">Medium</option>
@@ -2285,7 +2285,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
                     <label className="text-[10px] text-fg-muted">Resolution</label>
-                    <select value={ltxAudioResolution} onChange={(event) => setLtxAudioResolution(event.target.value as '720p' | '1080p' | '1440p' | '2160p')} className="app-select mt-1">
+                    <select aria-label="Resolution" value={ltxAudioResolution} onChange={(event) => setLtxAudioResolution(event.target.value as '720p' | '1080p' | '1440p' | '2160p')} className="app-select mt-1">
                       <option value="720p">720p</option>
                       <option value="1080p">1080p</option>
                       <option value="1440p">1440p</option>
@@ -2305,14 +2305,14 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <div>
                     <label className="text-[10px] text-fg-muted">Resolution</label>
-                    <select value={pVideoResolution} onChange={(event) => setPVideoResolution(event.target.value as '720p' | '1080p')} className="app-select mt-1">
+                    <select aria-label="Resolution" value={pVideoResolution} onChange={(event) => setPVideoResolution(event.target.value as '720p' | '1080p')} className="app-select mt-1">
                       <option value="720p">720p</option>
                       <option value="1080p">1080p</option>
                     </select>
                   </div>
                   <div>
                     <label className="text-[10px] text-fg-muted">FPS</label>
-                    <select value={pVideoFps} onChange={(event) => setPVideoFps(Number(event.target.value) as 24 | 48)} className="app-select mt-1">
+                    <select aria-label="FPS" value={pVideoFps} onChange={(event) => setPVideoFps(Number(event.target.value) as 24 | 48)} className="app-select mt-1">
                       <option value={24}>24</option>
                       <option value={48}>48</option>
                     </select>

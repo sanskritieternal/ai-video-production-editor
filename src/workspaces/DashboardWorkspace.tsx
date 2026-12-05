@@ -5,6 +5,8 @@ import { getExportState, subscribeExportState } from './export-pro/exportStore';
 import { useTaskCenter } from '../hooks/useTaskCenter';
 import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, type LocalAgentInfo } from '../services/localAgentsService';
 import { TaskRecord } from '../services/taskCenter';
+import { useDesignLayout } from '../services/designStyle';
+import VividHome from './VividHome';
 import {
     FolderIcon,
     AddIcon,
@@ -128,6 +130,7 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     onOpenWorkspace,
     onOpenSettings,
 }) => {
+    const layout = useDesignLayout();
     const tasks = useTaskCenter();
     const exportState = useSyncExternalStore(subscribeExportState, getExportState, getExportState);
     const connectedProviders = useConnectedProviders();
@@ -180,6 +183,124 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
             setConfirmingDelete(null);
         }
     };
+
+    const recentProjectsBlock = (
+            <div className="mb-6">
+                <div className="text-xs mb-2" style={mutedStyle}>Recent projects</div>
+                {otherProjects.length === 0 ? (
+                    <p className="text-sm" style={mutedStyle}>Projects you open appear here.</p>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {otherProjects.map((project) => (
+                            <div key={project.path} className="border rounded-xl p-3" style={cardStyle}>
+                                <div className="font-bold text-sm truncate mb-1" style={textStyle}>{project.name || basename(project.path)}</div>
+                                <div className="text-xs truncate mb-3" style={mutedStyle} title={project.path}>{basename(project.path)}</div>
+                                {deleteError?.path === project.path && (
+                                    <div className="text-[11px] mb-2" style={{ color: 'var(--app-danger)' }}>{deleteError.message}</div>
+                                )}
+                                {confirmingDelete === project.path ? (
+                                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                            <span className="text-[11px]" style={{ color: 'var(--app-danger)' }}>Delete?</span>
+                                            <button type="button" onClick={() => setConfirmingDelete(null)} className="app-button app-tertiary text-xs">Cancel</button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteClick(project.path, 'list')}
+                                                disabled={deleting === project.path}
+                                                className="app-button app-tertiary text-xs disabled:opacity-60"
+                                                title="Take it off this list. The folder and its files stay on disk."
+                                            >
+                                                Remove from list
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteClick(project.path, 'files')}
+                                                disabled={deleting === project.path}
+                                                className="app-button app-tertiary text-xs disabled:opacity-60"
+                                                style={{ color: 'var(--app-danger)' }}
+                                                title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased."
+                                            >
+                                                {deleting === project.path ? 'Deleting…' : 'Delete files too'}
+                                            </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[11px]" style={mutedStyle}>{timeAgo(project.lastSavedAt || project.lastOpened) || 'Never opened'}</span>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteClick(project.path)}
+                                                className="app-icon-button"
+                                                aria-label={`Delete ${project.name || basename(project.path)}`}
+                                                title="Delete project"
+                                            >
+                                                <TrashIcon className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button type="button" onClick={() => onOpenRecentProject(project.path)} className="app-button app-tertiary text-xs">Open</button>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+    );
+
+    const providersBlock = (
+                <div>
+                    <div className="text-xs mb-2" style={mutedStyle}>Provider health</div>
+                    <div className="border rounded-xl p-3" style={cardStyle}>
+                        <button type="button" onClick={onOpenSettings} className="w-full flex flex-col gap-2 text-left">
+                            {localAgents.map((agent) => {
+                                const ok = isLocalAgentConnected(agent);
+                                return (
+                                    <div key={agent.id} className="flex items-center justify-between text-sm">
+                                        <span style={textStyle}>{agent.label} <span className="text-[11px]" style={mutedStyle}>· local agent</span></span>
+                                        {ok ? (
+                                            <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--app-success)' }}><CheckCircleIcon className="w-3.5 h-3.5" /><span>Signed in</span></span>
+                                        ) : (
+                                            <span className="flex items-center gap-1 text-[11px]" style={mutedStyle}><XIcon className="w-3.5 h-3.5" /><span>{agent.installed ? 'Sign-in not found' : 'Not installed'}</span></span>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                            {PROVIDER_CHECKS.map((provider) => {
+                                const ok = connectedProviders.has(provider.key);
+                                return (
+                                    <div key={provider.key} className="flex items-center justify-between text-sm">
+                                        <span style={textStyle}>{provider.label}</span>
+                                        {ok ? (
+                                            <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--app-success)' }}><CheckCircleIcon className="w-3.5 h-3.5" /><span>Connected</span></span>
+                                        ) : (
+                                            <span className="flex items-center gap-1 text-[11px]" style={mutedStyle}><XIcon className="w-3.5 h-3.5" /><span>Not set</span></span>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </button>
+                    </div>
+                </div>
+    );
+
+    if (layout === 'rail') {
+        return (
+            <VividHome
+                projectName={projectName}
+                projectLine={`${formatPhase(currentPhase) ? `${formatPhase(currentPhase)} · ` : ''}${projectPath ? basename(projectPath) : 'Not saved to a folder yet'}`}
+                shots={shotPrompts}
+                timelineClipCount={timelineClipCount}
+                apiKeyReady={apiKeyReady}
+                tasks={tasks}
+                progress={progress}
+                recentProjects={recentProjectsBlock}
+                providers={providersBlock}
+                onOpenProjectPicker={onOpenProjectPicker}
+                onNewProject={onNavigateToProjects}
+                onOpenWorkspace={onOpenWorkspace}
+                onOpenSettings={onOpenSettings}
+            />
+        );
+    }
 
     return (
         <div className="h-full overflow-y-auto custom-scrollbar p-6">
@@ -246,100 +367,10 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                 </div>
             </div>
 
-            <div className="mb-6">
-                <div className="text-xs mb-2" style={mutedStyle}>Recent projects</div>
-                {otherProjects.length === 0 ? (
-                    <p className="text-sm" style={mutedStyle}>Projects you open appear here.</p>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        {otherProjects.map((project) => (
-                            <div key={project.path} className="border rounded-xl p-3" style={cardStyle}>
-                                <div className="font-bold text-sm truncate mb-1" style={textStyle}>{project.name || basename(project.path)}</div>
-                                <div className="text-xs truncate mb-3" style={mutedStyle} title={project.path}>{basename(project.path)}</div>
-                                {deleteError?.path === project.path && (
-                                    <div className="text-[11px] mb-2" style={{ color: 'var(--app-danger)' }}>{deleteError.message}</div>
-                                )}
-                                {confirmingDelete === project.path ? (
-                                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                                            <span className="text-[11px]" style={{ color: 'var(--app-danger)' }}>Delete?</span>
-                                            <button type="button" onClick={() => setConfirmingDelete(null)} className="app-button app-tertiary text-xs">Cancel</button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDeleteClick(project.path, 'list')}
-                                                disabled={deleting === project.path}
-                                                className="app-button app-tertiary text-xs disabled:opacity-60"
-                                                title="Take it off this list. The folder and its files stay on disk."
-                                            >
-                                                Remove from list
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDeleteClick(project.path, 'files')}
-                                                disabled={deleting === project.path}
-                                                className="app-button app-tertiary text-xs disabled:opacity-60"
-                                                style={{ color: 'var(--app-danger)' }}
-                                                title="Remove the project folder too. It is moved to the app's DeletedProjects recovery folder, not erased."
-                                            >
-                                                {deleting === project.path ? 'Deleting…' : 'Delete files too'}
-                                            </button>
-                                    </div>
-                                ) : (
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[11px]" style={mutedStyle}>{timeAgo(project.lastSavedAt || project.lastOpened) || 'Never opened'}</span>
-                                        <div className="flex items-center gap-1.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDeleteClick(project.path)}
-                                                className="app-icon-button"
-                                                aria-label={`Delete ${project.name || basename(project.path)}`}
-                                                title="Delete project"
-                                            >
-                                                <TrashIcon className="w-3.5 h-3.5" />
-                                            </button>
-                                            <button type="button" onClick={() => onOpenRecentProject(project.path)} className="app-button app-tertiary text-xs">Open</button>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
+            {recentProjectsBlock}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <div className="text-xs mb-2" style={mutedStyle}>Provider health</div>
-                    <div className="border rounded-xl p-3" style={cardStyle}>
-                        <button type="button" onClick={onOpenSettings} className="w-full flex flex-col gap-2 text-left">
-                            {localAgents.map((agent) => {
-                                const ok = isLocalAgentConnected(agent);
-                                return (
-                                    <div key={agent.id} className="flex items-center justify-between text-sm">
-                                        <span style={textStyle}>{agent.label} <span className="text-[11px]" style={mutedStyle}>· local agent</span></span>
-                                        {ok ? (
-                                            <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--app-success)' }}><CheckCircleIcon className="w-3.5 h-3.5" /><span>Signed in</span></span>
-                                        ) : (
-                                            <span className="flex items-center gap-1 text-[11px]" style={mutedStyle}><XIcon className="w-3.5 h-3.5" /><span>{agent.installed ? 'Sign-in not found' : 'Not installed'}</span></span>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                            {PROVIDER_CHECKS.map((provider) => {
-                                const ok = connectedProviders.has(provider.key);
-                                return (
-                                    <div key={provider.key} className="flex items-center justify-between text-sm">
-                                        <span style={textStyle}>{provider.label}</span>
-                                        {ok ? (
-                                            <span className="flex items-center gap-1 text-[11px]" style={{ color: 'var(--app-success)' }}><CheckCircleIcon className="w-3.5 h-3.5" /><span>Connected</span></span>
-                                        ) : (
-                                            <span className="flex items-center gap-1 text-[11px]" style={mutedStyle}><XIcon className="w-3.5 h-3.5" /><span>Not set</span></span>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </button>
-                    </div>
-                </div>
+                {providersBlock}
                 <div>
                     <div className="text-xs mb-2" style={mutedStyle}>Recent activity</div>
                     <div className="border rounded-xl p-3" style={cardStyle}>

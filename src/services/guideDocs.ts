@@ -5,17 +5,20 @@
  *
  * A document appears in the Guide only when it opts in with a marker on its first lines:
  *   <!-- guide: writers | title: Production Bible Format | order: 1 | summary: One line. -->
- * "writers" is the Writing a package section, "users" is the Using the app section. The marker is an
+ * "writers" is the Writing a package section, "users" is the Using the app section, "pages" holds one
+ * document per sidebar page (docs/pages/, with `page: VOICE` naming it). The marker is an
  * HTML comment so GitHub shows the file as before.
  */
 
-export type GuideSection = 'writers' | 'users' | 'tutorials';
+export type GuideSection = 'writers' | 'users' | 'tutorials' | 'pages';
 
 export type GuideDocMeta = {
   section: GuideSection;
   title: string;
   order: number;
   summary: string;
+  /** Sidebar page ids this document explains (marker field `page:`), checked by pageGuides.test.ts. */
+  pages?: string[];
 };
 
 export type GuideDoc = GuideDocMeta & {
@@ -33,7 +36,7 @@ export function parseGuideMarker(raw: string, file: string): { meta: GuideDocMet
   const m = MARKER.exec(head);
   if (!m) return null;
   const parts = m[1].split('|').map((p) => p.trim()).filter(Boolean);
-  const section = (['writers', 'users', 'tutorials'] as const).find((name) => name === parts[0]) ?? null;
+  const section = (['writers', 'users', 'tutorials', 'pages'] as const).find((name) => name === parts[0]) ?? null;
   if (!section) return null;
   const fields: Record<string, string> = {};
   for (const part of parts.slice(1)) {
@@ -49,6 +52,7 @@ export function parseGuideMarker(raw: string, file: string): { meta: GuideDocMet
       title: fields.title || firstHeading || file.replace(/\.md$/i, '').replace(/[_-]+/g, ' '),
       order: Number.isFinite(order) ? order : 100,
       summary: fields.summary || '',
+      ...(fields.page ? { pages: fields.page.split(',').map((id) => id.trim().toUpperCase()).filter(Boolean) } : {}),
     },
     body,
   };

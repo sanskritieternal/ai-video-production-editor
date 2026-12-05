@@ -309,7 +309,7 @@ const ColorViewer = forwardRef<ViewerHandle, Props>((props, ref) => {
           onPointerUp={() => { windowDrag.current = false; }}
         />
       ) : (
-        <div className="cp-empty">{media ? 'Audio clip — nothing to grade' : 'No clip selected'}</div>
+        <div className="cp-empty cp-empty--stage">{media ? 'Audio clip — nothing to grade' : 'No clip selected'}</div>
       )}
       {box && wipe && (
         <>

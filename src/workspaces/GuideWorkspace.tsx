@@ -6,6 +6,7 @@ import { guideFromBundle, isNewerGuide, parseGuideBundle, type GuideBundle } fro
 import { entriesSince, type ChangelogEntry, searchGuide, slugify, splitMarkdownBlocks, stripMarkdown, type GuideDoc, type GuideSection } from '../services/guideDocs';
 import { GUIDE_DIAGRAMS } from '../components/GuideDiagrams';
 import { guidePresetTables, presetTableMarkdown } from '../services/guidePresets';
+import { WORKSPACE_NAV_GROUPS } from '../config/workspaceNav';
 
 const LAST_SEEN_KEY = 'guide_last_seen_version_v1';
 
@@ -16,7 +17,7 @@ const writeLastSeen = (version: string) => {
   try { localStorage.setItem(LAST_SEEN_KEY, version); } catch { /* private window: the badge just shows again */ }
 };
 
-const SECTIONS: Array<{ id: GuideSection; title: string; blurb: string }> = [
+const SECTIONS: Array<{ id: Exclude<GuideSection, 'pages'>; title: string; blurb: string }> = [
   { id: 'writers', title: 'Writing a package', blurb: 'For whoever writes the script, bible and shots: what to write and how the app reads it.' },
   { id: 'users', title: 'Using the app', blurb: 'For whoever runs the editor: how a package becomes pictures and clips.' },
   { id: 'tutorials', title: 'Tutorials', blurb: 'Step by step, with what you should see at the end.' },
@@ -164,6 +165,7 @@ const GuideWorkspace: React.FC = () => {
   };
 
   return (
+    <div className="app-page-scroll">
     <section className="guide-page">
       <header className="guide-head">
         <div>
@@ -205,6 +207,21 @@ const GuideWorkspace: React.FC = () => {
               </div>
             );
           })}
+          {WORKSPACE_NAV_GROUPS.map((group) => {
+            const pages = group.items.flatMap((item) => {
+              const found = shownGuide.docs.find((d) => d.section === 'pages' && d.pages?.includes(item.id));
+              return found ? [{ item, doc: found }] : [];
+            });
+            if (!pages.length) return null;
+            return (
+              <div key={group.id} className="guide-nav__group">
+                <h3>Pages: {group.name}</h3>
+                {pages.map(({ item, doc: page }) => (
+                  <button key={item.id} type="button" className={`guide-nav__item${view.kind === 'doc' && view.id === page.id && !query ? ' is-active' : ''}`} onClick={() => open({ kind: 'doc', id: page.id })} title={page.summary}>{item.name}</button>
+                ))}
+              </div>
+            );
+          })}
           <div className="guide-nav__group">
             <h3>This version</h3>
             <button type="button" className={`guide-nav__item${view.kind === 'new' && !query ? ' is-active' : ''}`} onClick={() => open({ kind: 'new' })}>
@@ -231,6 +248,7 @@ const GuideWorkspace: React.FC = () => {
         </main>
       </div>
     </section>
+    </div>
   );
 };
 

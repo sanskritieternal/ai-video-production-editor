@@ -167,7 +167,7 @@ const SettingsPanel: React.FC<Props> = ({
               <Switch id="upscale-enhance-toggle" label="Enhancement" checked={settings.enhance.enabled} onChange={(v) => update((d) => { d.enhance.enabled = v; })} />
             </div>
             <div className="ups-card-body">
-              <select
+              <select aria-label="Enhancement model"
                 className="ups-select"
                 value={modelId}
                 onChange={(event) => update((d) => {
@@ -204,11 +204,11 @@ const SettingsPanel: React.FC<Props> = ({
                 <div className="ups-hint">{HDR_ENGINES.find((e) => e.id === settings.hdr.engine)?.description}</div>
                 {settings.hdr.engine === 'runway-ruby' && (
                   <>
-                    <select className="ups-select" value={settings.hdr.rubyFormat} onChange={(event) => update((d) => { d.hdr.rubyFormat = event.target.value; })} data-automation-id="upscale-ruby-format">
+                    <select aria-label="HDR format" className="ups-select" value={settings.hdr.rubyFormat} onChange={(event) => update((d) => { d.hdr.rubyFormat = event.target.value; })} data-automation-id="upscale-ruby-format">
                       {rubyFormats.map((format) => <option key={format.id} value={format.id}>{format.label}</option>)}
                     </select>
                     {settings.hdr.rubyFormat === 'hdr_prores' && (
-                      <select className="ups-select" value={settings.hdr.rubyProres} onChange={(event) => update((d) => { d.hdr.rubyProres = event.target.value as UpscaleSettings['hdr']['rubyProres']; })} data-automation-id="upscale-ruby-prores">
+                      <select aria-label="ProRes profile" className="ups-select" value={settings.hdr.rubyProres} onChange={(event) => update((d) => { d.hdr.rubyProres = event.target.value as UpscaleSettings['hdr']['rubyProres']; })} data-automation-id="upscale-ruby-prores">
                         <option value="422">ProRes 422</option>
                         <option value="422 HQ">ProRes 422 HQ</option>
                         <option value="4444">ProRes 4444</option>

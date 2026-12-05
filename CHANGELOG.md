@@ -4,11 +4,33 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Vivid cards, the new default look (Classic stays available on the Design system page): an icon rail with a page panel, rounded cards with soft shadows, one colour per kind of work, and a Home page with today's jobs on a clock, what is waiting for you, project progress and the week's output.
+- Finished jobs are kept for 30 days on this computer, for those charts.
+- A Help group in the sidebar with Guide, Changelog (every release, with search and filters), MCP (connect an agent and see every tool it gets) and Design system (Pro mode).
+- Five new visual styles (Studio dark, Clean light-first, Cinematic warm, Bold colour blocks, Playful) that can be tried on the whole app from the Design system page.
+- A guide for every sidebar page, in the Guide under "Pages".
+- Checks that fail the build when a page has no guide, the changelog and version differ, new hard-coded colours appear or a shared button is defined twice.
+
+### Changed
+
+- Each shared button style is defined once. Secondary buttons in the light theme no longer have a beige fill.
+- Faint text in the light theme is darker.
+
 ### Fixed
 
+- The Guide page scrolls.
+- The About dialog shows the real version and links to the releases page.
+- The Voice page no longer cuts off its right column in a window narrower than 1280.
+- Form controls that had no name for screen readers now have one.
 - Importing a MOV, MKV or very large video now makes a smaller preview copy that plays in the editor; export and the saved project keep using your original file (APP-391).
 - Retrying SAM Audio or Mirelo on a file from your computer picks up the job already running instead of paying for a second one (APP-393).
 - The agent review draft has sound and effects; export keeps the computer awake, stops early when the drive is too full, and checks the finished file; an imported shot plan names preset names the editor does not know (APP-394).
+
+### Removed
+
+- The old Design System popup; the Design system page replaces it.
 
 ## [3.2.210] - 2026-12-05
 

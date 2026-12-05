@@ -136,7 +136,7 @@ for (const testCase of CASES) {
   void popupCard.getByRole('button', { name: 'Resume Run' }).click({ force: true });
   await page.waitForFunction(() => document.querySelector('[data-assistant-surface="popup"] [aria-label="Studio Agent"]')?.getAttribute('data-agent-status') === 'awaiting_approval', undefined, { timeout: 10_000 });
   const controlActiveBeforeManualSwitch = await popupCard.getAttribute('data-agent-control-active');
-  await page.locator('.app-sidebar [data-studio-action="workspace:edit"]').evaluate((element) => element.click());
+  await page.locator(':is(.app-sidebar, .vside) [data-studio-action="workspace:edit"]').evaluate((element) => element.click());
   await page.waitForTimeout(1000);
   const manualSwitchRecord = await page.evaluate(() => JSON.parse(localStorage.getItem('studio_agent_handoff_v1') || '{}').contexts?.['p1-08-project::thread-manual_switch'] || null);
   const manualSwitchYielded = manualSwitchRecord?.yielded ? 'true' : 'false';

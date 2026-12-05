@@ -285,7 +285,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">World Name</label>
-                <input
+                <input aria-label="World Name"
                   className="app-input mt-2"
                   value={worldName}
                   onChange={(event) => setWorldName(event.target.value)}
@@ -293,7 +293,7 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
               </div>
               <div>
                 <label className="text-xs uppercase tracking-[0.2em] text-fg-muted">World Model</label>
-                <select
+                <select aria-label="World Model"
                   className="app-select mt-2"
                   value={model}
                   onChange={(event) => setModel(event.target.value as MarbleModel)}

@@ -64,6 +64,7 @@ export const TimecodeInput: React.FC<{ aid: string; value: number; fps: number; 
     return (
         <input
             className="xp-input xp-input--tc"
+            aria-label={aid.split('.').pop()}
             data-automation-id={aid}
             value={draft}
             disabled={disabled}

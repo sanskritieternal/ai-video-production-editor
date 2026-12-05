@@ -2,6 +2,8 @@
 
 ## 1. Visual Theme & Atmosphere
 
+Since 2026-12-05 the default look is **Vivid cards**: colourful, card based, with an icon rail and coloured icons (see section 2). The notes below on a calm, quiet interface describe the Classic style and still guide wording and density.
+
 This product should feel like a calm creative workspace rather than a technical control panel.
 
 - Primary inspiration: Notion-style productivity UI
@@ -14,38 +16,54 @@ The UI should help users move through complex AI workflows without making the pr
 
 ## 2. Color Palette & Roles
 
-### Core Neutrals
+These are the tokens of the current look in `index.css`. `src/config/designTokens.test.ts` fails when this table and the CSS differ. The other proposed styles live in `src/config/designStyles.ts`.
 
-- `Canvas`: `#0f1115`
-- `Surface`: `#171a20`
-- `Surface Raised`: `#1d2128`
-- `Surface Soft`: `#232831`
-- `Border`: `#2f3742`
-- `Border Strong`: `#3c4653`
-- `Text Primary`: `#f3f4f6`
-- `Text Secondary`: `#b3bbc7`
-- `Text Tertiary`: `#8d97a6`
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| `--app-bg` | `#0f1115` | `#f6f7f9` | Page background |
+| `--app-panel` | `#171a20` | `#ffffff` | Toolbar, sidebar, panels |
+| `--app-card` | `#1d2128` | `#f1f3f6` | Cards |
+| `--app-inset` | `#11141a` | `#eceff3` | Fields and wells |
+| `--app-border` | `#2f3742` | `#dfe3e9` | Borders |
+| `--app-border-strong` | `#3c4653` | `#c3cad4` | Stronger borders |
+| `--app-text` | `#f3f4f6` | `#1a1f29` | Main text |
+| `--app-muted` | `#b3bbc7` | `#586373` | Secondary text |
+| `--app-accent` | `#8b95ff` | `#4f46e5` | Selection, links, icons |
+| `--app-action-bg` | `#4f46e5` | `#4f46e5` | Primary button fill, with white text |
+| `--app-action-hover` | `#4338ca` | `#4338ca` | Primary button hover |
+| `--app-success` | `#57b894` | `#047857` | Done, connected |
+| `--app-warm` | `#d8b46a` | `#8a5a00` | Warning, costs credits |
+| `--app-danger` | `#f08a8a` | `#b42318` | Delete, failed |
 
-### Warm Editorial Accents
+### Vivid cards (the default look)
 
-- `Accent`: `#7c8cff`
-- `Accent Soft`: `#aab4ff`
-- `Accent Glow`: `rgba(124, 140, 255, 0.16)`
-- `Warm Highlight`: `#d8b46a`
-- `Success`: `#57b894`
-- `Danger`: `#dd7c7c`
+The app opens in this style (`vivid` in `src/config/designStyles.ts`). The table above is the Classic style. The same test checks this one.
 
-### Light Theme Translation
+| Vivid token | Dark | Light |
+|---|---|---|
+| `bg` | `#0c0d11` | `#eef0f4` |
+| `panel` | `#14161b` | `#ffffff` |
+| `card` | `#1a1d24` | `#ffffff` |
+| `inset` | `#111318` | `#f4f5f8` |
+| `border` | `#2b2f3a` | `#e5e7ee` |
+| `text` | `#f3f4f7` | `#15161a` |
+| `muted` | `#b3b9c7` | `#4f5461` |
+| `accent` | `#a995ff` | `#5b3fd0` |
+| `action` | `#5b3fd0` | `#17181d` |
+| `success` | `#55d391` | `#066a41` |
+| `warm` | `#f4b948` | `#845000` |
+| `danger` | `#ff8f92` | `#a91d27` |
 
-- `Canvas`: `#f4f1ea`
-- `Surface`: `#ffffff`
-- `Surface Raised`: `#fbf8f2`
-- `Surface Soft`: `#f2eee6`
-- `Border`: `#ddd6ca`
-- `Border Strong`: `#c5bbac`
-- `Text Primary`: `#23272f`
-- `Text Secondary`: `#5f6877`
-- `Text Tertiary`: `#7f8897`
+Font: Plus Jakarta Sans (from Google Fonts; a system font without a network). Cards have 20px corners and a soft shadow.
+
+## 2b. Shared rules
+
+- Vivid style (`vivid` in `designStyles.ts`): one colour per kind of work through the `h-*` classes (Pictures pink, Video blue, Sound teal, Export green, Script violet); coloured icon tiles `vtile`, cards `vcard`. Which page gets which colour is in `src/config/pageHues.ts`.
+- Colour: use a token or the matching Tailwind name (`bg-card`, `text-fg`, `border-line`). No new hex colours in components.
+- Buttons: `app-button` plus one of `app-primary` (one main action per panel), `app-secondary`, `app-quiet`, `app-danger` (removes or overwrites; ask first). Each class is defined once in `index.css`.
+- Scrolling: the app frame never scrolls. A document-like page is wrapped in `app-page-scroll` with `app-page` inside; a tool page gives each panel its own scroll box. A fixed multi-column layout switches on only where all its minimum widths fit beside the sidebar.
+- Form controls: every input, select and icon button has a visible label or an `aria-label`.
+- Both themes, at 1600 and 1024 wide: `node scripts/audit-ui-pages.mjs` against a running dev server measures every sidebar page.
 
 ## 3. Typography Rules
 

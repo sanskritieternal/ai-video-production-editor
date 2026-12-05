@@ -7,7 +7,7 @@
 import { buildGuideDocs, parseChangelog, type ChangelogEntry, type GuideDoc } from './guideDocs.ts';
 
 export const GUIDE_BUNDLE_SCHEMA = 1;
-const MAX_FILES = 60;
+const MAX_FILES = 200;
 const MAX_TOTAL_CHARS = 2_000_000;
 
 export type GuideBundle = {

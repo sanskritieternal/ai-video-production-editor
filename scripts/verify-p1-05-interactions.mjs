@@ -100,7 +100,7 @@ for (const scenario of SCENARIOS) {
       }
     }
 
-    const settings = page.locator('.app-sidebar__item--utility').first();
+    const settings = page.locator('.app-sidebar__item--utility, .vside [title="Settings & API keys"]').first();
     if (await settings.count()) {
       await settings.evaluate((element) => element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })));
       await page.waitForTimeout(250);

@@ -1,0 +1,30 @@
+<!-- guide: pages | title: Reel Maker | page: REEL_MAKER | summary: Make a voiced, captioned short video from a topic, your script, a website or a product file. -->
+
+# Reel Maker
+
+Reel Maker builds a voiced, captioned video in a vertical, square or wide shape.
+
+## What you can do here
+- Start **From a topic**, **My own script**, **From a website** or **From a catalogue**.
+- Choose language, length, look, brand colour and voice.
+- Add pictures and word cards, burned-in captions and a music bed.
+- Write other versions with different first and last lines.
+- Make one video per product from a CSV or XML product file.
+- Add an optional paid talking presenter.
+
+## Steps
+1. Choose where the script comes from and fill in the fields.
+2. Press **Write the script** (or **Cut into lines** for your own).
+3. Edit the **Script lines** and check every fact.
+4. Pick a look, shape and voice.
+5. Press **Record the voice**.
+6. Check the preview, then press **Make the video**.
+7. Press **Add to the project** to put it in the media bin.
+
+## Good to know
+- Recording uses the free Edge voices. Making videos needs the desktop app.
+- Writing scripts needs a text model set up in Settings.
+- **Make the music** uses Lyria 2, needs a Replicate key and uses credit.
+- The presenter is charged by the second of speech, and the app asks before spending. It is not added to batches or versions.
+- Use website pictures only if you have the right to.
+- The preview shows the picture only. Captions and sound are added in the final video.

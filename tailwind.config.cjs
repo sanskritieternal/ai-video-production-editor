@@ -26,7 +26,7 @@ module.exports = {
         warn: c('warn'),
         danger: c('danger'),
         // Solid fills that carry white text: the same saturated colour in both themes (all >= 5:1 with white).
-        'accent-fill': 'rgb(79 70 229 / <alpha-value>)',
+        'accent-fill': c('action'),
         'success-fill': 'rgb(4 120 87 / <alpha-value>)',
         'danger-fill': 'rgb(180 35 24 / <alpha-value>)',
         'warn-fill': 'rgb(180 83 9 / <alpha-value>)',

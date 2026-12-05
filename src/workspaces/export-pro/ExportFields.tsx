@@ -35,10 +35,13 @@ const patch = (dispatch: ExportDispatch, section: SettingsSection, value: Record
 
 // ─── Primitive controls ─────────────────────────────────────────────────────
 
+/** The label of the surrounding Field, so a control inside it has a name for screen readers. */
+const FieldName = React.createContext<string | undefined>(undefined);
+
 export const Field: React.FC<{ label: string; hint?: React.ReactNode; stack?: boolean; children: React.ReactNode }> = ({ label, hint, stack, children }) => (
     <div className={`xp-field${stack ? ' xp-field--stack' : ''}`}>
         <span className="xp-field__label" title={label}>{label}</span>
-        <span className="xp-field__control">{children}</span>
+        <span className="xp-field__control"><FieldName.Provider value={label}>{children}</FieldName.Provider></span>
         {hint ? <span className="xp-field__hint">{hint}</span> : null}
     </div>
 );
@@ -54,13 +57,14 @@ const LOUDNESS_TARGETS: Option[] = [
 ];
 
 export const Select: React.FC<{ aid: string; value: string; options: Option[]; onChange: (value: string) => void; disabled?: boolean; title?: string }> = ({ aid, value, options, onChange, disabled, title }) => (
-    <select className="xp-select" data-automation-id={aid} value={value} disabled={disabled} title={title} onChange={(event) => onChange(event.target.value)}>
+    <select className="xp-select" aria-label={React.useContext(FieldName) ?? title} data-automation-id={aid} value={value} disabled={disabled} title={title} onChange={(event) => onChange(event.target.value)}>
         {options.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
     </select>
 );
 
 export const NumberInput: React.FC<{ aid: string; value: number; min?: number; max?: number; step?: number; unit?: string; disabled?: boolean; onChange: (value: number) => void }> = ({ aid, value, min, max, step, unit, disabled, onChange }) => {
     const [draft, setDraft] = React.useState(String(value));
+    const field = React.useContext(FieldName);
     React.useEffect(() => setDraft(String(value)), [value]);
     const commit = () => {
         const next = Number(draft.replace(',', '.'));
@@ -71,6 +75,7 @@ export const NumberInput: React.FC<{ aid: string; value: number; min?: number; m
         <>
             <input
                 className="xp-input xp-input--num"
+                aria-label={field ? `${field}: ${aid.split('.').pop()}` : undefined}
                 data-automation-id={aid}
                 inputMode="decimal"
                 value={draft}
@@ -85,9 +90,12 @@ export const NumberInput: React.FC<{ aid: string; value: number; min?: number; m
     );
 };
 
-export const TextInput: React.FC<{ aid: string; value: string; placeholder?: string; disabled?: boolean; onChange: (value: string) => void; multiline?: boolean }> = ({ aid, value, placeholder, disabled, onChange, multiline }) => (multiline
-    ? <textarea className="xp-input" data-automation-id={aid} value={value} placeholder={placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
-    : <input className="xp-input" data-automation-id={aid} value={value} placeholder={placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />);
+export const TextInput: React.FC<{ aid: string; value: string; placeholder?: string; disabled?: boolean; onChange: (value: string) => void; multiline?: boolean }> = ({ aid, value, placeholder, disabled, onChange, multiline }) => {
+    const field = React.useContext(FieldName);
+    return multiline
+        ? <textarea className="xp-input" aria-label={field} data-automation-id={aid} value={value} placeholder={placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
+        : <input className="xp-input" aria-label={field} data-automation-id={aid} value={value} placeholder={placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />;
+};
 
 export const Check: React.FC<{ aid: string; label: string; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean; reason?: string }> = ({ aid, label, checked, onChange, disabled, reason }) => (
     <div>

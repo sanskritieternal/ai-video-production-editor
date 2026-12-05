@@ -9,7 +9,7 @@ export type SidebarProjectStatus = {
   tone: 'ready' | 'busy' | 'attention';
 };
 
-interface AppSidebarProps {
+export interface AppSidebarProps {
   nav: ResolvedWorkspaceNav;
   activeWorkspace: Workspace;
   onSwitch: (workspace: Workspace) => void;

@@ -68,7 +68,7 @@ const SelectionModes: React.FC<{ mode: SelectionMode; onChange: (m: SelectionMod
 const Num: React.FC<{ label: string; value: number; min: number; max: number; unit?: string; onChange: (v: number) => void; id: string; title?: string }> = ({ label, value, min, max, unit, onChange, id, title }) => (
   <span className="psx-options__group" title={title}>
     <span className="psx-options__label">{label}</span>
-    <input
+    <input aria-label={label}
       className="psx-input psx-input--num"
       style={{ width: 46 }}
       value={value}
@@ -112,7 +112,7 @@ const OptionsBar: React.FC<Props> = (p) => {
           <span className="psx-options__sep" />
           <span className="psx-options__group">
             <span className="psx-options__label">Feather:</span>
-            <input className="psx-input psx-input--num" style={{ width: 40 }} value={p.feather} onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) p.onFeather(Math.max(0, Math.min(250, n))); }} data-automation-id="photo.options.feather" />
+            <input aria-label="Feather" className="psx-input psx-input--num" style={{ width: 40 }} value={p.feather} onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) p.onFeather(Math.max(0, Math.min(250, n))); }} data-automation-id="photo.options.feather" />
             <span className="psx-options__label">px</span>
           </span>
           <span className="psx-options__sep" />
@@ -166,7 +166,7 @@ const OptionsBar: React.FC<Props> = (p) => {
       )}
       {t === 'crop' && (
         <>
-          <select className="psx-select" value={p.cropRatioId} onChange={(e) => p.onCropRatio(e.target.value)} data-automation-id="photo.options.crop-ratio">
+          <select aria-label="Crop ratio" className="psx-select" value={p.cropRatioId} onChange={(e) => p.onCropRatio(e.target.value)} data-automation-id="photo.options.crop-ratio">
             {CROP_RATIOS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
           </select>
           <span className="psx-options__spacer" />

@@ -573,7 +573,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
 
             <section>
               <h3 className="text-xs uppercase tracking-widest text-fg-subtle mb-2">AI Asset</h3>
-              <textarea
+              <textarea aria-label="AI Asset prompt"
                 value={aiPrompt}
                 onChange={(event) => setAiPrompt(event.target.value)}
                 rows={4}
@@ -819,7 +819,7 @@ const DesignWorkspace: React.FC<DesignWorkspaceProps> = ({
                           />
                         </label>
                       </div>
-                      <select
+                      <select aria-label="Text align"
                         value={selectedElement.textAlign || 'center'}
                         onChange={(event) => updateSelected({ textAlign: event.target.value as DesignCanvasElement['textAlign'] })}
                         className="w-full rounded border border-line bg-surface p-2 text-sm"

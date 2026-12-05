@@ -109,7 +109,6 @@ import { createProjectAgentExecutor, describeAgentTool, loadImageAsJpeg, PROJECT
 import { measureImageFrame } from './services/filmLookDriftBrowser';
 import { onStudioConnectActivity } from './services/studioConnectService';
 import LiveConversation from './components/LiveConversation';
-import DesignSystemSheet from './components/DesignSystemSheet';
 import ProjectHubWorkspace, { type ProjectHubStudioAutomationBindings } from './workspaces/ProjectHubWorkspace';
 import OutfitWorkspace from './workspaces/OutfitWorkspace';
 import ImportWorkspace from './workspaces/ImportWorkspace';
@@ -166,6 +165,13 @@ import ScriptGeneratorRunsWorkspace from './workspaces/script-generator/RunsWork
 import ScriptGeneratorWizardWorkspace from './workspaces/script-generator/WizardWorkspace';
 import ScriptGeneratorSettingsWorkspace from './workspaces/script-generator/SettingsWorkspace';
 import GuideWorkspace from './workspaces/GuideWorkspace';
+import { applyDesignStyle, readDesignStyle, useDesignLayout } from './services/designStyle';
+import VividSidebar from './components/VividSidebar';
+import { startJobHistory } from './services/jobHistory';
+
+import ChangelogWorkspace from './workspaces/ChangelogWorkspace';
+import McpWorkspace from './workspaces/McpWorkspace';
+import DesignSystemWorkspace from './workspaces/DesignSystemWorkspace';
 import PostPageBar, { POST_PAGES, isPostPage } from './components/PostPageBar';
 import PricingScreen from './components/PricingScreen';
 import OptionsModal, { EstimateResult, OptionsModalConfig, PricingResult } from './components/OptionsModal';
@@ -1194,7 +1200,8 @@ function App() {
     // Set when the opened project.json was written by a newer build than this one. The project is shown read-only:
     // saving it with this build could drop what the newer build added.
     const [projectNewerVersion, setProjectNewerVersion] = useState<{ fileVersion: number; supported: number } | null>(null);
-    const [showDesignSystem, setShowDesignSystem] = useState(false);
+    const designLayout = useDesignLayout();
+    useEffect(() => startJobHistory(), []);
     const [uiMode, setUiMode] = useState<UIMode>(getInitialUIMode);
     const [theme, setTheme] = useState<Theme>(getInitialTheme);
     const [shortcuts, setShortcuts] = useState<ShortcutMap>(getInitialShortcuts);
@@ -2901,6 +2908,7 @@ function App() {
     useEffect(() => {
         if (typeof document === 'undefined') return;
         document.body.dataset.theme = theme;
+        applyDesignStyle(readDesignStyle());
         localStorage.setItem(THEME_STORAGE_KEY, theme);
     }, [theme]);
 
@@ -2941,11 +2949,6 @@ function App() {
         }
     }, [isLiveVisible, showLiveConversationTool]);
 
-    useEffect(() => {
-        if (!canOpenDesignSystem && showDesignSystem) {
-            setShowDesignSystem(false);
-        }
-    }, [canOpenDesignSystem, showDesignSystem]);
 
     useEffect(() => {
         playheadRef.current = playheadPosition;
@@ -6837,7 +6840,7 @@ It may have been moved or deleted.`);
                     setShowSettings(true);
                     break;
                 case 'open_design_system':
-                    if (canOpenDesignSystem) setShowDesignSystem(true);
+                    if (canOpenDesignSystem) setActiveWorkspace('DESIGN_SYSTEM');
                     break;
                 case 'open_about':
                     setShowAbout(true);
@@ -8737,6 +8740,9 @@ It may have been moved or deleted.`);
                 />
     );
 
+    // The rail layout swaps the sidebar; both take the same props.
+    const SidebarComponent = designLayout === 'rail' ? VividSidebar : AppSidebar;
+
     const renderWorkspace = () => {
         const commonProps = {
             mediaItems,
@@ -10181,6 +10187,9 @@ Or add the new clips after the last one?`,
             case 'SCRIPT_GEN_LIBRARY': return <ScriptGeneratorLibraryWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
             case 'SCRIPT_GEN_SETTINGS': return <ScriptGeneratorSettingsWorkspace />;
             case 'GUIDE': return <GuideWorkspace />;
+            case 'CHANGELOG': return <ChangelogWorkspace />;
+            case 'MCP': return <McpWorkspace otherTools={[...assistantTools, ...PROJECT_AGENT_TOOL_DECLARATIONS]} />;
+            case 'DESIGN_SYSTEM': return <DesignSystemWorkspace theme={theme} onSelectTheme={setTheme} />;
             case 'PLUGINS': return (
                 <PluginsWorkspace onOpenGrading={() => setActiveWorkspace('POST')} />
             );
@@ -10337,7 +10346,7 @@ Or add the new clips after the last one?`,
                 onOpenPricing={() => setShowPricing(true)}
                 onOpenDesignSystem={() => {
                     if (canOpenDesignSystem) {
-                        setShowDesignSystem(true);
+                        setActiveWorkspace('DESIGN_SYSTEM');
                     }
                 }}
                 canOpenDesignSystem={canOpenDesignSystem}
@@ -10468,7 +10477,7 @@ Or add the new clips after the last one?`,
                 localCollaboratorId={localCollaborator.id}
             />
             <div className="app-frame__body">
-                <AppSidebar
+                <SidebarComponent
                     nav={workspaceNav}
                     activeWorkspace={activeWorkspace}
                     onSwitch={handleManualWorkspaceSwitch}
@@ -10703,12 +10712,6 @@ Or add the new clips after the last one?`,
                         await modalSubmitHandler(values, pricing);
                     }
                 }}
-            />
-            <DesignSystemSheet
-                isOpen={showDesignSystem}
-                onClose={() => setShowDesignSystem(false)}
-                theme={theme}
-                onSelectTheme={setTheme}
             />
 
             {showAbout && user && (

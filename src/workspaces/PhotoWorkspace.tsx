@@ -1207,7 +1207,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
 
   const selectColourRange = useCallback(async (colour: string, fuzziness: number, mode: SelectionMode): Promise<boolean> => {
     const rgb = parseHexColour(colour);
-    if (!rgb) { say('Color range: enter a color like #ff8800.'); return false; }
+    if (!rgb) { say('Color range: enter a six-digit hex color, for example # followed by FF8800.'); return false; }
     return selectByColour('Color range', true, mode, (data, d) => colourRange(data, d.width, d.height, rgb, fuzziness));
   }, [say, selectByColour]);
 
@@ -2716,7 +2716,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
             <canvas ref={displayRef} data-automation-id="photo.fx-preview" />
             <canvas ref={overlayRef} className="psx-viewport__overlay" />
             {textEdit && textEditorStyle && (
-              <textarea
+              <textarea aria-label="Text layer content"
                 className="psx-text-editor"
                 autoFocus
                 spellCheck={false}
@@ -2778,7 +2778,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
           <div className="psx-status" data-automation-id="photo.status">
             {doc && view ? (
               <>
-                <input
+                <input aria-label="Zoom"
                   className="psx-input"
                   value={zoomText}
                   onChange={(e) => setZoomText(e.target.value)}
@@ -2833,7 +2833,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                   <textarea className="psx-textarea" rows={3} value={inpaintPrompt} onChange={(e) => setInpaintPrompt(e.target.value)} placeholder="Describe what should be created …" data-automation-id="photo.gen.prompt" />
                   <div className="psx-row" style={{ marginTop: 6 }}>
                     <label>Modell</label>
-                    <select className="psx-select" style={{ flex: 1 }} value={inpaintModel} onChange={(e) => setInpaintModel(e.target.value as InpaintModel)} data-automation-id="photo.gen.model">
+                    <select aria-label="Modell" className="psx-select" style={{ flex: 1 }} value={inpaintModel} onChange={(e) => setInpaintModel(e.target.value as InpaintModel)} data-automation-id="photo.gen.model">
                       <option value="nano-banana-pro">Nano Banana Pro</option>
                       <option value="nano-banana-2-fal">Nano Banana 2 Edit (FAL)</option>
                       <option value="flux-2-pro">Flux 2 Pro</option>
@@ -2843,7 +2843,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                   <div className="psx-row">
                     <label>Resolution</label>
                     {inpaintModel === 'z-turbo-inpaint' ? <span>Automatic</span> : (
-                      <select className="psx-select" style={{ flex: 1 }} value={resolution} onChange={(e) => setResolution(e.target.value as Resolution)} data-automation-id="photo.gen.resolution">
+                      <select aria-label="Resolution" className="psx-select" style={{ flex: 1 }} value={resolution} onChange={(e) => setResolution(e.target.value as Resolution)} data-automation-id="photo.gen.resolution">
                         {inpaintModel === 'nano-banana-pro' || inpaintModel === 'nano-banana-2-fal'
                           ? ['1K', '2K', '4K'].map((r) => <option key={r} value={r}>{r}</option>)
                           : [['match_input_image', 'Same as input'], ['0.5 MP', '0,5 MP'], ['1 MP', '1 MP'], ['2 MP', '2 MP'], ['4 MP', '4 MP']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -2858,7 +2858,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                   <div className="psx-section-title" id="photo-expand" style={{ marginTop: 14 }}>Generative Expand</div>
                   <div className="psx-row">
                     <label>Rand (px)</label>
-                    <input className="psx-input" type="number" min={1} value={expandPadding} onChange={(e) => setExpandPadding(Number(e.target.value))} data-automation-id="photo.gen.padding" />
+                    <input aria-label="Rand (px)" className="psx-input" type="number" min={1} value={expandPadding} onChange={(e) => setExpandPadding(Number(e.target.value))} data-automation-id="photo.gen.padding" />
                   </div>
                   <textarea className="psx-textarea" rows={2} value={expandPrompt} onChange={(e) => setExpandPrompt(e.target.value)} placeholder="Describe how the scene should continue…" data-automation-id="photo.gen.expand-prompt" />
                   <div style={{ display: 'grid', gap: 6, marginTop: 6 }}>
@@ -2872,7 +2872,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                   <div className="psx-field">
                     <span className="psx-field__label">Intensity (opacity)</span>
                     <span>{neuralIntensity} %</span>
-                    <input className="psx-range" type="range" min={0} max={100} value={neuralIntensity} onChange={(e) => setNeuralIntensity(Number(e.target.value))} data-automation-id="photo.neural.intensity" />
+                    <input aria-label="Intensity (opacity)" className="psx-range" type="range" min={0} max={100} value={neuralIntensity} onChange={(e) => setNeuralIntensity(Number(e.target.value))} data-automation-id="photo.neural.intensity" />
                   </div>
                   <input
                     type="file"
