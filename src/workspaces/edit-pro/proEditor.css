@@ -225,11 +225,12 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
 .ppx-monitor--type .ppx-monitor__canvas { cursor: text; }
 .ppx-monitor__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   flex: none;
-  height: 26px;
-  padding: 0 6px;
+  min-height: 26px;
+  padding: 1px 6px;
   border-top: 1px solid #111;
   background: var(--ppx-head);
   font-size: 11px;
@@ -238,7 +239,8 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
 .ppx-monitor__dur { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; color: var(--ppx-dim); font-variant-numeric: tabular-nums; }
 .ppx-monitor__spacer { flex: 1; }
 .ppx-monitor .edit-transport { border-radius: 0; border: 0; border-top: 1px solid #111; }
-.ppx-monitor__name { color: var(--ppx-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+/* The name takes only the room that is left over, so it never pushes controls onto a second line. */
+.ppx-monitor__name { flex: 1 1 0; min-width: 0; color: var(--ppx-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .ppx-safe { position: absolute; inset: 0; pointer-events: none; }
 .ppx-safe__box { position: absolute; border: 1px solid rgb(var(--wash) / 0.55); }
 .ppx-safe__cross { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px; }
@@ -424,10 +426,12 @@ body[data-theme="light"] .ppx-dark .edit-seg__item--active { background: rgb(15 
 .media-bin--compact .grid.grid-cols-2 { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .media-bin--compact > .flex-grow { margin-right: 0; padding-right: 0; }
 
-/* Monitor transports in narrow docked panels */
-.ppx-dark .ppx-group__body .edit-transport__row { flex-wrap: nowrap; min-width: 0; }
+/* Monitor transports in narrow docked panels: whole groups move to a second line; nothing overlaps or is cut off. */
+.ppx-dark .ppx-group__body .edit-transport__row { flex-wrap: wrap; justify-content: center; row-gap: 2px; min-width: 0; }
+.ppx-dark .ppx-group__body .edit-transport__row > .edit-transport__group:first-child,
+.ppx-dark .ppx-group__body .edit-transport__row > .edit-timecode { flex: none; }
 .ppx-dark .ppx-group__body .edit-transport__range { display: none; }
-.ppx-dark .ppx-group__body .edit-transport__group--end { min-width: 0; flex-shrink: 1; overflow: hidden; }
+.ppx-dark .ppx-group__body .edit-transport__group--end { flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
 .ppx-dark .ppx-group__body .edit-transport__actions .edit-text-btn { padding-left: 6px; padding-right: 6px; }
 
 @media (max-width: 760px), (max-height: 520px) {

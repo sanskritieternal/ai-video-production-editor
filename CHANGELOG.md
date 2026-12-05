@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- The controls under the Timeline's monitors wrap onto a second line in a narrow panel instead of scrolling out of view.
+- The playback buttons under the monitors no longer overlap the timecode in a narrow window.
+
 ### Added
 
 - VEO Studio online models take pictures: up to 5 reference pictures on Make Image; a start frame, an end frame (Veo 3.1 Lite) or element references on Make Video; a start frame in the Bulk queue. Not yet run with a real key (APP-417).
