@@ -275,7 +275,7 @@ const NodeModelSelect: React.FC<{ nodeType: string; data: NodeData; className: s
     : [];
   return (
     <>
-      <select value={value} onChange={(event) => data.onChange?.({ selected: event.target.value })} className={className}>
+      <select aria-label="Model" value={value} onChange={(event) => data.onChange?.({ selected: event.target.value })} className={className}>
         {[...options, ...extra].map((option) => (
           <option key={option.id} value={option.id}>
             {option.label}
@@ -307,7 +307,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <NodeModelSelect nodeType="model" data={data} hideSwitchedOff className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success" />
       <div className="mt-2">
         <div className="text-[10px] text-fg-muted mb-1">Aspect Ratio</div>
-        <select
+        <select aria-label="Aspect ratio"
           value={selectedRatio}
           onChange={(event) => {
             const value = event.target.value;
@@ -369,7 +369,7 @@ const SamplerNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-warn/40 rounded-lg p-3 min-w-[200px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-warn">Sampler</div>
-      <select
+      <select aria-label="Sampler"
         value={data.selected || ''}
         disabled
         aria-describedby="node-sampler-truth"
@@ -438,7 +438,7 @@ const VideoNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       <NodeModelSelect nodeType="video" data={data} hideSwitchedOff className="mt-2 w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-danger" />
       <div className="mt-2">
         <div className="text-[10px] text-fg-muted mb-1">Aspect Ratio</div>
-        <select
+        <select aria-label="Aspect ratio"
           value={selectedRatio}
           onChange={(event) => {
             const value = event.target.value;
@@ -635,7 +635,7 @@ const FilterNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
         </label>
         <div className="space-y-1">
           <div className="text-[10px] text-fg-muted">LUT</div>
-          <select
+          <select aria-label="LUT"
             value={params.lut ?? 'none'}
             onChange={(event) => updateParam('lut', event.target.value)}
             className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -749,7 +749,7 @@ const BlendNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-warn/40 rounded-lg p-3 min-w-[220px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-warn">Composite</div>
-      <select
+      <select aria-label="Composite mode"
         value={params.mode ?? 'normal'}
         onChange={(event) => updateParam('mode', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-warn"
@@ -828,7 +828,7 @@ const DepthNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[200px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">Depth Map</div>
-      <select
+      <select aria-label="Depth map model"
         value={params.model || 'dpt'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"
@@ -850,7 +850,7 @@ const FaceRestoreNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[220px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-success">Face Restore</div>
-      <select
+      <select aria-label="Face restore model"
         value={params.model || 'gfpgan'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
@@ -970,7 +970,7 @@ const LlmNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   return (
     <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[240px] text-fg space-y-2">
       <div className="text-xs uppercase tracking-[0.2em] text-accent">LLM</div>
-      <select
+      <select aria-label="Language model"
         value={params.model || 'gemini-3-pro-replicate'}
         onChange={(event) => updateParam('model', event.target.value)}
         className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent"

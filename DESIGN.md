@@ -35,6 +35,7 @@ These are the tokens of the current look in `index.css`. `src/config/designToken
 
 ## 2b. Shared rules
 
+- Vivid style (`vivid` in `designStyles.ts`): one colour per kind of work through the `h-*` classes (Pictures pink, Video blue, Sound teal, Export green, Script violet); coloured icon tiles `vtile`, cards `vcard`. Which page gets which colour is in `src/config/pageHues.ts`.
 - Colour: use a token or the matching Tailwind name (`bg-card`, `text-fg`, `border-line`). No new hex colours in components.
 - Buttons: `app-button` plus one of `app-primary` (one main action per panel), `app-secondary`, `app-quiet`, `app-danger` (removes or overwrites; ask first). Each class is defined once in `index.css`.
 - Scrolling: the app frame never scrolls. A document-like page is wrapped in `app-page-scroll` with `app-page` inside; a tool page gives each panel its own scroll box. A fixed multi-column layout switches on only where all its minimum widths fit beside the sidebar.

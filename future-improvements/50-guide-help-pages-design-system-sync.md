@@ -1,6 +1,6 @@
 # 50. Help pages, design system and keeping the app in sync
 
-Written 2026-12-05 against 3.2.208. Tracker: APP-295 to APP-301. Status: built 2026-12-05 on branch claude/plan50-help-design-sync (not pushed, not packaged). Open: the owner picks a style (APP-302). Report: qa-reports/ui-audit-2026-12-05.md. The phases were committed on one branch, not one each, because they share files.
+Written 2026-12-05 against 3.2.208. Tracker: APP-397 to APP-403. Status: built 2026-12-05 on branch claude/plan50-help-design-sync (not pushed, not packaged). Open: the owner picks a style (APP-404). Report: qa-reports/ui-audit-2026-12-05.md. The phases were committed on one branch, not one each, because they share files.
 
 ## What was asked
 
@@ -43,34 +43,34 @@ Order: 1, 2, 3, 4, 5. Each phase has its own branch. Push, merge, tags and packa
 
 ### Phase 1: quick fixes and three pages
 - A new **Help** group in the sidebar: Guide, Changelog, MCP, Design system. Design system shows in Pro mode only; the others in all modes.
-- Guide scrolls (APP-295): one scroll wrapper, side list stays in view.
-- About shows the real version; old link and year removed (APP-301).
-- Changelog page: all releases, search, filter by Added / Changed / Fixed, current version marked (APP-298).
-- MCP page: connection steps, server status, searchable tool list grouped by module with writes / paid / destructive marks (APP-297). No activity log or tool switches.
-- Design system page: colours, type, spacing, buttons, fields, cards and scroll patterns, drawn from the real styles in both themes, so it follows the new look when that lands (APP-299).
+- Guide scrolls (APP-397): one scroll wrapper, side list stays in view.
+- About shows the real version; old link and year removed (APP-403).
+- Changelog page: all releases, search, filter by Added / Changed / Fixed, current version marked (APP-400).
+- MCP page: connection steps, server status, searchable tool list grouped by module with writes / paid / destructive marks (APP-399). No activity log or tool switches.
+- Design system page: colours, type, spacing, buttons, fields, cards and scroll patterns, drawn from the real styles in both themes, so it follows the new look when that lands (APP-401).
 - Register each page: `types.ts`, `workspaceNav.ts`, `uiModes.ts`, `App.tsx`.
 
 Done when: tests, typecheck and build pass, and each page has been opened and scrolled in the browser preview.
 
-### Phase 2: style samples in HTML (APP-299). The owner chooses here
+### Phase 2: style samples in HTML (APP-401). The owner chooses here
 - One HTML file in `mockups/` with a style switcher and a dark / light toggle.
 - Five styles: Studio dark, Clean light-first, Cinematic warm, Bold colour blocks, Playful.
 - Real screens in each: sidebar, Dashboard, timeline editor, Settings, Guide, plus buttons, fields and cards.
 - Nothing in the app changes. Work stops until the owner confirms a style (or a mix).
 
-### Phase 3: audit and report (APP-300)
+### Phase 3: audit and report (APP-402)
 - Every sidebar page, dark and light, a large and a small window.
 - Per page: scrolling, button hierarchy and colour pairs, contrast, spacing, empty / loading / error states, keyboard focus.
 - Report in `qa-reports/` with screenshots, each finding marked High / Medium / Low and shared or page-only, and what the chosen style needs on that page.
 - No fixes in this phase. Desktop-only states that the preview cannot show are listed as not checked.
 
-### Phase 4: apply the chosen style and clean up (APP-299)
+### Phase 4: apply the chosen style and clean up (APP-401)
 - Write the rules: button types (primary, secondary, quiet, danger), allowed colour pairs, one scroll pattern per page type, tokens for colour, radius and motion.
 - Put the new tokens in; make `DESIGN.md` and the CSS agree; one definition per shared class.
 - Fix shared causes first, then pages in batches by priority from the report.
 - Switch on the tests that fail the build on new hard-coded colours or duplicate button rules.
 
-### Phase 5: guide content and sync checks (APP-296)
+### Phase 5: guide content and sync checks (APP-398)
 - One short guide per sidebar page, in simple English, text and steps, written after the new design settles.
 - Switch on the guide coverage and changelog / version tests (they fail the build); add the rule to `CLAUDE.md`.
 
@@ -80,7 +80,7 @@ Done when: tests, typecheck and build pass, and each page has been opened and sc
 - Merging duplicate button rules can change how many pages look. Compare screenshots before and after.
 - Failing builds add a small step to every change, in every session.
 - Other sessions edit the same folder; `index.css` and `App.tsx` are likely collision points.
-- `claude/app-settings-providers-layout` holds two Settings commits (APP-294) not yet in `main`; phase 1 touches the same files.
+- `claude/app-settings-providers-layout` holds two Settings commits (APP-396) not yet in `main`; phase 1 touches the same files.
 
 ## Questions and answers (owner, 2026-12-05)
 

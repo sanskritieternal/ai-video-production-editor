@@ -15,7 +15,7 @@ export type StyleThemeTokens = {
   success: string; warm: string; danger: string;
 };
 
-export type DesignStyleId = 'classic' | 'studio' | 'clean' | 'cinema' | 'blocks' | 'playful';
+export type DesignStyleId = 'classic' | 'vivid' | 'studio' | 'clean' | 'cinema' | 'blocks' | 'playful';
 
 export type DesignStyle = {
   id: DesignStyleId;
@@ -24,6 +24,10 @@ export type DesignStyle = {
   radius: { sm: string; md: string; lg: string };
   font: string;
   headingFont: string;
+  /** Extra rules, each one selector and its block; styleSheet scopes them to the style. */
+  rules?: string[];
+  /** 'rail' draws the icon rail with a page panel and the card dashboard. */
+  layout?: 'rail';
   /** Fully rounded buttons and chips. */
   pillButtons?: boolean;
   /** Google Fonts query for the families above that the app does not already load. */
@@ -36,7 +40,42 @@ export type DesignStyle = {
 
 const SANS = '"Instrument Sans", "Segoe UI", system-ui, sans-serif';
 
+const VIVID_FONT = '"Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+const VIVID_SHADOW = '0 1px 2px rgb(18 22 40 / 0.06), 0 10px 28px rgb(18 22 40 / 0.08)';
+
 export const DESIGN_STYLES: DesignStyle[] = [
+  {
+    id: 'vivid',
+    name: 'Vivid cards',
+    summary: 'Colourful and card based: an icon rail, rounded cards with soft shadows, coloured icons and charts on Home.',
+    radius: { sm: '0.6rem', md: '0.8rem', lg: '1.25rem' },
+    font: VIVID_FONT,
+    headingFont: VIVID_FONT,
+    fontQuery: 'family=Plus+Jakarta+Sans:wght@400;500;600;700;800',
+    layout: 'rail',
+    rules: [
+      `.app-card { border-radius: 1.25rem; box-shadow: ${VIVID_SHADOW}; }`,
+      `.app-panel { border-radius: 1.25rem; box-shadow: ${VIVID_SHADOW}; }`,
+      `.rounded-xl.border { box-shadow: ${VIVID_SHADOW}; }`,
+      '.app-button { font-weight: 700; }',
+      'h1 { letter-spacing: -0.02em; }',
+      'h2 { letter-spacing: -0.015em; }',
+    ],
+    dark: {
+      bg: '#0c0d11', panel: '#14161b', card: '#1a1d24', inset: '#111318', overlay: '#1f222b', raised: '#262a34', raised2: '#343947',
+      border: '#2b2f3a', borderStrong: '#40465a', borderSubtle: '#22252e',
+      text: '#f3f4f7', muted: '#b3b9c7', subtle: '#8f95a5',
+      accent: '#a995ff', accentStrong: '#c4b6ff', action: '#5b3fd0', actionHover: '#4a31b4',
+      success: '#55d391', warm: '#f4b948', danger: '#ff8f92',
+    },
+    light: {
+      bg: '#eef0f4', panel: '#ffffff', card: '#ffffff', inset: '#f4f5f8', overlay: '#ffffff', raised: '#eceef3', raised2: '#dfe2ea',
+      border: '#e5e7ee', borderStrong: '#cfd3de', borderSubtle: '#eef0f4',
+      text: '#15161a', muted: '#4f5461', subtle: '#5f6572',
+      accent: '#5b3fd0', accentStrong: '#4a31b4', action: '#17181d', actionHover: '#2c2e37',
+      success: '#066a41', warm: '#845000', danger: '#a91d27',
+    },
+  },
   {
     id: 'studio',
     name: 'Studio dark',
@@ -198,6 +237,7 @@ export function styleSheet(style: DesignStyle): string {
     block(`${root}[data-theme="light"]`, { ...styleVariables(style.light), 'background-image': 'none' }),
     block(root, { '--radius-sm': style.radius.sm, '--radius-md': style.radius.md, '--radius-lg': style.radius.lg, 'font-family': style.font }),
     `${root} h1, ${root} h2, ${root} h3 { font-family: ${style.headingFont}; }`,
+    ...(style.rules ?? []).map((rule) => `${root} ${rule}`),
     ...(style.pillButtons ? [`${root} .app-button, ${root} .btn, ${root} .app-filter { border-radius: 999px; }`] : []),
     ...(style.groupColours ?? []).map((colour, i) =>
       `${root} .app-sidebar__group:nth-of-type(${i + 1}) .app-sidebar__label { color: var(--app-text); border-left: 0.3rem solid ${colour}; padding-left: 0.5rem; }`

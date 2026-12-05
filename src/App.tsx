@@ -165,7 +165,10 @@ import ScriptGeneratorRunsWorkspace from './workspaces/script-generator/RunsWork
 import ScriptGeneratorWizardWorkspace from './workspaces/script-generator/WizardWorkspace';
 import ScriptGeneratorSettingsWorkspace from './workspaces/script-generator/SettingsWorkspace';
 import GuideWorkspace from './workspaces/GuideWorkspace';
-import { applyDesignStyle, readDesignStyle } from './services/designStyle';
+import { applyDesignStyle, readDesignStyle, useDesignLayout } from './services/designStyle';
+import VividSidebar from './components/VividSidebar';
+import { startJobHistory } from './services/jobHistory';
+
 import ChangelogWorkspace from './workspaces/ChangelogWorkspace';
 import McpWorkspace from './workspaces/McpWorkspace';
 import DesignSystemWorkspace from './workspaces/DesignSystemWorkspace';
@@ -1196,6 +1199,8 @@ function App() {
     // Set when the opened project.json was written by a newer build than this one. The project is shown read-only:
     // saving it with this build could drop what the newer build added.
     const [projectNewerVersion, setProjectNewerVersion] = useState<{ fileVersion: number; supported: number } | null>(null);
+    const designLayout = useDesignLayout();
+    useEffect(() => startJobHistory(), []);
     const [uiMode, setUiMode] = useState<UIMode>(getInitialUIMode);
     const [theme, setTheme] = useState<Theme>(getInitialTheme);
     const [shortcuts, setShortcuts] = useState<ShortcutMap>(getInitialShortcuts);
@@ -8727,6 +8732,9 @@ It may have been moved or deleted.`);
                 />
     );
 
+    // The rail layout swaps the sidebar; both take the same props.
+    const SidebarComponent = designLayout === 'rail' ? VividSidebar : AppSidebar;
+
     const renderWorkspace = () => {
         const commonProps = {
             mediaItems,
@@ -10461,7 +10469,7 @@ Or add the new clips after the last one?`,
                 localCollaboratorId={localCollaborator.id}
             />
             <div className="app-frame__body">
-                <AppSidebar
+                <SidebarComponent
                     nav={workspaceNav}
                     activeWorkspace={activeWorkspace}
                     onSwitch={handleManualWorkspaceSwitch}

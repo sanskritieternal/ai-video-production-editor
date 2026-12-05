@@ -1,4 +1,5 @@
 /** Applies a style from config/designStyles.ts to the running app. "classic" removes every trace again. */
+import { useSyncExternalStore } from 'react';
 import { DEFAULT_DESIGN_STYLE, DESIGN_STYLE_STORAGE_KEY, findDesignStyle, styleSheet, type DesignStyleId } from '../config/designStyles';
 
 const SHEET_ID = 'design-style-sheet';
@@ -12,7 +13,22 @@ export const saveDesignStyle = (id: DesignStyleId): void => {
   try { localStorage.setItem(DESIGN_STYLE_STORAGE_KEY, id); } catch { /* private window: the choice lasts until the app closes */ }
 };
 
+const listeners = new Set<() => void>();
+let applied: DesignStyleId = DEFAULT_DESIGN_STYLE;
+
+/** For useSyncExternalStore: the style on screen now, and a call whenever it changes. */
+export const getAppliedDesignStyle = (): DesignStyleId => applied;
+export const subscribeDesignStyle = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+};
+
+export const useDesignLayout = (): 'rail' | 'list' =>
+  findDesignStyle(useSyncExternalStore(subscribeDesignStyle, getAppliedDesignStyle, getAppliedDesignStyle))?.layout ?? 'list';
+
 export function applyDesignStyle(id: DesignStyleId): void {
+  const next = findDesignStyle(id)?.id ?? DEFAULT_DESIGN_STYLE;
+  if (next !== applied) { applied = next; listeners.forEach((listener) => listener()); }
   const style = findDesignStyle(id);
   document.getElementById(SHEET_ID)?.remove();
   document.getElementById(FONT_ID)?.remove();

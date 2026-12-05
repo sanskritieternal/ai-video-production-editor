@@ -8472,3 +8472,90 @@ body[data-theme="light"] .pk-chip--ok { background: rgb(4 120 87 / 0.1); }
 .ds-measure { display: grid; gap: 0.25rem; justify-items: start; }
 .ds-measure span { display: block; height: 0.75rem; background: var(--app-accent); }
 .ds-corner { display: grid; place-items: center; width: 7.5rem; height: 3.5rem; border: 1px solid var(--app-border-strong); background: var(--app-inset); }
+
+/* ------------------------------------------------------------------ */
+/* Vivid style: one colour per kind of work, rail sidebar, card Home.  */
+/* ------------------------------------------------------------------ */
+.h-violet { --h: #7c5cfc; }
+.h-blue { --h: #3b9dea; }
+.h-teal { --h: #12b5a0; }
+.h-green { --h: #2fb866; }
+.h-amber { --h: #f2a31b; }
+.h-pink { --h: #e8579c; }
+.h-red { --h: #ee5253; }
+.h-grey { --h: #98a0b0; }
+.vtile { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 0.85rem; background: color-mix(in srgb, var(--h) 17%, var(--app-card)); color: color-mix(in srgb, var(--h) 70%, var(--app-text)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 28%, transparent); }
+.vtile--sm { width: 1.85rem; height: 1.85rem; border-radius: 0.65rem; }
+.vchip { padding: 0.1rem 0.5rem; border-radius: 0.5rem; font-size: var(--fs-2xs); font-weight: 800; white-space: nowrap; background: color-mix(in srgb, var(--h) 14%, var(--app-card)); color: color-mix(in srgb, var(--h) 42%, var(--app-text)); }
+.vpill { align-self: flex-start; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; padding: 0.15rem 0.6rem; border-radius: 0.55rem; background: var(--app-inset); font-size: var(--fs-2xs); font-weight: 700; white-space: nowrap; }
+.vclip { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vside { display: flex; flex: none; min-height: 0; }
+.vrail { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; width: 5.5rem; overflow-y: auto; padding: 0.6rem 0.3rem; background: var(--app-panel); border-right: 1px solid var(--app-border-subtle); }
+.vrail__grow { flex: 1; }
+.vrail__item { display: grid; justify-items: center; gap: 0.15rem; width: 100%; padding: 0.15rem 0; border: 0; background: none; color: var(--app-muted); font-size: var(--fs-2xs); font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
+.vrail__label { max-width: 100%; overflow-wrap: anywhere; }
+.vrail__icon { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.1rem; border-radius: 0.8rem; }
+.vrail__item:hover .vrail__icon { background: var(--app-inset); }
+.vrail__item[class*="h-"] .vrail__icon { color: color-mix(in srgb, var(--h) 70%, var(--app-text)); }
+.vrail__item.is-active { color: var(--app-text); }
+.vrail__item.is-active .vrail__icon { background: var(--app-text); color: var(--app-panel); }
+.vrail__dot { position: absolute; top: 0.2rem; right: 0.45rem; width: 0.45rem; height: 0.45rem; border-radius: 999px; background: var(--app-success); }
+.vrail__dot--busy { background: var(--app-accent); }
+.vrail__dot--attention { background: var(--app-warm); }
+.vpanel { width: 12.5rem; overflow-y: auto; padding: 0.75rem 0.5rem; border-right: 1px solid var(--app-border-subtle); }
+.vpanel[hidden], .vpanel__group[hidden] { display: none; }
+.vpanel h3 { margin: 0 0 0.5rem 0.4rem; font-size: var(--fs-sm); font-weight: 700; }
+.vpanel ul { display: grid; gap: 0.15rem; margin: 0; padding: 0; list-style: none; }
+.vpanel__item { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.28rem 0.35rem; border: 0; border-radius: 0.8rem; background: none; color: var(--app-text); font-size: var(--fs-sm); font-weight: 600; text-align: left; cursor: pointer; }
+.vpanel__item:hover, .vpanel__item.is-active { background: var(--app-panel); box-shadow: 0 1px 2px rgb(18 22 40 / 0.06), 0 6px 16px rgb(18 22 40 / 0.07); }
+@media (max-width: 1100px) { .vpanel { width: 10.5rem; } .vrail { width: 4.75rem; } }
+
+.vhome { container-type: inline-size; display: flex; flex-direction: column; gap: 0.9rem; max-width: 100rem; margin: 0 auto; padding: 1.1rem 1.1rem 5rem; }
+.vhome__title { margin: 0; font-size: var(--fs-2xl); font-weight: 800; }
+.vactions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.vcard { min-width: 0; padding: 1rem; border-radius: 1.25rem; background: var(--app-card); box-shadow: 0 1px 2px rgb(18 22 40 / 0.06), 0 10px 28px rgb(18 22 40 / 0.08); }
+.vcard__head { display: flex; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.8rem; }
+.vcard__head h3 { margin: 0; font-size: var(--fs-md); font-weight: 700; }
+.vstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 0.9rem; }
+.vstat { display: grid; gap: 0.35rem; align-content: start; }
+.vstat__label { display: flex; align-items: center; gap: 0.6rem; color: var(--app-muted); font-weight: 600; font-size: var(--fs-sm); }
+.vstat strong { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.vstat strong small, .vbig small { font-size: var(--fs-sm); color: var(--app-muted); font-weight: 600; }
+.vstat__chart { display: flex; align-items: flex-end; height: 2.25rem; }
+.vspark { display: flex; align-items: flex-end; gap: 0.3rem; }
+.vspark span { width: 0.45rem; border-radius: 0.2rem; background: var(--h); }
+.vsplit { display: flex; gap: 0.25rem; width: 100%; margin-bottom: 0.4rem; }
+.vsplit span { flex: 1; height: 0.5rem; border-radius: 999px; background: var(--h); }
+.vbar { flex: 1; width: 100%; height: 0.45rem; margin-bottom: 0.1rem; border-radius: 999px; background: var(--app-inset); overflow: hidden; }
+.vbar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--h) 55%, var(--app-card)), var(--h)); }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+@container (min-width: 60rem) {
+  .vrow--main { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+  .vrow--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vrow--two { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+}
+.vrow--two .mb-6 { margin-bottom: 0; }
+.vtoday { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.vdial { flex: 0 1 15rem; min-width: 12rem; margin: 0 auto; }
+.vdial__face { fill: var(--app-inset); }
+.vdial__ring { fill: none; stroke: var(--app-border); stroke-width: 1.5; }
+.vdial__hand { stroke: var(--app-text); stroke-width: 2; }
+.vdial__hub { fill: var(--app-card); }
+.vdial__dot { fill: var(--h); stroke: var(--app-card); stroke-width: 2; }
+.vdial__time { fill: var(--app-text); font-size: 15px; font-weight: 800; text-anchor: middle; }
+.vdial__small { fill: var(--app-muted); font-size: 9px; text-anchor: middle; }
+.vfeed { flex: 1 1 18rem; min-width: 0; }
+.vfeed__row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--app-border-subtle); font-size: var(--fs-xs); }
+.vfeed__row time { color: var(--app-muted); font-variant-numeric: tabular-nums; }
+.vtodo { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.55rem; padding: 0.7rem; border-radius: 0.95rem; background: var(--app-inset); }
+.vtodo__main { flex: 1; min-width: 0; font-size: var(--fs-sm); }
+.vstep { display: grid; grid-template-columns: auto 4.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; font-size: var(--fs-sm); }
+.vstep .vpill { align-self: center; }
+.vready { display: grid; gap: 0.3rem; margin-bottom: 0.75rem; font-size: var(--fs-sm); }
+.vready > div:first-child { display: flex; justify-content: space-between; }
+.vbig { margin: 0; font-size: 1.9rem; font-weight: 800; }
+.vweek { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.3rem; margin: 0.5rem 0; }
+.vweek div { display: grid; justify-items: center; gap: 0.3rem; font-size: var(--fs-2xs); }
+.vweek span { width: 1.4rem; border-radius: 0.5rem; background: linear-gradient(180deg, var(--h), color-mix(in srgb, var(--h) 55%, var(--app-card))); }
+.vweek small { color: var(--app-muted); }
