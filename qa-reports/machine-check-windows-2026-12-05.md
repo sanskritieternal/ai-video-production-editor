@@ -19,3 +19,15 @@ No check failed. SKIPPED means it did not run, not that it passed.
 - Commit tested: `da8e5e7`, built with `npm ci` and `npm run build` in a separate worktree; throw-away editor profile.
 - The key store check uses a dummy key: it reads back and is not in page storage. No restart, no look at the file on disk, no provider call.
 - macOS not run.
+
+## Restart check (second run, same day)
+
+A separate one-off script, same build, throw-away profile, dummy key stored as `replicate_api_key`, managed keys switched on, editor closed and started again. No provider call.
+
+| Check | Result |
+|---|---|
+| `secrets.json` names the key but does not hold it in plain text | PASS |
+| No file in the profile holds the key in plain text (UTF-8 or UTF-16) | PASS |
+| Key survives the restart; managed keys still on | PASS |
+| After the restart `localStorage.getItem` gives the placeholder | PASS |
+| After the restart the page cannot read the real key at all | **FAIL**: `window.electron.secrets.loadAll()` returns it (APP-363) |
