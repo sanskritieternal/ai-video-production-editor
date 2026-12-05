@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Windows follow-ups (2026-12-05)
+
+- Managed keys: the page no longer receives the real key, and switching the mode off while it runs asks in a native dialog (APP-363, APP-365).
+- FCPXML export writes timelines with several tracks as lanes and leaves disabled clips out; no target application import was run (APP-366).
+- Two tests that failed only on Windows now pass (APP-364).
+
 Work from the 2026-12-04 audit and roadmap, Releases 1 to 7 and part of 8. How each part was checked (seen live, unit-tested or only type-checked) is in the tracker rows APP-294 to APP-351 and in audit-reports/2026-12-04-cinematic-studio-audit/84_FINAL_STATUS.md. Not packaged: no version number yet.
 
 ### Added

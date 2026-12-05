@@ -35,9 +35,16 @@ test('simple trimmed Unicode-path fixtures produce structurally linked FCPXML an
     assert.equal(otio.tracks.children[0].children[1].source_range.duration.value, 90);
 });
 
-test('multi-track FCPXML is rejected while non-overlapping multi-track OTIO is preserved', () => {
+test('several tracks are written as lanes in FCPXML and as tracks in OTIO', () => {
     const project = { mediaItems: media, timelineTracks: tracks, timelineClips: [clip(), clip({ id: 'audio', mediaId: 'a1', trackId: 'audio-1', start: 0, end: 3, sourceIn: 0, sourceOut: 3 })] };
-    assert.throws(() => assertInterchangeCompatible('fcpxml', project), /supports one active timeline track/);
+    assert.ok(assertInterchangeCompatible('fcpxml', project).warnings.some((warning) => /connected clips on lanes/.test(warning)));
+    const fcpxml = buildFcpxmlFromTimeline(project);
+    assert.match(fcpxml, /<gap name="Gap" offset="0\/30s" start="0\/30s" duration="120\/30s">/);
+    assert.match(fcpxml, /<asset-clip [^>]*lane="-1" offset="0\/30s"[^>]*duration="90\/30s"/);
+    assert.match(fcpxml, /<asset-clip [^>]*lane="1" offset="30\/30s"[^>]*duration="90\/30s"/);
+    assert.doesNotMatch(buildFcpxmlFromTimeline({ ...project, timelineClips: [clip()] }), /lane=|<gap/);
+    const withDisabled = [clip(), clip({ id: 'off', trackId: 'audio-1', mediaId: 'a1', disabled: true })];
+    assert.doesNotMatch(buildFcpxmlFromTimeline({ ...project, timelineClips: withDisabled }), /lane=/, 'a disabled clip is not written');
     assertInterchangeCompatible('otio', project);
     const otio = JSON.parse(buildOpenTimelineIOFromTimeline(project));
     assert.deepEqual(otio.tracks.children.map((track: { kind: string }) => track.kind), ['Video', 'Audio']);

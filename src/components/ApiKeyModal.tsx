@@ -71,7 +71,7 @@ const ManagedKeysToggle: React.FC = () => {
             <input
                 type="checkbox"
                 checked={info.requested}
-                onChange={(event) => { const enabled = event.target.checked; void secrets.setManaged!(enabled).then(() => { setInfo({ ...info, requested: enabled }); setSaved(true); }); }}
+                onChange={(event) => { const enabled = event.target.checked; void secrets.setManaged!(enabled).then((result) => { if (!result.ok) return; setInfo({ ...info, requested: enabled }); setSaved(true); }); }}
             />
             <span>
                 Keep provider keys out of the page (experimental)

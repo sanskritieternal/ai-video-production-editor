@@ -9,6 +9,8 @@ type FcpxmlClipEntry = {
   duration: number;
   sourceStart: number;
   sourceDuration: number;
+  /** Position of the clip's track in the timeline; absent for a shot list, which has one line. */
+  trackIndex?: number;
 };
 
 export type FcpxmlTimelineInput = {
@@ -116,15 +118,27 @@ const buildFcpxml = ({
     return `    <asset id="${assetId}" name="${escapeXml(entry.name)}" src="${escapeXml(entry.sourceUrl)}" start="0/${fps}s" duration="${frameDuration(entry.sourceDuration, base)}" hasVideo="${hasVideo}" hasAudio="${hasAudio}"/>`;
   });
 
-  const clips = entries.map((entry, index) => {
-    const assetId = `r${index + 2}`;
-    return `            <asset-clip name="${escapeXml(entry.name)}" ref="${assetId}" offset="${frameDuration(entry.timelineStart, base)}" start="${frameDuration(entry.sourceStart, base)}" duration="${frameDuration(entry.duration, base)}"/>`;
-  });
-
   const totalDuration = entries.reduce(
     (max, entry) => Math.max(max, entry.timelineStart + entry.duration),
     0,
   );
+
+  // Several tracks: every clip hangs on its own lane from one gap as long as the timeline (video lanes 1, 2 … from the bottom track up,
+  // audio lanes -1, -2 …). The gap starts at zero, so a connected clip's offset is its timeline time. One track stays a plain spine.
+  const laneKeys = [...new Map(entries.map((entry) => [entry.trackIndex ?? 0, entry.mediaType === 'audio']))].sort((a, b) => a[0] - b[0]);
+  const lanes = new Map<number, number>();
+  if (laneKeys.length > 1) {
+    laneKeys.filter(([, audio]) => !audio).forEach(([index], order) => lanes.set(index, order + 1));
+    laneKeys.filter(([, audio]) => audio).forEach(([index], order) => lanes.set(index, -(order + 1)));
+  }
+  const clips = entries.map((entry, index) => {
+    const assetId = `r${index + 2}`;
+    const lane = lanes.get(entry.trackIndex ?? 0);
+    return `${lane ? '  ' : ''}            <asset-clip name="${escapeXml(entry.name)}" ref="${assetId}"${lane ? ` lane="${lane}"` : ''} offset="${frameDuration(entry.timelineStart, base)}" start="${frameDuration(entry.sourceStart, base)}" duration="${frameDuration(entry.duration, base)}"/>`;
+  });
+  const spine = lanes.size
+    ? [`            <gap name="Gap" offset="${framesToTime(0, base)}" start="${framesToTime(0, base)}" duration="${frameDuration(totalDuration, base)}">`, ...clips, '            </gap>']
+    : clips;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE fcpxml>
@@ -138,7 +152,7 @@ ${assets.join('\n')}
       <project name="${escapeXml(projectName)}">
         <sequence duration="${frameDuration(totalDuration, base)}" format="r1" tcStart="0/${fps}s" tcFormat="${dropFrame && base.ntsc ? 'DF' : 'NDF'}">
           <spine>
-${clips.join('\n')}
+${spine.join('\n')}
           </spine>
         </sequence>
       </project>
@@ -165,7 +179,7 @@ export const buildFcpxmlFromTimeline = ({
   const entries = timelineClips
     .map((clip) => {
       const media = mediaById.get(clip.mediaId);
-      if (!media || !trackActivity.isActive(clip.trackId, media.type)) return null;
+      if (!media || clip.disabled === true || !trackActivity.isActive(clip.trackId, media.type)) return null;
       const start = Number(clip.start);
       const end = Number(clip.end);
       if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;

@@ -63,7 +63,7 @@ export function inspectInterchangeCompatibility(format: InterchangeFormat, proje
     if (format === 'fcpxml') {
         targets = ['Final Cut Pro 10.6+ (unverified)', 'DaVinci Resolve 18+ (unverified)'];
         const trackIds = new Set(clips.map((clip) => clip.trackId));
-        if (trackIds.size > 1) blockers.push('FCPXML currently supports one active timeline track; export OTIO for a multi-track handoff.');
+        if (trackIds.size > 1) warnings.push('Several tracks are written as connected clips on lanes over one gap; check the track layout after import.');
         if (overlappingTracks(clips).length) blockers.push('FCPXML currently does not preserve overlapping clips on the same track.');
         warnings.push('Adobe Premiere Pro is not a supported FCPXML target; Premiere expects a different XML interchange dialect.');
     } else if (format === 'otio') {

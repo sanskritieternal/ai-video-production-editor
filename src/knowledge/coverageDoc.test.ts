@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { KIND_USE, buildKnowledgeCoverageMarkdown } from './coverageDoc.ts';
 import { KNOWLEDGE_KINDS } from './registry.ts';
 
-const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+// A Windows checkout may hold CRLF line endings; the generated text uses LF.
+const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('the coverage document in docs/ matches the registry (run scripts/generate-knowledge-coverage.mjs to update it)', () => {
   assert.equal(read('docs/CINEMATIC_KNOWLEDGE_COVERAGE.md'), buildKnowledgeCoverageMarkdown());

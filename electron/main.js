@@ -456,7 +456,16 @@ const managedSecret = (name) => {
 };
 const refreshManagedCache = () => { managedSecretCache = null; };
 ipcMain.handle('secrets:managedInfo', async () => ({ enabled: keyInjection.readMode(managedModePath()) && secrets().available(), requested: keyInjection.readMode(managedModePath()), names: keyInjection.managedNames(), placeholder: keyInjection.PLACEHOLDER }));
-ipcMain.handle('secrets:setManaged', async (_event, { enabled }) => { keyInjection.writeMode(managedModePath(), enabled === true); return { ok: true, restartNeeded: true }; });
+const confirmManagedOff = async () => {
+  const options = {
+    type: 'warning', buttons: ['Keep keys out of the page', 'Turn it off'], defaultId: 0, cancelId: 0, noLink: true,
+    title: 'Turn off managed keys?', message: 'Turn off "Keep provider keys out of the page"?',
+    detail: 'After the next restart the page can read your provider keys again. If you did not ask for this, keep it on.',
+  };
+  const answer = await (studioWindow && !studioWindow.isDestroyed() ? dialog.showMessageBox(studioWindow, options) : dialog.showMessageBox(options));
+  return answer.response === 1;
+};
+ipcMain.handle('secrets:setManaged', async (_event, { enabled }) => keyInjection.changeMode({ filePath: managedModePath(), enabled: enabled === true, active: managedActive, confirm: confirmManagedOff }));
 ipcMain.on('secrets:changed', () => refreshManagedCache());
 const startKeyInjection = () => {
   if (!keyInjection.readMode(managedModePath()) || !secrets().available()) return;

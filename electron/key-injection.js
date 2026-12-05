@@ -4,7 +4,7 @@
 // restart needed) the page is given a placeholder instead of the key, and this module, in the main process, swaps the placeholder for the real
 // key in requests that go to that provider's own hosts. A script or an extension in the page therefore cannot read the key, and the key
 // cannot be sent anywhere else: a request to any other host carries the useless placeholder.
-// Limit: the page owns the setting, so it can switch managed mode off; that takes effect only at the next start.
+// While it runs, switching it off needs a yes in a native dialog (changeMode), so a script in the page cannot unlock the keys for the next start.
 //
 // The swap happens in the local request bridge (secure-network-proxy.js), through which every https request of the page already goes.
 // Replaced: the placeholder text inside request header values and inside the URL (a `?key=` parameter), only for hosts of the matching rule.
@@ -89,4 +89,11 @@ const writeMode = (filePath, managed) => {
   fs.writeFileSync(filePath, `${JSON.stringify({ managed: Boolean(managed) })}\n`);
 };
 
-module.exports = { PLACEHOLDER, RULES, managedNames, ruleFor, rewriteRequest, secretsForPage, isPlaceholder, readMode, writeMode };
+/** The page asks to change the setting. Switching it off while it is running needs `confirm()` (a native dialog the page cannot press). */
+const changeMode = async ({ filePath, enabled, active, confirm }) => {
+  if (!enabled && active && readMode(filePath) && !(await confirm())) return { ok: false, restartNeeded: false };
+  writeMode(filePath, enabled);
+  return { ok: true, restartNeeded: true };
+};
+
+module.exports = { PLACEHOLDER, RULES, managedNames, ruleFor, rewriteRequest, secretsForPage, isPlaceholder, readMode, writeMode, changeMode };

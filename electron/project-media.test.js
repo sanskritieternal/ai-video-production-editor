@@ -44,13 +44,14 @@ test('the scan lists unused files, references with no file and copies of the sam
   } finally { t.done(); }
 });
 
-test('cleanup moves only unused files into .trash, never a used one, never anything outside media, and nothing is deleted', async () => {
+test('cleanup moves only unused files into .trash, never a used one, never anything outside media, and nothing is deleted', async (context) => {
   const t = make();
   try {
     t.put('media/references/mira.png', 'MIRA');
     t.put('media/old.png', 'UNUSED');
     t.put('notes.txt', 'keep');
-    fs.symlinkSync('/etc/hostname', path.join(t.dir, 'media', 'link.txt'));
+    // Windows lets only some accounts create symlinks; without it, link.txt is simply a missing file and the link case is not covered.
+    try { fs.symlinkSync('/etc/hostname', path.join(t.dir, 'media', 'link.txt')); } catch (error) { if (error.code !== 'EPERM') throw error; context.diagnostic('symlink not permitted here: the link case was not covered'); }
     const result = await media.moveMediaToTrash(t.dir, ['media/old.png', 'media/references/mira.png', 'notes.txt', '../etc/passwd', 'media/link.txt', 'media/nope.png'], project, new Date('2026-12-04T10:00:00.000Z'));
     assert.deepEqual(result.moved, ['media/old.png']);
     assert.deepEqual(result.skipped.map((s) => s.reason).sort(), ['not a file inside media/', 'not a file inside media/', 'not a file inside media/', 'not a file inside media/', 'the project still uses it']);

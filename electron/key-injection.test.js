@@ -56,6 +56,23 @@ test('while managed mode runs the page is given the placeholder for managed name
   assert.equal(stored.fal_api_key, 'fal-real', 'the main process keeps the real key');
 });
 
+test('switching managed mode off while it runs needs a yes; other changes do not ask', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-ki-'));
+  const filePath = path.join(dir, 'managed-keys.json');
+  let asked = 0;
+  const confirm = (answer) => async () => { asked += 1; return answer; };
+  assert.deepEqual(await ki.changeMode({ filePath, enabled: true, active: false, confirm: confirm(false) }), { ok: true, restartNeeded: true });
+  assert.deepEqual(await ki.changeMode({ filePath, enabled: false, active: false, confirm: confirm(false) }), { ok: true, restartNeeded: true });
+  assert.equal(asked, 0);
+  ki.writeMode(filePath, true);
+  assert.deepEqual(await ki.changeMode({ filePath, enabled: false, active: true, confirm: confirm(false) }), { ok: false, restartNeeded: false });
+  assert.equal(ki.readMode(filePath), true, 'a refusal leaves it on');
+  assert.equal((await ki.changeMode({ filePath, enabled: false, active: true, confirm: confirm(true) })).ok, true);
+  assert.equal(ki.readMode(filePath), false);
+  assert.equal(asked, 2);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('the placeholder saved back by the page is recognised, a real key is not', () => {
   assert.equal(ki.isPlaceholder(ki.PLACEHOLDER), true);
   assert.equal(ki.isPlaceholder(` ${ki.PLACEHOLDER} `), true);
