@@ -135,3 +135,34 @@ test('a store write that fails does not break the page; the value stays usable i
     assert.equal(storage.getItem('fal_api_key'), 'abc');
   } finally { console.warn = warn; }
 });
+
+test('managed keys: the page reads a placeholder for the managed names, the real value stays in memory and in the store (L-10)', async () => {
+  const { storage, proto } = fresh();
+  const { bridge, vault } = makeBridge();
+  (bridge as any).managedInfo = async () => ({ enabled: true, names: ['fal_api_key'], placeholder: 'managed-by-the-app' });
+  vault.set('fal_api_key', 'real-fal');
+  vault.set('sketchfab_token', 'real-sketch');
+  await installSecretStorage(proto as never, storage, bridge);
+  assert.equal(storage.getItem('fal_api_key'), 'managed-by-the-app');
+  assert.equal(storage.getItem('sketchfab_token'), 'real-sketch', 'a name that is not managed is read as before');
+  assert.equal(storage.getItem('gemini_api_key'), null, 'nothing stored: nothing to read');
+  storage.setItem('fal_api_key', 'typed-in-settings');
+  assert.equal(vault.get('fal_api_key'), 'typed-in-settings', 'a key typed in Settings still reaches the store');
+  assert.equal(storage.getItem('fal_api_key'), 'managed-by-the-app');
+  storage.removeItem('fal_api_key');
+  assert.equal(storage.getItem('fal_api_key'), null);
+});
+
+test('managed keys off, or an older main process without the call: keys are read as before', async () => {
+  const off = fresh();
+  const a = makeBridge();
+  (a.bridge as any).managedInfo = async () => ({ enabled: false, names: ['fal_api_key'], placeholder: 'x' });
+  a.vault.set('fal_api_key', 'real');
+  await installSecretStorage(off.proto as never, off.storage, a.bridge);
+  assert.equal(off.storage.getItem('fal_api_key'), 'real');
+  const old = fresh();
+  const b = makeBridge();
+  b.vault.set('fal_api_key', 'real2');
+  await installSecretStorage(old.proto as never, old.storage, b.bridge);
+  assert.equal(old.storage.getItem('fal_api_key'), 'real2');
+});

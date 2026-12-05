@@ -249,3 +249,35 @@ test('user-approved hosts are allowed only as exact host names, never addresses 
     setApprovedHosts([]);
   }
 });
+
+test('managed keys: the bridge swaps the placeholder for the key on the provider\'s own host and nowhere else, and stops when switched off', async () => {
+  const { setKeySource } = require('./secure-network-proxy');
+  const { PLACEHOLDER } = require('./key-injection');
+  const seen = [];
+  const server = http.createServer((request, response) => {
+    void handleRemoteRequest(request, response, 'secret', async (url, options) => {
+      seen.push({ url, authorization: options.headers.get('authorization') });
+      return new Response('ok');
+    }, async (raw) => new URL(raw));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const call = (target, authorization) => fetch(`${origin}/fetch`, { headers: { 'X-Studio-Proxy-Token': 'secret', 'X-Studio-Target': target, Authorization: authorization } }).then((r) => r.text());
+  try {
+    setKeySource((name) => (name === 'replicate_api_key' ? 'r8_REAL' : name === 'gemini_api_key' ? 'AIzaREAL' : undefined));
+    await call('https://api.replicate.com/v1/predictions', `Bearer ${PLACEHOLDER}`);
+    await call('https://generativelanguage.googleapis.com/v1/models?key=' + PLACEHOLDER, 'none');
+    await call('https://api.x.ai/v1/chat', `Bearer ${PLACEHOLDER}`);
+    await call('https://evil.example.com/steal', `Bearer ${PLACEHOLDER}`);
+    assert.equal(seen[0].authorization, 'Bearer r8_REAL');
+    assert.equal(seen[1].url, 'https://generativelanguage.googleapis.com/v1/models?key=AIzaREAL');
+    assert.equal(seen[2].authorization, `Bearer ${PLACEHOLDER}`, 'no xai key stored: the placeholder goes through unchanged');
+    assert.equal(seen[3].authorization, `Bearer ${PLACEHOLDER}`, 'another host never gets a key');
+    setKeySource(null);
+    await call('https://api.replicate.com/v1/predictions', `Bearer ${PLACEHOLDER}`);
+    assert.equal(seen[4].authorization, `Bearer ${PLACEHOLDER}`, 'switched off: nothing is swapped');
+  } finally {
+    setKeySource(null);
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

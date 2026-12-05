@@ -107,7 +107,7 @@ const localAgents = require('./local-agents');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
-const { startSecureNetworkProxy, setApprovedHosts, addApprovedHost, listApprovedHosts, isAllowedHost, normalizeApprovedHost } = require('./secure-network-proxy');
+const { setKeySource, startSecureNetworkProxy, setApprovedHosts, addApprovedHost, listApprovedHosts, isAllowedHost, normalizeApprovedHost } = require('./secure-network-proxy');
 const { safeExternalUrl, isStudioNavigation } = require('./navigation-guard');
 let secureNetworkProxy = null;
 
@@ -440,9 +440,28 @@ const secrets = () => {
 };
 ipcMain.handle('secrets:available', async () => secrets().available());
 ipcMain.handle('secrets:loadAll', async () => secrets().loadAll());
-ipcMain.handle('secrets:set', async (_event, { name, value }) => { secrets().set(name, value); return { ok: true }; });
-ipcMain.handle('secrets:remove', async (_event, { name }) => { secrets().remove(name); return { ok: true }; });
-ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => secrets().migrate(entries));
+ipcMain.handle('secrets:set', async (_event, { name, value }) => { secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+ipcMain.handle('secrets:remove', async (_event, { name }) => { secrets().remove(name); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => { const stored = secrets().migrate(entries); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return stored; });
+
+// Managed keys (key-injection.js): opt-in, takes effect after a restart. The page then holds a placeholder and this process swaps in the key.
+const keyInjection = require('./key-injection');
+const managedModePath = () => path.join(app.getPath('userData'), 'managed-keys.json');
+let managedSecretCache = null;
+const managedSecret = (name) => {
+  if (!managedSecretCache) managedSecretCache = secrets().loadAll();
+  return managedSecretCache[name];
+};
+const refreshManagedCache = () => { managedSecretCache = null; };
+ipcMain.handle('secrets:managedInfo', async () => ({ enabled: keyInjection.readMode(managedModePath()) && secrets().available(), requested: keyInjection.readMode(managedModePath()), names: keyInjection.managedNames(), placeholder: keyInjection.PLACEHOLDER }));
+ipcMain.handle('secrets:setManaged', async (_event, { enabled }) => { keyInjection.writeMode(managedModePath(), enabled === true); return { ok: true, restartNeeded: true }; });
+ipcMain.on('secrets:changed', () => refreshManagedCache());
+const startKeyInjection = () => {
+  if (!keyInjection.readMode(managedModePath()) || !secrets().available()) return;
+  // Every https request of the page goes through the local request bridge (secure-network-proxy.js), which swaps the placeholder for the key.
+  setKeySource(managedSecret);
+  writeDiagnostics('managed keys on');
+};
 
 // Media health (see project-media.js): what is unused, what is missing, what is a copy; cleanup moves files to <project>/.trash and can be undone.
 const projectMedia = require('./project-media');
@@ -1268,6 +1287,7 @@ ipcMain.handle('networkProxy:removeHost', (event, payload) => {
 app.whenReady().then(async () => {
   writeDiagnostics(`app ready (version ${app.getVersion()}, electron ${process.versions.electron}, platform ${process.platform})`);
   loadApprovedHosts();
+  startKeyInjection();
   secureNetworkProxy = await startSecureNetworkProxy();
   createWindow();
   studioMcp.start().catch((error) => console.warn('[studio-mcp] could not start', error));

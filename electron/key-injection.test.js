@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const ki = require('./key-injection');
+
+const secrets = { fal_api_key: 'fal-real:secret', gemini_api_key: 'AIzaREAL', replicate_api_key: 'r8_real' };
+const get = (name) => secrets[name];
+
+test('the placeholder in a header is replaced by the key, only on the key\'s own hosts', () => {
+  const ok = ki.rewriteRequest({ url: 'https://queue.fal.run/fal-ai/x', headers: { Authorization: `Key ${ki.PLACEHOLDER}`, Accept: 'a' } }, get);
+  assert.equal(ok.headers.Authorization, 'Key fal-real:secret');
+  assert.equal(ok.headers.Accept, 'a');
+  assert.equal(ok.name, 'fal_api_key');
+  // the same placeholder sent to another provider's host or to an unknown host is left alone: the key cannot leak there
+  assert.equal(ki.rewriteRequest({ url: 'https://api.replicate.com/v1', headers: { Authorization: `Key ${ki.PLACEHOLDER}` } }, (n) => (n === 'fal_api_key' ? 'x' : undefined)).headers, null);
+  assert.equal(ki.rewriteRequest({ url: 'https://evil.example.com/steal', headers: { Authorization: `Key ${ki.PLACEHOLDER}` } }, get).headers, null);
+  assert.equal(ki.rewriteRequest({ url: 'https://fal.run.evil.com/x', headers: { Authorization: ki.PLACEHOLDER } }, get).headers, null, 'a look-alike host is not a match');
+  assert.equal(ki.rewriteRequest({ url: 'https://notfal.run/x', headers: { Authorization: ki.PLACEHOLDER } }, get).headers, null);
+});
+
+test('a key in the URL query is replaced and encoded, and plain http never gets a key', () => {
+  const ok = ki.rewriteRequest({ url: `https://generativelanguage.googleapis.com/v1/models?key=${ki.PLACEHOLDER}&alt=sse` }, get);
+  assert.equal(ok.url, 'https://generativelanguage.googleapis.com/v1/models?key=AIzaREAL&alt=sse');
+  const odd = ki.rewriteRequest({ url: `https://api.replicate.com/v1?t=${ki.PLACEHOLDER}` }, () => 'a b&c');
+  assert.equal(odd.url, 'https://api.replicate.com/v1?t=a%20b%26c');
+  assert.equal(ki.rewriteRequest({ url: `http://api.replicate.com/v1?t=${ki.PLACEHOLDER}` }, get).url, null);
+  assert.equal(ki.ruleFor('not a url'), null);
+});
+
+test('without a stored key nothing is replaced, and a request without the placeholder is untouched', () => {
+  assert.equal(ki.rewriteRequest({ url: 'https://api.x.ai/v1', headers: { Authorization: `Bearer ${ki.PLACEHOLDER}` } }, get).headers, null);
+  const none = ki.rewriteRequest({ url: 'https://fal.run/x', headers: { Authorization: 'Key own-key' } }, get);
+  assert.equal(none.headers, null);
+  assert.equal(none.replaced, 0);
+});
+
+test('the managed-mode setting is off by default and survives a restart', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-ki-'));
+  const file = path.join(dir, 'managed-keys.json');
+  assert.equal(ki.readMode(file), false);
+  ki.writeMode(file, true);
+  assert.equal(ki.readMode(file), true);
+  ki.writeMode(file, false);
+  assert.equal(ki.readMode(file), false);
+  fs.writeFileSync(file, 'garbage');
+  assert.equal(ki.readMode(file), false);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

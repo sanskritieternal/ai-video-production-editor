@@ -16,6 +16,8 @@ export type SecretBridge = {
   set: (name: string, value: string) => Promise<unknown>;
   remove: (name: string) => Promise<unknown>;
   migrate: (secrets: Record<string, string>) => Promise<string[]>;
+  /** Managed keys (electron/key-injection.js): when enabled, the page gets a placeholder for the names listed and the main process adds the key to requests. */
+  managedInfo?: () => Promise<{ enabled: boolean; names: string[]; placeholder: string }>;
 };
 
 const SECRET_KEY_PATTERNS: RegExp[] = [
@@ -60,6 +62,13 @@ export const installSecretStorage = async (
     if (!(await bridge.available())) return { state: 'unavailable' };
 
     const memory = new Map<string, string>(Object.entries(await bridge.loadAll()));
+    // Managed keys: for these names the page only ever reads the placeholder; the real value stays here for the write paths and goes to the main process.
+    let managedNames = new Set<string>();
+    let placeholder = '';
+    try {
+      const info = await bridge.managedInfo?.();
+      if (info?.enabled && info.placeholder) { managedNames = new Set(info.names); placeholder = info.placeholder; }
+    } catch { /* an older main process: keys stay readable as before */ }
     const rawGet = proto.getItem;
     const rawSet = proto.setItem;
     const rawRemove = proto.removeItem;
@@ -92,7 +101,10 @@ export const installSecretStorage = async (
     const report = (action: string) => (error: unknown) => console.warn(`[secrets] could not ${action}:`, error instanceof Error ? error.message : error);
 
     proto.getItem = function getItem(this: unknown, key: string) {
-      if (this === storage && isSecretKey(key)) return memory.has(key) ? (memory.get(key) as string) : null;
+      if (this === storage && isSecretKey(key)) {
+        if (!memory.has(key)) return null;
+        return managedNames.has(key) ? placeholder : (memory.get(key) as string);
+      }
       return rawGet.call(this, key);
     };
     proto.setItem = function setItem(this: unknown, key: string, value: string) {

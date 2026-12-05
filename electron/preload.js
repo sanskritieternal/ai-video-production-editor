@@ -28,6 +28,8 @@ contextBridge.exposeInMainWorld('electron', {
     set: (name, value) => ipcRenderer.invoke('secrets:set', { name, value }),
     remove: (name) => ipcRenderer.invoke('secrets:remove', { name }),
     migrate: (secrets) => ipcRenderer.invoke('secrets:migrate', { secrets }),
+    managedInfo: () => ipcRenderer.invoke('secrets:managedInfo'),
+    setManaged: (enabled) => ipcRenderer.invoke('secrets:setManaged', { enabled }),
   },
   networkProxy: {
     config: () => ipcRenderer.invoke('networkProxy:config'),
