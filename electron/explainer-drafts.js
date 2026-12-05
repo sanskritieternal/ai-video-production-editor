@@ -39,6 +39,7 @@ const createStore = (dir, limits = DRAFT_LIMITS) => {
     try { return sanitiseDraft(JSON.parse(fs.readFileSync(draftPath(id), 'utf8'))); } catch { return null; }
   };
 
+  let lastStamp = 0;
   const list = () => {
     let names = [];
     try { names = fs.readdirSync(dir); } catch { return []; }
@@ -75,7 +76,9 @@ const createStore = (dir, limits = DRAFT_LIMITS) => {
         return { ok: false, error: `The file ${name} is missing, so the work was not saved.` };
       }
     }
-    draft.savedAt = Date.now();
+    // Strictly increasing, so two saves in the same millisecond still list newest first.
+    lastStamp = Math.max(Date.now(), lastStamp + 1);
+    draft.savedAt = lastStamp;
     const partial = `${draftPath(draft.id)}.tmp`;
     fs.writeFileSync(partial, JSON.stringify(draft));
     fs.renameSync(partial, draftPath(draft.id));
