@@ -1,5 +1,5 @@
 /**
- * The key cards of Settings > AI providers, grouped by what the providers do (APP-298).
+ * The key cards of Settings > AI providers, grouped by what the providers do (APP-400).
  *
  * Every provider of the registry has either a card here or a line saying why it
  * has none; `providerKeyCards.test.ts` fails when a new provider has neither.
@@ -72,6 +72,7 @@ export const SIGN_IN_CARD_PROVIDERS: readonly string[] = ['midjourney'];
 const NOTES: Record<string, string> = {
   auto: 'No key: the Studio picks a model from the providers you connected.',
   minimax: 'Voice runs through Replicate, so it uses the Replicate key. (MiniMax text has its own card.)',
+  mirelo: 'Sound effects that follow a video run through fal, so it uses the fal key.',
   'veo-studio': 'Set up under Custom endpoints below, in the main video connection.',
   custom: 'Set up under Custom endpoints below, in the main video connection.',
   local: 'No key: set up on the Local AI page.',

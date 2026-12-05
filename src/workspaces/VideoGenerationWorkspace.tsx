@@ -256,7 +256,7 @@ type VideoWorkspaceUiPrefs = {
 const isVideoModelId = (value: string): value is VideoModelId =>
   MODEL_OPTIONS.some((option) => option.id === value) || isEndpointModelId(value, 'video');
 
-/** A video model of one of the user's own endpoints, shaped like a built-in option (APP-296). Auto never picks one by itself. */
+/** A video model of one of the user's own endpoints, shaped like a built-in option (APP-398). Auto never picks one by itself. */
 const endpointModelOption = (choice: EndpointChoice): ModelOption => ({
   id: choice.id as VideoModelId, label: choice.modelLabel, provider: choice.endpoint.label, supportsImage: endpointTakesImage(choice.endpoint),
 });
@@ -1263,7 +1263,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         : '';
       const activeFormat = productionFormatId ? getProductionFormat(productionFormatId) : null;
       const structured = !burstMode && smartPromptStructure && prompt.trim()
-        ? structurePromptForModel(`${modelId} ${modelOption?.label || ''}`, prompt.trim(), 'video', { formatSuffix: activeFormat?.lookSuffix, appendDefaultStyle: !activeFormat })
+        ? structurePromptForModel(`${modelId} ${modelOption?.label || ''}`, prompt.trim(), 'video', { formatSuffix: activeFormat?.lookSuffix, appendDefaultStyle: !activeFormat, keepOrder: true })
         : null;
       // Burst Frame prompts carry their own numbered shot list: never append or reshape.
       const filmLookText = burstMode ? '' : standaloneFilmLookText(useProjectFilmLook, projectFilmLook);

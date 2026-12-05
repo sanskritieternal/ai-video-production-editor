@@ -30,3 +30,24 @@ test('job updates retain stable identity and creation time', () => {
   assert.equal(updated.status, 'completed');
   assert.equal(updated.updatedAt, '2026-11-11T00:02:00.000Z');
 });
+
+test('a resumed run keeps what the earlier run finished and runs only the rest (audit D-019)', async () => {
+  const { finishedSteps, createNodeJob, updateNodeJob } = await import('./nodeJobQueue.ts');
+  let jobs = [createNodeJob({ id: 'j1', graphFingerprint: 'f', executionMode: 'hybrid', steps: [
+    { id: 's1', nodeId: 'n1', label: 'A', detail: '' }, { id: 's2', nodeId: 'n2', label: 'B', detail: '' }, { id: 's3', nodeId: 'n3', label: 'C', detail: '' }, { id: 's4', nodeId: 'n4', label: 'D', detail: '' },
+  ] })];
+  jobs = updateNodeJob(jobs, 'j1', {
+    status: 'interrupted',
+    steps: [
+      { id: 's1', nodeId: 'n1', label: 'A', detail: '', status: 'completed', outputMediaId: 'media-1' },
+      { id: 's2', nodeId: 'n2', label: 'B', detail: '', status: 'completed', outputMediaId: 'media-gone' },
+      { id: 's3', nodeId: 'n3', label: 'C', detail: '', status: 'completed' },
+      { id: 's4', nodeId: 'n4', label: 'D', detail: '', status: 'failed' },
+    ],
+    textOutputs: [{ id: 'llm-1-n3', model: 'LLM', text: 'hello' }],
+  });
+  const kept = finishedSteps(jobs[0], (id) => id !== 'media-gone');
+  assert.deepEqual([...kept.nodeIds].sort(), ['n1', 'n3']);
+  assert.deepEqual(kept.outputMediaIds, ['media-1']);
+  assert.deepEqual(kept.textOutputs.map((entry) => entry.text), ['hello']);
+});

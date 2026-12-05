@@ -331,6 +331,9 @@ const pickFolder = async ({ title } = {}) => {
 const openFolder = async ({ path: folder } = {}) => {
   if (!folder) return { ok: false };
   await fsp.mkdir(folder, { recursive: true }).catch(() => {});
+  // Opening a file would run it, so only a folder is handed to the system.
+  const stats = await fsp.stat(folder).catch(() => null);
+  if (!stats?.isDirectory()) return { ok: false, error: 'That is not a folder.' };
   const error = await shell.openPath(folder);
   return { ok: !error, error: error || undefined };
 };

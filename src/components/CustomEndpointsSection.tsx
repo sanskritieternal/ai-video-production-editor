@@ -283,7 +283,7 @@ type Props = {
   mainConnection?: React.ReactNode;
 };
 
-/** Every self-hosted or user-added API, of any kind, as one list (APP-296). */
+/** Every self-hosted or user-added API, of any kind, as one list (APP-398). */
 export const CustomEndpointsSection: React.FC<Props> = ({ onChanged, mainConnection }) => {
   const [editing, setEditing] = useState<Draft | null>(null);
   const [note, setNote] = useState('');

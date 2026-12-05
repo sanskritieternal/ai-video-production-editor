@@ -160,7 +160,7 @@ export const EFFECT_CONTROLS_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'effect_controls_transform_set',
-      description: 'Set Motion/Opacity/Volume values of a clip: x, y (% of frame), scale (1 = 100 %), rotation (degrees, clockwise around the clip centre; preview only in HQ export for now), opacity (0..1), volume (0..2), blendMode. Animated properties get a keyframe at the given time/playhead (like editing in the panel), others change their constant value.',
+      description: 'Set Motion/Opacity/Volume values of a clip: x, y (% of frame), scale (1 = 100 %), rotation (degrees, clockwise around the clip centre; also in the HQ export), opacity (0..1), volume (0..2), blendMode. Animated properties get a keyframe at the given time/playhead (like editing in the panel), others change their constant value.',
       writes: true,
       parameters: {
         type: 'object',

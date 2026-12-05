@@ -5,7 +5,7 @@
  * so they appear on the Models page and in every text picker like built-in ones.
  *
  * An endpoint is for text, images, video or voice, and speaks either the
- * OpenAI-compatible format or a custom JSON one (APP-296, see endpointMapping.ts).
+ * OpenAI-compatible format or a custom JSON one (APP-398, see endpointMapping.ts).
  * Entries saved before that carry neither field: they are OpenAI-compatible text
  * endpoints. Keys stay in this browser profile, in their own slot, never in a
  * project file.

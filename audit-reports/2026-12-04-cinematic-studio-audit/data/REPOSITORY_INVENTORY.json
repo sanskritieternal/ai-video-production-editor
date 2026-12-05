@@ -1,0 +1,95 @@
+{
+ "generated": "2026-12-04",
+ "method": "git ls-files / git log on local checkout; local clone is shallow so history stats come from origin/main fetched at depth 3000 in a scratch clone",
+ "branch": "claude/gifted-edison-347a1m",
+ "head": "1b46f14ba40a25c6b96be5049655d43575260b6e",
+ "remotes": [
+  "origin\thttps://github.com/sanskritieternal/ai-video-production-editor (fetch)",
+  "origin\thttps://github.com/sanskritieternal/ai-video-production-editor (push)"
+ ],
+ "branches": [
+  "*",
+  "claude/gifted-edison-347a1m",
+  "main",
+  "remotes/origin/claude/gifted-edison-347a1m",
+  "remotes/origin/main"
+ ],
+ "local_tags": 0,
+ "local_commits_visible_shallow": 231,
+ "origin_main_commits": 1555,
+ "app_version": "3.2.208",
+ "license": "GPL-3.0-or-later",
+ "tracked_files": 2788,
+ "top_level_file_counts": {
+  "src": 1829,
+  "electron": 188,
+  "scripts": 128,
+  "future-improve": 123,
+  "qa-reports": 87,
+  "docs": 78,
+  "future-improvements": 52,
+  "(root)": 51,
+  "tutorials": 48,
+  "native": 39,
+  "public": 27,
+  "components": 22,
+  "resources": 20,
+  "api": 17,
+  "mockups": 17,
+  "conductor": 13,
+  ".github": 9,
+  "workspaces": 8,
+  "packages": 7,
+  "services": 5,
+  "tracker": 5,
+  "examples": 4,
+  "server": 4,
+  "build": 3,
+  ".claude": 1,
+  ".githooks": 1,
+  "hooks": 1,
+  "utils": 1
+ },
+ "extension_counts_top": {
+  ".ts": 1138,
+  ".tsx": 331,
+  ".md": 261,
+  ".js": 214,
+  ".jpg": 202,
+  ".png": 164,
+  ".mjs": 116,
+  ".f32": 87,
+  ".json": 68,
+  ".html": 30,
+  ".py": 29,
+  ".h": 26,
+  ".css": 25,
+  ".txt": 20,
+  ".cpp": 12
+ },
+ "src_ts_tsx_loc": 328771,
+ "electron_js_loc": 26191,
+ "test_files": {
+  "src": 401,
+  "electron": 93,
+  "scripts": 3
+ },
+ "tracker": {
+  "APP_rows": 293,
+  "GEN_rows": 45,
+  "status": {
+   "Completed": 304,
+   "Closed": 18,
+   "Pending": 5,
+   "Needs you": 4,
+   "Blocked(key)": 4,
+   "On hold": 3
+  }
+ },
+ "changelog_release_sections": 206,
+ "uncommitted_changes_at_start": "none (git status clean)",
+ "notes": [
+  "README not treated as truth; counts from git.",
+  "node_modules installed with npm ci --ignore-scripts (gitignored); Electron binary not downloaded."
+ ]
+}

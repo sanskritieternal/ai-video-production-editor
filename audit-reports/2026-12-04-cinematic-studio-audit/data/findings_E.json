@@ -1,0 +1,1260 @@
+[
+ {
+  "id": "E-001",
+  "title": "HQ FFmpeg export hard-fails on chroma key, blend modes, custom .cube LUT and opacity keyframes that the preview renders",
+  "category": "render-parity",
+  "workspace": "Export",
+  "module": "electron/ffmpeg-handler.js buildRenderPlan",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "electron/ffmpeg-handler.js:985-1009",
+   "src/workspaces/export-pro/preflight.ts:22-25",
+   "src/components/PreviewPlayer.tsx:740-763"
+  ],
+  "current_behavior": "buildRenderPlan collects an issue for any non-text clip with chromaKey, blendMode != normal, filters.lut=custom with a cube, or opacity keyframes, then throws formatPreflightIssues. The Export page mirrors the same four checks as warnings. PreviewPlayer draws all four.",
+  "limitation": "The preview shows a look the export refuses to produce; the only way through is to remove the feature from the clip. The FX-stack bake path does not cover these four clip-level properties.",
+  "user_or_cinematic_impact": "A colourist who imports a .cube or keys a green-screen clip gets a failed export (not a degraded one) at the end of the edit. Cinematic finishing breaks exactly where users add polish.",
+  "recommended_action": "FIX",
+  "recommendation": "Implement the four in the filter graph (colorkey/chromakey filter, blend filter per mode, lut3d with the stored cube written to a temp .cube, opacity expression from keyframes via buildAnimatedValueExpression which already exists) or route such clips through the existing fx bake (render the clip in the browser compositor to ProRes) so preview==export. Keep the preflight until each is done.",
+  "priority": "P1",
+  "effort": "L",
+  "acceptance_criteria": [
+   "A clip with chromaKey, 'multiply' blend, custom .cube and opacity keyframes exports without error",
+   "Exported frame at a keyframed time differs from the preview frame by a stated tolerance (e.g. mean abs error < 2/255)",
+   "Preflight list shrinks accordingly and tests in electron/export-render.test.js cover each"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-002",
+  "title": "Export silently drops halation and bloom, uses a fixed vignette strength, and approximates film 'LUTs' by brightness/contrast/saturation/hue deltas",
+  "category": "render-parity",
+  "workspace": "Color / Export",
+  "module": "electron/ffmpeg-handler.js buildClipBaseFilters, src/utils/colorGrading.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "electron/ffmpeg-handler.js:42-79",
+   "electron/ffmpeg-handler.js:241-271",
+   "src/utils/colorGrading.ts:15-40",
+   "src/components/PreviewPlayer.tsx:737-796"
+  ],
+  "current_behavior": "Export applies eq, hue, noise (grain) and vignette=PI/4 from ClipFilters. normalizeClipFilters reads halation and bloom but nothing in the graph uses them. Film LUT ids map to FILM_LUT_DELTA numbers, not to a LUT. Preview draws halation/bloom via drawGlowOverlay and vignette by strength.",
+  "limitation": "No preflight or note warns about the missing halation/bloom; vignette strength is ignored; the film 'LUT' is a 4-number approximation shared by preview and export (so parity holds only because both are approximate).",
+  "user_or_cinematic_impact": "Grain/halation/bloom looks chosen on the Edit and Color pages vanish in the delivered file without a warning; film-stock fidelity is far from a real print LUT.",
+  "recommended_action": "FIX",
+  "recommendation": "Short term: add preflight notes for halation/bloom and map vignette strength to vignette angle. Medium term: replace FILM_LUT_DELTA with real 3D LUTs (lut3d) or move film stocks to the src/fx filmEmulation effect (GPU, baked on export) so the same code draws preview and export.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Preflight lists halation/bloom when set",
+   "Vignette 20 vs 80 produce visibly different export frames",
+   "A film look preset exports with the same frame stats (luma/warmth) as the preview within tolerance"
+  ],
+  "dependencies": [
+   "E-001"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-003",
+  "title": "GPU FX stack (color-pro grade nodes, Lens and Film FX) is baked frame by frame to ProRes before export so preview and export share one renderer",
+  "category": "render-parity",
+  "workspace": "Color / Export",
+  "module": "src/fx/bake.ts, electron/fx-bake.js",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/ExportWorkspace.tsx:355-374",
+   "src/fx/bake.ts:95-97",
+   "src/fx/bake.ts:255-276",
+   "electron/fx-bake.js:70-76",
+   "src/fx/README.md:1-5"
+  ],
+  "current_behavior": "ExportWorkspace calls clipsNeedingBake then bakeFxForExport; each clip is rendered by FxRenderer (WebGL2, RGBA16F targets) from a seeked <video>, read back as RGBA8, streamed to ffmpeg as prores_ks HQ 10-bit and swapped in as a new media item; the user's project is untouched. A native OFX host path exists for OFX plugins.",
+  "limitation": "Needs the desktop renderer (WebGL) so it cannot run headless/in a queue worker; frames are read back as 8-bit RGBA and capped at 4096 px width; frame selection is seek-based (+0.5/fps) so exact frame accuracy on long-GOP sources is not proven; bake cache key is only fps (ExportWorkspace.tsx:355) so a clip edited between two jobs of one run could reuse a stale bake. fx-bake.js and src/fx/bake.ts are byte-identical or near-identical to upstream; the parity test is a dev helper (primaryGradeParity.ts), not part of npm test.",
+  "user_or_cinematic_impact": "This is the strongest preview-equals-export mechanism in the app and the reason colour work survives delivery; its limits (8-bit readback, 4K cap, seek accuracy) matter for HDR/high-bit finishing.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve; add a golden-frame test comparing a baked frame against the CPU reference (cpu.ts) in CI, include clip content hash in the bake cache key, and document the 4096 cap and 8-bit readback.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Bake cache key includes clip id + fxStack hash + sourceIn/Out",
+   "A CI test renders one frame through bake path and compares to cpu.ts reference within tolerance"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-004",
+  "title": "Classic renderTimeline (no delivery block) ignores audio and FX bake; the agent Review draft uses it",
+  "category": "render-parity",
+  "workspace": "Review / Export",
+  "module": "src/App.tsx runAgentReview, electron/ffmpeg-handler.js renderTimeline",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/App.tsx:6177-6196",
+   "electron/ffmpeg-handler.js:1856",
+   "electron/main.js:743-752"
+  ],
+  "current_behavior": "App.tsx calls project.exportVideo with only filename/width/height/fps/bitrate (no delivery object), so renderTimeline takes the classic branch: notes 'Audio tracks are ignored in HQ FFmpeg export', no bakeFxForExport, preflight throws on the four unsupported features. The resulting silent 720p draft is then analysed by Gemini neurocinematics.",
+  "limitation": "The AI review judges a draft that has no sound, no FX-stack/colour-node grades and may fail outright (caught and falls back to a shot list).",
+  "user_or_cinematic_impact": "Pacing/emotion feedback is computed on something different from what the director sees and hears; dialogue-driven cuts get wrong scores.",
+  "recommended_action": "FIX",
+  "recommendation": "Make the draft go through the same delivery pipeline (delivery block + mixdown + bake, low-res preset 'draft-720') or delete the classic branch entirely so there is one render path.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Review draft contains audio and graded frames",
+   "renderTimeline has a single code path or the classic path is only reachable from tests"
+  ],
+  "dependencies": [
+   "E-001",
+   "E-005"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-005",
+  "title": "Two audio render paths: ffmpeg amix graph vs TypeScript mixer engine; which one runs depends on whether project.soundMix exists",
+  "category": "audio-parity",
+  "workspace": "Sound / Export",
+  "module": "electron/ffmpeg-handler.js resolveSoundMixEntry, electron/export-settings.js buildAudioGraph, electron/sound/mixdown.js",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "electron/ffmpeg-handler.js:1371-1380",
+   "electron/ffmpeg-handler.js:1426-1443",
+   "electron/export-settings.js:349-390",
+   "electron/sound/mixdown.js:1-12",
+   "src/workspaces/export-pro/deliveryModel.ts:122"
+  ],
+  "current_behavior": "If the Sound page was never opened (no soundMix) and 'Audio from Mixer' is off, audio is built by an ffmpeg filtergraph (per-clip trim/atempo/volume expression, alimiter 0.95). Otherwise the same bounceMix engine the Sound page plays is run in Node, decoded by ffmpeg to float PCM. Clip volume is clamped 0..1 in the graph path.",
+  "limitation": "Gain above unity, inserts, sends, busses and automation exist only in the engine path; the user cannot tell which path will run; behaviour differs silently (EQ/compressor are ignored when soundMix is absent, which is correct, but a clip boosted >1 is clipped to 1).",
+  "user_or_cinematic_impact": "A mix that sounds right in the Sound page can differ from a never-opened-mixer project; surprises appear at delivery time.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Always run the mixdown engine (it already handles no-soundMix projects per its header) and keep the ffmpeg graph only as a fallback; show 'Audio source: Mixer/Graph' in the Export summary.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Export of a never-opened-mixer project uses mixdownAudio",
+   "Clip volume 1.5 exports at +3.5 dB",
+   "Export summary names the audio path"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-006",
+  "title": "No delivery loudness target: export only applies a 0.95 peak limiter; loudness is measured by the mixdown but never enforced",
+  "category": "audio-delivery",
+  "workspace": "Export / Sound",
+  "module": "electron/export-settings.js, electron/sound/mixdown.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/export-settings.js:387-388",
+   "electron/ffmpeg-handler.js:1388-1411",
+   "electron/sound/mixdown.js:165",
+   "src/workspaces/export-pro/deliveryModel.ts:122"
+  ],
+  "current_behavior": "buildAudioGraph ends with alimiter=limit=0.95; resolveSoundMixEntry calls mixdownAudio without normalize and only forwards result.loudness (integrated LUFS, true peak) which is not shown or enforced. The Sound page output panel has its own 'normalise to N LUFS' for WAV mixdown.",
+  "limitation": "No -14/-16/-23 LUFS presets, no true-peak ceiling in dBTP, no loudness report in the export result, no loudnorm two-pass.",
+  "user_or_cinematic_impact": "Narration-led films and shorts are delivered at arbitrary loudness; YouTube/broadcast normalisation will alter them.",
+  "recommended_action": "ADD",
+  "recommendation": "Add audio.loudnessTarget (off/-14/-16/-23 LUFS, TP -1 dBTP) to delivery settings; pass normalize to bounceMix or add a final loudnorm pass; return and display measured LUFS/TP in the job result.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Export with -16 LUFS target measures within +/-0.5 LU on a test mix",
+   "Job row shows integrated LUFS and true peak"
+  ],
+  "dependencies": [
+   "E-005"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-007",
+  "title": "Interchange preflight blocks the entire FCPXML/OTIO export when any clip has a transition, speed change, effect, text, transform or gain",
+  "category": "interchange",
+  "workspace": "Export",
+  "module": "src/workspaces/export-pro/interchangeCompatibility.ts, src/utils/fcpxmlExport.ts, src/utils/openTimelineIOExport.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/workspaces/export-pro/interchangeCompatibility.ts:28-45",
+   "src/workspaces/export-pro/interchangeCompatibility.ts:62-82",
+   "src/workspaces/ExportWorkspace.tsx:236-257",
+   "src/utils/fcpxmlExport.ts",
+   "src/utils/openTimelineIOExport.ts"
+  ],
+  "current_behavior": "assertInterchangeCompatible throws when unsupportedClipFeatures() finds transitions, effects, speed != 1, volume != 1, blend modes, titles/subtitles or any transform/Ken Burns. FCPXML additionally allows only one active track and no overlaps; markers are not exported. The exporters (257 and 279 lines) are byte-identical to upstream. I ran interchangeCompatibility.test.ts and preflight.test.ts: 50 tests (with cut-pro/edit-pro editOps and historyState) passed.",
+  "limitation": "An AI-assembled cut (cross-fades, captions, Ken Burns, a music bed on a second track) can almost never be exported as OTIO/FCPXML; the user is told to 'bake or remove'. Target import (Resolve/Premiere/FCP) was never run.",
+  "user_or_cinematic_impact": "The stated purpose of interchange (finish in Resolve/Premiere) fails for typical output of this app.",
+  "recommended_action": "REDESIGN",
+  "recommendation": "Replace 'block' with 'degrade with report': export the clips and track structure, write transitions (OTIO Transition / FCPXML transitions), speed (OTIO LinearTimeWarp / FCPXML timeMap), gain, markers and subtitles as markers/titles, and list what was flattened. Verify with a real Resolve and OTIO python round-trip.",
+  "priority": "P1",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Timeline with cross-fade, speed 50%, gain and two tracks exports and re-imports via OTIO with identical clip boundaries",
+   "Report lists any property not carried",
+   "Markers present in output"
+  ],
+  "dependencies": [
+   "E-008"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-008",
+  "title": "No EDL, AAF, Premiere XML/xmeml, SRT/VTT/ASS sidecar or media-manifest export; implemented set is FCPXML 1.10, OTIO, Nuke, Natron, VFX manifest, OCIO manifest",
+  "category": "interchange",
+  "workspace": "Export",
+  "module": "src/workspaces/export-pro/deliveryModel.ts INTERCHANGE_FORMATS",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/export-pro/deliveryModel.ts:25-32",
+   "grep -rniE 'CMX|\\bEDL\\b|\\.aaf' src electron (only voiceDirectWords.ts and an analysis test, unrelated)",
+   "src/services/voiceTiming.ts:356-372,474-478"
+  ],
+  "current_behavior": "Six interchange formats are listed. SRT/VTT/ASS/remotion/words writers exist only in src/services/voiceTiming.ts and are reached from the Voice page (VoiceStudioWorkspace.tsx:1759), not from the Export page or from timeline subtitle clips.",
+  "limitation": "Premiere users get nothing (the compatibility note itself says FCPXML is not for Premiere); no CMX3600 EDL, the lowest-common-denominator conform format; no caption sidecar for platform upload.",
+  "user_or_cinematic_impact": "Hand-off to editors, colourists, sound mixers and platforms (captions) requires a manual workaround.",
+  "recommended_action": "ADD",
+  "recommendation": "Recommended set, in order: (1) OTIO as the canonical interchange (adapters give Resolve/Premiere/FCP paths); (2) CMX3600 EDL for a flat video track (trivial, universal); (3) SRT + WebVTT sidecar from subtitle clips plus burn-in already there; (4) FCPXML kept for Resolve/FCP; (5) .cube LUT export; (6) media manifest (relative paths, checksums, provenance) for relink; (7) audio stems/ADL via OTIO or per-track WAV. Defer AAF and xmeml (heavy, brittle).",
+  "priority": "P1",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Export page offers EDL, SRT, VTT sidecar alongside OTIO",
+   "EDL imports into Resolve with correct cut points on a test timeline"
+  ],
+  "dependencies": [
+   "E-007"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-009",
+  "title": "Interchange files are produced through a browser-style download and no round-trip into Resolve/Premiere/OTIO tools was ever run",
+  "category": "interchange",
+  "workspace": "Export",
+  "module": "src/utils/fcpxmlExport.ts downloadTextFile",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "UNVERIFIED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/ExportWorkspace.tsx:238-257",
+   "src/workspaces/export-pro/interchangeCompatibility.ts:60-63",
+   "src/workspaces/ExportWorkspace.tsx:252 (German string 'OCIO-/ACES-Farbmanifest.')"
+  ],
+  "current_behavior": "Each format ends in downloadTextFile (anchor download), not a write into the project's exports/ folder; the UI text states 'target import is not verified on this machine'. The compatibility result says the same ('no target-application import was run').",
+  "limitation": "No real-importer evidence; files land in the OS Downloads folder rather than next to the project; one UI string is still German after the English-only audit (APP-164/166/168).",
+  "user_or_cinematic_impact": "Users cannot trust interchange; hand-off files are easy to lose.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Write to <project>/exports/interchange/ through the existing writeProjectFile bridge, add an automated OTIO round-trip test using the opentimelineio python package, and fix the string.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Files appear under exports/",
+   "CI test parses output with otio and compares clip ranges"
+  ],
+  "dependencies": [
+   "E-007"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-010",
+  "title": "No disk-space check or sleep guard for Export; the existing batch guard serves generation batches only",
+  "category": "render-robustness",
+  "workspace": "Export",
+  "module": "electron/batch-guard.js, electron/main.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/batch-guard.js:1-45",
+   "electron/main.js:669-683",
+   "electron/main.js:743-752",
+   "src/hooks/useBatchRun.ts:10",
+   "src/workspaces/export-pro/deliveryModel.ts:327-341"
+  ],
+  "current_behavior": "estimateOutputBytes is shown in the Export UI. batch:begin/end/freeSpace IPC exist and are called from useBatchRun and projectAgentTools only; project:exportVideo does not acquire the power-save blocker nor check free bytes. APP-059 ('disk-space warning before long renders') is completed for generation batches (future-improvements/08).",
+  "limitation": "A long ProRes/4K export on a nearly full disk fails late; a laptop can suspend mid-render.",
+  "user_or_cinematic_impact": "Lost render time and a partial file at the end of a long day.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Call beginBatchGuard and freeBytesFor in ExportWorkspace.executeJob; block or warn when free < 1.2x the estimate; release in finally.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Export of an estimate larger than free space shows a warning before starting",
+   "Power-save blocker held for the duration of an export"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-011",
+  "title": "No automatic post-render check of the exported file (duration, streams, black frames, loudness)",
+  "category": "render-robustness",
+  "workspace": "Export",
+  "module": "electron/ffmpeg-handler.js renderDelivery",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/ffmpeg-handler.js:1745-1760",
+   "grep inspectVideoStream/ffprobe: used only at electron/ffmpeg-handler.js:372,1648,1701,1788 (inputs)"
+  ],
+  "current_behavior": "renderDelivery returns target.resultPath after ffmpeg exits 0 and deletes the cancel sentinel; no ffprobe of the output.",
+  "limitation": "A truncated, silent or wrong-duration file is reported as 'Saved.'.",
+  "user_or_cinematic_impact": "Silent failure at delivery is the costliest kind.",
+  "recommended_action": "ADD",
+  "recommendation": "After render run ffprobe on the output: compare duration to range (+/-1 frame), assert audio stream present when audio was enabled, read integrated loudness, optionally sample frames for black; show a pass/warn row in the job.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Job row shows verified duration/streams/LUFS",
+   "A deliberately truncated output flags a warning"
+  ],
+  "dependencies": [
+   "E-006"
+  ],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-012",
+  "title": "Delivery presets and codecs are narrow: 12 presets, H.264/HEVC/ProRes only, hardware encode only VideoToolbox and NVENC",
+  "category": "render-export",
+  "workspace": "Export",
+  "module": "src/workspaces/export-pro/deliveryModel.ts, electron/ffmpeg-handler.js getEncoderPreference",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/export-pro/deliveryModel.ts:14,156-228",
+   "electron/ffmpeg-handler.js:630-705"
+  ],
+  "current_behavior": "Presets: HQ 1080 H.264, match-source high, ProRes 422 HQ, ProRes 4444, H.265 10-bit, YouTube 1080, YouTube 4K, Instagram 9:16, Draft 720, quick browser WebM, audio-only WAV 24-bit, PNG sequence. Encoder selection knows videotoolbox and nvenc and falls back to libx264/libx265/prores_ks (a failed hardware pass retries on CPU, ffmpeg-handler.js:1745-1752).",
+  "limitation": "No AMF/QSV/VAAPI (AMD/Intel GPUs encode on CPU), no AV1, DNxHR/DNxHD, VP9, no TikTok/Shorts/Reels split, no DCP/IMF, no captions-in-container (mov text/mp4 tx3g).",
+  "user_or_cinematic_impact": "Slower exports on non-NVIDIA PCs; missing delivery targets for broadcast/online.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add AMF/QSV (Windows) and VAAPI (Linux) probes through discoverEncoders, DNxHR (mxf) and AV1 (SVT/NVENC), and platform presets with loudness (E-006) and max bitrate; add soft-subtitle muxing.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Encoder probe lists amf/qsv when present",
+   "DNxHR preset produces a valid MXF"
+  ],
+  "dependencies": [
+   "E-006"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-013",
+  "title": "Render queue is sequential and persisted in localStorage; cancellation uses a sentinel file; partial-file recovery after a crash is not evidenced",
+  "category": "render-robustness",
+  "workspace": "Export",
+  "module": "src/workspaces/export-pro/exportStore.ts, exportState.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/export-pro/exportStore.ts:14-28",
+   "src/workspaces/ExportWorkspace.tsx:446-460",
+   "electron/ffmpeg-handler.js:1832-1835",
+   "electron/export-settings.js cancelSentinelName"
+  ],
+  "current_behavior": "One job runs at a time (nextRunnableJob); cancel writes exports/.cancel-<jobId> that the ffmpeg runner polls (cancel tested via export-mixdown-hook.test.js seam). Intermediate .tmp-base-* files are deleted in finally. Queue state is persisted but how a job left 'running' after app quit is handled was not traced.",
+  "limitation": "No resume, no concurrent jobs, no scheduled/overnight queue, no crash cleanup proven.",
+  "user_or_cinematic_impact": "Long multi-format delivery runs must be babysat.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "On startup mark stale 'running' jobs failed and clean exports/.tmp-*; allow 'resume from baked FX' by caching baked media between runs.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Killing the app mid-export leaves no orphan .tmp files after next launch",
+   "Stale running job shows as interrupted"
+  ],
+  "dependencies": [
+   "E-003"
+  ],
+  "confidence": "low",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-014",
+  "title": "No project or sequence frame rate: timeline times are float seconds, timecode is fixed 24 fps, export fps is rounded to an integer; no 23.976/29.97/drop-frame",
+  "category": "timeline-model",
+  "workspace": "Edit / Cut",
+  "module": "src/utils/timecode.ts, src/workspaces/export-pro/deliveryModel.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/utils/timecode.ts:5-14",
+   "src/workspaces/export-pro/deliveryModel.ts:247,276",
+   "src/workspaces/cut-pro/editOps.ts:71",
+   "src/workspaces/EditWorkspace.tsx:1477",
+   "src/workspaces/media-pro/mediaBrowserModel.ts:363"
+  ],
+  "current_behavior": "DEFAULT_TIMELINE_FPS=24 drives timecode display, snapToFrame default and marker creation; match-source rounds the source rate (Math.round(source.fps)); clips store start/end/sourceIn/sourceOut as seconds. The Media page lists 23.976/29.97 as common rates for display only.",
+  "limitation": "No sequence settings (rate, resolution, colour space); NTSC rates become 24/30 on export; frame-exact cuts depend on float seconds; formatTimecode uses frames % fps with integer assumption.",
+  "user_or_cinematic_impact": "Frame-accurate hand-off to Resolve/Premiere and conform against 23.976 camera originals will drift; commercial/broadcast deliverables need exact rates.",
+  "recommended_action": "REDESIGN",
+  "recommendation": "Add a sequence object (fps as rational, resolution, audio rate, colour space) stored in the project; store edit points as integer frames or rationals; support 23.976/29.97 and drop-frame display.",
+  "priority": "P1",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "Project has sequence.fps 23.976; export mp4 reports 24000/1001",
+   "Edits snap to frames of the sequence rate",
+   "OTIO export carries the rational rate"
+  ],
+  "dependencies": [
+   "E-007"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-015",
+  "title": "Timeline model has no compound/nested sequences, multicam, freeze frame, reverse, or keyframed time-remap; speed ramp is a single from/to curve and mutes the clip audio",
+  "category": "timeline-model",
+  "workspace": "Edit",
+  "module": "src/types.ts TimelineClip, electron/speed-ramp.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/types.ts:448-455",
+   "electron/speed-ramp.js",
+   "src/utils/speedRamp.ts",
+   "grep -rniE 'multicam|freeze|compound|nested' src/components/Timeline.tsx src/workspaces/EditWorkspace.tsx (no hits)"
+  ],
+  "current_behavior": "Per-clip speed (min 0.05) plus speedRamp {from,to,ease: linear|ease-in|ease-out}; the sound of a ramped clip is muted. Transitions are clip.transitionOut with a closed TransitionType enum.",
+  "limitation": "No time remap curve with keyframes, no reverse playback, no hold/freeze segment, no nested sequence reuse, no audio crossfade/J-L cut model beyond linked clips.",
+  "user_or_cinematic_impact": "Cinematic pacing tools (speed ramps with beats, reverse shots, freeze frames, reusable sequences) are limited.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add 'freeze' (hold) and 'reverse' first (small), then keyframed time-remap; defer nested/compound and multicam until the sequence model (E-014) exists.",
+  "priority": "P2",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "Freeze-frame command creates a hold clip that exports identically",
+   "Reverse clip exports via reverse/areverse"
+  ],
+  "dependencies": [
+   "E-014"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-016",
+  "title": "Clip enable/disable (Resolve-style D key) does not exist; upstream added it with an export/mixdown filter",
+  "category": "timeline-model",
+  "workspace": "Edit",
+  "module": "src/types.ts TimelineClip; upstream src/workspaces/edit-pro/clipEnable.ts",
+  "origin": "UPSTREAM_NEW",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "upstream src/types.ts:478 ('Clip disabled ... skipped by playback and export')",
+   "upstream electron/clip-enable-render.test.js",
+   "ours: no clipEnable.ts, no 'enabled' field in TimelineClip (src/types.ts:432-520)"
+  ],
+  "current_behavior": "Our only way to silence/hide a clip is track mute/solo or volume 0; interchange compatibility only knows track mute.",
+  "limitation": "No per-clip non-destructive disable; A/B-ing alternatives needs deleting or moving clips.",
+  "user_or_cinematic_impact": "Slower take comparison in the AI-assembled edit.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port clipEnable.ts + export/mixdown filter and the D shortcut; keep our speed-ramp code (upstream commit 574ec3a notes conflict with speed-ramp). Small, low risk.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "D toggles a clip; disabled clip absent from preview, export, mixdown and interchange",
+   "Test mirrors upstream clip-enable-render.test.js"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-017",
+  "title": "Upstream render cache, proxy toggle, playback resolution and dropped-frame meter have no equivalent here; our proxy is import-time, analysis-only and lives in userData",
+  "category": "playback",
+  "workspace": "Edit",
+  "module": "src/playback (upstream), electron/playback-cache.js (upstream)",
+  "origin": "UPSTREAM_NEW",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "upstream src/playback/{renderCacheRunner,frameMeter,playbackStore,compositor}.ts, electron/playback-cache.js, commit c3555d9",
+   "electron/main.js:649-668 (prepareVideoForEditing, cache under userData/media-cache/video-proxies)",
+   "src/components/MediaBin.tsx:125,724",
+   "src/workspaces/edit-pro/PlaybackResolutionContext.ts (present in both)"
+  ],
+  "current_behavior": "Ours creates a 1280-wide H.264 proxy per imported file (cache key sha1 of path+size+mtime) and the Media bin labels it 'Proxy ready'; analysis uses it, export relinks the original. Playback resolution context exists. No render cache of effect-heavy segments, no proxy on/off toggle, no frame-drop meter. PreviewPlayer here is 1255 lines vs 496 upstream (upstream moved compositing into src/playback/compositor.ts).",
+  "limitation": "Heavy FX/colour stacks play back at whatever the GPU manages with no cache; proxy files are not in the project folder and never pruned (no cleanup code found).",
+  "user_or_cinematic_impact": "Real-time review of graded/FX-heavy timelines stutters; proxies are not portable.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port renderSegments/renderCacheRunner/frameMeter and playback-cache as a self-contained module; do not take upstream's PreviewPlayer refactor wholesale (conflicts with our FX bake integration). Move proxies under the project folder with relink.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Render-cache bar caches a graded segment and plays it at full rate",
+   "Proxy toggle switches preview source",
+   "Frame meter reports dropped frames"
+  ],
+  "dependencies": [
+   "E-016"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-018",
+  "title": "Trim maths (ripple, roll, slip, slide, ripple-delete, blade, insert/overwrite/close-up, J/K/L) is real and unit-tested; main Timeline and Cut page implement it twice",
+  "category": "timeline-model",
+  "workspace": "Edit / Cut",
+  "module": "src/workspaces/cut-pro/editOps.ts, src/workspaces/edit-pro/editOps.ts, src/components/Timeline.tsx",
+  "origin": "SHARED_MODIFICATION",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/workspaces/cut-pro/editOps.ts:407-560",
+   "src/workspaces/edit-pro/editOps.ts:33-290",
+   "src/components/Timeline.tsx:27,589-700",
+   "src/workspaces/cut-pro/editOps.test.ts",
+   "src/workspaces/edit-pro/editOps.test.ts"
+  ],
+  "current_behavior": "Both editOps files and Timeline modes (normal/ripple/roll/slip/slide), snapping to playhead, edit points, markers and in/out (Timeline.tsx:589-602) are traced to state updates. I ran cut-pro/edit-pro editOps tests and others: 50 pass, 0 fail. Pure-logic level only; drag UI was not exercised.",
+  "limitation": "Two parallel implementations (Timeline.tsx drag handlers vs cut-pro/editOps) risk divergent behaviour; no nested/compound ops.",
+  "user_or_cinematic_impact": "The core NLE operations are trustworthy; maintenance risk from duplication.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve. Later route Timeline.tsx slip/roll/ripple drags through the editOps functions so one implementation remains.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Timeline drag modes call editOps functions",
+   "Existing editOps tests still pass"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-019",
+  "title": "Undo/redo and autosave: snapshot history (limit 100) for timelineClips, mediaItems, references and shotPrompts; one rolling project.backup.json, no named versions",
+  "category": "timeline-model",
+  "workspace": "Edit / Project",
+  "module": "src/utils/historyState.ts, electron/project-file-recovery.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/utils/historyState.ts:21-45",
+   "src/utils/appHistoryDomain.ts",
+   "electron/project-file-recovery.js:1-12",
+   "tracker/APP.md APP-035",
+   "src/services/embeddedAssetLedger.ts:1-12"
+  ],
+  "current_behavior": "DEFAULT_HISTORY_LIMIT=100 cap added in this fork (leak fix; upstream file is 61 lines vs 71). Saves go primary + backup + tmp with JSON parse/stringify in a worker; embedded images are written once via the ledger. Photo and Fusion keep their own stacks.",
+  "limitation": "No versions/snapshots ('before colour pass'), no history panel across sessions for the main timeline (edit-pro/historyLog.ts is a log, not restore points), full-array snapshots on every edit.",
+  "user_or_cinematic_impact": "Safe against crashes; weak for creative branching ('try a different cut').",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add named project snapshots (copy of project.json, restore from list) and keep undo; cheap because project.json is already atomic.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "User can save/restore a named snapshot",
+   "Restore does not touch media"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-020",
+  "title": "Local 'Quick cut' (silence removal, scene detection, filler-word removal) is a real offline pipeline wired from the Auto Cut panel to timeline splitting",
+  "category": "ai-editing",
+  "workspace": "Edit",
+  "module": "src/components/AutoCutPanel.tsx, src/utils/autoCutLocal.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/components/AutoCutPanel.tsx:385-445",
+   "src/components/AutoCutPanel.tsx:103",
+   "src/utils/autoCutLocal.ts",
+   "src/components/AutoCutPanel.tsx:onSplitClipWithSegments"
+  ],
+  "current_behavior": "detectSpeechSegments (audio-level based), detectSceneSegments (frame differences) and, for fillers, extractAudioAsWav -> transcribeAudioWithWordTimings -> buildCleanSpeechSegments; result applied by onSplitClipWithSegments to the selected clip. autoCutLocal.ts is byte-identical to upstream and has no test file (src/utils/autoCutLocal.test.ts does not exist).",
+  "limitation": "Operates on one selected clip at a time; filler removal needs a transcription provider (cloud or local Whisper); no project-wide batch, no preview-before-apply beyond list, no tests.",
+  "user_or_cinematic_impact": "Practical 'remove dead air' tool for narration and talking-head footage.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Add unit tests with synthetic WAV; add batch over all clips on a track and a 'keep padding' preview; combine with APP-138 local Whisper so filler removal works offline end to end.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Tests cover silence and filler segmentation",
+   "Batch mode runs over a selected track"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-021",
+  "title": "Gemini Auto Cut (segment scoring, script-beat matching, Kuleshov and continuity checks) and Assemble Rough Cut (scenes to timeline with narration timing, subtitles, music bed) are real; the first is cloud-only and paid",
+  "category": "ai-editing",
+  "workspace": "Edit / Project Hub",
+  "module": "src/services/autoCutService.ts, src/services/roughCut.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/services/autoCutService.ts:98-135,525-714,1009-1030",
+   "src/services/roughCut.ts:97-300",
+   "src/services/roughCut.test.ts",
+   "src/components/AutoCutPanel.tsx:469",
+   "src/mcp/modules/roughCutTools.ts"
+  ],
+  "current_behavior": "autoCutService (1033 lines vs upstream 1016) analyses video with Gemini (gemini-3.1-pro-preview), scores technical/content/emotion, blends script-beat similarity via embeddings, optionally verifies transitions. roughCut.ts (custom, 342 lines) plans scenes sized by narration length, slows clips never below 0.5x, times subtitles to word timings, adds a music bed and never touches existing clips; roughCut.test.ts and roughCutMedia/Replace tests exist (not run).",
+  "limitation": "Take selection is an LLM score, not a human-reviewable multi-take comparison UI; 'Unused Takes' bin is a heuristic. No local model path for Auto Cut analysis except isLocalLlmReady text; frames are uploaded to Gemini.",
+  "user_or_cinematic_impact": "Genuine AI-assisted assembly that fits the script-to-film pipeline; per-call cost and privacy implications.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve roughCut; add cost estimate before Gemini scoring and a side-by-side take picker with the scores as hints.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Auto Cut shows estimated cost before running",
+   "Take picker lists takes of a shot with scores"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-022",
+  "title": "Pacing analysis, B-roll and coverage suggestions are heuristics (duration buckets, unused-media ranking) plus a Gemini review of a draft; no measured pacing metrics",
+  "category": "ai-editing",
+  "workspace": "Edit / Review",
+  "module": "src/components/Timeline.tsx, src/components/MediaBin.tsx, src/App.tsx",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/components/Timeline.tsx:113-115",
+   "src/components/MediaBin.tsx:380-395,449-515",
+   "src/App.tsx:6145-6200"
+  ],
+  "current_behavior": "classifyCoverageNeed: duration >=3.5 s -> b-roll, >=1.75 -> alt-angle else insert. Media bin ranks unused material against gaps. The review pass sends a shot list and a (silent) draft to Gemini.",
+  "limitation": "No average shot length, cuts per minute, speech/music ratio, rhythm vs music beats, or dead-air map computed locally; B-roll is matched by keywords and duration only.",
+  "user_or_cinematic_impact": "Pacing feedback is opaque and not reproducible.",
+  "recommended_action": "ADD",
+  "recommendation": "Compute ASL, cut density, dialogue gaps and beat-aligned cut offsets locally from the timeline and show them as a pacing strip; feed those numbers (not just a draft) to the model.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Pacing panel shows ASL and cuts/min matching a hand count on a fixture timeline"
+  ],
+  "dependencies": [
+   "E-004"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-023",
+  "title": "Audio policy (narration-only, dialogue-only, no music, silent, model-generated audio) is not a setting; it is inferred from prompt text per shot",
+  "category": "audio-policy",
+  "workspace": "Project Hub / Sound",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx, src/types.ts ShotPrompt",
+  "origin": "CUSTOM_ADDED",
+  "status": "MISSING",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx:13553-13557",
+   "src/types.ts:1743-1749 (audioRemoved, musicCue, sfxCue)",
+   "src/types.ts:1309 narratorVoice",
+   "src/services/voiceDuck.ts:14-19"
+  ],
+  "current_behavior": "At filming time, if the motion prompt has no audio word, the app appends 'No background music' when the shot has voiceoverText, else 'Audio: quiet natural ambience only. No speech, no music'. Per shot there is audioRemoved (sound stripped from the file), musicCue and sfxCue (notes only, not sent to any generator), and narratorVoice per project. Original sound under a dub is lowered with voiceDuck (level 0.15).",
+  "limitation": "No global audio policy with scene/shot override, no 'model audio allowed' switch, no policy that the mixer/export enforces (e.g. mute model ambience when narration exists); creative DNA does not cover sound. The appended sentence is a prompt instruction the video model may ignore.",
+  "user_or_cinematic_impact": "Clips with unwanted model speech/music can still reach the timeline; the user fixes by removing sound per clip after the fact.",
+  "recommended_action": "ADD",
+  "recommendation": "Add audioPolicy {mode: narration-only|dialogue-only|ambience|silent|model-audio, music:'none'|'bed'|'cue'} at project level with scene and shot overrides; apply it (1) to the video prompt, (2) to the post step (auto-strip or duck model audio), (3) to the export mix; show the effective policy on the shot card. Needs a fieldGuide.ts entry per CLAUDE.md.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Policy 'narration-only' yields no model audio on the timeline without manual steps",
+   "Shot override wins over scene over project",
+   "fieldGuide.ts classifies the new keys"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-024",
+  "title": "Sound mixer (sound-pro) is a real DSP engine shared by live playback and export mixdown: EQ, compressor, gate, limiter, delay, busses, sends, automation, loudness",
+  "category": "audio",
+  "workspace": "Sound",
+  "module": "src/workspaces/sound-pro/engine, electron/sound/mixdown.js",
+  "origin": "SHARED_MODIFICATION",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/sound-pro/engine/dsp.ts:132-360",
+   "src/workspaces/sound-pro/engine/bounce.ts",
+   "electron/sound/mixdown.js:1-12,155-190",
+   "src/workspaces/sound-pro/engine/engine.test.ts",
+   "electron/sound/mixdown.test.js"
+  ],
+  "current_behavior": "mixEngine.ts is byte-identical to upstream; mixdown.js differs (197 lines both). Mixdown decodes with ffmpeg to float PCM and runs bounceMix, so export equals what the page plays. I ran mixdown.test.js: 1 passed, 9 skipped (they need the ffmpeg-static binary, absent in this checkout), so engine-in-export is E3 not E4.",
+  "limitation": "Mixer inserts only matter when soundMix exists (E-005); no sidechain compressor input; no spectral tools (de-noise/de-ess) in-engine.",
+  "user_or_cinematic_impact": "Solid base for film sound; good to preserve.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve; add sidechain on the compressor (enables E-025) and a loudness target (E-006).",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Compressor can take a sidechain bus",
+   "Skipped mixdown tests run in CI with ffmpeg available"
+  ],
+  "dependencies": [
+   "E-005"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-025",
+  "title": "Ducking exists only as volume keyframes for dubs (voiceDuck) and as a Sound-page command; there is no dialogue-aware automatic music/ambience ducking in export",
+  "category": "audio",
+  "workspace": "Sound / Voice",
+  "module": "src/services/voiceDuck.ts, src/workspaces/sound-pro/commands.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/services/voiceDuck.ts:1-20",
+   "src/workspaces/sound-pro/commands.ts:229-240,996",
+   "src/reel/reelMix.ts"
+  ],
+  "current_behavior": "voiceDuck writes 'dub-duck-*' volume keyframes on the original clip (attack 0.15 s, release 0.35 s, level 0.15) that preview and export follow; studio.duckMusic builds duckingAutomation points from dialog ranges on a music track; the reel mix has its own ducking.",
+  "limitation": "Original-sound ducking cannot separate voice from music/effects (stated in file header); no automatic 'duck music under any narration clip' on a normal timeline; keyframes are not sidechain.",
+  "user_or_cinematic_impact": "Narration over a music bed needs manual commands.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Expose 'Auto-duck music under narration/dialogue' as a project/export toggle that derives windows from narration clips and speechRuns; later replace by sidechain (E-024).",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Toggle ducks music 10 dB under narration with 150 ms attack in exported audio"
+  ],
+  "dependencies": [
+   "E-023",
+   "E-024"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-026",
+  "title": "Caption engine: 35 caption looks burned in through ASS/libass, bundled fonts, Arabic/Urdu/Hebrew RTL ordering and Devanagari handling, with 15 caption test files",
+  "category": "captions",
+  "workspace": "Edit / Export / Reel",
+  "module": "src/captionStyles, electron/caption-fonts.js, electron/caption-*.test.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/captionStyles/captionStyles.ts:16-144 (35 id entries)",
+   "src/captionStyles/exportCaptions.ts",
+   "electron/ffmpeg-handler.js:1080-1092,1334-1340",
+   "tracker/APP.md APP-155, APP-208, APP-211, APP-262",
+   "electron/caption-devanagari-font.test.js"
+  ],
+  "current_behavior": "Subtitle clips with word timings are turned into one ASS file in the chosen look (glow, rounded boxes, karaoke highlight sweep, RTL), measured with caption-measure, fonts copied beside it, burned over the finished picture. None of this exists upstream (all files absent upstream). The tracker records live checks; I did not run the tests.",
+  "limitation": "Burn-in only; not a sidecar (E-008); Gujarati/Bengali depend on Noto availability; caption look is per export, not per scene.",
+  "user_or_cinematic_impact": "A differentiator for Indic/RTL shorts and social delivery.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve; add a sidecar SRT/VTT/ASS option reusing the same cues; add per-scene look override if requested.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Sidecar export gives identical text/timing to burn-in"
+  ],
+  "dependencies": [
+   "E-008"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-027",
+  "title": "Voice stack is large and custom: Edge, Azure, Windows, local sherpa voices, ElevenLabs, Gemini/MiniMax narration, cloning, QC, drift, dubbing with translation and fit; the ElevenLabs path is key-blocked in the tracker",
+  "category": "audio",
+  "workspace": "Voice Studio",
+  "module": "src/workspaces/VoiceStudioWorkspace.tsx, src/services/voice*.ts, electron/edge-tts.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/VoiceStudioWorkspace.tsx (1917 lines, absent upstream)",
+   "src/services/voice*.ts: 52 non-test files, 15,503 lines incl. tests (wc)",
+   "src/services/voiceDub.ts:1-12",
+   "electron/edge-tts.js, azure-tts.js, windows-tts.js, local-voice.js",
+   "tracker/APP.md APP-054, APP-062, APP-134, APP-143"
+  ],
+  "current_behavior": "Dubbing transcribes with speakers, translates with timing slots, voices per character and places lines per speaker on the timeline (voiceDub.ts). Edge voices have a local-voice backup (APP-143). APP-054/062 record that a valid ElevenLabs key is the blocker for the single-narrator and music checks.",
+  "limitation": "Cloud voices depend on keys/network; lip-sync not present (E-028); I did not trace each engine to audio output.",
+  "user_or_cinematic_impact": "Strong narration/dub capability for non-English markets.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve; add a project-level voice cast preset tied to E-023.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "n/a (preserve)"
+  ],
+  "dependencies": [
+   "E-023"
+  ],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-028",
+  "title": "Lip-sync is not part of the editor; the only lip-synced output is the paid Creatify presenter in Reel Maker, and dubbed audio is not re-synced to faces",
+  "category": "audio",
+  "workspace": "Voice / Reel",
+  "module": "src/reel/ReelMakerWorkspace.tsx",
+  "origin": "CUSTOM_ADDED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/reel/ReelMakerWorkspace.tsx:686",
+   "src/services/voiceDub.ts:1-12",
+   "src/services/replicateService.ts (lip-sync mention)"
+  ],
+  "current_behavior": "Reel Maker offers a talking presenter 'lip-synced to the reel's own voice' through a paid provider (tracker APP-167 needs a paid check). voiceDub places translated audio at original times; no step re-animates mouths.",
+  "limitation": "No lip-sync pass for dubbed or narrated video shots; Veo-style models generate their own speech.",
+  "user_or_cinematic_impact": "Dubbed films will not match mouths.",
+  "recommended_action": "DEFER",
+  "recommendation": "Defer until a provider (e.g. via fal) is chosen; add as optional post step after dubbing with cost estimate.",
+  "priority": "P4",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Dub clip with lip-sync pass produces a new video media item with provenance"
+  ],
+  "dependencies": [
+   "E-038"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-029",
+  "title": "Music and stem tools depend on paid cloud services; library music is only a list of style names and SAM-Audio separation from upstream is absent",
+  "category": "audio",
+  "workspace": "Sound",
+  "module": "src/services/libraryMusic.ts, src/workspaces/sound-pro/audioServices.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/services/libraryMusic.ts:1-36",
+   "src/workspaces/sound-pro/audioServices.ts:4,21,34",
+   "upstream commit da24596 (SAM Audio separation by prompt, Mirelo SFX from video)",
+   "tracker/APP.md APP-062, APP-283"
+  ],
+  "current_behavior": "Stem separation = Demucs via Replicate (separateAudioWithDemucs); music = Lyria/Sonauto/Sonilo through keys; libraryMusic loads MusicStyle records (names/prompts) from the Script Generator Library and is not an audio library. Matchering mastering needs a Python venv (.venv-matchering) set up on demand (audio-mastering-runtime.js:15-17); neither the venv nor matchering exists in this checkout.",
+  "limitation": "No bundled/licensed music, no local stem separation, upstream's SAM Audio and Mirelo video-to-SFX not present (grep 'SAM Audio' no hits; Mirelo only in modelProviderRegistry.ts).",
+  "user_or_cinematic_impact": "A music-less film unless keys exist; separating dialogue from model audio requires paying.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port upstream SAM Audio separation (prompt-based stem split, needed by E-023 to strip model ambience) and Mirelo SFX; consider an offline stem model later.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Separate 'speech' stem from a clip and place it on the timeline",
+   "Cost shown before the call"
+  ],
+  "dependencies": [
+   "E-023"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-030",
+  "title": "Color page is a node-based primary-grade workstation with scopes and a 3D-LUT importer; grades live in clip.fxStack so preview, export bake and MCP tools share one engine",
+  "category": "color",
+  "workspace": "Grading",
+  "module": "src/workspaces/color-pro, src/fx/effects/primaryGrade",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/GradingWorkspace.tsx:13",
+   "src/workspaces/color-pro/nodeStack.ts",
+   "src/workspaces/color-pro/scopes.ts:1-30",
+   "src/workspaces/color-pro/LooksPalette.tsx:74-82",
+   "src/workspaces/color-pro/primaryGradeParity.ts",
+   "src/fx/effects/primaryGrade"
+  ],
+  "current_behavior": "ColorPage edits fxStack nodes (lift/gamma/gain, log wheels, curves, hue curves, qualifier, windows, blur/sharpen, sizing) rendered by the WebGL2 FxRenderer; waveform, RGB parade, vectorscope and histogram bin the graded viewer frame; looks palette offers film LUT presets, .cube import, AI suggest/match/prompt grades (Gemini). color-pro files are 20 in both repos; 10 registerFx calls across src/fx. Parity helper runs only in a dev tab.",
+  "limitation": "No colour-managed pipeline (E-032), no shot-match across clips by scopes, no keyframed grades UI beyond FX keyframes, no HDR scopes.",
+  "user_or_cinematic_impact": "Credible grading for AI footage; exports through bake.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve; wire parity runner into CI (E-003).",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "n/a (preserve)"
+  ],
+  "dependencies": [
+   "E-003"
+  ],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-031",
+  "title": "Grade-to-LUT (.cube) export exists but only as an MCP tool; the Color page has no export button",
+  "category": "color",
+  "workspace": "Grading",
+  "module": "src/workspaces/color-pro/cubeExport.ts, src/mcp/modules/colorAiTools.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "BACKEND_ONLY",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/color-pro/cubeExport.ts:1-45",
+   "src/mcp/modules/colorAiTools.ts:200-215",
+   "grep -rniE 'export|cube' src/workspaces/color-pro/*.tsx (only .cube import at LooksPalette.tsx:74-82)"
+  ],
+  "current_behavior": "bakeGradeToCube samples the CPU reference of the primary grade into a 33^3 cube and reports nodes with windows/qualifiers as 'masked'. Written to exports/luts/ by color_ai_export_cube.",
+  "limitation": "A colourist using the UI cannot export a look; interchange list has no LUT entry.",
+  "user_or_cinematic_impact": "LUTs are the main grading hand-off to Resolve/Premiere and to other shots.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Add 'Export .cube' to the Color page and the Export interchange destinations (reuse cubeExport; show masked-node warning).",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Button writes a .cube that, applied with lut3d, matches the grade on a gradient chart within 1/255 for non-masked nodes"
+  ],
+  "dependencies": [
+   "E-008"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-032",
+  "title": "Colour management is metadata tagging only: no colour-space transform, ACES/OCIO application, HDR tone-map or gamut conversion in the render; OCIO exists as a text manifest",
+  "category": "color",
+  "workspace": "Export / Color",
+  "module": "electron/ffmpeg-handler.js, src/utils/openColorIO.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "electron/ffmpeg-handler.js:529-610",
+   "electron/ffmpeg-handler.js:612-620",
+   "src/utils/openColorIO.ts",
+   "grep zscale/colorspace=/tonemap in electron/*.js: only export-settings.js:236 lut3d"
+  ],
+  "current_behavior": "resolveSourceColorMetadata passes through source range/colourspace/primaries/trc and emits -color_range/-colorspace/-color_primaries/-color_trc flags; the OCIO option builds a JSON manifest and Nuke hints; the output LUT (export-settings.js:236) applies a user .cube with lut3d.",
+  "limitation": "Changing 'colour profile' to Rec.709/P3/Rec.2020 only tags; mixed-source timelines (sRGB image stills + Rec.709 video + log) are composited without conversion; no HDR10/HLG pipeline.",
+  "user_or_cinematic_impact": "Colours shift between sources and between tag and pixels; blocks HDR and wide-gamut finishing.",
+  "recommended_action": "REDESIGN",
+  "recommendation": "Define a working space in the sequence (E-014), convert inputs and outputs with zscale/colorspace or an OCIO-based pass, and make the tag follow pixels; start with Rec.709/sRGB correctness for stills and AI clips.",
+  "priority": "P2",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "A sRGB PNG and Rec.709 clip match in the export; output tag equals pixel space"
+  ],
+  "dependencies": [
+   "E-014"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-033",
+  "title": "Film look layer is prompt text only (storyBible.filmLook added to image/video prompts, with a pixel-statistics drift hint); it is not connected to Color/FX grades or LUTs",
+  "category": "film-look",
+  "workspace": "Project Hub / Color",
+  "module": "src/services/filmLook.ts, src/services/filmLookDrift.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/services/filmLook.ts:1-40",
+   "src/services/filmLookDrift.ts:1-25",
+   "src/types.ts:1297,1663",
+   "grep filmLook in src/workspaces/color-pro src/fx (no hits)",
+   "tracker/APP.md APP-121, APP-150, APP-206, APP-215, APP-219"
+  ],
+  "current_behavior": "Primary/secondary look, layers, intensity, lock and scene adaptation shape the generation prompt; filmLookDrift measures luma/contrast/warmth/saturation/corner falloff and flags outlier shots as a hint. Tracker notes optical looks (bloom, halation) cannot be seen in some model outputs (APP-215).",
+  "limitation": "A locked look does not produce a matching grade/LUT for the timeline; drift is reported but not corrected; model-dependent look is baked into frames.",
+  "user_or_cinematic_impact": "Look consistency depends on model luck; the Color page can't apply the same look deterministically.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Map each film look to an FX stack/LUT preset (filmEmulation, primaryGrade) applied as a project-wide adjustment layer, and offer 'match shot to median look' using the drift stats to correct outliers.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Selecting a film look can add the matching grade nodes to all clips",
+   "Outlier shot after 'match' falls inside the drift band"
+  ],
+  "dependencies": [
+   "E-002",
+   "E-030"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-034",
+  "title": "Node Studio 'Tracker', 'Stabilize', 'Match Move' and AI Inpaint nodes are catalog entries that only switch a preview overlay flag; no tracking, stabilisation or inpainting runs",
+  "category": "vfx",
+  "workspace": "Compositing",
+  "module": "src/utils/compositingNodeStudio.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PLACEHOLDER",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/utils/compositingNodeStudio.ts:146-150,194-197,325-341",
+   "src/components/CompositingNodeStudioView.tsx",
+   "grep vidstab|deshake|minterpolate in src electron: no hits"
+  ],
+  "current_behavior": "The planner sets motionOverlay/inpaintOverlay booleans for these ids; NodeStudioRenderSummary reports labels. Compositing page also offers real cloud tools (OpenPose, Wan Animate replace, Kling O3, Luma Reframe, Corridor Key keyer).",
+  "limitation": "No point/planar tracker, no ffmpeg vidstab/deshake stabilisation, no local interpolation; only cloud RIFE/Topaz (E-036).",
+  "user_or_cinematic_impact": "Users may believe tracking/stabilising was applied; shaky AI shots cannot be fixed locally.",
+  "recommended_action": "DEPRECATE",
+  "recommendation": "Mark those nodes 'preview only' or hide them until implemented; if stabilisation is wanted, add ffmpeg vidstab (two-pass) as a first real tool.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Placeholder nodes are labelled or hidden",
+   "Stabilise command produces a stabilised clip with a before/after"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-035",
+  "title": "Fusion compositor (node graph, After-Effects and Nuke views) is real and renders to media, but lacks upstream's 3D compositing and depth estimation; Photo editor lacks upstream's SAM-3 selection tools",
+  "category": "vfx",
+  "workspace": "Fusion / Photo",
+  "module": "src/workspaces/fusion-pro, fusion-shared, fusion-ae, fusion-nuke, photo-pro",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/fusion-pro/renderToMedia.ts",
+   "src/workspaces/fusion-shared/renderComp.ts",
+   "upstream commit fcd4c88 (Text3D, Card, Camera3D, Renderer3D, Depth Anything V2 via onnxruntime-web)",
+   "upstream fdcbd6c, 4016903 (SAM 3 selection, 14 masked inpaint models)",
+   "grep Camera3D|Depth Anything|photo_paint in ours: no hits"
+  ],
+  "current_behavior": "Fusion composites are saved in extras.compositions and rendered to a media item via renderToMedia; fusion-pro has 10 files (upstream 11), fusion-shared 18 (upstream 24 listed), photo-pro 27. Upstream's 3D comp, depth estimation, Previs workspace and Photo agent tools are not present.",
+  "limitation": "No 3D camera/depth parallax for stills; no AI selection for roto; comps are rendered output (not live in the timeline).",
+  "user_or_cinematic_impact": "Missing cinematic 2.5D moves from stills and AI-assisted masking.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port fusion 3D + depth estimation (adds onnxruntime-web) first; evaluate Photo SAM tools for roto/matte use in Compositing.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Depth-based camera move on a still renders to media",
+   "onnxruntime-web packaged"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-036",
+  "title": "Upscaling, interpolation and other finishing are cloud calls (Replicate Topaz, RIFE, Wan, Kling) with no local fallback and no cost gate in the queue",
+  "category": "vfx",
+  "workspace": "Upscale",
+  "module": "src/workspaces/upscale-pro/upscaleRuntime.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/upscale-pro/upscaleRuntime.ts:13-20",
+   "src/services/replicateService.ts",
+   "electron/nodes-finishing.js"
+  ],
+  "current_behavior": "upscaleRuntime imports interpolateVideoWithRife, upscaleImageWithTopaz, upscaleVideoWithTopaz from replicateService. nodes-finishing.js is a custom local ffmpeg finishing pass for Node workspace videos (151 lines).",
+  "limitation": "Needs keys and network; no offline Real-ESRGAN/ffmpeg path; upscale output re-enters the timeline as a generated media item without provenance of the source clip.",
+  "user_or_cinematic_impact": "Delivery at 4K for AI footage costs credits per clip.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Show cost estimate (usage ledger) before each job and add an ffmpeg lanczos/Real-ESRGAN local fallback for drafts.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Job shows estimated cost",
+   "Output media records source media id"
+  ],
+  "dependencies": [
+   "E-038"
+  ],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-037",
+  "title": "Media management is thin: no relink, orphan/duplicate detection, media delete or cleanup tool, so cleanup cannot remove media that is still used because it does not exist; proxies live outside the project",
+  "category": "media",
+  "workspace": "Library / Media",
+  "module": "src/components/MediaBin.tsx, src/workspaces/AssetLibraryWorkspace.tsx, electron/trash-guard.js",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/components/MediaBin.tsx:6-36 (props have add/import only, no delete/relink)",
+   "src/components/MediaBin.tsx:449-499 (unused-takes bin)",
+   "electron/trash-guard.js:1-45",
+   "electron/main.js:649-668",
+   "grep -rniE 'relink|orphan' src (only autonomous-run script folder and projectService comments)"
+  ],
+  "current_behavior": "MediaBin has smart bins (all, b-roll, unused, generated, voice-over, music, coverage, angles, gap-match) and shows in-edit/unused. The only destructive path found is project 'Delete files too', guarded by unsafeToTrashReason (drive roots and folders containing the app/home are refused). Library workspace browses recent projects' assets and asset packs with text search.",
+  "limitation": "No 'media offline' relink dialog, no missing-file report, no duplicate detection (hash), no 'remove unused media' with a safe-use check, no portable (relative) media manifest; export preflight reports 'source file is missing or offline' per clip (ffmpeg-handler.js:954,1014) but offers no fix.",
+  "user_or_cinematic_impact": "Moving a project or drive breaks media silently until export; big projects accumulate unused generations.",
+  "recommended_action": "ADD",
+  "recommendation": "Add a Media Doctor: scan for missing/offline media, duplicates (size+hash), unused-by-timeline/shots, with a safe delete that refuses anything referenced by timelineClips, shotPrompts, references or text-card plates; add relink by folder search.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Moving the project folder then 'Relink' restores all clips",
+   "Cleanup never lists media referenced anywhere in project.json"
+  ],
+  "dependencies": [
+   "E-038"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-038",
+  "title": "Provenance is partial: MediaItem keeps source/generatedBy/prompt, the usage ledger keeps provider/model/units but is not linked to the media it produced; no seed, params, cost or parent asset",
+  "category": "media",
+  "workspace": "Library / Project",
+  "module": "src/types.ts MediaItem, src/utils/usageTracker.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/types.ts:142-165",
+   "src/utils/usageTracker.ts:19-32",
+   "src/types.ts UsageEntry",
+   "src/services/embeddedAssetLedger.ts (write ledger only)"
+  ],
+  "current_behavior": "recordUsage emits {provider, model, kind, units, unitLabel, note} to listeners; there is no mediaId or shotId on the entry. MediaItem has originUrl/originProjectPath for library imports and version arrays for re-renders.",
+  "limitation": "Cannot answer 'which model/prompt/cost produced this clip', cannot rebuild a shot from its recorded recipe, cannot show cost per scene.",
+  "user_or_cinematic_impact": "Weak audit trail for commercial delivery and cost control.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add MediaItem.provenance {providerId, modelId, prompt, negative, seed, params, referenceIds, parentMediaId, costEstimate, createdAt} and write it at generation; link UsageEntry.mediaId.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Every new generated media item carries provenance",
+   "Library inspector shows it"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "E-039",
+  "title": "Save robustness is strong and custom: atomic primary/backup/tmp project files in a worker, embedded-image ledger, URL persistence, project-asset writer, and a delete guard",
+  "category": "media",
+  "workspace": "Project",
+  "module": "electron/project-file-recovery.js, src/services/embeddedAssetLedger.ts, src/services/imageUrlPersistence.ts, electron/trash-guard.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "electron/project-file-recovery.js:1-30",
+   "src/services/embeddedAssetLedger.ts:1-44",
+   "src/services/imageUrlPersistence.ts",
+   "electron/trash-guard.js:36-45",
+   "electron/project-asset-writer.js",
+   "tracker/APP.md APP-015, APP-035, APP-212"
+  ],
+  "current_behavior": "All five files are absent upstream. Tests exist beside each (project-file-recovery.test.js, embeddedAssetLedger.test.ts, imageUrlPersistence.test.ts, trash-guard.test.js, project-asset-writer.test.js); not run by me.",
+  "limitation": "One backup generation only (E-019).",
+  "user_or_cinematic_impact": "Reduces data-loss risk during long sessions; part of the fork's value.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve; do not accept upstream replacements of these paths.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "n/a (preserve)"
+  ],
+  "dependencies": [
+   "E-019"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "E-040",
+  "title": "Stale or inconsistent user-facing export notes: clipExportWarnings says rotation is not applied (export does apply it); German text remains in export notes",
+  "category": "render-parity",
+  "workspace": "Export / Edit",
+  "module": "src/fx/clipAnimation.ts, src/workspaces/ExportWorkspace.tsx",
+  "origin": "SHARED_MODIFICATION",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/fx/clipAnimation.ts:271-273",
+   "electron/ffmpeg-handler.js:1220-1233",
+   "src/workspaces/ExportWorkspace.tsx:252",
+   "src/mcp/modules/effectControlsTools.ts:157"
+  ],
+  "current_behavior": "clipExportWarnings warns 'Rotation is not applied in HQ export yet (preview only)' and 'Hold keyframes are interpolated linearly', but buildTimelineCommand emits a rotate filter and buildAnimatedValueExpression implements hold (line 217). Upstream already removed the rotation warning.",
+  "limitation": "Misleading warnings reach agents via effect-controls MCP (exportWarnings) and users; trust in the real warnings drops.",
+  "user_or_cinematic_impact": "Users avoid features that work.",
+  "recommended_action": "FIX",
+  "recommendation": "Delete the two stale warnings; keep only real gaps (halation/bloom, E-002). Translate the German manifest string.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "clipExportWarnings returns [] for rotated/hold clips",
+   "Unit test pins it to export capabilities"
+  ],
+  "dependencies": [
+   "E-002"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ }
+]

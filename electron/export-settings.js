@@ -105,6 +105,8 @@ const normalizeDeliveryOptions = (raw = {}) => {
             enabled: outputKind === 'audio' ? true : Boolean(audioIn.enabled) && (outputKind === 'video'),
             fromMixer: Boolean(audioIn.fromMixer),
             limiter: audioIn.limiter !== false,
+            // Target programme loudness in LUFS (for example -14 for streaming, -23 for broadcast); null leaves the mix as it is.
+            loudnessLufs: audioIn.loudnessLufs === null || audioIn.loudnessLufs === undefined || audioIn.loudnessLufs === '' || !Number.isFinite(Number(audioIn.loudnessLufs)) ? null : clamp(Number(audioIn.loudnessLufs), -40, -5),
             codec: audioCodec,
             sampleRate: [44100, 48000, 96000].includes(Number(audioIn.sampleRate)) ? Number(audioIn.sampleRate) : 48000,
             channels: Number(audioIn.channels) === 1 ? 1 : 2,
@@ -350,7 +352,7 @@ const filterEntriesForRange = (entries, range) => (Array.isArray(entries) ? entr
  * volume, volumeExpr? }. Times are timeline seconds; the result is trimmed to `range` and
  * padded to exactly range.duration so it lines up with the picture.
  */
-const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout', limiter = false }) => {
+const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, outLabel = 'aout', limiter = false, loudnessLufs = null }) => {
     const layout = channels === 1 ? 'mono' : 'stereo';
     const filters = [];
     const labels = [];
@@ -385,11 +387,24 @@ const buildAudioGraph = ({ entries, range, sampleRate = 48000, channels = 2, out
     filters.push(
         `${mix}${labels.length > 1 ? '' : 'anull,'}`
         // Summed clips and loud model audio can pass 0 dB; a peak limiter keeps the export from clipping.
+        // Loudness target: one loudnorm pass towards the chosen LUFS with a -1 dBTP ceiling (single pass is within about 1 LU).
+        + `${Number.isFinite(loudnessLufs) && loudnessLufs !== null ? `loudnorm=I=${fmt(loudnessLufs, 2)}:TP=-1:LRA=11,aresample=${sampleRate},` : ''}`
         + `${limiter ? 'alimiter=limit=0.95:attack=5:release=50:level=false,' : ''}`
         + `atrim=start=${fmt(range.start)}:end=${fmt(range.end)},asetpts=PTS-STARTPTS,`
         + `apad=whole_dur=${duration},atrim=duration=${duration}[${outLabel}]`,
     );
     return { filters, outLabel, sourceCount: labels.length };
+};
+
+/**
+ * Which source feeds the one audio graph (audit E-005). Both ways end in the same final stage (mix, loudness target, peak limiter,
+ * trim and pad to the picture); they differ only in where the entries come from: the Sound page mixdown (one rendered WAV) or the clips
+ * with their own levels and volume keyframes. The Sound page mixdown is used when the project has a mix or "Audio from Mixer" is on.
+ */
+const describeAudioSource = ({ mixdownAvailable, hasSoundMix, fromMixer }) => {
+    if (!mixdownAvailable) return { source: 'clips', why: fromMixer || hasSoundMix ? 'The Sound mixdown is not available in this build, so clip levels and volume keyframes are used.' : 'Clip levels and volume keyframes.' };
+    if (hasSoundMix || fromMixer) return { source: 'mixer', why: hasSoundMix ? 'The project has a Sound page mix.' : 'Audio from Mixer is on.' };
+    return { source: 'clips', why: 'Clip levels and volume keyframes (the project has no Sound page mix).' };
 };
 
 const resolveAudioCodec = (codec) => AUDIO_CODECS[codec] || AUDIO_CODECS.aac;
@@ -523,6 +538,7 @@ const CANCELLED_MESSAGE = 'Export canceled.';
 const cancelSentinelName = (jobId) => `.cancel-${jobId}`;
 
 module.exports = {
+    describeAudioSource,
     AUDIO_CODECS,
     IMAGE_FORMATS,
     PRORES_PROFILES,

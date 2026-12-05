@@ -1,15 +1,17 @@
-import React, { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { visibleRowWindow } from '../services/rowWindow';
 import type { MediaItem } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { confirmAction, notify } from '../services/appDialogs';
 import {
-  MAX_CONCURRENCY, addBulkPrompts, getBulkQueue, parsePromptImport, patchBulkRow, renumberRows, requeueRows, setBulkQueue,
+  MAX_CONCURRENCY, MAX_RETRIES, addBulkPrompts, getBulkQueue, parsePromptImport, patchBulkRow, renumberRows, requeueRows, setBulkQueue,
   subscribeBulkQueue, summarizeRows, type BulkKind, type BulkRow, type BulkSettings,
 } from '../services/bulkQueue';
 import { getBulkRoute, normalizeImportedRoutes, routesFor } from '../services/bulkQueueRoutes';
 import {
-  getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, subscribeBulkRun,
+  getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, cancelRunningBulkRows, subscribeBulkRun,
 } from '../services/bulkQueueRunner';
+import { getSpendSettings, setSpendSettings } from '../services/spendGuard';
 import { ListIcon, PlayIcon, PauseIcon, UploadIcon, TrashIcon, VideoIcon, ImageIcon, FolderIcon } from '../components/icons';
 
 type Props = {
@@ -40,7 +42,22 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
   const runState = useSyncExternalStore(subscribeBulkRun, getBulkRunState);
   const progress = useSyncExternalStore(subscribeBulkRun, getBulkRunProgress);
   const { rows, settings } = queue;
+  const [spendLimits, setSpendLimits] = useState(() => getSpendSettings());
   const [paste, setPaste] = useState('');
+  // Thousands of rows: only the rows near the visible part of the table exist (spacer rows keep the scroll height). Small queues render everything.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [view, setView] = useState({ top: 0, height: 600 });
+  const rowWindow = visibleRowWindow(rows.length, view.top, view.height);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const update = () => setView({ top: el.scrollTop, height: el.clientHeight || 600 });
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    observer?.observe(el);
+    return () => { el.removeEventListener('scroll', update); observer?.disconnect(); };
+  });
   const fileRef = useRef<HTMLInputElement>(null);
   const counts = summarizeRows(rows);
   const running = runState !== 'idle';
@@ -140,6 +157,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
           {runState === 'running' && <button type="button" className="app-button app-secondary text-xs" onClick={pauseBulkQueue}><PauseIcon className="h-3.5 w-3.5" /> Pause</button>}
           {runState === 'paused' && <button type="button" className="app-button app-primary text-xs" onClick={resumeBulkQueue}><PlayIcon className="h-3.5 w-3.5" /> Resume</button>}
           {(runState === 'running' || runState === 'paused') && <button type="button" className="app-button app-secondary text-xs text-danger" onClick={stopBulkQueue} title="No new row starts; rows already running finish">Stop</button>}
+          {(runState === 'running' || runState === 'paused' || runState === 'stopping') && <button type="button" className="app-button app-secondary text-xs text-danger" onClick={() => { void confirmAction('Stop waiting for the rows that are running now? The provider may still finish them and charge for them, and their results will not come into the project.', { confirmLabel: 'Cancel running rows', danger: true }).then((yes) => { if (yes) cancelRunningBulkRows(); }); }} title="Stops waiting for running rows at once; the provider may still bill them">Cancel running</button>}
           {runState === 'stopping' && <span className="text-xs text-fg-muted">Stopping after the running rows…</span>}
         </div>
       </div>
@@ -211,11 +229,24 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
             <input type="number" min={1} max={MAX_CONCURRENCY} className="app-input w-16 text-xs" value={settings.concurrency} aria-label="Rows at a time"
               onChange={(event) => update({ concurrency: Math.max(1, Math.min(MAX_CONCURRENCY, Math.round(Number(event.target.value) || 1))) })} />
           </label>
+          <label className="flex items-center justify-between gap-2 text-xs text-fg-muted" title="Extra tries for a row that failed because the server was busy, slow or limiting requests. A refused key, a spent quota or a refused prompt is never retried. Every try can be billed. 0 = none.">Retries per row
+            <input type="number" min={0} max={MAX_RETRIES} className="app-input w-16 text-xs" value={settings.retries ?? 0} aria-label="Extra tries for a row that failed in a way that may pass"
+              onChange={(event) => update({ retries: Math.max(0, Math.min(MAX_RETRIES, Math.round(Number(event.target.value) || 0))) })} />
+          </label>
           <label className="flex items-center gap-2 text-xs text-fg-muted">
             <input type="checkbox" checked={settings.placeOnTimeline} onChange={(event) => update({ placeOnTimeline: event.target.checked })} />
             Place results on the Timeline in row order
           </label>
-          <p className="text-[11px] text-fg-subtle">Files are named 001_first-words-of-the-prompt. A row that was running when the app closed is queued again.</p>
+          <span className={labelClass}>Spending limit</span>
+          <label className="flex items-center justify-between gap-2 text-xs text-fg-muted" title="The run stops before sending more rows than this. 0 = no limit.">Rows per run
+            <input type="number" min={0} className="app-input w-16 text-xs" value={spendLimits.maxItemsPerRun} aria-label="Most rows sent in one run (0 = no limit)"
+              onChange={(event) => setSpendLimits(setSpendSettings({ maxItemsPerRun: Number(event.target.value) || 0 }))} />
+          </label>
+          <label className="flex items-center justify-between gap-2 text-xs text-fg-muted" title="Everything the batches, this queue and agents start since the editor opened. 0 = no limit.">Items per session
+            <input type="number" min={0} className="app-input w-16 text-xs" value={spendLimits.maxItemsPerSession} aria-label="Most paid items in one session (0 = no limit)"
+              onChange={(event) => setSpendLimits(setSpendSettings({ maxItemsPerSession: Number(event.target.value) || 0 }))} />
+          </label>
+          <p className="text-[11px] text-fg-subtle">Files are named 001_first-words-of-the-prompt. A row that was running when the app closed is not run again by itself (the provider may have charged for it); use Retry. Limits are counted in items, since the editor does not know a provider's prices.</p>
         </section>
 
         <section className="flex min-h-[320px] flex-col gap-2 overflow-hidden rounded-xl border border-fg/10 bg-panel p-3 lg:min-h-0" aria-label="Queue">
@@ -233,7 +264,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
               The queue is empty. Paste prompts on the left, import a file, or use “Send to Bulk queue” on the ScriptFlow page.
             </div>
           ) : (
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="min-h-0 flex-1 overflow-auto" ref={scrollRef}>
               <table className="w-full min-w-[860px] border-collapse text-xs" aria-label="Bulk queue rows">
                 <thead className="sticky top-0 bg-panel text-left text-[11px] text-fg-muted">
                   <tr>
@@ -243,7 +274,8 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => {
+                  {rowWindow.spaceAbove > 0 ? <tr aria-hidden="true" style={{ height: rowWindow.spaceAbove }}><td colSpan={8} /></tr> : null}
+                  {rows.slice(rowWindow.start, rowWindow.end).map((row) => {
                     const rowRoute = getBulkRoute(row.route);
                     const locked = row.status === 'running';
                     return (
@@ -303,6 +335,7 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
                       </tr>
                     );
                   })}
+                  {rowWindow.spaceBelow > 0 ? <tr aria-hidden="true" style={{ height: rowWindow.spaceBelow }}><td colSpan={8} /></tr> : null}
                 </tbody>
               </table>
             </div>

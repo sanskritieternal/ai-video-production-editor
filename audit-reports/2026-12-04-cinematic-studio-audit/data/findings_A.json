@@ -1,0 +1,1159 @@
+[
+ {
+  "id": "A-001",
+  "title": "Unhandled rejection or window error replaces the whole app with a stack-trace overlay; no error boundary around workspaces",
+  "category": "reliability",
+  "workspace": "App shell",
+  "module": "src/index.tsx; src/App.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/index.tsx:16-39",
+   "src/index.tsx:41-46",
+   "src/workspaces/StudioToolHost.tsx:25",
+   "src/workspaces/fusion-pro/CompShell.tsx:32",
+   "src/App.tsx:9563"
+  ],
+  "current_behavior": "window 'error' and 'unhandledrejection' call renderFatalError, which sets document.body.innerHTML='' and prints message+stack. Only Studio Tools and the Fusion comp shell have React error boundaries; the 40 nav workspaces and the Hub are rendered directly by the App switch.",
+  "limitation": "A failed fetch (unhandled promise from a provider call) or a render exception in any page destroys the React tree and the UI, with no way back except restart. Unsaved edits since the last autosave (default min interval 60 s) are at risk.",
+  "user_or_cinematic_impact": "Mid-session total UI loss during long generation sessions; user cannot reach Save, Activity Center or the recovery path.",
+  "recommended_action": "FIX",
+  "recommendation": "Add a per-workspace ErrorBoundary (copy the StudioToolHost pattern with Try again + 'Save project now' + 'Go to Dashboard'), stop wiping body for unhandledrejection (log to Task Center/notify instead), keep the overlay only for bootstrap failures.",
+  "priority": "P0",
+  "effort": "M",
+  "acceptance_criteria": [
+   "A thrown render error in ImageGeneration shows a recoverable panel; sidebar and header stay usable",
+   "An unhandled rejection raises a toast and an entry in diagnostics, not a blank screen",
+   "Boundary offers an emergency save that calls saveProjectAt",
+   "Unit test for the boundary and for rejection routing"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-002",
+  "title": "Renaming a character/environment/prop does not update the shots that reference it (name-based join)",
+  "category": "data-integrity",
+  "workspace": "Project Hub (Concept)",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx; src/types.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx:2186",
+   "src/workspaces/ProjectHubWorkspace.tsx:9975-9980",
+   "src/types.ts:1665-1668",
+   "src/services/projectAgentTools.ts:144-146"
+  ],
+  "current_behavior": "ReferenceItem name input calls updateReferenceFields(id,{name}) which only maps over references (plus a voiceOnly special case). ShotPrompt.characters/environment/products hold names; contextReferences hold name copies.",
+  "limitation": "No rename cascade exists (grep 'rename' in the Hub finds nothing). Each keystroke in the name field changes the key. Shot prompts, continuity checks, voice casting and package export then fail to find the reference.",
+  "user_or_cinematic_impact": "Silent loss of character consistency: shots stop attaching the reference image; hard to notice until renders drift.",
+  "recommended_action": "FIX",
+  "recommendation": "Introduce reference id as the join key (shot.characterIds etc.) with name kept for display; interim: rename handler that rewrites shot.characters/environment/products/contextReferences and Scene Wall linkedReferenceIds atomically, committed on blur not per keystroke.",
+  "priority": "P0",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Renaming 'Elias' to 'Eli' updates all shots, contextReferences and package export",
+   "Rename is one undo step",
+   "Test covers duplicate-name collision warning"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-003",
+  "title": "Project file has no schema version gate or migration; saver whitelists top-level keys so unknown keys are dropped",
+  "category": "data-integrity",
+  "workspace": "Persistence",
+  "module": "src/services/projectService.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/services/projectService.ts:1468-1494",
+   "src/services/projectService.ts:1506-1716",
+   "electron/main.js:431-463",
+   "src/types.ts:2139"
+  ],
+  "current_behavior": "ProjectFile.version=2 is written but never read. loadProjectFromFolder spreads whatever is in the file. saveProjectToFolder rebuilds the file from an explicit key list.",
+  "limitation": "Upstream already writes a 'previs' top-level key; opening such a project here and saving drops it. Opening a newer or older project gives no warning. Defaults for new fields are applied ad hoc across App.tsx.",
+  "user_or_cinematic_impact": "Forward/back incompatibility between app versions or forks can erase data silently; no controlled place to run migrations (e.g. shot ids).",
+  "recommended_action": "FIX",
+  "recommendation": "Read version on load; refuse or warn on newer version; keep unknown top-level keys in a passthrough bag and re-emit them; add a migrations list (v2->v3 adds shotId/sceneId/takes) with a pre-migration backup copy.",
+  "priority": "P0",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Loading a file with an unknown top-level key and saving preserves it byte-equal",
+   "Version higher than app supports opens read-only with a notice",
+   "Migration test from fixture v2 project",
+   "Backup file written before first migration"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-004",
+  "title": "Shot identity is a plain integer used as file name, join key and (by string regex) the link to timeline clips",
+  "category": "data-model",
+  "workspace": "Project Hub / Edit",
+  "module": "src/types.ts; src/services/roughCutReplace.ts; src/services/projectService.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/types.ts:1661",
+   "src/types.ts:2058-2066",
+   "src/services/projectService.ts:481-531",
+   "src/services/roughCutReplace.ts:8-11",
+   "src/utils/shotOrder.ts:5-12"
+  ],
+  "current_behavior": "ShotPrompt.shot is both identity and display number; screen order is derived separately (sceneNumber, sceneShotNumber). Files are saved as storyboard shot paths by number. A timeline clip is tied to a shot only because its mediaId matches /^video-shot-(\\d+)-/.",
+  "limitation": "Inserting, splitting, merging or renumbering shots has no safe path; annotations, tasks and clips keyed by number can attach to the wrong shot. Timeline clips have no shot/take field.",
+  "user_or_cinematic_impact": "Re-ordering a sequence or re-importing a script with different numbering risks mixing pictures/clips between shots.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Add immutable shotId (uuid) generated on load if missing, keep 'shot' as display order; add shotId/takeId to TimelineClip and MediaItem; migrate ReviewTask/ShotAnnotation/SceneWall links; change file paths to use shotId (with legacy read).",
+  "priority": "P1",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Every ShotPrompt has a stable shotId after load",
+   "Timeline clip knows its shot and take without parsing ids",
+   "Inserting a shot between 4 and 5 does not alter other shots' assets",
+   "Round-trip test with legacy project"
+  ],
+  "dependencies": [
+   "A-003"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-005",
+  "title": "Only one backup generation (project.backup.json) and no restorable project history",
+  "category": "data-safety",
+  "workspace": "Persistence",
+  "module": "electron/project-file-recovery.js",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E4",
+  "evidence": [
+   "electron/project-file-recovery.js:90-124",
+   "electron/project-file-recovery.js:126-158",
+   "electron/project-file-recovery.test.js"
+  ],
+  "current_behavior": "Each save copies the previous valid primary over the backup, then renames the new file in. Recovery loads the backup read-only if the primary is invalid. Tests exist and 8 pass (run).",
+  "limitation": "A valid-but-wrong save (bad merge, accidental delete, agent run) overwrites the only backup on the next autosave. No timestamped snapshots, no 'restore previous version', no pruning policy. Script revisions and Director snapshots exist but are per-feature.",
+  "user_or_cinematic_impact": "An AI agent or import that damages shots cannot be rolled back after ~2 autosaves.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Keep rolling N timestamped snapshots (e.g. hourly + before import/agent/migration, 10-20 kept, gzip) in a .history folder; add a 'Restore version' dialog; snapshot before package re-import and before agent apply.",
+  "priority": "P1",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Snapshots are created before package import and before first save of a session",
+   "Restore dialog lists snapshots with date, shots count, size",
+   "Pruning keeps disk bounded",
+   "Tests with fake clock"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-006",
+  "title": "No stale-output tracking: editing a script, prompt or reference leaves generated pictures and clips unmarked",
+  "category": "change-propagation",
+  "workspace": "Project Hub",
+  "module": "src/services/projectPackage.ts; src/services/projectAgentTools.ts; src/types.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/services/projectPackage.ts:735-770",
+   "src/services/projectPackage.ts:806-960",
+   "src/services/projectAgentTools.ts:278-305",
+   "src/types.ts:1660-1773"
+  ],
+  "current_behavior": "Re-import merges by shot number and name, preserves pictures, and previews counts of new/updated shots and overwritten fields. upsertShots clears filming refinements only when motion text changes (APP-213).",
+  "limitation": "ShotPrompt has no promptHash/generatedFromPrompt/inputsVersion; nothing flags an image or clip as out of date after its prompt, reference or look changed; no reverse index (shots using character X).",
+  "user_or_cinematic_impact": "After a script edit the user cannot see which scenes/shots/assets/clips to regenerate; either everything is redone (cost) or stale frames ship.",
+  "recommended_action": "ADD",
+  "recommendation": "Store a hash of the effective prompt inputs (prompt, refs, film look, DNA) per take; show a 'stale' badge in Storyboard/Filming/Timeline; add a 'regenerate stale only' batch; add a dependency index (shot->refs, scene->shots, clip->take).",
+  "priority": "P1",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Editing a character description marks only shots that use it as stale",
+   "Stale count shown on Dashboard",
+   "Batch regenerates only stale shots",
+   "No false stale after load/save round trip"
+  ],
+  "dependencies": [
+   "A-004",
+   "A-011"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-007",
+  "title": "ProjectHubWorkspace is a single ~18,000-line component (177 useState, 156 imports) hosting 11 phases",
+  "category": "maintainability/performance",
+  "workspace": "Project Hub",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx",
+  "origin": "SHARED_MODIFICATION",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx:4804",
+   "src/workspaces/ProjectHubWorkspace.tsx:22815",
+   "src/workspaces/ProjectHubWorkspace.tsx:1052-1064"
+  ],
+  "current_behavior": "File is 22,815 lines (merge-base also ~21k; diffVsMB 5,380). The default component starts at line 4804. Phases (script, world, concept, storyboard, director, scene_wall, filming, review, marketing, publishing, team) share one state scope.",
+  "limitation": "Any state change re-renders the entire component; merges with upstream are conflict-prone; phase logic cannot be tested in isolation; contributors and agents burn context reading it.",
+  "user_or_cinematic_impact": "Sluggish typing and generation updates on large projects; slow feature work; high regression risk.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Split by phase into lazy-loaded components with a shared hub store (zustand-like or reducer+context); extract concept/character, storyboard grid, filming controller first. Do it incrementally, one phase per PR, keeping props identical.",
+  "priority": "P1",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "Each phase lives in its own file under 2,000 lines",
+   "Switching phase unmounts inactive phases",
+   "Existing hub tests still pass",
+   "Render profile shows no whole-hub re-render on shot edit"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-008",
+  "title": "No list virtualization for shots, media, references or projects",
+  "category": "performance",
+  "workspace": "Project Hub / Media / Projects",
+  "module": "package.json; src/workspaces/media-pro/MediaCard.tsx",
+  "origin": "UNKNOWN_ORIGIN",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "package.json",
+   "src/workspaces/media-pro/MediaCard.tsx:47",
+   "src/workspaces/ProjectHubWorkspace.tsx:4939"
+  ],
+  "current_behavior": "No react-window/virtuoso/tanstack-virtual dependency. Storyboard, filming and review render all shots of the current scene filter; media browser lazily loads thumbnails via IntersectionObserver in one component; 18 loading=lazy images.",
+  "limitation": "A 500-1000 shot feature or a 3,000-asset library renders every card (each with images/video elements). Only the scene filter limits it.",
+  "user_or_cinematic_impact": "Large-project jank and memory growth; the 'large-scale' P4 goal is blocked.",
+  "recommended_action": "ADD",
+  "recommendation": "Introduce a virtualized grid (tanstack-virtual) for Storyboard/Filming/MediaBin/Projects; keep scene filter; cap simultaneous <video> elements.",
+  "priority": "P4",
+  "effort": "L",
+  "acceptance_criteria": [
+   "1,000-shot fixture scrolls at >30 fps",
+   "DOM node count stays bounded",
+   "Keyboard navigation and selection still work"
+  ],
+  "dependencies": [
+   "A-007"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-009",
+  "title": "Undo/redo covers only timeline, references, shots and media; no undo for Story Bible, Scene Wall, World, Review, Node, Set Design, and history is memory-only",
+  "category": "ux/data-safety",
+  "workspace": "App shell",
+  "module": "src/App.tsx; src/utils/appHistoryDomain.ts; src/utils/historyState.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/App.tsx:1014-1083",
+   "src/App.tsx:6525-6551",
+   "src/utils/appHistoryDomain.ts:3-49",
+   "src/utils/historyState.ts:27"
+  ],
+  "current_behavior": "Four useHistoryState arrays with a last-domain heuristic; limit 100; Ctrl/Cmd+Z, Shift+Z, Y at window level. Tests for historyState and appHistoryDomain were run and pass.",
+  "limitation": "storyBible, sceneWall, worldbuilding, sceneMap, review data, nodeGraph, setDesign are plain useState. Undo order across domains is heuristic; no UI list of history; not persisted.",
+  "user_or_cinematic_impact": "Deleting a scene card or editing the bible cannot be undone; users may lose script edits.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Wrap storyBible and sceneWall in the history mechanism (or a project-level command log); show Undo/Redo labels in Header; scope Ctrl+Z to the focused workspace.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Ctrl+Z reverts a Story Bible text edit and a Scene Wall move",
+   "Header shows 'Undo: <action>'",
+   "Tests extend appHistoryDomain"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-010",
+  "title": "Approval state is not on shots or scenes; Review approvals attach to variants only",
+  "category": "data-model",
+  "workspace": "Review / Project Hub",
+  "module": "src/types.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/types.ts:1660-1773",
+   "src/types.ts:1958-2024",
+   "src/types.ts:2055-2072"
+  ],
+  "current_behavior": "ReviewSet.status and ReviewDecision exist and attach to ReviewVariant.assetPath; ShotTask/ShotAnnotation key by shot number. ShotPrompt has no status/approved/locked field.",
+  "limitation": "Dashboard/Hub cannot show how many shots are approved or locked; approving a take does not lock the shot for batch regeneration.",
+  "user_or_cinematic_impact": "No production-tracking view; accidental regeneration of approved shots.",
+  "recommended_action": "ADD",
+  "recommendation": "Add shot.status ('draft'|'ready'|'approved'|'changes') and takeId selection lock; roll up to scene and project; make Bulk Queue skip approved.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Approving a take sets shot approved and blocks 'regenerate all'",
+   "Dashboard shows approved/total",
+   "Status survives save/load"
+  ],
+  "dependencies": [
+   "A-004",
+   "A-011"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-011",
+  "title": "Take management is two parallel URL arrays (imageVersions, videoVersions) with no per-take metadata",
+  "category": "data-model",
+  "workspace": "Project Hub / Image & Video Gen",
+  "module": "src/types.ts; src/services/projectService.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/types.ts:1678-1682",
+   "src/types.ts:1688-1689",
+   "src/services/projectService.ts:486-515"
+  ],
+  "current_behavior": "Versions are string arrays and selected index; saved to numbered files (shot_NN_video_vN). Prompt, model, seed, cost and notes are not stored per take (Usage ledger is separate).",
+  "limitation": "Cannot compare takes by prompt/model, rate, reject or annotate a take, or trace a timeline clip to the take it came from.",
+  "user_or_cinematic_impact": "Weak cinematic review workflow; no provenance for deliverables.",
+  "recommended_action": "REDESIGN",
+  "recommendation": "Introduce Take records {id,kind,path,prompt,model,seed,createdAt,cost,status,note}; migrate arrays; link TimelineClip.takeId; UI star/reject.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Each new generation creates a Take with provenance",
+   "Selected take drives Timeline export",
+   "Legacy arrays migrate losslessly"
+  ],
+  "dependencies": [
+   "A-003",
+   "A-004"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-012",
+  "title": "Scene is only an optional integer; three divergent scene concepts (Scene Wall card, Scene Map scene, DNA override)",
+  "category": "data-model",
+  "workspace": "Project Hub / Scene Wall / Scene Map",
+  "module": "src/types.ts; src/data/sceneWallTypes.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/types.ts:1663-1666",
+   "src/types.ts:2257",
+   "src/types.ts:2303",
+   "src/types.ts:1651",
+   "src/data/sceneWallTypes.ts:568-596",
+   "src/App.tsx:1217-1223"
+  ],
+  "current_behavior": "ShotPrompt.sceneNumber/sceneShotNumber/sceneSlugline; SceneWallSceneCard (id, sceneNumber, slugline, parked, sourceSlugline); SceneMapScene; CreativeDNASceneOverride keyed by scene. Scene Wall can be switched off.",
+  "limitation": "No shared Scene entity or id; Scene Wall's identity-stable sync (parked, sourceSlugline, syncReport) is valuable but optional and not reused by Scene Map, DNA overrides or Review.",
+  "user_or_cinematic_impact": "Script edits that move scenes break scene-level settings in Scene Map and DNA.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Create project.scenes[] {id, number, slugline, status, reelId} always on; Scene Wall becomes a view of it; Scene Map, DNA overrides, shots reference sceneId. Reuse sourceSlugline matching for sync.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Reordering scenes keeps Scene Map and DNA overrides attached",
+   "Scene Wall off does not lose scene data",
+   "Migration from sceneNumber"
+  ],
+  "dependencies": [
+   "A-004",
+   "A-003"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-013",
+  "title": "Hierarchy above shot is missing: no Season, Episode, Sequence, Beat entities; series are many folders",
+  "category": "data-model",
+  "workspace": "Projects / Dashboard",
+  "module": "src/types.ts",
+  "origin": "UNKNOWN_ORIGIN",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/types.ts:1776-1783",
+   "src/types.ts:1291",
+   "src/data/productionFormats.ts:71",
+   "src/types.ts:2283"
+  ],
+  "current_behavior": "Grouping is RecentProject.projectGroup/projectSubgroup (labels in localStorage and StoryBible). plotBeats is free text. Chapters exist only as Scene Wall reels. Microdrama is a project format.",
+  "limitation": "Cannot hold a 10-episode series with shared cast/world/look, nor roll up progress across episodes.",
+  "user_or_cinematic_impact": "Series/episodic production (microdrama, animated series) duplicates references and looks per project folder.",
+  "recommended_action": "ADD",
+  "recommendation": "Do not build a full tree. Add optional seriesId + episodeNumber on the project file and a Series registry in the Projects table with a shared-library link (cast/world/look) that episodes inherit; beats as an optional list linked to scenes.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Two episodes share a character reference without copying",
+   "Projects table groups by series and shows episode progress"
+  ],
+  "dependencies": [
+   "A-012"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-014",
+  "title": "Project duplication from the list, templates, archive and portable export are missing",
+  "category": "project-management",
+  "workspace": "Projects",
+  "module": "src/workspaces/ProjectsTableView.tsx; src/App.tsx",
+  "origin": "CUSTOM_ADDED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/ProjectsTableView.tsx",
+   "src/App.tsx:3776-3860",
+   "src/App.tsx:3239-3262",
+   "src/types.ts:2139-2150"
+  ],
+  "current_behavior": "Save As re-writes the open project to another folder; Projects table offers open/rename/group/delete (trashFolder). Only productionFormat acts as a template. Delete moves to trash.",
+  "limitation": "No 'Duplicate project', 'Save as template', 'Archive', 'Export project bundle' (zip with relative assets) or 'import bundle'. Registry is localStorage only, so a moved folder disappears from the list.",
+  "user_or_cinematic_impact": "Cannot hand a project to another machine or reuse a look/cast skeleton quickly.",
+  "recommended_action": "ADD",
+  "recommendation": "Add Duplicate (folder copy via main process), Save as template (strip media, keep bible/looks/formats), Archive flag, Export/Import bundle; rescan root folder to rebuild the registry.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Duplicate creates openable copy with new name",
+   "Bundle opens on a clean machine",
+   "Registry rebuilds from default projects root"
+  ],
+  "dependencies": [
+   "A-003"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-015",
+  "title": "Project registry and UI preferences live only in localStorage",
+  "category": "data-safety",
+  "workspace": "Dashboard / Projects",
+  "module": "src/App.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/App.tsx:2727-2735",
+   "src/App.tsx:3221-3262",
+   "src/App.tsx:779-782",
+   "src/services/taskCenter.ts:69-90"
+  ],
+  "current_behavior": "recent_projects_v1, autosave settings/meta, shortcuts, theme, task center state, assistant conversations all use localStorage; only the script generator uses IndexedDB.",
+  "limitation": "Cleared storage, profile change, or reinstall loses the project list, shortcuts and recovery metadata; quota limits unbounded growth (66 files use localStorage/indexedDB).",
+  "user_or_cinematic_impact": "'Where did my projects go' after an update on Windows profile reset.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Persist the registry and settings via main-process JSON in userData with atomic write; keep localStorage as cache; add 'scan folder' recovery.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Deleting localStorage does not lose projects list",
+   "Settings export/import"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-016",
+  "title": "Editor UI is English-only; i18n dictionaries serve only the marketing pages",
+  "category": "i18n",
+  "workspace": "App shell",
+  "module": "src/i18n; src/landing/LandingPage.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/i18n/index.ts:31-51",
+   "src/i18n/en.ts",
+   "src/landing/LandingPage.tsx"
+  ],
+  "current_behavior": "useTranslation is imported only by LandingPage. All workspace strings are literals; upstream Previs adds German-only labels. dictionaryParity test covers landing keys only.",
+  "limitation": "German/French users get an English editor despite the dictionaries; no string extraction convention.",
+  "user_or_cinematic_impact": "Limits international adoption; mixing languages in a ported Previs.",
+  "recommended_action": "DEFER",
+  "recommendation": "Only if internationalising: adopt t() for shell/nav/dialogs first (sidebar, header, dialogs ~300 strings); keep prompts and cinematic terms English.",
+  "priority": "P5",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Sidebar, header and dialogs switch language",
+   "Parity test extended"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-017",
+  "title": "No command palette and only 8 configurable shortcuts; editor-page shortcuts are hard-coded",
+  "category": "ux",
+  "workspace": "App shell",
+  "module": "src/utils/shortcuts.ts; src/App.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/utils/shortcuts.ts:12-31",
+   "src/types.ts:1938-1946",
+   "src/App.tsx:6553",
+   "src/workspaces/EditWorkspace.tsx:482"
+  ],
+  "current_behavior": "Shortcut actions: pricing, settings, design system, about, project/edit/review/requests. Navigation to the other 36 pages is by sidebar only. Edit page has its own cheat sheet.",
+  "limitation": "With 43 pages in Pro mode, there is no quick switcher, action search, or recent-pages list.",
+  "user_or_cinematic_impact": "Slow navigation for power users; discoverability of features (e.g. 'Export to Timeline') is low.",
+  "recommended_action": "ADD",
+  "recommendation": "Cmd/Ctrl+K palette fed from WORKSPACE_NAV_GROUPS, Hub phases, MCP tool registry and project entities (shots, characters); extend ShortcutAction with go-to for every page.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Palette opens pages and Hub phases by typing",
+   "Jump to shot 12 or character 'Mara'",
+   "Keyboard-only usable"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-018",
+  "title": "Accessibility is partial: no skip link, few reduced-motion rules, unverified focus trapping, pointer-first canvases",
+  "category": "accessibility",
+  "workspace": "App shell",
+  "module": "src/**/*.tsx; src/index.css",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/components/AppSidebar.tsx:40-66",
+   "src/components/AppDialogHost.tsx:107",
+   "src/components/Timeline.tsx"
+  ],
+  "current_behavior": "1,457 aria/role attributes in 188 of 288 tsx files; 52 focus-visible rules; 5 prefers-reduced-motion hits; 0 skip links; dialog has aria-modal and labelledby.",
+  "limitation": "Focus trap/return in dialogs not verified; Timeline, Scene Map, Node graph and Hub grids lack keyboard alternatives; toast region live announcements unverified.",
+  "user_or_cinematic_impact": "Screen-reader and keyboard-only users cannot operate core editing; compliance risk for institutional users.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Axe audit pass on shell, dialogs, Hub; add skip link; honour prefers-reduced-motion globally; keyboard nudge for clips and cards.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Axe reports 0 serious issues on shell and Hub",
+   "Dialog focus returns to trigger",
+   "Reduced-motion disables splash/animations"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-019",
+  "title": "Notifications have no history and tone is guessed from message text",
+  "category": "ux",
+  "workspace": "App shell",
+  "module": "src/services/appDialogs.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/services/appDialogs.ts:41",
+   "src/services/appDialogs.ts:60-64",
+   "src/services/appDialogs.ts:66-93"
+  ],
+  "current_behavior": "Max 4 visible toasts, dedupe, sticky for error/warning, tone inferred by regex over wording. Tests exist and pass (run).",
+  "limitation": "Dismissed/rolled-off notices cannot be reviewed; regex tone can misclassify; Activity Center lists tasks only.",
+  "user_or_cinematic_impact": "Missed error messages during long batches.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Keep a persistent notice log (last 200) in Activity Center; require explicit tone at new call sites.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Notice log viewable and clearable",
+   "Tone passed explicitly at touched call sites"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-020",
+  "title": "Activity Center and Task Center are solid but header status mixes tasks, agent approval and presence",
+  "category": "ux",
+  "workspace": "App shell",
+  "module": "src/services/taskCenter.ts; src/components/ActivityCenter.tsx",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/services/taskCenter.ts:10",
+   "src/services/taskCenter.ts:69-90",
+   "src/components/ActivityCenter.tsx:30-60",
+   "src/App.tsx:10103-10125"
+  ],
+  "current_behavior": "Tasks persist with interrupted state, progress estimates, cancel, provider/model/origin labels. Header chip label collapses approval/running/failed/online into one word.",
+  "limitation": "Failed tasks do not offer retry here; link-back to shot/asset only via onOpenTask where wired.",
+  "user_or_cinematic_impact": "Triage of failed generations is manual.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve; later add retry and deep link to shot/take.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Failed task has Retry",
+   "Click opens owning shot"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-021",
+  "title": "Dead and vestigial workspace ids: SCENE_WALL shows the 'Script Workspace' placeholder, OUTFIT is hidden, SCRIPT is a placeholder",
+  "category": "navigation",
+  "workspace": "App shell",
+  "module": "src/types.ts; src/App.tsx; src/workspaces/ScriptWorkspace.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PLACEHOLDER",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/types.ts:10",
+   "src/types.ts:20",
+   "src/App.tsx:1223",
+   "src/App.tsx:3354",
+   "src/App.tsx:9651",
+   "src/App.tsx:10084",
+   "src/workspaces/ScriptWorkspace.tsx:4-12"
+  ],
+  "current_behavior": "SCENE_WALL is in the Workspace union and mode filters but has no case in the page switch, so activating it falls to default -> ScriptWorkspace placeholder. OUTFIT renders only via startup preference.",
+  "limitation": "Any code/MCP call that sets SCENE_WALL lands on a placeholder; two ids exist only for compatibility.",
+  "user_or_cinematic_impact": "Confusing dead-end for agent/MCP navigation; clutter.",
+  "recommended_action": "DEPRECATE",
+  "recommendation": "Redirect SCENE_WALL to PROJECT + scene_wall phase; drop or surface OUTFIT; replace ScriptWorkspace default with a proper 'page not found' that routes to Dashboard.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "setActiveWorkspace('SCENE_WALL') opens Hub on Scene Wall",
+   "No placeholder reachable from nav/MCP"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-022",
+  "title": "Legacy duplicate source tree at repo root (workspaces/, components/, hooks/, services/, utils/, index.tsx) outside the build",
+  "category": "repo-hygiene",
+  "workspace": "Repository",
+  "module": "workspaces/; components/; services/; utils/; hooks/",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "evidence": [
+   "tsconfig.build.json:3",
+   "workspaces/ProjectHubWorkspace.tsx",
+   "components/Header.tsx"
+  ],
+  "current_behavior": "8 workspace files (5,765 lines) and ~6,697 lines in root components/services/utils/hooks; tsconfig.build.json includes only src; src does not import them. Present upstream too.",
+  "limitation": "Contributors and agents may edit the wrong copy; root Header.tsx differs from src/components/Header.tsx.",
+  "user_or_cinematic_impact": "Wasted review effort and wrong-file edits.",
+  "recommended_action": "DEPRECATE",
+  "recommendation": "Confirm unused (grep, build), then delete or move to /legacy with a README; add CI check.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Build and tests pass after removal",
+   "No import references remain"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-023",
+  "title": "All workspaces are statically bundled into one app chunk; only Studio Tools are lazy",
+  "category": "performance",
+  "workspace": "App shell",
+  "module": "src/App.tsx; vite.config.ts; src/workspaces/StudioToolHost.tsx",
+  "origin": "SHARED_MODIFICATION",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/App.tsx:99-154",
+   "vite.config.ts:16",
+   "src/workspaces/StudioToolHost.tsx:10-17"
+  ],
+  "current_behavior": "40 workspace imports at the top of App.tsx; vite config has rollupOptions inputs but no manualChunks; App itself is dynamically imported from index.tsx.",
+  "limitation": "First load parses Hub, Node, Photo, Fusion, Sound etc. even when the user opens Dashboard.",
+  "user_or_cinematic_impact": "Slower cold start; splash hides it.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "React.lazy + Suspense per workspace using the existing StudioToolHost boundary; manualChunks for three/ffmpeg/onnx heavy deps.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Initial JS reduced measurably (record bundle sizes)",
+   "Each workspace loads on first open with a loading state"
+  ],
+  "dependencies": [
+   "A-001"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-024",
+  "title": "Settings and model configuration are modal-only; no Settings workspace",
+  "category": "ux",
+  "workspace": "Settings",
+  "module": "src/components/ApiKeyModal.tsx; src/components/OptionsModal.tsx; src/components/ModelsPanel.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/components/ApiKeyModal.tsx",
+   "src/components/OptionsModal.tsx",
+   "src/components/ModelsPanel.tsx",
+   "tracker/APP.md (APP-278, APP-283)"
+  ],
+  "current_behavior": "ApiKeyModal 1,009 lines holds provider keys, routing and options; OptionsModal 277; ModelsPanel 223. Tracker: APP-278 'Test key' pending; APP-283 providers listed but not wired.",
+  "limitation": "Provider keys, model routing, autosave, shortcuts, theme, UI mode and project-level overrides are scattered across modals; no per-project model profile page.",
+  "user_or_cinematic_impact": "Hard to audit which model each stage will use and what it costs.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Create a Settings workspace with sections (Providers, Model routing, Project defaults, Autosave, Shortcuts, Appearance) reusing existing panels; add Test key (APP-278).",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "One page shows effective model per task with source (project/global)",
+   "Test key works for 4 providers"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-025",
+  "title": "Prompt Studio (cross-asset prompt library, versions, diff, A/B) is missing",
+  "category": "feature-gap",
+  "workspace": "Prompts",
+  "module": "src/components/PromptPreview.tsx; src/analysisTools",
+  "origin": "UNKNOWN_ORIGIN",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/components/PromptPreview.tsx",
+   "src/analysisTools",
+   "src/types.ts:1660-1773"
+  ],
+  "current_behavior": "Prompts are edited per shot/reference in the Hub and in Images/Video; continuity refinement stores refined prompts (continuityRefinedPrompt, filmingContinuityRefinedPrompt) on the shot; analysis tools produce prompts from images/videos.",
+  "limitation": "No place to see prompt history, compare effective vs raw prompt per take, reuse prompt snippets, or run A/B across models.",
+  "user_or_cinematic_impact": "Cinematic iteration is trial and error; cannot learn which wording works.",
+  "recommended_action": "ADD",
+  "recommendation": "Build a Prompt Studio view over Takes (A-011) showing raw, composed, refined prompts with diff, save-to-snippet library, model A/B.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Open a shot's takes and diff prompts",
+   "Snippet insert across Hub/Images/Video"
+  ],
+  "dependencies": [
+   "A-011"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-026",
+  "title": "Casting has no dedicated surface (candidate shortlist, approval, voice and look lock in one board)",
+  "category": "feature-gap",
+  "workspace": "Project Hub (Concept)",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx; src/types.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx:332-336",
+   "src/types.ts:1358-1450",
+   "src/scriptgen/shotCast.ts"
+  ],
+  "current_behavior": "Characters are ReferenceItems with deep fields (consistencyLocks, recognitionSignature, relationships, voiceProfile, outfits, ageVariants). Casting is a production-format default and generator concept, not a screen.",
+  "limitation": "No candidates-per-role, side-by-side, 'cast approved' state or who-appears-where matrix.",
+  "user_or_cinematic_impact": "Character consistency work is split between Concept tabs, Avatar and Voice.",
+  "recommended_action": "ADD",
+  "recommendation": "Casting board in Concept: role -> candidate variants -> approve -> locks voice/look; matrix of characters x scenes from shot.characters.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Approving a candidate sets base reference and locks",
+   "Matrix shows appearances per scene"
+  ],
+  "dependencies": [
+   "A-002",
+   "A-004"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-027",
+  "title": "Character tooling is split across Hub Concept, AVATAR and a hidden OUTFIT page",
+  "category": "consolidation",
+  "workspace": "Project Hub / Avatar / Outfit",
+  "module": "src/workspaces/AvatarWorkspace.tsx; src/workspaces/OutfitWorkspace.tsx",
+  "origin": "SHARED_MODIFICATION",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/AvatarWorkspace.tsx",
+   "src/workspaces/OutfitWorkspace.tsx",
+   "src/App.tsx:9651",
+   "src/workspaces/ProjectHubWorkspace.tsx:332-336"
+  ],
+  "current_behavior": "Characters/outfits/ages in Hub; avatars (presenters) in AVATAR with its own AvatarProfile list in the project file; OUTFIT reachable only by startup preference.",
+  "limitation": "Two models of 'character' (ReferenceItem vs AvatarProfile) and overlapping wardrobe UIs.",
+  "user_or_cinematic_impact": "Duplicated effort and divergent data.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Decide AvatarProfile = presenter-only; link to ReferenceItem when it is a cast character; retire OUTFIT page.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "One character list across Avatar and Hub",
+   "OUTFIT removed or redirected"
+  ],
+  "dependencies": [
+   "A-026"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-028",
+  "title": "Upstream 3D Previs workspace (storyboard to 3D animatic) is not present",
+  "category": "upstream-port",
+  "workspace": "Previs",
+  "module": "(upstream) src/workspaces/PrevisWorkspace.tsx; src/previs/*",
+  "origin": "UPSTREAM_NEW",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "/home/user/ludwigkienle/ai-video-production-editor/src/workspaces/PrevisWorkspace.tsx",
+   "upstream commit 096000a"
+  ],
+  "current_behavior": "Upstream added PREVIS (468 LOC + src/previs ~1,150 LOC + previs_* MCP tools + previs key in projectService). Absent here.",
+  "limitation": "Overlaps our Scene Map/Set Design but adds animatic and camera-per-shot. UI strings are German; adds a project key that our saver would drop.",
+  "user_or_cinematic_impact": "Would answer 'Scene Map / 3D' previs need; port requires data-model fix first.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port after A-003 (passthrough keys) and A-016 (i18n decision); translate labels; wire into shotId model.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Previs state round-trips through save/load",
+   "Previs shots linked by shotId",
+   "English labels"
+  ],
+  "dependencies": [
+   "A-003",
+   "A-004"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-029",
+  "title": "Upstream Clip enable/disable (D), Photo Copilot/Shot Matcher and 3D compositing not ported",
+  "category": "upstream-port",
+  "workspace": "Edit / Photo / Compositing",
+  "module": "(upstream) src/workspaces/edit-pro/clipEnable.ts; photo-pro; fusion-shared",
+  "origin": "UPSTREAM_NEW",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "upstream edit-pro/clipEnable.ts",
+   "upstream photo-pro/PhotoCopilot.tsx",
+   "upstream fusion-shared/render3d.ts"
+  ],
+  "current_behavior": "File-set comparison: edit-pro +4 upstream-only, photo-pro +12, fusion-shared +6, fusion-pro +1; our PhotoWorkspace is 2,835 vs upstream 3,233 lines.",
+  "limitation": "Features missing; conflicts with our speed-ramp/mixdown changes.",
+  "user_or_cinematic_impact": "Parity gap for editors; low risk to defer.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port clipEnable first (small, high value in Edit); others per owning domain specialist.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Pressing D toggles clip; export skips disabled clips"
+  ],
+  "dependencies": [],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-030",
+  "title": "Team workspace is rendered inline in App.tsx and its runtime is unverified",
+  "category": "maintainability",
+  "workspace": "Team",
+  "module": "src/App.tsx; src/services/collaborativeProjectService.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "UNVERIFIED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/App.tsx:9605-9650",
+   "src/services/collaborativeProjectService.ts",
+   "src/types.ts:753-948"
+  ],
+  "current_behavior": "TEAM shows presence, spaces list and sync status; rich collaboration types (roles, locks, realtime envelopes, Yjs doc) exist. I did not trace Supabase/Yjs runtime.",
+  "limitation": "Collaboration types may exceed implemented behaviour (UI_ONLY risk); inline JSX inflates App.tsx.",
+  "user_or_cinematic_impact": "Unknown reliability of shared editing.",
+  "recommended_action": "FIX",
+  "recommendation": "Move to TeamWorkspace.tsx; add a manual test script; label as experimental in UI until verified.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Component extracted",
+   "Documented verified/unverified features"
+  ],
+  "dependencies": [],
+  "confidence": "low",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-031",
+  "title": "App.tsx is a 10,542-line shell holding 91 useState and all project state",
+  "category": "maintainability",
+  "workspace": "App shell",
+  "module": "src/App.tsx",
+  "origin": "SHARED_MODIFICATION",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/App.tsx:1014-1083",
+   "src/App.tsx:1133-1160",
+   "src/App.tsx:9563"
+  ],
+  "current_behavior": "Project state, autosave, shortcuts, MCP bindings, agent executor and page switch live in one component (diffVsMB 1,445).",
+  "limitation": "Every state update re-renders the shell; changes collide with other sessions (CLAUDE.md notes parallel sessions).",
+  "user_or_cinematic_impact": "Merge conflicts and regressions; hard onboarding.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Extract a project store (state + autosave) and move page switch to a route table; keep props stable.",
+  "priority": "P2",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "App.tsx under 3,000 lines",
+   "Project store unit-tested"
+  ],
+  "dependencies": [
+   "A-007"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "A-032",
+  "title": "Script Generator data lives in a separate IndexedDB with its own versioning and backup; link to project is a summary record",
+  "category": "data-model",
+  "workspace": "Script Generator",
+  "module": "src/scriptgen/idbBackend.ts; src/scriptgen/backup.ts; src/scriptgen/types.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/scriptgen/idbBackend.ts:4-6",
+   "src/scriptgen/backup.ts:8-27",
+   "src/scriptgen/types.ts:467-497",
+   "src/scriptgen/fieldGuide.ts:32"
+  ],
+  "current_behavior": "IDB v3 with stores for library and runs; export/restore JSON backup (version 1); Run holds approvals and frozen snapshots; ProjectImport records counts only. fieldGuide forces a decision for every ShotPrompt/ReferenceItem/StoryBible field at build time.",
+  "limitation": "A run is not linked to a project id; project edits after import do not flow back; run data is not in the project folder (not portable with it).",
+  "user_or_cinematic_impact": "Script provenance is lost when a project folder is moved.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Store runId in project (storyBible.generatorRunId) and optionally embed the final package in project folder; keep fieldGuide as is.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Project shows its source run",
+   "Run exportable with project bundle"
+  ],
+  "dependencies": [
+   "A-014"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-033",
+  "title": "Dashboard cannot show production progress by scene/episode or stale/approved counts",
+  "category": "ux",
+  "workspace": "Dashboard",
+  "module": "src/workspaces/DashboardWorkspace.tsx",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/DashboardWorkspace.tsx",
+   "src/App.tsx:9563-9580",
+   "electron/main.js:574-608"
+  ],
+  "current_behavior": "Dashboard gets recent projects, shot/reference counts and current phase; main process offers statSummary (shots framed/filmed, references, clips).",
+  "limitation": "No per-scene progress, approvals, stale outputs, cost-to-date by scene or next-action suggestions.",
+  "user_or_cinematic_impact": "Producer view is shallow.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add per-scene progress strip and 'what needs attention' list once status/stale fields exist.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Dashboard lists stale/unapproved shots by scene"
+  ],
+  "dependencies": [
+   "A-006",
+   "A-010"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-034",
+  "title": "Empty, loading and error states are inconsistent across workspaces",
+  "category": "ux",
+  "workspace": "All",
+  "module": "src/workspaces/*",
+  "origin": "UNKNOWN_ORIGIN",
+  "status": "UNVERIFIED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/StudioToolHost.tsx:30-48",
+   "src/App.tsx:9630",
+   "src/components/PlaceholderWorkspace.tsx"
+  ],
+  "current_behavior": "Good patterns exist (StudioToolHost 'could not open / Try again', Task Center states, Team empty text); PlaceholderWorkspace is 22 lines and the default page is a placeholder. I did not inspect each page.",
+  "limitation": "No shared EmptyState/ErrorState/Skeleton components; pages show blank panels when no key, no project or no media.",
+  "user_or_cinematic_impact": "New users hit dead ends.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Create shared EmptyState with primary action (e.g. 'Set API key', 'Create project') and apply to the 10 busiest pages.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Each audited page shows an actionable empty state"
+  ],
+  "dependencies": [],
+  "confidence": "low",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-035",
+  "title": "Progressive disclosure via UI modes is good but fixed id lists drift from the nav",
+  "category": "ux",
+  "workspace": "App shell",
+  "module": "src/config/uiModes.ts; src/config/workspaceNav.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/config/uiModes.ts:20-148",
+   "src/config/workspaceNav.ts:67-175",
+   "src/config/uiModes.ts:174-182"
+  ],
+  "current_behavior": "Simple 20, Standard 38, Pro 40 workspace ids; relabelled per mode; Review/Requests role-gated. Mode lists are hand-maintained arrays; SCENE_WALL and OUTFIT appear in the type but not nav.",
+  "limitation": "Adding a page requires editing 3 places; Hub internals (11 phases, concept subtabs) are not mode-aware.",
+  "user_or_cinematic_impact": "Beginners still see the full Hub complexity.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Generate mode lists from a per-item minMode field in nav; make Hub tabs mode-aware (hide Director/Scene Wall in Simple).",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "One source of truth for mode visibility",
+   "Simple mode Hub shows 5 phases"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-036",
+  "title": "Shot-to-timeline linkage and export replacement is custom, tested and should be preserved",
+  "category": "preserve",
+  "workspace": "Project Hub / Edit",
+  "module": "src/services/roughCutReplace.ts; src/App.tsx",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/services/roughCutReplace.ts:8-18",
+   "src/services/roughCutReplace.test.ts",
+   "src/App.tsx:9468-9500"
+  ],
+  "current_behavior": "Export to Timeline detects earlier clips per shot and offers Replace/Add after (APP-046/048); tests exist (not run).",
+  "limitation": "Depends on regex over id (see A-004).",
+  "user_or_cinematic_impact": "Prevents duplicate clips on re-export.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve behaviour when moving to takeId linkage.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Existing tests pass after A-004"
+  ],
+  "dependencies": [
+   "A-004"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "A-037",
+  "title": "Field coverage guard and package importer define the project-work contract with the Script Generator",
+  "category": "preserve",
+  "workspace": "Script Generator / Persistence",
+  "module": "src/scriptgen/fieldGuide.ts; src/services/projectPackage.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/scriptgen/fieldGuide.ts:32-40",
+   "src/services/projectPackage.ts:806-960",
+   "src/services/projectPackage.test.ts"
+  ],
+  "current_behavior": "TypeScript Records keyed by keyof ShotPrompt/ReferenceItem/StoryBible fail the build when a field has no decision; importer merges by name/shot and reports skipped/overwrites.",
+  "limitation": "New fields I recommend (shotId, status, takes, sceneId) must register decisions here.",
+  "user_or_cinematic_impact": "Prevents silent data gaps between generator and editor.",
+  "recommended_action": "KEEP",
+  "recommendation": "Preserve; extend entries for new fields in the same PR (CLAUDE.md rule).",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Build passes with new fields classified"
+  ],
+  "dependencies": [
+   "A-004",
+   "A-010",
+   "A-011"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ }
+]

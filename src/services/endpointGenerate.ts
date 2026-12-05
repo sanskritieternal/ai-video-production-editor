@@ -1,7 +1,7 @@
 /**
  * Makes an image, clip or voice line with a model of a custom endpoint and
  * returns it as a media item, for the Image, Video, Voice and Bulk queue pages
- * (APP-296). The request itself is built in endpointRunner.ts.
+ * (APP-398). The request itself is built in endpointRunner.ts.
  */
 import type { MediaItem } from '../types';
 import { endpointMedia, findEndpointChoice, readEndpointKey, type EndpointChoice } from './customEndpoints.ts';

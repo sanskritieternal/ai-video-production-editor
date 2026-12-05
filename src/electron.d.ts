@@ -6,6 +6,15 @@ export { };
 declare global {
     interface Window {
         electron: {
+            secrets?: {
+                available: () => Promise<boolean>;
+                loadAll: () => Promise<Record<string, string>>;
+                set: (name: string, value: string) => Promise<unknown>;
+                remove: (name: string) => Promise<unknown>;
+                migrate: (secrets: Record<string, string>) => Promise<string[]>;
+                managedInfo?: () => Promise<{ enabled: boolean; requested: boolean; names: string[]; placeholder: string }>;
+                setManaged?: (enabled: boolean) => Promise<{ ok: boolean; restartNeeded: boolean }>;
+            };
             app?: {
                 onBeforeClose: (callback: () => void) => () => void;
                 confirmReadyToClose: () => void;

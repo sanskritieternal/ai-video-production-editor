@@ -491,7 +491,7 @@ const plannedTransition = (fields: Record<string, string>): string | undefined =
 export const withoutPlannedStatus = (description: string): string =>
   description.split(/\r?\n/).filter((line) => !/^\s*STATUS:\s*Planned\b/i.test(line)).join('\n').trim();
 
-const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText', 'leaveOut'] as const;
+const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText', 'leaveOut', 'compositionPresetId', 'weatherPresetId', 'eyelinePresetId', 'screenSideId', 'audioPolicy'] as const;
 
 const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry) => {
   const lines = body.split('\n');
@@ -525,6 +525,7 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     Object.assign(shot, drop({
       sceneNumber: number(fields.sceneNumber), sceneShotNumber: number(fields.sceneShotNumber),
       cameraYaw: number(fields.cameraYaw), cameraPitch: number(fields.cameraPitch),
+      focalLengthMm: number(fields.focalLengthMm), apertureStop: number(fields.apertureStop), focusDistanceM: number(fields.focusDistanceM),
       voiceoverDurationSeconds: number(fields.voiceoverDurationSeconds),
       musicCue: text(fields['Sound — Music cue']), sfxCue: text(fields['Sound — SFX / ambience']),
       plannedTransition: plannedTransition(fields),

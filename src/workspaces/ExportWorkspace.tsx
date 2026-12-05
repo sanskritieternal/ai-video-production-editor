@@ -41,7 +41,9 @@ import ExportViewer from './export-pro/ExportViewer';
 import PremiereExportView from './export-pro/PremiereExportView';
 import DavinciDeliverView from './export-pro/DavinciDeliverView';
 import { assertInterchangeCompatible } from './export-pro/interchangeCompatibility';
+import { buildInterchangeFile } from './export-pro/interchangeBuild';
 import './export-pro/exportPro.css';
+import { enabledClips } from './edit-pro/clipEnable';
 
 interface ExportWorkspaceProps {
     mediaItems: MediaItem[];
@@ -104,7 +106,9 @@ const useSourceInfo = (mediaItems: MediaItem[], timelineClips: TimelineClip[]): 
     return info;
 };
 
-const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineClips, timelineTracks, projectPath, projectTitle, soundMix }) => {
+const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineClips: allTimelineClips, timelineTracks, projectPath, projectTitle, soundMix }) => {
+    // Disabled clips (Edit page "D") are not exported; the sequence length still counts them.
+    const timelineClips = useMemo(() => enabledClips(allTimelineClips), [allTimelineClips]);
     const state = useSyncExternalStore(subscribeExportState, getExportState, getExportState);
     const { settings } = state;
     const [previewTime, setPreviewTime] = useState(0);
@@ -118,8 +122,8 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
     const hasElectron = Boolean(project?.exportVideo);
 
     const timelineDuration = useMemo(
-        () => (timelineClips.length === 0 ? 0 : Math.max(...timelineClips.map((clip) => clip.end || 0))),
-        [timelineClips],
+        () => (allTimelineClips.length === 0 ? 0 : Math.max(...allTimelineClips.map((clip) => clip.end || 0))),
+        [allTimelineClips],
     );
     const timelineName = useMemo(() => {
         const base = projectPath ? projectPath.replace(/[/\\]+$/, '').split(/[/\\]/).pop() : '';
@@ -235,6 +239,15 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         if (job.interchangeFormat !== 'ocio-manifest' && clips.length === 0) throw new Error('The timeline is empty.');
         const vfx = () => buildVfxHandoffManifest({ ...base, handleFrames: s.interchange.vfxHandleFrames, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
         switch (job.interchangeFormat) {
+            case 'xmeml':
+            case 'edl':
+            case 'srt':
+            case 'vtt': {
+                // These four are built by the same function the agent tool uses; it throws a clear message when there is nothing to write.
+                const file = buildInterchangeFile(job.interchangeFormat, s, { mediaItems: media, timelineClips: clips, timelineTracks: tracks });
+                downloadTextFile(job.fileName, file.text, file.mimeType);
+                return file.note;
+            }
             case 'otio':
                 downloadTextFile(job.fileName, buildOpenTimelineIOFromTimeline({ projectName, fps: video.fps, width: video.width, height: video.height, mediaItems: media, timelineClips: clips, timelineTracks: tracks }), 'application/vnd.opentimelineio+json');
                 return 'OpenTimelineIO editorial/VFX handoff; target import is not verified on this machine.';

@@ -7,6 +7,10 @@
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
 import { beginBatchGuard } from './batchGuard.ts';
+import { SHOT_VIDEO_PROMPT_GUIDE, buildShotVideoPromptRequest, isStructuredShotPrompt, lintShotVideoPrompt } from '../utils/shotVideoPrompt.ts';
+import { findContinuityDefects, getContinuityOverrides, withoutOverrides } from './continuityDefects.ts';
+import { KNOWLEDGE_KINDS, knowledgeConflicts, knowledgeSummary, listKnowledge, type KnowledgeKind, type KnowledgeSelection } from '../knowledge/registry.ts';
+import { isShotStale, shotStaleness, staleShots } from './shotIdentity.ts';
 import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
 import { CUSTOM_LOOK_PREFIX, normalizeLoreCategory } from '../data/loreGuide.ts';
@@ -16,7 +20,7 @@ import type { StyleVariation, VisualStyle } from '../scriptgen/types.ts';
 import { mergeShotsIntoScenes, shotsReplacedByMerge, splitScriptIntoScenes } from '../utils/directorScenes.ts';
 import {
   buildSceneShots, DIRECTOR_CAMERA_MOVES, DIRECTOR_CAMERA_RULES, DIRECTOR_COUNT_RULE, DIRECTOR_COVERAGE_RULE, DIRECTOR_FORMAT_RULES, DIRECTOR_LIGHTING,
-  DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
+  DIRECTOR_MOVE_RULE, DIRECTOR_NAMES_RULE, DIRECTOR_PROMPT_RULE, DIRECTOR_COMPOSITION, DIRECTOR_EYELINE, DIRECTOR_SCREEN_SIDE, DIRECTOR_WEATHER, DIRECTOR_SHOT_TYPES, DIRECTOR_TEXT_RULE, reviewScene, reviewStoryboard, summarizeDirectorScenes,
 } from '../utils/directorAgent.ts';
 import { directorRulesFor } from '../data/commercialSubjects.ts';
 // Used only inside functions: projectPackage.ts imports helpers back from this file.
@@ -281,6 +285,7 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
   let nextNumber = Math.max(0, ...base.map((shot) => shot.shot)) + 1;
   const touched: number[] = [];
   const unknownPresets: Array<{ shot: number; field: ShotPresetField; value: string }> = [];
+  const conflictWarnings: string[] = [];
   for (const input of inputs) {
     const number = asNumber(input.shot) ?? nextNumber;
     nextNumber = Math.max(nextNumber, number + 1);
@@ -307,6 +312,13 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (sceneNumber !== undefined) next.sceneNumber = sceneNumber;
     const sceneShotNumber = asNumber(input.sceneShotNumber);
     if (sceneShotNumber !== undefined) next.sceneShotNumber = sceneShotNumber;
+    // A focal length and an f-stop written as numbers (Release 2): they join the picture prompt when no lens preset is chosen.
+    const focalLengthMm = asNumber(input.focalLengthMm);
+    if (focalLengthMm !== undefined) next.focalLengthMm = Math.max(8, Math.min(800, focalLengthMm));
+    const apertureStop = asNumber(input.apertureStop);
+    if (apertureStop !== undefined) next.apertureStop = Math.max(0.95, Math.min(32, apertureStop));
+    const focusDistanceM = asNumber(input.focusDistanceM);
+    if (focusDistanceM !== undefined) next.focusDistanceM = Math.max(0.1, Math.min(1000, focusDistanceM));
     const cameraYaw = asNumber(input.cameraYaw);
     if (cameraYaw !== undefined) next.cameraYaw = Math.max(-180, Math.min(180, cameraYaw));
     const cameraPitch = asNumber(input.cameraPitch);
@@ -367,10 +379,13 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
     if (image) next = withImageVersion(next, image);
     const video = mediaFrom(input, 'video');
     if (video) next = withVideoVersion(next, video);
+    for (const conflict of knowledgeConflicts({ shotType: next.shotTypePresetId, lighting: next.lightingPresetId, lens: next.lensPresetId, movement: next.cameraMovementPreset, composition: next.compositionPresetId, weather: next.weatherPresetId, eyeline: next.eyelinePresetId, screenSide: next.screenSideId })) {
+      conflictWarnings.push(`Shot ${number}: ${conflict.message}`);
+    }
     byNumber.set(number, next);
     touched.push(number);
   }
-  return { shots: [...byNumber.values()].sort((a, b) => a.shot - b.shot), touched, warnings: describeUnknownPresets(unknownPresets) };
+  return { shots: [...byNumber.values()].sort((a, b) => a.shot - b.shot), touched, warnings: [...describeUnknownPresets(unknownPresets), ...conflictWarnings] };
 };
 
 const WORLD_TEXT_FIELDS = ['universeName', 'genre', 'subGenre', 'tone', 'era', 'coreConflict', 'magicSystem', 'technologyLevel', 'rules', 'history', 'factionsSummary', 'lookNotes', 'mapLegend'] as const;
@@ -556,6 +571,15 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
 
 export const summarizeShot = (shot: ShotPrompt, full = false) => clean({
   shot: shot.shot,
+  shotId: shot.shotId,
+  composition: shot.compositionPresetId,
+  weather: shot.weatherPresetId,
+  eyelinePresetId: shot.eyelinePresetId,
+  screenSideId: shot.screenSideId,
+  focusDistanceM: shot.focusDistanceM,
+  focalLengthMm: shot.focalLengthMm,
+  apertureStop: shot.apertureStop,
+  outOfDate: isShotStale(shot) ? shotStaleness(shot) : undefined,
   scene: shot.sceneNumber,
   label: shot.shotLabel,
   slugline: shot.sceneSlugline,
@@ -630,6 +654,9 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_upsert_reference: 'Editing cast and locations',
   project_delete_reference: 'Removing a reference',
   project_list_shots: 'Reading the storyboard',
+  project_stale_shots: 'Checking which pictures are out of date',
+  project_cinematic_vocabulary: 'Reading the cinematic library',
+  project_check_shot_knowledge: 'Checking the shot choices',
   project_upsert_shots: 'Writing shots',
   project_delete_shots: 'Removing shots',
   project_view_image: 'Looking at an image',
@@ -648,6 +675,9 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_director_scenes: 'Breaking the script into scenes',
   project_director_write_scene: 'Directing a scene',
   project_director_review: 'Reviewing coverage',
+  project_continuity_check: 'Checking continuity between shots',
+  project_video_prompt_guide: 'Reading the video prompt guide',
+  project_set_video_prompts: 'Saving video prompts',
   project_set_models: 'Choosing models',
   project_generate_shot_images: 'Rendering storyboard frames',
   project_renumber_shots: 'Renumbering shots',
@@ -697,6 +727,13 @@ const SHOT_SCHEMA = {
     lightingPresetId: str('Lighting preset id (e.g. "golden", "natural"); project_list_presets lists them.'),
     cameraPresetId: str('Camera preset: its id (e.g. "arri-alexa35") or the name shown in the editor ("ARRI Alexa 35"); stored as the id. project_list_presets lists them. An unknown value is kept but reported in warnings.'),
     lensPresetId: str('Lens preset: its id (e.g. "24mm") or displayed name ("24mm Wide"); stored as the id. See project_list_presets.'),
+    compositionPresetId: str('How the frame is built: an id or word from project_cinematic_vocabulary kind composition (e.g. "rule_of_thirds", "thirds", "leading_lines"). Added to the storyboard picture prompt.'),
+    weatherPresetId: str('Weather or atmosphere: an id or word from project_cinematic_vocabulary kind weather (e.g. "fog", "drizzle"). Added to the storyboard picture prompt.'),
+    focalLengthMm: num('A focal length in mm (8 to 800), used in the picture prompt when no lens preset is chosen. A request in words, not a setting the image model enforces.'),
+    eyelinePresetId: str('Where the subject looks: an id or word from project_cinematic_vocabulary kind eyeline (e.g. "direct", "off_left", "looking away"). Added to the storyboard picture prompt.'),
+    screenSideId: str('Which side of the frame the subject is on: an id or word from project_cinematic_vocabulary kind screenSide ("left", "center", "right").'),
+    focusDistanceM: num('Distance to the point in focus, in metres (0.1 to 1000); adds a focus phrase to the picture prompt.'),
+    apertureStop: num('An aperture as an f-stop number (0.95 to 32); adds a shallow or deep depth-of-field phrase to the picture prompt.'),
     motionPrompt: str('Imperative, present-tense camera movement description for Filming, e.g. "Camera slowly pushes in...". <=2 sentences.'),
     cameraMovementPreset: str('Camera-movement preset: its id (e.g. "dolly-in") or displayed name ("Dolly In"); stored as the id. See project_list_presets. Leave unset to rely on motionPrompt alone.'),
     cameraMovementPreset2: str('Optional second movement that follows cameraMovementPreset in the same shot ("then ..."), a preset id such as "tilt-down". Stored as written, not checked against the list.'),
@@ -989,6 +1026,21 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     parameters: { type: 'object', properties: { query: str('Only looks whose id, name, group or summary contains this text.'), group: str('Only looks of this group (exact name).'), style: str('A Script Generator style (look id, Library id or name): also list its variations.'), limit: num('At most this many looks of each list (default 40, at most 200).') } },
   },
   {
+    name: 'project_cinematic_vocabulary',
+    description: 'The cinematic library the shot tools understand, by kind: shotType, lighting, camera, lens, movement, composition, weather, eyeline, screenSide, costume, prop, sound, cut. Each entry has a stable id, a label and the other words that also work (aliases). Use these ids in project_upsert_shots; an unknown word is reported, not guessed. Optional kind and query narrow the list. Read-only.',
+    parameters: { type: 'object', properties: { kind: { type: 'string', description: 'One of shotType, lighting, camera, lens, movement, composition, weather, eyeline, screenSide, costume, prop, sound, cut. Omit for a summary of every kind.' }, query: { type: 'string', description: 'Only entries whose id, label or alias contains this text.' } } },
+  },
+  {
+    name: 'project_check_shot_knowledge',
+    description: 'Checks choices against each other for conflicts before spending anything: pass shotType, lighting, lens, movement, composition, weather, eyeline, screenSide (ids or the words people use) and get back the pairs that work against each other (for example a fisheye lens on a close-up face), with a severity (avoid or check) and the reason. Or pass shot (a shot number) to check the shot as it is now. Read-only.',
+    parameters: { type: 'object', properties: { shot: num('A shot number to check as it is now.'), shotType: str('Shot type.'), lighting: str('Lighting.'), lens: str('Lens.'), movement: str('Camera movement.'), composition: str('Composition.'), weather: str('Weather.'), eyeline: str('Eyeline.'), screenSide: str('Screen side.') } },
+  },
+  {
+    name: 'project_stale_shots',
+    description: 'Shots whose picture or clip no longer matches what the shot now says (the prompt, camera, lens, cast, place or motion changed after the picture or clip was made). Read-only. These are the only shots worth making again after a script or storyboard edit; do not regenerate the rest. Each entry has the shot number, its stable shotId and whether the picture, the clip or both are out of date.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
     name: 'project_list_shots',
     description: 'Storyboard shots in full detail (prompts, cast, location, camera, motion, voiceover, Director DNA overrides, frame and video URLs). Optionally a range.',
     parameters: { type: 'object', properties: { from: num('First shot number.'), to: num('Last shot number.') } },
@@ -1115,6 +1167,10 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
               prompt: str('Self-contained English image prompt for the still frame.'),
               shotType: str(`One of: ${DIRECTOR_SHOT_TYPES.join(', ')}.`),
               lighting: str(`One of: ${DIRECTOR_LIGHTING.join(', ')}.`),
+              composition: str(`How the frame is built, one of: ${DIRECTOR_COMPOSITION.join(', ')}.`),
+              weather: str(`Weather or atmosphere, one of: ${DIRECTOR_WEATHER.join(', ')}.`),
+              eyeline: str(`Where the subject looks, one of: ${DIRECTOR_EYELINE.join(', ')}.`),
+              screenSide: str(`Which side of the frame the subject is on, one of: ${DIRECTOR_SCREEN_SIDE.join(', ')}.`),
               cameraAngle: str('e.g. eye-level, low angle, high angle, overhead, dutch.'),
               cameraMovement: str(`One of: ${DIRECTOR_CAMERA_MOVES.join(', ')}.`),
               characters: strList('Cast names in frame.'),
@@ -1135,6 +1191,21 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     name: 'project_director_review',
     description: 'Check the storyboard against the script scene by scene: missing scenes, shot count vs. target, establishing/close-up/over-the-shoulder coverage, the format\'s rules (microdrama hook and freeze), script characters missing from the shots, names not in the concept lists, shots without location, and shots that belong to no scene.',
     parameters: { type: 'object', properties: { sceneNumber: num('Only this scene.') } },
+  },
+  {
+    name: 'project_continuity_check',
+    description: 'Looks for specific continuity defects between the shots of the project, without any model and without cost: a character wearing another outfit in the next shot of the same scene, a reference with no picture (or a draft), a character not in the cast list, a location or the light changing inside a scene, a prop that disappears between two shots. Each defect has a kind, a confidence (high, medium, low), the shots and the reference involved and a sentence. Defects the person marked as intended in the editor are left out unless includeIntended is true. Read-only.',
+    parameters: { type: 'object', properties: { includeIntended: { type: 'boolean', description: 'Also list defects the person marked as intended.' } } },
+  },
+  {
+    name: 'project_video_prompt_guide',
+    description: 'Before writing video prompts: returns the shot video-prompt method (block order, ACTING TASK ladder, Seedance rules, fight rules, checklist) plus, per requested shot (max 12), its context: the shot text, characters with their acting notes, dialogue, location, camera move, the whole scene and the neighbouring shots. Read the whole scene before writing any acting task. Then save prompts with project_set_video_prompts. Read-only. (From the upstream project, UP-007.)',
+    parameters: { type: 'object', properties: { shots: { type: 'array', items: { type: 'number' }, description: 'Shot numbers to get context for (max 12). Omit for the guide only.' } } },
+  },
+  {
+    name: 'project_set_video_prompts',
+    description: 'Save video prompts on shots (motionPrompt) and check each against the guide\'s checklist. Returns the issues found per shot; fix the high and medium ones and save again. A prompt written in the guide\'s blocks is filmed as written: the editor adds no framing sentence to it.',
+    parameters: { type: 'object', properties: { prompts: { type: 'array', items: { type: 'object', properties: { shot: num('Shot number.'), motionPrompt: str('The full video prompt.'), voiceoverText: str('Optional: the spoken line, if it changed.') }, required: ['shot', 'motionPrompt'] }, description: 'One entry per shot.' } }, required: ['prompts'] },
   },
   {
     name: 'project_list_models',
@@ -1773,6 +1844,36 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       return { ok: true, deleted: { id: target.id, name: target.name } };
     },
 
+    project_cinematic_vocabulary: async (args: Record<string, unknown>) => {
+      const kind = asString(args.kind);
+      const query = (asString(args.query) || '').toLowerCase();
+      if (!kind) return { kinds: knowledgeSummary(), hint: 'Pass kind to list the entries of one kind.' };
+      if (!(KNOWLEDGE_KINDS as string[]).includes(kind)) throw new Error(`kind must be one of ${KNOWLEDGE_KINDS.join(', ')}.`);
+      const entries = listKnowledge(kind as KnowledgeKind)
+        .filter((entry) => !query || [entry.id, entry.label, ...entry.aliases].some((text) => text.toLowerCase().includes(query)))
+        .map((entry) => clean({ id: entry.id, label: entry.label, aliases: entry.aliases.length ? entry.aliases : undefined, adds: entry.prompt }));
+      return { kind, count: entries.length, entries };
+    },
+
+    project_check_shot_knowledge: async (args: Record<string, unknown>) => {
+      const number = asNumber(args.shot);
+      let selection: KnowledgeSelection;
+      if (number !== undefined) {
+        const found = state().shotPrompts.find((entry) => entry.shot === number);
+        if (!found) throw new Error(`No shot ${number}.`);
+        selection = { shotType: found.shotTypePresetId, lighting: found.lightingPresetId, lens: found.lensPresetId, movement: found.cameraMovementPreset, composition: found.compositionPresetId, weather: found.weatherPresetId, eyeline: found.eyelinePresetId, screenSide: found.screenSideId };
+      } else {
+        selection = { shotType: asString(args.shotType), lighting: asString(args.lighting), lens: asString(args.lens), movement: asString(args.movement), composition: asString(args.composition), weather: asString(args.weather), eyeline: asString(args.eyeline), screenSide: asString(args.screenSide) };
+      }
+      const conflicts = knowledgeConflicts(selection);
+      return { checked: clean({ ...selection }), conflicts, ok: conflicts.length === 0 };
+    },
+
+    project_stale_shots: async () => {
+      const stale = staleShots(state().shotPrompts);
+      return { count: stale.length, total: state().shotPrompts.length, shots: stale };
+    },
+
     project_list_shots: async (args: Record<string, unknown>) => {
       const from = asNumber(args.from) ?? -Infinity;
       const to = asNumber(args.to) ?? Infinity;
@@ -2057,6 +2158,68 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         scenesWithIssues: scenes.filter((scene) => !scene.ok).length,
         scenes,
         orphanShots: result.orphanShots.length ? result.orphanShots : undefined,
+      };
+    },
+
+    project_continuity_check: async (args: Record<string, unknown>) => {
+      const s = state();
+      const all = findContinuityDefects(s.shotPrompts, s.references);
+      const marked = getContinuityOverrides();
+      const defects = args.includeIntended === true ? all : withoutOverrides(all, marked);
+      return {
+        shots: s.shotPrompts.length,
+        defects: defects.length,
+        intendedLeftOut: all.length - defects.length,
+        byConfidence: { high: defects.filter((d) => d.confidence === 'high').length, medium: defects.filter((d) => d.confidence === 'medium').length, low: defects.filter((d) => d.confidence === 'low').length },
+        list: defects,
+      };
+    },
+
+    project_video_prompt_guide: async (args: Record<string, unknown>) => {
+      const wanted = Array.isArray(args.shots) ? (args.shots as unknown[]).map(Number).filter(Number.isFinite).slice(0, 12) : [];
+      const s = state();
+      const sceneOf = (shot: ShotPrompt) => s.shotPrompts.filter((entry) => entry.sceneNumber === shot.sceneNumber).sort((a, b) => (a.sceneShotNumber ?? a.shot) - (b.sceneShotNumber ?? b.shot));
+      const shots = wanted.length ? wanted.map((number) => {
+        const shot = s.shotPrompts.find((entry) => entry.shot === number);
+        if (!shot) return { shot: number, error: 'No such shot.' };
+        const scene = sceneOf(shot);
+        const index = scene.findIndex((entry) => entry.shot === shot.shot);
+        const characters = (shot.characters || []).map((name) => {
+          const ref = s.references.find((r) => r.type === 'character' && r.name.trim().toLowerCase() === name.trim().toLowerCase());
+          return { name, look: ref?.description || undefined, personality: ref?.personalityNotes, goals: ref?.characterGoals, gestures: ref?.gestureNotes, voice: ref?.voiceNotes, speechStyle: ref?.speechStyle };
+        });
+        const request = buildShotVideoPromptRequest({
+          shotNumber: shot.shot, description: shot.description || shot.prompt, characters, environment: shot.environment || undefined,
+          dialogue: shot.voiceoverText ? [{ line: shot.voiceoverText }] : undefined, cameraMovement: shot.cameraMovementPreset && shot.cameraMovementPreset !== 'none' ? shot.cameraMovementPreset : undefined,
+          sceneShots: scene.map((entry) => `${entry.shotLabel || entry.shot}: ${entry.description || entry.prompt}`),
+          previousShot: index > 0 ? scene[index - 1].description : undefined, nextShot: index >= 0 && index < scene.length - 1 ? scene[index + 1].description : undefined,
+        });
+        return { shot: shot.shot, request };
+      }) : undefined;
+      return { guide: SHOT_VIDEO_PROMPT_GUIDE, shots };
+    },
+
+    project_set_video_prompts: async (args: Record<string, unknown>) => {
+      const entries = Array.isArray(args.prompts) ? (args.prompts as Array<Record<string, unknown>>) : [];
+      if (!entries.length) throw new Error('Pass prompts: [{ shot, motionPrompt }].');
+      const known = new Set(state().shotPrompts.map((shot) => shot.shot));
+      const inputs = entries
+        .filter((entry) => known.has(Number(entry.shot)) && typeof entry.motionPrompt === 'string' && String(entry.motionPrompt).trim())
+        .map((entry) => clean({ shot: Number(entry.shot), motionPrompt: String(entry.motionPrompt).trim(), voiceoverText: asString(entry.voiceoverText) }));
+      if (!inputs.length) throw new Error('None of those shot numbers exist (see project_list_shots).');
+      const { shots } = upsertShots(state().shotPrompts, inputs);
+      ctx.setShotPrompts(() => shots);
+      return {
+        ok: true,
+        saved: inputs.map((input) => {
+          const shot = shots.find((entry) => entry.shot === input.shot)!;
+          const issues = lintShotVideoPrompt(String(input.motionPrompt), {
+            hasDialogue: Boolean(shot.voiceoverText?.trim()), characters: shot.characters?.length,
+            isFight: /\b(fight|punch|kick|strike|brawl|duel)\b/i.test(`${shot.description} ${shot.prompt}`),
+          });
+          return { shot: shot.shot, structured: isStructuredShotPrompt(String(input.motionPrompt)), issues: issues.length ? issues : undefined };
+        }),
+        skipped: entries.filter((entry) => !known.has(Number(entry.shot))).map((entry) => entry.shot),
       };
     },
 

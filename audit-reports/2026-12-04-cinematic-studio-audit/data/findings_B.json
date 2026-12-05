@@ -1,0 +1,1369 @@
+[
+ {
+  "id": "B-001",
+  "title": "Camera movement library: 73 ids in 9 groups with tested notes",
+  "category": "Knowledge library",
+  "workspace": "Project Hub / Filming",
+  "module": "src/data/shotPresetIds.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/shotPresetIds.ts:44",
+   "src/data/shotPresetIds.test.ts:1",
+   "src/services/cameraMovementPrompt.ts:1",
+   "src/workspaces/ProjectHubWorkspace.tsx:21655",
+   "tracker/APP.md:126 (APP-118)",
+   "tracker/APP.md:204 (APP-196)"
+  ],
+  "current_behavior": "73 entries (counted by bundling the module with esbuild and reading CAMERA_MOVEMENT_PRESETS.length), 9 groups (Still 1, Push and pull 8, Pan and tilt 9, Side/arc/orbit 13, Vertical/aerial 11, Handheld/shake 8, Tracking/follow 6, Speed/time 5, POV 12). 31 entries carry a model-test note, 3 a 'needs wide frame' caveat. Selected per shot in Filming, written as one 'Camera movement:' line in the motion prompt, replaced (not stacked) on change, with an optional second movement.",
+  "limitation": "Movement reaches the video model only as prompt text. No duration, speed curve, path or easing field. Ids are kebab-case free of a taxonomy field other than a display group.",
+  "user_or_cinematic_impact": "Strongest camera vocabulary in the app; mature and tested. Safe base for any structured camera model.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep as the canonical movement vocabulary; add machine-readable fields (axis, direction, needs-wide, model support) so lint and routing can use it.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Each movement has axis/direction metadata used by cameraLint instead of the hard-coded OPPOSITES table"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-002",
+  "title": "Shot type list (34) conflates size, angle, movement, focus and framing in one axis",
+  "category": "Taxonomy",
+  "workspace": "Project Hub / Storyboard",
+  "module": "src/data/shotTypeData.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/shotTypeData.ts:47",
+   "src/data/shotPresetIds.ts:125",
+   "src/utils/directorAgent.ts:165 (SHOT_SIZE_BY_ID)",
+   "src/services/cameraLint.ts:46"
+  ],
+  "current_behavior": "One shotTypePresetId per shot with 34 ids: sizes (closeup, medium, wide), angles (low_angle, high_angle, dutch, worms_eye, overhead), movements (tracking, panning, tilt, dolly_zoom), focus (rack_focus), framing (ots, two_shot, frame_within_frame), camera-height (knee_level, waist_level). Upstream has about 22 id lines, ours 34 (APP-185).",
+  "limitation": "A shot cannot be 'medium, low angle, rack focus' because those are mutually exclusive ids in one field; cameraAngle is free text and yaw/pitch are numeric text hints. Director coverage code re-derives size from ids with a hard-coded map and regexes.",
+  "user_or_cinematic_impact": "Limits reliable coverage logic (180/30 rules, size progression) and any proper shot-size/angle/composition validation.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Split into orthogonal fields (size, vertical angle, horizontal angle/profile, framing device) with the 34 ids kept as legacy aliases that map to a field combination.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Every existing shotTypePresetId maps to a (size, angle, framing) tuple via a tested table",
+   "Old projects load unchanged"
+  ],
+  "dependencies": [
+   "B-040"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-003",
+  "title": "Lens and camera-body libraries: text-only, brand-name prompts, and a duplicate copy inside ProjectHub",
+  "category": "Knowledge library",
+  "workspace": "Project Hub / Image Generation",
+  "module": "src/data/cameraData.ts + ProjectHubWorkspace.tsx",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "DUPLICATE",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/data/cameraData.ts:50",
+   "src/data/cameraData.ts:60",
+   "src/workspaces/ProjectHubWorkspace.tsx:1384",
+   "src/workspaces/ProjectHubWorkspace.tsx:1396",
+   "src/data/shotPresetIds.test.ts:19",
+   "src/data/shotPresetIds.ts:5"
+  ],
+  "current_behavior": "9 camera bodies and 19 lenses exist twice: src/data/cameraData.ts (used by Image Generation and LensSelection) and private copies in ProjectHubWorkspace.tsx (const CAMERA_PRESETS, LENS_PRESETS_BUILT_IN). I compared the 19 lens prompts programmatically: identical today. A test scrapes the Hub source with regexes to detect drift. Camera prompts are brand text ('shot on ARRI Alexa 35').",
+  "limitation": "Duplicate source of truth guarded only by a source-text-scraping test. Focal length is a display string, not a number; no sensor size, aperture or anamorphic squeeze factor beyond one aspect override.",
+  "user_or_cinematic_impact": "Any new lens or camera must be edited in two places; numeric optics cannot drive framing, DOF or validation.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Make src/data/cameraData.ts the single source (move picture imports there), have ProjectHub import it, add focalMm/sensor/squeeze as numbers.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "ProjectHubWorkspace.tsx contains no lens/camera preset literals",
+   "The regex-scraping test is replaced by a direct import test"
+  ],
+  "dependencies": [
+   "B-040"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-004",
+  "title": "Lighting library: 39 single-choice presets, no direction, ratio or colour temperature",
+  "category": "Knowledge library",
+  "workspace": "Project Hub / Image Generation",
+  "module": "src/data/lightingData.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/lightingData.ts:50",
+   "src/workspaces/ProjectHubWorkspace.tsx:12422",
+   "src/data/shotPresetIds.test.ts:23",
+   "tracker/APP.md:125 (APP-117)"
+  ],
+  "current_behavior": "39 presets in 3 groups (Natural 12, Artificial/studio 13, Advanced cinematic/portrait 14); ids unique, prompts unique (checked). One preset per shot, its prompt string appended to the frame prompt. No direct content test of LIGHTING_PRESETS (only id/label parity test). Upstream has about 20 id lines.",
+  "limitation": "No key/fill ratio, source direction, Kelvin, practicals list, or haze amount; Director can only choose 7 of the 39 (DIRECTOR_LIGHTING). Lighting never reaches the video request except via the start frame.",
+  "user_or_cinematic_impact": "Lighting continuity across shots of one scene is left to the model.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add optional numeric/structured lighting fields (direction, ratio, Kelvin, haze) that compile to text per model; widen the Director's lighting vocabulary to the full list.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Shot has optional lighting direction and Kelvin",
+   "Director can emit any of the 39 ids"
+  ],
+  "dependencies": [
+   "B-013",
+   "B-018"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-005",
+  "title": "Film look library (79 entries, typed layers, clash rules) is the best-integrated library",
+  "category": "Knowledge library",
+  "workspace": "Project Hub / Style",
+  "module": "src/data/filmLookData.ts + src/services/filmLook*.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/filmLookData.ts:41",
+   "src/data/filmLookData.ts:134",
+   "src/services/filmLook.ts:208",
+   "src/services/filmLookDrift.ts:1",
+   "src/services/shotFilmLook.ts",
+   "src/workspaces/ProjectHubWorkspace.tsx:5456",
+   "docs/FILM_LOOK_BIBLE.md:1",
+   "scripts/write-film-look-bible.mjs",
+   "tracker/APP.md:158 (APP-150)"
+  ],
+  "current_behavior": "79 looks (complete 30, palette 12, atmosphere 6, film 18, tonal 5, optical 8), 12 clash pairs, no duplicate ids. Layered with strength, lock and per-shot override; pixel-measured drift check; generated Bible doc; project agent tools and checker validate it. Reaches image prompts via projectStyleForShot and the Filming style string.",
+  "limitation": "Reaches video only through the start frame and the style string given to the motion-prompt writer, not as a structured field. Trademark-free by design.",
+  "user_or_cinematic_impact": "Reference implementation of 'library -> UI -> prompt -> validation -> measurement'.",
+  "recommended_action": "KEEP",
+  "recommendation": "Use film look as the template for the Knowledge Engine (typed entries, clash table, generated doc, drift check). Do not overwrite.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Film look module untouched by any consolidation PR"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-006",
+  "title": "Style looks: 150 app looks plus 100 Script Generator styles overlap",
+  "category": "Taxonomy",
+  "workspace": "Project Hub / Script Generator",
+  "module": "src/data/styleData.ts, styleDataExtra.ts, src/scriptgen/seed/librarySeed.json",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/styleData.ts:341",
+   "src/data/styleDataExtra.ts:11",
+   "src/scriptgen/styleLooks.ts:1",
+   "src/scriptgen/seed.ts:1",
+   "src/data/userStylePresets.generated.ts:1"
+  ],
+  "current_behavior": "STYLE_PRESETS = 51 hand-written (upstream-inherited, group map BASE_STYLE_GROUP) + 99 added in 12 groups + 0 baked user presets (userStylePresets.json is an empty array). The Script Generator seed library separately holds 100 styles in 7 groups with variation lines; styleLooks.ts copies a Library style into a project as a custom look.",
+  "limitation": "Two parallel style taxonomies with different groups and ids; no mapping between them. 5+ placeholder tiles possible (EXTRA_LOOKS_WITHOUT_PICTURE).",
+  "user_or_cinematic_impact": "A user choosing a look in the app and a style in the generator can get overlapping but different wording for the same aesthetic.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Define one style registry with a group taxonomy and cross-reference ids; keep Library styles as user-visible overrides.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Every Library style id maps to an app look id or is flagged custom"
+  ],
+  "dependencies": [
+   "B-040"
+  ],
+  "confidence": "medium",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-007",
+  "title": "Emotion-to-camera table (50 emotions) is advice-only and matched by English whole-word search",
+  "category": "Cinematic reasoning",
+  "workspace": "Project Hub / Filming",
+  "module": "src/data/emotionCamera.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/emotionCamera.ts:38",
+   "src/data/emotionCamera.ts:112",
+   "src/services/cameraAdvice.ts:40",
+   "src/components/CameraAdviceNotes.tsx:13",
+   "src/data/emotionCamera.test.ts:9"
+  ],
+  "current_behavior": "50 emotions each with {movement, shotType, lens} recipe and hint. Only consumer outside tests: cameraAdvice.ts, which looks for an emotion word inside shot.description and shows a 'Use movement' button on the Filming card. DNA_EMOTION_VECTOR_TO_EMOTION is used only inside emotionCameraFor.",
+  "limitation": "Not given to the Director or the shot-writer prompts; not applied automatically; English-only matching of a shot description that rarely contains the literal emotion noun; Creative DNA emotionalVector is not wired to it.",
+  "user_or_cinematic_impact": "A strong authored mapping is invisible to the planning stage where it would matter most.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Feed the recipe for the scene's/beat's emotion to the Director prompt and to a deterministic default-fill (suggest, never overwrite), with an explicit emotion field on the shot or beat.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Director prompt receives the recipe of the beat's emotion",
+   "Shot/beat has an explicit emotion field that overrides keyword guessing"
+  ],
+  "dependencies": [
+   "B-017"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-008",
+  "title": "Cinematic presets (29) and genre starters (27) apply shot type, movement and lens in one click",
+  "category": "Knowledge library",
+  "workspace": "Project Hub / Filming",
+  "module": "src/data/cinematicPresets.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/cinematicPresets.ts:26",
+   "src/data/cinematicPresets.ts:90",
+   "src/services/cinematicPresetApply.ts:17",
+   "src/components/CinematicPresetPicker.tsx:2",
+   "src/workspaces/ProjectHubWorkspace.tsx:21640",
+   "src/data/cinematicPresets.test.ts"
+  ],
+  "current_behavior": "29 presets in 7 groups plus 27 starters (9 genres x 3). Applying sets three shot fields and replaces the movement line in the motion prompt. Genre match from the world genre text.",
+  "limitation": "Applied at Filming time: changing shot type or lens then affects only a re-render of the storyboard frame, not the clip already derived from it.",
+  "user_or_cinematic_impact": "Good UX shortcut; user must know that shot type/lens changes do not alter an existing clip.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep; show an 'affects next frame render only' hint, and later route through the structured intent.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Picker warns when the shot already has a frame"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-009",
+  "title": "Camera rules (10 lines) exist only as LLM prompt text",
+  "category": "Cinematic reasoning",
+  "workspace": "Script Generator / Director / Filming",
+  "module": "src/data/cameraRules.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/cameraRules.ts:6",
+   "src/scriptgen/shots.ts:376",
+   "src/utils/directorAgent.ts:23",
+   "src/utils/motionPromptRequest.ts:26",
+   "src/data/cameraRules.test.ts:8"
+  ],
+  "current_behavior": "10 rules (180-degree line, screen direction, no opposite move on next shot, max two movements, one lens, reveal settles, locked cards...) injected into three writers: script-generator shot drafting, Director scene-by-scene, motion-prompt writer. Tests check length and that one copy is present.",
+  "limitation": "Only 'no opposite move' and 'needs wide frame' have deterministic enforcement (cameraLint); the 180-degree, screen-direction, one-lens and reveal rules have none. The older generateViMaxStoryboard Director prompt does not include the block.",
+  "user_or_cinematic_impact": "Rules are advisory; an LLM can violate them and nothing flags it.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Attach a deterministic check or an explicit 'not enforceable' tag to each rule; run the checks after Director output and script-generator import.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Each rule has a validator id or a documented LLM-only flag",
+   "Director output runs the validators before apply"
+  ],
+  "dependencies": [
+   "B-010",
+   "B-038"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-010",
+  "title": "cameraLint checks only opposite-movement pairs and wide-frame needs; header says 'NOT wired' but it is wired to one card",
+  "category": "Cinematic reasoning",
+  "workspace": "Project Hub / Filming",
+  "module": "src/services/cameraLint.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/services/cameraLint.ts:1",
+   "src/services/cameraLint.ts:34",
+   "src/services/cameraAdvice.ts:57",
+   "src/workspaces/ProjectHubWorkspace.tsx:21722",
+   "src/services/cameraLint.test.ts"
+  ],
+  "current_behavior": "Deterministic text warnings per scene: 9 opposite-direction pairs, 'needs wide frame' vs close shot types, plus movementPairWarnings for two movements in one shot. Displayed under the Filming camera controls via CameraAdviceNotes.",
+  "limitation": "No 180-degree-line, screen-direction, eyeline, shot-reverse-shot, 30-degree or size-jump checks because the shot model has no subject side/eyeline fields. Not run on Director output, on script-generator imports, or in the Storyboard phase. File header is stale (says not wired).",
+  "user_or_cinematic_impact": "The designed-for cinematic grammar is unchecked in the main planning flow.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add screen_side/eyeline/axis fields (or import them from the Shot Designer plan) and extend lint to 30/180 rules; run it as a pre-apply gate.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Lint reports 180 and 30-degree violations given axis data",
+   "Director apply shows lint results"
+  ],
+  "dependencies": [
+   "B-018",
+   "B-024"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-011",
+  "title": "Deterministic Director coverage review is reachable only through MCP agent tools",
+  "category": "AI Director",
+  "workspace": "Project Hub / Director",
+  "module": "src/utils/directorAgent.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "DISCONNECTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/utils/directorAgent.ts:192",
+   "src/services/projectAgentTools.ts:2044",
+   "src/services/projectAgentTools.ts:2051",
+   "src/utils/directorAgent.test.ts"
+  ],
+  "current_behavior": "reviewScene/reviewStoryboard check shot count, wide opening, close-up presence, over-the-shoulder for dialogue, size variety, microdrama hook/freeze, missing cast/locations. grep shows the only callers are project_director_* MCP tools; the in-app Director pass in geminiService/ProjectHub does not call them.",
+  "limitation": "A human using the Project Hub Director button gets none of these checks; only an external agent does.",
+  "user_or_cinematic_impact": "Coverage mistakes (no establishing shot, dialogue without OTS) ship silently in the UI path.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Call reviewStoryboard after the Director pass and show issues in the Director/Storyboard panel with 'fix' prompts.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Director pass result shows reviewScene issues per scene"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-012",
+  "title": "In-app Director apply writes 'Camera: <word>' and never sets cameraMovementPreset (APP-193 closed only for the MCP path)",
+  "category": "AI Director",
+  "workspace": "Project Hub / Director",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "BROKEN",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx:14405",
+   "src/workspaces/ProjectHubWorkspace.tsx:14418",
+   "src/services/geminiService.ts:4257",
+   "src/utils/directorAgent.ts:21",
+   "src/utils/directorAgent.ts:283",
+   "tracker/APP.md:201 (APP-193)"
+  ],
+  "current_behavior": "Mapping of validated Director shots to ShotPrompt sets motionPrompt to 'Camera: <word>' for any non-static word and leaves cameraMovementPreset unset. The word->preset mapping (DIRECTOR_MOVE_PRESET_IDS) is applied only in buildSceneShots, whose sole caller is projectAgentTools.ts:2039.",
+  "limitation": "The Filming dropdown shows 'No Movement' while the text moves; the movement line is not managed by applyCameraMovementsToPrompt; cameraAnalysis and lint cannot see it. Contradicts the tracker's 'Director half fixed'.",
+  "user_or_cinematic_impact": "Wrong state in the primary UI workflow; lint, advice and 'second movement' features do not engage for Director-generated shots.",
+  "recommended_action": "FIX",
+  "recommendation": "Apply DIRECTOR_MOVE_PRESET_IDS (and a wider mapping) in the ProjectHub apply step; reopen/annotate tracker APP-193.",
+  "priority": "P1",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Director 'dolly in' yields cameraMovementPreset=dolly-in and the standard movement line",
+   "Test covers the apply path, not only buildSceneShots"
+  ],
+  "dependencies": [
+   "B-013"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-013",
+  "title": "Director vocabulary is a small subset of the libraries and is declared in three places",
+  "category": "AI Director",
+  "workspace": "Project Hub / Director",
+  "module": "src/utils/directorAgent.ts, src/services/geminiService.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/utils/directorAgent.ts:11",
+   "src/utils/directorAgent.ts:13",
+   "src/services/geminiService.ts:4429",
+   "src/services/geminiService.ts:4562",
+   "src/utils/directorPlanValidation.ts:55"
+  ],
+  "current_behavior": "Enums offered to the model: 15 shot types (of 34), 7 lighting ids (of 39), 9 movement words (of 73, only 4 map to ids). The older generateViMaxStoryboard prompt re-lists shot types and lighting inline; DIRECTOR_SHOT_TYPES is a third copy. cameraAngle is free text; lens/camera body are never chosen (set to undefined at apply).",
+  "limitation": "Director cannot pick lens, movement preset, camera, focus, stability or pace; unused library richness; three lists can drift.",
+  "user_or_cinematic_impact": "Director output looks generic (static/dolly/handheld) next to what the Filming UI can express.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Generate the Director enum text from the registries (shot size/angle/lens/movement ids) and add lens/movement/feel to the response schema; delete inline copies.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Director schema accepts ids from the registries only",
+   "One source of enum text"
+  ],
+  "dependencies": [
+   "B-012",
+   "B-040"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-014",
+  "title": "Director plan validation does not check preset ids and silently defaults them",
+  "category": "AI Director",
+  "workspace": "Project Hub / Director",
+  "module": "src/utils/directorPlanValidation.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/utils/directorPlanValidation.ts:55",
+   "src/utils/directorPlanValidation.ts:56",
+   "src/workspaces/ProjectHubWorkspace.tsx:871",
+   "src/workspaces/ProjectHubWorkspace.tsx:907",
+   "src/scriptgen/presetAliases.ts:1",
+   "src/data/shotPresetIds.ts:216"
+  ],
+  "current_behavior": "validateDirectorTreatment checks numbering, duplicates, description and prompt, then defaults shotTypePresetId to 'medium', lighting to 'natural', angle to 'eye-level' without verifying that an id exists. ProjectHub resolves aliases afterwards using its own SHOT_TYPE_ALIASES/LIGHTING_ALIASES tables; scriptgen has presetAliases.ts; shotPresetIds.normalizeShotPresetFields covers only camera, lens and movement fields.",
+  "limitation": "Three alias mechanisms; unknown shot type or lighting id is stored as written and silently renders with no preset text.",
+  "user_or_cinematic_impact": "A hallucinated id yields a frame without the intended framing and no warning.",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Single resolver in the data layer for all five preset fields, used by validator, importer, agent tools and hub; unknown ids become warnings.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Unknown preset id in a Director plan produces a visible warning"
+  ],
+  "dependencies": [
+   "B-040"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-015",
+  "title": "AI Director is LLM prompting only, bound to Gemini; no deterministic coverage planner",
+  "category": "AI Director",
+  "workspace": "Project Hub / Director",
+  "module": "src/services/geminiService.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/services/geminiService.ts:4403",
+   "src/services/geminiService.ts:4429",
+   "src/utils/directorScenes.ts:100",
+   "src/utils/directorAgent.ts:16"
+  ],
+  "current_behavior": "Scene-by-scene Gemini call with JSON schema, rules text (count, coverage, names, camera rules, per-format rules) and the last three shots as continuity tail. Shot count per scene = text length / 350, clamped 3-14. Coverage patterns (establishing, master+OTS+close, inserts) exist as a sentence of advice.",
+  "limitation": "No deterministic skeleton (beat -> coverage pattern -> shot sizes) that the LLM fills; no shot-reverse-shot or eyeline planning; no pacing target tied to scene duration except microdrama. Gemini client is hard-coded (getAiClient).",
+  "user_or_cinematic_impact": "Quality varies by run; no reproducibility; no way to run offline or with another text provider.",
+  "recommended_action": "ADD",
+  "recommendation": "Add a deterministic coverage planner (dialogue = master/two-shot/OTS pair/CU pair; action = establishing/inserts/reaction) producing a skeleton the LLM only enriches; allow text-provider swap.",
+  "priority": "P3",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Planner outputs reproducible skeleton for a scene",
+   "LLM enrichment cannot remove required coverage"
+  ],
+  "dependencies": [
+   "B-010",
+   "B-011",
+   "B-018"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-016",
+  "title": "Director personas are seven strings; Creative DNA (7 modes x 6 axes) is advisory and not in the Director pass",
+  "category": "AI Director",
+  "workspace": "Project Hub / Director",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx, src/services/creativeDnaService.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx:656",
+   "src/workspaces/ProjectHubWorkspace.tsx:702",
+   "src/services/creativeDnaService.ts:31",
+   "src/services/creativeDnaService.ts:222",
+   "src/services/lookAgentService.ts:63",
+   "src/services/studioAutomationService.ts:511",
+   "src/data/directorPersonaIds.ts:2"
+  ],
+  "current_behavior": "6 built-in personas + custom: each is a comma list of style words appended to image style, motion prompt and persona presets. Creative DNA has 7 director modes and axes (emotionalVector 5, pacingMode 4, characterEnergy 6, cameraBehavior 4, editRhythm 4, lightingIntent...). buildCreativeDNAGuidance output goes to look agent and studio automation text; the Director pass (geminiService) does not import it.",
+  "limitation": "Personas do not change shot sizes, movement vocabulary, lens bias or cut rhythm; DNA axes are not translated into defaults. Persona ids live in a 22.8k-line component with a drift test.",
+  "user_or_cinematic_impact": "'Director style' changes wording, not the shot plan.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Express each persona/DNA mode as structured biases (size distribution, preferred movements/lenses, pace, lighting) consumed by the planner and defaults.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Switching persona changes the planner's shot-size mix in a test"
+  ],
+  "dependencies": [
+   "B-015",
+   "B-040"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-017",
+  "title": "Creative DNA cameraBehavior/pacing/editRhythm are not connected to camera presets or the editor",
+  "category": "AI Director",
+  "workspace": "Project Hub / Edit",
+  "module": "src/services/creativeDnaService.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/services/creativeDnaService.ts:31",
+   "src/services/creativeDnaService.ts:222",
+   "src/App.tsx:1339",
+   "src/data/emotionCamera.ts:97"
+  ],
+  "current_behavior": "File identical to upstream (diff empty). Guidance strings go to LLM agents; App.tsx resolves the profile for the assistant context.",
+  "limitation": "No code maps cameraBehavior (locked/gliding/handheld/aggressive) to camera stability/movement defaults, pacingMode to shot length, editRhythm to transitions.",
+  "user_or_cinematic_impact": "A user-set DNA has no mechanical effect on shots or edit.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Define DNA -> defaults mapping (stability, pace, transition set) and apply as suggestions.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Changing cameraBehavior changes suggested stability/pace on new shots"
+  ],
+  "dependencies": [
+   "B-016"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-018",
+  "title": "ShotPrompt lacks most professional camera/composition/lighting fields",
+  "category": "Shot model",
+  "workspace": "Project Hub / Shot Designer",
+  "module": "src/types.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/types.ts:1660",
+   "src/scene/stageModel.ts:17",
+   "src/scene/stageModel.ts:35",
+   "src/shotdesigner/storyboardLink.ts:24"
+  ],
+  "current_behavior": "Fields: shotTypePresetId, lightingPresetId, cameraAngle (text), cameraPresetId, lensPresetId, cameraYaw/Pitch, cameraMovementPreset(+2), focusStyle, cameraStability, cameraPace, filmLookOverride, leaveOut, motionPrompt, cue notes.",
+  "limitation": "Absent: numeric focal length/sensor, aperture/DOF, focus distance, camera height, movement path/speed/curve, composition (thirds, symmetry, headroom), subject screen side/eyeline/gaze, lighting direction/ratio/Kelvin, per-shot grade, seed/negative per provider. The Scene Map camera has focalLengthMm, sensor, fStop, focusDistanceM, position, yaw, pitch.",
+  "user_or_cinematic_impact": "Pro control is lost between Shot Designer and storyboard; downstream cannot validate or compile structurally.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Add an optional structured CameraIntent object on ShotPrompt (fieldGuide decision required by CLAUDE.md) that the Shot Designer fills and the compiler consumes.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "CameraIntent saved and round-trips through project package",
+   "fieldGuide.ts entry added"
+  ],
+  "dependencies": [
+   "B-024",
+   "B-021"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-019",
+  "title": "Control-to-request audit: shot controls reach generation only as prompt text; video request gets no lens, shot type or lighting",
+  "category": "Prompt compilation",
+  "workspace": "Project Hub / Storyboard + Filming",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx:12408",
+   "src/workspaces/ProjectHubWorkspace.tsx:12454",
+   "src/workspaces/ProjectHubWorkspace.tsx:12474",
+   "src/workspaces/ProjectHubWorkspace.tsx:13490",
+   "src/workspaces/ProjectHubWorkspace.tsx:7534",
+   "src/services/cameraFeelPrompt.ts:1"
+  ],
+  "current_behavior": "Image: shotType, lighting, cameraAngle, camera+lens prompt, aspect hint, yaw/pitch hint joined with '. ' then adaptPromptForModel; only lens aspectRatioOverride becomes a structured parameter (model aspect ratio). Video: description + relationships + movement line + feel lines (focus, stability, pace) + persona + aspect + audio + continuity sentence; shot type, lens, camera body, lighting are not in the motion prompt (grep of lines 13480-13700).",
+  "limitation": "Clip inherits framing only via the start frame; a lens or shot-type change after the frame exists does nothing to the clip. Feel controls are prompt text with notes that many models ignore focus changes.",
+  "user_or_cinematic_impact": "User may believe lens/shot-type edits change a clip; they do not.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Compile a shot-intent summary (size, lens, lighting) into the video prompt when no start frame matches, and show a 'text-only / no model support' badge per control.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Control panel marks each control 'prompt text' or 'parameter'",
+   "Video prompt includes size/lens summary when set"
+  ],
+  "dependencies": [
+   "B-021",
+   "B-020"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-020",
+  "title": "Video providers: no provider-native camera parameters and no camera-capability flags in the model registry",
+  "category": "Model routing",
+  "workspace": "Video Generation",
+  "module": "src/services/modelCapabilityRegistry.ts, src/services/replicateService.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/services/modelCapabilityRegistry.ts:48",
+   "src/services/replicateService.ts:3203",
+   "src/utils/modelAutoSelect.ts:188",
+   "src/data/productionFormats.ts:14"
+  ],
+  "current_behavior": "grep for camera_control/camera_fixed/cameraControl finds no usage; the single camera parameter is cameraMotion low/medium/high on one Replicate model. The capability registry records endFrame etc. but no camera-move/focus/cut support. pickVideoModel classifies by prompt keywords and duration.",
+  "limitation": "Router cannot avoid a model that ignores 'focus pull' or choose one that supports a requested move; movement notes live only in preset text.",
+  "user_or_cinematic_impact": "Trial-and-error credit spend on unsupported moves.",
+  "recommended_action": "ADD",
+  "recommendation": "Add per-model camera capability flags (moves, focus change, cuts, negative prompt, max duration) and use them for warnings and routing.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Registry has camera capability fields for the top video models",
+   "UI warns when a chosen move is unsupported"
+  ],
+  "dependencies": [
+   "B-037"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-021",
+  "title": "Prompt compiler: two competing shaping systems, double-shaped on the standalone pages",
+  "category": "Prompt compilation",
+  "workspace": "Image Generation / Video Generation",
+  "module": "src/utils/modelPromptGuides.ts + src/services/promptStyle.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "DUPLICATE",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/utils/modelPromptGuides.ts:267",
+   "src/services/promptStyle.ts:324",
+   "src/workspaces/ImageGenerationWorkspace.tsx:1117",
+   "src/workspaces/ImageGenerationWorkspace.tsx:2480",
+   "src/workspaces/VideoGenerationWorkspace.tsx:1247",
+   "src/workspaces/VideoGenerationWorkspace.tsx:1268"
+  ],
+  "current_behavior": "structurePromptForModel (13 guides, section reorder, maxWords note) runs in useMemo; then adaptPromptForModel (17 recipes, regex sentence classifier into slots, negatives, style lock) runs at submit on the already-structured text. Project Hub storyboard uses only adaptPromptForModel. modelPromptGuides.ts identical to upstream; promptStyle.ts +91 lines in ours.",
+  "limitation": "Free text -> regex classification -> reorder is lossy and order-dependent; the two systems disagree on families and limits; no structured intent exists to compile from.",
+  "user_or_cinematic_impact": "Unpredictable prompt rewrites; hard to test per-provider output; fixes (e.g. APP-105/APP-126) are patches in the classifier.",
+  "recommended_action": "REDESIGN",
+  "recommendation": "Introduce ShotIntent (structured) -> compile(intent, modelFamily) with one family table; keep adaptPromptForModel as a legacy fallback for free text.",
+  "priority": "P2",
+  "effort": "XL",
+  "acceptance_criteria": [
+   "One compile function used by Hub, Image and Video pages",
+   "Golden-prompt tests per family"
+  ],
+  "dependencies": [
+   "B-018",
+   "B-040"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-022",
+  "title": "Prompt assembly is duplicated across at least four paths in ProjectHub plus two workspaces",
+  "category": "Prompt compilation",
+  "workspace": "Project Hub",
+  "module": "src/workspaces/ProjectHubWorkspace.tsx",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/workspaces/ProjectHubWorkspace.tsx:7507",
+   "src/workspaces/ProjectHubWorkspace.tsx:12454",
+   "src/workspaces/ProjectHubWorkspace.tsx:12914",
+   "src/workspaces/ProjectHubWorkspace.tsx:15718",
+   "src/workspaces/ImageGenerationWorkspace.tsx:1107",
+   "src/workspaces/VideoGenerationWorkspace.tsx:1243"
+  ],
+  "current_behavior": "Storyboard render (12454), angle re-render (12904-12930), inspector preview (15718, commented as 'same parts as'), filming aspect guidance (7507) and the two standalone pages each assemble the pieces separately. ProjectHubWorkspace.tsx is 22,815 lines (upstream 21,143).",
+  "limitation": "Preview can diverge from what is sent; any new control must be wired in each copy.",
+  "user_or_cinematic_impact": "New cinematic controls are expensive and risky to add.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Extract prompt assembly into a pure, tested module (src/prompt/) called by all paths and by the preview.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Preview text equals sent text in a test",
+   "ProjectHub contains no prompt join logic"
+  ],
+  "dependencies": [
+   "B-021"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-023",
+  "title": "Prompt length, negative prompts and provenance are weakly handled",
+  "category": "Prompt compilation",
+  "workspace": "Image/Video Generation",
+  "module": "src/utils/modelPromptGuides.ts, src/services/promptStyle.ts",
+  "origin": "SHARED_MODIFICATION",
+  "status": "PARTIAL",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/utils/modelPromptGuides.ts:345",
+   "src/services/promptStyle.ts:324",
+   "src/types.ts:150"
+  ],
+  "current_behavior": "maxWords is a per-guide recommendation that yields a note only; promptStyle has no truncation or provider character limit; negatives are folded per family (--no, 'Avoid:' sentence, or dropped); the prompt sent is not stored as structured provenance (MediaItem.prompt exists as plain text).",
+  "limitation": "No hard provider limit enforcement, no record of which library entries produced which words.",
+  "user_or_cinematic_impact": "Long prompts may be truncated by providers invisibly; cannot reproduce or diff a render.",
+  "recommended_action": "IMPROVE",
+  "recommendation": "Store compiled prompt + intent snapshot + model family with each render; add per-provider max length and trimming priority.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Each render stores intent+compiled prompt",
+   "Over-limit prompts are trimmed by priority with a note"
+  ],
+  "dependencies": [
+   "B-021"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-024",
+  "title": "Shot Designer / Scene Map has a physical camera model and 180-degree checks, but only text reaches the storyboard",
+  "category": "Shot Designer",
+  "workspace": "Scene Map / Set Design",
+  "module": "src/shotdesigner/shotGeometry.ts, src/scene/stageModel.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "IMPLEMENTED_UNTESTED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/scene/stageModel.ts:17",
+   "src/shotdesigner/shotGeometry.ts:64",
+   "src/shotdesigner/shotGeometry.ts:123",
+   "src/shotdesigner/shotGeometry.ts:232",
+   "src/shotdesigner/storyboardLink.ts:24",
+   "src/shotdesigner/storyboardLink.ts:51",
+   "src/mcp/modules/sceneMapTools.ts:13"
+  ],
+  "current_behavior": "StageCamera has focalLengthMm, sensor presets (6), sensorFit, fStop, focusDistanceM, position, yaw, pitch, followId, keyframes with easing; shot size derived from frame coverage; angle label; derived moves; line-of-action side and axisWarnings for consecutive shots. Upstream file identical or near-identical (shotGeometry 24/24 line diff, stageModel 3/3). syncStoryboard writes cameraAngle as a sentence ('medium shot, 35mm lens, camera height 1.6 m') and a Camera plan note.",
+  "limitation": "fStop, focus distance, camera height, axis side and movement path never become ShotPrompt fields; lensPresetId/shotTypePresetId are not set; axis warnings show only inside the Scene Map and MCP. Tests exist for blocking/render/link (blocking.test.ts, storyboardLink.test.ts) - not run.",
+  "user_or_cinematic_impact": "The only place with real cinematography maths is a dead-end for generation.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Map plan shot facts to structured CameraIntent + shotTypePresetId/lensPresetId and surface axis warnings in the Storyboard.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "syncStoryboard sets lensPresetId and shotTypePresetId from plan",
+   "Axis warnings visible on storyboard cards"
+  ],
+  "dependencies": [
+   "B-018",
+   "B-010"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-025",
+  "title": "Upstream 3D Previs (src/previs) is not in our fork",
+  "category": "Shot Designer",
+  "workspace": "Previs",
+  "module": "upstream src/previs/*",
+  "origin": "UPSTREAM_NEW",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "/home/user/ludwigkienle/ai-video-production-editor/src/previs/staging.ts:1",
+   "/home/user/ludwigkienle/ai-video-production-editor/src/previs/types.ts",
+   "upstream commit 096000a"
+  ],
+  "current_behavior": "Upstream v3.4.0 adds storyboard-to-animated-3D previs: actors on a line of action, one camera per shot sized from text (ECU..EWS), cameras kept on one side (180 rule), animatic, Mixamo retarget (1,164 lines in src/previs). I read only the header of staging.ts.",
+  "limitation": "Overlaps conceptually with our Scene Map/Shot Designer and Set Design; not inspected beyond the header.",
+  "user_or_cinematic_impact": "Possible automated blocking from storyboard text; risk of duplicating our scene tooling.",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Evaluate staging.ts (pure functions, with tests) for porting the text->blocking step into the Scene Map; skip the 3D engine unless wanted.",
+  "priority": "P4",
+  "effort": "L",
+  "acceptance_criteria": [
+   "Decision record: port staging.ts or reject with reasons"
+  ],
+  "dependencies": [
+   "B-024"
+  ],
+  "confidence": "low",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-026",
+  "title": "Upstream acting-driven per-shot video prompt guide and linter (shotVideoPrompt.ts) not ported",
+  "category": "Prompt compilation",
+  "workspace": "Project Hub / Filming",
+  "module": "upstream src/utils/shotVideoPrompt.ts",
+  "origin": "UPSTREAM_NEW",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "/home/user/ludwigkienle/ai-video-production-editor/src/utils/shotVideoPrompt.ts:1",
+   "/home/user/ludwigkienle/ai-video-production-editor/src/utils/shotVideoPrompt.ts:26",
+   "upstream commit a52a664"
+  ],
+  "current_behavior": "186-line guide: 11 ordered prompt blocks (context, references, blocking, format/cuts, optics+camera, action, acting task, dialogue, light, audio, locks+final frame), FOV in degrees from fixed steps, complexity budget by duration, lintShotVideoPrompt (mood words, brand names). Exposed upstream via MCP project_video_prompt_guide.",
+  "limitation": "Our fork has no equivalent lint; it also conflicts philosophically with our brand-name camera prompts ('shot on ARRI').",
+  "user_or_cinematic_impact": "Could supply a deterministic lint for video prompts (mood words, brands, over-budget actions).",
+  "recommended_action": "SELECTIVELY_PORT",
+  "recommendation": "Port the lint and complexity budget only; keep our preset text; decide on FOV steps vs millimetres.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "lintShotVideoPrompt available behind the compiler with our brand policy"
+  ],
+  "dependencies": [
+   "B-021"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-027",
+  "title": "Quality inspection has no cinematic conformance check; cinematography critique is manual and LLM-only",
+  "category": "Quality inspection",
+  "workspace": "Project Hub / Review",
+  "module": "src/services/shotChecks.ts, src/utils/cinematographyRubric.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/services/shotChecks.ts:18",
+   "src/services/shotChecks.ts:48",
+   "src/services/shotChecks.ts:68",
+   "src/utils/cinematographyRubric.ts:46",
+   "src/workspaces/ProjectHubWorkspace.tsx:13022",
+   "src/services/geminiService.ts:3482"
+  ],
+  "current_behavior": "shotChecks flags audio peaks, unplanned sound, wrong/extra card text and character age (deterministic rules on measured values). Cinematography critique (Gemini vision, button per shot) judges lighting, composition against the requested composition, storytelling.",
+  "limitation": "Nothing compares the delivered frame with requested shot size, lens look, movement or lighting; the critique is not automatic and does not feed regeneration.",
+  "user_or_cinematic_impact": "A 'wide' request that renders as a close-up passes inspection.",
+  "recommended_action": "ADD",
+  "recommendation": "Add a vision classifier for shot size/angle and compare with shotTypePresetId; flag mismatches into ShotQa.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "QA flags size mismatch on a test frame set"
+  ],
+  "dependencies": [
+   "B-002"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-028",
+  "title": "Continuity: LLM-vision checks exist (neighbour movement/lens, Gemini review, autoCut 30/180/eyeline) but are separate from the storyboard rules",
+  "category": "Continuity",
+  "workspace": "Edit / Review",
+  "module": "src/services/autoCutService.ts, src/utils/visualContinuity.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/services/autoCutService.ts:84",
+   "src/services/autoCutService.ts:796",
+   "src/utils/visualContinuity.ts:19",
+   "src/utils/visualContinuity.ts:35",
+   "src/components/AutoCutPanel.tsx"
+  ],
+  "current_behavior": "autoCutService asks a vision model about jump cut (<30 degrees), screen direction, eyeline match, 180 rule, prop continuity and a Kuleshov score on two frames; visualContinuity adds neighbouring shot movement/lens to the Gemini review (ours +55 lines vs upstream).",
+  "limitation": "Rules run after render on pixels via LLM; the pre-render deterministic data (axis, sides) does not exist, so the same rules are enforced nowhere before generation.",
+  "user_or_cinematic_impact": "Late, paid detection of errors that planning could prevent.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Run deterministic axis/size checks at planning time; keep LLM-vision for verification.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Same rule ids reported at plan time and review time"
+  ],
+  "dependencies": [
+   "B-010"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-029",
+  "title": "AI Editor and edit rhythm: narration-driven rough cut with cross fades; no cut grammar",
+  "category": "Editing",
+  "workspace": "Edit",
+  "module": "src/services/roughCut.ts, src/services/editorAgentService.ts, src/services/cuePlan.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "LIMITED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/services/roughCut.ts:1",
+   "src/services/editorAgentService.ts:414",
+   "src/services/cuePlan.ts:6",
+   "src/types.ts:582"
+  ],
+  "current_behavior": "Rough cut: scene length = narration length, clip trimmed/slowed >=0.5x, cross fade, music bed. Editor agent trims long tails with heuristics. cuePlan maps shot transition words to 14 TransitionType values deterministically (regex).",
+  "limitation": "No use of shot size, movement, emotion or Creative DNA editRhythm for cut length or transition choice; no J/L-cut, match-cut, cut-on-action logic.",
+  "user_or_cinematic_impact": "Edit pacing ignores the cinematic plan built upstream in the app.",
+  "recommended_action": "EXTEND",
+  "recommendation": "Drive cut lengths and transition defaults from shot size/emotion/DNA editRhythm; add L/J cut audio offsets.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Rough cut uses shot-type-based duration bias"
+  ],
+  "dependencies": [
+   "B-017"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-030",
+  "title": "Sound and music knowledge: 8 starter music styles, free-text cues, no SFX/ambience library",
+  "category": "Sound",
+  "workspace": "Script Generator / Sound",
+  "module": "src/scriptgen/music.ts, src/services/cuePlan.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/scriptgen/music.ts:9",
+   "src/services/cuePlan.ts:1",
+   "src/components/CuePlanPanel.tsx:4",
+   "src/components/CuePlanPanel.tsx:77",
+   "src/types.ts:1660"
+  ],
+  "current_behavior": "STARTER_MUSIC has 8 styles in 4 groups, editable in Library; musicCue/sfxCue per shot (notes) are turned into generation jobs by CuePlanPanel (spends provider credit); sound services come from sound-pro.",
+  "limitation": "No emotion->music or SFX/ambience/foley taxonomy, no mix targets; cues are free text.",
+  "user_or_cinematic_impact": "Sound design depends on user text.",
+  "recommended_action": "ADD",
+  "recommendation": "Create SFX/ambience categories and emotion->music mapping linked to the emotion table.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Cue picker offers categories and emotion presets"
+  ],
+  "dependencies": [
+   "B-007"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-031",
+  "title": "Genre/niche vocabulary is fragmented across six lists",
+  "category": "Taxonomy",
+  "workspace": "World / Script Generator / Filming",
+  "module": "src/data/worldChipLists.ts, cinematicPresets.ts, cameraFeel.ts, productionFormats.ts, commercialSubjects.ts, librarySeed.json",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "DUPLICATE",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/worldChipLists.ts:1",
+   "src/data/cinematicPresets.ts:74",
+   "src/data/cameraFeel.ts:62",
+   "src/data/productionFormats.ts:14",
+   "src/data/commercialSubjects.ts:1",
+   "src/scriptgen/seed/librarySeed.json"
+  ],
+  "current_behavior": "Counts: 150 genre chips in 15 groups (plus 438 chips over seven lists), 9 starter genres with keyword matching, 13 camera-feel families with keyword matching, 13 production formats, 6 commercial subjects, 26 Script Generator niches. Each does its own substring matching.",
+  "limitation": "No shared genre ids; mapping tables duplicated; a niche chosen in the generator is not the same object as the world genre driving camera feel.",
+  "user_or_cinematic_impact": "Inconsistent defaults and double maintenance (plans 41/43 already note niche vs genre mismatch).",
+  "recommended_action": "CONSOLIDATE",
+  "recommendation": "Create a genre registry with ids, aliases and per-system hooks (camera feel, starters, niche, format).",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "One matchGenre() used by all three keyword matchers"
+  ],
+  "dependencies": [
+   "B-040"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-032",
+  "title": "Production formats carry five fields nothing reads",
+  "category": "Knowledge library",
+  "workspace": "Project Hub",
+  "module": "src/data/productionFormats.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PLACEHOLDER",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/productionFormats.ts:14",
+   "src/workspaces/ProjectHubWorkspace.tsx:15844",
+   "src/workspaces/ProjectHubWorkspace.tsx:5034"
+  ],
+  "current_behavior": "13 formats. Used: aspectRatio, videoAspectRatio, lookSuffix, tagline, emphasisPhases, tips. grep (excluding the data file and tests) finds no reader of shotDuration, characterSuffix, colorPresetId, preferredImageModels, preferredVideoModels. DIRECTOR_FORMAT_RULES covers only 7 formats.",
+  "limitation": "Model preference and shot duration intent per format are not applied to routing or planning.",
+  "user_or_cinematic_impact": "Format choice looks smarter than it is.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Apply preferred models to the router defaults and shotDuration to shot-count planning, or delete the fields.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Each field is consumed or removed"
+  ],
+  "dependencies": [
+   "B-037"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-033",
+  "title": "Composition has no library: only inline regexes in the critique rubric",
+  "category": "Knowledge library",
+  "workspace": "Project Hub",
+  "module": "src/utils/cinematographyRubric.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/utils/cinematographyRubric.ts:20",
+   "src/data/shotTypeData.ts:97"
+  ],
+  "current_behavior": "Composition appears as regexes for symmetry, frame-in-frame, profile, top-down, negative space inside the critique prompt builder and as 3 shot types (frame_within_frame, dirty_single, environmental_portrait).",
+  "limitation": "No thirds/centre/leading-lines/depth-layer/headroom/lead-room options a user or the Director can select or the compiler can phrase.",
+  "user_or_cinematic_impact": "A core cinematic control is absent from the shot card.",
+  "recommended_action": "ADD",
+  "recommendation": "Add a composition vocabulary (about 15 entries) as a structured shot field with prompt phrases and critique hooks.",
+  "priority": "P2",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Shot has composition field used by prompt and critique"
+  ],
+  "dependencies": [
+   "B-018"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-034",
+  "title": "Costume/props/set and weather: no preset libraries (worldbuilding presets are lore, not production design)",
+  "category": "Knowledge library",
+  "workspace": "Project Hub / World / Outfit",
+  "module": "src/data/worldbuildingPresets.ts, worldPresetsExtra.ts, assetPacks.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "MISSING",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/worldbuildingPresets.ts:1",
+   "src/data/worldPresetsExtra.ts:1",
+   "src/data/assetPacks.ts:1",
+   "src/data/lightingData.ts:158"
+  ],
+  "current_behavior": "World presets: 118 environments (68+50), 109 factions (62+47), 138 regions (78+60), 73 templates (42+31), 14 glossary packs. Weather exists only as atmospheric lighting presets (fog, mist, overcast) and 6 film-look atmosphere layers. Costume is per-character outfit data (no catalogue); props are per-project references.",
+  "limitation": "No weather/time-of-day/season control; no costume or prop vocabulary; asset packs (15 ids) serve the 3D set design only.",
+  "user_or_cinematic_impact": "Production design and continuity of weather depend on free text.",
+  "recommended_action": "ADD",
+  "recommendation": "Add weather/time-of-day and costume/prop descriptor lists, linked to continuity (per scene).",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Scene has weather and time fields used in prompts"
+  ],
+  "dependencies": [
+   "B-018"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-035",
+  "title": "Worldbuilding libraries are large, tested and prompt-integrated",
+  "category": "Knowledge library",
+  "workspace": "Project Hub / World",
+  "module": "src/data/worldbuildingPresets.ts, worldChipLists.ts, worldTemplatesExtra.ts",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/worldChipLists.ts:1",
+   "src/data/worldPresets.test.ts",
+   "src/data/worldChipLists.test.ts",
+   "src/components/ProjectWorldbuildingPanel.tsx",
+   "src/workspaces/ProjectHubWorkspace.tsx:5448",
+   "tracker/APP.md:15 (APP-007)"
+  ],
+  "current_behavior": "Chips: genre 150, tone 61, era 60, archetype 62, tech 40, magic 45, blend 20. Short genre/tone/era labels are joined into the look text (worldLook); lore terms deliberately not sent.",
+  "limitation": "Uses substring/keyword mapping; large (worldbuildingPresets.ts 807 lines + 325 + 911).",
+  "user_or_cinematic_impact": "Good coverage for genres/niches/eras on the world side.",
+  "recommended_action": "KEEP",
+  "recommendation": "Keep; include in the genre registry (B-031).",
+  "priority": "P4",
+  "effort": "S",
+  "acceptance_criteria": [
+   "No regressions in world tests after registry change"
+  ],
+  "dependencies": [
+   "B-031"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-036",
+  "title": "Node Space and the standalone Video page do not expose cinematic controls",
+  "category": "Node Space",
+  "workspace": "Node Space / Video Generation",
+  "module": "src/workspaces/NodeWorkspace.tsx, VideoGenerationWorkspace.tsx",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "DISCONNECTED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/data/nodeSpaceBlueprints.ts:1",
+   "src/workspaces/NodeWorkspace.tsx",
+   "src/workspaces/VideoGenerationWorkspace.tsx:1245"
+  ],
+  "current_behavior": "grep of NodeWorkspace.tsx and VideoGenerationWorkspace.tsx finds no import of camera, lens, shot type, lighting or movement libraries; node kinds are prompt, model, sampler, filter, etc. Image page (upstream mini tiles) does use shot type/lighting/camera/lens.",
+  "limitation": "Camera movement presets exist only in Project Hub Filming; Video page prompts are free text plus format suffix and film look.",
+  "user_or_cinematic_impact": "Users outside the project flow get a weaker camera toolset.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Expose a 'Camera' node and the movement/lens/shot-type pickers on the Video page, compiled through the shared compiler.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Video page offers movement and lens pickers"
+  ],
+  "dependencies": [
+   "B-021"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-037",
+  "title": "Model router ignores cinematic requirements and relies on keyword categories",
+  "category": "Model routing",
+  "workspace": "Image/Video Generation, Project Hub",
+  "module": "src/utils/modelAutoSelect.ts, src/utils/smartModelRouter.ts",
+  "origin": "UPSTREAM_INHERITED",
+  "status": "LIMITED",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/utils/modelAutoSelect.ts:138",
+   "src/utils/modelAutoSelect.ts:188",
+   "src/utils/smartModelRouter.ts:225",
+   "src/workspaces/ProjectHubWorkspace.tsx:12470",
+   "src/workspaces/ProjectHubWorkspace.tsx:13665"
+  ],
+  "current_behavior": "pickImageModel/pickVideoModel classify the prompt text into categories and pick from static rankings; smartModelRouter (identical to upstream) scores quality/speed/cost and is imported only by the Image page.",
+  "limitation": "No awareness of requested camera move, lens/anamorphic, number of references vs shot needs beyond hasReferences, or format-preferred models.",
+  "user_or_cinematic_impact": "Auto model may be a poor fit for the requested camera work.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Feed intent requirements (move, duration, refs, anamorphic) into candidate filtering using capability flags.",
+  "priority": "P3",
+  "effort": "M",
+  "acceptance_criteria": [
+   "Router excludes models lacking a requested capability"
+  ],
+  "dependencies": [
+   "B-020",
+   "B-032"
+  ],
+  "confidence": "medium",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-038",
+  "title": "Script Generator checks preset ids but not camera grammar; message text is stale",
+  "category": "Script writer",
+  "workspace": "Script Generator",
+  "module": "src/scriptgen/checker/core.ts, src/scriptgen/shots.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/scriptgen/checker/core.ts:293",
+   "src/scriptgen/checker/appQa.ts:72",
+   "src/scriptgen/shots.ts:376",
+   "src/scriptgen/shots.ts:381",
+   "tracker/APP.md:201"
+  ],
+  "current_behavior": "The generator prompts list every preset id (shotType, lighting, camera, lens, 73 movements), parse the answers with resolvePresetId, and the checker errors on labels/placeholders, blank movement and moving cards. 132 files in src/scriptgen, none upstream.",
+  "limitation": "cameraLint is not run on generated shot lists; CAMERA_RULES only in the prompt; checker text 'sixteen preset ids' is stale (frozen in snapshot).",
+  "user_or_cinematic_impact": "Generated scripts can contain pan-left/pan-right sequences that the Filming card later warns about.",
+  "recommended_action": "INTEGRATE",
+  "recommendation": "Run cameraDirectionWarnings in the generator checker; update the stale message with the Python checker snapshot.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Generator check reports opposite-direction pairs"
+  ],
+  "dependencies": [
+   "B-010"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-039",
+  "title": "Camera-feel controls (focus 7, stability 6, pace 7) and custom movements/lenses are preserved assets",
+  "category": "Knowledge library",
+  "workspace": "Project Hub / Filming",
+  "module": "src/data/cameraFeel.ts, src/services/customMovements.ts, customLenses.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "VERIFIED_COMPLETE",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/cameraFeel.ts:20",
+   "src/services/cameraFeelPrompt.ts:1",
+   "src/components/CameraFeelControls.tsx:3",
+   "src/services/customMovements.ts:6",
+   "src/services/customLenses.ts:6",
+   "src/services/projectCustomCamera.ts:7"
+  ],
+  "current_behavior": "20 option phrases written for video models with 'note' warnings (rack/pull focus unsupported by many models); genre suggestion line from 13 families; user-saved movements and lenses stored locally and travelling with the project.",
+  "limitation": "Prompt text only; suggestion is a hint.",
+  "user_or_cinematic_impact": "Valuable differentiator vs upstream.",
+  "recommended_action": "KEEP",
+  "recommendation": "Do not overwrite during upstream merges.",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Files untouched by merge"
+  ],
+  "dependencies": [],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-040",
+  "title": "Knowledge sources are duplicated and drift-guarded by source scraping; a thin registry is justified, a vector database is not",
+  "category": "Architecture",
+  "workspace": "Cross-cutting",
+  "module": "src/data/*, ProjectHubWorkspace.tsx, scripts/write-film-look-bible.mjs",
+  "origin": "CUSTOM_ENHANCED",
+  "status": "PARTIAL",
+  "evidence_level": "E3",
+  "evidence": [
+   "src/data/shotPresetIds.test.ts:19",
+   "src/workspaces/ProjectHubWorkspace.tsx:871",
+   "src/workspaces/ProjectHubWorkspace.tsx:1384",
+   "src/utils/directorAgent.ts:11",
+   "src/services/geminiService.ts:4562",
+   "src/scriptgen/presetAliases.ts:1",
+   "src/services/cameraLint.ts:34",
+   "src/services/cameraAdvice.ts:1"
+  ],
+  "current_behavior": "Evidence of need: lens/camera copy, 3 alias maps, 3 enum lists, hard-coded OPPOSITES, 6 genre vocabularies, one drift test that regex-scrapes a component, structured fields unused (productionFormats), emotion table unreachable from Director. Film look shows the working pattern (typed entries, clash table, generated doc, tests).",
+  "limitation": "No single typed registry with ids, aliases, taxonomy, compatibility/conflict, model notes and consumers.",
+  "user_or_cinematic_impact": "Each new camera feature repeats wiring; knowledge cannot reach the Director/validators.",
+  "recommended_action": "REFACTOR",
+  "recommendation": "Build a Cinematic Knowledge Registry (typed TypeScript data + resolver + conflict table + generated docs + coverage report). Retrieval is deterministic id lookup; no vector DB.",
+  "priority": "P2",
+  "effort": "L",
+  "acceptance_criteria": [
+   "One resolver import used by hub, director, checker, importer",
+   "Coverage report lists consumers per library",
+   "Drift test no longer scrapes source text"
+  ],
+  "dependencies": [
+   "B-003",
+   "B-014",
+   "B-031"
+  ],
+  "confidence": "high",
+  "type": "opportunity"
+ },
+ {
+  "id": "B-041",
+  "title": "Validation tests exist for camera, movement, emotion, presets and film look; none for lighting, styles, formats content",
+  "category": "Testing",
+  "workspace": "Cross-cutting",
+  "module": "src/data/*.test.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "PARTIAL",
+  "evidence_level": "E4",
+  "evidence": [
+   "src/data/shotPresetIds.test.ts",
+   "src/data/emotionCamera.test.ts",
+   "src/data/cinematicPresets.test.ts",
+   "src/data/cameraRules.test.ts",
+   "src/services/filmLook.test.ts",
+   "src/data/styleDataExtra.test.ts"
+  ],
+  "current_behavior": "I ran 14 cinematic test files with node --test (cameraRules, emotionCamera, cinematicPresets, shotPresetIds, shotSizesAndLenses, cameraLint, cameraAdvice, directorAgent, directorPlanValidation, promptStyle, filmLook, cuePlan, cinematographyRubric, smartModelRouter): 129 tests, 129 pass. grep finds no test referencing LIGHTING_PRESETS, PRODUCTION_FORMATS, STYLE_PRESETS or SHOT_TYPE_PRESETS content.",
+  "limitation": "Library integrity (unique ids, prompt length, group coverage) is unchecked for lighting, shot types, formats, styles; no end-to-end test from shot field to final request body.",
+  "user_or_cinematic_impact": "Regressions in a library would pass CI.",
+  "recommended_action": "ADD",
+  "recommendation": "Add a library-integrity test (ids, uniqueness, prompt bounds, group membership) and golden request-body tests for storyboard and filming.",
+  "priority": "P2",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Integrity test covers all data libraries",
+   "Golden test of storyboard prompt per family"
+  ],
+  "dependencies": [
+   "B-040"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ },
+ {
+  "id": "B-042",
+  "title": "Stale and misleading comments about integration state",
+  "category": "Documentation",
+  "workspace": "Cross-cutting",
+  "module": "src/services/cameraLint.ts, src/scriptgen/checker/core.ts",
+  "origin": "CUSTOM_ADDED",
+  "status": "DEPRECATED",
+  "evidence_level": "E2",
+  "evidence": [
+   "src/services/cameraLint.ts:3",
+   "src/scriptgen/checker/core.ts",
+   "tracker/APP.md:201"
+  ],
+  "current_behavior": "cameraLint.ts header says 'NOT wired into the UI yet' though cameraAdvice.ts/CameraAdviceNotes use it; checker message says 'sixteen preset ids' (73 movements now); APP-193 reads closed while the in-app Director path still writes free text.",
+  "limitation": "Readers cannot trust comments to gauge integration.",
+  "user_or_cinematic_impact": "Audit and onboarding cost.",
+  "recommended_action": "FIX",
+  "recommendation": "Correct comments; reopen APP-193 or add a row for the in-app apply path (tracker rule in CLAUDE.md).",
+  "priority": "P3",
+  "effort": "S",
+  "acceptance_criteria": [
+   "Comments match behaviour; tracker row added and MASTER.md rebuilt"
+  ],
+  "dependencies": [
+   "B-012"
+  ],
+  "confidence": "high",
+  "type": "confirmed"
+ }
+]

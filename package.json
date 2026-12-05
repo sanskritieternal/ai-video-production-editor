@@ -1,7 +1,7 @@
 {
   "name": "ai-video-production-editor",
   "private": true,
-  "version": "3.2.208",
+  "version": "3.2.209",
   "description": "Local-first open-source AI video production editor for multi-model media workflows.",
   "author": "Eternal",
   "license": "GPL-3.0-or-later",
@@ -36,7 +36,7 @@
     "build:web": "tsc -p tsconfig.build.json && vite build",
     "preview": "vite preview",
     "electron:dev": "node scripts/build-main.js && concurrently \"npm run dev\" \"wait-on tcp:5173 && electron .\"",
-    "electron:build": "npm run build && electron-builder",
+    "electron:build": "node scripts/check-release-env.mjs && npm run build && electron-builder",
     "gen:types": "node scripts/generate-supabase-types.mjs > src/types/supabase.ts",
     "postinstall": "node scripts/prepare-whisper-lib.cjs",
     "test": "node scripts/run-tests.mjs",
@@ -141,7 +141,7 @@
     "autoprefixer": "^10.4.19",
     "concurrently": "^8.2.2",
     "dotenv": "^17.2.3",
-    "electron": "^41.3.0",
+    "electron": "^45.6.1",
     "electron-builder": "^26.8.1",
     "esbuild": "^0.28.0",
     "postcss": "^8.5.12",
@@ -162,7 +162,10 @@
       "electron/entitlements.mac.plist"
     ],
     "extraResources": [
-      { "from": "resources/fonts", "to": "fonts" }
+      {
+        "from": "resources/fonts",
+        "to": "fonts"
+      }
     ],
     "asarUnpack": [
       "node_modules/sherpa-onnx-*/**",
@@ -180,6 +183,9 @@
       "hardenedRuntime": true,
       "entitlements": "electron/entitlements.mac.plist",
       "entitlementsInherit": "electron/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "The microphone is used only when you record your voice."
+      },
       "gatekeeperAssess": false,
       "notarize": false
     },
@@ -192,5 +198,8 @@
       "target": "AppImage"
     },
     "icon": "build/icon.icns"
+  },
+  "overrides": {
+    "tar": "^8.1.2"
   }
 }

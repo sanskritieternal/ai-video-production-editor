@@ -63,7 +63,7 @@ export function inspectInterchangeCompatibility(format: InterchangeFormat, proje
     if (format === 'fcpxml') {
         targets = ['Final Cut Pro 10.6+ (unverified)', 'DaVinci Resolve 18+ (unverified)'];
         const trackIds = new Set(clips.map((clip) => clip.trackId));
-        if (trackIds.size > 1) blockers.push('FCPXML currently supports one active timeline track; export OTIO for a multi-track handoff.');
+        if (trackIds.size > 1) warnings.push('Several tracks are written as connected clips on lanes over one gap; check the track layout after import.');
         if (overlappingTracks(clips).length) blockers.push('FCPXML currently does not preserve overlapping clips on the same track.');
         warnings.push('Adobe Premiere Pro is not a supported FCPXML target; Premiere expects a different XML interchange dialect.');
     } else if (format === 'otio') {
@@ -72,10 +72,25 @@ export function inspectInterchangeCompatibility(format: InterchangeFormat, proje
         if (overlaps.length) blockers.push(`OTIO cannot serialize overlaps on track${overlaps.length === 1 ? '' : 's'} ${overlaps.join(', ')} without changing timing.`);
     }
 
-    if (format === 'fcpxml' || format === 'otio') {
+    if (format === 'xmeml') {
+        targets = ['Adobe Premiere Pro (File > Import)', 'DaVinci Resolve', 'Avid Media Composer (all unverified: no target import was run here)'];
+    }
+
+    if (format === 'fcpxml' || format === 'otio' || format === 'xmeml') {
+        // The file is still useful without these: the clips come through as plain cuts. So say what is left out instead of refusing the export.
         const unsupported = unsupportedClipFeatures(clips);
-        if (unsupported.length) blockers.push(`This format does not preserve ${unsupported.join(', ')}. Bake or remove them before interchange export.`);
+        if (unsupported.length) warnings.push(`This format does not carry ${unsupported.join(', ')}: the clips are written as plain cuts. Render the timeline for a version that has them.`);
         warnings.push('Sequence markers are not included in this interchange version.');
+    }
+
+    if (format === 'edl') {
+        targets = ['DaVinci Resolve', 'Adobe Premiere Pro', 'Avid Media Composer', 'Baselight (all unverified: no target import was run here)'];
+        const overlaps = overlappingTracks(clips);
+        if (overlaps.length) blockers.push(`An EDL cannot hold overlapping clips on one track (${overlaps.join(', ')}); move them to separate tracks.`);
+        warnings.push('An EDL carries cuts, source and record timecodes and clip names only: no effects, titles, transitions (written as cuts) or more than one video and one audio track.');
+    } else if (format === 'srt' || format === 'vtt') {
+        targets = ['Any video player or editor that reads subtitle files (unverified)'];
+        verified = 'Generated text is covered by automated tests; no player import was run on this machine.';
     }
 
     if (!targets.length) {

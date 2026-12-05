@@ -10,6 +10,7 @@
 import { registerStudioToolModule, str, type JsonSchema, type StudioTool, type StudioToolContext } from '../toolModules.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../types.ts';
+import { resolveSamAudioPrompt, samAudioRoleForPrompt } from '../../services/falAudioHelpers.ts';
 import { getSoundAudioServices, type AudioPayload } from '../../workspaces/sound-pro/audioServices.ts';
 import { runSoundCommand } from '../../workspaces/sound-pro/commands.ts';
 import type { StemRole } from '../../workspaces/sound-pro/model.ts';
@@ -147,6 +148,33 @@ const SOURCE_PROPS: Record<string, JsonSchema> = {
   filePath: { type: 'string', description: 'local file path' },
 };
 
+/** Video source for Mirelo SFX: clipId (offset and length from the clip), mediaId, videoUrl or videoPath. */
+const resolveVideoSource = (ctx: StudioToolContext, args: Record<string, unknown>): { name: string; url: string; startAt?: number; startOffset?: number; length?: number } | null => {
+  const state = ctx.getState();
+  if (typeof args.clipId === 'string') {
+    const clip = state.timelineClips.find((c) => c.id === args.clipId);
+    if (!clip) throw new Error(`Clip "${args.clipId}" does not exist.`);
+    const media = state.mediaItems.find((m) => m.id === clip.mediaId);
+    if (!media || media.type !== 'video') throw new Error('Mirelo SFX needs a video clip.');
+    const sourceLength = typeof clip.sourceOut === 'number' && typeof clip.sourceIn === 'number' ? clip.sourceOut - clip.sourceIn : clip.end - clip.start;
+    return { name: media.name, url: media.url, startAt: clip.start, startOffset: Math.max(0, clip.sourceIn ?? 0), length: sourceLength > 0 ? sourceLength : undefined };
+  }
+  if (typeof args.mediaId === 'string') {
+    const media = state.mediaItems.find((m) => m.id === args.mediaId);
+    if (!media) throw new Error(`Media item "${args.mediaId}" does not exist.`);
+    if (media.type !== 'video') throw new Error('Mirelo SFX needs a video.');
+    return { name: media.name, url: media.url, length: media.duration };
+  }
+  // the MCP server turns *Path args into file:// URLs; plain paths are accepted too
+  const raw = typeof args.videoUrl === 'string' ? args.videoUrl : typeof args.videoPath === 'string' ? args.videoPath : null;
+  if (!raw) return null;
+  const url = raw.startsWith('/') ? `file://${raw}` : raw;
+  return { name: url.split(/[?#]/)[0].split('/').pop() || 'video', url };
+};
+
+const clampNumber = (value: unknown, min: number, max: number): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : undefined;
+
 const tools: StudioTool[] = [
   {
     name: 'sound_generate_voice',
@@ -210,39 +238,99 @@ const tools: StudioTool[] = [
   },
   {
     name: 'sound_generate_sfx',
-    description: 'Generates a sound effect from a description using Lyria 2, adds it to the Media Bin, and places it on an available audio track with the Effects role. Uses credits and requires confirm: true.',
+    description: 'Generates sound effects, adds them to the Media Bin and places them on an available audio track with the Effects role. model lyria2: from a description (prompt). model mirelo (Mirelo SFX 1.5, video to audio): sound that follows the picture of a video (clipId, mediaId, videoUrl or videoPath), 1-10 s, several variants. Uses credits and requires confirm: true.',
     writes: true,
     cost: 'paid',
     parameters: {
       type: 'object',
       properties: {
-        prompt: { type: 'string', description: 'For example "whoosh, impact, rain on a tin roof".' },
-        duration: { type: 'number', minimum: 2, maximum: 60, description: 'seconds (default 6)' },
+        model: { type: 'string', enum: ['lyria2', 'mirelo'], description: 'Default lyria2; mirelo when a video source is given' },
+        prompt: { type: 'string', description: 'For example "whoosh, impact, rain on a tin roof" (lyria2: required; mirelo: optional steering)' },
+        duration: { type: 'number', minimum: 1, maximum: 60, description: 'seconds (lyria2: 2-60, default 6; mirelo: 1-10, default the clip length or 10)' },
+        clipId: { type: 'string', description: 'mirelo: video clip on the timeline' },
+        mediaId: { type: 'string', description: 'mirelo: video from the Media Bin' },
+        videoUrl: { type: 'string', description: 'mirelo: https, file or data URL of the video' },
+        videoPath: { type: 'string', description: 'mirelo: local video path' },
+        startOffset: { type: 'number', minimum: 0, description: 'mirelo: start inside the video in seconds (with clipId: the clip in point)' },
+        numSamples: { type: 'number', minimum: 2, maximum: 8, description: 'mirelo: number of variants (default 2)' },
+        seed: { type: 'number', minimum: 1, description: 'mirelo: optional seed' },
+        placeAllCandidates: { type: 'boolean', description: 'mirelo: put every variant on its own track (default: only the first; the others go to the Media Bin)' },
         ...PLACE_PROPS,
         confirm: CONFIRM,
       },
-      required: ['prompt', 'confirm'],
+      required: ['confirm'],
     },
     handler: async (args, ctx) => {
-      const prompt = str(args, 'prompt');
-      requireConfirm(args, 'SFX generation');
-      const item = await getSoundAudioServices().lyriaMusic(prompt, { duration: typeof args.duration === 'number' ? Math.min(60, Math.max(2, args.duration)) : 6 });
-      return { provider: 'lyria2', ...(await deliver(ctx, [item], args, 'effects', 'Lyria 2 SFX')) };
+      const video = args.model === 'lyria2' ? null : resolveVideoSource(ctx, args);
+      const model = args.model === 'mirelo' || (args.model !== 'lyria2' && video) ? 'mirelo' : 'lyria2';
+      if (model === 'lyria2') {
+        const prompt = str(args, 'prompt');
+        requireConfirm(args, 'SFX generation');
+        const item = await getSoundAudioServices().lyriaMusic(prompt, { duration: typeof args.duration === 'number' ? Math.min(60, Math.max(2, args.duration)) : 6 });
+        return { provider: 'lyria2', ...(await deliver(ctx, [item], args, 'effects', 'Lyria 2 SFX')) };
+      }
+      if (!video) throw new Error('Mirelo SFX needs a video: give clipId, mediaId, videoUrl or videoPath.');
+      requireConfirm(args, 'SFX generation (Mirelo)');
+      const duration = clampNumber(args.duration, 1, 10) ?? clampNumber(video.length, 1, 10) ?? 10;
+      const startOffset = clampNumber(args.startOffset, 0, Number.MAX_SAFE_INTEGER) ?? video.startOffset ?? 0;
+      const items = await getSoundAudioServices().mireloSfx(video.url, {
+        textPrompt: typeof args.prompt === 'string' ? args.prompt : undefined,
+        startOffset, duration, numSamples: clampNumber(args.numSamples, 2, 8), seed: clampNumber(args.seed, 1, Number.MAX_SAFE_INTEGER), sourceName: video.name,
+      });
+      if (!items.length) throw new Error('Mirelo SFX did not return any audio.');
+      const at = { ...args, start: typeof args.start === 'number' ? args.start : video.startAt };
+      const label = 'Mirelo SFX 1.5';
+      if (args.placeAllCandidates === true) return { provider: 'mirelo', source: video.name, startOffset, duration, ...(await deliver(ctx, items, at, 'effects', label)) };
+      const first = await deliver(ctx, [items[0]], at, 'effects', label);
+      const rest = items.length > 1 ? await deliver(ctx, items.slice(1), { ...at, placeOnTimeline: false }, 'effects', label) : { media: [], placed: [] };
+      return { provider: 'mirelo', source: video.name, startOffset, duration, media: [...first.media, ...rest.media], placed: [...first.placed, ...rest.placed] };
     },
   },
   {
     name: 'sound_stems_separate',
-    description: 'Separates audio into stems with Demucs (Vocals, Drums, Bass, Other). Source can be clipId, mediaId, Library assetId, url, or filePath. Adds results to the Media Bin and, with placeOnTimeline, places each on its own available track from the clip start. Uses credits and requires confirm: true.',
+    description: 'Separates audio into stems. model demucs (default): Vocals, Drums, Bass, Other. model sam-audio (Meta SAM Audio): isolates one sound by prompt (music, sfx, dialogue or a free description such as "footsteps") and also returns the rest. Source can be clipId, mediaId, Library assetId, url, or filePath. Adds results to the Media Bin and, with placeOnTimeline, to audio tracks. Uses credits and requires confirm: true.',
     writes: true,
     cost: 'paid',
-    parameters: { type: 'object', properties: { ...SOURCE_PROPS, ...PLACE_PROPS, confirm: CONFIRM }, required: ['confirm'] },
+    parameters: {
+      type: 'object',
+      properties: {
+        ...SOURCE_PROPS,
+        model: { type: 'string', enum: ['demucs', 'sam-audio'], description: 'Default demucs; sam-audio when a prompt is given' },
+        prompt: { type: 'string', description: 'sam-audio: music, sfx, dialogue or a free description of the sound' },
+        includeResidual: { type: 'boolean', description: 'sam-audio: also return the rest (everything but the prompt), default yes' },
+        acceleration: { type: 'string', enum: ['fast', 'balanced', 'quality'], description: 'sam-audio: default balanced' },
+        predictSpans: { type: 'boolean', description: 'sam-audio: detect the time ranges of the sound automatically (default no)' },
+        rerankingCandidates: { type: 'number', minimum: 1, maximum: 7, description: 'sam-audio: candidates for reranking (default 1; more is better and costs more)' },
+        ...PLACE_PROPS,
+        confirm: CONFIRM,
+      },
+      required: ['confirm'],
+    },
     handler: async (args, ctx) => {
       const source = await resolveSource(ctx, args);
+      const model = args.model === 'sam-audio' || (args.model !== 'demucs' && typeof args.prompt === 'string' && args.prompt.trim()) ? 'sam-audio' : 'demucs';
+      if (model === 'sam-audio') {
+        const prompt = resolveSamAudioPrompt(typeof args.prompt === 'string' ? args.prompt : '');
+        requireConfirm(args, 'Stem separation (SAM Audio)');
+        const items = await getSoundAudioServices().samAudio(source.url, String(args.prompt), {
+          includeResidual: args.includeResidual !== false,
+          acceleration: args.acceleration === 'fast' || args.acceleration === 'quality' || args.acceleration === 'balanced' ? args.acceleration : undefined,
+          predictSpans: typeof args.predictSpans === 'boolean' ? args.predictSpans : undefined,
+          rerankingCandidates: clampNumber(args.rerankingCandidates, 1, 7),
+          sourceName: source.name,
+        });
+        if (!items.length) throw new Error('SAM Audio did not return any track.');
+        const at = { ...args, start: typeof args.start === 'number' ? args.start : source.startAt, trackId: undefined };
+        const target = await deliver(ctx, [items[0]], at, samAudioRoleForPrompt(String(args.prompt)), 'SAM Audio');
+        const firstStart = (target.placed[0] as { start?: number } | undefined)?.start;
+        const residual = items.length > 1 ? await deliver(ctx, items.slice(1), { ...at, start: typeof firstStart === 'number' ? firstStart : at.start }, null, 'SAM Audio (residual)') : { media: [], placed: [] };
+        return { source: source.name, model, prompt, media: [...target.media, ...residual.media], placed: [...target.placed, ...residual.placed] };
+      }
       requireConfirm(args, 'Stem separation');
       const stems = await getSoundAudioServices().demucs(await source.payload());
       if (!stems.length) throw new Error('Demucs did not return any stems.');
       const result = await deliver(ctx, stems, { ...args, start: typeof args.start === 'number' ? args.start : source.startAt, trackId: undefined }, null, 'Demucs Stem');
-      return { source: source.name, ...result };
+      return { source: source.name, model, ...result };
     },
   },
   {

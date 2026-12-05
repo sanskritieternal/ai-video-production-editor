@@ -1,6 +1,6 @@
 /**
  * What a custom endpoint is for, which request format it speaks, and the
- * declarative request mapping of a "custom JSON" endpoint (APP-296).
+ * declarative request mapping of a "custom JSON" endpoint (APP-398).
  *
  * "OpenAI-compatible" endpoints use the built-in mapping below for their kind
  * (text uses the chat protocol and needs none). "Custom JSON" endpoints use the

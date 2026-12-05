@@ -17,7 +17,7 @@ test('nodes tools: offline graph read, page actions, run marked paid', async () 
   const mcp = await createMcpHarness(ctx);
   try {
     const byName = new Map(mcp.list().map((tool) => [tool.name, tool]));
-    for (const name of ['nodes_get_graph', 'nodes_get_state', 'nodes_set', 'nodes_add_node', 'nodes_update_node', 'nodes_select_node', 'nodes_duplicate_node', 'nodes_delete_node', 'nodes_connect', 'nodes_disconnect', 'nodes_insert_template', 'nodes_auto_layout', 'nodes_use_library_asset', 'nodes_run']) {
+    for (const name of ['nodes_get_graph', 'nodes_get_state', 'nodes_set', 'nodes_add_node', 'nodes_update_node', 'nodes_select_node', 'nodes_duplicate_node', 'nodes_delete_node', 'nodes_connect', 'nodes_disconnect', 'nodes_insert_template', 'nodes_auto_layout', 'nodes_use_library_asset', 'nodes_link_shot', 'nodes_send_to_shot', 'nodes_run']) {
       assert.ok(byName.has(name), `${name} missing`);
     }
     assert.match(byName.get('nodes_run')!.description, /COSTS CREDITS/);
@@ -30,10 +30,33 @@ test('nodes tools: offline graph read, page actions, run marked paid', async () 
     await mcp.call('nodes_add_node', { type: 'model', selected: 'Flux', params: { aspectRatio: '16:9' } });
     await mcp.call('nodes_connect', { source: 'prompt-1', target: 'model-2' });
     await mcp.call('nodes_run', { confirm: true });
-    assert.deepEqual(actions.map((entry) => entry.action), ['add_node', 'connect', 'run']);
+    await mcp.call('nodes_link_shot', { nodeId: 'model-2', shot: 3 });
+    await mcp.call('nodes_send_to_shot', { nodeId: 'model-2' });
+    assert.deepEqual(actions.map((entry) => entry.action), ['add_node', 'connect', 'run', 'link_shot', 'send_to_shot']);
+    assert.deepEqual(actions[3].args, { nodeId: 'model-2', shot: 3 });
     assert.deepEqual(actions[0].args, { type: 'model', selected: 'Flux', params: { aspectRatio: '16:9' } });
   } finally {
     dispose();
+    mcp.dispose();
+  }
+});
+
+test('nodes_get_graph gives model ids with labels for an older graph and lists unknown models', async () => {
+  const graph = { nodes: [
+    { id: 'model-1', type: 'model', position: { x: 0, y: 0 }, data: { label: 'Model', selected: 'Flux 2 Klein' } },
+    { id: 'video-2', type: 'video', position: { x: 0, y: 0 }, data: { label: 'Video', selected: 'Retired Video 9' } },
+  ], edges: [] };
+  const { ctx } = createTestContext({ extras: { nodeGraph: graph } });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const read = await mcp.call('nodes_get_graph');
+    const nodes = (read.graph as { nodes: Array<{ data: { selected: string; selectedLabel?: string } }> }).nodes;
+    assert.equal(nodes[0].data.selected, 'flux-2-klein');
+    assert.equal(nodes[0].data.selectedLabel, 'Flux 2 Klein');
+    assert.equal(nodes[1].data.selected, 'Retired Video 9');
+    assert.deepEqual(read.unknownModels, [{ nodeId: 'video-2', value: 'Retired Video 9' }]);
+    assert.equal(graph.nodes[0].data.selected, 'Flux 2 Klein', 'reading does not change the project');
+  } finally {
     mcp.dispose();
   }
 });

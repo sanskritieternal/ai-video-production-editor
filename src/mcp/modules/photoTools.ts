@@ -231,22 +231,34 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_selection_set',
-      description: 'Change the selection: mode "all", "none", "invert", "reselect", "rect" / "ellipse" (rect required, combine new/add/subtract/intersect, feather px) or "subject" (AI subject selection via Replicate, spends credits).',
+      description: 'Change the selection: mode "all", "none", "invert", "reselect", "rect" / "ellipse" (rect required, combine new/add/subtract/intersect, feather px), "magic-wand" (x, y in document px, tolerance 0-255, contiguous, sampleAllLayers, combine), "color-range" (color #rrggbb anywhere in the image, fuzziness 0-255, combine), "grow" / "shrink" (the current selection by pixels) or "subject" (AI subject selection via Replicate, spends credits). All but "subject" run locally.',
       writes: true,
       parameters: {
         type: 'object',
         properties: {
-          mode: { type: 'string', enum: ['all', 'none', 'invert', 'reselect', 'rect', 'ellipse', 'subject'] },
+          mode: { type: 'string', enum: ['all', 'none', 'invert', 'reselect', 'rect', 'ellipse', 'magic-wand', 'color-range', 'grow', 'shrink', 'subject'] },
           rect,
           combine: { type: 'string', enum: ['new', 'add', 'subtract', 'intersect'] },
-          feather: { type: 'number', minimum: 0 },
+          feather: { type: 'number', minimum: 0, description: 'rect / ellipse: soft edge in px.' },
+          x: { type: 'number', description: 'magic-wand: clicked point, document px.' },
+          y: { type: 'number' },
+          tolerance: { type: 'number', minimum: 0, maximum: 255, description: 'magic-wand: default the editor setting (32).' },
+          contiguous: { type: 'boolean', description: 'magic-wand: only the connected area (default true).' },
+          sampleAllLayers: { type: 'boolean', description: 'magic-wand: read all visible layers instead of the active one (default false).' },
+          color: { type: 'string', description: 'color-range: #rrggbb.' },
+          fuzziness: { type: 'number', minimum: 0, maximum: 255, description: 'color-range: default 40.' },
+          pixels: { type: 'number', minimum: 1, maximum: 500, description: 'grow / shrink: by how many px.' },
         },
         required: ['mode'],
       },
       handler: (args, ctx) => {
         const mode = str(args, 'mode');
         if ((mode === 'rect' || mode === 'ellipse') && !args.rect) throw new Error('rect is required for rect/ellipse selections.');
-        return live(ctx, PHOTO_LIVE.selectionSet, args, mode === 'subject' ? 120000 : 5000);
+        if (mode === 'magic-wand' && !(Number.isFinite(args.x) && Number.isFinite(args.y))) throw new Error('x and y are required for magic-wand.');
+        if (mode === 'color-range' && !/^#?[0-9a-f]{6}$/i.test(String(args.color ?? ''))) throw new Error('color (#rrggbb) is required for color-range.');
+        if ((mode === 'grow' || mode === 'shrink') && !(Number(args.pixels) >= 1)) throw new Error('pixels (1 or more) is required for grow/shrink.');
+        const local = mode === 'magic-wand' || mode === 'color-range' || mode === 'grow' || mode === 'shrink';
+        return live(ctx, PHOTO_LIVE.selectionSet, args, mode === 'subject' ? 120000 : local ? 60000 : 5000);
       },
     },
     {

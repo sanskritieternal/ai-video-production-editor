@@ -1,5 +1,5 @@
 /**
- * Sends one generation request to a custom endpoint and reads the answer (APP-296).
+ * Sends one generation request to a custom endpoint and reads the answer (APP-398).
  *
  * Both request formats end up here as a mapping (see endpointMapping.ts). The
  * transport is passed in (`localHttp` in the app): a local or LAN address goes

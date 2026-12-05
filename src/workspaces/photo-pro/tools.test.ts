@@ -10,6 +10,8 @@ test('shortcuts pick the group tool, Shift cycles inside the group', () => {
   assert.equal(toolForShortcut('m', true, 'marquee-ellipse'), 'marquee-rect');
   assert.equal(toolForShortcut('m', false, 'marquee-ellipse'), 'marquee-ellipse');
   assert.equal(toolForShortcut('o', false, 'brush', { dodge: 'burn' }), 'burn', 'remembers the flyout choice');
+  assert.equal(toolForShortcut('w', false, 'move'), 'object-select');
+  assert.equal(toolForShortcut('w', true, 'object-select'), 'magic-wand');
   assert.equal(toolForShortcut('q', false, 'brush'), null);
 });
 

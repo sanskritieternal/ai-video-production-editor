@@ -30,3 +30,10 @@ test('stable scene slots preserve existing media without marking new shots gener
   assert.equal(result.shots[0].videoUrl, 'saved.mp4');
   assert.equal(result.shots[1].videoUrl, undefined);
 });
+
+test('a replaced prompt keeps the shot identity with its media, so the old picture shows as out of date', () => {
+  const existing = [{ shot: 1, sceneNumber: 1, sceneShotNumber: 1, prompt: 'old', description: 'old', imageUrl: 'a.png', shotId: 'shot-a', mediaBaseline: { image: { hash: 'h', media: 'a.png' } } }];
+  const result = preserveShotProductionData(existing as never, [{ shot: 1, sceneNumber: 1, sceneShotNumber: 1, prompt: 'new', description: 'new' }] as never);
+  assert.equal(result.shots[0].shotId, 'shot-a');
+  assert.deepEqual(result.shots[0].mediaBaseline, existing[0].mediaBaseline);
+});

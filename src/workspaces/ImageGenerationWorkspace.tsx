@@ -895,7 +895,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   projectFilmLook,
 }) => {
   useModelPrefs();
-  // Image models of the user's own endpoints join the built-in list (APP-296). Auto never picks one by itself.
+  // Image models of the user's own endpoints join the built-in list (APP-398). Auto never picks one by itself.
   const endpointChoices = listEndpointChoices('image');
   const modelOptions: typeof MODEL_OPTIONS = [...MODEL_OPTIONS, ...endpointChoices.map((choice) => ({ id: choice.id as ImageModelId, label: choice.modelLabel, provider: choice.endpoint.label, goodFor: 'Your own endpoint, from Settings → AI providers' }))];
   const isBeginnerMode = uiMode === 'beginner';
@@ -1128,7 +1128,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       subject: prompt.trim(),
       camera: [cameraLensPrompt, lensAspectHint].filter(Boolean).join(', ') || undefined,
       negative: effectiveNegative || undefined,
-    }, 'image', { formatSuffix: format?.lookSuffix, appendDefaultStyle: !format });
+    }, 'image', { formatSuffix: format?.lookSuffix, appendDefaultStyle: !format, keepOrder: true });
     return { prompt: result.prompt, notes: result.notes, guideLabel: result.guide.label };
   }, [modelId, effectiveNegative, prompt, stylePrompt, shotTypePrompt, lightingPrompt, styleReferenceHint, cameraLensPrompt, lensAspectHint, productionFormatId, smartPromptStructure]);
   const finalPrompt = structuredPrompt?.prompt || '';

@@ -205,6 +205,7 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
   const disabledReason = autonomousLocked ? AUTONOMOUS_LOCK_REASON : reasonProp;
   const runnable = items.filter((item) => !item.blocked);
   const remaining = runnable.filter((item) => !item.done).length;
+  const outOfDate = runnable.filter((item) => item.stale).length;
   const withResult = runnable.filter((item) => item.done).length;
   const status = batch.snapshot?.status;
   const failedIds = batch.lastFailed.map((failure) => failure.id);
@@ -260,6 +261,11 @@ export const BatchControls: React.FC<Props> = ({ batch, items, verb, scope, disa
       {failedIds.length > 0 && (
         <button type="button" className="app-button app-secondary" disabled={disabled} onClick={() => { void batch.start('failed'); }} title="Run only the items that failed in the last batch">
           <RedoIcon className="w-4 h-4" /> Retry {failedIds.length} failed
+        </button>
+      )}
+      {outOfDate > 0 && !disabledProp && (
+        <button type="button" className="app-button app-secondary" disabled={disabled} title={`${outOfDate} ${outOfDate === 1 ? batch.noun(1) : batch.noun(outOfDate)} no longer match what you changed (prompt, camera, cast, place or motion). Makes new versions of just those; the current ones are kept.`} onClick={() => { void batch.start('outOfDate'); }}>
+          <RedoIcon className="w-4 h-4" /> Redo {outOfDate} out of date
         </button>
       )}
       <Menu className="app-button app-secondary" disabled={disabled || runnable.length === 0} title={disabled ? disabledReason : 'Make new versions of items that already have a result'} label={<><RedoIcon className="w-4 h-4" /> Regenerate ▾</>}>

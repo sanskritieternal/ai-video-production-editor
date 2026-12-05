@@ -1,0 +1,81 @@
+{
+ "agent": "F platform_security_quality",
+ "date": "2026-12-04",
+ "environment": {
+  "node": "v22.23.5",
+  "os": "Linux 6.18 (4 cores, 15 GB)",
+  "node_modules": "present; npm ci --ignore-scripts completed (778 packages, 20 s) so postinstall binaries (ffmpeg-static, electron binary) are NOT installed"
+ },
+ "executed": [
+  {
+   "command": "node scripts/run-tests.mjs  (the script behind `npm test`; --test-concurrency=1 over src/**/*.test.ts(x), electron/**/*.test.js, scripts/**/*.test.mjs)",
+   "scope": "full suite, 497 test files",
+   "exit_code": 1,
+   "duration_s": 150,
+   "tests": 3974,
+   "passed": 3780,
+   "failed": 110,
+   "skipped": 84,
+   "cancelled": 0,
+   "not_run": 0,
+   "notes": "All 110 failures are in electron/*.test.js (27 files). Confirmed causes: 14 x spawn ENOENT node_modules/ffmpeg-static/ffmpeg (binary not downloaded), 'Electron failed to install correctly' (local-ai-request-retry), 3+1 Windows-path assertions in projectPaths.test.js and ffmpeg-handler-paths.test.js that fail on Linux. 94 ERR_ASSERTION failures (38 in caption-devanagari-lines, 10 caption-standin-fonts, 9 caption-arabic-size, ...) were not individually root-caused; likely libass/ffmpeg or font environment. Reason for the 84 skips not inspected. Log kept in scratchpad npmtest_F.log."
+  },
+  {
+   "command": "npx tsc -p tsconfig.build.json --noEmit",
+   "scope": "src/ (tests excluded)",
+   "exit_code": 0,
+   "duration_s": 43,
+   "errors": 0,
+   "notes": "Typecheck clean."
+  },
+  {
+   "command": "node --test electron/projectPaths.test.js electron/ffmpeg-handler-paths.test.js electron/local-ai-request-retry.test.js electron/picture-decode.test.js electron/ipc-sender-guard.test.js electron/navigation-guard.test.js electron/redactSecrets.test.js electron/secure-network-proxy.test.js electron/custom-voice-server.test.js electron/trash-guard.test.js electron/project-file-recovery.test.js",
+   "scope": "security-relevant electron unit tests",
+   "exit_code": 1,
+   "duration_s": 5,
+   "tests": 50,
+   "passed": 44,
+   "failed": 6,
+   "skipped": 0,
+   "notes": "The security guard tests (ipc-sender-guard, navigation-guard, redactSecrets, secure-network-proxy, custom-voice-server, trash-guard, project-file-recovery) passed. Failures: projectPaths (3, Windows paths on Linux), ffmpeg-handler-paths (1, backslash traversal), local-ai-request-retry (electron binary missing), picture-decode/promo (ffmpeg ENOENT)."
+  },
+  {
+   "command": "npm audit --json",
+   "scope": "dependency advisories via registry proxy",
+   "exit_code": 1,
+   "duration_s": 2,
+   "result": "10 vulnerabilities: 1 critical (cross-spawn), 3 high (electron, tar, ws), 6 moderate (electron-builder chain, minimatch); 857 total deps (339 prod)",
+   "notes": "Worked through the proxy. Exploitability per advisory not assessed."
+  },
+  {
+   "command": "node scripts/check-public-release.mjs --strict-artifacts (and without --strict-artifacts)",
+   "scope": "repo content gate",
+   "exit_code": 1,
+   "duration_s": 8,
+   "result": "22 findings in both modes; no blocked artifact files"
+  },
+  {
+   "command": "python3 tracker/build_master.py --check",
+   "scope": "tracker",
+   "exit_code": 0,
+   "result": "MASTER.md is up to date"
+  },
+  {
+   "command": "npx vite build --outDir <scratchpad>/dist_F --emptyOutDir",
+   "scope": "renderer bundle (output outside repo)",
+   "exit_code": 0,
+   "duration_s": 9,
+   "result": "dist 62 MB; App chunk 6,673,508 B; ProjectHubWorkspace chunk 2,580,120 B; pdf.worker 2,209,730 B; >500 kB chunk warning"
+  }
+ ],
+ "blocked_or_not_run": [
+  "electron-builder packaging and any packaged-app run (no GUI, no signing secrets, ffmpeg/electron binaries not installed)",
+  "macOS-specific checks (entitlements, notarization, microphone) and Windows signing",
+  "GitHub Actions status (no GitHub query run; relied on RELEASE_PROCESS.md text dated 2026-11-18)",
+  "Supabase RLS SQL against a real database",
+  "live provider calls, live MCP server/agent session (AI Video Studio MCP reported not running)",
+  "profiling scripts (scripts/profile-p2-20-*.mjs)",
+  "merge-base diff: repo is shallow, a368af4 is not an available object; origin was judged by comparing files with the upstream clone (v3.4.0)"
+ ],
+ "working_tree_note": "Only audit-reports/ and scratchpad files were created; git status shows only ?? audit-reports/."
+}

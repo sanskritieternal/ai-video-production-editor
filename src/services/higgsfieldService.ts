@@ -1,3 +1,4 @@
+import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage } from '../utils/usageTracker';
@@ -58,7 +59,7 @@ type HiggsfieldStatus = {
 /** Upload one file and return the public URL to pass into image_url / video_url / audio_url. */
 export const uploadToHiggsfield = async (file: { base64: string; mimeType: string }): Promise<string> => {
   const contentType = file.mimeType || 'image/png';
-  const ticket = await fetch(`${HIGGSFIELD_BASE_URL}/files/generate-upload-url`, {
+  const ticket = await providerFetch(`${HIGGSFIELD_BASE_URL}/files/generate-upload-url`, {
     method: 'POST',
     headers: { Authorization: authHeader(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ content_type: contentType }),
@@ -67,7 +68,7 @@ export const uploadToHiggsfield = async (file: { base64: string; mimeType: strin
   const { public_url, upload_url, upload_headers } = (await ticket.json()) as { public_url: string; upload_url: string; upload_headers?: Record<string, string> };
   const bytes = Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0));
   // The presigned URL belongs to the storage provider — never send the Higgsfield key there.
-  const put = await fetch(upload_url, { method: 'PUT', headers: { ...(upload_headers || {}), 'Content-Type': contentType }, body: bytes });
+  const put = await providerFetch(upload_url, { method: 'PUT', headers: { ...(upload_headers || {}), 'Content-Type': contentType }, body: bytes });
   if (!put.ok) throw new Error(`Higgsfield upload failed (${put.status}).`);
   return public_url;
 };
@@ -80,7 +81,7 @@ export const runHiggsfieldQueue = async (
   let cancelled = false;
   const task = startTask({ label: opts?.label || `Higgsfield · ${model}`, kind: /image|soul/.test(model) && !/video/.test(model) ? 'image' : 'video', provider: 'higgsfield', modelId: model, estimatedMs: opts?.estimatedMs || 3 * 60 * 1000, message: 'Queued…', cancel: () => { cancelled = true; } });
   try {
-    const submit = await fetch(`${HIGGSFIELD_BASE_URL}/${model}`, {
+    const submit = await providerFetch(`${HIGGSFIELD_BASE_URL}/${model}`, {
       method: 'POST',
       headers: { Authorization: authHeader(), 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
@@ -96,7 +97,7 @@ export const runHiggsfieldQueue = async (
       checks += 1;
       task.update({ message: state.status === 'in_progress' ? 'Rendering…' : 'Waiting in queue…' });
       await sleep(pollIntervalMs);
-      const poll = await fetch(statusUrl, { headers: { Authorization: authHeader() } });
+      const poll = await providerFetch(statusUrl, { headers: { Authorization: authHeader() } });
       if (!poll.ok) throw new Error(`Higgsfield status error (${poll.status}).`);
       state = (await poll.json()) as HiggsfieldStatus;
     }

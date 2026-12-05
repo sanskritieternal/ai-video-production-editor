@@ -20,6 +20,8 @@ import { BeatsCard } from './SidePanels';
 import { downloadText } from './ui';
 import type { Library } from './useLibrary';
 import { useAgentRoute } from './AgentRouteNotice';
+import { listKnowledge } from '../../knowledge/registry';
+import { AUDIO_POLICIES } from '../../services/audioPolicy';
 
 type Props = { run: Run; library: Library; commit: (next: Run, immediate?: boolean) => void };
 
@@ -31,6 +33,13 @@ const Choose: React.FC<{ label: string; value: string; options: PresetOption[]; 
     </select></label>
 );
 
+const FRAME_OPTIONS = {
+  composition: listKnowledge('composition') as unknown as PresetOption[],
+  weather: listKnowledge('weather') as unknown as PresetOption[],
+  eyeline: listKnowledge('eyeline') as unknown as PresetOption[],
+  screenSide: listKnowledge('screenSide') as unknown as PresetOption[],
+};
+const AUDIO_OPTIONS = AUDIO_POLICIES.filter((entry) => entry.id !== 'auto') as unknown as PresetOption[];
 const feelOptions = (options: Array<{ id: string; label: string }>): PresetOption[] => options.filter((o) => o.id !== 'none') as PresetOption[];
 const PERSONA_OPTIONS = DIRECTOR_PERSONA_IDS.filter((id) => id !== 'none' && id !== 'custom').map((id) => ({ id, label: id.replace(/-/g, ' ') })) as PresetOption[];
 
@@ -259,8 +268,19 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                             {TRANSITION_IDS.map((id) => <option key={id} value={id}>{id.toLowerCase().replace(/_/g, ' ')}</option>)}
                           </select></label>
                         <details className="sg-field sg-field--wide">
-                          <summary className="sg-field__label">More choices for this shot (camera feel, continuity, persona, voice, transition length)</summary>
+                          <summary className="sg-field__label">More choices for this shot (frame, weather, eyeline, lens numbers, sound, camera feel, continuity, persona, voice, transition length)</summary>
                           <div className="sg-grid">
+                            <Choose label={`${s.label} composition`} value={d.composition ?? ''} options={FRAME_OPTIONS.composition} disabled={locked} blank="None" onChange={(value) => setDraft(s.key, { composition: value })} />
+                            <Choose label={`${s.label} weather`} value={d.weather ?? ''} options={FRAME_OPTIONS.weather} disabled={locked} blank="None" onChange={(value) => setDraft(s.key, { weather: value })} />
+                            <Choose label={`${s.label} eyeline`} value={d.eyeline ?? ''} options={FRAME_OPTIONS.eyeline} disabled={locked} blank="None" onChange={(value) => setDraft(s.key, { eyeline: value })} />
+                            <Choose label={`${s.label} screen side`} value={d.screenSide ?? ''} options={FRAME_OPTIONS.screenSide} disabled={locked} blank="None" onChange={(value) => setDraft(s.key, { screenSide: value })} />
+                            <label className="sg-field"><span className="sg-field__label">Focal length (mm, 8 to 800)</span>
+                              <input className="sg-input" aria-label={`${s.label} focal length`} inputMode="decimal" placeholder="from the lens" disabled={locked} value={d.focalLength ?? ''} onChange={(event) => setDraft(s.key, { focalLength: event.target.value })} /></label>
+                            <label className="sg-field"><span className="sg-field__label">Aperture (f-stop, 0.95 to 32)</span>
+                              <input className="sg-input" aria-label={`${s.label} aperture`} inputMode="decimal" placeholder="e.g. 2.8" disabled={locked} value={d.aperture ?? ''} onChange={(event) => setDraft(s.key, { aperture: event.target.value })} /></label>
+                            <label className="sg-field"><span className="sg-field__label">Focus distance (metres)</span>
+                              <input className="sg-input" aria-label={`${s.label} focus distance`} inputMode="decimal" placeholder="e.g. 2" disabled={locked} value={d.focusDistance ?? ''} onChange={(event) => setDraft(s.key, { focusDistance: event.target.value })} /></label>
+                            <Choose label={`${s.label} audio policy`} value={d.audioPolicy ?? ''} options={AUDIO_OPTIONS} disabled={locked} blank="Like the scene or film" onChange={(value) => setDraft(s.key, { audioPolicy: value })} />
                             <Choose label={`${s.label} second movement`} value={d.movement2 ?? ''} options={CAMERA_MOVEMENT_PRESETS.filter((o) => o.id !== 'none')} disabled={locked} blank="None" onChange={(value) => setDraft(s.key, { movement2: value })} />
                             <Choose label={`${s.label} focus`} value={d.focus ?? ''} options={feelOptions(FOCUS_OPTIONS)} disabled={locked} blank="Auto" onChange={(value) => setDraft(s.key, { focus: value })} />
                             <Choose label={`${s.label} camera stability`} value={d.stability ?? ''} options={feelOptions(STABILITY_OPTIONS)} disabled={locked} blank="Auto" onChange={(value) => setDraft(s.key, { stability: value })} />

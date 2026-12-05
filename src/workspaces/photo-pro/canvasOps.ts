@@ -90,6 +90,32 @@ export function maskFromAlpha(image: CanvasImageSource, width: number, height: n
   return out;
 }
 
+/** The selection values (alpha) of a mask canvas, at document size. */
+export function alphaOfCanvas(mask: HTMLCanvasElement, width: number, height: number) {
+  const copy = makeCanvas(width, height);
+  const ctx = ctx2d(copy, true);
+  ctx.drawImage(mask, 0, 0);
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const alpha = new Uint8ClampedArray(width * height);
+  for (let p = 0; p < alpha.length; p += 1) alpha[p] = data[p * 4 + 3];
+  return alpha;
+}
+
+/** A white mask canvas from selection values. */
+export function canvasFromAlpha(alpha: Uint8ClampedArray, width: number, height: number) {
+  const mask = makeCanvas(width, height);
+  const ctx = ctx2d(mask);
+  const image = ctx.createImageData(width, height);
+  for (let p = 0; p < alpha.length; p += 1) {
+    image.data[p * 4] = 255;
+    image.data[p * 4 + 1] = 255;
+    image.data[p * 4 + 2] = 255;
+    image.data[p * 4 + 3] = alpha[p];
+  }
+  ctx.putImageData(image, 0, 0);
+  return mask;
+}
+
 /** Approximate bounds of a mask (alpha ≥ 8) scanned at reduced resolution; null when empty. */
 export function scanMaskBounds(mask: HTMLCanvasElement, maxSide = 1024): Rect | null {
   const scale = Math.min(1, maxSide / Math.max(mask.width, mask.height));

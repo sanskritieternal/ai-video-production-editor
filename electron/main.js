@@ -1,5 +1,5 @@
 
-const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, powerSaveBlocker, utilityProcess, session, safeStorage } = require('electron');
 // Windows' native window-occlusion tracking has a known Chromium/Electron bug
 // where it can wrongly decide this window is occluded (e.g. after a
 // minimize/restore or GPU process hiccup) and the renderer stops submitting
@@ -67,6 +67,10 @@ const {
   loadProjectJsonWithRecovery,
 } = require('./project-file-recovery');
 const { shutdownJsonWorker } = require('./json-worker-pool');
+const comfyLaunchApproval = require('./comfyui-launch-approval');
+const { sensitiveReadReason } = require('./sensitive-paths');
+const { createSecretStore } = require('./secret-store');
+const { listProjectSnapshots, readProjectSnapshot, snapshotProjectText } = require('./project-history');
 const { resolveProjectPath, toFileUrl } = require('./projectPaths');
 const { createQuitCoordinator } = require('./quitCoordinator');
 const { unsafeToTrashReason } = require('./trash-guard');
@@ -103,7 +107,7 @@ const localAgents = require('./local-agents');
 const studioMcp = require('./studio-mcp-server');
 const agentConnect = require('./agent-connect');
 const localAi = require('./local-ai');
-const { startSecureNetworkProxy, setApprovedHosts, addApprovedHost, listApprovedHosts, isAllowedHost, normalizeApprovedHost } = require('./secure-network-proxy');
+const { setKeySource, startSecureNetworkProxy, setApprovedHosts, addApprovedHost, listApprovedHosts, isAllowedHost, normalizeApprovedHost } = require('./secure-network-proxy');
 const { safeExternalUrl, isStudioNavigation } = require('./navigation-guard');
 let secureNetworkProxy = null;
 
@@ -420,11 +424,106 @@ ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) =
   if (Array.isArray(assets)) {
     for (const asset of assets) {
       const targetPath = resolveProjectPath(folderPath, asset.relativePath);
+      await assertNotSensitivePath(targetPath);
       await writeProjectAssetIfChanged(targetPath, asset.data, asset.encoding || 'utf8');
     }
   }
 
   await writeProjectJsonAtomic(folderPath, project);
+  return { ok: true };
+});
+
+// API keys and cloud tokens, encrypted with the OS credential store (see secret-store.js). The page loads them once at start.
+let secretStore = null;
+const secrets = () => {
+  if (!secretStore) secretStore = createSecretStore({ safeStorage, filePath: path.join(app.getPath('userData'), 'secrets.json') });
+  return secretStore;
+};
+ipcMain.handle('secrets:available', async () => secrets().available());
+// managedActive is set once at start-up, so the page cannot switch managed mode off and then read the keys in the same run.
+ipcMain.handle('secrets:loadAll', async () => keyInjection.secretsForPage(secrets().loadAll(), managedActive));
+ipcMain.handle('secrets:set', async (_event, { name, value }) => { if (keyInjection.isPlaceholder(value)) return { ok: true }; secrets().set(name, value); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+ipcMain.handle('secrets:remove', async (_event, { name }) => { secrets().remove(name); if (typeof refreshManagedCache === 'function') refreshManagedCache(); return { ok: true }; });
+ipcMain.handle('secrets:migrate', async (_event, { secrets: entries }) => { const stored = secrets().migrate(Object.fromEntries(Object.entries(entries ?? {}).filter(([, value]) => !keyInjection.isPlaceholder(value))));if (typeof refreshManagedCache === 'function') refreshManagedCache(); return stored; });
+
+// Managed keys (key-injection.js): opt-in, takes effect after a restart. The page then holds a placeholder and this process swaps in the key.
+const keyInjection = require('./key-injection');
+const managedModePath = () => path.join(app.getPath('userData'), 'managed-keys.json');
+let managedSecretCache = null;
+let managedActive = false;
+const managedSecret = (name) => {
+  if (!managedSecretCache) managedSecretCache = secrets().loadAll();
+  return managedSecretCache[name];
+};
+const refreshManagedCache = () => { managedSecretCache = null; };
+ipcMain.handle('secrets:managedInfo', async () => ({ enabled: keyInjection.readMode(managedModePath()) && secrets().available(), requested: keyInjection.readMode(managedModePath()), names: keyInjection.managedNames(), placeholder: keyInjection.PLACEHOLDER }));
+const confirmManagedOff = async () => {
+  const options = {
+    type: 'warning', buttons: ['Keep keys out of the page', 'Turn it off'], defaultId: 0, cancelId: 0, noLink: true,
+    title: 'Turn off managed keys?', message: 'Turn off "Keep provider keys out of the page"?',
+    detail: 'After the next restart the page can read your provider keys again. If you did not ask for this, keep it on.',
+  };
+  const answer = await (studioWindow && !studioWindow.isDestroyed() ? dialog.showMessageBox(studioWindow, options) : dialog.showMessageBox(options));
+  return answer.response === 1;
+};
+ipcMain.handle('secrets:setManaged', async (_event, { enabled }) => keyInjection.changeMode({ filePath: managedModePath(), enabled: enabled === true, active: managedActive, confirm: confirmManagedOff }));
+ipcMain.on('secrets:changed', () => refreshManagedCache());
+const startKeyInjection = () => {
+  if (!keyInjection.readMode(managedModePath()) || !secrets().available()) return;
+  // Every https request of the page goes through the local request bridge (secure-network-proxy.js), which swaps the placeholder for the key.
+  setKeySource(managedSecret);
+  managedActive = true;
+  writeDiagnostics('managed keys on');
+};
+
+// Media health (see project-media.js): what is unused, what is missing, what is a copy; cleanup moves files to <project>/.trash and can be undone.
+const projectMedia = require('./project-media');
+const readSavedProject = async (folderPath) => JSON.parse(await fs.readFile(projectFilePath(folderPath), 'utf8'));
+ipcMain.handle('project:mediaScan', async (_event, { folderPath }) => projectMedia.scanProjectMedia(folderPath, await readSavedProject(folderPath)));
+ipcMain.handle('project:mediaCleanup', async (_event, { folderPath, paths }) => projectMedia.moveMediaToTrash(folderPath, Array.isArray(paths) ? paths.map(String) : [], await readSavedProject(folderPath)));
+ipcMain.handle('project:mediaTrashList', async (_event, { folderPath }) => projectMedia.listTrash(folderPath));
+ipcMain.handle('project:mediaRestore', async (_event, { folderPath, stamp }) => projectMedia.restoreFromTrash(folderPath, String(stamp)));
+ipcMain.handle('project:mediaRelinkSearch', async (_event, { folderPath, searchFolder }) => {
+  let root = typeof searchFolder === 'string' && searchFolder ? searchFolder : null;
+  if (!root) {
+    const picked = await dialog.showOpenDialog({ title: 'Folder to search for the missing files', properties: ['openDirectory'] });
+    if (picked.canceled || !picked.filePaths.length) return { cancelled: true, matches: [] };
+    root = picked.filePaths[0];
+  }
+  const report = await projectMedia.scanProjectMedia(folderPath, await readSavedProject(folderPath));
+  return { cancelled: false, searchFolder: root, matches: await projectMedia.findRelinkCandidates(root, report.missing) };
+});
+ipcMain.handle('project:mediaRelinkApply', async (_event, { folderPath, pairs }) => {
+  const done = [];
+  const failed = [];
+  for (const pair of Array.isArray(pairs) ? pairs : []) {
+    try { done.push(await projectMedia.relinkFile(folderPath, String(pair.path), String(pair.found))); } catch (error) { failed.push({ path: String(pair.path), error: error instanceof Error ? error.message : String(error) }); }
+  }
+  return { done, failed };
+});
+
+// Restorable history of project.json (see project-history.js). Reads and writes only inside the project folder.
+ipcMain.handle('project:historyList', async (_event, { folderPath }) => listProjectSnapshots(folderPath));
+
+ipcMain.handle('project:historySnapshot', async (_event, { folderPath, reason, minIntervalMs }) => {
+  const raw = await fs.readFile(projectFilePath(folderPath), 'utf8');
+  await parseProjectJsonAsync(raw, PROJECT_FILE_NAME);
+  const entry = await snapshotProjectText(folderPath, raw, { reason: typeof reason === 'string' ? reason : 'manual', minIntervalMs: Math.max(0, Math.min(Number(minIntervalMs) || 0, 24 * 60 * 60 * 1000)) });
+  return { ok: true, snapshot: entry };
+});
+
+ipcMain.handle('project:historyRestore', async (_event, { folderPath, file }) => {
+  const raw = await readProjectSnapshot(folderPath, file);
+  const restored = await parseProjectJsonAsync(raw, String(file));
+  // Keep what is there now, so a restore can itself be undone.
+  try {
+    const current = await fs.readFile(projectFilePath(folderPath), 'utf8');
+    await parseProjectJsonAsync(current, PROJECT_FILE_NAME);
+    await snapshotProjectText(folderPath, current, { reason: 'before-restore' });
+  } catch {
+    // A missing or damaged current file has nothing worth keeping; the backup copy still exists.
+  }
+  await writeProjectJsonAtomic(folderPath, restored);
   return { ok: true };
 });
 
@@ -476,6 +575,7 @@ ipcMain.handle('project:stat', async (_event, { folderPath }) => {
 
 ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
+  await assertNotSensitivePath(targetPath);
   try {
     const data = await fs.readFile(targetPath);
     return data;
@@ -489,6 +589,7 @@ ipcMain.handle('project:readProjectFile', async (_event, { folderPath, relativeP
 
 ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relativePath, data, encoding }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
+  await assertNotSensitivePath(targetPath);
   const normalizedRelativePath = String(relativePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
   const resolvedEncoding = encoding || 'utf8';
   if (normalizedRelativePath === PROJECT_FILE_NAME && resolvedEncoding === 'utf8' && typeof data === 'string') {
@@ -503,6 +604,7 @@ ipcMain.handle('project:writeProjectFile', async (_event, { folderPath, relative
 
 ipcMain.handle('project:deleteProjectFile', async (_event, { folderPath, relativePath }) => {
   const targetPath = resolveProjectPath(folderPath, relativePath);
+  await assertNotSensitivePath(targetPath);
   try {
     await fs.unlink(targetPath);
   } catch (error) {
@@ -641,12 +743,34 @@ ipcMain.handle('project:statPath', async (_event, { folderPath, relativePath }) 
   }
 });
 
+// The page may ask for any media file the user keeps anywhere, so this refuses places that hold secrets instead of
+// listing places that hold media (see sensitive-paths.js). Checked before and after resolving symlinks.
+const assertNotSensitivePath = async (filePath) => {
+  const context = { home: app.getPath('home'), userData: app.getPath('userData') };
+  const candidates = [filePath];
+  try {
+    candidates.push(await fs.realpath(filePath));
+  } catch {
+    // Missing file: look where its nearest existing folder really is, so a linked folder cannot hide the place.
+    let parent = path.dirname(filePath);
+    while (parent !== path.dirname(parent)) {
+      try { candidates.push(path.join(await fs.realpath(parent), path.relative(parent, filePath))); break; } catch { parent = path.dirname(parent); }
+    }
+  }
+  for (const candidate of candidates) {
+    const reason = sensitiveReadReason(candidate, context);
+    if (reason) throw new Error(`That file cannot be read from the editor: ${reason}`);
+  }
+};
+
 ipcMain.handle('project:readFile', async (_event, { filePath }) => {
+  await assertNotSensitivePath(filePath);
   const data = await fs.readFile(filePath);
   return data;
 });
 
 ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, fileName }) => {
+  await assertNotSensitivePath(filePath);
   const cacheRoot = path.join(app.getPath('userData'), 'media-cache', 'video-proxies');
   const sourcePath = path.resolve(filePath);
   const sourceInfo = await prepareVideoProxy({
@@ -683,6 +807,12 @@ ipcMain.handle('batch:freeSpace', async (_event, { folderPath } = {}) => batchGu
 app.on('before-quit', () => batchGuard.releaseAll());
 
 ipcMain.handle('project:openFolder', async (_event, { folderPath }) => {
+  // shell.openPath on a file would launch it (an .exe, an .app, a script), so only folders are opened.
+  try {
+    if (!(await fs.stat(folderPath)).isDirectory()) return { ok: false, error: 'Only folders can be opened from here.' };
+  } catch {
+    return { ok: false, error: 'That folder does not exist.' };
+  }
   const result = await shell.openPath(folderPath);
   return { ok: !result, error: result || null };
 });
@@ -952,6 +1082,7 @@ const McpClient = require('./mcp-client');
 let mcpClient = null;
 let comfyProcess = null;
 let comfyLastStart = null;
+let comfyApprovals = null;
 let comfyLogs = [];
 const COMFY_LOG_LIMIT = 500;
 
@@ -1027,10 +1158,26 @@ ipcMain.handle('comfyui:start', async (_event, { command, args, cwd }) => {
   if (comfyProcess && !comfyProcess.killed) {
     return { ok: true, pid: comfyProcess.pid, running: true };
   }
-  if (!command) {
-    return { error: 'Missing ComfyUI command.' };
+  const launchProblem = comfyLaunchApproval.validateLaunch({ command, args, cwd });
+  if (launchProblem) {
+    return { error: launchProblem };
   }
   try {
+    // The launch line can come from a project file or an agent, so the user allows the exact line once (native dialog).
+    if (!comfyApprovals) comfyApprovals = comfyLaunchApproval.createApprovalStore(path.join(app.getPath('userData'), 'comfyui-approved-launch.json'));
+    if (!comfyApprovals.isApproved({ command, args, cwd })) {
+      const answer = await dialog.showMessageBox(studioWindow, {
+        type: 'warning',
+        buttons: ['Allow and start', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        title: 'Start ComfyUI?',
+        message: 'The editor wants to run this program on your computer.',
+        detail: `${comfyLaunchApproval.describeLaunch({ command, args, cwd })}\n\nOnly allow it if you set this up yourself. It stays allowed until you change the command.`,
+      });
+      if (answer.response !== 0) return { error: 'Not started: the command was not allowed.' };
+      comfyApprovals.approve({ command, args, cwd });
+    }
     // command/args/cwd are the user's own ComfyUI launch settings, but they can also arrive via
     // image_gen_set (an MCP tool) or from a shared/opened project's saved settings — shell: true
     // would hand them to cmd.exe/sh, so any of the three containing a shell metacharacter
@@ -1160,6 +1307,7 @@ ipcMain.handle('networkProxy:removeHost', (event, payload) => {
 app.whenReady().then(async () => {
   writeDiagnostics(`app ready (version ${app.getVersion()}, electron ${process.versions.electron}, platform ${process.platform})`);
   loadApprovedHosts();
+  startKeyInjection();
   secureNetworkProxy = await startSecureNetworkProxy();
   createWindow();
   studioMcp.start().catch((error) => console.warn('[studio-mcp] could not start', error));

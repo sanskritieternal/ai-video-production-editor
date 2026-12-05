@@ -1,4 +1,6 @@
 
+import { unfinishedJob } from './providerJobLedger';
+import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
@@ -298,7 +300,7 @@ const ensureDisplayableFileUrl = async (url: string, opts?: { forceDownload?: bo
         }
         headers['Authorization'] = `Bearer ${localKey}`;
     }
-    const response = await fetch(proxyUrl(url), { headers });
+    const response = await providerFetch(proxyUrl(url), { headers });
 
     if (!response.ok) {
         const body = await response.text().catch(() => '');
@@ -389,7 +391,7 @@ const waitForPredictionDirect = async (url: string, token: string, maxAttempts =
     let attempts = 0;
     while (attempts < maxAttempts) {
         if (isCancelled?.()) throw new Error('Cancelled.');
-        const response = await fetch(proxyUrl(url), {
+        const response = await providerFetch(proxyUrl(url), {
             headers: {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json',
@@ -400,6 +402,7 @@ const waitForPredictionDirect = async (url: string, token: string, maxAttempts =
             // Handle rate limits or temporary errors
             if (response.status === 429 || response.status === 500 || response.status === 502 || response.status === 503 || response.status === 504) {
                 await new Promise(resolve => setTimeout(resolve, 2000));
+                attempts++;
                 continue;
             }
             throw new Error(`Replicate Polling Error: ${response.statusText}`);
@@ -417,7 +420,7 @@ const waitForPredictionDirect = async (url: string, token: string, maxAttempts =
         await new Promise(resolve => setTimeout(resolve, 1000));
         attempts++;
     }
-    throw new Error("Prediction timed out.");
+    throw unfinishedJob('Replicate', url.split('/').pop() || url);
 };
 
 const waitForPredictionViaByok = async (url: string, maxAttempts = 60, isCancelled?: () => boolean): Promise<any> => {
@@ -449,7 +452,7 @@ const waitForPredictionViaByok = async (url: string, maxAttempts = 60, isCancell
         await new Promise(resolve => setTimeout(resolve, 1000));
         attempts += 1;
     }
-    throw new Error("Prediction timed out.");
+    throw unfinishedJob('Replicate', url.split('/').pop() || url);
 };
 
 const runReplicateViaByok = async (model: string, input: any, isCancelled?: () => boolean): Promise<any> => {
@@ -510,7 +513,7 @@ const runReplicateInner = async (model: string, input: any, isCancelled?: () => 
         const body = version
             ? JSON.stringify({ version, input })
             : JSON.stringify({ input });
-        const predictionResponse = await fetch(proxyUrl(apiUrl), {
+        const predictionResponse = await providerFetch(proxyUrl(apiUrl), {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -3417,7 +3420,7 @@ const requestReplicateTraining = async (
     if (!token) {
         throw new Error("Replicate API Token is missing. Please add it in settings.");
     }
-    const response = await fetch(proxyUrl(url), {
+    const response = await providerFetch(proxyUrl(url), {
         method,
         headers: {
             'Authorization': `Bearer ${token}`,

@@ -1,0 +1,3937 @@
+{
+ "generated": "2026-12-04",
+ "note": "Counts are parsed from repo source by regex. Capabilities are repo-stated only; no provider docs consulted. Ids/durations/ratios are per entry-surface; the same underlying model can appear under several ids (Video workspace, Project Hub, fal catalog, Bulk route).",
+ "count": 144,
+ "surface_counts_not_expanded": {
+  "ProjectHub REFERENCE_MODEL_OPTIONS (image, own id namespace)": 47,
+  "ProjectHub FILMING_VIDEO_MODEL_OPTIONS (video, own id namespace, before FAL catalog spread)": 30,
+  "Node workspace image names": 22,
+  "Node video names": 6,
+  "Node music": 1,
+  "Node sfx": 1,
+  "Node text": 3,
+  "Bulk queue routes (bulkQueueRoutes.ts)": "custom-video, gemini-omni, 8 fal:<catalog> text-capable entries, veo-studio-image, nano-banana-2, imagen-4"
+ },
+ "by_modality": {
+  "video": 58,
+  "text": 29,
+  "image": 57
+ },
+ "models": [
+  {
+   "model_id": "custom-video",
+   "label": "Custom self-hosted video",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20,
+    30
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": null,
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gemini-omni",
+   "label": "Gemini Omni Flash",
+   "provider": "google",
+   "provider_label": "Google",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5
+   ],
+   "duration_selectable": false,
+   "aspect_ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "gemini",
+    "gemini-omni-1.1-flash"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "veo-fast",
+   "label": "Veo 3.1 Fast (Replicate)",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5
+   ],
+   "duration_selectable": false,
+   "aspect_ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "google/veo-3.1-fast"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "veo",
+   "label": "Veo 3.1 (Replicate)",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5
+   ],
+   "duration_selectable": false,
+   "aspect_ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "google/veo-3.1"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "grok-video",
+   "label": "Grok Imagine Video",
+   "provider": "xai",
+   "provider_label": "xAI",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video"
+   ],
+   "start_frame": "no",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    5,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "xai",
+    "grok-imagine-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedance",
+   "label": "Seedance 1.5 Pro",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5
+   ],
+   "duration_selectable": false,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "bytedance/seedance-1.5-pro"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedance-2-fal",
+   "label": "Seedance 2.0 I2V",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "21:9",
+    "16:9",
+    "4:3",
+    "1:1",
+    "3:4",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "bytedance/seedance-2.0/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedance-2-omni-fal",
+   "label": "Seedance 2.0 Omni",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": "optional",
+   "durations_s": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "21:9",
+    "16:9",
+    "4:3",
+    "1:1",
+    "3:4",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "bytedance/seedance-2.0/reference-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedance-25-t2v-fal",
+   "label": "Seedance 2.5 T2V",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video"
+   ],
+   "start_frame": "no",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "21:9",
+    "16:9",
+    "4:3",
+    "1:1",
+    "3:4",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "bytedance/seedance-2.5/text-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedance-25-i2v-fal",
+   "label": "Seedance 2.5 I2V",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "21:9",
+    "16:9",
+    "4:3",
+    "1:1",
+    "3:4",
+    "9:16"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "bytedance/seedance-2.5/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedance-25-ref-fal",
+   "label": "Seedance 2.5 Omni",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": "optional",
+   "durations_s": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "21:9",
+    "16:9",
+    "4:3",
+    "1:1",
+    "3:4",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "bytedance/seedance-2.5/reference-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-i2v",
+   "label": "Wan 2.2 I2V Fast",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    5,
+    8,
+    10,
+    12
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "wan-video/wan-2.2-i2v-fast"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-v27-t2v-fal",
+   "label": "WAN 2.7 (Text-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video"
+   ],
+   "start_frame": "no",
+   "end_frame": false,
+   "audio_input": "optional",
+   "durations_s": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "fal-ai/wan/v2.7/text-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-v27-i2v-fal",
+   "label": "WAN 2.7 (Image-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": true,
+   "audio_input": "optional",
+   "durations_s": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "fal-ai/wan/v2.7/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-30-t2v-fal",
+   "label": "Wan 3.0 (Text-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video"
+   ],
+   "start_frame": "no",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20,
+    25,
+    30
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "alibaba/wan-3.0/text-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-30-i2v-fal",
+   "label": "Wan 3.0 (Image-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20,
+    25,
+    30
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "alibaba/wan-3.0/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-3-t2v-fal",
+   "label": "FLUX.3 Video (Text-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video"
+   ],
+   "start_frame": "no",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "blackforestlabs/flux-3/text-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-3-i2v-fal",
+   "label": "FLUX.3 Video (Image-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "blackforestlabs/flux-3/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "machgen-minimax-h3-turbo",
+   "label": "MiniMax H3 Turbo (MachGen, fast, audio)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    5,
+    6,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4",
+    "21:9"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "label states audio",
+   "pricing_key": [
+    "machgen",
+    "MiniMax-H3-Turbo"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "machgen-minimax-h3",
+   "label": "MiniMax H3 (MachGen, audio)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    5,
+    6,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4",
+    "21:9"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "label states audio",
+   "pricing_key": [
+    "machgen",
+    "MiniMax-H3"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "machgen-ltx-23-pro",
+   "label": "LTX-2.3 Pro 1080p (MachGen, audio)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    6,
+    8,
+    10
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "label states audio",
+   "pricing_key": [
+    "machgen",
+    "LTX-2.3-Pro"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "machgen-vidu-q3-turbo",
+   "label": "Vidu Q3 Turbo (MachGen, audio)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    16
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "label states audio",
+   "pricing_key": [
+    "machgen",
+    "Vidu-Q3-Turbo"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "machgen-wan22-a14b",
+   "label": "Wan 2.2 A14B (MachGen)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5
+   ],
+   "duration_selectable": false,
+   "aspect_ratios": [
+    "16:9"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "machgen",
+    "Wan2.2-A14B"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-22-5b-local",
+   "label": "Wan 2.2 5B (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": null,
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "ltx-23-local",
+   "label": "LTX-2.3 with audio (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "label states audio",
+   "pricing_key": null,
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "ltx-25-local",
+   "label": "LTX-2.5 with audio (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "label states audio",
+   "pricing_key": null,
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "happy-horse-t2v-fal",
+   "label": "Happy Horse 1.0 (Text-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video"
+   ],
+   "start_frame": "no",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "alibaba/happy-horse/text-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "happy-horse-i2v-fal",
+   "label": "Happy Horse 1.0 (Image-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "alibaba/happy-horse/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "kling-26",
+   "label": "Kling 2.6",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5,
+    10
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "kwaivgi/kling-v2.6"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "kling-25",
+   "label": "Kling 2.5 Turbo",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5
+   ],
+   "duration_selectable": false,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "kwaivgi/kling-v2.5-turbo-pro"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "kling-o3-pro-fal",
+   "label": "Kling O3 Pro",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    5,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "fal-ai/kling-video/o3/pro/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "kling-v3-pro-i2v-fal",
+   "label": "Kling v3 Pro (Image-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    5,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "fal-ai/kling-video/v3/pro/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "kling-v3-pro-t2v-fal",
+   "label": "Kling v3 Pro (Text-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video"
+   ],
+   "start_frame": "no",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    5,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "fal-ai/kling-video/v3/pro/text-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "pixverse-c1-ref-fal",
+   "label": "PixVerse C1 Reference",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "21:9",
+    "16:9",
+    "4:3",
+    "1:1",
+    "3:4",
+    "9:16",
+    "3:2",
+    "2:3"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "fal-ai/pixverse/c1/reference-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "grok-imagine-i2v-fal",
+   "label": "Grok Imagine (Image-to-Video)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "xai/grok-imagine-video/image-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "aurora-fal",
+   "label": "Creatify Aurora (Avatar)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    8
+   ],
+   "duration_selectable": false,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "fal",
+    "fal-ai/creatify/aurora"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "kling-motion",
+   "label": "Kling 2.6 Motion Control",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-to-video"
+   ],
+   "start_frame": "required",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    5
+   ],
+   "duration_selectable": false,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "kwaivgi/kling-v2.6-motion-control"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "ltx",
+   "label": "LTX 2 Fast",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "lightricks/ltx-2-fast"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "ltx-23-fast",
+   "label": "LTX 2.3 Fast",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "lightricks/ltx-2.3-fast"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "ltx-23-pro",
+   "label": "LTX 2.3 Pro",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": "optional",
+   "durations_s": [
+    6,
+    8,
+    10
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "lightricks/ltx-2.3-pro"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "ltx-audio",
+   "label": "LTX Audio-to-Video",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "audio-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": "required",
+   "durations_s": [
+    6,
+    8,
+    10
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9"
+   ],
+   "aspect_control_exposed": false,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "label states audio",
+   "pricing_key": [
+    "replicate",
+    "lightricks/audio-to-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "p-video",
+   "label": "P-Video",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "video",
+   "surface": "Video workspace (VideoGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": "optional",
+   "durations_s": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "4:3",
+    "3:4",
+    "3:2",
+    "2:3",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "see getFixedVideoOutputLabel (VideoGenerationWorkspace.tsx:340)",
+   "native_audio_output": "not stated in label",
+   "pricing_key": [
+    "replicate",
+    "prunaai/p-video"
+   ],
+   "source": "src/workspaces/VideoGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "kling-v3-std-fal",
+   "label": "Kling 3.0 Standard (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "FAL_VIDEO_CATALOG (Project Hub filming, Bulk queue, Models page; not in Video workspace dropdown)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "not declared",
+   "native_audio_output": "audioField present",
+   "pricing_key": {
+    "costPerSecond_usd_repo_stated": 0.1
+   },
+   "source": "src/services/falVideoCatalog.ts",
+   "verified": false,
+   "verification_note": "repo-stated (catalog comment says field names were checked against fal model pages), not verified against provider docs"
+  },
+  {
+   "model_id": "kling-v3-4k-fal",
+   "label": "Kling 3.0 4K (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "FAL_VIDEO_CATALOG (Project Hub filming, Bulk queue, Models page; not in Video workspace dropdown)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "not declared",
+   "native_audio_output": "audioField present",
+   "pricing_key": {
+    "costPerSecond_usd_repo_stated": 0.2
+   },
+   "source": "src/services/falVideoCatalog.ts",
+   "verified": false,
+   "verification_note": "repo-stated (catalog comment says field names were checked against fal model pages), not verified against provider docs"
+  },
+  {
+   "model_id": "minimax-h3-fal",
+   "label": "MiniMax H3 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "FAL_VIDEO_CATALOG (Project Hub filming, Bulk queue, Models page; not in Video workspace dropdown)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    4,
+    5,
+    6,
+    8,
+    10
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": [
+    "768P",
+    "2K",
+    "4K"
+   ],
+   "native_audio_output": "no audio field",
+   "pricing_key": {
+    "costPerSecond_usd_repo_stated": 0.08
+   },
+   "source": "src/services/falVideoCatalog.ts",
+   "verified": false,
+   "verification_note": "repo-stated (catalog comment says field names were checked against fal model pages), not verified against provider docs"
+  },
+  {
+   "model_id": "hailuo-2.3-fal",
+   "label": "MiniMax Hailuo 2.3 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "FAL_VIDEO_CATALOG (Project Hub filming, Bulk queue, Models page; not in Video workspace dropdown)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    6,
+    10
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": "not declared",
+   "native_audio_output": "no audio field",
+   "pricing_key": {
+    "costPerSecond_usd_repo_stated": 0.045
+   },
+   "source": "src/services/falVideoCatalog.ts",
+   "verified": false,
+   "verification_note": "repo-stated (catalog comment says field names were checked against fal model pages), not verified against provider docs"
+  },
+  {
+   "model_id": "pixverse-v6-fal",
+   "label": "PixVerse 6 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "FAL_VIDEO_CATALOG (Project Hub filming, Bulk queue, Models page; not in Video workspace dropdown)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "audio_input": null,
+   "durations_s": [
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": [
+    "540p",
+    "720p",
+    "1080p"
+   ],
+   "native_audio_output": "audioField present",
+   "pricing_key": {
+    "costPerSecond_usd_repo_stated": 0.06
+   },
+   "source": "src/services/falVideoCatalog.ts",
+   "verified": false,
+   "verification_note": "repo-stated (catalog comment says field names were checked against fal model pages), not verified against provider docs"
+  },
+  {
+   "model_id": "ltx-2.5-pro-fal",
+   "label": "LTX 2.5 Pro (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "FAL_VIDEO_CATALOG (Project Hub filming, Bulk queue, Models page; not in Video workspace dropdown)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    6,
+    8,
+    10
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": [
+    "720p",
+    "1080p"
+   ],
+   "native_audio_output": "audioField present",
+   "pricing_key": {
+    "costPerSecond_usd_repo_stated": 0.06
+   },
+   "source": "src/services/falVideoCatalog.ts",
+   "verified": false,
+   "verification_note": "repo-stated (catalog comment says field names were checked against fal model pages), not verified against provider docs"
+  },
+  {
+   "model_id": "wan-3.0-fal",
+   "label": "Wan 3.0 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "FAL_VIDEO_CATALOG (Project Hub filming, Bulk queue, Models page; not in Video workspace dropdown)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20,
+    25,
+    30
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": [
+    "480p",
+    "720p",
+    "1080p"
+   ],
+   "native_audio_output": "audioField present",
+   "pricing_key": {
+    "costPerSecond_usd_repo_stated": 0.2
+   },
+   "source": "src/services/falVideoCatalog.ts",
+   "verified": false,
+   "verification_note": "repo-stated (catalog comment says field names were checked against fal model pages), not verified against provider docs"
+  },
+  {
+   "model_id": "wan-3.0-prime-fal",
+   "label": "Wan 3.0 Prime (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "video",
+   "surface": "FAL_VIDEO_CATALOG (Project Hub filming, Bulk queue, Models page; not in Video workspace dropdown)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "audio_input": null,
+   "durations_s": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    15,
+    20,
+    25,
+    30
+   ],
+   "duration_selectable": true,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4"
+   ],
+   "aspect_control_exposed": true,
+   "resolution": [
+    "480p",
+    "720p",
+    "1080p"
+   ],
+   "native_audio_output": "audioField present",
+   "pricing_key": {
+    "costPerSecond_usd_repo_stated": 0.3
+   },
+   "source": "src/services/falVideoCatalog.ts",
+   "verified": false,
+   "verification_note": "repo-stated (catalog comment says field names were checked against fal model pages), not verified against provider docs"
+  },
+  {
+   "model_id": "machgen:MiniMax-H3-Turbo",
+   "label": "MiniMax-H3-Turbo (MachGen)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "machgenModels.ts (also Video workspace ids machgen-*)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video",
+    "reference-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "durations_s": [
+    5,
+    6,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": null,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4",
+    "21:9"
+   ],
+   "resolution": "heights [768, 480]",
+   "pricing_key": {
+    "usdPerSecond_repo_stated": 0.02,
+    "fps": 24
+   },
+   "native_audio_output": true,
+   "source": "src/services/machgenModels.ts:21-27",
+   "verified": false,
+   "verification_note": "repo-stated (pricebook cited as machgen.ai/pricing Oct 2026), not verified against provider docs"
+  },
+  {
+   "model_id": "machgen:MiniMax-H3",
+   "label": "MiniMax-H3 (MachGen)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "machgenModels.ts (also Video workspace ids machgen-*)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video",
+    "reference-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "durations_s": [
+    5,
+    6,
+    8,
+    10,
+    12,
+    15
+   ],
+   "duration_selectable": null,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3",
+    "3:4",
+    "21:9"
+   ],
+   "resolution": "heights [768, 480, 1080, 1440]",
+   "pricing_key": {
+    "usdPerSecond_repo_stated": 0.04,
+    "fps": 24
+   },
+   "native_audio_output": true,
+   "source": "src/services/machgenModels.ts:21-27",
+   "verified": false,
+   "verification_note": "repo-stated (pricebook cited as machgen.ai/pricing Oct 2026), not verified against provider docs"
+  },
+  {
+   "model_id": "machgen:LTX-2.3-Pro",
+   "label": "LTX-2.3-Pro (MachGen)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "machgenModels.ts (also Video workspace ids machgen-*)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video",
+    "reference-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "durations_s": [
+    6,
+    8,
+    10
+   ],
+   "duration_selectable": null,
+   "aspect_ratios": [
+    "16:9"
+   ],
+   "resolution": "heights [1080]",
+   "pricing_key": {
+    "usdPerSecond_repo_stated": 0.03,
+    "fps": 24
+   },
+   "native_audio_output": true,
+   "source": "src/services/machgenModels.ts:21-27",
+   "verified": false,
+   "verification_note": "repo-stated (pricebook cited as machgen.ai/pricing Oct 2026), not verified against provider docs"
+  },
+  {
+   "model_id": "machgen:Vidu-Q3-Turbo",
+   "label": "Vidu-Q3-Turbo (MachGen)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "machgenModels.ts (also Video workspace ids machgen-*)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video",
+    "reference-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": true,
+   "durations_s": [
+    4,
+    5,
+    6,
+    8,
+    10,
+    12,
+    16
+   ],
+   "duration_selectable": null,
+   "aspect_ratios": [
+    "16:9",
+    "9:16",
+    "1:1",
+    "4:3"
+   ],
+   "resolution": "heights [720, 540]",
+   "pricing_key": {
+    "usdPerSecond_repo_stated": 0.04,
+    "fps": 24
+   },
+   "native_audio_output": true,
+   "source": "src/services/machgenModels.ts:21-27",
+   "verified": false,
+   "verification_note": "repo-stated (pricebook cited as machgen.ai/pricing Oct 2026), not verified against provider docs"
+  },
+  {
+   "model_id": "machgen:Wan2.2-A14B",
+   "label": "Wan2.2-A14B (MachGen)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "video",
+   "surface": "machgenModels.ts (also Video workspace ids machgen-*)",
+   "tasks": [
+    "text-to-video",
+    "image-to-video",
+    "reference-to-video"
+   ],
+   "start_frame": "optional",
+   "end_frame": false,
+   "durations_s": [
+    5
+   ],
+   "duration_selectable": null,
+   "aspect_ratios": [
+    "16:9"
+   ],
+   "resolution": "heights [720, 480]",
+   "pricing_key": {
+    "usdPerSecond_repo_stated": 0.036,
+    "fps": 16
+   },
+   "native_audio_output": false,
+   "source": "src/services/machgenModels.ts:21-27",
+   "verified": false,
+   "verification_note": "repo-stated (pricebook cited as machgen.ai/pricing Oct 2026), not verified against provider docs"
+  },
+  {
+   "model_id": "veo-studio-image",
+   "label": "VEO Studio",
+   "provider": "veo studio",
+   "provider_label": "VEO Studio",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Uses the saved local VEO Studio API connection",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gemini-flash",
+   "label": "Nano Banana 2 (fast)",
+   "provider": "gemini",
+   "provider_label": "Gemini API",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Speed, realism and detailed context adherence",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gemini-pro",
+   "label": "Gemini 3 Pro",
+   "provider": "gemini",
+   "provider_label": "Gemini",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Prompt adherence, complex reasoning and text layout",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "imagen",
+   "label": "Imagen 4",
+   "provider": "gemini",
+   "provider_label": "Gemini",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Cinematic quality and highly stylized artistic renders",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "grok-image",
+   "label": "Grok Image",
+   "provider": "xai",
+   "provider_label": "xAI",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Creative, uncensored, and diverse artistic generations",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gen4-turbo",
+   "label": "Runway Gen-4 Turbo",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "High-quality structured generation with excellent lighting",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-pro",
+   "label": "Flux 1.1 Pro",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Ultimate high fidelity and structural prompt adherence",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-2-klein",
+   "label": "Flux 2 Klein",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast and reliable standard generation",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-2-turbo",
+   "label": "Flux 2 Turbo",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Extremely fast real-time image generation",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedream",
+   "label": "Seedream 4.5",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Exceptional cinematic realism and atmospheric depth",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-v27-image-pro-replicate",
+   "label": "WAN 2.7 Image Pro",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "4K-capable cinematic generation and multi-image editing via one model",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedream-v5-lite-fal",
+   "label": "Seedream v5 Lite (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast cinematic realism and detailed environments",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedream-v5-pro-fal",
+   "label": "Seedream 5.0 Pro (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Flagship ByteDance realism, dense layouts, and native text in 14 languages",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "seedream-v5-pro-fal-edit",
+   "label": "Seedream 5.0 Pro Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": 10,
+   "goodFor": "Region-precise edits that keep the rest of the frame intact (up to 10 refs)",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "krea-2-large-fal",
+   "label": "Krea 2 Large (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Painterly, aesthetic-first generation with optional style references",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "krea-2-turbo-fal",
+   "label": "Krea 2 Turbo (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast Krea look for quick exploration and variations",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "ideogram-v4-fal",
+   "label": "Ideogram 4 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Typography, posters, and design-heavy frames with clean text rendering",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "machgen-flux2-dev",
+   "label": "FLUX.2 dev (MachGen)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": 4,
+   "goodFor": "Fast open-weights FLUX.2 on MachGen; up to 4 reference images for edits",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "machgen-hidream-o1",
+   "label": "HiDream O1 (MachGen)",
+   "provider": "machgen",
+   "provider_label": "MachGen",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Open-weights HiDream O1 on MachGen: detailed text-to-image with strong prompt following",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "krea-3-fal",
+   "label": "Krea 3 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Krea\\'s newest model: polished, art-directed stills with a quality (berry) look",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "krea-3-fal-edit",
+   "label": "Krea 3 Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": 8,
+   "goodFor": "Reference-driven edits: restage products, swap materials, keep characters consistent (up to 8 refs)",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-3-fal",
+   "label": "FLUX.3 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Black Forest Labs\\' flagship: photoreal detail and strong prompt adherence, up to 4K",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-3-fal-edit",
+   "label": "FLUX.3 Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": 10,
+   "goodFor": "Precise local edits and multi-reference composition (up to 10 refs), rest of the frame untouched",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-3-klein-fal",
+   "label": "FLUX.3 Klein (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Small open-weights FLUX.3: fast, cheap drafts with prompt expansion",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-3-klein-fal-edit",
+   "label": "FLUX.3 Klein Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": 10,
+   "goodFor": "Cheap multi-reference edits (up to 10 refs) with the open-weights FLUX.3",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-v27-pro-fal",
+   "label": "WAN 2.7 Pro (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "High-detail cinematic image generation with strong composition",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "wan-v27-pro-edit-fal",
+   "label": "WAN 2.7 Pro Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Precise multi-reference image editing and transformations",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "nano-banana-2-fal",
+   "label": "Nano Banana 2 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Speed, photorealism, and accurate character generation",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "nano-banana-2-fal-edit",
+   "label": "Nano Banana 2 Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast and photorealistic contextual image editing",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "firered",
+   "label": "FireRed Edit",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Multi-reference contextual editing and continuity-preserving redraws",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "qwen",
+   "label": "Qwen Image 2512",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Strong multilingual support and diverse aesthetic styles",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "qwen-max-fal-t2i",
+   "label": "Qwen Image Max (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Maximum quality multilingual generation and nuances",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "qwen-max-fal-edit",
+   "label": "Qwen Image Max Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "High fidelity and detailed image editing workflows",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "qwen-21-fal",
+   "label": "Qwen Image 2.1 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Compact Qwen with strong text and layouts, up to 2K, $0.02/MP",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "qwen-21-fal-edit",
+   "label": "Qwen Image 2.1 Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Edits and combines up to 10 ordered reference images following the prompt",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gpt-image-2-fal",
+   "label": "GPT Image 2 (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "High-end text rendering, prompt adherence, and detailed photoreal generation",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gpt-image-2-fal-edit",
+   "label": "GPT Image 2 Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fine-grained multi-image edits with strong prompt adherence",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gpt-image-25-flare-fal",
+   "label": "GPT Image 2.5 Flare (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast default: natural lighting, rich textures, layouts and transparent backgrounds, up to 3840px",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gpt-image-25-flare-fal-edit",
+   "label": "GPT Image 2.5 Flare Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast multi-reference edits (up to 16 images) with optional mask",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gpt-image-25-sunburst-fal",
+   "label": "GPT Image 2.5 Sunburst (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Intricate detail and precision for hero frames and key art",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gpt-image-25-sunburst-fal-edit",
+   "label": "GPT Image 2.5 Sunburst Edit (FAL)",
+   "provider": "fal",
+   "provider_label": "FAL",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Precise, detail-preserving edits with references and mask",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "gpt-image-1-5",
+   "label": "GPT Image 1.5",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Versatile, highly detailed and creative artistic styles",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "z-image",
+   "label": "Z-Image",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Extreme speed and general-purpose cost-effectiveness",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "z-turbo",
+   "label": "Z-Image Turbo",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Maximum speed lightweight generation",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "z-turbo-img2img",
+   "label": "Z-Image Turbo Img2Img",
+   "provider": "replicate",
+   "provider_label": "Replicate",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "image-edit"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast style transfer and image-to-image workflows",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "comfyui",
+   "label": "ComfyUI (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Unlimited control and advanced node-based local workflows",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-3-klein-local",
+   "label": "FLUX.3 Klein (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Open-weights FLUX.3 on your GPU via ComfyUI: text-to-image and reference edits, no per-image cost",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "qwen-image-21-local",
+   "label": "Qwen Image 2.1 (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Open-weights Qwen on your GPU: typography, 2K, multi-reference edits (non-commercial license)",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "qwen-image-21-turbo-local",
+   "label": "Qwen Image 2.1 Turbo (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast 8-step local Qwen drafts and edits (non-commercial license)",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "z-image-turbo-local",
+   "label": "Z-Image Turbo (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Fast 8-step photoreal images on 8 GB GPUs; Apache 2.0",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-2-klein-4b-local",
+   "label": "FLUX.2 Klein 4B (Local)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Small 4-step FLUX.2 for drafts and single-reference edits on 8 GB GPUs; Apache 2.0",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "draw-things",
+   "label": "Draw Things (Local, Mac)",
+   "provider": "local",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "Image workspace (ImageGenerationWorkspace MODEL_OPTIONS)",
+   "tasks": [
+    "text-to-image"
+   ],
+   "start_frame": null,
+   "end_frame": null,
+   "durations_s": null,
+   "aspect_ratios": null,
+   "resolution": null,
+   "max_references_repo_stated": null,
+   "goodFor": "Whatever model is loaded in Draw Things on Apple silicon; optional start image",
+   "source": "src/workspaces/ImageGenerationWorkspace.tsx",
+   "verified": false,
+   "verification_note": "repo-stated, not verified against provider docs"
+  },
+  {
+   "model_id": "flux-3-klein-local",
+   "label": "FLUX.3 Klein",
+   "provider": "local (ComfyUI)",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "localModelCatalog.generated.json",
+   "tasks": [
+    "Text to image",
+    "Image edit",
+    "Multi-reference"
+   ],
+   "vram": "12 GB+ (int8)",
+   "license": "FLUX Kommunity License",
+   "gated": true,
+   "source": "src/data/localModelCatalog.generated.json",
+   "verified": false,
+   "verification_note": "repo-stated; file sizes said to be checked against Hugging Face trees, not re-checked here"
+  },
+  {
+   "model_id": "qwen-image-21-local",
+   "label": "Qwen Image 2.1",
+   "provider": "local (ComfyUI)",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "localModelCatalog.generated.json",
+   "tasks": [
+    "Text to image",
+    "Image edit",
+    "Transparency"
+   ],
+   "vram": "16 GB+ (int8)",
+   "license": "Qwen Research License",
+   "gated": false,
+   "source": "src/data/localModelCatalog.generated.json",
+   "verified": false,
+   "verification_note": "repo-stated; file sizes said to be checked against Hugging Face trees, not re-checked here"
+  },
+  {
+   "model_id": "qwen-image-21-turbo-local",
+   "label": "Qwen Image 2.1 Turbo",
+   "provider": "local (ComfyUI)",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "localModelCatalog.generated.json",
+   "tasks": [
+    "Text to image",
+    "Image edit",
+    "Fast"
+   ],
+   "vram": "16 GB+ (int8)",
+   "license": "Qwen Research License",
+   "gated": false,
+   "source": "src/data/localModelCatalog.generated.json",
+   "verified": false,
+   "verification_note": "repo-stated; file sizes said to be checked against Hugging Face trees, not re-checked here"
+  },
+  {
+   "model_id": "z-image-turbo-local",
+   "label": "Z-Image Turbo",
+   "provider": "local (ComfyUI)",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "localModelCatalog.generated.json",
+   "tasks": [
+    "Text to image",
+    "Fast"
+   ],
+   "vram": "8 GB+",
+   "license": "Apache-2.0",
+   "gated": false,
+   "source": "src/data/localModelCatalog.generated.json",
+   "verified": false,
+   "verification_note": "repo-stated; file sizes said to be checked against Hugging Face trees, not re-checked here"
+  },
+  {
+   "model_id": "flux-2-klein-4b-local",
+   "label": "FLUX.2 Klein 4B",
+   "provider": "local (ComfyUI)",
+   "provider_label": "Local",
+   "modality": "image",
+   "surface": "localModelCatalog.generated.json",
+   "tasks": [
+    "Text to image",
+    "Image edit",
+    "Fast"
+   ],
+   "vram": "8 GB+",
+   "license": "Apache-2.0",
+   "gated": false,
+   "source": "src/data/localModelCatalog.generated.json",
+   "verified": false,
+   "verification_note": "repo-stated; file sizes said to be checked against Hugging Face trees, not re-checked here"
+  },
+  {
+   "model_id": "wan-22-5b-local",
+   "label": "Wan 2.2 5B",
+   "provider": "local (ComfyUI)",
+   "provider_label": "Local",
+   "modality": "video",
+   "surface": "localModelCatalog.generated.json",
+   "tasks": [
+    "Text to video",
+    "Image to video"
+   ],
+   "vram": "12\u201316 GB",
+   "license": "Apache-2.0",
+   "gated": false,
+   "source": "src/data/localModelCatalog.generated.json",
+   "verified": false,
+   "verification_note": "repo-stated; file sizes said to be checked against Hugging Face trees, not re-checked here"
+  },
+  {
+   "model_id": "ltx-23-local",
+   "label": "LTX-2.3",
+   "provider": "local (ComfyUI)",
+   "provider_label": "Local",
+   "modality": "video",
+   "surface": "localModelCatalog.generated.json",
+   "tasks": [
+    "Text to video",
+    "Image to video",
+    "Audio"
+   ],
+   "vram": "24 GB + 64 GB RAM",
+   "license": "LTX-2 Community License Agreement",
+   "gated": false,
+   "source": "src/data/localModelCatalog.generated.json",
+   "verified": false,
+   "verification_note": "repo-stated; file sizes said to be checked against Hugging Face trees, not re-checked here"
+  },
+  {
+   "model_id": "ltx-25-local",
+   "label": "LTX-2.5",
+   "provider": "local (ComfyUI)",
+   "provider_label": "Local",
+   "modality": "video",
+   "surface": "localModelCatalog.generated.json",
+   "tasks": [
+    "Text to video",
+    "Image to video",
+    "Audio"
+   ],
+   "vram": "24 GB + 64 GB RAM",
+   "license": "LTX-2.x Community License Agreement",
+   "gated": true,
+   "source": "src/data/localModelCatalog.generated.json",
+   "verified": false,
+   "verification_note": "repo-stated; file sizes said to be checked against Hugging Face trees, not re-checked here"
+  },
+  {
+   "model_id": "gpt-5",
+   "label": "GPT-5",
+   "provider": "openai-api",
+   "provider_label": "openai-api",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "gpt-5-mini",
+   "label": "GPT-5 mini",
+   "provider": "openai-api",
+   "provider_label": "openai-api",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "gpt-5-nano",
+   "label": "GPT-5 nano",
+   "provider": "openai-api",
+   "provider_label": "openai-api",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "claude-opus-5-5",
+   "label": "Claude Opus 5.5",
+   "provider": "anthropic",
+   "provider_label": "anthropic",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "claude-sonnet-5-5",
+   "label": "Claude Sonnet 5.5",
+   "provider": "anthropic",
+   "provider_label": "anthropic",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "claude-haiku-5-5",
+   "label": "Claude Haiku 5.5",
+   "provider": "anthropic",
+   "provider_label": "anthropic",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "claude-fable-5-2",
+   "label": "Claude Fable 5.2",
+   "provider": "anthropic",
+   "provider_label": "anthropic",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "openai/gpt-5",
+   "label": "GPT-5 (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "anthropic/claude-sonnet-4.5",
+   "label": "Claude Sonnet 4.5 (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "google/gemini-2.5-pro",
+   "label": "Gemini 2.5 Pro (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "meta-llama/llama-3.3-70b-instruct",
+   "label": "Llama 3.3 70B (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "deepseek/deepseek-chat",
+   "label": "DeepSeek Chat (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "qwen/qwen3-max",
+   "label": "Qwen3 Max (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "moonshotai/kimi-k2",
+   "label": "Kimi K2 (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "z-ai/glm-4.6",
+   "label": "GLM 4.6 (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "mistralai/mistral-large",
+   "label": "Mistral Large (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "x-ai/grok-4",
+   "label": "Grok 4 (OpenRouter)",
+   "provider": "openrouter",
+   "provider_label": "openrouter",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "deepseek-chat",
+   "label": "DeepSeek Chat",
+   "provider": "deepseek",
+   "provider_label": "deepseek",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "deepseek-reasoner",
+   "label": "DeepSeek Reasoner",
+   "provider": "deepseek",
+   "provider_label": "deepseek",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "kimi-k2-0905-preview",
+   "label": "Kimi K2",
+   "provider": "moonshot",
+   "provider_label": "moonshot",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "glm-4.6",
+   "label": "GLM 4.6",
+   "provider": "zai",
+   "provider_label": "zai",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "glm-4.5-air",
+   "label": "GLM 4.5 Air",
+   "provider": "zai",
+   "provider_label": "zai",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "qwen3-max",
+   "label": "Qwen3 Max",
+   "provider": "dashscope",
+   "provider_label": "dashscope",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "qwen-plus",
+   "label": "Qwen Plus",
+   "provider": "dashscope",
+   "provider_label": "dashscope",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "qwen-flash",
+   "label": "Qwen Flash",
+   "provider": "dashscope",
+   "provider_label": "dashscope",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "mistral-large-latest",
+   "label": "Mistral Large",
+   "provider": "mistral",
+   "provider_label": "mistral",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "mistral-small-latest",
+   "label": "Mistral Small",
+   "provider": "mistral",
+   "provider_label": "mistral",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "grok-4",
+   "label": "Grok 4",
+   "provider": "xai",
+   "provider_label": "xai",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  },
+  {
+   "model_id": "MiniMax-M2",
+   "label": "MiniMax M2",
+   "provider": "minimax-api",
+   "provider_label": "minimax-api",
+   "modality": "text",
+   "surface": "hostedTextModels.ts",
+   "tasks": [
+    "text-generation"
+   ],
+   "source": "src/services/hostedTextModels.ts",
+   "verified": false,
+   "verification_note": "ids written from memory per future-improvements/49 (\"Only unit-tested\"); \"Fetch models\" lists real ones; not verified"
+  }
+ ]
+}
