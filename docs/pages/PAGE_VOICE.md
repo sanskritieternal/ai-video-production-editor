@@ -28,3 +28,6 @@ The Voice page turns text into speech. You can add the clips to Media, to the ti
 - Local voices are installed once, about 126 MB.
 - Azure, Gemini, ElevenLabs and MiniMax need their keys. Paid engines use provider credits.
 - Voice history is kept by the desktop app.
+- **Import script file** reads a PDF set in two columns one column after the other. Footnotes (smaller numbered notes at the foot of a page) move to a last chapter called **Footnotes**; untick it if you do not want them spoken. A speckled scan is cleaned before it is read. Check the text, because unusual layouts can still come out in the wrong order.
+- Offline transcription writes Gujarati speech in Gujarati letters. The spelling has mistakes, so check it.
+- Offline transcription checks for a sentence that was said twice but written once. This reads some parts again, so it can take longer. It cannot catch every case.
