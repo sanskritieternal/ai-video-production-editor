@@ -4,6 +4,10 @@
 // reader that needs no library (the popular EPUB libraries are AGPL; an EPUB is a ZIP of XHTML files, and a browser can inflate one).
 // Reading the files themselves (mammoth, pdf.js, the file picker) is in scriptFileImport.ts.
 
+import { takeFootnotes, type PdfLine } from './pdfLayout.ts';
+
+export type { PdfLine };
+
 export type ScriptBlock = { kind: 'heading' | 'paragraph'; level?: number; text: string };
 export type ScriptChapter = { title: string; text: string; words: number };
 export type ScriptFileKind = 'docx' | 'pdf' | 'epub' | 'text';
@@ -204,38 +208,44 @@ export const importedFromPlainText = (name: string, text: string): ImportedScrip
 
 // ---- PDF lines to paragraphs -----------------------------------------------------------------------------------------------------
 
-/** One line of a PDF page as pdf.js gives it: its text, where it starts (x, from the left) and sits (y, from the bottom) and the size of its letters. */
-export type PdfLine = { text: string; x: number; y: number; size: number };
-
 const SENTENCE_END = /[.!?…।॥"”’')\]]$/u;
 const PAGE_NUMBER = /^\s*(?:page\s+)?[-–—]?\s*(?:\d{1,4}|[ivxlc]{1,6})\s*[-–—]?\s*(?:of\s+\d{1,4})?\s*$/i;
 const quantile = (values: number[], q: number): number => { const s = [...values].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * q))] : 0; };
 const median = (values: number[]): number => quantile(values, 0.5);
 const shape = (text: string) => text.toLowerCase().replace(/\d+/g, '#').replace(/\s+/g, ' ').trim();
 
+/** The lines at the very top and the very bottom of a page, by where they sit (on a page of two columns that need not be the first and last read). */
+const edgeLines = (page: PdfLine[]): Set<PdfLine> => {
+  const top = Math.max(...page.map((line) => line.y));
+  const bottom = Math.min(...page.map((line) => line.y));
+  return new Set(page.filter((line) => line.y >= top - 2 || line.y <= bottom + 2));
+};
+
+/** The pages with their text tidied, and what counts as page furniture: a page number, or a header or footer on at least a third of the pages (digits ignored). */
+const preparePages = (pages: PdfLine[][]) => {
+  const clean = pages.map((page) => page.filter((line) => line && String(line.text || '').trim()).map((line) => ({ ...line, text: String(line.text).replace(/\s+/g, ' ').trim() })));
+  const edges = new Map<string, number>();
+  for (const page of clean) for (const key of new Set([...edgeLines(page)].map((line) => shape(line.text)))) edges.set(key, (edges.get(key) || 0) + 1);
+  const repeated = new Set([...edges.entries()].filter(([, n]) => clean.length >= 3 && n >= Math.max(3, clean.length / 3)).map(([key]) => key));
+  return { clean, isFurniture: (text: string) => repeated.has(shape(text)) || PAGE_NUMBER.test(text) };
+};
+
 /**
  * The paragraphs of a PDF of prose: lines are joined, a hyphen at the end of a line is closed up when the next line goes on in lower case,
- * page numbers and a header or footer that repeats on most pages are dropped, and a paragraph that runs across a page is one paragraph.
- * A new paragraph starts at a gap larger than the usual one between lines, or at an indented line after a sentence end.
+ * page numbers and a header or footer that repeats on most pages are dropped, and a paragraph that runs across a page or a column is one
+ * paragraph. A new paragraph starts at a gap larger than the usual one between lines, or at an indented line after a sentence end.
  */
 export const pdfPagesToBlocks = (pages: PdfLine[][]): ScriptBlock[] => {
-  const cleanPages = pages.map((page) => page.filter((line) => line && String(line.text || '').trim()).map((line) => ({ ...line, text: String(line.text).replace(/\s+/g, ' ').trim() })));
-  // A line that is the first or the last of at least a third of the pages, with its digits ignored, is a running header or footer.
-  const edges = new Map<string, number>();
-  for (const page of cleanPages) for (const line of [page[0], page[page.length - 1]]) if (line) edges.set(shape(line.text), (edges.get(shape(line.text)) || 0) + 1);
-  const repeated = new Set([...edges.entries()].filter(([, n]) => cleanPages.length >= 3 && n >= Math.max(3, cleanPages.length / 3)).map(([key]) => key));
-  const kept = cleanPages.map((page) => page.filter((line, index) => {
-    const edge = index === 0 || index === page.length - 1;
-    if (edge && (repeated.has(shape(line.text)) || PAGE_NUMBER.test(line.text))) return false;
-    return true;
-  }));
+  const { clean, isFurniture } = preparePages(pages);
+  const kept = clean.map((page) => { const edges = edgeLines(page); return page.filter((line) => !(edges.has(line) && isFurniture(line.text))); });
   const gaps: number[] = [];
-  const left: number[] = [];
-  for (const page of kept) { for (let i = 1; i < page.length; i += 1) { const gap = page[i - 1].y - page[i].y; if (gap > 0) gaps.push(gap); } for (const line of page) left.push(Math.round(line.x)); }
+  for (const page of kept) for (let i = 1; i < page.length; i += 1) { const gap = page[i - 1].y - page[i].y; if (gap > 0 && page[i - 1].flow === page[i].flow) gaps.push(gap); }
   // The usual gap is the line spacing: a low quantile, so that the larger gaps between paragraphs and after headings do not raise it.
   const usual = quantile(gaps, 0.25) || 14;
-  const margin = median(left);
-  const sizes = kept.flat().map((line) => line.size).filter((size) => size > 0);
+  const all = kept.flat();
+  const plain = all.filter((line) => line.margin === undefined);
+  const margin = median((plain.length ? plain : all).map((line) => Math.round(line.x)));
+  const sizes = all.map((line) => line.size).filter((size) => size > 0);
   const body = median(sizes) || 11;
   const blocks: ScriptBlock[] = [];
   let paragraph = '';
@@ -243,23 +253,42 @@ export const pdfPagesToBlocks = (pages: PdfLine[][]): ScriptBlock[] => {
   const join = (a: string, b: string) => (/[A-Za-z]-$/.test(a) && /^[a-z]/.test(b) ? a.slice(0, -1) + b : `${a} ${b}`);
   for (const page of kept) {
     page.forEach((line, index) => {
-      const previous = index > 0 ? page[index - 1] : null;
+      const previous = index > 0 && page[index - 1].flow === line.flow ? page[index - 1] : null;
       const bigGap = previous ? previous.y - line.y > usual * 1.45 : false;
-      const indented = line.x - margin > body * 0.8 && SENTENCE_END.test(paragraph.trim());
-      const startsPage = index === 0;
+      const indented = line.x - (line.margin ?? margin) > body * 0.8 && SENTENCE_END.test(paragraph.trim());
       const heading = line.size > body * 1.25 && line.text.length < 90;
       if (heading) {
         push();
         blocks.push({ kind: 'heading', level: 1, text: line.text });
         return;
       }
-      // At a page start the paragraph goes on when the last one did not end a sentence; otherwise a gap or an indent starts a new one.
-      if (startsPage ? (paragraph && SENTENCE_END.test(paragraph.trim()) && !/^[a-z]/.test(line.text)) : (bigGap || indented)) push();
+      // At the start of a page or column the paragraph goes on when the last one did not end a sentence; otherwise a gap or an indent starts a new one.
+      if (!previous ? (paragraph && SENTENCE_END.test(paragraph.trim()) && !/^[a-z]/.test(line.text)) : (bigGap || indented)) push();
       paragraph = paragraph ? join(paragraph, line.text) : line.text;
     });
   }
   push();
   return blocks.map((block) => (block.kind === 'paragraph' && isChapterLine(block.text) ? { kind: 'heading', level: 1, text: block.text } : block));
+};
+
+/**
+ * The import of a PDF's pages: footnotes are moved out of the text into a last chapter of their own (nothing is thrown away), and the notes say
+ * when that happened or when pages were read in two columns, so the person can check.
+ */
+export const importedFromPdfPages = (name: string, pages: PdfLine[][], notes: string[] = []): ImportedScript => {
+  const { clean, isFurniture } = preparePages(pages);
+  const { pages: body, footnotes } = takeFootnotes(clean, isFurniture);
+  const columns = pages.filter((page) => page.some((line) => line.margin !== undefined)).length;
+  const script = importedFromBlocks(name, 'pdf', pdfPagesToBlocks(body), { notes: [...notes] });
+  if (columns) script.notes.push(`${columns} page${columns === 1 ? ' was' : 's were'} read as two columns, the left one first: check the order of the text.`);
+  if (footnotes.length && script.words) {
+    const text = footnotes.join('\n\n');
+    const words = countWords(text);
+    script.chapters = [...script.chapters, { title: 'Footnotes', text: `Footnotes\n\n${text}`, words }];
+    script.words += words;
+    script.notes.push(`${footnotes.length} footnote${footnotes.length === 1 ? ' was' : 's were'} taken out of the text into a last chapter, "Footnotes": leave it out if you do not want ${footnotes.length === 1 ? 'it' : 'them'} read.`);
+  }
+  return script;
 };
 
 // ---- ZIP and EPUB --------------------------------------------------------------------------------------------------------------

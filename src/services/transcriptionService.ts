@@ -204,6 +204,6 @@ export const transcribeAudioWithSelectedProvider = async (audio: TranscriptionAu
   const provider = getTranscriptionProvider();
   // The kept answer is by model and by language, so a transcript made with Whisper base is not reused for Whisper small, or for another language.
   // "v2" is the library the transcription reads on since 3.2.121 (the one before wrote Hindi with half its letters missing): older kept answers are not reused.
-  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'deepgram' ? DEEPGRAM_MODEL_ID : provider === 'local-whisper' ? `whisper-${getLocalWhisperModel()}-int8-v2${getLocalWhisperLanguage() ? `-${getLocalWhisperLanguage()}` : ''}` : 'gemini-3.1-flash-preview';
+  const model = provider === 'elevenlabs-scribe-v3' ? ELEVENLABS_SCRIBE_MODEL_ID : provider === 'deepgram' ? DEEPGRAM_MODEL_ID : provider === 'local-whisper' ? `whisper-${getLocalWhisperModel()}-int8-v3${getLocalWhisperLanguage() ? `-${getLocalWhisperLanguage()}` : ''}` : 'gemini-3.1-flash-preview';
   return (await kept.rememberTranscript(audio, provider, model, () => transcribeAskingTheService(audio), options)).value;
 };

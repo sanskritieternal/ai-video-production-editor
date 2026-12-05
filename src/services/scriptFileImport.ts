@@ -3,9 +3,11 @@
 import mammoth from 'mammoth/mammoth.browser';
 import { getPdfJsLib } from './pdfParsingService';
 import {
-  IMPORT_LIMITS, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPlainText, pdfPagesToBlocks, readEpub,
+  IMPORT_LIMITS, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPdfPages, importedFromPlainText, readEpub,
   type ImportedScript, type PdfLine,
 } from './scriptImport';
+import { pdfItemsToLines, type PdfItem } from './pdfLayout';
+import { removeSpecks } from './scanCleanup';
 import { MAX_OCR_PAGES, OCR_DPI, SCANNED_PDF_MESSAGE, describeOcrRead, ocrLinesToPdfLines, type OcrLine } from './ocrText';
 
 /** A PDF with no text at all: its pages are pictures (a scan). The caller can offer OCR (scriptOcrFlow.ts) and read the file again with an OCR engine. */
@@ -36,43 +38,13 @@ const MAX_PDF_PAGES = 2500;
 
 const extensionOf = (name: string) => (name.lastIndexOf('.') >= 0 ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '');
 
-type PdfItem = { str: string; transform: number[]; width?: number; height?: number };
-
-/** A page's text items as lines: items on one baseline, left to right, with a space where the gap between two is the width of one. */
-const pdfPageLines = (items: PdfItem[]): PdfLine[] => {
-  const rows = new Map<number, PdfItem[]>();
-  for (const item of items) {
-    if (!item || typeof item.str !== 'string' || !Array.isArray(item.transform)) continue;
-    const y = Math.round(item.transform[5]);
-    // A baseline a point or two off belongs to the same line (a superscript, a drop cap).
-    const key = [y, y - 1, y + 1, y - 2, y + 2].find((candidate) => rows.has(candidate)) ?? y;
-    if (!rows.has(key)) rows.set(key, []);
-    rows.get(key)!.push(item);
-  }
-  const lines: PdfLine[] = [];
-  for (const [y, row] of rows) {
-    const sorted = row.sort((a, b) => a.transform[4] - b.transform[4]);
-    let text = '';
-    let end = Number.NaN;
-    for (const item of sorted) {
-      const size = Math.abs(item.height || item.transform[3] || item.transform[0] || 10) || 10;
-      if (text && Number.isFinite(end) && item.transform[4] - end > size * 0.2 && !/\s$/.test(text) && !/^\s/.test(item.str)) text += ' ';
-      text += item.str;
-      end = item.transform[4] + (item.width || 0);
-    }
-    const first = sorted[0];
-    lines.push({ text: text.replace(/\s+/g, ' ').trim(), x: first.transform[4], y, size: Math.abs(first.height || first.transform[3] || first.transform[0] || 10) || 10 });
-  }
-  return lines.filter((line) => line.text).sort((a, b) => b.y - a.y);
-};
-
 type PdfPageLike = {
   getViewport: (options: { scale: number }) => { width: number; height: number };
   render: (options: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<unknown> };
 };
 
-/** A page drawn as a PNG picture at the resolution the OCR reads, with its height in pixels. */
-const pageToPng = async (page: PdfPageLike): Promise<{ png: Uint8Array; height: number }> => {
+/** A page drawn as a PNG picture at the resolution the OCR reads, its specks removed when it is speckled, with its height in pixels. */
+const pageToPng = async (page: PdfPageLike): Promise<{ png: Uint8Array; height: number; cleaned: boolean }> => {
   const viewport = page.getViewport({ scale: OCR_DPI / 72 });
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(viewport.width);
@@ -82,12 +54,15 @@ const pageToPng = async (page: PdfPageLike): Promise<{ png: Uint8Array; height: 
   context.fillStyle = 'white';
   context.fillRect(0, 0, canvas.width, canvas.height);
   await page.render({ canvasContext: context, viewport }).promise;
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  const cleaned = removeSpecks(pixels) > 0;
+  if (cleaned) context.putImageData(pixels, 0, 0);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('The page could not be turned into a picture.');
   const height = canvas.height;
   canvas.width = 0;
   canvas.height = 0;
-  return { png: new Uint8Array(await blob.arrayBuffer()), height };
+  return { png: new Uint8Array(await blob.arrayBuffer()), height, cleaned };
 };
 
 /** The pages of a scan read one by one by the OCR, and cut into paragraphs and chapters by the rules of a PDF that has a text layer. */
@@ -95,15 +70,19 @@ const readPdfByOcr = async (file: File, pdf: { numPages: number; getPage: (numbe
   const total = Math.min(pdf.numPages, MAX_OCR_PAGES);
   const pages: PdfLine[][] = [];
   const confidences: number[] = [];
+  let speckled = 0;
   for (let number = 1; number <= total; number += 1) {
     if (ocr.stopped?.()) throw new Error('Reading the scanned pages was stopped.');
     const picture = await pageToPng((await pdf.getPage(number)) as PdfPageLike);
     const result = await ocr.readPage(picture.png);
     pages.push(ocrLinesToPdfLines(result.lines, picture.height));
     confidences.push(result.confidence);
+    if (picture.cleaned) speckled += 1;
     ocr.onProgress?.(number, total);
   }
-  const script = importedFromBlocks(file.name, 'pdf', pdfPagesToBlocks(pages), { notes: describeOcrRead(total, confidences, pdf.numPages > total ? total : undefined) });
+  const notes = describeOcrRead(total, confidences, pdf.numPages > total ? total : undefined);
+  if (speckled) notes.push(`Specks of dirt were removed from ${speckled} page${speckled === 1 ? '' : 's'} before reading.`);
+  const script = importedFromPdfPages(file.name, pages, notes);
   if (!script.words) throw new Error('The OCR found no text on these pages. A very faint, crooked or crowded page, or a language other than English, Hindi and Gujarati, cannot be read.');
   return script;
 };
@@ -116,10 +95,10 @@ const readPdf = async (file: File, options: ReadOptions = {}): Promise<ImportedS
   for (let number = 1; number <= count; number += 1) {
     const page = await pdf.getPage(number);
     const content = await page.getTextContent();
-    pages.push(pdfPageLines((content.items || []) as PdfItem[]));
+    pages.push(pdfItemsToLines((content.items || []) as PdfItem[]));
   }
   const notes = pdf.numPages > count ? [`Only the first ${count} of ${pdf.numPages} pages were read.`] : [];
-  const script = importedFromBlocks(file.name, 'pdf', pdfPagesToBlocks(pages), { notes });
+  const script = importedFromPdfPages(file.name, pages, notes);
   if (!script.words) {
     if (!options.ocr) throw new ScannedPdfError(pdf.numPages);
     return readPdfByOcr(file, pdf, options.ocr);
