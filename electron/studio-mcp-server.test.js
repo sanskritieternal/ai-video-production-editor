@@ -12,7 +12,7 @@ process.env.STUDIO_CONNECT_FILE = path.join(tmp, 'discovery', 'studio-connect.js
 const handlers = new Map();
 const electronStub = {
   app: { getPath: () => path.join(tmp, 'userData') },
-  ipcMain: { handle: (channel, fn) => handlers.set(channel, fn), on: () => undefined },
+  ipcMain: { handle: (channel, fn) => handlers.set(channel, fn), on: (channel, fn) => handlers.set(channel, fn) },
   BrowserWindow: { getAllWindows: () => [], fromWebContents: () => null },
 };
 const originalLoad = Module._load;
@@ -144,4 +144,37 @@ test('a screenshot with no editor window open is an error the agent can read, no
 test('the screenshot tools need the token like every other MCP call', async () => {
   const res = await call({ port: info.port, path: '/mcp', method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'studio_screenshot', arguments: {} } }) });
   assert.equal(res.status, 401);
+});
+
+const until = async (check) => { for (let i = 0; i < 200 && !check(); i += 1) await new Promise((resolve) => setTimeout(resolve, 10)); assert.ok(check(), 'timed out waiting'); };
+
+/** A stand-in editor page that records the calls sent to it and answers only when told to. */
+const editorPage = () => {
+  const sent = [];
+  handlers.get('studioTools:register')({ sender: { id: 2, isDestroyed: () => false, send: (_channel, payload) => sent.push(payload) } }, [{ name: 'demo_tool', description: 'd' }]);
+  return { sent, answer: (index) => handlers.get('studioTools:result')({}, { callId: sent[index].callId, result: { ok: true } }) };
+};
+
+test('a call is sent to the page with the time after which it must not run any more', async () => {
+  const page = editorPage();
+  const before = Date.now();
+  const pending = rpc(info.port, server.getToken(), 'tools/call', { name: 'demo_tool', arguments: {} });
+  await until(() => page.sent.length === 1);
+  assert.ok(page.sent[0].expiresAt >= before + 15 * 60 * 1000);
+  page.answer(0);
+  assert.equal((await pending).status, 200);
+});
+
+test('requests still waiting when the caller hangs up are not run', async () => {
+  const page = editorPage();
+  const message = (id) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'demo_tool', arguments: { n: id } } });
+  const req = http.request({ host: '127.0.0.1', port: info.port, path: '/mcp', method: 'POST', headers: { authorization: `Bearer ${server.getToken()}`, 'content-type': 'application/json' } });
+  req.on('error', () => undefined);
+  req.end(JSON.stringify([message(1), message(2)]));
+  await until(() => page.sent.length === 1);
+  req.destroy();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  page.answer(0);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(page.sent.length, 1, 'the second request was dropped');
 });

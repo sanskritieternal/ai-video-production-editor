@@ -146,7 +146,8 @@ const callTool = (name, args, source = 'agent', client = null, contextId = null)
     reject: (error) => { recordActivity({ callId, tool: name, source, client: clientLabel, ok: false, error: error.message }); reject(error); },
     timer,
   });
-  target.send('studioTools:call', { callId, name, args: resolvedArgs, source, contextId });
+  // After expiresAt the caller has been told the call failed, so an editor that was frozen until then must not run it.
+  target.send('studioTools:call', { callId, name, args: resolvedArgs, source, contextId, expiresAt: Date.now() + CALL_TIMEOUT_MS });
 });
 
 const readBody = (req) => new Promise((resolve, reject) => {
@@ -386,6 +387,8 @@ const handleRpc = async (message, context = {}) => {
       await waitForTools();
       const known = tools.find((tool) => tool.name === name);
       if (!known) return rpcError(id, -32602, `Unknown tool: ${name}`);
+      // A caller that hung up while its request waited here must not have it run (and paid for) afterwards.
+      if (context.callerGone?.()) return null;
       try {
         const session = sessions.get(context.sessionId) || {};
         const result = await callTool(name, params.arguments, 'mcp', session.name || null, session.contextId || context.contextId || null);
@@ -416,7 +419,15 @@ const isAuthorized = (req) => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
+/** True once the connection closed without an answer having been sent. */
+const watchCaller = (res) => {
+  let gone = false;
+  res.on('close', () => { if (!res.writableFinished) gone = true; });
+  return () => gone || res.destroyed;
+};
+
 const handleRest = async (req, res, url) => {
+  const callerGone = watchCaller(res);
   if (url.pathname === '/api/health') {
     return sendJson(res, 200, { ok: true, app: 'ai-video-production-editor', tools: tools.length });
   }
@@ -431,6 +442,7 @@ const handleRest = async (req, res, url) => {
     if (!tools.find((tool) => tool.name === name)) return sendJson(res, 404, { ok: false, error: `Unknown tool: ${name}` });
     const raw = await readBody(req);
     const args = raw ? JSON.parse(raw) : {};
+    if (callerGone()) return undefined;
     try {
       const result = await callTool(name, args, 'api');
       return sendJson(res, 200, { ok: true, result });
@@ -448,6 +460,7 @@ const handleMcp = async (req, res, url) => {
   }
   if (req.method === 'DELETE') { res.writeHead(200); res.end(); return; }
   if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
+  const callerGone = watchCaller(res);
   const body = JSON.parse((await readBody(req)) || 'null');
   const messages = Array.isArray(body) ? body : [body];
   // Each initialize opens a session (so tool calls can be shown as "Claude Code is …"); clients echo the id.
@@ -458,7 +471,7 @@ const handleMcp = async (req, res, url) => {
   const responses = [];
   for (const message of messages) {
     if (!message || typeof message !== 'object') continue;
-    const response = await handleRpc(message, { sessionId, contextId: url.searchParams.get('contextId') || null });
+    const response = await handleRpc(message, { sessionId, contextId: url.searchParams.get('contextId') || null, callerGone });
     if (response && message.id !== undefined) responses.push(response);
   }
   if (responses.length === 0) { res.writeHead(202, { 'Mcp-Session-Id': sessionId }); res.end(); return; }

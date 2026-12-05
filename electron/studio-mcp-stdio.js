@@ -67,6 +67,10 @@ const offline = (id) => ({
 
 const rl = readline.createInterface({ input: process.stdin });
 let queue = Promise.resolve();
+// Requests that wait for an earlier one, and those among them the client has since cancelled. A cancelled request is never
+// sent to the editor: the client gave up on it, and running it later could spend money nobody is waiting for (APP-422).
+const waiting = new Set();
+const cancelled = new Set();
 
 rl.on('line', (line) => {
   const trimmed = line.trim();
@@ -78,10 +82,17 @@ rl.on('line', (line) => {
     write({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
     return;
   }
+  if (message && message.method === 'notifications/cancelled' && message.params && waiting.has(message.params.requestId)) cancelled.add(message.params.requestId);
+  const expectsReply = Boolean(message) && message.id !== undefined;
+  if (expectsReply) waiting.add(message.id);
   // Keep request order; the editor answers each call when its tool finishes.
   queue = queue.then(async () => {
+    if (expectsReply) {
+      waiting.delete(message.id);
+      // MCP: a cancelled request gets no answer.
+      if (cancelled.delete(message.id)) return;
+    }
     const info = readDiscovery();
-    const expectsReply = message && message.id !== undefined;
     if (!info) {
       if (expectsReply) write(offline(message.id));
       return;
