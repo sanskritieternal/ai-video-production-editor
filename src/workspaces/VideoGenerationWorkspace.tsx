@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
-import { findEndpointChoice, isEndpointModelId, listEndpointChoices, type EndpointChoice } from '../services/customEndpoints';
+import { apiReadiness, findEndpointChoice, isEndpointModelId, listEndpointChoices, type EndpointChoice } from '../services/customEndpoints';
 import { endpointPictureSupport, endpointTakesImage, endpointVideoShape } from '../services/endpointRunner';
 import { generateWithEndpoint } from '../services/endpointGenerate';
 import { isModelOptionVisible } from '../services/modelPrefs';
@@ -707,6 +707,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const allModelOptions = [...MODEL_OPTIONS, ...endpointChoices.map(endpointModelOption)];
   const modelOption = allModelOptions.find((option) => option.id === modelId);
   const readyForGeneration = apiKeyReady !== false;
+  const { ready: apiReady, detail: apiDetail } = apiReadiness(modelId, 'video', readyForGeneration);
   const availableAspectRatios = endpointChoice ? endpointVideoShape(endpointChoice.endpoint, endpointChoice.modelId).aspectRatios as AspectRatioOption[]
     : modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio'
     ? MODEL_ASPECT_RATIOS['veo-fast'] : MODEL_ASPECT_RATIOS[modelId] || ASPECT_RATIOS;
@@ -933,8 +934,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
     items.push({
       label: 'API',
-      detail: readyForGeneration ? 'Keys connected' : 'Connect API keys',
-      state: readyForGeneration ? 'ready' : 'needed',
+      detail: apiDetail,
+      state: apiReady ? 'ready' : 'needed',
     });
 
     if (generationCostEstimate) {
@@ -955,6 +956,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
 
     return items;
   }, [
+    apiDetail,
+    apiReady,
     billingMode,
     generationCostEstimate,
     hasAudioTrack,
@@ -969,7 +972,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     needsAudio,
     needsMotionRef,
     prompt,
-    readyForGeneration,
     supportsAudioInput,
     supportsEndFrame,
     supportsMotionReference,

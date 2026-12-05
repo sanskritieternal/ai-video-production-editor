@@ -8,6 +8,9 @@ import type { Workspace } from '../types';
 
 type LiveHandler = (args: Record<string, unknown>) => unknown | Promise<unknown>;
 
+/** A page that was just opened gets this long to show what its first effects set up, before a command reads it. */
+const OPEN_SETTLE_MS = 50;
+
 const handlers = new Map<string, LiveHandler>();
 const waiters = new Map<string, Array<() => void>>();
 
@@ -50,6 +53,9 @@ export async function invokeLiveCommand(
       });
       waiters.set(name, list);
     });
+    // A page registers from an effect of its first render. Whatever its other first effects set (the saved model, for
+    // example) is not rendered yet, so a command run right now would read first-render values.
+    await new Promise((resolve) => setTimeout(resolve, OPEN_SETTLE_MS));
   }
   const handler = handlers.get(name);
   if (!handler) throw new Error(`Command "${name}" is not available.`);

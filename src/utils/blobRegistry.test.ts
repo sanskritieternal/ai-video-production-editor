@@ -119,3 +119,22 @@ test('the app installs it before the desktop request bridge, which would otherwi
   assert.ok(bridge > 0, 'index.tsx installs the desktop request bridge');
   assert.ok(install < bridge, 'the support comes first: the bridge wraps whatever fetch is there when it runs');
 });
+
+test('a local file the page may not fetch is read through the desktop file bridge', async () => {
+  const read: string[] = [];
+  const page = {
+    URL: { createObjectURL: (object: Blob | MediaSource) => URL.createObjectURL(object), revokeObjectURL: (url: string) => URL.revokeObjectURL(url) },
+    fetch: (async () => { throw new TypeError('Failed to fetch'); }) as typeof fetch,
+    electron: undefined as undefined | { project: { readFile: (payload: { filePath: string }) => Promise<Uint8Array> } },
+  };
+  installInPageUrlFetch(page);
+  await assert.rejects(() => page.fetch('file:///F:/pictures/lake.jpg'), /Failed to fetch/, 'without the bridge (a plain browser) nothing changes');
+  page.electron = { project: { readFile: async ({ filePath }) => { read.push(filePath); return new Uint8Array([1, 2, 3]); } } };
+  const response = await page.fetch('file:///F:/pictures/still%20lake.JPG');
+  assert.deepEqual([response.ok, response.headers.get('content-type'), (await response.blob()).size], [true, 'image/jpeg', 3]);
+  await page.fetch('file:///home/me/clip.mp4');
+  await page.fetch('file://server/share/a.png');
+  assert.deepEqual(read, ['F:/pictures/still lake.JPG', '/home/me/clip.mp4', '//server/share/a.png']);
+  await assert.rejects(() => page.fetch('https://api.example.com/x'), /Failed to fetch/);
+  assert.equal(read.length, 3, 'only file addresses go to the bridge');
+});
