@@ -1,4 +1,4 @@
-// In-page addresses (blob: and data:) that the page's own Content Security Policy will not let it fetch().
+// In-page addresses (blob: and data:, and local file: ones) that the page's own Content Security Policy will not let it fetch().
 //
 // studio.html allows fetch() only to the page itself and to localhost (connect-src), so fetch(blobUrl) and fetch(dataUrl) are refused
 // with "Failed to fetch" / "Refused to connect", although the bytes are already in the page. The desktop app's request bridge sends only
@@ -50,7 +50,27 @@ export const dataUrlResponse = (url: string): Response | null => {
   }
 };
 
+const FILE_TYPES: Record<string, string> = {
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml',
+  mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+  mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac',
+};
+
+type ReadFile = (payload: { filePath: string }) => Promise<Uint8Array>;
+
+/** The answer to fetch() of a file: address, read through the desktop app's file bridge (which refuses sensitive paths). */
+const fileUrlResponse = async (url: string, readFile: ReadFile): Promise<Response> => {
+  const parsed = new URL(url);
+  let filePath = decodeURIComponent(parsed.pathname);
+  if (/^\/[A-Za-z]:/.test(filePath)) filePath = filePath.slice(1);
+  if (parsed.host) filePath = `//${parsed.host}${filePath}`;
+  const data = await readFile({ filePath });
+  const type = FILE_TYPES[filePath.split('.').pop()?.toLowerCase() || ''] || 'application/octet-stream';
+  return new Response(new Uint8Array(data), { status: 200, headers: { 'content-type': type } });
+};
+
 type Target = {
+  electron?: { project?: { readFile?: ReadFile } };
   URL: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>;
   fetch: typeof fetch;
 };
@@ -64,8 +84,9 @@ const isRead = (input: RequestInfo | URL, init?: RequestInit): boolean => {
 };
 
 /**
- * Makes fetch() work for blob: addresses the page made and for data: addresses, on the given window (once). Everything else goes to the
- * fetch that was there before, with the same arguments.
+ * Makes fetch() work for blob: addresses the page made and for data: addresses, on the given window (once). A file: address that the
+ * page's own fetch refuses (always so in a development build, whose page comes from the dev server) is read through the desktop app's
+ * file bridge. Everything else goes to the fetch that was there before, with the same arguments.
  */
 export const installInPageUrlFetch = (target: Target): void => {
   const marked = target as Target & { [INSTALLED]?: boolean };
@@ -92,6 +113,12 @@ export const installInPageUrlFetch = (target: Target): void => {
       } else if (address.slice(0, 5).toLowerCase() === 'data:') {
         const response = dataUrlResponse(address);
         if (response) return Promise.resolve(response);
+      } else if (address.slice(0, 5).toLowerCase() === 'file:') {
+        return nativeFetch(input, init).catch((error) => {
+          const readFile = target.electron?.project?.readFile;
+          if (!readFile) throw error;
+          return fileUrlResponse(address, readFile);
+        });
       }
     }
     return nativeFetch(input, init);

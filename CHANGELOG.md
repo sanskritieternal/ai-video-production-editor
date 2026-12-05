@@ -6,6 +6,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Make Video no longer asks for API keys when your own endpoint's key is saved (APP-421).
+- The development editor keeps waiting for a slow dev server (APP-423).
+- The worker that reads project files is included in builds (APP-424).
+- Agents can add pictures from a local file path in the development editor (APP-425).
+- While the editor is still starting, agent calls say so instead of "Unknown tool" (APP-420).
 - The controls under the Timeline's monitors wrap onto a second line in a narrow panel instead of scrolling out of view.
 - The playback buttons under the monitors no longer overlap the timecode in a narrow window.
 

@@ -34,9 +34,10 @@ const runInChild = (bytes, mimeType = 'image/png') => {
   const script = `
     const { runSurfaceMapProcess } = require(${JSON.stringify(RUNTIME)});
     const started = Date.now();
+    const cpu = process.cpuUsage();
     runSurfaceMapProcess({ projectPath: ${JSON.stringify(projectPath)}, source: { base64: process.env.PIC, mimeType: ${JSON.stringify(mimeType)}, name: 'guide' }, options: { kind: 'normal', engine: 'depth-gradient', normalStrength: 2 } })
       .then((r) => ({ ok: true, outputPath: r.outputPath }), (e) => ({ error: e.message }))
-      .then((out) => { console.log(JSON.stringify({ ...out, ms: Date.now() - started })); process.exit(0); });
+      .then((out) => { console.log(JSON.stringify({ ...out, ms: Date.now() - started, cpuMs: Math.round(Object.values(process.cpuUsage(cpu)).reduce((a, b) => a + b) / 1000) })); process.exit(0); });
   `;
   const run = spawnSync(process.execPath, ['-e', script], { env: { ...process.env, PIC: Buffer.from(bytes).toString('base64') }, encoding: 'utf8', timeout: 20000 });
   let result = null;
@@ -49,7 +50,8 @@ const assertRefused = (outcome, label) => {
   assert.equal(outcome.status, 0, `${label}: the process crashed or hung (exit status ${outcome.status})`);
   assert.ok(outcome.result && outcome.result.error, `${label}: an error comes back`);
   assert.match(outcome.result.error, /could not be read/, `${label}: ${outcome.result.error}`);
-  assert.ok(outcome.result.ms < 5000, `${label}: answered in ${outcome.result.ms} ms`);
+  // Processor time, not clock time: a busy PC made clock limits fail (APP-419). A hang still fails through the process time limit.
+  assert.ok(outcome.result.cpuMs < 5000, `${label}: used ${outcome.result.cpuMs} ms of processor time (${outcome.result.ms} ms on the clock)`);
 };
 
 for (const [kind, bytes] of Object.entries(PICTURES)) {

@@ -145,3 +145,17 @@ test('the screenshot tools need the token like every other MCP call', async () =
   const res = await call({ port: info.port, path: '/mcp', method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'studio_screenshot', arguments: {} } }) });
   assert.equal(res.status, 401);
 });
+
+test('before the tools have arrived a call says the editor is still starting, not that the tool is unknown', async () => {
+  const register = handlers.get('studioTools:register');
+  const sender = { id: 1, isDestroyed: () => false };
+  register({ sender }, []);
+  try {
+    const { token } = JSON.parse(fs.readFileSync(process.env.STUDIO_CONNECT_FILE, 'utf8'));
+    const res = await call({ port: info.port, path: '/api/tools/demo_tool', method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: '{}' });
+    assert.equal(res.status, 503);
+    assert.match(res.body.error, /still starting/);
+  } finally {
+    register({ sender }, [{ name: 'demo_tool', description: 'd' }]);
+  }
+});
