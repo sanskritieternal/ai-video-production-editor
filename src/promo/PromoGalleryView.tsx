@@ -41,7 +41,7 @@ const TemplateCard: React.FC<CardProps> = ({ template, favourite, onUse, onToggl
       <div className="relative">
         <CardPreview template={template} playing={playing} />
         <button
-          type="button" className="absolute right-1 top-1 grid min-h-6 min-w-6 place-items-center rounded-full bg-black/55 px-2 py-0.5 text-sm leading-none text-white"
+          type="button" className="absolute right-1 top-1 grid min-h-[24px] min-w-[24px] place-items-center rounded-full bg-black/55 px-2 py-0.5 text-sm leading-none text-white"
           onClick={() => onToggleFavourite(template.id)} aria-pressed={favourite} aria-label={favourite ? `Remove ${template.name} from favourites` : `Add ${template.name} to favourites`}
           data-testid={`promo-fav-${template.id}`}
         >{favourite ? '★' : '☆'}</button>

@@ -44,7 +44,7 @@
 }
 .cutp .cutp-btn:hover { background: var(--cutp-hover); border-color: var(--cutp-line-strong); }
 .cutp .cutp-btn:focus-visible { outline: 2px solid rgb(var(--cutp-accent-rgb) / 0.9); outline-offset: 1px; }
-.cutp .cutp-btn--icon { width: 26px; padding: 0; justify-content: center; }
+.cutp .cutp-btn--icon { width: 26px; min-width: 24px; flex-shrink: 0; padding: 0; justify-content: center; }
 .cutp .cutp-btn--on { background: rgb(var(--cutp-accent-rgb) / 0.22); border-color: rgb(var(--cutp-accent-rgb) / 0.55); color: #fff; }
 .cutp .cutp-btn--ghost { background: transparent; color: var(--cutp-dim); }
 .cutp .cutp-btn:disabled { opacity: 0.4; cursor: default; }

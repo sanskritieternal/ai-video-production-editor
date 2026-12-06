@@ -137,7 +137,7 @@ const VoiceTranslateBox: React.FC<Props> = ({ text, setText, names, secondsFor, 
 
   return (
     <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-translate">
-      <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
+      <button type="button" className="flex min-h-[22px] w-full items-center justify-between text-left text-xs" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <span><strong>Translate:</strong> {translations.length ? translations.map((version) => version.label).join(', ') : 'not used'}</span>
         <span className="text-fg-subtle">{open ? 'Hide' : 'Show'}</span>
       </button>

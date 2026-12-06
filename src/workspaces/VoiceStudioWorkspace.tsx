@@ -1568,7 +1568,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           <SpeakerToolsBox status={speakerStatus} onStatus={setSpeakerStatus} desktop={isSpeakerBridgeAvailable()} />
           <LocalWhisperBox status={whisperStatus} onStatus={setWhisperStatus} desktop={isLocalWhisperBridgeAvailable()} />
           <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-pronunciations">
-            <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowPronunciations((value) => !value)} aria-expanded={showPronunciations}>
+            <button type="button" className="flex min-h-[22px] w-full items-center justify-between text-left text-xs" onClick={() => setShowPronunciations((value) => !value)} aria-expanded={showPronunciations}>
               <span><strong>Pronunciation:</strong> {pronunciations.filter((entry) => entry.write.trim()).length ? `${pronunciations.filter((entry) => entry.write.trim()).length} words` : 'none'}{pronunciations.some((entry) => entry.language || entry.voice) ? ' (some for one voice or language)' : ''}{keyTermsOn ? ', key terms on' : ''}</span>
               <span className="text-fg-subtle">{showPronunciations ? 'Hide' : 'Change'}</span>
             </button>
@@ -1621,7 +1621,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           </div>
           <VoiceDirectBox text={text} setText={setText} selection={() => ({ start: textBox.current?.selectionStart ?? text.length, end: textBox.current?.selectionEnd ?? text.length })} />
           <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-script-tools">
-            <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowScriptTools((value) => !value)} aria-expanded={showScriptTools}>
+            <button type="button" className="flex min-h-[22px] w-full items-center justify-between text-left text-xs" onClick={() => setShowScriptTools((value) => !value)} aria-expanded={showScriptTools}>
               <span><strong>Script tools:</strong> {scriptSummary || 'none used'}</span>
               <span className="text-fg-subtle">{showScriptTools ? 'Hide' : 'Show'}</span>
             </button>
@@ -1692,7 +1692,7 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
           </div>
           {settings.engine === 'edge' && (
             <div className="rounded-lg border border-fg/10 p-2" data-testid="voice-backup">
-              <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setShowBackup((value) => !value)} aria-expanded={showBackup}>
+              <button type="button" className="flex min-h-[22px] w-full items-center justify-between text-left text-xs" onClick={() => setShowBackup((value) => !value)} aria-expanded={showBackup}>
                 <span><strong>If the free Edge voices fail:</strong> {FAILURE_POLICY_LABELS[backup.policy]}{backup.policy !== 'stop' ? ` · backup ${ENGINE_SHORT[backup.engine]}` : ''}</span>
                 <span className="text-fg-subtle">{showBackup ? 'Hide' : 'Change'}</span>
               </button>

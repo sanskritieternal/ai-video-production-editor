@@ -106,7 +106,7 @@ const LocalWhisperBox: React.FC<Props> = ({ status, onStatus, desktop }) => {
 
   return (
     <div className="rounded-lg border border-fg/10 p-2" data-testid="local-whisper">
-      <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
+      <button type="button" className="flex min-h-[22px] w-full items-center justify-between text-left text-xs" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <span>
           <strong>Offline transcription:</strong>{' '}
           {!status ? 'checking…' : chosen?.installed ? `${chosen.label} installed${using ? ', in use' : ''}` : anyInstalled ? `${chosen?.label ?? 'this model'} not installed` : 'not installed'}

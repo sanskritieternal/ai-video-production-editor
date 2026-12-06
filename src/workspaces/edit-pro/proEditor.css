@@ -488,7 +488,7 @@ body[data-theme] .ppx-root select.edit-select { background: var(--ppx-well, #1b1
 .ppx-tcfield {
   display: inline-flex;
   align-items: center;
-  height: 20px;
+  height: 22px;
   padding: 0 3px;
   border: 1px solid transparent;
   border-radius: 2px;
@@ -591,9 +591,9 @@ body[data-theme] .ppx-root select.edit-select { background: var(--ppx-well, #1b1
 .ppx-dark .tl-root--pro .tl-track--active .tl-track__lane { background-color: var(--ppx-well); }
 .ppx-dark .tl-root--pro .tl-track__header { background: var(--ppx-head); border-right-color: #111; padding: 2px 6px; }
 .ppx-dark .tl-root--pro .tl-track__header--active { background: var(--ppx-head); box-shadow: none; }
-.ppx-dark .tl-root--pro .tl-track__badge { min-width: 26px; height: 18px; border-radius: 2px; }
+.ppx-dark .tl-root--pro .tl-track__badge { min-width: 26px; height: 22px; border-radius: 2px; }
 .ppx-dark .tl-root--pro .tl-track__badge--targeted { background: #4d8fe8; color: #fff; border-color: #4d8fe8; }
-.ppx-dark .tl-root--pro .tl-toggle { width: 20px; height: 18px; border-radius: 2px; }
+.ppx-dark .tl-root--pro .tl-toggle { width: 22px; height: 22px; border-radius: 2px; }
 .ppx-dark .tl-root--pro .tl-ruler-row { background: var(--ppx-well); border-bottom: 1px solid #111; }
 .ppx-dark .tl-root--pro .tl-tick__label { color: var(--ppx-dim); }
 .ppx-dark .tl-root--pro .tl-playhead__line { background: #4d8fe8; }

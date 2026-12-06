@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Small buttons on the dense editing pages are now at least 22 pixels tall and wide: timecodes, bin filters, timeline track toggles, the Export and Import switches, the voice section headers, assistant buttons and the Color page buttons (APP-418).
+
 ## [3.2.214] - 2026-12-06
 
 ### Fixed
