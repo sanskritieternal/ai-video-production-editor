@@ -12,8 +12,7 @@ jobs:
   typecheck-and-tests:
     name: Typecheck and tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # Windows is reported but does not block until its first full green run has been seen.
-    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    # Both systems block. Windows was report-only until its first full green run; it has passed on every run since 2026-12-06.
     strategy:
       fail-fast: false
       matrix:
