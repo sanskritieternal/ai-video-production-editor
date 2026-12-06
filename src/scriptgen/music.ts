@@ -3,24 +3,24 @@
 import type { ScriptGenStore } from './store.ts';
 import type { MusicStyle } from './types.ts';
 
-type Starter = { id: string; name: string; group: string; words: string; moods: string[] };
+type Starter = { id: string; name: string; group: string; words: string; moods: string[]; suitsNiches: string[] };
 
 // Written for a background bed under a voice: instrumental, steady, no singing (the same rule the reel music assistant uses).
 export const STARTER_MUSIC: Starter[] = [
-  { id: 'soft-flute', name: 'Soft flute', group: 'Calm and warm', words: 'soft bamboo flute, slow, warm, no vocals', moods: ['calm', 'warm', 'reverent'] },
-  { id: 'warm-piano', name: 'Warm piano', group: 'Calm and warm', words: 'gentle solo piano, slow, intimate, no vocals', moods: ['calm', 'reflective', 'tender'] },
-  { id: 'ambient-pad', name: 'Ambient pad', group: 'Calm and warm', words: 'slow ambient synth pad, wide and quiet, no beat, no vocals', moods: ['calm', 'dreamy', 'quiet'] },
-  { id: 'epic-orchestral', name: 'Epic orchestral', group: 'Big and dramatic', words: 'rising orchestral strings and low drums, slow build, grand, no vocals', moods: ['epic', 'heroic', 'tense'] },
-  { id: 'dark-drone', name: 'Dark drone', group: 'Big and dramatic', words: 'low dark drone, sparse pulses, uneasy, no melody, no vocals', moods: ['dark', 'tense', 'mystery'] },
-  { id: 'lofi-beat', name: 'Lo-fi beat', group: 'Light and modern', words: 'soft lo-fi beat, mellow keys, steady, relaxed, no vocals', moods: ['relaxed', 'modern', 'steady'] },
-  { id: 'light-acoustic', name: 'Light acoustic guitar', group: 'Light and modern', words: 'light acoustic guitar, steady and friendly, medium tempo, no vocals', moods: ['friendly', 'bright', 'hopeful'] },
-  { id: 'sitar-tabla', name: 'Sitar and tabla', group: 'Indian traditional', words: 'slow sitar with soft tabla, warm, unhurried, no vocals', moods: ['warm', 'reverent', 'earthy'] },
+  { id: 'soft-flute', name: 'Soft flute', group: 'Calm and warm', words: 'soft bamboo flute, slow, warm, no vocals', moods: ['calm', 'warm', 'reverent'], suitsNiches: ['Sanatan', 'Ayurveda', 'Nature_Earth_Environment', 'Travel_Geography'] },
+  { id: 'warm-piano', name: 'Warm piano', group: 'Calm and warm', words: 'gentle solo piano, slow, intimate, no vocals', moods: ['calm', 'reflective', 'tender'], suitsNiches: ['Psychology_Society', 'Health_Medicine', 'Education_Careers', 'Arts_Culture'] },
+  { id: 'ambient-pad', name: 'Ambient pad', group: 'Calm and warm', words: 'slow ambient synth pad, wide and quiet, no beat, no vocals', moods: ['calm', 'dreamy', 'quiet'], suitsNiches: ['Future_Speculative', 'Science_Math_Space', 'AI_Software_Tech', 'Ayurveda'] },
+  { id: 'epic-orchestral', name: 'Epic orchestral', group: 'Big and dramatic', words: 'rising orchestral strings and low drums, slow build, grand, no vocals', moods: ['epic', 'heroic', 'tense'], suitsNiches: ['History_Archaeology', 'Sports_Games', 'Film_Media', 'Sanatan', 'Security_Crime'] },
+  { id: 'dark-drone', name: 'Dark drone', group: 'Big and dramatic', words: 'low dark drone, sparse pulses, uneasy, no melody, no vocals', moods: ['dark', 'tense', 'mystery'], suitsNiches: ['Security_Crime', 'Future_Speculative', 'Government_Law', 'History_Archaeology'] },
+  { id: 'lofi-beat', name: 'Lo-fi beat', group: 'Light and modern', words: 'soft lo-fi beat, mellow keys, steady, relaxed, no vocals', moods: ['relaxed', 'modern', 'steady'], suitsNiches: ['AI_Software_Tech', 'Business_Finance', 'Design_Crafts', 'Education_Careers'] },
+  { id: 'light-acoustic', name: 'Light acoustic guitar', group: 'Light and modern', words: 'light acoustic guitar, steady and friendly, medium tempo, no vocals', moods: ['friendly', 'bright', 'hopeful'], suitsNiches: ['Food_Agriculture', 'Home_Lifestyle', 'Pets', 'Cartoon', 'Travel_Geography'] },
+  { id: 'sitar-tabla', name: 'Sitar and tabla', group: 'Indian traditional', words: 'slow sitar with soft tabla, warm, unhurried, no vocals', moods: ['warm', 'reverent', 'earthy'], suitsNiches: ['Sanatan', 'Arts_Culture', 'Food_Agriculture', 'Travel_Geography'] },
 ];
 
 /** The starter styles as items made in the app. */
 export const starterMusicItems = (now: string): MusicStyle[] => STARTER_MUSIC.map((entry) => ({
   id: entry.id, name: entry.name, origin: 'user', edited: false, createdAt: now, updatedAt: now,
-  group: entry.group, words: entry.words, moods: entry.moods, suitsNiches: [],
+  group: entry.group, words: entry.words, moods: entry.moods, suitsNiches: [...entry.suitsNiches],
 }));
 
 /** Writes the starter styles once (when the music list was never filled). Returns true when it wrote anything. */
