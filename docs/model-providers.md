@@ -17,7 +17,7 @@
 
 ## Keys
 
-**Settings → AI providers** has four tabs: **Connect** (the keys), **Custom endpoints**, **Defaults** and **Models**. Every tab stays loaded, so a key typed on one tab is kept when you open another, and the one **Save** button saves them all.
+**Settings → AI providers** has five tabs and opens on **Overview**: a tile for each task (images, video, voice, music, subtitles, text) that says whether it can run now, a "Needs attention" list, and a search box for providers, models and endpoints. Only saved keys count there. The other tabs are **Connect** (the keys), **Custom endpoints**, **Defaults** and **Models**. Every tab stays loaded, so a key typed on one tab is kept when you open another, and the one **Save** button saves them all.
 
 **Settings → AI providers → Connect** has one card per provider that keeps its own key, grouped by what
 they do (all-round; images and video; voice, music, sound and subtitles; 3D worlds; text and planning; research and

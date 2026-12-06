@@ -8,14 +8,14 @@ import test from 'node:test';
 const modal = readFileSync(join(process.cwd(), 'src/components/ApiKeyModal.tsx'), 'utf8').replace(/\r\n/g, '\n');
 const css = readFileSync(join(process.cwd(), 'index.css'), 'utf8').replace(/\r\n/g, '\n');
 
-test('AI providers has the four tabs in order', () => {
-  const ids = [...modal.matchAll(/\{ id: '(connect|endpoints|defaults|models)', label: '([^']+)', count:/g)].map((m) => `${m[1]}:${m[2]}`);
-  assert.deepEqual(ids, ['connect:Connect', 'endpoints:Custom endpoints', 'defaults:Defaults', 'models:Models']);
-  assert.match(modal, /type AiProvidersTab = 'connect' \| 'endpoints' \| 'defaults' \| 'models';/);
+test('AI providers has the five tabs in order, the Overview first', () => {
+  const ids = [...modal.matchAll(/\{ id: '(overview|connect|endpoints|defaults|models)', label: '([^']+)', count:/g)].map((m) => `${m[1]}:${m[2]}`);
+  assert.deepEqual(ids, ['overview:Overview', 'connect:Connect', 'endpoints:Custom endpoints', 'defaults:Defaults', 'models:Models']);
+  assert.match(modal, /type AiProvidersTab = SettingsTab;/);
 });
 
 test('every tab has a panel that is hidden, not unmounted, when another tab is chosen', () => {
-  for (const id of ['connect', 'endpoints', 'defaults', 'models']) {
+  for (const id of ['overview', 'connect', 'endpoints', 'defaults', 'models']) {
     assert.match(modal, new RegExp(`id="ai-panel-${id}"[^>]*hidden=\\{aiTab !== '${id}'\\}`), `panel ${id} is not hidden by the tab`);
   }
   assert.doesNotMatch(modal, /aiTab === '[a-z]+' && \(/, 'a panel is rendered only while its tab is open');
@@ -29,6 +29,8 @@ test('the controls the checks and the guide point at sit in the right tab', () =
     const next = modal.indexOf('settings__tabpanel', start + 20);
     return modal.slice(start, next === -1 ? modal.length : next);
   };
+  assert.match(panel('overview'), /<AiProvidersOverview/);
+  assert.match(modal, /useState<AiProvidersTab>\('overview'\)/, 'the page should open on the Overview');
   assert.match(panel('defaults'), /data-testid="preferred-provider-settings"/);
   assert.match(panel('defaults'), /data-testid="transcription-provider-setting"/);
   assert.match(panel('models'), /data-testid="models-page"/);
