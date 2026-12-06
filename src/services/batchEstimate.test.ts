@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { checkDisk, describeEstimate, estimateBatch, formatBytes, formatSeconds, pricePerItem, recordItemSeconds, recordedItemSeconds, setPricePerItem, DISK_MARGIN_BYTES } from './batchEstimate.ts';
+import { listedPricePerItem, checkDisk, describeEstimate, estimateBatch, formatBytes, formatSeconds, pricePerItem, recordItemSeconds, recordedItemSeconds, setPricePerItem, DISK_MARGIN_BYTES } from './batchEstimate.ts';
 import type { EstimateStore } from './batchEstimate.ts';
 
 const memory = (): EstimateStore => {
@@ -62,4 +62,32 @@ test('sizes and times read as plain words', () => {
   assert.equal(formatSeconds(7200), 'about 2 h');
   assert.equal(formatSeconds(6180), 'about 1 h 43 min');
   assert.match(describeEstimate(estimateBatch({ page: 'p', kind: 'video', items: 2, store: memory() })), /^Time: about 7 min \(a guess/);
+});
+
+test('the price list fills in a cost when the user typed no price (D-014)', () => {
+  const rates = [
+    { id: 'a', provider: 'gemini', kind: 'video', unitCost: 0.4, unitLabel: 'second', label: 'Veo 3.1 HQ' },
+    { id: 'b', provider: 'gemini', kind: 'image', unitCost: 0.04, unitLabel: 'image', label: 'Imagen 4' },
+  ] as Parameters<typeof listedPricePerItem>[2];
+  assert.equal(listedPricePerItem('Veo 3.1 HQ', 'video', rates, 6), 2.4);
+  assert.equal(listedPricePerItem('veo 3.1 hq', 'video', rates), 2);
+  assert.equal(listedPricePerItem('Imagen 4', 'image', rates), 0.04);
+  assert.equal(listedPricePerItem('Imagen 4', 'video', rates), null, 'the kind must match');
+  assert.equal(listedPricePerItem('Some unknown model', 'image', rates), null);
+  assert.equal(listedPricePerItem('', 'image', rates), null);
+  assert.equal(listedPricePerItem('Veo 3.1 HQ', 'audio', rates), null);
+});
+
+test('estimateBatch: a saved price wins over the list; the list is used without one and says so', () => {
+  const values = new Map<string, string>();
+  const store = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+  const none = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'Imagen 4', store });
+  assert.equal(none.costSource, 'listed');
+  assert.ok(none.cost !== null && none.cost > 0);
+  assert.match(describeEstimate(none), /price list/);
+  setPricePerItem('Imagen 4', 2, store);
+  const saved = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'Imagen 4', store });
+  assert.deepEqual([saved.cost, saved.costSource], [6, 'saved']);
+  const unknown = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'No such model 9000', store });
+  assert.deepEqual([unknown.cost, unknown.costSource], [null, null]);
 });

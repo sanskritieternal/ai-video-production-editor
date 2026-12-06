@@ -28,3 +28,4 @@ This is where you build one film or series. The steps on the left follow the pro
 - The image and video model lists also show your own endpoint models from Settings, AI providers. **Auto** never picks one. If the endpoint takes fewer pictures than the step has, only the first ones are sent.
 - With a saved voice endpoint, a shot's voiceover has a **Voice** list: ElevenLabs or your endpoint. An endpoint speaks with its own voice.
 - Saving to a folder needs the desktop app.
+- Before a batch of pictures or clips starts, the line beside the button gives the time and, when the app knows the model's price, a rough cost in US dollars. A price you save yourself for that model always wins over the app's list. Your provider's bill decides.
