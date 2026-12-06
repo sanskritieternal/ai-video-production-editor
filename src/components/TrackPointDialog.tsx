@@ -81,8 +81,8 @@ export const TrackPointDialog: React.FC<Props> = ({ follower, source, sourceUrl,
               />
               {point && <span className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-accent bg-accent/30 pointer-events-none" style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} />}
               {result && (
-                <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${result.width} ${result.height}`} preserveAspectRatio="none">
-                  <polyline fill="none" stroke="#ffd54a" strokeWidth={2} vectorEffect="non-scaling-stroke" points={result.points.filter((entry) => !entry.lost).map((entry) => `${entry.x},${entry.y}`).join(' ')} />
+                <svg className="absolute inset-0 w-full h-full pointer-events-none text-accent" viewBox={`0 0 ${result.width} ${result.height}`} preserveAspectRatio="none">
+                  <polyline fill="none" stroke="currentColor" strokeWidth={2} vectorEffect="non-scaling-stroke" points={result.points.filter((entry) => !entry.lost).map((entry) => `${entry.x},${entry.y}`).join(' ')} />
                 </svg>
               )}
             </div>
