@@ -283,9 +283,9 @@ doDontRules:
 designNotes: (costume/materials that define the look)
 consistencyNotes: (traits that must stay identical across every shot)
 consistencyLocks: (specific visual details locked across shots, e.g. "emerald ring on gold chain"; separate locks with semicolons, not commas)
-consistencyLockStates: (optional — how strict each lock is: locked (the default, no entry), flexible, scene or na; keyed by the lock's text; settable via `project_upsert_reference`)
+lockStates: (optional — MCP field name for the lock strictness, as `lock = state` separated by semicolons; states: locked (the default), flexible, scene-dependent, not applicable; each lock must be in consistencyLocks; settable via `project_upsert_reference`, checked 2026-12-06)
 recognitionSignature: (what makes the character recognisable at a glance; put first among the identity details of every prompt; settable via `project_upsert_reference`)
-relationships: (optional — who this character is to the other characters: the kind of relationship and a short note; settable via `project_upsert_reference`)
+relationships: (optional — who this character is to the others, as `Name: kind (optional note)` separated by semicolons, e.g. `Bolt: best friend (rides on her shoulder); Ana: student`; settable via `project_upsert_reference`, checked 2026-12-06)
 baseAge:
 ageVariants: (Ages sub-tab; "Label = age" separated by semicolons, e.g. Child = 8; Elder = 72 — the pictures are made in the app; only if the character appears at more than one age)
 outfits: (Outfits sub-tab; "Name = what is worn | when: note" separated by semicolons, at most 3, only the clothes — see the Outfits table below)
