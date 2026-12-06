@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -56,4 +56,13 @@ test('the sidebar Local AI entry and the Activity drawer open Settings on On thi
   assert.match(app, /if \(workspace === 'LOCAL_AI'\) \{ openSettingsAt\('local'\); return; \}/);
   assert.match(app, /startsWith\('local-ai\.'\)\) openSettingsAt\('local'\)/);
   assert.match(app, /initialSection=\{settingsSection\}/);
+});
+
+test('Local AI has no page of its own: every way to the LOCAL_AI id opens Settings, and the old page is gone', () => {
+  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(app, /if \(next === 'LOCAL_AI'\) \{ openSettingsAt\('local'\); return; \}/, 'the workspace setter redirects, so an agent tool cannot open a blank page');
+  assert.doesNotMatch(app, /LocalAiWorkspace/);
+  assert.doesNotMatch(app, /case 'LOCAL_AI'/);
+  assert.equal(existsSync(join(process.cwd(), 'src/workspaces/LocalAiWorkspace.tsx')), false);
+  assert.equal(existsSync(join(process.cwd(), 'src/components/LocalAiSections.tsx')), true);
 });

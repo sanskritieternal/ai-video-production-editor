@@ -34,7 +34,7 @@ import {
 } from '../services/pipelineTextService';
 import { getPictureCheckProvider, PICTURE_CHECK_PROVIDERS, setPictureCheckProvider, type PictureCheckProvider } from '../services/pictureCheckProvider';
 import StudioConnectPanel from './StudioConnectPanel';
-import { LocalAiSections } from '../workspaces/LocalAiWorkspace';
+import { LocalAiSections } from './LocalAiSections';
 import SplashSettingsSection from '../splash/SplashSettingsSection';
 import { getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
 import { getTranscriptionProvider, setTranscriptionProvider, type TranscriptionProvider } from '../services/transcriptionService';
