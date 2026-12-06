@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createCanvas } from '@napi-rs/canvas';
 import { drawReelFrame } from './drawReelFrame.ts';
-import { currentLine, layoutWords, wordStarts, isKey, revealShift, type Placed } from './sceneKit.ts';
+import { currentLine, layoutWords, wordStarts, isKey, revealShift, DEFAULT_FONTS, type Placed } from './sceneKit.ts';
 import { ownScriptToLines, planLines } from '../linePlanner.ts';
 import type { ReelLookId, ReelTimedLine } from '../reelTypes.ts';
 
@@ -116,7 +116,7 @@ test('isKey ignores case and punctuation', () => {
 
 test('layoutWords wraps at the width, centres rows, and puts the first right-to-left word on the right', () => {
   const ctx = createCanvas(W, H).getContext('2d') as unknown as CanvasRenderingContext2D;
-  ctx.font = '40px sans-serif';
+  ctx.font = `40px ${DEFAULT_FONTS.body}`;
   const words = ['alpha', 'beta', 'gamma', 'delta', 'epsilon'];
   const ltr = layoutWords(ctx, words, 200, 135, 0, 50, false, 10);
   assert.ok(ltr.placed.every((p) => p.x >= 135 - 100 - 1 && p.x + p.width <= 135 + 100 + 1), 'inside the width');
