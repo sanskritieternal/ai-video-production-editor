@@ -4,13 +4,16 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
-## [3.2.216] - 2026-12-06
-
 ### Changed
 
 - Script Generator: the starter music styles now say which niches they suit, so a new library suggests music for Sanatan, Ayurveda, crime, tech and food films. A library made before this keeps its own settings; tag its styles by hand.
 - Project hub: a batch's start line and dialog now show a rough cost in US dollars from the app's own price list when you have not saved a price for that model. A price you save still wins. The estimate is a guide only.
 - Project hub: the production format hint now says how long a typical shot is for that format (for example 3 s for a social video, 8 s for a documentary).
+
+## [3.2.216] - 2026-12-06
+
+### Changed
+
 - Settings → AI providers is split into four tabs: Connect (keys), Custom endpoints, Defaults and Models, so the page is no longer one long scroll. Nothing you typed is lost when you switch tabs, and one Save button still saves everything (APP-428).
 - Settings → AI providers now opens on an Overview: one tile per task (images, video, voice, music, subtitles, text) says whether it can run, a "Needs attention" list says what to fix, and a search box finds any provider, model or endpoint (APP-430).
 - Local AI is now in Settings, under On this computer (Text models, Image & video models, Draw Things). The Local AI entry in the sidebar and the Activity drawer open it there (APP-429).
