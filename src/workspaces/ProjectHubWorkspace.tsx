@@ -11538,7 +11538,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <option key={format.id} value={format.id}>{format.label}</option>
                                     ))}
                                 </select>
-                                <span className="project-hub__format-hint">{getProductionFormat(storyBible.productionFormat).tagline} — {getProductionFormat(storyBible.productionFormat).description}</span>
+                                <span className="project-hub__format-hint">{getProductionFormat(storyBible.productionFormat).tagline} — {getProductionFormat(storyBible.productionFormat).description} Typical shot: about {getProductionFormat(storyBible.productionFormat).shotDuration} s.</span>
                             </label>
 
                             {storyBible.productionFormat === 'commercial' && (

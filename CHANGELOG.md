@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Project hub: the production format hint now says how long a typical shot is for that format (for example 3 s for a social video, 8 s for a documentary).
 - Settings → AI providers is split into four tabs: Connect (keys), Custom endpoints, Defaults and Models, so the page is no longer one long scroll. Nothing you typed is lost when you switch tabs, and one Save button still saves everything (APP-428).
 - Settings → AI providers now opens on an Overview: one tile per task (images, video, voice, music, subtitles, text) says whether it can run, a "Needs attention" list says what to fix, and a search box finds any provider, model or endpoint (APP-430).
 
