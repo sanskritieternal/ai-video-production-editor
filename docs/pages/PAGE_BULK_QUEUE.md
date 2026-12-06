@@ -22,7 +22,7 @@ The Bulk queue turns a list of prompts into videos or images. It is kept when yo
 7. Press **Media** on a finished row.
 
 ## Good to know
-- Each row is a separate request and can use account credits. The app asks before it runs.
+- Each row is a separate request and can use account credits. The app asks before it runs, and the question shows a rough cost in US dollars from the app's price list when it knows the models. Rows whose model it cannot price are counted apart. Your provider's bill decides.
 - A model marked **(not set up)** needs setup in Settings first.
 - Removing rows keeps their results in Media.
 - A CSV needs a "prompt" column. The columns aspect_ratio, duration, type and model are optional.

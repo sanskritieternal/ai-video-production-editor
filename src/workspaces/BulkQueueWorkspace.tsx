@@ -8,6 +8,7 @@ import {
   subscribeBulkQueue, summarizeRows, type BulkKind, type BulkRow, type BulkSettings,
 } from '../services/bulkQueue';
 import { getBulkRoute, normalizeImportedRoutes, routesFor } from '../services/bulkQueueRoutes';
+import { listedBatchCost } from '../services/batchEstimate';
 import {
   getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, cancelRunningBulkRows, subscribeBulkRun,
 } from '../services/bulkQueueRunner';
@@ -103,8 +104,10 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
       const entry = getBulkRoute(id)!;
       return `${n} ${entry.kind === 'video' ? `video${n === 1 ? '' : 's'}` : `image${n === 1 ? '' : 's'}`} with ${entry.label}`;
     });
+    const cost = listedBatchCost(todo.map((row) => ({ label: getBulkRoute(row.route)?.label || '', kind: row.kind, seconds: row.seconds })));
+    const costText = cost.priced > 0 ? ` Rough cost: about $${cost.total} from the app's price list${cost.unpriced ? ` (${plural(cost.unpriced, 'row')} not priced)` : ''}; your provider's bill decides.` : '';
     const ok = await confirmAction(
-      `${lines.join(', ')} — ${settings.concurrency} at a time. Each row is a separate request and can use account credits.${settings.placeOnTimeline ? ' Results go to Media and onto the Timeline in row order.' : ' Results go to Media.'}`,
+      `${lines.join(', ')} — ${settings.concurrency} at a time. Each row is a separate request and can use account credits.${costText}${settings.placeOnTimeline ? ' Results go to Media and onto the Timeline in row order.' : ' Results go to Media.'}`,
       { title: `Run ${plural(todo.length, 'row')}?`, confirmLabel: `Run ${todo.length}` },
     );
     if (!ok) return;

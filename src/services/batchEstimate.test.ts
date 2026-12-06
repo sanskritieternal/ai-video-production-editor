@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { listedPricePerItem, checkDisk, describeEstimate, estimateBatch, formatBytes, formatSeconds, pricePerItem, recordItemSeconds, recordedItemSeconds, setPricePerItem, DISK_MARGIN_BYTES } from './batchEstimate.ts';
+import { listedBatchCost, listedPricePerItem, checkDisk, describeEstimate, estimateBatch, formatBytes, formatSeconds, pricePerItem, recordItemSeconds, recordedItemSeconds, setPricePerItem, DISK_MARGIN_BYTES } from './batchEstimate.ts';
 import type { EstimateStore } from './batchEstimate.ts';
 
 const memory = (): EstimateStore => {
@@ -90,4 +90,15 @@ test('estimateBatch: a saved price wins over the list; the list is used without 
   assert.deepEqual([saved.cost, saved.costSource], [6, 'saved']);
   const unknown = estimateBatch({ page: 'x', kind: 'image', items: 3, provider: 'No such model 9000', store });
   assert.deepEqual([unknown.cost, unknown.costSource], [null, null]);
+});
+
+test('listedBatchCost adds up listed prices and counts the rows it cannot price (D-014, Bulk queue)', () => {
+  const none = listedBatchCost([{ label: 'No such model 9000', kind: 'video', seconds: 8 }]);
+  assert.deepEqual(none, { total: 0, priced: 0, unpriced: 1 });
+  const mixed = listedBatchCost([
+    { label: 'Imagen 4 (Gemini)', kind: 'image' }, { label: 'Imagen 4 (Gemini)', kind: 'image' }, { label: 'No such model 9000', kind: 'image' },
+  ]);
+  assert.equal(mixed.priced, 2);
+  assert.equal(mixed.unpriced, 1);
+  assert.ok(mixed.total > 0);
 });
