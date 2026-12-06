@@ -160,7 +160,6 @@ import StudioToolHost from './workspaces/StudioToolHost';
 import { findStudioTool } from './workspaces/studioToolsRegistry';
 import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
 import PluginsWorkspace from './workspaces/PluginsWorkspace';
-import LocalAiWorkspace from './workspaces/LocalAiWorkspace';
 import ScriptGeneratorLibraryWorkspace from './workspaces/script-generator/LibraryWorkspace';
 import ScriptGeneratorRunsWorkspace from './workspaces/script-generator/RunsWorkspace';
 import ScriptGeneratorWizardWorkspace from './workspaces/script-generator/WizardWorkspace';
@@ -841,9 +840,11 @@ function App() {
     const workspaceCauseRef = useRef<{ cause: string; at: number } | null>(null);
     const previousWorkspaceRef = useRef<Workspace>('DASHBOARD');
     const setActiveWorkspace = useCallback((next: Workspace | ((previous: Workspace) => Workspace), cause?: unknown) => {
+        // Local AI has no page of its own any more: every way in (the sidebar, the Activity drawer, an agent tool) opens Settings, On this computer.
+        if (next === 'LOCAL_AI') { openSettingsAt('local'); return; }
         if (typeof cause === 'string' && cause) workspaceCauseRef.current = { cause, at: Date.now() };
         setActiveWorkspaceState(next);
-    }, []);
+    }, [openSettingsAt]);
     useEffect(() => {
         const from = previousWorkspaceRef.current;
         if (from === activeWorkspace) return;
@@ -10002,7 +10003,6 @@ Or add the new clips after the last one?`,
                     onUseInProject={(kitId) => setStoryBible((prev) => ({ ...prev, brandKitId: kitId || undefined }))}
                 />
             );
-            case 'LOCAL_AI': return <LocalAiWorkspace />;
             case 'SCRIPT_GEN_RUNS': return <ScriptGeneratorRunsWorkspace onOpenWizard={() => setActiveWorkspace('SCRIPT_GEN_WIZARD')} />;
             case 'SCRIPT_GEN_WIZARD': return (
                 <ScriptGeneratorWizardWorkspace

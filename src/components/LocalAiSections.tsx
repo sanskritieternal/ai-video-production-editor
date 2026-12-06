@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   RECOMMENDED_LOCAL_LLMS,
   LOCAL_LLM_DEFAULT_URLS,
@@ -32,7 +32,7 @@ import {
 import { LOCAL_MODEL_CATALOG, type LocalModelEntry } from '../data/localModelCatalog';
 import { DRAW_THINGS_DEFAULT_URL, getDrawThingsUrl, probeDrawThings, setDrawThingsUrl } from '../services/drawThingsService';
 import { getComfyUiHealth } from '../services/comfyUiService';
-import { BrainCircuitIcon, DownloadIcon, FolderIcon, ImageIcon, SparklesIcon, TrashIcon, VideoIcon, XIcon } from '../components/icons';
+import { BrainCircuitIcon, DownloadIcon, FolderIcon, ImageIcon, SparklesIcon, TrashIcon, VideoIcon, XIcon } from './icons';
 import { startTask } from '../services/taskCenter';
 import { confirmAction } from '../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextSelection, setPipelineTextSelection, type PipelineTextSelection } from '../services/pipelineTextService';
@@ -538,44 +538,3 @@ export const LocalAiSections: React.FC = () => {
     </div>
   );
 };
-
-const LocalAiWorkspace: React.FC = () => {
-  const [section, setSection] = useState<Section>('text');
-  const active = useMemo(() => SECTIONS.find((entry) => entry.id === section)!, [section]);
-  return (
-    <div className="plugins-workspace">
-      <aside className="plugins-sidebar">
-        <div className="plugins-sidebar__head">
-          <span className="plugins-sidebar__title">Local AI</span>
-        </div>
-        <ul className="plugins-list" role="list">
-          {SECTIONS.map((entry) => (
-            <li key={entry.id}>
-              <button
-                type="button"
-                className={`plugins-list__item ${active.id === entry.id ? 'plugins-list__item--active' : ''}`}
-                onClick={() => setSection(entry.id)}
-              >
-                <span className="plugins-list__icon"><entry.icon className="w-4 h-4" /></span>
-                <span className="plugins-list__text">
-                  <span className="plugins-list__name">{entry.label}</span>
-                  <span className="plugins-list__meta">{entry.meta}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="plugins-sidebar__foot">
-          <p>Everything here runs on your computer. Nothing is billed.</p>
-        </div>
-      </aside>
-      <div className="plugins-main">
-        {section === 'text' && <TextModelsPanel />}
-        {section === 'images' && <ImageModelsPanel />}
-        {section === 'draw-things' && <DrawThingsPanel />}
-      </div>
-    </div>
-  );
-};
-
-export default LocalAiWorkspace;
