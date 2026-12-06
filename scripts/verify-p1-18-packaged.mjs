@@ -36,6 +36,7 @@ const windowOf = async () => {
 const openSettings = async (page) => {
   const button = page.locator('button[title="Settings & API keys"]');
   await button.evaluate((element) => element.click());
+  await page.locator('[data-automation-id="settings.ai.tab.defaults"]').click({ timeout: 30000 });
   await page
     .getByTestId("preferred-provider-settings")
     .waitFor({ timeout: 30000 });

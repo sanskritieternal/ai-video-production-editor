@@ -31,6 +31,7 @@ try {
     const settings = page.locator('button[title="Settings & API keys"]');
     await settings.waitFor({ timeout: 45000 }).catch(() => undefined);
     if (!(await settings.count())) failures.push('Settings control missing'); else await settings.evaluate((element) => element.click());
+    await page.locator('[data-automation-id="settings.ai.tab.defaults"]').click({ timeout: 30000 });
     const field = page.getByTestId('transcription-provider-setting');
     await field.waitFor({ timeout: 30000 }).catch(() => failures.push('transcription setting missing'));
     if (await field.count()) {
