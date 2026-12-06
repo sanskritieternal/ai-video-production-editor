@@ -143,7 +143,7 @@ export const getPipelineTextAvailability = (selection = getResolvedPipelineTextS
   }
   const bridge = typeof window !== 'undefined' && Boolean((window as any).electron?.localAgents?.generateText);
   const name = selection.providerId === 'gemini-cli-agent' ? 'Gemini CLI' : selection.providerId === 'claude-code-agent' ? 'Claude Code' : 'Codex';
-  return { available: bridge, reason: bridge ? '' : `Install and sign in to ${name} from Settings → Local agents.` };
+  return { available: bridge, reason: bridge ? '' : `Install and sign in to ${name} from Settings → Agents.` };
 };
 
 export const supportsPipelineTextTask = (selection: PipelineTextSelection, task: PipelineTextTask) => PIPELINE_TEXT_PROVIDERS

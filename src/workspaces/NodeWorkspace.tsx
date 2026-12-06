@@ -3029,7 +3029,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
   const runLlmPipeline = useCallback(async (promptText: string, params?: Record<string, any>) => {
     const model = params?.model || 'gemini-3-pro-replicate';
     if (model === 'codex') {
-      if (!isCodexTextReady()) throw new Error('Select the signed-in Codex text provider in Settings > Local agents.');
+      if (!isCodexTextReady()) throw new Error('Select the signed-in Codex text provider in Settings > Agents.');
       return generateTextWithGemini3Pro([params?.systemPrompt, promptText].filter(Boolean).join('\n\n'));
     }
     const options = {

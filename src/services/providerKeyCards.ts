@@ -53,7 +53,7 @@ export const KEY_CARDS: readonly KeyCard[] = [
   { id: 'worldlabs', providerId: 'worldlabs', storageKey: 'worldlabs_api_key', group: 'world', label: 'World Labs', placeholder: 'WLT-…', usedFor: '3D world generation (Marble).', href: 'https://platform.worldlabs.ai/' },
 
   { id: 'openai-api', providerId: 'openai-api', storageKey: 'openai_api_key', group: 'text', label: 'OpenAI (API)', placeholder: 'sk-…', usedFor: 'GPT text models. Not run with a real key yet.', href: 'https://platform.openai.com/api-keys' },
-  { id: 'anthropic', providerId: 'anthropic', storageKey: 'anthropic_api_key', group: 'text', label: 'Anthropic Claude', placeholder: 'sk-ant-…', usedFor: 'Claude text models through Anthropic’s OpenAI-compatible layer, so tool calling may be limited; the Claude Code agent under Local agents is the full route.', href: 'https://platform.claude.com/keys/api-keys' },
+  { id: 'anthropic', providerId: 'anthropic', storageKey: 'anthropic_api_key', group: 'text', label: 'Anthropic Claude', placeholder: 'sk-ant-…', usedFor: 'Claude text models through Anthropic’s OpenAI-compatible layer, so tool calling may be limited; the Claude Code agent under Agents is the full route.', href: 'https://platform.claude.com/keys/api-keys' },
   { id: 'openrouter', providerId: 'openrouter', storageKey: 'openrouter_api_key', group: 'text', label: 'OpenRouter', placeholder: 'sk-or-…', usedFor: 'One key for many text models (Llama, Gemini, Claude, GPT, DeepSeek, Qwen and more).', href: 'https://openrouter.ai/keys' },
   { id: 'deepseek', providerId: 'deepseek', storageKey: 'deepseek_api_key', group: 'text', label: 'DeepSeek', placeholder: 'sk-…', usedFor: 'DeepSeek text models.', href: 'https://platform.deepseek.com/api_keys' },
   { id: 'moonshot', providerId: 'moonshot', storageKey: 'moonshot_api_key', group: 'text', label: 'Kimi (Moonshot)', placeholder: 'sk-…', usedFor: 'Kimi text models.', href: 'https://platform.moonshot.ai/console/api-keys' },
@@ -76,8 +76,8 @@ const NOTES: Record<string, string> = {
   'veo-studio': 'Set up under Custom endpoints below, in the main video connection.',
   custom: 'Set up under Custom endpoints below, in the main video connection.',
   local: 'No key: set up on the Local AI page.',
-  codex: 'No key here: it uses its own sign-in, under Local agents.',
-  'gemini-cli': 'No key here: it uses its own sign-in, under Local agents.',
+  codex: 'No key here: it uses its own sign-in, under Agents.',
+  'gemini-cli': 'No key here: it uses its own sign-in, under Agents.',
 };
 
 const noteFor = (provider: ModelProviderRecord): string => {

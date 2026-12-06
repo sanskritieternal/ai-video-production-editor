@@ -75,7 +75,7 @@ async function generate({ prompt, requestId, timeoutMs, images } = {}, deps = {}
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 1500000) throw new Error('Invalid pipeline text request.');
   const pictures = cleanImages(images);
   const binary = deps.findBinary ? deps.findBinary('claude') : findBinary('claude');
-  if (!binary) throw new Error('Claude Code is not installed. Open Settings → Local agents.');
+  if (!binary) throw new Error('Claude Code is not installed. Open Settings → Agents.');
   const spawn = deps.spawn || nodeSpawn;
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'avpe-claude-text-'));
   try {

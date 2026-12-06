@@ -67,7 +67,7 @@ export const askClaudeAboutPictures = async (
   options: { timeoutMs?: number } = {},
 ): Promise<string> => {
   const bridge = typeof window === 'undefined' ? null : (window as any).electron?.localAgents;
-  if (!bridge || typeof bridge.generateText !== 'function') throw new Error('Checking pictures with Claude Code works in the desktop app only. Choose Gemini under Settings, Local agents, Picture checks.');
+  if (!bridge || typeof bridge.generateText !== 'function') throw new Error('Checking pictures with Claude Code works in the desktop app only. Choose Gemini under Settings, Agents, Picture checks.');
   if (images.length === 0) throw new Error('There is no picture to check.');
   await assertAgentSignedIn('claude-code-agent');
   const shrunk = await Promise.all(images.map(shrinkPictureForClaude));

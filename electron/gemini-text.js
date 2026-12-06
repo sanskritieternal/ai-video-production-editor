@@ -24,7 +24,7 @@ const launchFor = (deps = {}) => {
 async function generate({ prompt, requestId, timeoutMs } = {}, deps = {}) {
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 1500000) throw new Error('Invalid pipeline text request.');
   const launch = launchFor(deps);
-  if (!launch) throw new Error('Gemini CLI is not installed. Open Settings → Local agents.');
+  if (!launch) throw new Error('Gemini CLI is not installed. Open Settings → Agents.');
   const spawn = deps.spawn || nodeSpawn;
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'avpe-gemini-text-'));
   try {
