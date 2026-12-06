@@ -14,7 +14,9 @@ import { ModelPicker } from './ModelPicker';
 import { buildModelVerificationInventory, describeModelStatus, findModelCapability, summarizeModelVerificationInventory } from '../services/modelCapabilityRegistry';
 import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
 import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig } from '../services/customVideoAdapter';
-import { CUSTOM_ENDPOINT_PREFIX, listEndpointChoices, readEndpoints } from '../services/customEndpoints';
+import { CUSTOM_ENDPOINT_PREFIX, endpointMedia, listEndpointChoices, readEndpoints } from '../services/customEndpoints';
+import { attentionLines, buildAiReadiness, type SettingsTab } from '../services/aiReadiness';
+import { AiProvidersOverview } from './AiProvidersOverview';
 import { getModelProvider, getProvidersWithSavedKey } from '../services/modelProviderRegistry';
 import { CustomEndpointsSection } from './CustomEndpointsSection';
 import { ProviderModelFetch } from './ProviderModelFetch';
@@ -36,7 +38,7 @@ import SplashSettingsSection from '../splash/SplashSettingsSection';
 import { getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
 import { getTranscriptionProvider, setTranscriptionProvider, type TranscriptionProvider } from '../services/transcriptionService';
 
-type AiProvidersTab = 'connect' | 'endpoints' | 'defaults' | 'models';
+type AiProvidersTab = SettingsTab;
 
 type AutosaveSettings = {
     enabled: boolean;
@@ -296,7 +298,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
 
     type SettingsSection = 'providers' | 'agents' | 'connect' | 'cloud' | 'shortcuts' | 'startup' | 'autosave';
     const [section, setSection] = useState<SettingsSection>('providers');
-    const [aiTab, setAiTab] = useState<AiProvidersTab>('connect');
+    const [aiTab, setAiTab] = useState<AiProvidersTab>('overview');
     const [showAllProviders, setShowAllProviders] = useState(false);
     const [mjStatus, setMjStatus] = useState<MidjourneyStatus>({ available: isMidjourneyAgentAvailable(), connected: false });
     const [mjConcurrency, setMjConcurrency] = useState<number>(() => getMidjourneyConcurrency());
@@ -344,6 +346,18 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         ...[...getProvidersWithSavedKey()].filter((id) => id.startsWith(CUSTOM_ENDPOINT_PREFIX)),
     ].filter(Boolean) as string[]);
     const capabilityInventorySummary = summarizeModelVerificationInventory(buildModelVerificationInventory(configuredCapabilityProviders));
+    // The Overview tab (APP-429): what can be made now, from the saved keys, the endpoints and the chosen defaults.
+    const overviewEndpoints = readEndpoints().map((endpoint) => ({ id: endpoint.id, label: endpoint.label, media: endpointMedia(endpoint) }));
+    const pipelineTextState = getPipelineTextAvailability(pipelineTextSelection);
+    const readiness = buildAiReadiness({
+        configured: configuredCapabilityProviders,
+        endpoints: overviewEndpoints,
+        defaults: { image: aiDefaults.image, video: aiDefaults.video, voice: aiDefaults.voice, music: aiDefaults.music },
+        transcription: transcriptionProvider,
+        text: { available: pipelineTextState.available, label: describePipelineTextSelection(pipelineTextSelection), reason: pipelineTextState.reason },
+        providerLabels: Object.fromEntries(KEY_CARDS.filter((card) => card.providerId).map((card) => [card.providerId!, card.label])),
+    });
+    const attentionCount = attentionLines(readiness).length;
     const workflowFallback = (workflow: PreferredWorkflow): { provider: string; modelId: string } => {
         if (workflow === 'text') return { provider: aiDefaults.text, modelId: aiDefaults.text };
         if (workflow === 'image' || workflow === 'imageEdit') return { provider: aiDefaults.image, modelId: aiModels.image || aiDefaults.image };
@@ -558,6 +572,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                 </div>
                                 <div className="settings-tabs" role="tablist" aria-label="AI providers" data-testid="ai-providers-tabs">
                                     {([
+                                        { id: 'overview', label: 'Overview', count: attentionCount ? `${attentionCount} to fix` : '' },
                                         { id: 'connect', label: 'Connect', count: `${connectedCount} of ${providerTotal}` },
                                         { id: 'endpoints', label: 'Custom endpoints', count: String(readEndpoints().length) },
                                         { id: 'defaults', label: 'Defaults', count: '' },
@@ -567,6 +582,9 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                             {tab.label}{tab.count && <small>{tab.count}</small>}
                                         </button>
                                     ))}
+                                </div>
+                                <div className="pk-stack settings__tabpanel" role="tabpanel" id="ai-panel-overview" aria-labelledby="ai-tab-overview" hidden={aiTab !== 'overview'}>
+                                    <AiProvidersOverview tasks={readiness} cards={KEY_CARDS} endpoints={overviewEndpoints} configured={configuredCapabilityProviders} keysLabel={`${connectedCount} of ${providerTotal}`} modelCount={capabilityInventorySummary.total} onOpenTab={setAiTab} />
                                 </div>
                                 <div className="pk-stack settings__tabpanel" role="tabpanel" id="ai-panel-defaults" aria-labelledby="ai-tab-defaults" hidden={aiTab !== 'defaults'}>
                                 <div className="settings-provider">
