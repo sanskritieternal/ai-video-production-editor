@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Bulk queue: the "Run rows?" question now shows a rough cost in US dollars from the app's price list, with the count of rows it cannot price.
 - Script Generator: the starter music styles now say which niches they suit, so a new library suggests music for Sanatan, Ayurveda, crime, tech and food films. A library made before this keeps its own settings; tag its styles by hand.
 - Project hub: a batch's start line and dialog now show a rough cost in US dollars from the app's own price list when you have not saved a price for that model. A price you save still wins. The estimate is a guide only.
 - Project hub: the production format hint now says how long a typical shot is for that format (for example 3 s for a social video, 8 s for a documentary).

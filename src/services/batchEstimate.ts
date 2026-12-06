@@ -88,6 +88,20 @@ export const listedPricePerItem = (label: string | undefined, kind: EstimateKind
   return Math.round(Math.max(...prices) * 100) / 100;
 };
 
+/** Total of the listed prices for rows that may use different models; rows whose model the list does not know are counted apart. */
+export const listedBatchCost = (rows: Array<{ label: string; kind: 'image' | 'video'; seconds?: number }>): { total: number; priced: number; unpriced: number } => {
+  const rates = [...DEFAULT_MODEL_RATES, ...DEFAULT_COST_RATES];
+  let total = 0;
+  let priced = 0;
+  for (const row of rows) {
+    const price = listedPricePerItem(row.label, row.kind, rates, row.seconds);
+    if (price === null) continue;
+    total += price;
+    priced += 1;
+  }
+  return { total: Math.round(total * 100) / 100, priced, unpriced: rows.length - priced };
+};
+
 export type BatchEstimate = {
   items: number;
   seconds: number;
