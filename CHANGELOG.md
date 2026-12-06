@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.217] - 2026-12-06
+
 ### Changed
 
 - Script Generator: narration length is worked out with a pace for Spanish, French, German, Portuguese, Bengali, Indonesian, Turkish, Russian, Italian, Arabic and Urdu as well (English and Hindi are unchanged).
