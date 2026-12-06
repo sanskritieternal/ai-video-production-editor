@@ -52,9 +52,7 @@ test('Settings has seven sections: Local AI is On this computer and the two agen
 });
 
 test('the sidebar Local AI entry and the Activity drawer open Settings on On this computer', () => {
-  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8').replace(/
-/g, '
-');
+  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8').replace(/\r\n/g, '\n');
   assert.match(app, /if \(workspace === 'LOCAL_AI'\) \{ openSettingsAt\('local'\); return; \}/);
   assert.match(app, /startsWith\('local-ai\.'\)\) openSettingsAt\('local'\)/);
   assert.match(app, /initialSection=\{settingsSection\}/);
