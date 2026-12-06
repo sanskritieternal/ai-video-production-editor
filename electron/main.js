@@ -38,6 +38,7 @@ const fsSync = require('fs');
 // diagnosable after the fact even when the app was launched by double-click
 // (no attached console to read console.error from).
 const diagnosticsLogPath = path.join(app.getPath('userData'), 'diagnostics.log');
+require('./diagnostics-log').rotateIfLarge(diagnosticsLogPath);
 const writeDiagnostics = (line) => {
   try {
     fsSync.appendFileSync(diagnosticsLogPath, `[${new Date().toISOString()}] ${line}\n`);

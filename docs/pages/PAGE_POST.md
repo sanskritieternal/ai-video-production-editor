@@ -20,7 +20,8 @@ Use this page to correct color and give your timeline clips a finished look.
 3. Correct it with the wheels or curves and watch the scopes.
 4. Press **Grab still** to keep a reference.
 5. Use **Copy** and **Paste** to move a grade, or **Apply to all** for every clip.
-6. Press **Edit page** to return to the timeline.
+6. Press **Export .cube** to save the clip's colour grade as a LUT file for other tools. Windows, qualifiers, blur and sizing cannot live in a LUT, so the app says when it left them out.
+7. Press **Edit page** to return to the timeline.
 
 ## Good to know
 - Nothing can be graded until the timeline has an image or video clip.
