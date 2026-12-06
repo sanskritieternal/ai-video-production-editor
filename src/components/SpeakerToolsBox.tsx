@@ -67,7 +67,7 @@ const SpeakerToolsBox: React.FC<Props> = ({ status, onStatus, desktop }) => {
 
   return (
     <div className="rounded-lg border border-fg/10 p-2" data-testid="speaker-tools">
-      <button type="button" className="flex w-full items-center justify-between text-left text-xs" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
+      <button type="button" className="flex min-h-[22px] w-full items-center justify-between text-left text-xs" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
         <span><strong>Speaker tools (offline):</strong> {!status ? 'checking…' : status.installed ? 'installed' : 'not installed'}</span>
         <span className="text-fg-subtle">{open ? 'Hide' : 'Show'}</span>
       </button>

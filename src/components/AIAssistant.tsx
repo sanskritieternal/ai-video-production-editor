@@ -1183,7 +1183,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
           <button
             type="button"
             onClick={() => setCoachEnabled(true)}
-            className="text-[11px] text-accent hover:text-accent"
+            className="min-h-[22px] text-[11px] text-accent hover:text-accent"
           >
             Enable
           </button>
@@ -1221,14 +1221,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                     <button
                       type="button"
                       onClick={() => handleRateMessage(msg.id, 'up')}
-                      className={`text-[10px] px-2 py-0.5 rounded border ${msg.rating === 'up' ? 'bg-green-700 border-success text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
+                      className={`text-[10px] px-2 py-0.5 min-h-[22px] rounded border ${msg.rating === 'up' ? 'bg-green-700 border-success text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
                     >
                       Helpful
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRateMessage(msg.id, 'down')}
-                      className={`text-[10px] px-2 py-0.5 rounded border ${msg.rating === 'down' ? 'bg-red-700 border-danger text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
+                      className={`text-[10px] px-2 py-0.5 min-h-[22px] rounded border ${msg.rating === 'down' ? 'bg-red-700 border-danger text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
                     >
                       Improve
                     </button>
@@ -1263,7 +1263,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
       <div className="assistant-composer p-4 border-t border-line flex-shrink-0">
         <div className="flex items-center justify-center gap-2 mb-2">
           {(['chat', 'search', 'thinking'] as AssistantMode[]).map((m) => (
-            <button type="button" key={m} onClick={() => setMode(m)} className={`px-3 py-1 text-xs rounded-full ${mode === m ? 'bg-action text-white' : 'bg-raised hover:bg-raised-2'}`}>
+            <button type="button" key={m} onClick={() => setMode(m)} className={`px-3 py-1 min-h-[22px] text-xs rounded-full ${mode === m ? 'bg-action text-white' : 'bg-raised hover:bg-raised-2'}`}>
               {m === 'chat' ? '💬 Chat' : m === 'search' ? '🔍 Search' : m === 'thinking' ? '🧠 Deep Think' : m}
             </button>
           ))}

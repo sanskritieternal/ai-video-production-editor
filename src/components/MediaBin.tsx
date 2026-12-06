@@ -620,7 +620,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     key={bin.id}
                     onClick={() => setProjectBin(bin.id)}
                     title={bin.hint}
-                    className={`px-2.5 py-1 rounded border text-[11px] ${
+                    className={`px-2.5 py-1 min-h-[22px] rounded border text-[11px] ${
                       projectBin === bin.id
                         ? 'border-accent bg-accent/20 text-accent'
                         : 'border-line text-fg-muted hover:text-fg'
@@ -835,7 +835,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                   <button
                     key={option.id}
                     onClick={() => setLibraryFilter(option.id as typeof libraryFilter)}
-                    className={`px-2.5 py-1 rounded border text-[11px] ${
+                    className={`px-2.5 py-1 min-h-[22px] rounded border text-[11px] ${
                       libraryFilter === option.id
                         ? 'border-accent bg-accent/20 text-accent'
                         : 'border-line text-fg-muted hover:text-fg'

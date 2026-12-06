@@ -7881,6 +7881,7 @@ body[data-theme="light"] .settings select { color-scheme: light; }
   border: 0;
   border-radius: 0.35rem;
   padding: 0 0.25rem;
+  min-height: 22px;
   background: transparent;
   cursor: text;
   font: inherit;
@@ -8601,8 +8602,11 @@ body[data-theme="light"] .pk-chip--ok { background: rgb(4 120 87 / 0.1); }
 .models-panel .models-panel__tabs .btn-secondary.is-active { border-color: var(--app-accent); background: rgb(var(--app-accent-rgb) / 0.16); outline: none; }
 
 /* Click targets of the dense editing pages: at least 24px (APP-410). */
-.ppx-root .ppx-icon, .ppx-root .ppx-panelmenu__btn { min-width: 1.5rem; min-height: 1.5rem; }
-.snd .snd-tog { min-width: 1.5rem; min-height: 1.5rem; }
-.sdx-root .sdx-row__toggle { min-width: 1.5rem; min-height: 1.5rem; }
-.cp-root .cp-btn { min-height: 1.5rem; }
-.assistant-sidebar__cleanup { min-height: 1.5rem; }
+.ppx-root .ppx-icon, .ppx-root .ppx-panelmenu__btn { min-width: 24px; min-height: 24px; }
+.snd .snd-tog { min-width: 24px; min-height: 24px; }
+.sdx-root .sdx-row__toggle { min-width: 24px; min-height: 24px; }
+.cp-root .cp-btn { min-height: 24px; }
+.cp-root .cp-btn--icon { min-width: 24px; }
+.assistant-sidebar__cleanup { min-height: 24px; }
+.tl-track__badge, .tl-toggle { min-height: 22px; }
+.edit-seg__item, .fl-gen__tool { min-height: 22px; }
