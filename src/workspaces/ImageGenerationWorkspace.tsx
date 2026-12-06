@@ -1761,7 +1761,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       return;
     }
     if (!isPictureCheckViaClaude() && !hasGeminiKey()) {
-      setPhotorealStatus('Add a Gemini API key in Settings, or choose Claude Code under Settings, Local agents, Picture checks, to run photorealism checks.');
+      setPhotorealStatus('Add a Gemini API key in Settings, or choose Claude Code under Settings, Agents, Picture checks, to run photorealism checks.');
       return;
     }
     setIsPhotorealChecking(true);

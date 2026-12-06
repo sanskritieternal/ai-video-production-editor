@@ -491,7 +491,7 @@ const handleRequest = async (req, res) => {
   const host = String(req.headers.host || '').replace(/:\d+$/, '');
   if (host && host !== '127.0.0.1' && host !== 'localhost') return sendJson(res, 403, { ok: false, error: 'Bad host.' });
   if (url.pathname !== '/api/health' && !isAuthorized(req)) {
-    return sendJson(res, 401, { ok: false, error: 'Missing or wrong token. Copy it from the editor: Settings → Claude & Codex.' });
+    return sendJson(res, 401, { ok: false, error: 'Missing or wrong token. Copy it from the editor: Settings → Agents → Control from outside.' });
   }
   try {
     if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) return await handleMcp(req, res, url);

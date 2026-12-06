@@ -2,7 +2,7 @@
 
 # Local AI
 
-Local AI connects the editor to models on your computer. It has three sections: "Text models", "Image & video models" and "Draw Things".
+Local AI connects the editor to models on your computer. It lives in **Settings → On this computer**; the Local AI entry in the sidebar opens it there. It has three tabs: "Text models", "Image & video models" and "Draw Things".
 
 ## What you can do here
 - Connect to a text model server such as Ollama or LM Studio.

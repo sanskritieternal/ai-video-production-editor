@@ -42,3 +42,20 @@ test('the controls the checks and the guide point at sit in the right tab', () =
 test('the tab bar is reachable by an automation id for each tab', () => {
   assert.match(modal, /data-automation-id=\{`settings\.ai\.tab\.\$\{tab\.id\}`\}/);
 });
+
+test('Settings has seven sections: Local AI is On this computer and the two agent pages are one Agents page', () => {
+  const nav = [...modal.matchAll(/\{ id: '([a-z]+)', label: '([^']+)', hint:/g)].map((m) => `${m[1]}:${m[2]}`);
+  assert.deepEqual(nav, ['providers:AI providers', 'local:On this computer', 'agents:Agents', 'cloud:Cloud', 'shortcuts:Shortcuts', 'startup:Startup', 'autosave:Autosave']);
+  assert.doesNotMatch(modal, /section === 'connect'/, 'the Claude & Codex page is a tab of Agents now');
+  assert.match(modal, /id="agents-panel-inside"[^>]*hidden=\{agentsTab !== 'inside'\}/, 'the inside tab stays loaded so the pipeline and picture-check choices are saved with the page');
+  assert.match(modal, /<LocalAiSections \/>/);
+});
+
+test('the sidebar Local AI entry and the Activity drawer open Settings on On this computer', () => {
+  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8').replace(/
+/g, '
+');
+  assert.match(app, /if \(workspace === 'LOCAL_AI'\) \{ openSettingsAt\('local'\); return; \}/);
+  assert.match(app, /startsWith\('local-ai\.'\)\) openSettingsAt\('local'\)/);
+  assert.match(app, /initialSection=\{settingsSection\}/);
+});

@@ -20,7 +20,7 @@ Use this page to check how viewers may react to your work, and to study referenc
 ## Good to know
 - Deep Analysis and the audio pass need a Gemini API key.
 - Quick Scan and Audience Fit can also use a local vision model chosen in Local AI.
-- The picture tools follow **Settings, Local agents, Picture checks**. Claude Code works there in the desktop app with your own sign-in.
+- The picture tools follow **Settings, Agents, Picture checks**. Claude Code works there in the desktop app with your own sign-in.
 - The two video tools need the desktop app.
 - Cloud runs can use paid quota; Claude Code runs count against your sign-in limits.
 - AI feedback is an estimate, not audience testing.

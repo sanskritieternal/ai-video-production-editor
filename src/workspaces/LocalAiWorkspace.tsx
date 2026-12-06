@@ -517,6 +517,28 @@ const SECTIONS: Array<{ id: Section; label: string; meta: string; icon: React.FC
   { id: 'draw-things', label: 'Draw Things', meta: 'Apple silicon', icon: SparklesIcon },
 ];
 
+/** The three Local AI sections as tabs, for Settings > On this computer (APP-429). The same panels the Local AI page shows. */
+export const LocalAiSections: React.FC = () => {
+  const [section, setSection] = useState<Section>('text');
+  return (
+    <div className="local-ai-embedded" data-testid="local-ai-sections">
+      <div className="settings-tabs" role="tablist" aria-label="On this computer">
+        {SECTIONS.map((entry) => (
+          <button key={entry.id} type="button" role="tab" id={`local-tab-${entry.id}`} aria-selected={section === entry.id} aria-controls={`local-panel-${entry.id}`} className={`settings-tab ${section === entry.id ? 'settings-tab--on' : ''}`} onClick={() => setSection(entry.id)} data-automation-id={`settings.local.tab.${entry.id}`}>
+            {entry.label}<small>{entry.meta}</small>
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`local-panel-${section}`} aria-labelledby={`local-tab-${section}`}>
+        {section === 'text' && <TextModelsPanel />}
+        {section === 'images' && <ImageModelsPanel />}
+        {section === 'draw-things' && <DrawThingsPanel />}
+      </div>
+      <p className="pk-hint">Everything here runs on your computer. Nothing is billed.</p>
+    </div>
+  );
+};
+
 const LocalAiWorkspace: React.FC = () => {
   const [section, setSection] = useState<Section>('text');
   const active = useMemo(() => SECTIONS.find((entry) => entry.id === section)!, [section]);

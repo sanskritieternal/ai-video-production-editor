@@ -96,7 +96,7 @@ import { confirmAction, getPendingConfirmations, notify } from './services/appDi
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
-import ApiKeyModal from './components/ApiKeyModal';
+import ApiKeyModal, { type SettingsSection } from './components/ApiKeyModal';
 import OnboardingModal from './components/OnboardingModal';
 import FloatingActionButton from './components/FloatingActionButton';
 import AIAssistant from './components/AIAssistant';
@@ -984,6 +984,15 @@ function App() {
     const [showSettings, setShowSettings] = useState(false);
     // First run (no key yet) keeps the small popup; every other time Settings is a page in the main area.
     const [settingsPopup, setSettingsPopup] = useState(false);
+    // The sidebar's Local AI entry and the Activity drawer open Settings on a section (APP-429); the count remounts the page so it lands there.
+    const [settingsSection, setSettingsSection] = useState<SettingsSection | undefined>(undefined);
+    const [settingsRequest, setSettingsRequest] = useState(0);
+    const openSettingsAt = useCallback((section: SettingsSection) => {
+        setSettingsSection(section);
+        setSettingsRequest((count) => count + 1);
+        setShowSettings(true);
+    }, []);
+    useEffect(() => { if (!showSettings) setSettingsSection(undefined); }, [showSettings]);
     const [showPricing, setShowPricing] = useState(false);
     const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
 
@@ -2461,6 +2470,8 @@ function App() {
     ]);
 
     const handleManualWorkspaceSwitch = useCallback((workspace: Workspace) => {
+        // Local AI now lives in Settings, under On this computer; its sidebar entry opens it there.
+        if (workspace === 'LOCAL_AI') { openSettingsAt('local'); return; }
         if (!studioAgentAssistantControlActive) {
             setActiveWorkspace(workspace, 'a manual page switch');
             return;
@@ -2495,6 +2506,7 @@ function App() {
     }, [
         cancelStudioAgentExecution,
         localCollaborator.name,
+        openSettingsAt,
         studioAgentAssistantControlActive,
         studioAgentState.capabilityId,
         studioAgentState.capabilityTitle,
@@ -8719,6 +8731,8 @@ It may have been moved or deleted.`);
 
     const renderSettings = (page: boolean) => (
         <ApiKeyModal
+                    key={settingsRequest}
+                    initialSection={settingsSection}
                     page={page}
                     onKeySelected={() => {
                         setApiKeyReady(true);
@@ -10312,7 +10326,7 @@ Or add the new clips after the last one?`,
             setProjectHubRequestedPhase(phase);
             return;
         }
-        if (task.workspaceId?.startsWith('local-ai.')) setActiveWorkspace('LOCAL_AI');
+        if (task.workspaceId?.startsWith('local-ai.')) openSettingsAt('local');
         else if (task.workspaceId === 'export') setActiveWorkspace('EXPORT');
         else if (task.workspaceId === 'upscale') setActiveWorkspace('UPSCALE');
     };
