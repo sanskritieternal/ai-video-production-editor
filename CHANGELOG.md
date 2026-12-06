@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Agents: before an agent deletes shots or a reference, the app keeps a copy of the saved project that you can bring back with Restore Earlier Version.
 - Microdrama: the audio specs button now says it adds notes to the Production Guidelines; it does not change the export.
 - Export: half-made temporary files left by an export that was killed are cleaned up before the next export.
 - Local AI no longer has a page of its own. The Local AI entry in the sidebar, the Activity drawer and agent tools that open it all land on Settings → On this computer (APP-436).
