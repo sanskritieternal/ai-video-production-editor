@@ -8,6 +8,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Filming: a new **Stabilize this clip** button makes a steadier copy of a filmed clip and adds it as a new version; the original is kept. The Node Studio nodes that only showed a preview (Tracker, Stabilize, Match Move, AI Inpaint) now say so.
 - Storyboard: a new **Play animatic** button plays the pictures in shot order, each for the time of its narration (or the format's typical shot length), so you can judge the pace before making any clips.
 - Local AI no longer has a page of its own. The Local AI entry in the sidebar, the Activity drawer and agent tools that open it all land on Settings → On this computer (APP-436).
 - Color: a new **Export .cube** button saves the selected clip's colour grade as a LUT file. Nodes with a window, qualifier, blur or sizing are saved without that part, and the app tells you.
