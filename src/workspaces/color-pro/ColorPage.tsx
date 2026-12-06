@@ -49,6 +49,9 @@ import {
   type ClipGrade,
 } from './nodeStack';
 import { createStill, loadGallery, removeStill, renameStill, saveGallery, subscribeGallery, type GalleryStill } from './gallery';
+import { bakeGradeToCube } from './cubeExport';
+import { downloadTextFile } from '../../utils/fcpxmlExport';
+import { notify } from '../../services/appDialogs';
 
 export type ColorPageProps = SharedSequenceProps & {
   selectedClip: TimelineClip | null;
@@ -235,6 +238,18 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
     applyGrade(extractGrade(selectedClip), visualClips.filter((clip) => clip.id !== selectedClip.id).map((clip) => clip.id), 'Grade all');
   };
 
+  /** Saves the colour part of this clip's grade as a .cube file (audit E-031). Spatial nodes are baked without their mask and named in the note. */
+  const exportCube = useCallback(() => {
+    if (!selectedClip) return;
+    const name = (selectedMedia?.name || 'grade').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') || 'grade';
+    const cube = bakeGradeToCube(selectedClip.fxStack, { title: name });
+    if (cube.nodes === 0) { notify('This clip has no colour grade nodes to save as a LUT.', { tone: 'warning' }); return; }
+    downloadTextFile(`${name}.cube`, cube.text, 'text/plain');
+    notify(cube.masked.length
+      ? `Saved ${name}.cube. ${cube.masked.length} node(s) with a window, qualifier, blur or sizing were baked without that part, because a LUT cannot hold it.`
+      : `Saved ${name}.cube (${cube.nodes} node${cube.nodes === 1 ? '' : 's'}).`, { tone: cube.masked.length ? 'warning' : 'success' });
+  }, [selectedClip, selectedMedia?.name]);
+
   const grabStill = useCallback(() => {
     if (!selectedClip) return;
     const next = createStill(loadGallery(), extractGrade(selectedClip), viewerRef.current?.thumbnail() ?? '', { sourceClipName: selectedMedia?.name });
@@ -399,6 +414,7 @@ const ColorPage: React.FC<ColorPageProps> = (props) => {
                 <button type="button" className={`cp-btn ${wipe ? 'cp-btn--on' : ''}`} onClick={() => setWipe((v) => !v)} title="Split-Screen: Original | Graded" data-automation-id="color.viewer.wipe"><Blend /> Wipe</button>
                 <button type="button" className={`cp-btn ${highlight ? 'cp-btn--on' : ''}`} onClick={() => setHighlight((v) => !v)} disabled={!currentIsGrade} title="Show the node key as a mask" data-automation-id="color.viewer.highlight"><KeyRound /> Mask</button>
                 <span className="cp-bar__spacer" />
+                <button type="button" className="cp-btn" onClick={exportCube} disabled={!selectedClip || stack.length === 0} title="Save this clip's grade as a .cube LUT file" data-automation-id="color.viewer.exportCube">Export .cube</button>
                 <button type="button" className="cp-btn" onClick={grabStill} disabled={!selectedClip} title="Grab still (⌥⌘G)" data-automation-id="color.viewer.grab">Grab still</button>
               </div>
               <ColorViewer
