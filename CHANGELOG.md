@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.214] - 2026-12-06
+
 ### Fixed
 
 - The Color page no longer scrolls sideways in a narrow window; its palette and tab strips scroll by themselves (APP-418).
@@ -22,7 +24,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
-- VEO Studio online models take pictures: up to 5 reference pictures on Make Image; a start frame, an end frame (Veo 3.1 Lite) or element references on Make Video; a start frame in the Bulk queue. Not yet run with a real key (APP-417).
+- VEO Studio online models take pictures: up to 5 reference pictures on Make Image; a start frame, an end frame (Veo 3.1 Lite) or element references on Make Video; a start frame in the Bulk queue. A reference picture and a start frame were checked with a real key; the end frame, element references and the Bulk queue were not (APP-417).
 - Your custom endpoints can be chosen in Project Hub and Node Space, and OpenAI-style image and video endpoints can take a picture (APP-399).
 - Agents can list your custom endpoints (never their keys) and choose a saved voice endpoint (APP-416).
 - PDF import reads two-column pages in order, moves footnotes to a last chapter and cleans speckled scans before reading them (APP-141).
