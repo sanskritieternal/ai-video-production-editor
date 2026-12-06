@@ -38,6 +38,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Debug fonts (temporary)
+        if: runner.os == 'Linux'
+        continue-on-error: true
+        run: |
+          fc-list | head -20
+          node -e "const c=require('@napi-rs/canvas');const f=c.GlobalFonts;console.log('families',JSON.stringify(f.families.map(x=>x.family).slice(0,40)));const ctx=c.createCanvas(100,100).getContext('2d');for(const n of ['sans-serif','Arial','Liberation Sans','DejaVu Sans']){ctx.font='40px ''+n+''';console.log(n,ctx.measureText('alpha').width);}"
       - name: Typecheck (the build config; tsconfig.json does not cover src)
         run: npx tsc -p tsconfig.build.json --noEmit
 
