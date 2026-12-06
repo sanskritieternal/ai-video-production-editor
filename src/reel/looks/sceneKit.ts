@@ -25,9 +25,9 @@ export type ReelFrameInput = {
 };
 
 export const DEFAULT_FONTS = {
-  hand: "'Segoe Print','Segoe UI','Nirmala UI','Comic Sans MS',sans-serif",
-  display: "Impact,'Segoe UI','Nirmala UI','Arial Black',sans-serif",
-  body: "'Segoe UI','Nirmala UI',Arial,sans-serif",
+  hand: "'Segoe Print','Segoe UI','Nirmala UI','Comic Sans MS','Liberation Sans','DejaVu Sans',sans-serif",
+  display: "Impact,'Segoe UI','Nirmala UI','Arial Black','Liberation Sans','DejaVu Sans',sans-serif",
+  body: "'Segoe UI','Nirmala UI',Arial,'Liberation Sans','DejaVu Sans',sans-serif",
 };
 
 /** The size every look scales by: the width of a 9:16 picture of the same height, so a 16:9 or 1:1 frame gets text sized for its height. */

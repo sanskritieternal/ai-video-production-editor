@@ -71,7 +71,7 @@ export type PromoFrameOptions = { template: PromoTemplate; values: PromoValues; 
  * should the bundled file be missing: Nirmala UI on Windows, Kohinoor Devanagari and Devanagari Sangam MN on a Mac. A name that is not installed is
  * skipped. Latin letters still come from the first font that has them (Segoe UI, Helvetica Neue, Arial).
  */
-export const PROMO_FONT = '"Segoe UI", "Noto Sans Devanagari", "Nirmala UI", "Helvetica Neue", "Kohinoor Devanagari", "Devanagari Sangam MN", Arial, sans-serif';
+export const PROMO_FONT = '"Segoe UI", "Noto Sans Devanagari", "Nirmala UI", "Helvetica Neue", "Kohinoor Devanagari", "Devanagari Sangam MN", Arial, "Liberation Sans", "DejaVu Sans", sans-serif';
 const FONT = PROMO_FONT;
 
 /** Greedy line breaking by the width the canvas measures; words are never cut, a line break in the text is kept. */

@@ -28,6 +28,12 @@ jobs:
           node-version: 22
           cache: npm
 
+      # The promo and caption drawing tests need a Latin font; a bare Ubuntu runner has none, so every line of text drew nothing
+      # (10 tests failed on 2026-12-06). Liberation Sans stands in for Arial, which the font stack names.
+      - name: Install fonts for the drawing tests
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fontconfig fonts-liberation && fc-cache -f
+
       # Not --ignore-scripts: the install step downloads the ffmpeg binary that many electron tests run.
       - name: Install dependencies
         run: npm ci
