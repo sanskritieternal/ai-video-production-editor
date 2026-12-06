@@ -188,7 +188,12 @@ export const scriptToText = (run: Run): string => {
 
 export type ScriptIssue = { level: 'error' | 'warning'; text: string };
 
-export const wordsPerSecond = (brief: Brief): number => (/hindi/i.test(brief.narrationLanguage || '') ? 2 : 2.5);
+/** Spoken words per second by narration language (audit C-008). English and Hindi keep the values the generator always used; the others follow the Reel Maker's table. Unknown languages count as English. */
+const NARRATION_RATES: Array<[RegExp, number]> = [
+  [/hindi/i, 2], [/spanish|espa/i, 2.9], [/french|fran/i, 2.8], [/german|deutsch/i, 2.2], [/portug/i, 2.8], [/bengali|bangla/i, 2.4],
+  [/indonesian/i, 2.6], [/turkish/i, 2.3], [/russian/i, 2.4], [/italian/i, 2.8], [/arabic/i, 2.3], [/urdu/i, 2.6],
+];
+export const wordsPerSecond = (brief: Brief): number => NARRATION_RATES.find(([pattern]) => pattern.test(brief.narrationLanguage || ''))?.[1] ?? 2.5;
 const countWords = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 
 export const sceneNarrationSeconds = (scene: ScriptScene, brief: Brief): number => scene.lines.reduce((sum, line) => sum + countWords(line.text), 0) / wordsPerSecond(brief);

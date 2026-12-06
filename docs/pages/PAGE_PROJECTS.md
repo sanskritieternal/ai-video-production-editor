@@ -24,3 +24,4 @@ The Projects page lists your saved projects. Use it to start a new project or sw
 - You cannot rename the project that is open now. Close it first.
 - "Remove from list" keeps the files on disk. "Delete files too" moves the folder to the app's DeletedProjects recovery folder.
 - "Run autonomous" imports each project's script folder and generates everything without asking. This can use paid credits from your providers. You can pause or stop the run. A project that fails shows "Needs you" with "Retry" and "Change script folder".
+- The app runs one window and one project at a time. Starting it a second time brings the open window forward instead of opening another. To work on another project, open it from here.

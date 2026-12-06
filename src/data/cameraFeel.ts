@@ -75,6 +75,19 @@ export const GENRE_FEEL_SUGGESTIONS: GenreFeelSuggestion[] = [
   { family: 'artistic', keywords: ['surreal', 'absurd', 'experimental', 'avant-garde', 'magical realism', 'allegory', 'abstract', 'visual poetry', 'art film', 'existential'], pace: 'slow', stability: 'gimbal' },
 ];
 
+/** What each Creative DNA camera behaviour means for the shot's stability and pace (audit B-017). A suggestion only; the user applies it. */
+export const BEHAVIOR_FEEL_SUGGESTIONS: Record<'locked' | 'gliding' | 'handheld' | 'aggressive', { stability: string; pace: string; label: string }> = {
+  locked: { stability: 'locked', pace: 'slow', label: 'locked-off camera' },
+  gliding: { stability: 'gimbal', pace: 'slow', label: 'gliding camera' },
+  handheld: { stability: 'subtle-handheld', pace: 'steady', label: 'handheld camera' },
+  aggressive: { stability: 'strong-handheld', pace: 'fast', label: 'aggressive camera' },
+};
+
+export const suggestCameraFeelForBehavior = (behavior: string | undefined): (GenreFeelSuggestion & { chip: string }) | undefined => {
+  const hit = BEHAVIOR_FEEL_SUGGESTIONS[behavior as keyof typeof BEHAVIOR_FEEL_SUGGESTIONS];
+  return hit ? { family: `behavior-${behavior}`, keywords: [], pace: hit.pace, stability: hit.stability, chip: `the project's ${hit.label}` } : undefined;
+};
+
 /** The suggestion for a genre text (comma-separated chips): the first chip, in order, that matches a family. */
 export const suggestCameraFeelForGenre = (genre: string | undefined): (GenreFeelSuggestion & { chip: string }) | undefined => {
   const chips = (genre || '').split(',').map((part) => part.trim()).filter(Boolean);
