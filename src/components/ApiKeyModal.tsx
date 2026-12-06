@@ -14,7 +14,7 @@ import { ModelPicker } from './ModelPicker';
 import { buildModelVerificationInventory, describeModelStatus, findModelCapability, summarizeModelVerificationInventory } from '../services/modelCapabilityRegistry';
 import { getLocalLlmConfig, setLocalLlmConfig } from '../services/localLlmService';
 import { getCustomVideoAdapterConfig, setCustomVideoAdapterConfig, validateCustomVideoAdapterConfig } from '../services/customVideoAdapter';
-import { CUSTOM_ENDPOINT_PREFIX, listEndpointChoices } from '../services/customEndpoints';
+import { CUSTOM_ENDPOINT_PREFIX, listEndpointChoices, readEndpoints } from '../services/customEndpoints';
 import { getModelProvider, getProvidersWithSavedKey } from '../services/modelProviderRegistry';
 import { CustomEndpointsSection } from './CustomEndpointsSection';
 import { ProviderModelFetch } from './ProviderModelFetch';
@@ -35,6 +35,8 @@ import StudioConnectPanel from './StudioConnectPanel';
 import SplashSettingsSection from '../splash/SplashSettingsSection';
 import { getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
 import { getTranscriptionProvider, setTranscriptionProvider, type TranscriptionProvider } from '../services/transcriptionService';
+
+type AiProvidersTab = 'connect' | 'endpoints' | 'defaults' | 'models';
 
 type AutosaveSettings = {
     enabled: boolean;
@@ -294,6 +296,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
 
     type SettingsSection = 'providers' | 'agents' | 'connect' | 'cloud' | 'shortcuts' | 'startup' | 'autosave';
     const [section, setSection] = useState<SettingsSection>('providers');
+    const [aiTab, setAiTab] = useState<AiProvidersTab>('connect');
     const [showAllProviders, setShowAllProviders] = useState(false);
     const [mjStatus, setMjStatus] = useState<MidjourneyStatus>({ available: isMidjourneyAgentAvailable(), connected: false });
     const [mjConcurrency, setMjConcurrency] = useState<number>(() => getMidjourneyConcurrency());
@@ -553,6 +556,19 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                             : `Add ${essentialMissing === 4 ? 'a Gemini or fal.ai key' : 'the remaining recommended keys'} to unlock generation. Keys are stored locally and never sent anywhere but the provider.`}
                                     </p>
                                 </div>
+                                <div className="settings-tabs" role="tablist" aria-label="AI providers" data-testid="ai-providers-tabs">
+                                    {([
+                                        { id: 'connect', label: 'Connect', count: `${connectedCount} of ${providerTotal}` },
+                                        { id: 'endpoints', label: 'Custom endpoints', count: String(readEndpoints().length) },
+                                        { id: 'defaults', label: 'Defaults', count: '' },
+                                        { id: 'models', label: 'Models', count: String(capabilityInventorySummary.total) },
+                                    ] as const).map((tab) => (
+                                        <button key={tab.id} type="button" role="tab" id={`ai-tab-${tab.id}`} aria-selected={aiTab === tab.id} aria-controls={`ai-panel-${tab.id}`} className={`settings-tab ${aiTab === tab.id ? 'settings-tab--on' : ''}`} onClick={() => setAiTab(tab.id)} data-automation-id={`settings.ai.tab.${tab.id}`}>
+                                            {tab.label}{tab.count && <small>{tab.count}</small>}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="pk-stack settings__tabpanel" role="tabpanel" id="ai-panel-defaults" aria-labelledby="ai-tab-defaults" hidden={aiTab !== 'defaults'}>
                                 <div className="settings-provider">
                                     <div className="settings-provider__head"><div className="settings-provider__name"><strong>Default AI providers</strong></div></div>
                                     <div className="settings-defaults">
@@ -608,9 +624,13 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <label className="pk-field"><span>Music</span><select value={aiDefaults.music} onChange={(event) => setAiDefaults((current) => ({ ...current, music: event.target.value as AiProviderDefaults['music'] }))}><option value="lyria2">Lyria 2 (Replicate)</option><option value="sonauto-v3">Sonauto v3</option></select></label>
                                         </div>
                                         </section>
+                                    </div>
+                                </div>
+                                </div>
+                                <div className="pk-stack settings__tabpanel" role="tabpanel" id="ai-panel-models" aria-labelledby="ai-tab-models" hidden={aiTab !== 'models'}>
+                                    <div className="settings-defaults">
                                         <section className="settings-group">
-                                        <h4 className="settings-group__title">Models and advanced</h4>
-                                        <details className="pk-field model-capability-panel" data-testid="models-page">
+                                        <details className="pk-field model-capability-panel" data-testid="models-page" open>
                                             <summary>Models and providers <small>{capabilityInventorySummary.total} registered routes</small></summary>
                                             <p className="model-capability-panel__intro">Current session: {capabilityInventorySummary.byGate['live-output-verified']} live verified · {capabilityInventorySummary.byGate['fixture-tested']} fixture tested · {capabilityInventorySummary.byGate['integrated-unverified']} integrated, output unverified · {capabilityInventorySummary.byGate['blocked-provider-configuration']} need provider setup · {capabilityInventorySummary.byGate['blocked-local-setup']} need local setup.</p>
                                             <ModelsPanel configuredProviders={configuredCapabilityProviders} defaults={{ image: aiModels.image, video: aiModels.video }} canMakeDefault={(media, providerId) => providerId.startsWith(CUSTOM_ENDPOINT_PREFIX) || (media === 'image' ? ['gemini', 'fal', 'replicate', 'xai', 'local'].includes(providerId) : ['gemini', 'fal', 'replicate', 'xai', 'local', 'custom'].includes(providerId))} onMakeDefault={(media, settingsId, providerId) => { setAiDefaults((current) => ({ ...current, [media]: (providerId.startsWith(CUSTOM_ENDPOINT_PREFIX) ? 'custom' : providerId) as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, [media]: settingsId })); }} />
@@ -619,6 +639,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         </section>
                                     </div>
                                 </div>
+                                <div className="pk-stack settings__tabpanel" role="tabpanel" id="ai-panel-connect" aria-labelledby="ai-tab-connect" hidden={aiTab !== 'connect'}>
                                 <h4 className="settings-group__title settings-group__title--page">API keys and sign-ins <span className="pk-chip">{connectedCount} of {providerTotal} connected</span></h4>
                                 {KEY_GROUPS.map((group) => {
                                     const rows = visibleProviders.filter((row) => row.group === group.id);
@@ -645,10 +666,13 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         {providersWithoutCard().map((provider) => <li key={provider.id}><strong>{provider.label}</strong><span>{provider.note}</span></li>)}
                                     </ul>
                                 </details>
+                                </div>
+                                <div className="pk-stack settings__tabpanel" role="tabpanel" id="ai-panel-endpoints" aria-labelledby="ai-tab-endpoints" hidden={aiTab !== 'endpoints'}>
                                 <CustomEndpointsSection
                                     onChanged={() => setEndpointRevision((value) => value + 1)}
                                     mainConnection={<MainVideoConnection config={customVideo} setConfig={setCustomVideo} durationInput={customVideoDurationInput} setDurationInput={setCustomVideoDurationInput} onSave={() => saveMainVideo(false)} />}
                                 />
+                                </div>
                             </div>
                         )}
 

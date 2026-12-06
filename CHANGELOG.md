@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Settings → AI providers is split into four tabs: Connect (keys), Custom endpoints, Defaults and Models, so the page is no longer one long scroll. Nothing you typed is lost when you switch tabs, and one Save button still saves everything (APP-428).
+
 ### Fixed
 
 - Small buttons on the dense editing pages are now at least 22 pixels tall and wide: timecodes, bin filters, timeline track toggles, the Export and Import switches, the voice section headers, assistant buttons, the Upscale switch, text links and the Color page buttons (APP-418).
