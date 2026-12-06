@@ -1964,6 +1964,7 @@ const renderTimeline = async (folderPath, project, settings, onProgress) => {
     if (!fs.existsSync(exportDir)) {
         fs.mkdirSync(exportDir, { recursive: true });
     }
+    require('./export-temp-sweep').sweepStaleExportTemps(exportDir);
 
     let encoderConfig = await getEncoderPreference(
         settings?.gpuAcceleration || 'auto',
