@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { backupText, makeBackup, parseBackup, restoreBackup } from './backup.ts';
 import { STARTER_MUSIC, cueAfterPicking, musicStyleOfCue, musicCueFor, musicForNiche, musicProblems, newMusicStyle, seedMusicIfNeeded, starterMusicItems, tagsOf } from './music.ts';
 import { createMemoryBackend, createScriptGenStore } from './store.ts';
@@ -37,7 +38,7 @@ test('the cue text, the niche suggestions and the problems', () => {
   const [flute, , , epic] = starterMusicItems('2026-12-02T00:00:00.000Z');
   assert.equal(musicCueFor({ name: 'X', words: '  soft   flute ' }), 'soft flute');
   assert.equal(musicCueFor({ name: 'X', words: '' }), 'X');
-  const split = musicForNiche([{ ...flute, suitsNiches: ['Sanatan'] }, epic], 'Sanatan');
+  const split = musicForNiche([{ ...flute, suitsNiches: ['Sanatan'] }, { ...epic, suitsNiches: [] }], 'Sanatan');
   assert.deepEqual([split.suggested.map((s) => s.id), split.others.map((s) => s.id)], [['soft-flute'], ['epic-orchestral']]);
   assert.deepEqual(musicProblems({ name: ' ', words: '' }), ['Give the style a name.', 'Write the words for the music cue.']);
   assert.deepEqual(musicProblems({ name: 'A', words: 'b' }), []);
@@ -82,4 +83,15 @@ test('the shot step picks a style by its cue words and leaves the own text alone
   assert.equal(cueAfterPicking(styles, flute.id, 'old'), musicCueFor(flute));
   assert.equal(cueAfterPicking(styles, '', 'my own drums'), 'my own drums', 'Write my own keeps the text');
   assert.equal(cueAfterPicking(styles, 'deleted-style', 'old'), 'old');
+});
+
+test('a fresh library suggests music for the main niches (C-011)', () => {
+  const styles = starterMusicItems('2026-12-06T00:00:00.000Z');
+  const library = JSON.parse(readFileSync(new URL('./checker/fixtures/library.json', import.meta.url), 'utf8')) as { nicheIds: string[] };
+  for (const niche of ['Sanatan', 'Ayurveda', 'Security_Crime', 'AI_Software_Tech', 'Food_Agriculture']) {
+    assert.ok(musicForNiche(styles, niche).suggested.length >= 2, `${niche} has at least two suggestions`);
+  }
+  for (const style of styles) for (const niche of style.suitsNiches) assert.ok(library.nicheIds.includes(niche), `${style.id}: unknown niche ${niche}`);
+  const sanatan = musicForNiche(styles, 'Sanatan').suggested.map((style) => style.id);
+  assert.ok(sanatan.includes('sitar-tabla') && sanatan.includes('soft-flute'));
 });

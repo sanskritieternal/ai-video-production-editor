@@ -297,7 +297,7 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       const estimate = estimateBatch({ page, kind: options.kind, items: count, parallel: options.parallel, provider: options.provider });
       const bits = [`${count} ${count === 1 ? nouns.one : nouns.many}`, formatSeconds(estimate.seconds)];
       if (estimate.bytes > 0) bits.push(formatBytes(estimate.bytes));
-      if (estimate.cost !== null) bits.push(`cost ${estimate.cost}`);
+      if (estimate.cost !== null) bits.push(estimate.costSource === 'listed' ? `cost about $${estimate.cost}` : `cost ${estimate.cost}`);
       return bits.join(' · ');
     },
     price: pricePerItem(options.provider),

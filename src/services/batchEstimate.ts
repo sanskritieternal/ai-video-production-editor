@@ -2,8 +2,11 @@
 //
 // Time comes from what earlier batches on the same page really took (kept on this machine),
 // falling back to a rough default. Disk size comes from per-kind defaults that the user's own
-// finished files correct over time. Money is shown only when the user has typed a price for the
-// provider: the app cannot know what a provider charges.
+// finished files correct over time. Money uses the price the user typed for the provider; when there is
+// none, the app's own price list is used if it knows the model (marked as a rough guide).
+
+import type { CostRate } from '../types.ts';
+import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES } from '../data/defaultCostRates.ts';
 
 export type EstimateKind = 'image' | 'video' | 'audio' | '3d' | 'analysis' | 'upload' | 'export' | 'agent' | 'other';
 
@@ -64,28 +67,54 @@ export const pricePerItem = (provider: string | undefined, store: EstimateStore 
   return Number.isFinite(value) && value >= 0 ? value : null;
 };
 
+const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const DEFAULT_VIDEO_SECONDS = 5;
+
+/**
+ * The price of one item from the app's own price list (USD, with the hosted margin), found by the model name shown on the page
+ * (for example "Veo 3.1 HQ"). Images are per picture; video is per second times the clip length. Null when no listed model
+ * matches. When several do, the dearest wins, so the estimate errs high. Audit D-014.
+ */
+export const listedPricePerItem = (label: string | undefined, kind: EstimateKind, rates: CostRate[], clipSeconds = DEFAULT_VIDEO_SECONDS): number | null => {
+  const wanted = squash(label || '');
+  if (wanted.length < 4 || (kind !== 'image' && kind !== 'video')) return null;
+  const matches = rates.filter((rate) => {
+    if (rate.kind !== kind) return false;
+    const name = squash(rate.label || '');
+    return name.length >= 4 && (name.includes(wanted) || wanted.includes(name));
+  });
+  if (!matches.length) return null;
+  const prices = matches.map((rate) => (kind === 'video' && rate.unitLabel === 'second' ? rate.unitCost * Math.max(1, clipSeconds) : rate.unitCost));
+  return Math.round(Math.max(...prices) * 100) / 100;
+};
+
 export type BatchEstimate = {
   items: number;
   seconds: number;
   /** True when the time is a default rather than something measured on this machine. */
   secondsIsGuess: boolean;
   bytes: number;
-  /** Total price in the user's unit, or null when no price is set. */
+  /** Total price, or null when there is neither a saved price nor a listed one. */
   cost: number | null;
+  /** 'saved' = the user's own price per item (their unit); 'listed' = the app's price list, in US dollars and approximate. */
+  costSource: 'saved' | 'listed' | null;
 };
 
-export const estimateBatch = (input: { page: string; kind: EstimateKind; items: number; parallel?: number; provider?: string; store?: EstimateStore | null }): BatchEstimate => {
+export const estimateBatch = (input: { page: string; kind: EstimateKind; items: number; parallel?: number; provider?: string; clipSeconds?: number; store?: EstimateStore | null }): BatchEstimate => {
   const store = input.store === undefined ? defaultStore() : input.store;
   const measured = recordedItemSeconds(input.page, store);
   const perItem = measured ?? DEFAULT_SECONDS_PER_ITEM[input.kind] ?? DEFAULT_SECONDS_PER_ITEM.other;
   const lanes = Math.max(1, Math.floor(input.parallel || 1));
-  const price = pricePerItem(input.provider, store);
+  const saved = pricePerItem(input.provider, store);
+  const listed = saved === null ? listedPricePerItem(input.provider, input.kind, [...DEFAULT_MODEL_RATES, ...DEFAULT_COST_RATES], input.clipSeconds) : null;
+  const price = saved ?? listed;
   return {
     items: input.items,
     seconds: Math.round((perItem * input.items) / lanes),
     secondsIsGuess: measured === null,
     bytes: (DEFAULT_BYTES_PER_ITEM[input.kind] ?? 0) * input.items,
     cost: price === null ? null : Math.round(price * input.items * 100) / 100,
+    costSource: saved !== null ? 'saved' : listed !== null ? 'listed' : null,
   };
 };
 
@@ -125,6 +154,7 @@ export const describeEstimate = (estimate: BatchEstimate, currencyHint = ''): st
     `Time: ${formatSeconds(estimate.seconds)}${estimate.secondsIsGuess ? ' (a guess; it improves after the first batch)' : ''}.`,
   ];
   if (estimate.bytes > 0) parts.push(`Disk: about ${formatBytes(estimate.bytes)}.`);
-  if (estimate.cost !== null) parts.push(`Cost: about ${estimate.cost}${currencyHint ? ` ${currencyHint}` : ''} at your saved price per item.`);
+  if (estimate.cost !== null && estimate.costSource === 'listed') parts.push(`Cost: about $${estimate.cost} from the app's price list (a rough guide; your provider's bill decides).`);
+  else if (estimate.cost !== null) parts.push(`Cost: about ${estimate.cost}${currencyHint ? ` ${currencyHint}` : ''} at your saved price per item.`);
   return parts.join(' ');
 };
