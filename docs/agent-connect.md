@@ -6,7 +6,7 @@ change an agent makes lands in the open project (autosaved) and shows up in the 
 
 ## Connect
 
-Settings → **Claude & Codex** → *Connect* next to Claude Code, Codex or Claude Desktop.
+Settings → **Agents** → *Control from outside* → *Connect* next to Claude Code, Codex or Claude Desktop.
 Each client gets the same stdio bridge (`~/.ai-video-production-editor/studio-mcp-stdio.js`).
 It is run by the Node installed on the computer when there is one, and otherwise by the app's
 own binary with `ELECTRON_RUN_AS_NODE=1` (see [Which program runs the bridge](#which-program-runs-the-bridge)).
@@ -26,7 +26,7 @@ Ready-to-paste prompts for common jobs are in [mcp-recipes.md](mcp-recipes.md).
 ## Set up step by step
 
 1. Open the editor and a project. The tool server only runs while the editor is open.
-2. Settings → **Claude & Codex** → press *Connect* next to each client you use.
+2. Settings → **Agents** → *Control from outside* → press *Connect* next to each client you use.
 3. Start a **new** session in that client. For Claude Desktop, quit it fully and open it again.
 4. Check it: in Claude Code run `claude mcp list` and look for `ai-video-studio … ✔ Connected`,
    or ask the agent to call `project_get_overview`.
@@ -85,7 +85,7 @@ help when the editor is closed: check which of the two it is first.
 |---|---|
 | MCP (Streamable HTTP, JSON responses) | `http://127.0.0.1:47820/mcp` |
 | REST | `GET /api/tools`, `POST /api/tools/<name>` (JSON body = arguments), `GET /api/health` |
-| Auth | `Authorization: Bearer <token>` (Settings → Claude & Codex → *Other tools*; *New token* rotates it) |
+| Auth | `Authorization: Bearer <token>` (Settings → Agents → Control from outside → *Other tools*; *New token* rotates it) |
 
 Port 47820 is preferred; if it is taken the server falls back to a free port and the
 discovery file has the real one. Requests with a browser `Origin` or a non-local `Host`
@@ -137,4 +137,4 @@ renderer; `folderPath` gets `~` expanded. Edits go through the history stacks, s
 | `electron/agent-connect.js` | Connect / disconnect per client, status |
 | `src/services/projectAgentTools.ts` | Project Space tools (pure merge logic is unit-tested) |
 | `src/App.tsx` | Publishes the tool registry while the app runs |
-| `src/components/StudioConnectPanel.tsx` | Settings → Claude & Codex |
+| `src/components/StudioConnectPanel.tsx` | Settings → Agents → Control from outside |

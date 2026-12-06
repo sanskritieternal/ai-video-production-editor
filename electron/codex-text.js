@@ -17,7 +17,7 @@ const buildArgs = () => ['exec', '--ignore-user-config', '--ephemeral', '--skip-
 function describeFailure(stderr, code) {
   const text = String(stderr || '');
   if (/401 Unauthorized|Missing bearer|Not logged in|not logged in|login required/i.test(text)) {
-    return 'Sign in to Codex first: it is installed but not signed in on this computer. Open Settings → Local agents and sign in, or choose another text provider.';
+    return 'Sign in to Codex first: it is installed but not signed in on this computer. Open Settings → Agents and sign in, or choose another text provider.';
   }
   const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line && !/Reconnecting\.\.\./i.test(line));
   const reason = [...lines].reverse().find(line => /^ERROR:/i.test(line))
@@ -33,7 +33,7 @@ function describeFailure(stderr, code) {
 async function generate({ prompt, requestId, timeoutMs } = {}) {
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 1500000) throw new Error('Invalid pipeline text request.');
   const binary = findBinary('codex');
-  if (!binary) throw new Error('Codex CLI is not installed. Open Settings → Local agents.');
+  if (!binary) throw new Error('Codex CLI is not installed. Open Settings → Agents.');
   const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'avpe-text-'));
   try {
     return await new Promise((resolve, reject) => {

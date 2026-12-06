@@ -32,7 +32,7 @@ const timeAgo = (iso: string) => {
   return `${Math.round(seconds / 3600)} h ago`;
 };
 
-/** Settings → Claude & Codex: let external agents read and write this project. */
+/** Settings → Agents → Control from outside: let external agents read and write this project. */
 const StudioConnectPanel: React.FC = () => {
   const [status, setStatus] = useState<StudioConnectStatus | null>(null);
   const [busy, setBusy] = useState<StudioConnectClientId | null>(null);

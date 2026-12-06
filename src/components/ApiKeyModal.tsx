@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { checkApiKey, createKeyCheckTickets, keyCheckProviderForRow, type KeyCheckResult } from '../services/apiKeyCheck';
-import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, SparklesIcon, InfoIcon } from './icons';
+import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, SparklesIcon, InfoIcon, BrainCircuitIcon } from './icons';
 import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentControlMode, Workspace } from '../types';
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
 import { clearCloudAuth, getCloudAuth, getCloudClientId, setCloudClientId, startCloudOAuth } from '../services/cloudAuthService';
@@ -34,11 +34,14 @@ import {
 } from '../services/pipelineTextService';
 import { getPictureCheckProvider, PICTURE_CHECK_PROVIDERS, setPictureCheckProvider, type PictureCheckProvider } from '../services/pictureCheckProvider';
 import StudioConnectPanel from './StudioConnectPanel';
+import { LocalAiSections } from '../workspaces/LocalAiWorkspace';
 import SplashSettingsSection from '../splash/SplashSettingsSection';
 import { getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
 import { getTranscriptionProvider, setTranscriptionProvider, type TranscriptionProvider } from '../services/transcriptionService';
 
 type AiProvidersTab = SettingsTab;
+
+export type SettingsSection = 'providers' | 'local' | 'agents' | 'cloud' | 'shortcuts' | 'startup' | 'autosave';
 
 type AutosaveSettings = {
     enabled: boolean;
@@ -55,6 +58,8 @@ type StartupPreferences = {
 };
 
 interface ApiKeyModalProps {
+    /** Open on this section instead of AI providers (the Local AI entry of the sidebar opens On this computer). */
+    initialSection?: SettingsSection;
     onKeySelected: () => void;
     onClose?: () => void;
     /** Show Settings as a page in the main area instead of a popup. */
@@ -101,6 +106,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     onKeySelected,
     onClose,
     page = false,
+    initialSection,
     shortcuts,
     onUpdateShortcuts,
     autosaveSettings,
@@ -296,8 +302,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         onKeySelected();
     };
 
-    type SettingsSection = 'providers' | 'agents' | 'connect' | 'cloud' | 'shortcuts' | 'startup' | 'autosave';
-    const [section, setSection] = useState<SettingsSection>('providers');
+    const [section, setSection] = useState<SettingsSection>(initialSection || 'providers');
+    const [agentsTab, setAgentsTab] = useState<'inside' | 'outside'>('inside');
     const [aiTab, setAiTab] = useState<AiProvidersTab>('overview');
     const [showAllProviders, setShowAllProviders] = useState(false);
     const [mjStatus, setMjStatus] = useState<MidjourneyStatus>({ available: isMidjourneyAgentAvailable(), connected: false });
@@ -530,8 +536,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
 
     const nav: Array<{ id: SettingsSection; label: string; hint: string; icon: React.FC<{ className?: string }> }> = [
         { id: 'providers', label: 'AI providers', hint: `${connectedCount} of ${providerTotal} connected`, icon: SparklesIcon },
-        { id: 'agents', label: 'Local agents', hint: localAgents.some((a) => a.installed) ? localAgents.filter((a) => a.installed).map((a) => a.label).join(', ') : 'Claude Code, Codex', icon: KeyboardIcon },
-        { id: 'connect', label: 'Claude & Codex', hint: 'control this project from outside', icon: SparklesIcon },
+        { id: 'local', label: 'On this computer', hint: 'Ollama, LM Studio, ComfyUI', icon: BrainCircuitIcon },
+        { id: 'agents', label: 'Agents', hint: localAgents.some((a) => a.installed) ? localAgents.filter((a) => a.installed).map((a) => a.label).join(', ') : 'Claude Code, Codex', icon: KeyboardIcon },
         { id: 'cloud', label: 'Cloud', hint: dropboxConnected || googleDriveConnected ? 'connected' : 'Dropbox, Google Drive', icon: FolderIcon },
         { id: 'shortcuts', label: 'Shortcuts', hint: 'keyboard', icon: KeyboardIcon },
         { id: 'startup', label: 'Startup', hint: 'workspace, assistant', icon: SettingsIcon },
@@ -694,11 +700,27 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                             </div>
                         )}
 
+                        {section === 'local' && (
+                            <div className="pk-stack">
+                                <div className="settings__head">
+                                    <h3>On this computer</h3>
+                                    <p className="pk-hint">Models that run on your own computer: free, private and offline. Choose one for text in Defaults or under Agents.</p>
+                                </div>
+                                <LocalAiSections />
+                            </div>
+                        )}
+
                         {section === 'agents' && (
                             <div className="pk-stack">
+                                <div className="settings__head"><h3>Agents</h3></div>
+                                <div className="settings-tabs" role="tablist" aria-label="Agents" data-testid="agents-tabs">
+                                    {([{ id: 'inside', label: 'Run inside the editor' }, { id: 'outside', label: 'Control from outside' }] as const).map((tab) => (
+                                        <button key={tab.id} type="button" role="tab" id={`agents-tab-${tab.id}`} aria-selected={agentsTab === tab.id} aria-controls={`agents-panel-${tab.id}`} className={`settings-tab ${agentsTab === tab.id ? 'settings-tab--on' : ''}`} onClick={() => setAgentsTab(tab.id)} data-automation-id={`settings.agents.tab.${tab.id}`}>{tab.label}</button>
+                                    ))}
+                                </div>
+                                <div className="pk-stack settings__tabpanel" role="tabpanel" id="agents-panel-inside" aria-labelledby="agents-tab-inside" hidden={agentsTab !== 'inside'}>
                                 <div className="settings__head settings__head--row">
                                     <div>
-                                        <h3>Local agents</h3>
                                         <p className="pk-hint">Claude Code and Codex run as agents inside the editor, signed in with their own CLI login — no API key, no token copied. They get the editor's tools and can operate the timeline, the project hub and generation for you.</p>
                                     </div>
                                     <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={refreshLocalAgents}>Refresh</button>
@@ -773,10 +795,12 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                     ))}
                                 </div>
                                 <p className="pk-hint">Pick the agent at the top of the Assistant panel. The editor's tools are offered to it as an MCP server; anything else the agent wants to do (edit files, run commands) asks you first.</p>
+                                </div>
+                                <div className="pk-stack settings__tabpanel" role="tabpanel" id="agents-panel-outside" aria-labelledby="agents-tab-outside" hidden={agentsTab !== 'outside'}>
+                                    {agentsTab === 'outside' && <StudioConnectPanel />}
+                                </div>
                             </div>
                         )}
-
-                        {section === 'connect' && <StudioConnectPanel />}
 
                         {section === 'cloud' && (
                             <div className="pk-stack">

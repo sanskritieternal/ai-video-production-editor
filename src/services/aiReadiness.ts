@@ -114,7 +114,7 @@ const readTask = (task: AiTaskId, input: ReadinessInput): TaskReadiness => {
 
   if (task === 'text') {
     if (input.text.available) return { ...base, status: 'ready', headline: input.text.label, fixTab: 'defaults' };
-    if (anything) return { ...base, status: 'partly', headline: `${input.text.label} cannot run`, attention: `Text: ${input.text.reason || 'the chosen connection cannot run'} Another text provider is connected; choose it under Local agents.`, fixTab: 'connect' };
+    if (anything) return { ...base, status: 'partly', headline: `${input.text.label} cannot run`, attention: `Text: ${input.text.reason || 'the chosen connection cannot run'} Another text provider is connected; choose it under Agents.`, fixTab: 'connect' };
     return { ...base, status: 'missing', headline: 'No key yet', attention: 'Text: no provider is connected. Add a Gemini key, or use Codex, Claude Code or a local model.', fixTab: 'connect' };
   }
 
