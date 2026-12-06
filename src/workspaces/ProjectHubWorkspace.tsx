@@ -12,6 +12,7 @@ import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } 
 import WindowedGrid from '../components/WindowedGrid';
 import ShotLookPanel from '../components/ShotLookPanel';
 import CoverageReviewPanel from '../components/CoverageReviewPanel';
+import AnimaticButton from './project-hub/AnimaticPlayer';
 import { checkSpend, recordSpend } from '../services/spendGuard';
 import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
 import { isProtected } from '../services/referenceApproval';
@@ -15129,6 +15130,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <>
                                                 <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
                                                 <CoverageReviewPanel script={storyBible.script || ''} shots={shotPrompts} references={references} format={storyBible.productionFormat} />
+                                                <AnimaticButton shots={shotPrompts} defaultSeconds={getProductionFormat(storyBible.productionFormat).shotDuration} />
                                                 <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                             </>
                                         )}
