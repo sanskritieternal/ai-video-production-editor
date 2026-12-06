@@ -20,6 +20,7 @@ const windowOf = async () => { const first = await app.firstWindow({ timeout: 60
 const openSettings = async (page) => {
   const button = page.locator('button[title="Settings & API keys"]');
   await button.waitFor({ timeout: 45000 }); await button.evaluate((element) => element.click());
+  await page.locator('[data-automation-id="settings.ai.tab.defaults"]').click({ timeout: 30000 });
   await page.getByTestId('transcription-provider-setting').waitFor({ timeout: 30000 });
 };
 try {

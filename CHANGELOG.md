@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Settings → AI providers is split into four tabs: Connect (keys), Custom endpoints, Defaults and Models, so the page is no longer one long scroll. Nothing you typed is lost when you switch tabs, and one Save button still saves everything (APP-428).
+
 ## [3.2.215] - 2026-12-06
 
 ### Fixed

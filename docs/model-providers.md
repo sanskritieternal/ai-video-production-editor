@@ -17,12 +17,14 @@
 
 ## Keys
 
-**Settings → AI providers → API keys and sign-ins** has one card per provider that keeps its own key, grouped by what
+**Settings → AI providers** has four tabs: **Connect** (the keys), **Custom endpoints**, **Defaults** and **Models**. Every tab stays loaded, so a key typed on one tab is kept when you open another, and the one **Save** button saves them all.
+
+**Settings → AI providers → Connect** has one card per provider that keeps its own key, grouped by what
 they do (all-round; images and video; voice, music, sound and subtitles; 3D worlds; text and planning; research and
 stock media), with **Get a key**, **Test key** where a free check exists (Gemini, Replicate, ElevenLabs, xAI) and
 **Fetch models** for hosted text providers. Keys on these cards are saved with the page’s **Save** button. Providers
 without a card (for example MiniMax voice, which uses the Replicate key, or providers that are not wired yet) are listed
-under **Providers without a key card**. The list of models stays under **Models and providers**.
+under **Providers without a key card**. The list of models is on the **Models** tab.
 
 ## Custom endpoints (your own or self-hosted APIs)
 
@@ -61,7 +63,7 @@ been run against a paid service. The older **main video connection** below stays
 
 ## Default providers and self-hosted video
 
-In **Settings → AI providers → Default AI providers**, choose a starting provider for
+In **Settings → AI providers → Defaults**, choose a starting provider for
 text, image, video, voice, and music. Image and video also allow a specific model
 within the selected provider; ElevenLabs has an optional voice-model ID default.
 These are starting choices, not a replacement for

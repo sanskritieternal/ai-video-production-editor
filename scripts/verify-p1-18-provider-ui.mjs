@@ -56,6 +56,7 @@ try {
     const settings = page.locator('button[title="Settings & API keys"]');
     if (!(await settings.count())) failures.push("Settings control missing");
     else await settings.evaluate((element) => element.click());
+    await page.locator('[data-automation-id="settings.ai.tab.defaults"]').click({ timeout: 30000 });
     const panel = page.getByTestId("preferred-provider-settings");
     await panel
       .waitFor({ timeout: 30000 })
