@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.217] - 2026-12-06
+
 ### Changed
 
 - Local AI no longer has a page of its own. The Local AI entry in the sidebar, the Activity drawer and agent tools that open it all land on Settings → On this computer (APP-436).
