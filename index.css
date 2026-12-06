@@ -8610,3 +8610,4 @@ body[data-theme="light"] .pk-chip--ok { background: rgb(4 120 87 / 0.1); }
 .assistant-sidebar__cleanup { min-height: 24px; }
 .tl-track__badge, .tl-toggle { min-height: 22px; }
 .edit-seg__item, .fl-gen__tool { min-height: 22px; }
+button.underline, button.text-accent, .project-hub__switch { min-height: 22px; }

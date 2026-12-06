@@ -51,7 +51,7 @@
 .sdx-btn:disabled { opacity: 0.45; cursor: default; }
 .sdx-btn--primary { background: var(--sdx-accent); border-color: rgb(0 0 0 / 0.35); color: #fff; }
 .sdx-btn--primary:hover { background: #5583c6; }
-.sdx-btn--icon { width: 24px; padding: 0; justify-content: center; }
+.sdx-btn--icon { width: 24px; min-width: 24px; flex-shrink: 0; padding: 0; justify-content: center; }
 .sdx-btn--on { background: var(--sdx-accent); color: #fff; }
 .sdx-seg { display: inline-flex; border-radius: 4px; overflow: hidden; border: 1px solid var(--sdx-line-strong); }
 .sdx-seg > button { height: 22px; min-width: 24px; padding: 0 6px; border: none; background: var(--sdx-field-dim); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
