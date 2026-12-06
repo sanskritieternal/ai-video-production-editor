@@ -6,6 +6,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Offline cut detection: a long pause right after a two-word filler such as "you know" is now cut too when long pauses are being removed.
+- The diagnostics log starts a new file when it grows past 5 MB (the old one is kept as diagnostics.log.1).
+- NOTICE lists FFmpeg and OpenFX.
 - Bulk queue: the "Run rows?" question now shows a rough cost in US dollars from the app's price list, with the count of rows it cannot price.
 - Script Generator: the starter music styles now say which niches they suit, so a new library suggests music for Sanatan, Ayurveda, crime, tech and food films. A library made before this keeps its own settings; tag its styles by hand.
 - Project hub: a batch's start line and dialog now show a rough cost in US dollars from the app's own price list when you have not saved a price for that model. A price you save still wins. The estimate is a guide only.

@@ -73,3 +73,11 @@ its SHA-256 and its source.
 
 - Noto Sans Devanagari, Copyright 2022 The Noto Project Authors
   (https://github.com/notofonts/devanagari).
+
+FFmpeg
+------
+The app runs FFmpeg for export, conversion and analysis. It ships the binary from the npm package ffmpeg-static (https://github.com/eugeneware/ffmpeg-static), which downloads a build of FFmpeg (https://ffmpeg.org). FFmpeg is licensed under the LGPL 2.1 or later, and the build used here may include GPL parts; the source code of FFmpeg is available from https://ffmpeg.org/download.html and from the ffmpeg-static project. The app starts FFmpeg as a separate program and does not link it.
+
+OpenFX
+------
+The OpenFX plug-in support follows the OpenFX standard (https://openfx.readthedocs.io), published by the Academy Software Foundation under the BSD 3-Clause licence.

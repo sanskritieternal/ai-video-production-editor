@@ -341,6 +341,12 @@ export const buildCleanSpeechSegments = (
     if (fillers.has(pair) && next) {
       removals.push([Math.max(0, word.start - padding), Math.min(duration, next.end + padding)]);
       removedFillers += 1;
+      // The pause after the second word of the pair still counts (the loop skips that word).
+      const after = sorted[i + 2];
+      if (maxPause > 0 && after && after.start - next.end > maxPause) {
+        removals.push([next.end + 0.15, after.start - 0.15]);
+        removedPauses += 1;
+      }
       i += 1;
       continue;
     }

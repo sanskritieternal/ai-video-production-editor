@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { DEFAULT_MODEL_RATES, withMargin } from './defaultCostRates.ts';
+
+// Audit D-015: the app and the hosted server each keep a price table. Where both list the same model they must agree,
+// so a price changed in one place cannot drift from the other unnoticed.
+const require = createRequire(import.meta.url);
+const server = require('../../server/byok/pricing.js') as { PROFIT_MARGIN_MULTIPLIER: number; MODEL_PROVIDER_RATES: Record<string, { unitCost: number }> };
+
+test('the app and the server use the same billing margin', () => {
+  assert.equal(server.PROFIT_MARGIN_MULTIPLIER, 1.02);
+  assert.equal(withMargin(1), 1.02);
+});
+
+test('where the app and the server both price a model, the provider price is the same (D-015)', () => {
+  let compared = 0;
+  const differences: string[] = [];
+  for (const rate of DEFAULT_MODEL_RATES) {
+    if (!rate.model) continue;
+    const entry = server.MODEL_PROVIDER_RATES[`${rate.provider}:${rate.model}:${rate.kind}`];
+    if (!entry) continue;
+    compared += 1;
+    if (Math.abs(withMargin(entry.unitCost) - rate.unitCost) > 0.00001) differences.push(`${rate.provider}:${rate.model}:${rate.kind} app ${rate.unitCost} vs server ${withMargin(entry.unitCost)}`);
+  }
+  assert.ok(compared >= 5, `only ${compared} models are priced in both places`);
+  assert.deepEqual(differences, []);
+});
