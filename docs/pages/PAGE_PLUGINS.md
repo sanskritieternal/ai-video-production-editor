@@ -23,6 +23,7 @@ Plugins lets you add effect packs, LUTs, DCTLs and presets straight from GitHub.
 - Inspecting and installing need an internet connection.
 - DCTL and OpenFX files do not run in this editor. They are saved for programs such as DaVinci Resolve, Premiere or Nuke.
 - Installer files are not run for you by this page. Download only from authors you trust.
+- A plugin can list the SHA-256 of a file in its studio-plugin.json (a `sha256` next to the file's `url`). For a LUT, the editor checks it and refuses a file that does not match. For other files it shows the first digits next to the name so you can compare them with the file you downloaded. A plugin that lists none is not checked.
 - If a plugin is turned off, its LUTs are not offered in Color.
 - Check each license before using a pack in published work.
 - To make your own plugin, add a studio-plugin.json file to a public repository with a name, description, version and asset list. Without it, the editor still scans releases and files.
