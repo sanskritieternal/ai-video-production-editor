@@ -49,7 +49,7 @@ export type EndpointMapping = {
 };
 
 export const ENDPOINT_PLACEHOLDERS = [
-  'prompt', 'model', 'system', 'aspectRatio', 'size', 'durationSeconds', 'seconds', 'voice', 'speed', 'imageBase64', 'imageMimeType', 'jobId',
+  'prompt', 'model', 'system', 'aspectRatio', 'size', 'durationSeconds', 'seconds', 'voice', 'speed', 'imageBase64', 'imageMimeType', 'audioBase64', 'audioMimeType', 'jobId',
 ] as const;
 
 /** The request shapes used for "OpenAI-compatible" image, voice and video endpoints. Built from the documented API; not run against a paid service. */
