@@ -5,6 +5,7 @@ import type { StudioToolId } from './workspaces/studioToolsRegistry';
 export type Workspace =
   | 'DASHBOARD'
   | 'PROJECTS'
+  | 'DISTRIBUTION'
   | 'PROJECT'
   | 'MICRODRAMA'
   | 'OUTFIT'
@@ -1308,6 +1309,8 @@ export type StoryBible = {
   voiceSource?: 'auto' | 'model' | 'provider' | 'none';
   /** Title, description, tags, thumbnail, pinned comment and upload settings for the finished film. */
   publishDetails?: import('./services/publishDetails').PublishDetails;
+  /** The publishing plan: which platforms the film goes to, when, with which video, and what has gone out (plan 51). */
+  publishPlan?: import('./services/publishPlan').PublishPlan;
   /** The finished extras of the Script Generator's builder (Instagram caption and the like), kept for the Publishing tab. */
   extraDocuments?: import('./services/extraDocuments').ExtraDocument[];
   /** A new project asked to be asked who speaks the narration when the first clip is made. Cleared once answered. */

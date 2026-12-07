@@ -28,6 +28,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
     beginner: [
         'DASHBOARD',
         'PROJECTS',
+        'DISTRIBUTION',
         'PROJECT',
         'MICRODRAMA',
         'BRAND_KIT',
@@ -52,6 +53,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
     advanced: [
         'DASHBOARD',
         'PROJECTS',
+        'DISTRIBUTION',
         'PROJECT',
         'MICRODRAMA',
         'ASSET_LIBRARY',
@@ -94,6 +96,7 @@ const MODE_WORKSPACES: Record<UIMode, Workspace[]> = {
     pro: [
         'DASHBOARD',
         'PROJECTS',
+        'DISTRIBUTION',
         'PROJECT',
         'MICRODRAMA',
         'ASSET_LIBRARY',

@@ -24,6 +24,11 @@ declare global {
                 save: (payload: { kits: unknown[] }) => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>;
                 importAsset: (payload: { kitId: string; slot: string }) => Promise<{ ok: boolean; canceled?: boolean; asset?: { path: string; url: string; name: string }; error?: string }>;
             };
+            /** The publishing plan (plan 51): pick the finished video and copy it into a project's Export folder (electron/publish-files.js). */
+            publishFiles?: {
+                pickVideo: () => Promise<{ path: string; name: string; bytes: number } | null>;
+                copyIntoProject: (payload: { folderPath: string; sourcePath: string; relativePath: string }) => Promise<{ ok: boolean; bytes: number }>;
+            };
             /** Analysis tools (APP-158): pictures read and checked in the main process, and a local video read with ffmpeg (electron/analysis-tools.js). */
             analysisTools?: {
                 pickPictures: (payload: { mode: 'files' | 'folder' }) => Promise<{ canceled: true } | { canceled?: false; folder?: string; more: number; files: Array<{ name: string; path: string; size: number; ok: boolean; reason?: string; mimeType?: string; base64?: string }> }>;

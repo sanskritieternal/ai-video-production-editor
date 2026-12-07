@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Publishing: the Publishing step has a **Platforms and schedule** panel. Tick the platforms a film goes to (16 are listed, from YouTube to Rumble), set a time for each, and choose the finished video. Each platform shows a checklist and any length, size, shape or caption limit it breaks. **Export package** writes a folder per platform into the project (Export/…) with the caption, tags, a readme and the video; **Mark uploaded** records an upload you did by hand. Nothing is posted from the app (APP-467).
+- **Distribution** sidebar page: every chosen platform of your recent projects in one list, with its time, its state (not ready, ready to export, exported, uploaded, overdue) and a flag when two projects share a platform and a minute. Read only; open a project to change it (APP-467).
 ### Changed
 
 - Video (Make Video): MiniMax H3 Reference is now on the page (it uses the storyboard reference pictures). Wan 3.0 is one model, Wan 3.0 (FAL), as in the Project hub, instead of separate text-to-video and image-to-video entries: it is text-to-video without a start frame and image-to-video with one. A saved choice of the old two entries goes back to the default (APP-458).
