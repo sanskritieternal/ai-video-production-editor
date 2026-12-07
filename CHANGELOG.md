@@ -7,6 +7,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Changed
 
 - Settings → AI providers → Defaults: the Image model and Video model lists now show every model of the chosen provider that Make Image and Make Video can run, the same models the Models tab lists (for fal.ai 26 image and 19 video models instead of 3 each), and the Models tab's Make default works for all of them (APP-441).
+- Settings → AI providers → Defaults: MachGen can now be the starting provider for images and video (FLUX.2 dev and MiniMax H3 Turbo are its presets; every MachGen model of Make Image and Make Video can be picked) (APP-442).
 
 ## [3.2.217] - 2026-12-06
 
