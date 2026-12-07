@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles';
 import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
+import { VoiceSourceSelect } from '../components/VoiceSourceSelect';
+import { pageVoiceReady, pageVoiceSettings } from '../services/pageVoiceSource';
 import { drawReelFrame } from './looks/drawReelFrame';
 import type { StageVisual } from './looks/stage';
 import { DATA_LOOKS } from './looks/dataLooks';
@@ -104,6 +106,9 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const [linesText, setLinesText] = useState('');
   const [voices, setVoices] = useState<EdgeVoice[]>([]);
   const [voiceName, setVoiceName] = useState('');
+  // The narration is the free Edge voice or the user's voice endpoint (APP-463); the page redraws when that choice changes.
+  const [, bumpVoiceSource] = useState(0);
+  const voiceReady = pageVoiceReady(voiceName);
   const [voiceNote, setVoiceNote] = useState('');
   const [captionsOn, setCaptionsOn] = useState(true);
   const [captionStyleId, setCaptionStyleId] = useState<string>(DEFAULT_CAPTION_STYLE['paper-notes']);
@@ -226,7 +231,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     const chosen = products.filter((product) => product.selected);
     if (!chosen.length) return;
     if (!bridge) { setError('Making videos needs the desktop app.'); return; }
-    if (!voiceName) { setError('Pick a voice first.'); return; }
+    if (!voiceReady) { setError('Pick a voice first.'); return; }
     setError('');
     const folder = await bridge.chooseFolder();
     if (!folder.ok || !folder.folder) { if (!folder.canceled) setError(folder.error || 'The folder could not be chosen.'); return; }
@@ -236,7 +241,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
       const { speakScripted } = await import('../services/voiceScripted');
       await runCatalogueBatch(chosen, {
         script: (product) => makeAdScript(productToAdInput(product, { language, lengthSec, cta, audience }), askText),
-        voice: (lines) => voiceLines(lines, { engine: 'edge', voice: voiceName, rate: 0, pitch: 0, volume: 0 }, speakScripted),
+        voice: (lines) => voiceLines(lines, pageVoiceSettings(voiceName), speakScripted),
         render: async (track, product) => {
           const jobId = `reel-${Date.now().toString(36)}-${product.id}`;
           jobRef.current = jobId;
@@ -282,7 +287,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     const bridge = window.electron?.reel;
     if (!chosenVariants.length) return;
     if (!bridge) { setError('Making videos needs the desktop app.'); return; }
-    if (!voiceName) { setError('Pick a voice first.'); return; }
+    if (!voiceReady) { setError('Pick a voice first.'); return; }
     if (chosenVariants.length > 3 && !vConfirm) { setVConfirm(true); return; }
     setVConfirm(false); setError('');
     const folder = await bridge.chooseFolder();
@@ -291,7 +296,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     const base = reelTitle(mode === 'site' ? productName : topic, lines);
     try {
       const { speakScripted } = await import('../services/voiceScripted');
-      const voice = { engine: 'edge', voice: voiceName, rate: 0, pitch: 0, volume: 0 } as const;
+      const voice = pageVoiceSettings(voiceName);
       await runVariants(chosenVariants, {
         claims: (variant) => variantFlags[variant.number] ?? [],
         speak: async (text) => {
@@ -345,9 +350,9 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
   const speak = async () => {
     setError(''); setBusy('voice'); setProgress(0); setResult(null);
     try {
-      if (!voiceName) throw new Error('Pick a voice first.');
+      if (!voiceReady) throw new Error('Pick a voice first.');
       const { speakScripted } = await import('../services/voiceScripted');
-      const spoken = await voiceLines(lines, { engine: 'edge', voice: voiceName, rate: 0, pitch: 0, volume: 0 }, speakScripted, (done, total) => setProgress(done / total));
+      const spoken = await voiceLines(lines, pageVoiceSettings(voiceName), speakScripted, (done, total) => setProgress(done / total));
       setTrack(spoken);
       setPreviewT(spoken.lines[0]?.start ?? 0);
     } catch (e) { fail(e); } finally { setBusy(null); }
@@ -522,7 +527,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
 
         {mode === 'catalogue' ? (
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="app-button app-primary" disabled={!products.some((p) => p.selected) || !voiceName || busy !== null} onClick={() => void makeBatch()} data-testid="reel-batch-make">{busy === 'batch' ? `Making videos… ${Math.round(progress * 100)}%` : `Make ${products.filter((p) => p.selected).length} videos`}</button>
+            <button type="button" className="app-button app-primary" disabled={!products.some((p) => p.selected) || !voiceReady || busy !== null} onClick={() => void makeBatch()} data-testid="reel-batch-make">{busy === 'batch' ? `Making videos… ${Math.round(progress * 100)}%` : `Make ${products.filter((p) => p.selected).length} videos`}</button>
             {busy === 'batch' && <button type="button" className="app-button app-secondary" onClick={stopBatch} data-testid="reel-batch-stop">Stop</button>}
             {batchFolder && <span className="break-all text-[11px] text-fg-muted">Saving to {batchFolder}</span>}
           </div>
@@ -570,6 +575,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
             ))}
             {brand && <button type="button" className="underline" onClick={() => setBrand('')}>Clear</button>}
           </div>
+          <VoiceSourceSelect onChange={() => { setTrack(null); bumpVoiceSource((n) => n + 1); }} testId="reel-voice-source" />
           <label className="flex flex-col gap-1">Voice (free Edge voices)
             <select className="app-select" value={voiceName} onChange={(e) => { setVoiceName(e.target.value); setTrack(null); }} disabled={!languageVoices.length} data-testid="reel-voice">
               {languageVoices.length === 0 && <option value="">{voiceNote || 'No voice for this language'}</option>}
@@ -665,7 +671,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className="app-button app-primary" disabled={!chosenVariants.length || !voiceName || busy !== null} onClick={() => void makeVersions()} data-testid="reel-vmake">{busy === 'versions' ? `Making videos… ${Math.round(progress * 100)}%` : `Make ${chosenVariants.length} videos`}</button>
+                  <button type="button" className="app-button app-primary" disabled={!chosenVariants.length || !voiceReady || busy !== null} onClick={() => void makeVersions()} data-testid="reel-vmake">{busy === 'versions' ? `Making videos… ${Math.round(progress * 100)}%` : `Make ${chosenVariants.length} videos`}</button>
                   {busy === 'versions' && <button type="button" className="app-button app-secondary" onClick={stopVersions} data-testid="reel-vstop">Stop</button>}
                   {vFolder && <span className="break-all text-[11px]">Saving to {vFolder}</span>}
                 </div>
@@ -675,7 +681,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="app-button app-primary" disabled={!lines.length || !voiceName || busy !== null} onClick={() => void speak()} data-testid="reel-voice-it">
+          <button type="button" className="app-button app-primary" disabled={!lines.length || !voiceReady || busy !== null} onClick={() => void speak()} data-testid="reel-voice-it">
             {busy === 'voice' ? `Recording the voice… ${Math.round(progress * 100)}%` : track ? 'Record the voice again' : 'Record the voice'}
           </button>
           <span className="text-[11px] text-fg-muted">{track ? `${track.totalSeconds.toFixed(1)} s, ${track.clips.filter((c) => c.timing === 'voice').length}/${track.clips.length} lines timed by the voice` : lines.length ? `About ${preview.totalSeconds.toFixed(0)} s (estimate until the voice is recorded)` : ''}</span>

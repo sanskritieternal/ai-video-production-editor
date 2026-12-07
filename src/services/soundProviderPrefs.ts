@@ -14,7 +14,7 @@ export const readSoundProviderPrefs = (scope: string): SoundProviderPrefs => {
     const stored = all?.[scope];
     if (!stored || typeof stored !== 'object') return {};
     return {
-      ...(stored.voice === 'elevenlabs' || stored.voice === 'minimax' ? { voice: stored.voice } : {}),
+      ...(stored.voice === 'elevenlabs' || stored.voice === 'minimax' || stored.voice === 'custom' ? { voice: stored.voice } : {}),
       ...(stored.music === 'lyria2' || stored.music === 'sonauto-v3' ? { music: stored.music } : {}),
       ...(typeof stored.voiceModelId === 'string' && stored.voiceModelId.trim() && stored.voiceModelId.trim().length <= 100 ? { voiceModelId: stored.voiceModelId.trim() } : {}),
     };

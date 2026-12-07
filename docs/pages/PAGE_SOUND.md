@@ -22,7 +22,7 @@ The Sound page mixes the audio on your timeline and creates new sound. One mix i
 7. Press **Mixdown as WAV**.
 
 ## Good to know
-- Voice uses ElevenLabs or MiniMax. MiniMax runs through Replicate.
+- Voice uses ElevenLabs or MiniMax. MiniMax runs through Replicate. With a voice endpoint saved in Settings, AI providers, **Your voice endpoint** is a third choice.
 - Music uses Google Lyria 2 or Sonauto v3. Sonauto needs its own API key. SFX uses Lyria 2.
 - **Separate stems** uses Demucs and needs connected API keys.
 - Generation and stem separation can use provider credits.

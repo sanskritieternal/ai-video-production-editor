@@ -21,7 +21,7 @@ The Avatar page keeps a library of characters and presenters and makes videos fr
 
 ## Good to know
 - The video models run through Replicate or FAL, so the matching key must be set in Settings.
-- Voiceover uses ElevenLabs and needs an ElevenLabs API key.
+- Voiceover uses ElevenLabs and needs an ElevenLabs API key, or one of your own voice endpoints from Settings, AI providers (shown in the **Voice Model** list). The avatar video models need an audio track, and an endpoint cannot take audio in, so only the voiceover step can use your endpoint.
 - Generating video or voice can use provider credits.
 - Use pictures and voices only when you have the right to use them.
 - Some models are marked as not yet verified. Test with a short clip first.
