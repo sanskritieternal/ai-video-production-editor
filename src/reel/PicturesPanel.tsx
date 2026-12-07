@@ -100,7 +100,7 @@ export const PicturesPanel: React.FC<{
         <input type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={disabled} onChange={(e) => { void addFiles(e.target.files); e.target.value = ''; }} data-testid="reel-pictures-file" />
       </label>
       <label className="flex items-center gap-2"><input type="checkbox" checked={wordCards} onChange={(e) => setWordCards(e.target.checked)} data-testid="reel-wordcards" /> Show the key word of the other lines as a big word card</label>
-      {note && <p role="status" className="text-amber-600 dark:text-amber-400">{note}</p>}
+      {note && <p role="status" className="text-warn dark:text-amber-400">{note}</p>}
       {shown.length === 0 && !wordCards && <p>With none added, the video shows only the words. Pictures use only what you tick; each one appears {animation === 'synced' ? 'on the word you choose' : 'with the line you choose'} and stays until the next one.</p>}
       {shown.length > 0 && (
         <ul className="flex flex-col gap-2" aria-label="Pictures" data-testid="reel-picture-list">
@@ -133,13 +133,13 @@ export const PicturesPanel: React.FC<{
                     <span data-testid={`reel-picture-when-${picture.id}`} data-start={cue.start} data-word-time={cue.wordTime}>{voiced ? describePlacement(cue, animation) : `${describePlacement(cue, animation, false)} (estimated until the voice is recorded)`}</span>
                   </div>
                 )}
-                {picture.on && !cue && lines.length > 0 && <p className="pl-1 text-amber-600 dark:text-amber-400">Not placed: a reel can show one picture per line, and every line already has one.</p>}
+                {picture.on && !cue && lines.length > 0 && <p className="pl-1 text-warn dark:text-amber-400">Not placed: a reel can show one picture per line, and every line already has one.</p>}
               </li>
             );
           })}
         </ul>
       )}
-      {crowded.length > 0 && <ul className="list-disc pl-4 text-amber-600 dark:text-amber-400" data-testid="reel-crowded">{crowded.map((text) => <li key={text}>{text}</li>)}</ul>}
+      {crowded.length > 0 && <ul className="list-disc pl-4 text-warn dark:text-amber-400" data-testid="reel-crowded">{crowded.map((text) => <li key={text}>{text}</li>)}</ul>}
       {placed.some((item) => item.visual.kind === 'word') && <p data-testid="reel-wordcard-count">{placed.filter((item) => item.visual.kind === 'word').length} word cards: {placed.filter((item) => item.visual.kind === 'word').map((item) => `“${item.visual.label}” at ${item.start.toFixed(1)} s`).join(', ')}</p>}
     </section>
   );

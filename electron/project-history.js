@@ -54,9 +54,15 @@ const listProjectSnapshots = async (rootPath) => {
   return entries.sort((a, b) => b.time - a.time || (a.file < b.file ? 1 : -1));
 };
 
+// A copy the owner chose to keep (reason "keep-...") is not thrown away with the automatic ones; at most this many are kept.
+const KEPT_PREFIX = 'keep-';
+const MAX_KEPT = 50;
+
 const pruneProjectSnapshots = async (rootPath, keep = DEFAULT_KEEP) => {
   const all = await listProjectSnapshots(rootPath);
-  const stale = all.slice(Math.max(1, keep));
+  const kept = all.filter((entry) => entry.reason.startsWith(KEPT_PREFIX));
+  const automatic = all.filter((entry) => !entry.reason.startsWith(KEPT_PREFIX));
+  const stale = [...automatic.slice(Math.max(1, keep)), ...kept.slice(MAX_KEPT)];
   for (const entry of stale) {
     await fs.rm(path.join(historyDir(rootPath), entry.file), { force: true });
   }
@@ -105,6 +111,8 @@ module.exports = {
   parseName,
   listProjectSnapshots,
   pruneProjectSnapshots,
+  KEPT_PREFIX,
+  MAX_KEPT,
   snapshotProjectText,
   readProjectSnapshot,
 };

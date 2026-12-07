@@ -24,7 +24,8 @@ Promo Templates makes a short promotional video from a ready-made design. You ch
 
 ## Good to know
 - Making the video needs the desktop app.
-- The voice-over uses the free Edge voices, which need the desktop app.
+- The voice-over uses the free Edge voices, which need the desktop app, or a voice endpoint of your own.
+- If you saved a voice endpoint in Settings, AI providers, a **Voice source** list lets you speak with it instead of the free Edge voices. The choice is shared by Reel Maker, Explainer Videos and Promo Templates.
 - Captions need a recorded voice-over.
 - If some text is hard to read against its background, the page lists it and **Make the video** stays disabled until you fix it.
 - The preview does not show captions. They are added when the video is made.

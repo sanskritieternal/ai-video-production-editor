@@ -84,3 +84,14 @@ test('option visibility keeps unknown options and the current selection', () => 
   assert.equal(isModelOptionVisible('not-in-registry', 'settings', undefined, prefs), true);
   assert.equal(isModelOptionVisible('imagen', 'nodes', undefined, prefs), true);
 });
+
+test('a hosted text model that was never run with a key says "not tried yet" once its key is set (audit D-008)', () => {
+  const none = { version: 1 as const, disabled: [] };
+  const configured = new Set(['openai-api', 'anthropic', 'deepseek']);
+  const list = listModels({ entryPoint: 'settings', media: 'text', prefs: none, configuredProviders: configured });
+  const hosted = list.filter((item) => item.record.provider === 'deepseek');
+  assert.ok(hosted.length > 0);
+  assert.ok(hosted.every((item) => describeOptionHint(item) === 'not tried yet'));
+  // a model of the editor's own routes is not marked
+  assert.equal(describeOptionHint({ enabled: true, availability: 'ready', record: { media: 'image', verification: 'not-verified', provider: 'fal' } }), '');
+});

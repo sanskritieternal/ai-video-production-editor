@@ -10,10 +10,18 @@
 | MachGen | `MGA_<key_id>:<secret>` | MiniMax H3 Turbo and H3, LTX-2.3 Pro, Vidu Q3 Turbo, Wan 2.2 A14B (video); FLUX.2 dev, HiDream O1 (images) |
 | Higgsfield | `KEY_ID:KEY_SECRET` | Soul / Soul Cinema / DoP, and a **second host** for the shared vendor models |
 | Midjourney | your account via Jeff (browser agent) | Concept and storyboard images |
+| Anthropic Claude | API key | Text and planning, through Anthropic's OpenAI-compatible endpoint (tool calling may be limited; the Claude Code agent below is the full route) |
+| OpenRouter | API key | One key for many text models (Llama, Gemini, Claude, GPT, DeepSeek, Qwen and more) |
+| DeepSeek, Kimi (Moonshot), GLM (Z.ai), Mistral | API key each | Text and planning, through their OpenAI-compatible endpoints |
+| Sonauto | API key | Music: Sonauto v3 full songs |
+| Sonilo | API key | Video-to-music and video-to-sound-effects (the Sonilo nodes in Node Space) |
+| Deepgram | API key | Speech to text (Nova-3) with word times and speakers, for subtitles and captions: choose it under Subtitle transcription |
 | Claude Code / Codex | their own CLI login | Assistant agents |
 | Ollama / LM Studio | none (local) | Every text feature, when chosen in Local AI ([docs](local-ai.md)) |
 | ComfyUI (local) | none, Hugging Face token for gated downloads | Open-weights image and video models from the Local AI catalog |
 | Draw Things (local) | none | Images with the model loaded in Draw Things |
+
+The hosted text providers (Anthropic Claude, OpenRouter, DeepSeek, Kimi, GLM, Mistral) each have a key card with **Fetch models**, which lists the models your key can use; choose one under **Models → Use for text and planning**. Most providers here are built from their published API documents and have not yet been run with a real key: the **Models** tab shows, for every model, whether its output has been checked.
 
 ## Keys
 
@@ -38,7 +46,9 @@ the card.
   one start picture (see below). The image,
   voice and video shapes are built from the documented API and have not been run against a paid service.
 - **Custom JSON**: you give the submit path, a JSON body with `{{placeholders}}` and the names of the fields in the
-  answer, plus a status path for queued jobs.
+  answer, plus a status path for queued jobs. A video endpoint whose body has `{{audioBase64}}` (and `{{audioMimeType}}`)
+  is an **avatar** endpoint: it takes a start picture and a voice track, and is offered on the Avatar page only, not on
+  Make Video, the Project hub, Node Space or the Bulk queue. Not run against a real avatar service yet.
 
 **VEO Studio online** (`https://api.veostudio.net/v1`, [its API docs](https://veostudio.net/docs/api)): add it as an
 OpenAI-compatible image, video or voice endpoint with your key. The editor recognises the address
@@ -66,7 +76,7 @@ been run against a paid service. The older **main video connection** below stays
 In **Settings → AI providers → Defaults**, choose a starting provider for
 text, image, video, voice, and music. Image and video can start from Gemini, fal.ai, Replicate, xAI, MachGen, Local ComfyUI, a custom endpoint, or Auto; only providers whose models Make Image or Make Video can run are listed. Image and video also allow a specific model
 within the selected provider (any model of that provider that Make Image or Make Video can run, the same ones the **Models** tab lists;
-the Project hub uses it when it knows the model, and the provider's preset when it does not); ElevenLabs has an optional voice-model ID default.
+the Project hub uses it when it knows the model, and the provider's preset when it does not); ElevenLabs has an optional voice-model ID default, and a voice endpoint of your own can be the default voice (**Your voice endpoint**, with the endpoint to use).
 These are starting choices, not a replacement for
 every specialized model: a saved project choice or a manual workspace choice wins.
 Sound's manually selected voice and music providers are remembered separately for

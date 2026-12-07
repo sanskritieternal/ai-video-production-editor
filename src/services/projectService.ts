@@ -1799,6 +1799,11 @@ export const snapshotProjectNow = async (folderPath: string, reason: string, min
   await api.snapshotProject({ folderPath: resolveProjectFolderPath(folderPath), reason, minIntervalMs });
 };
 
+/** Keeps a named copy of the saved project; it is not thrown away with the automatic ones. */
+export const keepProjectVersion = async (folderPath: string, reason: string): Promise<void> => {
+  await snapshotProjectNow(folderPath, reason, 0);
+};
+
 /** Replace project.json with an older version (the current one is kept in history first). The caller reloads the project. */
 export const restoreProjectVersion = async (folderPath: string, file: string): Promise<void> => {
   const api = ensureProjectApi();

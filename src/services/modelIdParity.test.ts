@@ -24,16 +24,9 @@ const SOURCES = {
 
 /**
  * Same label, different id, still to be unified. Only ever shorter: remove a line when its models share an id.
- * These are the default models, whose hub id is kept apart by `hubId` in `modelCapabilityRegistry.ts`. Those hub ids are also the API
- * model names in the Gemini, Replicate and xAI services, the cost rates and App.tsx, so they cannot be renamed until the id and the
- * API model name are two separate things.
+ * Empty since APP-457: every model has one id on the pages, in the Project hub and in Node Space.
  */
-const NOT_YET_UNIFIED = new Set<string>([
-  'flux 1.1 pro',
-  'gemini omni flash',
-  'veo 3.1 fast (replicate)',
-  'ltx 2.3 fast',
-]);
+const NOT_YET_UNIFIED = new Set<string>([]);
 
 for (const [kind, files] of Object.entries(SOURCES)) {
   test(`${kind}: a model label has one id on every page that lists it`, () => {

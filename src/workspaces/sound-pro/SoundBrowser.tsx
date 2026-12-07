@@ -3,6 +3,8 @@ import type { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineClip 
 import AudioMasteringPanel, { type AudioMasteringSourceOption } from '../../components/AudioMasteringPanel';
 import { AudioIcon, MusicNoteIcon, SparklesIcon, AddIcon, SearchIcon, PlayIcon } from '../../components/icons';
 import { generateSpeechWithElevenLabs } from '../../services/elevenLabsService';
+import { isEndpointModelId, listEndpointChoices } from '../../services/customEndpoints';
+import { generateWithEndpoint } from '../../services/endpointGenerate';
 import {
   generateMusicWithLyria2,
   generateSpeechWithMinimax,
@@ -51,7 +53,7 @@ export interface SoundBrowserProps {
   library: { assets: LibraryAsset[]; isLoading: boolean; error: string | null };
 }
 
-type VoiceProvider = 'elevenlabs' | 'minimax';
+type VoiceProvider = 'elevenlabs' | 'minimax' | 'custom';
 type MusicProvider = 'lyria2' | 'sonauto-v3';
 type BrowserTab = 'generate' | 'library' | 'master';
 type GenerateTool = 'voice' | 'music' | 'sfx' | 'stems';
@@ -196,7 +198,13 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
     setIsRunning(true);
     setStatus('Generating voice…');
     try {
-      if (voiceProvider === 'minimax') {
+      if (voiceProvider === 'custom') {
+        // The voice endpoint chosen in Settings, Defaults, or else the first one saved (APP-463).
+        const endpointId = isEndpointModelId(voiceModelId, 'audio') ? voiceModelId : listEndpointChoices('audio')[0]?.id;
+        if (!endpointId) throw new Error('Save a voice endpoint in Settings, AI providers first.');
+        const item = await generateWithEndpoint(endpointId, 'audio', { prompt: voiceText.trim() });
+        handleAddGenerated(item, 'Voice endpoint');
+      } else if (voiceProvider === 'minimax') {
         const item = await generateSpeechWithMinimax(voiceText, { voice: minimaxVoice || undefined, speed: minimaxSpeed });
         handleAddGenerated(item, 'Minimax Speech 02 HD');
       } else {
@@ -365,6 +373,7 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
           }} className="app-select">
             <option value="elevenlabs">ElevenLabs</option>
             <option value="minimax">Minimax Speech 02 HD</option>
+            {(voiceProvider === 'custom' || listEndpointChoices('audio').length > 0) && <option value="custom">Your voice endpoint</option>}
           </select>
           <textarea value={voiceText} onChange={(event) => setVoiceText(event.target.value)} placeholder="What should the voice say?" rows={5} className="app-textarea" />
           {voiceProvider === 'elevenlabs' ? (
@@ -374,6 +383,8 @@ const SoundBrowser: React.FC<SoundBrowserProps> = (props) => {
               <label>Model<input value={voiceModelId} maxLength={100} onChange={(event) => { setVoiceModelId(event.target.value); saveSoundProviderPref(providerScope, { voiceModelId: event.target.value }); }} onBlur={() => { if (!voiceModelId.trim()) setVoiceModelId(resolveSoundProviders(providerScope).voiceModelId); }} className="app-input" /></label>
               <label>Output<input value={voiceOutputFormat} onChange={(event) => setVoiceOutputFormat(event.target.value)} className="app-input" /></label>
             </details>
+          ) : voiceProvider === 'custom' ? (
+            <p className="fl-form__hint">Speaks with the voice endpoint you saved in Settings, AI providers (its own voice and length limit apply).</p>
           ) : (
             <details className="fl-form__advanced">
               <summary>Voice settings</summary>

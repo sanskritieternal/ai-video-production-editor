@@ -151,7 +151,7 @@ export const buildEndpointProvider = (endpoint: CustomEndpoint): ModelProviderRe
 const PAGE_ENTRIES: Record<Exclude<EndpointMedia, 'text'>, readonly ModelEntryPoint[]> = {
   image: ['image-workspace', 'project-hub', 'nodes'],
   video: ['video-workspace', 'project-hub', 'nodes'],
-  audio: ['sound-workspace', 'project-hub'],
+  audio: ['sound-workspace', 'project-hub', 'avatar-workspace'],
 };
 
 export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityRecord[] => {
@@ -160,19 +160,20 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
   const availability = { kind: 'custom-configuration' as const, providerSetting: endpoint.id };
   if (media === 'text') return endpointModels(endpoint).map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, { availability, notes }));
   const takesImage = media !== 'audio' && (isVeoStudioOnline(endpoint) || endpointFormat(endpoint) === 'openai' || Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}')));
-  const tasks: ModelTask[] = media === 'audio' ? ['voice-synthesis']
+  const avatarOnly = endpointTakesAudio(endpoint);
+  const tasks: ModelTask[] = avatarOnly ? ['image-to-video'] : media === 'audio' ? ['voice-synthesis']
     : media === 'image' ? ['text-to-image', ...(takesImage ? ['image-edit' as const] : [])]
       : ['text-to-video', ...(takesImage ? ['image-to-video' as const] : [])];
   return endpointModels(endpoint).map((model) => {
     const alias = hostedTextAlias(endpoint.id, model.id);
-    const entries = PAGE_ENTRIES[media];
+    const entries = avatarOnly ? (['avatar-workspace'] as const) : PAGE_ENTRIES[media];
     return {
       key: `${endpoint.id}:${media}:${model.id}`,
       label: model.label,
       provider: endpoint.id,
       media: registryMedia(media),
       tasks,
-      inputs: { prompt: true, ...(takesImage ? { image: 'optional' as const } : {}) },
+      inputs: avatarOnly ? { prompt: true, image: 'required' as const, audio: 'required' as const } : { prompt: true, ...(takesImage ? { image: 'optional' as const } : {}) },
       status: 'integrated',
       verification: 'not-verified',
       availability,
@@ -183,20 +184,30 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
   });
 };
 
+/** A video endpoint whose request has a place for a voice track ({{audioBase64}}): an avatar model, offered on the Avatar page only. */
+export const endpointTakesAudio = (endpoint: Pick<CustomEndpoint, 'media' | 'format' | 'mapping'>): boolean =>
+  endpointMedia(endpoint) === 'video' && endpointFormat(endpoint) === 'json' && Boolean(endpoint.mapping?.requestBody.includes('{{audioBase64}}'));
+
 export type EndpointChoice = { id: string; label: string; modelId: string; modelLabel: string; endpoint: CustomEndpoint };
 
-/** Every model of every saved endpoint of one kind. `id` is what a picker stores. */
+const choicesOf = (endpoints: CustomEndpoint[]): EndpointChoice[] => endpoints.flatMap((endpoint) => endpointModels(endpoint).map((model) => ({
+  id: hostedTextAlias(endpoint.id, model.id),
+  label: `${model.label} (${endpoint.label})`,
+  modelId: model.id,
+  modelLabel: model.label,
+  endpoint,
+})));
+
+/** Every model of every saved endpoint of one kind. `id` is what a picker stores. Video endpoints that need a voice track are left out: only the Avatar page has one. */
 export const listEndpointChoices = (media: EndpointMedia, storage: StorageLike | null = defaultStorage()): EndpointChoice[] =>
-  readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media).flatMap((endpoint) => endpointModels(endpoint).map((model) => ({
-    id: hostedTextAlias(endpoint.id, model.id),
-    label: `${model.label} (${endpoint.label})`,
-    modelId: model.id,
-    modelLabel: model.label,
-    endpoint,
-  })));
+  choicesOf(readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media && !endpointTakesAudio(endpoint)));
+
+/** The video endpoints that take a voice track: the avatar models of the user's own endpoints. */
+export const listAvatarEndpointChoices = (storage: StorageLike | null = defaultStorage()): EndpointChoice[] =>
+  choicesOf(readEndpoints(storage).filter(endpointTakesAudio));
 
 export const findEndpointChoice = (id: string | undefined | null, media: EndpointMedia, storage: StorageLike | null = defaultStorage()): EndpointChoice | undefined =>
-  id && id.startsWith(CUSTOM_ENDPOINT_PREFIX) ? listEndpointChoices(media, storage).find((choice) => choice.id === id) : undefined;
+  id && id.startsWith(CUSTOM_ENDPOINT_PREFIX) ? [...listEndpointChoices(media, storage), ...(media === 'video' ? listAvatarEndpointChoices(storage) : [])].find((choice) => choice.id === id) : undefined;
 
 export const isEndpointModelId = (id: string | undefined | null, media: EndpointMedia, storage: StorageLike | null = defaultStorage()): boolean =>
   Boolean(findEndpointChoice(id, media, storage));

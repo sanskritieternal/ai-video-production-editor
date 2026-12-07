@@ -8,7 +8,7 @@ import {
 import { normalizeProviderId } from './modelProviderRegistry.ts';
 import { getConfiguredProviderIds, resolveAppWideProvider, type PreferredWorkflow } from './appWidePreferredProvider.ts';
 import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
-import { isEndpointModelId, listEndpointChoices } from './customEndpoints.ts';
+import { CUSTOM_ENDPOINT_PREFIX, isEndpointModelId, listEndpointChoices } from './customEndpoints.ts';
 
 // A fresh install with only VEO Studio connected — no Gemini/FAL/Replicate/xAI/local key at
 // all — still defaulted new image/video jobs to Gemini (the hardcoded `baseDefaults` below),
@@ -27,7 +27,7 @@ export type AiDefaultMode = 'gemini' | 'auto';
 export type TextProviderDefault = 'gemini' | 'local';
 export type ImageProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'machgen' | 'local' | 'custom';
 export type VideoProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'machgen' | 'local' | 'custom';
-export type VoiceProviderDefault = 'elevenlabs' | 'minimax';
+export type VoiceProviderDefault = 'elevenlabs' | 'minimax' | 'custom';
 export type MusicProviderDefault = 'lyria2' | 'sonauto-v3';
 
 export type AiProviderDefaults = {
@@ -63,7 +63,7 @@ const choices: { [K in keyof AiProviderDefaults]: readonly AiProviderDefaults[K]
   text: ['gemini', 'local'],
   image: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'machgen', 'local', 'custom'],
   video: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'machgen', 'local', 'custom'],
-  voice: ['elevenlabs', 'minimax'],
+  voice: ['elevenlabs', 'minimax', 'custom'],
   music: ['lyria2', 'sonauto-v3'],
 };
 
@@ -124,6 +124,11 @@ const isDefaultModel = (media: 'image' | 'video', id: string | undefined, provid
   || (Boolean(id) && provider !== 'custom' && provider !== 'auto'
     && workspaceRecords(media, provider).some((record) => record.aliases[media === 'image' ? 'image-workspace' : 'video-workspace']?.includes(id!)));
 
+/** The voice default's model: the ElevenLabs speech model, or, under "custom", a voice endpoint model of the user's (APP-463). */
+const isDefaultVoiceModel = (provider: VoiceProviderDefault, value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 100
+  && (provider === 'elevenlabs' ? !value.trim().startsWith(CUSTOM_ENDPOINT_PREFIX) : provider === 'custom' && isEndpointModelId(value.trim(), 'audio'));
+
 export const getAiModelDefaults = (): AiModelDefaults => {
   if (typeof window === 'undefined') return { image: '', video: '', voice: '' };
   try {
@@ -132,7 +137,7 @@ export const getAiModelDefaults = (): AiModelDefaults => {
     return {
       image: isDefaultModel('image', stored?.image, providers.image) ? stored.image! : '',
       video: isDefaultModel('video', stored?.video, providers.video) ? stored.video! : '',
-      voice: providers.voice === 'elevenlabs' && typeof stored?.voice === 'string' && stored.voice.trim().length <= 100 ? stored.voice.trim() : '',
+      voice: isDefaultVoiceModel(providers.voice, stored?.voice) ? stored.voice!.trim() : '',
     };
   } catch { return { image: '', video: '', voice: '' }; }
 };
@@ -143,7 +148,7 @@ export const setAiModelDefaults = (defaults: AiModelDefaults): void => {
   const safe: AiModelDefaults = {
     image: isDefaultModel('image', defaults.image, providers.image) ? defaults.image : '',
     video: isDefaultModel('video', defaults.video, providers.video) ? defaults.video : '',
-    voice: providers.voice === 'elevenlabs' && typeof defaults.voice === 'string' && defaults.voice.trim().length <= 100 ? defaults.voice.trim() : '',
+    voice: isDefaultVoiceModel(providers.voice, defaults.voice) ? defaults.voice.trim() : '',
   };
   try {
     window.localStorage.setItem(MODEL_STORAGE_KEY, JSON.stringify(safe));
@@ -192,10 +197,10 @@ export const getDefaultHubImageModel = () => {
     if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
   }
   const providerFallback = ({
-  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux', xai: 'grok-image', machgen: 'machgen-flux2-dev', local: 'flux-3-klein-local', custom: 'auto',
+  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', machgen: 'machgen-flux2-dev', local: 'flux-3-klein-local', custom: 'auto',
   } as const)[providers.image];
   // A model the Models page lists is the page's own id; the cast keeps the narrow type the pages already use.
-  const fallback = ((IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.hubId || hubAliasFor('image', getAiModelDefaults().image)) as typeof providerFallback | undefined) || providerFallback;
+  const fallback = ((hubAliasFor('image', getAiModelDefaults().image)) as typeof providerFallback | undefined) || providerFallback;
   return resolvePreferredDefault('image', providers.image, fallback, 'project-hub');
 };
 
@@ -226,10 +231,10 @@ export const getDefaultHubVideoModel = () => {
     if (!chosen && added && !isCustomVideoAdapterReady()) return added.id as EndpointModelId;
   }
   const providerFallback = ({
-  auto: 'auto', gemini: 'gemini-omni-1.1-flash', fal: 'seedance-2.5-t2v-fal', replicate: 'veo-3.1-fast-generate-preview', xai: 'grok-imagine-video', machgen: 'auto', local: 'ltx-23-local', custom: 'custom-video',
+  auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', machgen: 'auto', local: 'ltx-23-local', custom: 'custom-video',
   } as const)[providers.video];
   // A model the Models page lists is the page's own id; the cast keeps the narrow type the pages already use.
-  const fallback = ((VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.hubId || hubAliasFor('video', getAiModelDefaults().video)) as typeof providerFallback | undefined) || providerFallback;
+  const fallback = ((hubAliasFor('video', getAiModelDefaults().video)) as typeof providerFallback | undefined) || providerFallback;
   return resolvePreferredDefault('video', providers.video, fallback, 'project-hub');
 };
 

@@ -154,7 +154,9 @@ test('the film look is added to the project style and to the reference-picture s
   assert.match(hub, /const filmLookPrompt = useMemo\(\(\) => buildFilmLookPrompt\(storyBible\.filmLook\), \[storyBible\.filmLook\]\);/);
   assert.match(hub, /const projectStyle = joinStyleParts\(buildStylePrompt\(visualStyle\), filmLookPrompt, worldLook\.style\);/);
   assert.match(hub, /const style = joinStyleParts\(buildStylePrompt\(visualStyle\), filmLookPrompt, lookOnly\.length/);
-  assert.match(hub, /<FilmLookPanel[\s\S]*onChange=\{\(next\) => updateBible\(\{ filmLook: next \}\)\}/);
+  // The Script step was moved to its own file (audit L-19).
+  const scriptPhase = readFileSync(new URL('../workspaces/project-hub/ScriptPhase.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(scriptPhase, /<FilmLookPanel[\s\S]*onChange=\{\(next\) => updateBible\(\{ filmLook: next \}\)\}/);
   const types = readFileSync(new URL('../types.ts', import.meta.url), 'utf8');
   assert.match(types, /filmLook\?: import\('\.\/services\/filmLook'\)\.FilmLookSettings;/);
 });

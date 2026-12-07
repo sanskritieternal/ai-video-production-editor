@@ -52,8 +52,8 @@ test('the capability check graph names only known models', () => {
 });
 
 test('an agent may give a label or an id, in any letter case', () => {
-  assert.equal(resolveNodeModelInput('model', 'Flux'), 'flux');
-  assert.equal(resolveNodeModelInput('model', 'flux'), 'flux');
+  assert.equal(resolveNodeModelInput('model', 'Flux'), 'flux-pro');
+  assert.equal(resolveNodeModelInput('model', 'flux-pro'), 'flux-pro');
   assert.equal(resolveNodeModelInput('video', ' kling 2.6 '), 'kling-26');
   assert.equal(resolveNodeModelInput('model', 'Nothing Such'), 'Nothing Such');
   assert.equal(resolveNodeModelInput('sampler', 'Fast'), 'Fast');
@@ -83,7 +83,7 @@ test('the run fingerprint matches the one jobs saved before model ids, and ignor
     executionMode: 'hybrid',
   });
   const now = nodeRunFingerprint([
-    { id: 'm', type: 'model', position, data: { label: 'Model', selected: 'flux', params: { aspectRatio: '1:1', shotId: 'shot_1' } } },
+    { id: 'm', type: 'model', position, data: { label: 'Model', selected: 'flux-pro', params: { aspectRatio: '1:1', shotId: 'shot_1' } } },
     { id: 'p', type: 'prompt', position, data: { label: 'Prompt', value: 'x', params: { shotId: 'shot_2' } } },
   ], [{ id: 'e', source: 'p', target: 'm', sourceHandle: 'prompt', targetHandle: 'prompt' }], 'hybrid');
   assert.equal(now, legacy);

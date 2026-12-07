@@ -1,8 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import type { MediaItem } from '../types';
 import { routesFor } from '../services/bulkQueueRoutes';
+import { subscribeCustomEndpoints } from '../services/customEndpoints';
+import { endpointPickerSignature } from '../services/endpointPages';
 import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
+import { VoiceSourceSelect } from '../components/VoiceSourceSelect';
+import { pageVoiceReady, pageVoiceSettings } from '../services/pageVoiceSource';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles';
 import { REEL_LANGUAGES, getReelLanguage, type ReelLanguageId } from '../reel/reelTypes';
 import { reelMediaItem, voiceLines } from '../reel/reelSession';
@@ -69,12 +73,17 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const [sceneCount, setSceneCount] = useState(0);
   const [voices, setVoices] = useState<EdgeVoice[]>([]);
   const [voiceName, setVoiceName] = useState('');
+  // The narration is the free Edge voice or the user's voice endpoint (APP-463); the page redraws when that choice changes.
+  const [, bumpVoiceSource] = useState(0);
+  const voiceReady = pageVoiceReady(voiceName);
   const [voiceNote, setVoiceNote] = useState('');
   const [captionsOn, setCaptionsOn] = useState(true);
   const [captionStyleId, setCaptionStyleId] = useState(EXPLAINER_STYLES[0].captionStyleId);
-  const routes = useMemo(() => routesFor('image'), []);
+  // The picture and clip models include the user's endpoints, so the lists are made again when an endpoint is added or removed (APP-463).
+  const endpointSignature = useSyncExternalStore(subscribeCustomEndpoints, endpointPickerSignature, endpointPickerSignature);
+  const routes = useMemo(() => routesFor('image'), [endpointSignature]);
   const [routeId, setRouteId] = useState(routes[0]?.id ?? '');
-  const videoRoutes = useMemo(() => routesFor('video'), []);
+  const videoRoutes = useMemo(() => routesFor('video'), [endpointSignature]);
   const [videoRouteId, setVideoRouteId] = useState(videoRoutes[0]?.id ?? '');
   const [keepFigure, setKeepFigure] = useState(true);
   const [clipResults, setClipResults] = useState<ClipResults>({});
@@ -308,9 +317,9 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     if (!planned) return;
     setError(''); setBusy('voice'); setProgress(0); setResult(null);
     try {
-      if (!voiceName) throw new Error('Pick a voice first.');
+      if (!voiceReady) throw new Error('Pick a voice first.');
       const { speakScripted } = await import('../services/voiceScripted');
-      const spoken = await voiceLines(sceneLines(planned.scenes), { engine: 'edge', voice: voiceName, rate: 0, pitch: 0, volume: 0 }, speakScripted, (done, total) => setProgress(done / total));
+      const spoken = await voiceLines(sceneLines(planned.scenes), pageVoiceSettings(voiceName), speakScripted, (done, total) => setProgress(done / total));
       if (!voiceMatchesScript(planned, spoken)) throw new Error('The voice\'s word times do not match the script. Record the voice again.');
       setTrack(spoken);
     } catch (e) { fail(e); } finally { setBusy(null); }
@@ -375,7 +384,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     setResult({ ...result, added: true });
   };
 
-  const canVoice = Boolean(planned) && !stale && busy === null && Boolean(voiceName);
+  const canVoice = Boolean(planned) && !stale && busy === null && voiceReady;
   const canPictures = Boolean(plan) && Boolean(track) && !stale && busy === null && !routeProblem && tally.total > 0 && tally.done < tally.total;
   const canClips = Boolean(plan) && Boolean(track) && !stale && busy === null && !videoRouteProblem && clipPlanProblems.length === 0 && clipCount.total > 0 && clipCount.done < clipCount.total;
   const canRender = Boolean(plan) && Boolean(track) && !stale && busy === null && (!stickman || clipCount.done > 0);
@@ -489,7 +498,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
             </label>
             <button type="button" className="app-button app-secondary text-xs" disabled={busy !== null || !script.trim()} onClick={() => void planScenes()} data-testid="explainer-plan-button">{busy === 'plan' ? 'Planning…' : planned ? 'Plan again' : 'Plan the scenes'}</button>
           </div>
-          {stale && <p className="text-xs text-amber-600" role="status" data-testid="explainer-stale">The narration changed since the plan. Plan again to use the new words.</p>}
+          {stale && <p className="text-xs text-warn" role="status" data-testid="explainer-stale">The narration changed since the plan. Plan again to use the new words.</p>}
           {planned && (
             <ol className="flex flex-col gap-2 text-xs" data-testid="explainer-scenes">
               {planned.scenes.map((scene, i) => (
@@ -509,6 +518,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
 
         <Card title="4. The voice" testId="explainer-voice">
           <div className="flex flex-col gap-2 text-xs text-fg-muted">
+            <VoiceSourceSelect onChange={() => { setTrack(null); setResult(null); bumpVoiceSource((n) => n + 1); }} testId="explainer-voice-source" />
             <label className="flex flex-col gap-1">Voice (the free Edge voices)
               <select className="app-select" value={voiceName} onChange={(e) => { setVoiceName(e.target.value); setTrack(null); setResult(null); }} disabled={!languageVoices.length} data-testid="explainer-voice-name">
                 {languageVoices.map((voice) => <option key={voice.name} value={voice.name}>{voice.friendlyName || voice.name} ({voice.gender})</option>)}
@@ -548,7 +558,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
               {busy === 'pictures' && <button type="button" className="app-button app-secondary text-xs" onClick={() => { stopRef.current.aborted = true; }} data-testid="explainer-stop">Stop</button>}
             </div>
             {plan && tally.total > 0 && <span data-testid="explainer-tally">{tally.done} of {tally.total} made{tally.failed ? `, ${tally.failed} failed` : ''}.</span>}
-            {plan && Object.entries(results).filter(([, entry]) => entry.state === 'failed').map(([key, entry]) => <span key={key} className="text-red-500" role="note">Picture {key}: {(entry as { error: string }).error}</span>)}
+            {plan && Object.entries(results).filter(([, entry]) => entry.state === 'failed').map(([key, entry]) => <span key={key} className="text-danger" role="note">Picture {key}: {(entry as { error: string }).error}</span>)}
           </div>
         </Card>
         )}
@@ -581,13 +591,13 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
           <div className="rounded-md border border-dashed border-fg/20 p-6 text-xs text-fg-muted" data-testid="explainer-empty">Write or paste the narration, then plan the scenes. The preview shows up here.</div>
         )}
 
-        {stickman && plan && track && clipCount.missing + clipCount.failed > 0 && <p className="max-w-md text-xs text-amber-600" role="status" data-testid="explainer-missing">{clipCount.missing + clipCount.failed} of {clipCount.total} scenes have no clip yet; they show a plain white screen in the video.</p>}
-        {!stickman && plan && track && tally.missing + tally.failed > 0 && <p className="max-w-md text-xs text-amber-600" role="status" data-testid="explainer-missing">{tally.missing + tally.failed} of {tally.total} pictures are not made yet; they are left out of the video.</p>}
+        {stickman && plan && track && clipCount.missing + clipCount.failed > 0 && <p className="max-w-md text-xs text-warn" role="status" data-testid="explainer-missing">{clipCount.missing + clipCount.failed} of {clipCount.total} scenes have no clip yet; they show a plain white screen in the video.</p>}
+        {!stickman && plan && track && tally.missing + tally.failed > 0 && <p className="max-w-md text-xs text-warn" role="status" data-testid="explainer-missing">{tally.missing + tally.failed} of {tally.total} pictures are not made yet; they are left out of the video.</p>}
         <button type="button" className="app-button app-primary" disabled={!canRender} onClick={() => void exportVideo()} data-testid="explainer-make">{busy === 'render' ? (progress < 0 ? 'Choose where to save the video…' : `Making the video… ${Math.round(progress * 100)}%`) : 'Make the video'}</button>
         {busy === 'render' && <button type="button" className="app-button app-secondary text-xs" onClick={() => void (stickman ? window.electron?.stickman : window.electron?.explainer)?.cancel({ jobId: jobRef.current })}>Cancel</button>}
         {!track && planned && <p className="text-[11px] text-fg-muted">Record the voice to make the video: it decides {stickman ? 'how long each clip must be' : 'when each picture appears'}.</p>}
-        {notice && <div className="max-w-md rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-fg" role="status" data-testid="explainer-notice">{notice}</div>}
-        {error && <div className="max-w-md rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs text-fg" role="alert" data-testid="explainer-error">{error}</div>}
+        {notice && <div className="max-w-md rounded-md border border-warn/40 bg-warn/10 p-2 text-xs text-fg" role="status" data-testid="explainer-notice">{notice}</div>}
+        {error && <div className="max-w-md rounded-md border border-danger/40 bg-danger/10 p-2 text-xs text-fg" role="alert" data-testid="explainer-error">{error}</div>}
         {result && (
           <div className="max-w-md rounded-md border border-fg/10 bg-card p-2 text-xs text-fg" data-testid="explainer-result">
             <div>Saved {Math.round(result.seconds * 10) / 10} s{result.note ? ` ${result.note}` : ''} to <span className="break-all font-mono">{result.path}</span></div>

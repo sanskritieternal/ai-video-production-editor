@@ -2,7 +2,7 @@
  * Custom endpoint models in Project Hub and Node Space (APP-399): the entries their pickers add, and what of a page's
  * request goes to the endpoint. The request itself is made by endpointGenerate.ts, like on Make Image and Make Video.
  */
-import { findEndpointChoice, listEndpointChoices, type EndpointChoice } from './customEndpoints.ts';
+import { findEndpointChoice, listAvatarEndpointChoices, listEndpointChoices, type EndpointChoice } from './customEndpoints.ts';
 import { isVeoStudioOnline } from './veoStudioOnline.ts';
 import type { EndpointMedia } from './endpointMapping.ts';
 import { endpointPictureSupport, endpointTakesImage, endpointVideoShape, type EndpointInput } from './endpointRunner.ts';
@@ -18,8 +18,16 @@ export const endpointOptions = (media: Exclude<EndpointMedia, 'text'>): Endpoint
   goodFor: 'Your endpoint from Settings, AI providers',
 }));
 
+/** The user's own video endpoints that take a voice track, for the Avatar page's model list. */
+export const avatarEndpointOptions = (): EndpointOption[] => listAvatarEndpointChoices().map((choice) => ({
+  id: choice.id as EndpointModelId,
+  label: choice.label,
+  provider: choice.endpoint.label,
+  goodFor: 'Your endpoint from Settings, AI providers',
+}));
+
 /** Changes when the saved endpoint models do, so a page can redraw its pickers. */
-export const endpointPickerSignature = (): string => (['image', 'video', 'audio'] as const).map((media) => listEndpointChoices(media).map((choice) => `${choice.id}=${choice.label}`).join(',')).join('|');
+export const endpointPickerSignature = (): string => (['image', 'video', 'audio'] as const).map((media) => [...listEndpointChoices(media), ...(media === 'video' ? listAvatarEndpointChoices() : [])].map((choice) => `${choice.id}=${choice.label}`).join(',')).join('|');
 
 export const endpointLabel = (id: string, media: Exclude<EndpointMedia, 'text'>): string | undefined => findEndpointChoice(id, media)?.label;
 

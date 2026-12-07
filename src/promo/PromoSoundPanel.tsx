@@ -1,5 +1,7 @@
 import React from 'react';
 import type { EdgeVoice } from '../services/voiceStudio';
+import { VoiceSourceSelect } from '../components/VoiceSourceSelect';
+import { pageVoiceReady } from '../services/pageVoiceSource';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles';
 import { REEL_LANGUAGES, type ReelLanguageId } from '../reel/reelTypes';
 import type { ReelVoiceTrack } from '../reel/reelVoice';
@@ -52,6 +54,7 @@ export const PromoSoundPanel: React.FC<Props> = ({ sound, onChange, voices, voic
         <label className="flex flex-col gap-1">Voice-over, one line per row
           <textarea className="app-input min-h-[80px]" value={sound.script} onChange={(e) => onChange({ ...sound, script: e.target.value, track: null })} placeholder="Say it the way you want it heard. Leave it empty for a video with no voice." data-testid="promo-voice-script" />
         </label>
+        <VoiceSourceSelect onChange={() => onChange({ ...sound, track: null })} testId="promo-voice-source" />
         <div className="flex flex-wrap gap-2">
           <label className="flex min-w-[8rem] flex-1 flex-col gap-1">Language
             <select className="app-select" value={sound.language} onChange={(e) => onChange({ ...sound, language: e.target.value as ReelLanguageId, voiceName: '', track: null })} data-testid="promo-voice-language">
@@ -66,7 +69,7 @@ export const PromoSoundPanel: React.FC<Props> = ({ sound, onChange, voices, voic
         </div>
         {voiceNote && <span role="note" data-testid="promo-voice-note">{voiceNote}</span>}
         <div className="flex flex-col items-start gap-1">
-          <button type="button" className="app-button app-secondary whitespace-nowrap text-xs" disabled={busy || !hasText || !sound.voiceName} onClick={onRecord} data-testid="promo-voice-record">
+          <button type="button" className="app-button app-secondary whitespace-nowrap text-xs" disabled={busy || !hasText || !pageVoiceReady(sound.voiceName)} onClick={onRecord} data-testid="promo-voice-record">
             {busy ? `Recording the voice… ${Math.round(progress * 100)}%` : sound.track ? 'Record the voice again' : 'Record the voice'}
           </button>
           {sound.track && <span data-testid="promo-voice-fit">{voiceFit(sound.track.totalSeconds, videoSeconds)}</span>}
