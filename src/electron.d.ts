@@ -178,6 +178,7 @@ declare global {
             ofx?: import('./fx/ofx').OfxBridge;
             media?: {
                 stripAudio: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; path?: string; backup?: string; error?: string }>;
+                stabilize: (payload: { folderPath: string; relativePath: string; strength?: number }) => Promise<{ ok: boolean; path?: string; relativePath?: string; error?: string }>;
                 audioStats: (payload: { folderPath: string; relativePath: string }) => Promise<{ ok: boolean; hasAudio?: boolean; meanDb?: number | null; maxDb?: number | null; error?: string }>;
             };
             batch?: {

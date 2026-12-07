@@ -6,6 +6,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Edit: a new **Follow a point** (Inspector, Transform) makes a title or picture move with a spot in the video under it, by making position keyframes.
+- Filming: a new **Stabilize this clip** button makes a steadier copy of a filmed clip and adds it as a new version; the original is kept. The Node Studio nodes that only showed a preview (Tracker, Stabilize, Match Move, AI Inpaint) now say so.
+- Storyboard: a new **Play animatic** button plays the pictures in shot order, each for the time of its narration (or the format's typical shot length), so you can judge the pace before making any clips.
+- Script Generator: narration length is worked out with a pace for Spanish, French, German, Portuguese, Bengali, Indonesian, Turkish, Russian, Italian, Arabic and Urdu as well (English and Hindi are unchanged).
+- Filming: when the world's genre gives no camera-feel suggestion, the project's Creative DNA camera behaviour (locked, gliding, handheld, aggressive) suggests a stability and pace. Press Apply to use it.
+- Agents: before an agent deletes shots or a reference, the app keeps a copy of the saved project that you can bring back with Restore Earlier Version.
+- Microdrama: the audio specs button now says it adds notes to the Production Guidelines; it does not change the export.
+- Export: half-made temporary files left by an export that was killed are cleaned up before the next export.
 - Models: the two provider entries Robbyant and Experimental Labs, which were listed as planned but never wired, are removed from the list.
 - Settings → AI providers → Defaults: the Image model and Video model lists now show every model of the chosen provider that Make Image and Make Video can run, the same models the Models tab lists (for fal.ai 26 image and 19 video models instead of 3 each), and the Models tab's Make default works for all of them (APP-441).
 - Settings → AI providers → Defaults: MachGen can now be the starting provider for images and video (FLUX.2 dev and MiniMax H3 Turbo are its presets; every MachGen model of Make Image and Make Video can be picked) (APP-442).
@@ -14,11 +22,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Script Generator: narration length is worked out with a pace for Spanish, French, German, Portuguese, Bengali, Indonesian, Turkish, Russian, Italian, Arabic and Urdu as well (English and Hindi are unchanged).
-- Filming: when the world's genre gives no camera-feel suggestion, the project's Creative DNA camera behaviour (locked, gliding, handheld, aggressive) suggests a stability and pace. Press Apply to use it.
-- Agents: before an agent deletes shots or a reference, the app keeps a copy of the saved project that you can bring back with Restore Earlier Version.
-- Microdrama: the audio specs button now says it adds notes to the Production Guidelines; it does not change the export.
-- Export: half-made temporary files left by an export that was killed are cleaned up before the next export.
 - Local AI no longer has a page of its own. The Local AI entry in the sidebar, the Activity drawer and agent tools that open it all land on Settings → On this computer (APP-436).
 - Color: a new **Export .cube** button saves the selected clip's colour grade as a LUT file. Nodes with a window, qualifier, blur or sizing are saved without that part, and the app tells you.
 - Director: every production format now has at least two shot rules (feature, short, documentary, social, podcast and corporate were missing).

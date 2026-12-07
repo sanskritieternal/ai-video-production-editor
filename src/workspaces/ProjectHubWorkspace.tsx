@@ -12,6 +12,7 @@ import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } 
 import WindowedGrid from '../components/WindowedGrid';
 import ShotLookPanel from '../components/ShotLookPanel';
 import CoverageReviewPanel from '../components/CoverageReviewPanel';
+import AnimaticButton from './project-hub/AnimaticPlayer';
 import { checkSpend, recordSpend } from '../services/spendGuard';
 import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
 import { isProtected } from '../services/referenceApproval';
@@ -211,6 +212,7 @@ import { withoutExtraDocument } from '../services/extraDocuments';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
+import { stabilizeClip } from '../services/stabilizeClip';
 import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiNoticeTone, geminiQuotaActive, geminiStepAnnouncer, isGeminiLimitError, localRankReferences, markGeminiQuotaHit } from '../services/filmingRefine';
@@ -15129,6 +15131,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             <>
                                                 <BatchControls batch={storyboardBatch} items={storyboardBatchItems} verb="Generate" scope={batchSceneScope} />
                                                 <CoverageReviewPanel script={storyBible.script || ''} shots={shotPrompts} references={references} format={storyBible.productionFormat} />
+                                                <AnimaticButton shots={shotPrompts} defaultSeconds={getProductionFormat(storyBible.productionFormat).shotDuration} />
                                                 <ShotReviewButton shots={shotPrompts} mode="frames" snapshot={storyboardBatch.snapshot} title="Storyboard review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void storyboardBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                             </>
                                         )}
@@ -16185,6 +16188,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     {VOICE_SOURCES.map((source) => <option key={source} value={source}>{VOICE_SOURCE_LABELS[source]}</option>)}
                                                                                 </select>
                                                                                 {shot.videoUrl && projectPath && (
+                                                                                    <>
                                                                                     <button
                                                                                         type="button"
                                                                                         className="app-button app-secondary text-xs mt-1"
@@ -16200,6 +16204,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     >
                                                                                         {shot.audioRemoved ? 'Sound removed' : 'Remove sound from this clip'}
                                                                                     </button>
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            className="app-button app-secondary text-xs mt-1 ml-2"
+                                                                                            title="Make a steadier copy of this clip (it removes small camera shake). The original stays as it is; the steadier copy becomes a new version of the clip."
+                                                                                            onClick={async () => {
+                                                                                                notify(`Shot ${shot.shot}: steadying the clip...`, { tone: 'info' });
+                                                                                                const result = await stabilizeClip(projectPath, shot.videoUrl);
+                                                                                                if (result.ok) {
+                                                                                                    setShotPrompts(prev => prev.map(s => {
+                                                                                                        if (s.shot !== shot.shot) return s;
+                                                                                                        const versions = Array.from(new Set([...(s.videoVersions || (s.videoUrl ? [s.videoUrl] : [])), result.fileUrl as string]));
+                                                                                                        return { ...s, videoUrl: result.fileUrl as string, videoVersions: versions, selectedVideoIndex: versions.length - 1 };
+                                                                                                    }));
+                                                                                                    notify(`Shot ${shot.shot}: a steadier copy was made and is now the shown version.`, { tone: 'success' });
+                                                                                                } else notify(`Shot ${shot.shot}: ${result.error}`, { tone: 'warning' });
+                                                                                            }}
+                                                                                        >
+                                                                                            Stabilize this clip
+                                                                                        </button>
+                                                                                    </>
                                                                                 )}
                                                                             </div>
                                                                             <div>

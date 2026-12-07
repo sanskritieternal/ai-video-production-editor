@@ -145,9 +145,9 @@ export const NODE_STUDIO_EFFECT_GROUPS: NodeStudioEffectGroup[] = [
     id: 'motion',
     label: 'Track & Stabilize',
     effects: [
-      { id: 'tracker', label: 'Tracker', kind: 'tracking', description: 'Track points or planar regions.' },
-      { id: 'stabilize', label: 'Stabilize', kind: 'tracking', description: 'Apply inverted tracking motion.' },
-      { id: 'match-move', label: 'Match Move', kind: 'tracking', description: 'Drive transforms from track data.' },
+      { id: 'tracker', label: 'Tracker', kind: 'tracking', description: 'Preview only: it marks the viewer, nothing is tracked yet.' },
+      { id: 'stabilize', label: 'Stabilize', kind: 'tracking', description: 'Preview only here. To steady a clip for real, use Stabilize this clip in the Filming step.' },
+      { id: 'match-move', label: 'Match Move', kind: 'tracking', description: 'Preview only: it marks the viewer, no track data is used yet.' },
     ],
   },
   {
@@ -191,7 +191,7 @@ export const NODE_STUDIO_EFFECT_GROUPS: NodeStudioEffectGroup[] = [
     effects: [
       { id: 'ai-image-generate', label: 'AI Image Generate', kind: 'ai', description: 'Generate a still plate from a prompt inside the node tree.' },
       { id: 'ai-image-edit', label: 'AI Image Edit', kind: 'ai', description: 'Edit the selected plate with prompt and reference context.' },
-      { id: 'ai-image-inpaint', label: 'AI Inpaint', kind: 'ai', description: 'Fill or replace masked image regions.' },
+      { id: 'ai-image-inpaint', label: 'AI Inpaint', kind: 'ai', description: 'Preview only here: no region is filled. Use the Photo page inpaint tools for a real fill.' },
       { id: 'ai-video-generate', label: 'AI Video Generate', kind: 'ai', description: 'Generate a motion plate from prompt, image, or shot context.' },
       { id: 'ai-video-edit', label: 'AI Video Edit', kind: 'ai', description: 'Apply prompt-based changes to selected motion footage.' },
       { id: 'ai-video-inpaint', label: 'AI Video Inpaint', kind: 'ai', description: 'Remove or replace masked regions across frames.' },
