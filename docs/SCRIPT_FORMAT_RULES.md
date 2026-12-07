@@ -29,13 +29,19 @@ in `src/utils/directorScenes.ts`.
    An optional scene number prefix is fine: `12 EXT. ROOF - NIGHT` or
    `12A. INT. ROOM`.
 
-   German equivalents are also supported: `INNEN.` / `AUSSEN.` (or `AUẞEN.`).
+   Also accepted:
 
-   ⚠️ The on-screen word/scene counter in the Script phase only recognizes
-   `INT./EXT./INT\/EXT.\/EXT\/INT.\/I\/E.` — not `EST.` or alt headings like
-   `SCENE 3`. Those still split into real scenes for Director/Scene Wall
-   purposes, but won't show up in that counter. Stick to `INT.`/`EXT.`/
-   `INT/EXT.`/`EXT/INT.`/`I/E.` if you want the counter to match.
+   - `EST.` as a slugline (for example `EST. CITY - DAWN`).
+   - A `SCENE:` or `[SCENE]` prefix before a slugline, for example `SCENE 3: INT. ROOM - DAY`.
+   - German sluglines: `INNEN` / `AUSSEN` / `AUẞEN` in capitals with no dot (`INNEN KÜCHE – TAG`), or with a dot in any case (`Innen. Küche`). Mixed case without a dot (`Innen Küche`) is not a slugline.
+   - Scene markers that are not sluglines still start a new scene: `Scene 3`, `Szene 3:`, `## Scene 3 — Harbour`, `Sequence 2`, `Chapter 2`, `Kapitel 2`, `Bild 4` and `SC. 4`.
+
+   ⚠️ The script word and scene count on the Project hub counts only lines that
+   start with `INT.`, `EXT.`, `INT/EXT.`, `EXT/INT.` or `I/E.`. The dot is
+   required, and a number in front is not counted. `EST.`, `INT` without a dot,
+   numbered sluglines (`12 EXT. ROOF`) and scene markers still split the script
+   into scenes for Director and Scene Wall, but they are not in that count.
+   Write `INT.`/`EXT.` with the dot and no number if you want the count to match.
 
 2. **Keep sluglines short (≤90 characters) and non-blank.** Lines longer than
    90 characters are rejected as headings outright — keep it to location +
@@ -64,8 +70,9 @@ in `src/utils/directorScenes.ts`.
    phrasing.
 
 7. **PDF imports need real screenplay formatting.** The PDF importer
-   (`src/services/pdfParsingService.ts`) requires sluglines to include the
-   period (`INT.`/`EXT.`) and relies on left-margin alignment matching your
+   (`src/services/pdfParsingService.ts`) accepts sluglines with or without the
+   period (`INT`/`INT.`, `EXT`/`EXT.`, `INT/EXT`, `I/E`), numbered or not, and
+   relies on left-margin alignment matching your
    action lines. A properly exported screenplay PDF (Final Draft, Fade In,
    etc.) satisfies this automatically; a scanned/loosely formatted PDF may
    not.
@@ -151,8 +158,9 @@ slugline and full scene body captured correctly:
 - `src/utils/directorScenes.ts` — the main scene-boundary parser
   (`isSceneHeading`, `splitScriptIntoScenes`, `splitScenesForDirector`). Used
   by Director shot breakdowns, agent tools, and the Script phase UI.
-- `src/services/pdfParsingService.ts` — stricter PDF-import-time scene
-  heading detection combined with page layout (margin) analysis.
+- `src/services/pdfParsingService.ts` — PDF-import-time scene heading
+  detection (`SCENE_HEADING_REGEX`, period optional) combined with page
+  layout (margin) analysis.
 - `src/data/sceneWallTypes.ts` — slugline extraction (`parseSluglinesFromScript`)
   and reconciliation (`buildSceneWallFromProjectContext`) for the Scene Wall
   UI.

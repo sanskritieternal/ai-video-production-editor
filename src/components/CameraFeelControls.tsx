@@ -1,12 +1,14 @@
 import React from 'react';
 import type { ShotPrompt } from '../types';
-import { CAMERA_FEEL_OPTIONS, CAMERA_FEEL_LABELS, getCameraFeelOption, suggestCameraFeelForGenre, type CameraFeelKind } from '../data/cameraFeel';
+import { CAMERA_FEEL_OPTIONS, CAMERA_FEEL_LABELS, getCameraFeelOption, suggestCameraFeelForBehavior, suggestCameraFeelForGenre, type CameraFeelKind } from '../data/cameraFeel';
 import { applyCameraFeelLine, applyCameraFeelToPrompt, cameraFeelField } from '../services/cameraFeelPrompt';
 
 type Props = {
   shot: Pick<ShotPrompt, 'motionPrompt' | 'focusStyle' | 'cameraStability' | 'cameraPace'>;
   /** The world genre text (comma-separated chips); used only for the suggestion line. */
   genre?: string;
+  /** The Creative DNA camera behaviour of the project; used for the suggestion when the genre gives none. */
+  behavior?: string;
   /** Fields to merge into the shot: the chosen id, the rewritten motion prompt, and the four continuity fields cleared. */
   onChange: (patch: Partial<ShotPrompt>) => void;
 };
@@ -21,7 +23,7 @@ const CLEARED = {
 } as const;
 
 /** Focus, camera stability and camera pace of a shot (APP-187, APP-190). Each choice writes one line into the motion prompt. */
-const CameraFeelControls: React.FC<Props> = ({ shot, genre, onChange }) => {
+const CameraFeelControls: React.FC<Props> = ({ shot, genre, behavior, onChange }) => {
   const valueOf = (kind: CameraFeelKind) => {
     const id = shot[cameraFeelField(kind)] || 'none';
     return getCameraFeelOption(kind, id) ? id : 'none';
@@ -35,7 +37,7 @@ const CameraFeelControls: React.FC<Props> = ({ shot, genre, onChange }) => {
     });
   };
 
-  const suggestion = suggestCameraFeelForGenre(genre);
+  const suggestion = suggestCameraFeelForGenre(genre) ?? suggestCameraFeelForBehavior(behavior);
   const pace = suggestion ? getCameraFeelOption('pace', suggestion.pace) : undefined;
   const stability = suggestion ? getCameraFeelOption('stability', suggestion.stability) : undefined;
   const alreadyApplied = !!suggestion && valueOf('pace') === suggestion.pace && valueOf('stability') === suggestion.stability;
