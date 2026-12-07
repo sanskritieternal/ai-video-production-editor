@@ -65,7 +65,8 @@ been run against a paid service. The older **main video connection** below stays
 
 In **Settings → AI providers → Defaults**, choose a starting provider for
 text, image, video, voice, and music. Image and video also allow a specific model
-within the selected provider; ElevenLabs has an optional voice-model ID default.
+within the selected provider (any model of that provider that Make Image or Make Video can run, the same ones the **Models** tab lists;
+the Project hub uses it when it knows the model, and the provider's preset when it does not); ElevenLabs has an optional voice-model ID default.
 These are starting choices, not a replacement for
 every specialized model: a saved project choice or a manual workspace choice wins.
 Sound's manually selected voice and music providers are remembered separately for
