@@ -164,26 +164,26 @@ export const pickImageModel = <T extends string>(
 // ---------------------------------------------------------------------------
 
 const VIDEO_RANKINGS: Record<ShotSubjectCategory, string[]> = {
-  dialogue: ['veo-3.1-generate-preview', 'kling-v3-pro-i2v-fal', 'seedance-2.5-i2v-fal', 'veo-3.1-fast-generate-preview', 'seedance-2.0-fal'],
-  performance: ['kling-v3-pro-i2v-fal', 'kling-motion', 'seedance-2.5-i2v-fal', 'kling-o3-pro-fal', 'seedance-2.0-fal'],
-  human: ['kling-v3-pro-i2v-fal', 'veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'seedance-2.0-fal'],
-  action: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'wan-2.7-i2v-fal', 'seedance-2.0-fal'],
-  creature: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo-3.1-generate-preview', 'seedance-2.0-fal'],
+  dialogue: ['veo-3.1-generate-preview', 'kling-v3-pro-i2v-fal', 'seedance-2.5-i2v-fal', 'veo-3.1-fast-generate-preview', 'seedance-2-fal'],
+  performance: ['kling-v3-pro-i2v-fal', 'kling-motion', 'seedance-2.5-i2v-fal', 'kling-o3-pro-fal', 'seedance-2-fal'],
+  human: ['kling-v3-pro-i2v-fal', 'veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'seedance-2-fal'],
+  action: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'wan-v27-i2v-fal', 'seedance-2-fal'],
+  creature: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo-3.1-generate-preview', 'seedance-2-fal'],
   animal: ['veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal'],
-  product: ['seedance-2.5-i2v-fal', 'veo-3.1-generate-preview', 'wan-2.7-i2v-fal', 'seedance-2.0-fal'],
-  typography: ['seedance-2.5-i2v-fal', 'veo-3.1-generate-preview', 'wan-2.7-i2v-fal'],
-  environment: ['veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'wan-2.7-i2v-fal', 'veo-3.1-fast-generate-preview'],
-  architecture: ['veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'wan-2.7-i2v-fal'],
-  vehicle: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'wan-2.7-i2v-fal'],
-  food: ['veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'wan-2.7-i2v-fal'],
-  illustration: ['kling-v3-pro-i2v-fal', 'wan-2.7-i2v-fal', 'seedance-2.5-i2v-fal'],
+  product: ['seedance-2.5-i2v-fal', 'veo-3.1-generate-preview', 'wan-v27-i2v-fal', 'seedance-2-fal'],
+  typography: ['seedance-2.5-i2v-fal', 'veo-3.1-generate-preview', 'wan-v27-i2v-fal'],
+  environment: ['veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'wan-v27-i2v-fal', 'veo-3.1-fast-generate-preview'],
+  architecture: ['veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'wan-v27-i2v-fal'],
+  vehicle: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'wan-v27-i2v-fal'],
+  food: ['veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'wan-v27-i2v-fal'],
+  illustration: ['kling-v3-pro-i2v-fal', 'wan-v27-i2v-fal', 'seedance-2.5-i2v-fal'],
   vfx: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo-3.1-generate-preview'],
-  general: ['seedance-2.5-i2v-fal', 'veo-3.1-fast-generate-preview', 'kling-v3-pro-i2v-fal', 'seedance-2.0-fal'],
+  general: ['seedance-2.5-i2v-fal', 'veo-3.1-fast-generate-preview', 'kling-v3-pro-i2v-fal', 'seedance-2-fal'],
 };
 
-const VIDEO_MULTI_REFERENCE: string[] = ['seedance-2.5-omni-fal', 'seedance-2.0-omni-fal', 'kling-o3-pro-fal', 'pixverse-c1-reference-fal'];
-const VIDEO_TEXT_ONLY: string[] = ['seedance-2.5-t2v-fal', 'veo-3.1-generate-preview', 'veo-3.1-fast-generate-preview', 'kling-v3-pro-t2v-fal', 'wan-2.7-t2v-fal'];
-const VIDEO_LONG_TAKE: string[] = ['seedance-2.5-i2v-fal', 'seedance-2.5-omni-fal', 'seedance-2.5-t2v-fal'];
+const VIDEO_MULTI_REFERENCE: string[] = ['seedance-25-ref-fal', 'seedance-2-omni-fal', 'kling-o3-pro-fal', 'pixverse-c1-ref-fal'];
+const VIDEO_TEXT_ONLY: string[] = ['seedance-2.5-t2v-fal', 'veo-3.1-generate-preview', 'veo-3.1-fast-generate-preview', 'kling-v3-pro-t2v-fal', 'wan-v27-t2v-fal'];
+const VIDEO_LONG_TAKE: string[] = ['seedance-2.5-i2v-fal', 'seedance-25-ref-fal', 'seedance-2.5-t2v-fal'];
 
 /**
  * The Video page names its models differently from the Project Hub (seedance-25-i2v-fal / seedance-2.5-i2v-fal). The
@@ -195,12 +195,6 @@ export const VIDEO_PAGE_ID_FOR_RANKED: Record<string, string> = {
   'veo-3.1-fast-generate-preview': 'veo-fast',
   'seedance-2.5-i2v-fal': 'seedance-25-i2v-fal',
   'seedance-2.5-t2v-fal': 'seedance-25-t2v-fal',
-  'seedance-2.5-omni-fal': 'seedance-25-ref-fal',
-  'seedance-2.0-fal': 'seedance-2-fal',
-  'seedance-2.0-omni-fal': 'seedance-2-omni-fal',
-  'wan-2.7-i2v-fal': 'wan-v27-i2v-fal',
-  'wan-2.7-t2v-fal': 'wan-v27-t2v-fal',
-  'pixverse-c1-reference-fal': 'pixverse-c1-ref-fal',
 };
 
 export const pickVideoModel = <T extends string>(
