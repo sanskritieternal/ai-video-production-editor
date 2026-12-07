@@ -95,25 +95,25 @@ export const classifyShot = (context: ShotContext): ShotSubjectCategory => {
 // ---------------------------------------------------------------------------
 
 const IMAGE_RANKINGS: Record<ShotSubjectCategory, string[]> = {
-  human: ['nano-banana-2-fal', 'nano', 'nano-banana-pro', 'gpt-image-25-flare-fal', 'gpt-image-2-fal-t2i', 'gpt-image-2-fal', 'seedream-v5-pro-fal', 'imagen', 'seedream'],
-  creature: ['krea-2-large-fal', 'krea-3-fal', 'seedream-v5-pro-fal', 'flux-3-fal', 'flux', 'flux-pro', 'gpt-image-2-fal-t2i', 'seedream'],
-  animal: ['seedream-v5-pro-fal', 'nano-banana-2-fal', 'nano', 'krea-2-large-fal', 'krea-3-fal', 'imagen'],
-  product: ['gpt-image-25-flare-fal', 'gpt-image-2-fal-t2i', 'gpt-image-2-fal', 'seedream-v5-pro-fal', 'flux-3-fal', 'flux', 'flux-pro', 'seedream'],
-  typography: ['ideogram-v4-fal', 'gpt-image-25-flare-fal', 'gpt-image-2-fal-t2i', 'gpt-image-2-fal', 'seedream-v5-pro-fal', 'seedream'],
+  human: ['nano-banana-2-fal', 'gemini-flash', 'nano-banana-pro', 'gpt-image-25-flare-fal', 'gpt-image-2-fal', 'seedream-v5-pro-fal', 'imagen', 'seedream'],
+  creature: ['krea-2-large-fal', 'krea-3-fal', 'seedream-v5-pro-fal', 'flux-3-fal', 'flux', 'flux-pro', 'gpt-image-2-fal', 'seedream'],
+  animal: ['seedream-v5-pro-fal', 'nano-banana-2-fal', 'gemini-flash', 'krea-2-large-fal', 'krea-3-fal', 'imagen'],
+  product: ['gpt-image-25-flare-fal', 'gpt-image-2-fal', 'seedream-v5-pro-fal', 'flux-3-fal', 'flux', 'flux-pro', 'seedream'],
+  typography: ['ideogram-v4-fal', 'gpt-image-25-flare-fal', 'gpt-image-2-fal', 'seedream-v5-pro-fal', 'seedream'],
   environment: ['seedream-v5-pro-fal', 'imagen', 'krea-2-large-fal', 'krea-3-fal', 'flux-3-fal', 'flux', 'flux-pro', 'seedream'],
-  architecture: ['flux-3-fal', 'flux', 'flux-pro', 'seedream-v5-pro-fal', 'gpt-image-2-fal-t2i', 'imagen'],
-  vehicle: ['flux-3-fal', 'flux', 'flux-pro', 'seedream-v5-pro-fal', 'gpt-image-2-fal-t2i'],
-  food: ['gpt-image-25-flare-fal', 'gpt-image-2-fal-t2i', 'gpt-image-2-fal', 'seedream-v5-pro-fal', 'nano-banana-2-fal', 'nano'],
+  architecture: ['flux-3-fal', 'flux', 'flux-pro', 'seedream-v5-pro-fal', 'gpt-image-2-fal', 'imagen'],
+  vehicle: ['flux-3-fal', 'flux', 'flux-pro', 'seedream-v5-pro-fal', 'gpt-image-2-fal'],
+  food: ['gpt-image-25-flare-fal', 'gpt-image-2-fal', 'seedream-v5-pro-fal', 'nano-banana-2-fal', 'gemini-flash'],
   illustration: ['krea-2-large-fal', 'krea-3-fal', 'imagen', 'flux-3-fal', 'flux', 'flux-pro', 'seedream-v5-pro-fal'],
   vfx: ['krea-2-large-fal', 'krea-3-fal', 'seedream-v5-pro-fal', 'flux-3-fal', 'flux', 'flux-pro'],
-  dialogue: ['nano-banana-2-fal', 'nano', 'gpt-image-2-fal-t2i', 'seedream-v5-pro-fal'],
-  performance: ['nano-banana-2-fal', 'nano', 'seedream-v5-pro-fal', 'gpt-image-2-fal-t2i'],
-  action: ['seedream-v5-pro-fal', 'nano-banana-2-fal', 'nano', 'gpt-image-2-fal-t2i'],
-  general: ['seedream-v5-pro-fal', 'nano-banana-2-fal', 'nano', 'gpt-image-2-fal-t2i', 'seedream', 'imagen'],
+  dialogue: ['nano-banana-2-fal', 'gemini-flash', 'gpt-image-2-fal', 'seedream-v5-pro-fal'],
+  performance: ['nano-banana-2-fal', 'gemini-flash', 'seedream-v5-pro-fal', 'gpt-image-2-fal'],
+  action: ['seedream-v5-pro-fal', 'nano-banana-2-fal', 'gemini-flash', 'gpt-image-2-fal'],
+  general: ['seedream-v5-pro-fal', 'nano-banana-2-fal', 'gemini-flash', 'gpt-image-2-fal', 'seedream', 'imagen'],
 };
 
 /** Edit-capable models preferred when references must be honoured. */
-const IMAGE_EDIT_RANKINGS: string[] = ['seedream-v5-pro-edit-fal', 'flux-3-fal-edit', 'krea-3-fal-edit', 'gpt-image-25-flare-fal-edit', 'gpt-image-2-fal', 'nano-banana-2-fal', 'nano', 'gpt-image-2-fal-edit', 'nano-banana-2-fal-edit', 'wan-2.7-pro-fal', 'qwen-multiangle-fal'];
+const IMAGE_EDIT_RANKINGS: string[] = ['seedream-v5-pro-fal-edit', 'flux-3-fal-edit', 'krea-3-fal-edit', 'gpt-image-25-flare-fal-edit', 'gpt-image-2-fal-edit', 'nano-banana-2-fal', 'gemini-flash', 'nano-banana-2-fal-edit', 'wan-v27-pro-fal', 'qwen-max-fal-edit'];
 
 const CATEGORY_LABELS: Record<ShotSubjectCategory, string> = {
   human: 'people and faces',
@@ -165,7 +165,7 @@ export const pickImageModel = <T extends string>(
 
 const VIDEO_RANKINGS: Record<ShotSubjectCategory, string[]> = {
   dialogue: ['veo-3.1-generate-preview', 'kling-v3-pro-i2v-fal', 'seedance-2.5-i2v-fal', 'veo-3.1-fast-generate-preview', 'seedance-2.0-fal'],
-  performance: ['kling-v3-pro-i2v-fal', 'kling-v2.6-motion-control', 'seedance-2.5-i2v-fal', 'kling-o3-pro-fal', 'seedance-2.0-fal'],
+  performance: ['kling-v3-pro-i2v-fal', 'kling-motion', 'seedance-2.5-i2v-fal', 'kling-o3-pro-fal', 'seedance-2.0-fal'],
   human: ['kling-v3-pro-i2v-fal', 'veo-3.1-generate-preview', 'seedance-2.5-i2v-fal', 'seedance-2.0-fal'],
   action: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'wan-2.7-i2v-fal', 'seedance-2.0-fal'],
   creature: ['seedance-2.5-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo-3.1-generate-preview', 'seedance-2.0-fal'],
@@ -200,7 +200,6 @@ export const VIDEO_PAGE_ID_FOR_RANKED: Record<string, string> = {
   'seedance-2.0-omni-fal': 'seedance-2-omni-fal',
   'wan-2.7-i2v-fal': 'wan-v27-i2v-fal',
   'wan-2.7-t2v-fal': 'wan-v27-t2v-fal',
-  'kling-v2.6-motion-control': 'kling-motion',
   'pixverse-c1-reference-fal': 'pixverse-c1-ref-fal',
 };
 

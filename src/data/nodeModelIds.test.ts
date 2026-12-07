@@ -31,7 +31,7 @@ test('ids released in graph file version 2 stay as they are', () => {
 
 test('an older graph is migrated; sampler presets and unknown models are kept, unknown ones flagged', () => {
   const nodes = [
-    { id: 'm', type: 'model', data: { selected: 'Gemini Flash' } },
+    { id: 'm', type: 'model', data: { selected: 'Nano Banana 2 (fast)' } },
     { id: 's', type: 'sampler', data: { selected: 'Cinematic' } },
     { id: 'v', type: 'video', data: { selected: 'Retired Video 9' } },
     { id: 'u', type: 'upscale', data: { selected: 'Topaz Video Upscale' } },
@@ -54,7 +54,7 @@ test('the capability check graph names only known models', () => {
 test('an agent may give a label or an id, in any letter case', () => {
   assert.equal(resolveNodeModelInput('model', 'Flux'), 'flux');
   assert.equal(resolveNodeModelInput('model', 'flux'), 'flux');
-  assert.equal(resolveNodeModelInput('video', ' kling 2.6 '), 'kling-2.6');
+  assert.equal(resolveNodeModelInput('video', ' kling 2.6 '), 'kling-26');
   assert.equal(resolveNodeModelInput('model', 'Nothing Such'), 'Nothing Such');
   assert.equal(resolveNodeModelInput('sampler', 'Fast'), 'Fast');
 });

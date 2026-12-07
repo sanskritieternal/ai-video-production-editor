@@ -115,8 +115,8 @@ import {
   NODE_MODELS,
   nodeModelId,
   nodeModelLabel,
+  nodeModelCatalog,
   nodeModelLabels,
-  nodeModelProvider,
   nodeModelsForType,
   resolveNodeModelInput,
   storedNodeSelection,
@@ -277,7 +277,7 @@ const NodeModelSelect: React.FC<{ nodeType: string; data: NodeData; className: s
   useSyncExternalStore(subscribeCustomEndpoints, endpointPickerSignature, endpointPickerSignature);
   const own = endpointNodeModels(nodeType).filter((entry) => !listed.some((option) => option.id === entry.id));
   const options = hideSwitchedOff
-    ? [...listed.filter((option) => isModelOptionVisible(option.label, 'nodes', nodeModelLabel(value))), ...own.filter((option) => isModelOptionVisible(option.id, 'nodes', value))]
+    ? [...listed.filter((option) => isModelOptionVisible(option.id, 'nodes', value)), ...own.filter((option) => isModelOptionVisible(option.id, 'nodes', value))]
     : [...listed, ...own];
   const unknown = isUnknownNodeModel(nodeType, value);
   const extra = value && !options.some((option) => option.id === value)
@@ -1107,16 +1107,15 @@ const initialEdges: Edge[] = [
   { id: 'e3', source: 'sampler-1', sourceHandle: 'sampled', target: 'output-1', targetHandle: 'image' },
 ];
 
-// The model registry knows the node models by label (their 'nodes' alias); graphs store ids (data/nodeModelIds), so every
-// lookup and every set below goes through nodeModelLabel.
-const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', nodeModelLabels('image')
-  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), (option) => ({
-  tasks: option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? ['image-edit'] : ['text-to-image'],
-  inputs: { prompt: true, ...(option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? { image: 'required' as const } : {}) },
-  verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
-  ...(option.id.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/provider-output-retest.md', artifactChecks: ['real provider artifact', 'validated media payload', 'project persistence'] } } : {}),
+// The model registry knows a node model by its id, the same id the pages use for the same model (APP-457). The sets below hold labels,
+// because the run code dispatches on the label, so a lookup in the registry goes through nodeModelId.
+const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', nodeModelCatalog('image'), (option) => ({
+  tasks: option.label.startsWith('ControlNet') || option.label === 'Rodin 3D' ? ['image-edit'] : ['text-to-image'],
+  inputs: { prompt: true, ...(option.label.startsWith('ControlNet') || option.label === 'Rodin 3D' ? { image: 'required' as const } : {}) },
+  verification: option.label.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
+  ...(option.label.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/provider-output-retest.md', artifactChecks: ['real provider artifact', 'validated media payload', 'project persistence'] } } : {}),
   availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
-})).map((option) => option.id));
+})).map((option) => option.label));
 
 const MODEL_REQUIRES_IMAGE = new Set<string>([
   'ControlNet',
@@ -1125,26 +1124,23 @@ const MODEL_REQUIRES_IMAGE = new Set<string>([
   'Rodin 3D',
 ]);
 
-const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'video', nodeModelLabels('video')
-  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), (option) => ({
-  tasks: option.id === 'Wan I2V' ? ['image-to-video'] : ['text-to-video', 'image-to-video'],
-  inputs: { prompt: true, image: option.id === 'Wan I2V' ? 'required' as const : 'optional' as const },
-  verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
-  ...(option.id.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/pipeline-feature-audit.md', artifactChecks: ['decoded 1080p video', 'audio/video stream validation', 'save and reopen'] } } : {}),
+const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'video', nodeModelCatalog('video'), (option) => ({
+  tasks: option.label === 'Wan I2V' ? ['image-to-video'] : ['text-to-video', 'image-to-video'],
+  inputs: { prompt: true, image: option.label === 'Wan I2V' ? 'required' as const : 'optional' as const },
+  verification: option.label.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
+  ...(option.label.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/pipeline-feature-audit.md', artifactChecks: ['decoded 1080p video', 'audio/video stream validation', 'save and reopen'] } } : {}),
   availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
-})).map((option) => option.id));
+})).map((option) => option.label));
 
-const MUSIC_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'music', nodeModelLabels('music')
-  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), () => ({
+const MUSIC_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'music', nodeModelCatalog('music'), () => ({
   tasks: ['video-to-music'], inputs: { prompt: true, video: 'required' },
   availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
-})).map((option) => option.id));
+})).map((option) => option.label));
 
-const SFX_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'sound', nodeModelLabels('sfx')
-  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), () => ({
+const SFX_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'sound', nodeModelCatalog('sfx'), () => ({
   tasks: ['video-to-sfx'], inputs: { prompt: true, video: 'required' },
   availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
-})).map((option) => option.id));
+})).map((option) => option.label));
 
 defineModelCatalog('nodes', 'text', [
   { id: 'gemini-3-pro-replicate', label: 'Gemini 3 Pro (Replicate)', provider: 'replicate' },
@@ -2757,8 +2753,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           );
         }
         return generateImageWithGemini3Pro(prompt, ratio, '2K');
-      case 'Nano Banana 2':
-      case 'Gemini Flash':
+      case 'Nano Banana 2 (fast)':
         if (reference) {
           return generateImageWithReferences(
             prompt,
@@ -3824,7 +3819,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         videoModels: [...VIDEO_MODEL_SET, ...endpointNodeModels('video').map((entry) => entry.id)],
         models: [...NODE_MODELS.map(({ id, label, provider, kind }) => ({ id, label, provider, kind })), ...endpointModelList()],
         modelCapabilities: [...IMAGE_MODEL_SET, ...VIDEO_MODEL_SET, ...endpointModelList().map((entry) => entry.id)].map((id) => {
-          const capability = findModelCapability(id, 'nodes');
+          const capability = findModelCapability(nodeModelId(id), 'nodes');
           return { id, media: capability?.media, tasks: capability?.tasks || [], inputs: capability?.inputs || null, availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded' };
         }),
         imageUpscalers: [...UPSCALE_IMAGE_SET],
@@ -3950,7 +3945,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (!selectedNode) return null;
     const routeId = selectedNode.type === 'llm'
       ? String(selectedNode.data.params?.model || 'gemini-3-pro-replicate')
-      : nodeModelLabel(selectedNode.data.selected);
+      : nodeModelId(String(selectedNode.data.selected ?? ''));
     return routeId ? findModelCapability(routeId, 'nodes') || null : null;
   }, [selectedNode]);
   const graphHealth = useMemo(() => {

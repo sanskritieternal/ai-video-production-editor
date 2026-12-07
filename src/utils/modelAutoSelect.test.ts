@@ -3,13 +3,13 @@ import test from 'node:test';
 import { pickImageModel, pickVideoModel } from './modelAutoSelect.ts';
 
 test('image Auto routing excludes models that do not support the requested task', () => {
-  const available = ['seedream-v5-pro-fal', 'seedream-v5-pro-edit-fal'] as const;
+  const available = ['seedream-v5-pro-fal', 'seedream-v5-pro-fal-edit'] as const;
   const generated = pickImageModel({ prompt: 'portrait', hasReferences: false }, available, available[0], (id, task) =>
-    task === 'text-to-image' ? id === 'seedream-v5-pro-fal' : id === 'seedream-v5-pro-edit-fal');
+    task === 'text-to-image' ? id === 'seedream-v5-pro-fal' : id === 'seedream-v5-pro-fal-edit');
   const edited = pickImageModel({ prompt: 'portrait', hasReferences: true }, available, available[0], (id, task) =>
-    task === 'text-to-image' ? id === 'seedream-v5-pro-fal' : id === 'seedream-v5-pro-edit-fal');
+    task === 'text-to-image' ? id === 'seedream-v5-pro-fal' : id === 'seedream-v5-pro-fal-edit');
   assert.equal(generated.model, 'seedream-v5-pro-fal');
-  assert.equal(edited.model, 'seedream-v5-pro-edit-fal');
+  assert.equal(edited.model, 'seedream-v5-pro-fal-edit');
 });
 
 test('video Auto routing cannot select image-to-video for a text-only request', () => {

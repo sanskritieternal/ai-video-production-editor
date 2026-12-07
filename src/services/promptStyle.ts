@@ -82,7 +82,7 @@ export const resolvePromptFamily = (modelId: string | null | undefined, kind: Pr
     return 'generic-video';
   }
   if (id === 'midjourney') return 'midjourney';
-  if (id === 'nano' || id === 'nano-banana-2-fal' || id.startsWith('gemini') || id.includes('nano-banana')) return 'gemini-image';
+  if (id === 'nano-banana-2-fal' || id.startsWith('gemini') || id.includes('nano-banana')) return 'gemini-image';
   if (id === 'imagen') return 'imagen';
   if (id.startsWith('flux') || id.startsWith('machgen-flux')) return 'flux';
   if (id.includes('seedream')) return 'seedream';
