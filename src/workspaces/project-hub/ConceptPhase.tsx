@@ -751,7 +751,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                     </div>
                                                 )}
                                             </div>
-                                            {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'nano' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-2.7-image-pro' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-image-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
+                                            {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'gemini-flash' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
                                                 <select
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
@@ -772,7 +772,7 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 </select>
                                             )}
                                         </div>
-                                        {(['flux', 'flux-klein', 'flux-2-turbo', 'z-image', 'z-turbo'] as ReferenceImageModel[]).includes(referenceImageModel) && (
+                                        {(['flux', 'flux-2-klein', 'flux-2-turbo', 'z-image', 'z-turbo'] as ReferenceImageModel[]).includes(referenceImageModel) && (
                                             <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
                                                 <span className="text-xs font-bold text-fg-muted px-2">LoRA:</span>
                                                 <input

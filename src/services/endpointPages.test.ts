@@ -46,7 +46,7 @@ test('a page sends only the pictures the endpoint takes, and the nearest length'
   assert.equal(plain.imageBase64, undefined);
   assert.deepEqual(pages.endpointFrames('ep-plain/p'), { start: false, end: false });
   assert.deepEqual(pages.endpointDurations('ep-mover/two'), { supported: true, options: [4, 8, 12], fallback: 4 });
-  assert.equal(pages.endpointDurations('seedance-1.5-pro'), undefined);
+  assert.equal(pages.endpointDurations('seedance'), undefined);
 });
 
 test('a removed endpoint model fails with a plain reason, and the hub voice choice goes with it', () => {

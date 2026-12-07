@@ -449,7 +449,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                             <h3 className="text-lg font-semibold text-fg">Marketing Image Models</h3>
                                             <p className="text-xs text-fg-muted">Choose the generator for posters, thumbnails, and promo creatives.</p>
                                         </div>
-                                        {(marketingImageModel === 'gemini-pro' || marketingImageModel === 'seedream' || marketingImageModel === 'nano-21' || marketingImageModel === 'nano-banana-2-fal' || marketingImageModel === 'nano-banana-21-fal' || marketingImageModel === 'wan-2.7-image-pro' || marketingImageModel === 'qwen-image-21-fal' || marketingImageModel === 'machgen-flux2-dev' || marketingImageModel === 'machgen-hidream-o1') && (
+                                        {(marketingImageModel === 'gemini-pro' || marketingImageModel === 'seedream' || marketingImageModel === 'nano-21' || marketingImageModel === 'nano-banana-2-fal' || marketingImageModel === 'nano-banana-21-fal' || marketingImageModel === 'wan-v27-image-pro-replicate' || marketingImageModel === 'qwen-21-fal' || marketingImageModel === 'machgen-flux2-dev' || marketingImageModel === 'machgen-hidream-o1') && (
                                             <div className="flex items-center gap-2">
                                                 <span className="text-[11px] text-fg-muted">Output Size</span>
                                                 <select
@@ -487,19 +487,19 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                                 'nano-banana-2-fal',
                                                 'z-image',
                                                 'qwen-2512',
-                                                'qwen-max-fal',
-                                                'qwen-image-21-fal',
+                                                'qwen-max-fal-t2i',
+                                                'qwen-21-fal',
                                                 'qwen-multiangle',
-                                                'qwen-multiangle-fal',
+                                                'qwen-max-fal-edit',
                                                 'qwen',
                                                 'machgen-flux2-dev',
                                                 'machgen-hidream-o1',
-                                                'nano',
+                                                'gemini-flash',
                                                 'z-turbo',
                                                 'flux',
-                                                'flux-klein',
+                                                'flux-2-klein',
                                                 'flux-2-turbo',
-                                                'gpt-image-1.5',
+                                                'gpt-image-1-5',
                                                 'seedream-v5-lite-fal',
                                                 'seedream',
                                             ] as MarketingImageModel[]
@@ -515,12 +515,12 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                             </button>
                                         ))}
                                     </div>
-                                    {(!apiKeyReady && !isReplicateGoogleProvider() && (marketingImageModel === 'gemini-pro' || marketingImageModel === 'imagen' || marketingImageModel === 'nano')) && (
+                                    {(!apiKeyReady && !isReplicateGoogleProvider() && (marketingImageModel === 'gemini-pro' || marketingImageModel === 'imagen' || marketingImageModel === 'gemini-flash')) && (
                                         <div className="mt-2 text-[11px] text-warn">
                                             Gemini API key required for Google-hosted models.
                                         </div>
                                     )}
-                                    {(marketingImageModel === 'qwen' || marketingImageModel === 'qwen-multiangle' || marketingImageModel === 'qwen-multiangle-fal') && (
+                                    {(marketingImageModel === 'qwen' || marketingImageModel === 'qwen-multiangle' || marketingImageModel === 'qwen-max-fal-edit') && (
                                         <div className="mt-2 text-[11px] text-fg-muted">
                                             Tip: Upload a base image first to unlock edit/multi-angle models.
                                         </div>

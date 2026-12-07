@@ -419,8 +419,8 @@ import type { MovementPreset } from '../../services/customMovements';
 import type { PresetOption } from '../../data/shotPresetIds';
 import type { ReviewRenderedContinuityResult } from '../../services/geminiEmbeddingService';
 import type { ShotContextReference } from '../../types';
-import type { StudioToolContext } from '../../mcp/toolModules';
 import type { FilmingContextVideoSuggestion } from '../../services/geminiEmbeddingService';
+import type { StudioToolContext } from '../../mcp/toolModules';
 
 export type FilmingPhaseProps = {
   activeKlingPanelShotId: number;
@@ -751,7 +751,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                     </div>
                                                 )}
                                             </div>
-                                            {videoModel === 'kling-v2.6-motion-control' && (
+                                            {videoModel === 'kling-motion' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Motion ref required</span>
                                             )}
                                             {videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3 && (
@@ -760,7 +760,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                             {videoModel === 'aurora-fal' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Voiceover required</span>
                                             )}
-                                            {videoModel === 'ltx-audio-to-video' && (
+                                            {videoModel === 'ltx-audio' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Voiceover required</span>
                                             )}
                                         {(videoModel === 'p-video' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'wan-2.7-i2v-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')) && (
@@ -896,7 +896,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 )}
                                             </div>
                                         )}
-                                        {(videoModel === 'ltx-2.3-fast' || videoModel === 'ltx-2.3-pro') && (
+                                        {(videoModel === 'ltx-2.3-fast' || videoModel === 'ltx-23-pro') && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">LTX 2.3</span>
                                                 <select
@@ -926,7 +926,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                     <option value={48}>48fps</option>
                                                     <option value={50}>50fps</option>
                                                 </select>
-                                                {videoModel === 'ltx-2.3-pro' && (
+                                                {videoModel === 'ltx-23-pro' && (
                                                     <>
                                                         <select
                                                             value={ltxCameraMotion}
@@ -950,7 +950,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 )}
                                             </div>
                                         )}
-                                        {videoModel === 'ltx-audio-to-video' && (
+                                        {videoModel === 'ltx-audio' && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">LTX Audio</span>
                                                 <select
@@ -1123,10 +1123,10 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 const storyboardLabel = shot.imageUrl ? 'STORYBOARD' : shot.startFrameUrl ? 'START FRAME' : 'STORYBOARD';
                                                 const hasImplicitMotionRef = canAutoResolveFilmingMotionReference(shot);
                                                 const needsMotionRef = (
-                                                    videoModel === 'kling-v2.6-motion-control'
+                                                    videoModel === 'kling-motion'
                                                     || (videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3)
                                                 ) && !shot.motionReferenceUrl && !hasImplicitMotionRef;
-                                                const supportsFrameGuides = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
+                                                const supportsFrameGuides = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
                                                 const baseFrameReady = supportsFrameGuides ? Boolean(storyboardReference) : true;
                                                 const audioReady = !requiresShotAudio || Boolean(shot.voiceoverUrl);
                                                 const isReadyToFilm = baseFrameReady && !needsMotionRef && audioReady;
@@ -1575,7 +1575,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 </div>
                                                                             )}
                                                                         </div>
-                                                                        {(videoModel === 'kling-v2.6-motion-control' || videoModel === 'kling-o3-pro-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')) && (
+                                                                        {(videoModel === 'kling-motion' || videoModel === 'kling-o3-pro-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')) && (
                                                                             <div className="space-y-2">
                                                                                 <div className="flex items-center justify-between">
                                                                                     <span className="text-[10px] uppercase tracking-wider text-fg-subtle">
@@ -1636,7 +1636,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                     <video src={shot.motionReferenceUrl} controls className="w-full h-20 rounded border border-line object-cover" />
                                                                                 ) : (
                                                                                     <div className="w-full h-20 rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle">
-                                                                                        {videoModel === 'kling-v2.6-motion-control'
+                                                                                        {videoModel === 'kling-motion'
                                                                                             ? 'Reference video required for motion control'
                                                                                             : (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')
                                                                                                 ? 'Optional extra video reference for Seedance Omni'
@@ -1648,7 +1648,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                         Gemini can auto-supply a ranked prior-shot video reference for this render.
                                                                                     </div>
                                                                                 )}
-                                                                                {videoModel === 'kling-v2.6-motion-control' && (
+                                                                                {videoModel === 'kling-motion' && (
                                                                                     <>
                                                                                         <div className="grid grid-cols-2 gap-2">
                                                                                             <div>

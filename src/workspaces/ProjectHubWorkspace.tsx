@@ -644,9 +644,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const isKlingFalVideoModel = videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isKlingFalV3Model = videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isTextOnlyVideoModel = videoModel === 'grok-imagine-video' || videoModel === 'seedance-2.5-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'p-video' || (videoModel.startsWith(CUSTOM_ENDPOINT_PREFIX) && !endpointFrames(videoModel).start);
-    const supportsAudioDrivenFilmingModel = videoModel === 'aurora-fal' || videoModel === 'ltx-audio-to-video' || videoModel === 'p-video' || videoModel === 'ltx-2.3-pro' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'wan-2.7-i2v-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal');
-    const requiresShotAudio = videoModel === 'aurora-fal' || videoModel === 'ltx-audio-to-video';
-    const isSeedanceStoryboardPanelModel = videoModel === 'seedance-1.5-pro' || videoModel === 'seedance-2.0-fal' || videoModel === 'seedance-2.5-i2v-fal';
+    const supportsAudioDrivenFilmingModel = videoModel === 'aurora-fal' || videoModel === 'ltx-audio' || videoModel === 'p-video' || videoModel === 'ltx-23-pro' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'wan-2.7-i2v-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal');
+    const requiresShotAudio = videoModel === 'aurora-fal' || videoModel === 'ltx-audio';
+    const isSeedanceStoryboardPanelModel = videoModel === 'seedance' || videoModel === 'seedance-2.0-fal' || videoModel === 'seedance-2.5-i2v-fal';
     const [referenceAspectRatio, setReferenceAspectRatio] = useState<AspectRatioOption>('16:9');
     // A production format brings its frame: Microdrama storyboards in 9:16, a feature in 16:9.
     useEffect(() => {
@@ -1361,7 +1361,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         && storyboardSceneView === 'selected'
         && storyboardVisibleShots.length === 0;
     const selectedLensPreset = LENS_PRESETS.find(preset => preset.id === lensPresetId);
-    const isMultiAngleModel = referenceImageModel === 'qwen-multiangle' || referenceImageModel === 'qwen-multiangle-fal';
+    const isMultiAngleModel = referenceImageModel === 'qwen-multiangle' || referenceImageModel === 'qwen-max-fal-edit';
     const styleReferences = storyBible.styleReferences || [];
     const styleRefsButton = (
         <button type="button" className="style-refs-btn" onClick={() => setStyleRefsOpen(true)} title="Style references: the first one is the style frame sent with every image (Midjourney: --sref)">
@@ -1393,15 +1393,15 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return null;
         }
     };
-    const useFalMultiAngle = referenceImageModel === 'qwen-multiangle-fal';
+    const useFalMultiAngle = referenceImageModel === 'qwen-max-fal-edit';
     const referenceModelLabel = referenceModelName(referenceImageModel);
     const isReferenceModelMultiAngleMode = useCallback((model: ReferenceImageModel) => (
-        model === 'qwen-multiangle' || model === 'qwen-multiangle-fal'
+        model === 'qwen-multiangle' || model === 'qwen-max-fal-edit'
     ), []);
     const isReferenceModelBaseImageOnly = useCallback((model: ReferenceImageModel) => (
         model === 'qwen' || isReferenceModelMultiAngleMode(model)
     ), [isReferenceModelMultiAngleMode]);
-    const getAgentConceptFallbackModel = useCallback((): ReferenceImageModel => 'nano', []);
+    const getAgentConceptFallbackModel = useCallback((): ReferenceImageModel => 'gemini-flash', []);
     const KLING_MULTI_FRAME_SLOT_COUNT = 4;
     const getShotFrameGuideSourceUrl = useCallback((shot?: Pick<ShotPrompt, 'imageUrl' | 'startFrameUrl' | 'sketchUrl'> | null) => {
         if (!shot) return undefined;
@@ -3135,7 +3135,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         resolveShotLensPreset(shot)?.aspectRatioOverride || referenceAspectRatio;
     const resolveFilmingDeliveryAspectRatio = () => {
         if (isKlingFalVideoModel) return klingAspectRatio;
-        if (videoModel === 'ltx-2.3-fast' || videoModel === 'ltx-2.3-pro') return ltxAspectRatio;
+        if (videoModel === 'ltx-2.3-fast' || videoModel === 'ltx-23-pro') return ltxAspectRatio;
         if (videoModel === 'p-video') return pVideoAspectRatio;
         return undefined;
     };
@@ -3452,7 +3452,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             image = await generateImageWithGrok(prompt);
         } else if (selectedReferenceModel === 'grok-image-fal') {
             image = await generateImageWithFalGrokImagine(prompt, { aspectRatio: modelAspectRatio });
-        } else if (selectedReferenceModel === 'wan-2.7-image-pro') {
+        } else if (selectedReferenceModel === 'wan-v27-image-pro-replicate') {
             const refs = await buildMoodboardReferences(baseImageUrl);
             image = await generateImageWithWan27ImagePro(
                 prompt,
@@ -3460,7 +3460,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 imageSize,
                 refs.length > 0 ? refs : undefined
             );
-        } else if (selectedReferenceModel === 'wan-2.7-pro-fal') {
+        } else if (selectedReferenceModel === 'wan-v27-pro-fal') {
             const refs = await buildMoodboardReferences(baseImageUrl);
             if (refs.length > 0) {
                 const edited = await editImageWithFalWanV27Pro(prompt, refs.slice(0, 4), {
@@ -3503,14 +3503,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             image = await editImageWithFireRed(prompt, refs, { aspectRatio: modelAspectRatio });
         } else if (selectedReferenceModel === 'z-image') {
             image = await generateImageWithZImage(prompt, modelAspectRatio, loraOptions);
-        } else if (selectedReferenceModel === 'qwen-image-21-fal') {
+        } else if (selectedReferenceModel === 'qwen-21-fal') {
             image = await renderQwenImage21(prompt, await buildMoodboardReferences(baseImageUrl), modelAspectRatio);
         } else if (selectedReferenceModel === 'machgen-flux2-dev' || selectedReferenceModel === 'machgen-hidream-o1') {
             image = await renderMachgenImage(selectedReferenceModel, prompt, await buildMoodboardReferences(baseImageUrl), modelAspectRatio);
         } else if (isLocalImageModel(selectedReferenceModel)) {
             const baseRef = baseImageUrl ? [await getBase64FromUrl(baseImageUrl)] : [];
             image = await generateWithLocalImageModel(selectedReferenceModel, prompt, modelAspectRatio, baseRef);
-        } else if (selectedReferenceModel === 'nano' || selectedReferenceModel === 'nano-21') {
+        } else if (selectedReferenceModel === 'gemini-flash' || selectedReferenceModel === 'nano-21') {
             const nanoModel = selectedReferenceModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image-preview';
             const refs = await buildMoodboardReferences(baseImageUrl);
             image = refs.length > 0
@@ -3525,7 +3525,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         } else if (selectedReferenceModel === 'qwen-2512') {
             const baseImage = baseImageUrl ? await getBase64FromUrl(baseImageUrl) : await getMoodboardFallback();
             image = await generateImageWithQwenImage(prompt, modelAspectRatio, baseImage);
-        } else if (selectedReferenceModel === 'qwen-max-fal') {
+        } else if (selectedReferenceModel === 'qwen-max-fal-t2i') {
             image = await generateImageWithFalQwenImageMax(prompt, { aspectRatio: modelAspectRatio });
         } else if (selectedIsMultiAngleModel) {
             if (!baseImageUrl) {
@@ -3544,13 +3544,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             image = await generateImageWithZTurbo(prompt, modelAspectRatio, loraOptions);
         } else if (selectedReferenceModel === 'flux') {
             image = await generateImageWithFlux(prompt, modelAspectRatio, loraOptions);
-        } else if (selectedReferenceModel === 'flux-klein') {
+        } else if (selectedReferenceModel === 'flux-2-klein') {
             const baseImage = baseImageUrl ? await getBase64FromUrl(baseImageUrl) : await getMoodboardFallback();
             image = await generateImageWithFluxKlein(prompt, modelAspectRatio, baseImage, loraOptions);
         } else if (selectedReferenceModel === 'flux-2-turbo') {
             const baseImage = baseImageUrl ? await getBase64FromUrl(baseImageUrl) : await getMoodboardFallback();
             image = await generateImageWithFlux2Turbo(prompt, modelAspectRatio, baseImage, loraOptions);
-        } else if (selectedReferenceModel === 'gpt-image-2-fal') {
+        } else if (selectedReferenceModel === 'gpt-image-2-fal-edit') {
             const refs = await buildMoodboardReferences(baseImageUrl);
             if (refs.length === 0) {
                 throw new Error('GPT Image 2 needs a base image or at least one moodboard reference for concept generation.');
@@ -3565,7 +3565,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 throw new Error('FAL GPT Image 2 returned no concept images.');
             }
             image = edited[0];
-        } else if (selectedReferenceModel === 'gpt-image-1.5') {
+        } else if (selectedReferenceModel === 'gpt-image-1-5') {
             image = await generateImageWithGptImage15(prompt, modelAspectRatio);
         } else if (selectedReferenceModel === 'seedream-v5-lite-fal') {
             image = await generateImageWithFalSeedreamV5Lite(prompt, { aspectRatio: modelAspectRatio });
@@ -3574,7 +3574,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             image = refs.length > 0
                 ? await generateImageWithSeedreamReferences(prompt, refs, modelAspectRatio, seedreamSize)
                 : await generateImageWithSeedream(prompt, modelAspectRatio, seedreamSize);
-        } else if (selectedReferenceModel === 'gpt-image-2-fal-t2i') {
+        } else if (selectedReferenceModel === 'gpt-image-2-fal') {
             image = await generateImageWithFalGptImage2(prompt, {
                 aspectRatio: modelAspectRatio,
                 numOutputs: 1,
@@ -3583,7 +3583,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             });
         } else if (selectedReferenceModel === 'seedream-v5-pro-fal') {
             image = await generateImageWithFalSeedreamV5Pro(prompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png' });
-        } else if (selectedReferenceModel === 'seedream-v5-pro-edit-fal') {
+        } else if (selectedReferenceModel === 'seedream-v5-pro-fal-edit') {
             const refs = await buildMoodboardReferences(baseImageUrl);
             if (refs.length > 0) {
                 const edited = await editImageWithFalSeedreamV5Pro(prompt, refs.slice(0, 10), { aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' });
@@ -3604,9 +3604,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             });
         } else if (selectedReferenceModel === 'ideogram-v4-fal') {
             image = await generateImageWithFalIdeogramV4(prompt, { aspectRatio: modelAspectRatio, renderingSpeed: imageSize === '1K' ? 'TURBO' : 'QUALITY' });
-        } else if (selectedReferenceModel === 'krea-3-fal' || selectedReferenceModel === 'krea-3-edit-fal') {
+        } else if (selectedReferenceModel === 'krea-3-fal' || selectedReferenceModel === 'krea-3-fal-edit') {
             const krea3Options = { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' as const : 'berry' as const };
-            const refs = selectedReferenceModel === 'krea-3-edit-fal' ? await buildMoodboardReferences(baseImageUrl) : [];
+            const refs = selectedReferenceModel === 'krea-3-fal-edit' ? await buildMoodboardReferences(baseImageUrl) : [];
             if (refs.length > 0) {
                 const edited = await editImageWithFalKrea3(prompt, refs.slice(0, 8), krea3Options);
                 if (!edited.length) {
@@ -3616,8 +3616,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             } else {
                 image = await generateImageWithFalKrea3(prompt, krea3Options);
             }
-        } else if (selectedReferenceModel === 'flux-3-fal' || selectedReferenceModel === 'flux-3-edit-fal') {
-            const refs = selectedReferenceModel === 'flux-3-edit-fal' ? await buildMoodboardReferences(baseImageUrl) : [];
+        } else if (selectedReferenceModel === 'flux-3-fal' || selectedReferenceModel === 'flux-3-fal-edit') {
+            const refs = selectedReferenceModel === 'flux-3-fal-edit' ? await buildMoodboardReferences(baseImageUrl) : [];
             if (refs.length > 0) {
                 const edited = await editImageWithFalFlux3(prompt, refs.slice(0, 10), toFlux3Options(aspectRatio, imageSize));
                 if (!edited.length) {
@@ -3743,7 +3743,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithFalGrokImagine(enrichedPrompt, { aspectRatio: modelAspectRatio });
         }
 
-        if (marketingImageModel === 'wan-2.7-image-pro') {
+        if (marketingImageModel === 'wan-v27-image-pro-replicate') {
             return generateImageWithWan27ImagePro(
                 enrichedPrompt,
                 modelAspectRatio,
@@ -3752,7 +3752,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             );
         }
 
-        if (marketingImageModel === 'wan-2.7-pro-fal') {
+        if (marketingImageModel === 'wan-v27-pro-fal') {
             if (refs.length > 0) {
                 const edited = await editImageWithFalWanV27Pro(enrichedPrompt, refs.slice(0, 4), {
                     aspectRatio: modelAspectRatio,
@@ -3801,7 +3801,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithZImage(enrichedPrompt, modelAspectRatio);
         }
 
-        if (marketingImageModel === 'qwen-image-21-fal') {
+        if (marketingImageModel === 'qwen-21-fal') {
             return renderQwenImage21(enrichedPrompt, refs, modelAspectRatio);
         }
 
@@ -3814,7 +3814,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateWithLocalImageModel(marketingImageModel, enrichedPrompt, modelAspectRatio, baseRef);
         }
 
-        if (marketingImageModel === 'nano' || marketingImageModel === 'nano-21') {
+        if (marketingImageModel === 'gemini-flash' || marketingImageModel === 'nano-21') {
             const nanoModel = marketingImageModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image-preview';
             if (refs.length > 0) {
                 return generateImageWithReferences(
@@ -3833,7 +3833,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithQwenImage(enrichedPrompt, modelAspectRatio, baseImage);
         }
 
-        if (marketingImageModel === 'qwen-max-fal') {
+        if (marketingImageModel === 'qwen-max-fal-t2i') {
             return generateImageWithFalQwenImageMax(enrichedPrompt, { aspectRatio: modelAspectRatio });
         }
 
@@ -3846,7 +3846,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return images[0];
         }
 
-        if (marketingImageModel === 'qwen-multiangle-fal') {
+        if (marketingImageModel === 'qwen-max-fal-edit') {
             if (!baseImageUrl) {
                 throw new Error('Qwen Image Max Edit (FAL) requires a base image. Upload an image first.');
             }
@@ -3871,7 +3871,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithFlux(enrichedPrompt, modelAspectRatio);
         }
 
-        if (marketingImageModel === 'flux-klein') {
+        if (marketingImageModel === 'flux-2-klein') {
             const baseImage = baseImageUrl ? await getBase64FromUrl(baseImageUrl) : undefined;
             return generateImageWithFluxKlein(enrichedPrompt, modelAspectRatio, baseImage);
         }
@@ -3881,7 +3881,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithFlux2Turbo(enrichedPrompt, modelAspectRatio, baseImage);
         }
 
-        if (marketingImageModel === 'gpt-image-1.5') {
+        if (marketingImageModel === 'gpt-image-1-5') {
             return generateImageWithGptImage15(enrichedPrompt, modelAspectRatio);
         }
 
@@ -3896,8 +3896,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithSeedream(enrichedPrompt, modelAspectRatio, seedreamSize);
         }
 
-        if (marketingImageModel === 'gpt-image-2-fal' || marketingImageModel === 'gpt-image-2-fal-t2i') {
-            if (marketingImageModel === 'gpt-image-2-fal' && refs.length > 0) {
+        if (marketingImageModel === 'gpt-image-2-fal-edit' || marketingImageModel === 'gpt-image-2-fal') {
+            if (marketingImageModel === 'gpt-image-2-fal-edit' && refs.length > 0) {
                 const edited = await editImageWithFalGptImage2(enrichedPrompt, refs.slice(0, 4), {
                     aspectRatio: modelAspectRatio,
                     numOutputs: 1,
@@ -3917,8 +3917,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             });
         }
 
-        if (marketingImageModel === 'seedream-v5-pro-fal' || marketingImageModel === 'seedream-v5-pro-edit-fal') {
-            if (marketingImageModel === 'seedream-v5-pro-edit-fal' && refs.length > 0) {
+        if (marketingImageModel === 'seedream-v5-pro-fal' || marketingImageModel === 'seedream-v5-pro-fal-edit') {
+            if (marketingImageModel === 'seedream-v5-pro-fal-edit' && refs.length > 0) {
                 const edited = await editImageWithFalSeedreamV5Pro(enrichedPrompt, refs.slice(0, 10), { aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' });
                 if (!edited.length) {
                     throw new Error('FAL Seedream 5.0 Pro Edit returned no images.');
@@ -3940,9 +3940,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithFalIdeogramV4(enrichedPrompt, { aspectRatio: modelAspectRatio, renderingSpeed: imageSize === '1K' ? 'TURBO' : 'QUALITY' });
         }
 
-        if (marketingImageModel === 'krea-3-fal' || marketingImageModel === 'krea-3-edit-fal') {
+        if (marketingImageModel === 'krea-3-fal' || marketingImageModel === 'krea-3-fal-edit') {
             const krea3Options = { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' as const : 'berry' as const };
-            if (marketingImageModel === 'krea-3-edit-fal' && refs.length > 0) {
+            if (marketingImageModel === 'krea-3-fal-edit' && refs.length > 0) {
                 const edited = await editImageWithFalKrea3(enrichedPrompt, refs.slice(0, 8), krea3Options);
                 if (!edited.length) {
                     throw new Error('FAL Krea 3 Edit returned no images.');
@@ -3952,8 +3952,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithFalKrea3(enrichedPrompt, krea3Options);
         }
 
-        if (marketingImageModel === 'flux-3-fal' || marketingImageModel === 'flux-3-edit-fal') {
-            if (marketingImageModel === 'flux-3-edit-fal' && refs.length > 0) {
+        if (marketingImageModel === 'flux-3-fal' || marketingImageModel === 'flux-3-fal-edit') {
+            if (marketingImageModel === 'flux-3-fal-edit' && refs.length > 0) {
                 const edited = await editImageWithFalFlux3(enrichedPrompt, refs.slice(0, 10), toFlux3Options(aspectRatio, imageSize));
                 if (!edited.length) {
                     throw new Error('FAL FLUX.3 Edit returned no images.');
@@ -6468,26 +6468,26 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return firstEdit(await editImageWithFalNanoBanana2(prompt, refs, { aspectRatio: modelAspectRatio, resolution: imageSize, numOutputs: 1, version: '2.1' }), 'FAL Nano Banana 2.1 Edit');
             case 'firered':
                 return editImageWithFireRed(prompt, refs, { aspectRatio: modelAspectRatio });
-            case 'qwen-multiangle-fal':
+            case 'qwen-max-fal-edit':
                 return firstEdit(await editImageWithFalQwenMultiAngle(prompt, refs, { numOutputs: 1 }), 'FAL Qwen Image Max Edit');
-            case 'qwen-image-21-fal':
+            case 'qwen-21-fal':
                 return renderQwenImage21(prompt, refs, modelAspectRatio);
             case 'machgen-flux2-dev':
                 return renderMachgenImage(model, prompt, refs, modelAspectRatio);
-            case 'seedream-v5-pro-edit-fal':
+            case 'seedream-v5-pro-fal-edit':
                 return firstEdit(await editImageWithFalSeedreamV5Pro(prompt, refs.slice(0, 10), { aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' }), 'FAL Seedream 5.0 Pro Edit');
-            case 'gpt-image-2-fal':
+            case 'gpt-image-2-fal-edit':
                 return firstEdit(await editImageWithFalGptImage2(prompt, refs.slice(0, 8), { aspectRatio: modelAspectRatio, numOutputs: 1 }), 'FAL GPT Image 2 Edit');
             case 'gpt-image-25-flare-fal':
             case 'gpt-image-25-sunburst-fal':
                 return firstEdit(await editImageWithFalGptImage25(prompt, refs.slice(0, 16), { variant: model === 'gpt-image-25-flare-fal' ? 'flare' : 'sunburst', aspectRatio: modelAspectRatio, numOutputs: 1 }), 'FAL GPT Image 2.5 Edit');
-            case 'flux-3-edit-fal':
+            case 'flux-3-fal-edit':
                 return firstEdit(await editImageWithFalFlux3(prompt, refs.slice(0, 10), toFlux3Options(modelAspectRatio, imageSize)), 'FAL FLUX.3 Edit');
-            case 'krea-3-edit-fal':
+            case 'krea-3-fal-edit':
                 return firstEdit(await editImageWithFalKrea3(prompt, refs.slice(0, 8), { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' }), 'FAL Krea 3 Edit');
-            case 'wan-2.7-image-pro':
+            case 'wan-v27-image-pro-replicate':
                 return generateImageWithWan27ImagePro(prompt, modelAspectRatio, imageSize, refs);
-            case 'wan-2.7-pro-fal':
+            case 'wan-v27-pro-fal':
                 return firstEdit(await editImageWithFalWanV27Pro(prompt, refs.slice(0, 4), { aspectRatio: modelAspectRatio, numOutputs: 1 }), 'FAL WAN 2.7 Pro Edit');
             case 'draw-things': {
                 const [width, height] = sizeForAspect(modelAspectRatio, imageSize);
@@ -6502,7 +6502,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             }
             case 'veo-studio-image':
                 return generateVeoStudioImage({ prompt, aspectRatio: modelAspectRatio, images: refs });
-            case 'nano':
+            case 'gemini-flash':
             case 'nano-21':
             case 'gemini-pro':
             default:
@@ -6573,7 +6573,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (refs.length === 0) throw new Error('Angle generation needs at least one reference image.');
         const model = resolveAngleModel();
         if (model === 'qwen-multiangle') return editImageWithQwenMultiAngle(prompt, refs[0], opts);
-        if (model === 'qwen-multiangle-fal') return editImageWithFalQwenMultiAngle(prompt, refs, opts);
+        if (model === 'qwen-max-fal-edit') return editImageWithFalQwenMultiAngle(prompt, refs, opts);
         const modelAspectRatio = resolveModelAspectRatio(opts?.aspectRatio || referenceAspectRatio);
         const results: MediaItem[] = [];
         for (let index = 0; index < Math.max(1, opts?.numOutputs ?? 1); index++) {
@@ -8197,13 +8197,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 } else if (activeReferenceModel === 'qwen-2512') {
                     const baseImage = qwenInputs[0];
                     imageMedia = await generateImageWithQwenImage(qwen2512Prompt, modelAspectRatio, baseImage);
-                } else if (activeReferenceModel === 'qwen-max-fal') {
+                } else if (activeReferenceModel === 'qwen-max-fal-t2i') {
                     imageMedia = await generateImageWithFalQwenImageMax(fullPrompt, { aspectRatio: modelAspectRatio });
                 } else if (activeReferenceModel === 'seedream-v5-lite-fal') {
                     imageMedia = await generateImageWithFalSeedreamV5Lite(fullPrompt, { aspectRatio: modelAspectRatio });
                 } else if (activeReferenceModel === 'seedream-v5-pro-fal') {
                     imageMedia = await generateImageWithFalSeedreamV5Pro(fullPrompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png' });
-                } else if (activeReferenceModel === 'seedream-v5-pro-edit-fal') {
+                } else if (activeReferenceModel === 'seedream-v5-pro-fal-edit') {
                     if (gptInputs.length === 0) {
                         imageMedia = await generateImageWithFalSeedreamV5Pro(fullPrompt, { aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png' });
                     } else {
@@ -8224,13 +8224,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     });
                 } else if (activeReferenceModel === 'ideogram-v4-fal') {
                     imageMedia = await generateImageWithFalIdeogramV4(fullPrompt, { aspectRatio: modelAspectRatio, renderingSpeed: imageSize === '1K' ? 'TURBO' : 'QUALITY' });
-                } else if (activeReferenceModel === 'krea-3-fal' || (activeReferenceModel === 'krea-3-edit-fal' && gptInputs.length === 0)) {
+                } else if (activeReferenceModel === 'krea-3-fal' || (activeReferenceModel === 'krea-3-fal-edit' && gptInputs.length === 0)) {
                     imageMedia = await generateImageWithFalKrea3(fullPrompt, { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' });
-                } else if (activeReferenceModel === 'krea-3-edit-fal') {
+                } else if (activeReferenceModel === 'krea-3-fal-edit') {
                     imageMedia = (await editImageWithFalKrea3(gptImage2Prompt, gptInputs.slice(0, 8), { aspectRatio: modelAspectRatio, variant: imageSize === '1K' ? 'jam' : 'berry' }))[0];
-                } else if (activeReferenceModel === 'flux-3-fal' || (activeReferenceModel === 'flux-3-edit-fal' && gptInputs.length === 0)) {
+                } else if (activeReferenceModel === 'flux-3-fal' || (activeReferenceModel === 'flux-3-fal-edit' && gptInputs.length === 0)) {
                     imageMedia = await generateImageWithFalFlux3(fullPrompt, toFlux3Options(effectiveAspectRatio, imageSize));
-                } else if (activeReferenceModel === 'flux-3-edit-fal') {
+                } else if (activeReferenceModel === 'flux-3-fal-edit') {
                     imageMedia = (await editImageWithFalFlux3(gptImage2Prompt, gptInputs.slice(0, 10), toFlux3Options(effectiveAspectRatio, imageSize)))[0];
                 } else if (isMultiAngleModel) {
                     if (qwenInputs.length === 0) {
@@ -8252,14 +8252,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         aspectRatio: modelAspectRatio,
                         extraImages,
                     });
-                } else if (activeReferenceModel === 'gpt-image-2-fal-t2i') {
+                } else if (activeReferenceModel === 'gpt-image-2-fal') {
                     imageMedia = await generateImageWithFalGptImage2(fullPrompt, {
                         aspectRatio: modelAspectRatio,
                         numOutputs: 1,
                         quality: 'high',
                         outputFormat: 'png',
                     });
-                } else if (activeReferenceModel === 'gpt-image-2-fal') {
+                } else if (activeReferenceModel === 'gpt-image-2-fal-edit') {
                     if (gptInputs.length === 0) {
                         throw new Error('GPT Image 2 needs at least one reference, sketch, pose, or previous-shot image for storyboard generation.');
                     }
@@ -8273,20 +8273,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         throw new Error('FAL GPT Image 2 returned no storyboard images.');
                     }
                     imageMedia = edited[0];
-                } else if (activeReferenceModel === 'gpt-image-1.5') {
+                } else if (activeReferenceModel === 'gpt-image-1-5') {
                     imageMedia = await generateImageWithGptImage15(fullPrompt, modelAspectRatio, gptInputs);
                 } else if (activeReferenceModel === 'grok-image') {
                     imageMedia = await generateImageWithGrok(fullPrompt);
                 } else if (activeReferenceModel === 'grok-image-fal') {
                     imageMedia = await generateImageWithFalGrokImagine(fullPrompt, { aspectRatio: modelAspectRatio });
-                } else if (activeReferenceModel === 'wan-2.7-image-pro') {
+                } else if (activeReferenceModel === 'wan-v27-image-pro-replicate') {
                     imageMedia = await generateImageWithWan27ImagePro(
                         fullPrompt,
                         modelAspectRatio,
                         imageSize,
                         qwenInputs.length > 0 ? qwenInputs.slice(0, 9) : undefined
                     );
-                } else if (activeReferenceModel === 'wan-2.7-pro-fal') {
+                } else if (activeReferenceModel === 'wan-v27-pro-fal') {
                     if (wanInputs.length > 0) {
                         const edited = await editImageWithFalWanV27Pro(wanPrompt, wanInputs, {
                             aspectRatio: modelAspectRatio,
@@ -8320,7 +8320,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             version,
                         });
                     }
-                } else if (activeReferenceModel === 'qwen-image-21-fal') {
+                } else if (activeReferenceModel === 'qwen-21-fal') {
                     // Sketch/pose first, then the shot's concept refs.
                     imageMedia = await renderQwenImage21(gptImage2Prompt, gptInputs, modelAspectRatio);
                 } else if (activeReferenceModel === 'machgen-flux2-dev' || activeReferenceModel === 'machgen-hidream-o1') {
@@ -8344,7 +8344,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     imageMedia = await editImageWithFireRed(fireRedPrompt, qwenInputs, { aspectRatio: modelAspectRatio });
                 } else if (activeReferenceModel === 'z-image') {
                     imageMedia = await generateImageWithZImage(fullPrompt, modelAspectRatio, loraOptions);
-                } else if (activeReferenceModel === 'flux-klein') {
+                } else if (activeReferenceModel === 'flux-2-klein') {
                     const baseImage = supplementalReferences[0];
                     imageMedia = await generateImageWithFluxKlein(fullPrompt, modelAspectRatio, baseImage, loraOptions);
                 } else if (activeReferenceModel === 'flux-2-turbo') {
@@ -9027,14 +9027,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return getCustomVideoDurationConfig();
             case 'grok-imagine-video':
                 return { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 };
-            case 'wan-2.2-i2v-fast':
+            case 'wan-i2v':
                 return { supported: true, options: [3, 5, 8, 10, 12], fallback: 5 };
             case 'wan-2.7-t2v-fal':
             case 'wan-2.7-i2v-fal':
                 return { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 };
             case 'kling-v2.5-turbo-pro':
                 return { supported: false, options: [5], fallback: 5 };
-            case 'kling-v2.6-motion-control':
+            case 'kling-motion':
                 return { supported: false, options: [5], fallback: 5 };
             case 'kling-o3-pro-fal':
             case 'kling-v3-pro-i2v-fal':
@@ -9042,12 +9042,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 };
             case 'grok-imagine-i2v-fal':
                 return { supported: true, options: [3, 5, 6, 8, 10, 12, 15], fallback: 6 };
-            case 'ltx-2-fast':
+            case 'ltx':
                 return { supported: true, options: [6, 8, 10, 12, 14, 16, 18, 20], fallback: 6 };
             case 'ltx-2.3-fast':
                 return { supported: true, options: [6, 8, 10, 12, 14, 16, 18, 20], fallback: 6 };
-            case 'ltx-2.3-pro':
-            case 'ltx-audio-to-video':
+            case 'ltx-23-pro':
+            case 'ltx-audio':
                 return { supported: true, options: [6, 8, 10], fallback: 6 };
             case 'p-video':
                 return { supported: true, options: [1, 2, 3, 4, 5, 6, 8, 10], fallback: 5 };
@@ -9059,7 +9059,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             case 'veo-3.1-generate-preview':
                 return { supported: false, options: [8], fallback: 8 };
             case 'gemini-omni-1.1-flash':
-            case 'seedance-1.5-pro':
+            case 'seedance':
                 return { supported: false, options: [5], fallback: 5 };
             case 'seedance-2.0-fal':
             case 'seedance-2.0-omni-fal':
@@ -9149,7 +9149,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // A references-only burst has no start frame: the reference images carry the scene.
         const referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
         const burstFromReferences = !referenceImageUrl && burstReferences.length > 0;
-        const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
+        const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
         if (!shot) return false;
         if (shot.burstFrame?.prompt?.trim() && resolveVideoDurationSeconds(videoModel, 5) !== 5) {
             setError('Burst Frame requires exactly 5 seconds. Choose a video model that supports 5 seconds, or remove Burst Frame to film a normal shot.');
@@ -9426,7 +9426,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         onProgress: (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
                     });
                 }
-                if (activeVideoModel === 'ltx-audio-to-video') {
+                if (activeVideoModel === 'ltx-audio') {
                     if (!voiceoverPayload) {
                         throw new Error('LTX Audio-to-Video requires a voiceover audio track.');
                     }
@@ -9478,7 +9478,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         activeVideoModel
                     );
                 }
-                if (activeVideoModel === 'seedance-1.5-pro') {
+                if (activeVideoModel === 'seedance') {
                     return generateVideoWithSeedance(candidateMotionPrompt, referencePayload);
                 }
                 if (activeVideoModel === 'seedance-2.0-fal') {
@@ -9566,7 +9566,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (false),
                     });
                 }
-                if (activeVideoModel === 'wan-2.2-i2v-fast') {
+                if (activeVideoModel === 'wan-i2v') {
                     if (!referencePayload) {
                         throw new Error('Wan 2.2 I2V Fast requires a storyboard or start frame.');
                     }
@@ -9597,7 +9597,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         fps: ltxFps,
                     });
                 }
-                if (activeVideoModel === 'ltx-2.3-pro') {
+                if (activeVideoModel === 'ltx-23-pro') {
                     return generateVideoWithLtx23Pro(candidateMotionPrompt, {
                         image: referencePayload,
                         lastFrameImage: endFramePayload,
@@ -9623,7 +9623,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         promptUpsampling: pVideoPromptUpsampling,
                     });
                 }
-                if (activeVideoModel === 'kling-v2.6-motion-control') {
+                if (activeVideoModel === 'kling-motion') {
                     if (!referencePayload) {
                         throw new Error('Kling Motion Control requires a storyboard or start frame.');
                     }
@@ -10207,7 +10207,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
 
     const handleGenerateAllVideos = async (shots?: ShotPrompt[]) => {
-        const requiresStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
+        const requiresStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
         const sourceShots = shots ?? shotPrompts;
         if (sourceShots.length === 0) {
             const message = 'No shots match the selected director persona.';
@@ -10225,7 +10225,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setError(message);
             return { generatedCount: 0, error: message };
         }
-        if (videoModel === 'kling-v2.6-motion-control' && readyShots.some(s => !s.motionReferenceUrl && !canAutoResolveFilmingMotionReference(s))) {
+        if (videoModel === 'kling-motion' && readyShots.some(s => !s.motionReferenceUrl && !canAutoResolveFilmingMotionReference(s))) {
             const message = "Kling Motion Control requires a reference video for each shot.";
             setError(message);
             return { generatedCount: 0, error: message };
@@ -10319,11 +10319,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
     const handleRefilmContinuityPriorityShots = async (shots?: ShotPrompt[]) => {
         const sourceShots = shots ?? continuityPriorityQueue;
-        const requiresStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
+        const requiresStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
         const readyShots = sourceShots.filter((shot) => {
             if (!shot.continuityReview || shot.continuityReview.status === 'aligned') return false;
             const hasAudio = !requiresShotAudio || Boolean(shot.voiceoverUrl);
-            const hasMotionRef = videoModel !== 'kling-v2.6-motion-control'
+            const hasMotionRef = videoModel !== 'kling-motion'
                 && !(videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3)
                 ? true
                 : Boolean(shot.motionReferenceUrl) || canAutoResolveFilmingMotionReference(shot);
@@ -10426,8 +10426,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         stale: shotStaleness(shot).image,
     })), [storyboardVisibleShots, formatShotLabel]);
     const filmingBatchItems = useMemo<BatchItem[]>(() => filmingVisibleShots.map((shot) => {
-        const needsFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio-to-video');
-        const needsMotionRef = videoModel === 'kling-v2.6-motion-control' || (videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
+        const needsFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
+        const needsMotionRef = videoModel === 'kling-motion' || (videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
         const blocked = needsFrame && !(shot.imageUrl || shot.startFrameUrl) ? 'No storyboard frame yet'
             : requiresShotAudio && !shot.voiceoverUrl ? 'Needs a recorded voiceover for this model'
             : needsMotionRef && !shot.motionReferenceUrl && !canAutoResolveFilmingMotionReference(shot) ? 'Needs a reference video for this model'
