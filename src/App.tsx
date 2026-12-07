@@ -87,6 +87,7 @@ import RemoteCursorOverlay from './components/RemoteCursorOverlay';
 import StudioAgentStrip from './components/StudioAgentStrip';
 import AppSidebar from './components/AppSidebar';
 import { resolveWorkspaceNav } from './config/workspaceNav';
+import { hueOfWorkspace } from './config/pageColour';
 import { STUDIO_AGENT_STATUS_STYLES } from './components/StudioAgentStrip';
 import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
@@ -2748,6 +2749,12 @@ function App() {
     useEffect(() => {
         syncStatusRef.current = projectSyncStatus;
     }, [projectSyncStatus]);
+
+    // The colour of the kind of work on the page; the Vivid style uses it for titles and the main button (index.css, "Page colour").
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        document.body.dataset.hue = hueOfWorkspace(String(activeWorkspace));
+    }, [activeWorkspace]);
 
     useEffect(() => {
         if (typeof document === 'undefined') return;
@@ -10331,6 +10338,8 @@ Or add the new clips after the last one?`,
                     projectStatus={sidebarProjectStatus}
                     onOpenProject={() => setProjectMenuOpen(true)}
                     onOpenSettings={() => setShowSettings(true)}
+                    settingsOpen={showSettings && !settingsPopup && !showOnboarding}
+                    onCloseSettings={() => setShowSettings(false)}
                 />
                 <div className="app-frame__content">
                     {!isElectron && (trialExpired || lowCredits) && (
