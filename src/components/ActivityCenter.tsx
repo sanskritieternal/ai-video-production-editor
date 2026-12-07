@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
+import { clearNoticeLog, getNoticeLog, subscribeNoticeLog } from '../services/appDialogs';
 import { cancelTask, clearFinishedTasks, dismissTask, estimateProgress, type TaskRecord } from '../services/taskCenter';
 
 const KIND_LABELS: Record<TaskRecord['kind'], string> = {
@@ -27,6 +28,8 @@ const formatElapsed = (task: TaskRecord) => {
 const ActivityCenter: React.FC<{ tasks: TaskRecord[]; onOpenTask?: (task: TaskRecord) => void }> = ({ tasks, onOpenTask }) => {
   const active = tasks.filter((task) => task.status === 'running' || task.status === 'queued');
   const finished = tasks.filter((task) => task.status !== 'running' && task.status !== 'queued');
+  const log = useSyncExternalStore(subscribeNoticeLog, getNoticeLog, getNoticeLog);
+  const recent = [...log].reverse().slice(0, 20);
 
   return (
     <section className="status-card status-card--tasks" aria-label="Tasks">
@@ -84,6 +87,26 @@ const ActivityCenter: React.FC<{ tasks: TaskRecord[]; onOpenTask?: (task: TaskRe
             );
           })}
         </ul>
+      )}
+      {recent.length > 0 && (
+        <div className="notice-log" aria-label="Recent messages">
+          <div className="status-card__head">
+            <span className="status-card__title">Recent messages</span>
+            <span className="status-card__meta">What the editor said, newest first</span>
+            <div className="status-card__actions"><button type="button" className="status-button" onClick={clearNoticeLog}>Clear</button></div>
+          </div>
+          <ul className="task-list" role="list">
+            {recent.map((entry) => (
+              <li key={entry.id} className={`task-row task-row--${entry.tone === 'error' ? 'failed' : entry.tone === 'success' ? 'done' : 'queued'}`}>
+                <div className="task-row__head">
+                  <span className="task-row__kind">{entry.tone === 'error' ? 'Problem' : entry.tone === 'warning' ? 'Warning' : entry.tone === 'success' ? 'Done' : 'Note'}</span>
+                  <span className="task-row__label" title={entry.message}>{entry.message}{entry.count > 1 ? ` (×${entry.count})` : ''}</span>
+                  <span className="task-row__time">{new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

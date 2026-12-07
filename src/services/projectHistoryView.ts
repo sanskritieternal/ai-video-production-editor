@@ -10,8 +10,17 @@ const REASON_LABELS: Record<string, string> = {
   'before-migration': 'Before the project format was updated',
 };
 
-export const describeHistoryReason = (reason: string): string =>
-  REASON_LABELS[reason] || (reason ? reason.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Saved copy');
+/** The reason stored in the file name of a copy the owner keeps by name: "keep-" and the name as lower-case words (the file name holds 24 characters). */
+export const keepReasonFor = (label: string): string => {
+  const words = String(label || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const cut = words.length > 19 ? (words.slice(0, 19).includes('-') ? words.slice(0, 19).replace(/-[^-]*$/, '') : words.slice(0, 19)) : words;
+  return `keep-${cut || 'version'}`;
+};
+
+export const describeHistoryReason = (reason: string): string => {
+  if (reason.startsWith('keep-')) return `Kept by you: ${reason.slice(5).replace(/-/g, ' ')}`;
+  return REASON_LABELS[reason] || (reason ? reason.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : 'Saved copy');
+};
 
 export const describeHistorySize = (bytes: number): string => {
   if (!Number.isFinite(bytes) || bytes <= 0) return '';

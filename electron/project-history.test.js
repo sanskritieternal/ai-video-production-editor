@@ -110,3 +110,19 @@ test('saving a project keeps the previous version in history, throttled, without
     assert.equal(backup.name, 'two');
   } finally { await fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
+
+test('a copy the owner keeps by name is not thrown away with the automatic ones (audit E-019)', async () => {
+  const root = await tmp();
+  await snapshotProjectText(root, '{"v":0}', { reason: 'keep-new-ending', now: at(0), keep: 2 });
+  for (let i = 1; i <= 5; i += 1) await snapshotProjectText(root, `{"v":${i}}`, { reason: 'auto', now: at(i), keep: 2 });
+  const list = await listProjectSnapshots(root);
+  assert.equal(list.filter((entry) => entry.reason === 'keep-new-ending').length, 1, 'the kept copy is still there');
+  assert.equal(list.filter((entry) => entry.reason === 'auto').length, 2, 'the automatic ones are cut to the limit');
+});
+
+test('no more than the most recent 50 kept copies are held', async () => {
+  const { MAX_KEPT } = require('./project-history');
+  const root = await tmp();
+  for (let i = 0; i < MAX_KEPT + 3; i += 1) await snapshotProjectText(root, `{"v":${i}}`, { reason: 'keep-copy', now: at(i), keep: 2 });
+  assert.equal((await listProjectSnapshots(root)).length, MAX_KEPT);
+});

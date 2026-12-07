@@ -25,3 +25,13 @@ test('an entry gets a date, a reason and a size; a bad date is shown as it came'
   assert.equal(entry.size, '3 KB');
   assert.equal(describeHistoryEntry({ file: 'f', savedAt: 'not a date', reason: 'auto', size: 1 }).when, 'not a date');
 });
+
+test('a version kept by name reads as the name; the reason for the file name is short and safe (audit E-019)', async () => {
+  const { keepReasonFor } = await import('./projectHistoryView.ts');
+  assert.equal(keepReasonFor('Before the new ending!'), 'keep-before-the-new');
+  assert.equal(keepReasonFor('   '), 'keep-version');
+  assert.equal(keepReasonFor('Ünïcode çafé'), 'keep-unicode-cafe');
+  assert.ok(keepReasonFor('x'.repeat(80)).length <= 24, 'fits the 24 characters of the file name');
+  assert.equal(describeHistoryReason('keep-before-the-new'), 'Kept by you: before the new');
+  assert.equal(describeHistoryReason('manual'), 'Kept by you');
+});

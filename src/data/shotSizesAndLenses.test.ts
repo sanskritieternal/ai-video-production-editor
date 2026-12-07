@@ -2,7 +2,7 @@
 // The pickers read their lists from files that import pictures, so the lists are read here as text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { checkProject, type CheckContext, type ProjectFiles } from '../scriptgen/checker/core.ts';
 import { createProjectAgentExecutor, upsertShots, type ProjectAgentState } from '../services/projectAgentTools.ts';
 import { CAMERA_PROMPTS, LENS_PROMPTS, LIGHTING_PROMPTS, SHOT_TYPE_PROMPTS } from './promptPhrases.ts';
@@ -40,6 +40,11 @@ const lensEntries = (source: string, from: string) => {
     .map(([, id, label, prompt]) => ({ id, label, prompt }));
 };
 
+const hubWithPhases = () => {
+  const dir = new URL('../workspaces/project-hub/', import.meta.url);
+  const files = [new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), ...readdirSync(dir).filter((name) => /Phase\.tsx$/.test(name)).map((name) => new URL(name, dir))];
+  return files.map((url) => readFileSync(url, 'utf8').replace(/\r\n/g, '\n')).join('\n');
+};
 test('the shot-type picker has every old id, every new id once, a label and a prompt each, and matches the shared list', () => {
   const entries = shotTypeEntries();
   const ids = entries.map((entry) => entry.id);
@@ -108,7 +113,7 @@ test('every new lens has its own picture in the image-generation picker and the 
     assert.ok(existsSync(new URL(`../assets/lenses/${id}.jpg`, import.meta.url)), `${id}.jpg exists`);
   }
   assert.match(hubSource, /type LensPreset = \{[^}]*image\?: string/);
-  const hub = read('../workspaces/ProjectHubWorkspace.tsx');
+  const hub = hubWithPhases();
   assert.match(hub, /\{preset\.image && \(/);
 });
 
