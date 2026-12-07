@@ -41,11 +41,10 @@ import {
   generateVideoWithFalSeedance25Text,
   generateVideoWithFalSeedance25Image,
   generateVideoWithFalSeedance25Reference,
+  generateVideoWithFalMinimaxH3Reference,
   generateVideoWithFalKlingV3Text,
   generateVideoWithFalWanV27Image,
   generateVideoWithFalWanV27Text,
-  generateVideoWithFalWan30Image,
-  generateVideoWithFalWan30Text,
   generateVideoWithFalFlux3Text,
   generateVideoWithFalFlux3Image,
 } from '../services/falAiService';
@@ -116,11 +115,11 @@ type VideoModelId =
   | 'seedance-25-t2v-fal'
   | 'seedance-25-i2v-fal'
   | 'seedance-25-ref-fal'
+  | 'minimax-h3-reference-fal'
   | 'wan-i2v'
   | 'wan-v27-t2v-fal'
   | 'wan-v27-i2v-fal'
-  | 'wan-30-t2v-fal'
-  | 'wan-30-i2v-fal'
+  | 'wan-3.0-fal'
   | 'flux-3-t2v-fal'
   | 'flux-3-i2v-fal'
   | 'machgen-minimax-h3-turbo'
@@ -187,11 +186,11 @@ const MODEL_OPTIONS: ModelOption[] = defineModelCatalog(['video-workspace', 'aut
   { id: 'seedance-25-t2v-fal', label: 'Seedance 2.5 T2V', provider: 'FAL', supportsImage: false, supportsAudio: false },
   { id: 'seedance-25-i2v-fal', label: 'Seedance 2.5 I2V', provider: 'FAL', supportsImage: true, requiresImage: true, supportsEndFrame: true },
   { id: 'seedance-25-ref-fal', label: 'Seedance 2.5 Omni', provider: 'FAL', supportsImage: true, supportsAudio: true },
+  { id: 'minimax-h3-reference-fal', label: 'MiniMax H3 Reference (FAL)', provider: 'FAL', supportsImage: true, requiresImage: true },
   { id: 'wan-i2v', label: 'Wan 2.2 I2V Fast', provider: 'Replicate', supportsImage: true, requiresImage: true },
   { id: 'wan-v27-t2v-fal', label: 'WAN 2.7 (Text-to-Video)', provider: 'FAL', supportsImage: false, supportsAudio: true },
   { id: 'wan-v27-i2v-fal', label: 'WAN 2.7 (Image-to-Video)', provider: 'FAL', supportsImage: true, requiresImage: true, supportsAudio: true, supportsEndFrame: true },
-  { id: 'wan-30-t2v-fal', label: 'Wan 3.0 (Text-to-Video)', provider: 'FAL', supportsImage: false },
-  { id: 'wan-30-i2v-fal', label: 'Wan 3.0 (Image-to-Video)', provider: 'FAL', supportsImage: true, requiresImage: true, supportsEndFrame: true },
+  { id: 'wan-3.0-fal', label: 'Wan 3.0 (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
   { id: 'flux-3-t2v-fal', label: 'FLUX.3 Video (Text-to-Video)', provider: 'FAL', supportsImage: false },
   { id: 'flux-3-i2v-fal', label: 'FLUX.3 Video (Image-to-Video)', provider: 'FAL', supportsImage: true, requiresImage: true },
   { id: 'machgen-minimax-h3-turbo', label: 'MiniMax H3 Turbo (MachGen, fast, audio)', provider: 'MachGen', supportsImage: true, supportsEndFrame: true },
@@ -329,11 +328,11 @@ const MODEL_ASPECT_RATIOS: Record<VideoModelId, AspectRatioOption[]> = {
   'seedance-25-t2v-fal': ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
   'seedance-25-i2v-fal': ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
   'seedance-25-ref-fal': ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'],
+  'minimax-h3-reference-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'wan-i2v': ['16:9', '9:16'],
   'wan-v27-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'wan-v27-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
-  'wan-30-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
-  'wan-30-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'wan-3.0-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'kling-v3-std-fal': ['16:9', '9:16', '1:1'],
   'kling-v3-4k-fal': ['16:9', '9:16', '1:1'],
   'minimax-h3-fal': ['16:9', '9:16', '1:1'],
@@ -373,8 +372,8 @@ const MODEL_ASPECT_RATIOS: Record<VideoModelId, AspectRatioOption[]> = {
 // Source-driven models must not show a selector whose value would be silently ignored.
 const MODELS_WITH_ASPECT_RATIO_CONTROL = new Set<VideoModelId>([
   'auto', 'custom-video', 'gemini-omni', 'veo-fast', 'veo', 'grok-video',
-  'seedance-2-fal', 'seedance-2-omni-fal', 'seedance-25-t2v-fal', 'seedance-25-ref-fal',
-  'wan-v27-t2v-fal', 'wan-v27-i2v-fal', 'wan-30-t2v-fal', 'wan-30-i2v-fal',
+  'seedance-2-fal', 'seedance-2-omni-fal', 'seedance-25-t2v-fal', 'seedance-25-ref-fal', 'minimax-h3-reference-fal',
+  'wan-v27-t2v-fal', 'wan-v27-i2v-fal', 'wan-3.0-fal',
   'flux-3-t2v-fal', 'flux-3-i2v-fal', 'machgen-minimax-h3-turbo',
   'machgen-minimax-h3', 'machgen-ltx-23-pro', 'machgen-vidu-q3-turbo',
   'machgen-wan22-a14b', 'wan-22-5b-local', 'ltx-23-local', 'ltx-25-local',
@@ -389,7 +388,7 @@ const getFixedVideoOutputLabel = (modelId: VideoModelId) => {
   if (modelId === 'aurora-fal' || modelId === 'pixverse-c1-ref-fal' || modelId === 'grok-imagine-i2v-fal') return '720p';
   if (modelId === 'seedance-2-fal' || modelId === 'seedance-2-omni-fal') return '720p';
   if (modelId === 'wan-i2v') return 'Source-driven';
-  if (modelId === 'ltx' || modelId.startsWith('wan-v27-') || modelId.startsWith('wan-30-') || modelId.startsWith('flux-3-') || modelId.startsWith('happy-horse-')) return '1080p';
+  if (modelId === 'ltx' || modelId.startsWith('wan-v27-') || modelId.startsWith('wan-3.0-') || modelId.startsWith('flux-3-') || modelId.startsWith('happy-horse-')) return '1080p';
   if (modelId.endsWith('-local')) return 'Derived from format';
   return 'Provider default';
 };
@@ -412,11 +411,11 @@ const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
   'seedance-25-t2v-fal': { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/text-to-video' },
   'seedance-25-i2v-fal': { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/image-to-video' },
   'seedance-25-ref-fal': { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/reference-to-video' },
+  'minimax-h3-reference-fal': { provider: 'fal', kind: 'video', model: 'minimax/h3/reference-to-video' },
   'wan-i2v': { provider: 'replicate', kind: 'video', model: 'wan-video/wan-2.2-i2v-fast' },
   'wan-v27-t2v-fal': { provider: 'fal', kind: 'video', model: 'fal-ai/wan/v2.7/text-to-video' },
   'wan-v27-i2v-fal': { provider: 'fal', kind: 'video', model: 'fal-ai/wan/v2.7/image-to-video' },
-  'wan-30-t2v-fal': { provider: 'fal', kind: 'video', model: 'alibaba/wan-3.0/text-to-video' },
-  'wan-30-i2v-fal': { provider: 'fal', kind: 'video', model: 'alibaba/wan-3.0/image-to-video' },
+  'wan-3.0-fal': { provider: 'fal', kind: 'video', model: 'alibaba/wan-3.0/image-to-video' },
   'flux-3-t2v-fal': { provider: 'fal', kind: 'video', model: 'blackforestlabs/flux-3/text-to-video' },
   'flux-3-i2v-fal': { provider: 'fal', kind: 'video', model: 'blackforestlabs/flux-3/image-to-video' },
   'machgen-minimax-h3-turbo': { provider: 'machgen', kind: 'video', model: 'MiniMax-H3-Turbo' },
@@ -455,11 +454,11 @@ const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options
   'seedance-25-t2v-fal': { supported: true, options: SEEDANCE_25_DURATIONS, fallback: 10 },
   'seedance-25-i2v-fal': { supported: true, options: SEEDANCE_25_DURATIONS, fallback: 10 },
   'seedance-25-ref-fal': { supported: true, options: SEEDANCE_25_DURATIONS, fallback: 10 },
+  'minimax-h3-reference-fal': { supported: true, options: [5, 6, 8, 10], fallback: 5 },
   'wan-i2v': { supported: true, options: [3, 5, 8, 10, 12], fallback: 5 },
   'wan-v27-t2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'wan-v27-i2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
-  'wan-30-t2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
-  'wan-30-i2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
+  'wan-3.0-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
   'kling-v3-std-fal': { supported: true, options: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'kling-v3-4k-fal': { supported: true, options: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'minimax-h3-fal': { supported: true, options: [4, 5, 6, 8, 10], fallback: 5 },
@@ -745,7 +744,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const supportsAspectRatioControl = Boolean(endpointChoice) || MODELS_WITH_ASPECT_RATIO_CONTROL.has(modelId);
   const supportsVeoElements = modelId === 'veo-fast' || modelId === 'veo';
   const supportsKlingAdvanced = modelId === 'kling-o3-pro-fal' || modelId === 'kling-v3-pro-i2v-fal' || modelId === 'kling-v3-pro-t2v-fal';
-  const supportsStoryboardRefs = modelId === 'seedance' || isSeedanceI2V(modelId) || isSeedanceOmni(modelId) || modelId === 'pixverse-c1-ref-fal';
+  const supportsStoryboardRefs = modelId === 'seedance' || isSeedanceI2V(modelId) || isSeedanceOmni(modelId) || modelId === 'pixverse-c1-ref-fal' || modelId === 'minimax-h3-reference-fal';
   const usesStoryboardCollageFallback = modelId === 'seedance' || isSeedanceI2V(modelId);
   /** How many element reference pictures the model takes: the built-in Veo routes, or a model of an added endpoint. */
   const elementImageLimit = supportsVeoElements ? 3 : endpointChoice ? endpointPictureSupport(endpointChoice.endpoint, endpointChoice.modelId).references : 0;
@@ -800,7 +799,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             ? (pixverseGenerateAudio ? 'generate audio' : 'off')
             : modelId === 'ltx-23-pro'
               ? (ltxGenerateAudio ? 'generate audio' : 'off')
-              : modelId === 'kling-26' || modelId === 'ltx' || modelId.startsWith('wan-30-') || modelId.startsWith('flux-3-') || modelId.startsWith('happy-horse-')
+              : modelId === 'kling-26' || modelId === 'ltx' || modelId.startsWith('wan-3.0-') || modelId.startsWith('flux-3-') || modelId.startsWith('happy-horse-')
                 ? 'native audio'
                 : 'provider default';
   const submittedReferences = [
@@ -862,11 +861,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     if (!modelOption) return 'Select a model to see required inputs before you generate.';
     if (modelId.startsWith('ep-')) return `Sent to your endpoint ${modelOption.provider}. ${!modelOption.supportsImage ? 'It takes a prompt only.' : elementImageLimit > 0 ? `It takes a start frame${modelOption.supportsEndFrame ? ' (and an end frame)' : ''}, or up to ${elementImageLimit} element reference pictures, not both.` : 'It takes one start frame.'} The editor does not know its price.`;
     if (modelId === 'custom-video') return 'Uses your self-hosted API mapping in Settings → AI providers. Supported durations, ratios and reference images depend on your API.';
-    if (modelId === 'wan-30-t2v-fal') {
-      return 'Wan 3.0 renders 2–30 s in one pass at up to 1080p with native audio; describe the shot beat by beat for long takes.';
-    }
-    if (modelId === 'wan-30-i2v-fal') {
-      return 'Wan 3.0 animates your start frame (optional end frame) for 2–30 s with native audio; keep the frame clean and well composed.';
+    if (modelId === 'wan-3.0-fal') {
+      return 'Wan 3.0 renders 2–30 s in one pass with native audio. With no start frame it is text-to-video; with one it animates the frame (optional end frame), so keep the frame clean and well composed. Describe the shot beat by beat for long takes.';
     }
     if (modelId === 'wan-22-5b-local' || modelId === 'ltx-23-local' || modelId === 'ltx-25-local') {
       return 'Runs on your GPU through ComfyUI (download it in Local AI first). Add a start frame for image-to-video, leave it empty for text-to-video. The first run loads the model and takes a while.';
@@ -1429,6 +1425,21 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             generateAudio: seedanceOmniGenerateAudio,
           });
           break;
+        case 'minimax-h3-reference-fal':
+          {
+            // H3 names references "Image 1", "Image 2" ... in the order they are sent; the start frame, when there is one, goes first.
+            const h3Images = storyboardReferencePayloads.length > 0 ? storyboardReferencePayloads.slice(0, 9) : reference ? [reference] : [];
+            if (h3Images.length === 0) throw new Error('MiniMax H3 Reference requires a start frame or storyboard references.');
+            const h3Names = h3Images.map((_, index) => `Image ${index + 1} = ${index === 0 && reference ? 'start frame (pose, framing, moment)' : `Reference ${index + 1}`}`).join('; ');
+            item = await generateVideoWithFalMinimaxH3Reference(`${shapedPrompt}\n\nREFERENCE IMAGES: ${h3Names}.`, {
+              images: h3Images,
+              duration: normalizedDurationSeconds,
+              aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : 'adaptive',
+              resolution: '768P',
+              promptExpansion: 'balanced',
+            });
+          }
+          break;
         case 'wan-i2v':
           if (!reference) throw new Error('Wan I2V requires a reference image.');
           item = await generateVideoWithWanI2V(shapedPrompt, reference, {
@@ -1461,6 +1472,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         case 'pixverse-v6-fal':
         case 'ltx-2.5-pro-fal':
         case 'wan-3.0-prime-fal':
+        case 'wan-3.0-fal':
           {
             // These models are described in the shared FAL video catalog (the Project hub reads the same entries), so one call serves them all.
             const catalogEntry = getFalVideoCatalogEntry(resolvedModelId);
@@ -1473,24 +1485,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               audio: true,
             });
           }
-          break;
-        case 'wan-30-t2v-fal':
-          item = await generateVideoWithFalWan30Text(shapedPrompt, {
-            duration: normalizedDurationSeconds,
-            aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : '16:9',
-            resolution: '1080p',
-            audio: true,
-          });
-          break;
-        case 'wan-30-i2v-fal':
-          if (!reference) throw new Error('Wan 3.0 I2V requires a start frame.');
-          item = await generateVideoWithFalWan30Image(shapedPrompt, reference, {
-            endImage: endFrameReference,
-            duration: normalizedDurationSeconds,
-            aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : '16:9',
-            resolution: '1080p',
-            audio: true,
-          });
           break;
         case 'wan-22-5b-local':
         case 'ltx-23-local':
