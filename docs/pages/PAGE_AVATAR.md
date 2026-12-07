@@ -16,6 +16,7 @@ The Avatar page keeps a library of characters and presenters and makes videos fr
 2. Press **Create Avatar**.
 3. In **AI Avatar Studio**, select the avatar and a model.
 4. Add what the model asks for. OmniHuman and Aurora need audio or voiceover text. Wan Animate Replace and Kling Motion Control need a video. Wan 2.2 Animate, Kling 2.6 and Kling Motion Control need a prompt.
+   If you added a video endpoint of your own whose request has a place for audio (`{{audioBase64}}`, see Settings, AI providers), it is in the model list too, marked "(your endpoint)". It needs audio or voiceover text and a prompt, like the built-in avatar models.
 5. Press **Generate**.
 6. Find the finished video in the Media Bin.
 

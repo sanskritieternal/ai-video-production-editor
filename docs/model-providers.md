@@ -46,7 +46,9 @@ the card.
   one start picture (see below). The image,
   voice and video shapes are built from the documented API and have not been run against a paid service.
 - **Custom JSON**: you give the submit path, a JSON body with `{{placeholders}}` and the names of the fields in the
-  answer, plus a status path for queued jobs.
+  answer, plus a status path for queued jobs. A video endpoint whose body has `{{audioBase64}}` (and `{{audioMimeType}}`)
+  is an **avatar** endpoint: it takes a start picture and a voice track, and is offered on the Avatar page only, not on
+  Make Video, the Project hub, Node Space or the Bulk queue. Not run against a real avatar service yet.
 
 **VEO Studio online** (`https://api.veostudio.net/v1`, [its API docs](https://veostudio.net/docs/api)): add it as an
 OpenAI-compatible image, video or voice endpoint with your key. The editor recognises the address
