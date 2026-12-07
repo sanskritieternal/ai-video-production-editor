@@ -40,9 +40,9 @@ test('provider choices map to supported models in both workspaces', () => {
     setAiProviderDefaults({ text: 'local', image: 'replicate', video: 'fal', voice: 'minimax', music: 'sonauto-v3' });
     assert.deepEqual(getAiProviderDefaults(), { text: 'local', image: 'replicate', video: 'fal', voice: 'minimax', music: 'sonauto-v3' });
     assert.equal(getDefaultImageModel(), 'flux-pro');
-    assert.equal(getDefaultHubImageModel(), 'flux');
+    assert.equal(getDefaultHubImageModel(), 'flux-pro');
     assert.equal(getDefaultVideoModel(), 'seedance-25-t2v-fal');
-    assert.equal(getDefaultHubVideoModel(), 'seedance-2.5-t2v-fal');
+    assert.equal(getDefaultHubVideoModel(), 'seedance-25-t2v-fal');
   });
 });
 
@@ -163,7 +163,7 @@ test('the Project hub uses the hub id of such a model, or the provider preset wh
     setAiProviderDefaults({ text: 'gemini', image: 'fal', video: 'fal', voice: 'elevenlabs', music: 'lyria2' });
     setAiModelDefaults({ image: 'test-fal-image-extra', video: 'test-fal-video-extra', voice: '' });
     assert.equal(getDefaultHubImageModel(), 'test-fal-image-extra', 'the hub knows this image model');
-    assert.equal(getDefaultHubVideoModel(), 'seedance-2.5-t2v-fal', 'the hub has no id for this video model, so the fal preset is used');
+    assert.equal(getDefaultHubVideoModel(), 'seedance-25-t2v-fal', 'the hub has no id for this video model, so the fal preset is used');
   });
 });
 

@@ -661,7 +661,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         canFilm={canGenerateFilming}
                                         onSave={saveShotBurstFrame}
                                         onFilm={(shotNumber) => { void handleGenerateShotVideo(shotNumber); }}
-                                        onPickImageModel={() => setVideoModel('seedance-2.5-i2v-fal')}
+                                        onPickImageModel={() => setVideoModel('seedance-25-i2v-fal')}
                                         onClose={() => setBurstShotNumber(null)}
                                     />
                                 )}

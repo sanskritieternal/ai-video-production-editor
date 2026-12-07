@@ -197,10 +197,10 @@ export const getDefaultHubImageModel = () => {
     if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
   }
   const providerFallback = ({
-  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux', xai: 'grok-image', machgen: 'machgen-flux2-dev', local: 'flux-3-klein-local', custom: 'auto',
+  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', machgen: 'machgen-flux2-dev', local: 'flux-3-klein-local', custom: 'auto',
   } as const)[providers.image];
   // A model the Models page lists is the page's own id; the cast keeps the narrow type the pages already use.
-  const fallback = ((IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.hubId || hubAliasFor('image', getAiModelDefaults().image)) as typeof providerFallback | undefined) || providerFallback;
+  const fallback = ((hubAliasFor('image', getAiModelDefaults().image)) as typeof providerFallback | undefined) || providerFallback;
   return resolvePreferredDefault('image', providers.image, fallback, 'project-hub');
 };
 
@@ -231,10 +231,10 @@ export const getDefaultHubVideoModel = () => {
     if (!chosen && added && !isCustomVideoAdapterReady()) return added.id as EndpointModelId;
   }
   const providerFallback = ({
-  auto: 'auto', gemini: 'gemini-omni-1.1-flash', fal: 'seedance-2.5-t2v-fal', replicate: 'veo-3.1-fast-generate-preview', xai: 'grok-imagine-video', machgen: 'auto', local: 'ltx-23-local', custom: 'custom-video',
+  auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', machgen: 'auto', local: 'ltx-23-local', custom: 'custom-video',
   } as const)[providers.video];
   // A model the Models page lists is the page's own id; the cast keeps the narrow type the pages already use.
-  const fallback = ((VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.hubId || hubAliasFor('video', getAiModelDefaults().video)) as typeof providerFallback | undefined) || providerFallback;
+  const fallback = ((hubAliasFor('video', getAiModelDefaults().video)) as typeof providerFallback | undefined) || providerFallback;
   return resolvePreferredDefault('video', providers.video, fallback, 'project-hub');
 };
 

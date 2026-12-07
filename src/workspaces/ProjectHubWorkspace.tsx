@@ -186,6 +186,7 @@ import type { CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
 import { generateImageWithMachgen, generateVideoWithMachgen, MACHGEN_VIDEO_MODELS } from '../services/machgenService';
+import { VEO_API_MODEL, isVeoModel, isVeoPageModel } from '../services/veoModelNames';
 import { getPreferredImageModel } from '../services/localSetupService';
 import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
 import { describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
@@ -657,10 +658,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [customCoverageZoneDrafts, setCustomCoverageZoneDrafts] = useState<Record<string, string>>({});
     const isKlingFalVideoModel = videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isKlingFalV3Model = videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
-    const isTextOnlyVideoModel = videoModel === 'grok-imagine-video' || videoModel === 'seedance-2.5-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'flux-3-t2v-fal' || videoModel === 'happy-horse-t2v-fal' || videoModel === 'p-video' || (videoModel.startsWith(CUSTOM_ENDPOINT_PREFIX) && !endpointFrames(videoModel).start);
+    const isTextOnlyVideoModel = videoModel === 'grok-video' || videoModel === 'seedance-25-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'flux-3-t2v-fal' || videoModel === 'happy-horse-t2v-fal' || videoModel === 'p-video' || (videoModel.startsWith(CUSTOM_ENDPOINT_PREFIX) && !endpointFrames(videoModel).start);
     const supportsAudioDrivenFilmingModel = videoModel === 'aurora-fal' || videoModel === 'ltx-audio' || videoModel === 'p-video' || videoModel === 'ltx-23-pro' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'wan-v27-i2v-fal' || (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal');
     const requiresShotAudio = videoModel === 'aurora-fal' || videoModel === 'ltx-audio';
-    const isSeedanceStoryboardPanelModel = videoModel === 'seedance' || videoModel === 'seedance-2-fal' || videoModel === 'seedance-2.5-i2v-fal';
+    const isSeedanceStoryboardPanelModel = videoModel === 'seedance' || videoModel === 'seedance-2-fal' || videoModel === 'seedance-25-i2v-fal';
     const [referenceAspectRatio, setReferenceAspectRatio] = useState<AspectRatioOption>('16:9');
     // A production format brings its frame: Microdrama storyboards in 9:16, a feature in 16:9.
     useEffect(() => {
@@ -3149,7 +3150,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         resolveShotLensPreset(shot)?.aspectRatioOverride || referenceAspectRatio;
     const resolveFilmingDeliveryAspectRatio = () => {
         if (isKlingFalVideoModel) return klingAspectRatio;
-        if (videoModel === 'ltx-2.3-fast' || videoModel === 'ltx-23-pro') return ltxAspectRatio;
+        if (videoModel === 'ltx-23-fast' || videoModel === 'ltx-23-pro') return ltxAspectRatio;
         if (videoModel === 'p-video') return pVideoAspectRatio;
         return undefined;
     };
@@ -3556,7 +3557,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             image = await editImageWithQwen(prompt, baseImage, { aspectRatio: modelAspectRatio });
         } else if (selectedReferenceModel === 'z-turbo') {
             image = await generateImageWithZTurbo(prompt, modelAspectRatio, loraOptions);
-        } else if (selectedReferenceModel === 'flux') {
+        } else if (selectedReferenceModel === 'flux-pro') {
             image = await generateImageWithFlux(prompt, modelAspectRatio, loraOptions);
         } else if (selectedReferenceModel === 'flux-2-klein') {
             const baseImage = baseImageUrl ? await getBase64FromUrl(baseImageUrl) : await getMoodboardFallback();
@@ -3884,7 +3885,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithZTurbo(enrichedPrompt, modelAspectRatio);
         }
 
-        if (marketingImageModel === 'flux') {
+        if (marketingImageModel === 'flux-pro') {
             return generateImageWithFlux(enrichedPrompt, modelAspectRatio);
         }
 
@@ -9099,7 +9100,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         switch (model) {
             case 'custom-video':
                 return getCustomVideoDurationConfig();
-            case 'grok-imagine-video':
+            case 'grok-video':
                 return { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 };
             case 'wan-i2v':
                 return { supported: true, options: [3, 5, 8, 10, 12], fallback: 5 };
@@ -9134,7 +9135,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { supported: true, options: [3, 5, 6, 8, 10, 12, 15], fallback: 6 };
             case 'ltx':
                 return { supported: true, options: [6, 8, 10, 12, 14, 16, 18, 20], fallback: 6 };
-            case 'ltx-2.3-fast':
+            case 'ltx-23-fast':
                 return { supported: true, options: [6, 8, 10, 12, 14, 16, 18, 20], fallback: 6 };
             case 'ltx-23-pro':
             case 'ltx-audio':
@@ -9145,17 +9146,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { supported: false, options: [8], fallback: 8 };
             case 'ltx-23-local':
                 return { supported: true, options: [4, 5, 6, 8, 10, 12, 15, 20], fallback: 6 };
-            case 'veo-3.1-fast-generate-preview':
-            case 'veo-3.1-generate-preview':
+            case 'veo-fast':
+            case 'veo':
                 return { supported: false, options: [8], fallback: 8 };
-            case 'gemini-omni-1.1-flash':
+            case 'gemini-omni':
             case 'seedance':
                 return { supported: false, options: [5], fallback: 5 };
             case 'seedance-2-fal':
             case 'seedance-2-omni-fal':
                 return { supported: true, options: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 10 };
-            case 'seedance-2.5-t2v-fal':
-            case 'seedance-2.5-i2v-fal':
+            case 'seedance-25-t2v-fal':
+            case 'seedance-25-i2v-fal':
             case 'seedance-25-ref-fal':
                 return { supported: true, options: Array.from({ length: 27 }, (_, index) => index + 4), fallback: 10 };
             case 'pixverse-c1-ref-fal':
@@ -9301,7 +9302,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const normalizedDurationSeconds = resolveVideoDurationSeconds(videoModel, burstPrompt ? 5 : Number(videoDurationSeconds) || 5);
             const klingNegative = klingNegativePrompt.trim();
             const normalizedKlingCfg = Number.isFinite(klingCfgScale) ? klingCfgScale : 0.5;
-            const veoElementsHint = videoModel.startsWith('veo-') ? buildVeoElementsHintForShot(shot) : '';
+            const veoElementsHint = isVeoModel(videoModel) ? buildVeoElementsHintForShot(shot) : '';
             let filmingContextImageSuggestions: NonNullable<ShotPrompt['contextReferences']> = [];
             let filmingContextVideoSuggestions: Array<{ videoUrl: string; name: string; similarityScore?: number }> = [];
             if (shouldReviewFilmingContinuity) {
@@ -9453,7 +9454,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasStartFrame: Boolean(referencePayload),
                         referenceCount: seedanceOmniImagePayloads.length,
                         durationSeconds: normalizedDurationSeconds,
-                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-2.5-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
+                    }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : videoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
                 // Models that make their own sound voice only what the prompt says. The shot's line
@@ -9505,7 +9506,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         imageMimeType: referencePayload?.mimeType,
                     }, { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
                 }
-                if (activeVideoModel === 'grok-imagine-video') {
+                if (activeVideoModel === 'grok-video') {
                     const publicImageUrl = referenceImageUrl && /^https?:\/\//.test(referenceImageUrl) ? referenceImageUrl : undefined;
                     return generateVideoWithGrok({
                         prompt: [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
@@ -9559,13 +9560,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         images: referencePayload ? [referencePayload] : undefined,
                     }, (message) => console.log(`Filming Shot ${shot.shot}: ${message}`));
                 }
-                if (activeVideoModel.startsWith('veo-') || activeVideoModel === 'gemini-omni-1.1-flash') {
+                if (isVeoPageModel(activeVideoModel)) {
                     return generateVideoWithVeo(
                         [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
                         (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
                         '16:9',
                         referencePayload,
-                        activeVideoModel
+                        VEO_API_MODEL[activeVideoModel]
                     );
                 }
                 if (activeVideoModel === 'seedance') {
@@ -9597,7 +9598,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
                 }
-                if (activeVideoModel === 'seedance-2.5-i2v-fal') {
+                if (activeVideoModel === 'seedance-25-i2v-fal') {
                     if (!referencePayload) {
                         throw new Error('Seedance 2.5 requires a storyboard or start frame.');
                     }
@@ -9637,7 +9638,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
                 }
-                if (activeVideoModel === 'seedance-2.5-t2v-fal') {
+                if (activeVideoModel === 'seedance-25-t2v-fal') {
                     return generateVideoWithFalSeedance25Text(candidateMotionPrompt, {
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
@@ -9677,7 +9678,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         audio: voiceoverPayload,
                     });
                 }
-                if (activeVideoModel === 'ltx-2.3-fast') {
+                if (activeVideoModel === 'ltx-23-fast') {
                     return generateVideoWithLtx23Fast(candidateMotionPrompt, {
                         image: referencePayload,
                         lastFrameImage: endFramePayload,

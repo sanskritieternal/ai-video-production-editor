@@ -77,7 +77,7 @@ export type ReferenceImageModel =
     | 'firered'
     | 'z-image'
     | 'z-turbo'
-    | 'flux'
+    | 'flux-pro'
     | 'flux-2-klein'
     | 'flux-2-turbo'
     | 'gpt-image-2-fal'
@@ -131,21 +131,21 @@ export type FilmingVideoModel =
     | 'auto'
     | 'custom-video'
     | 'ltx-23-local'
-    | 'gemini-omni-1.1-flash'
-    | 'veo-3.1-fast-generate-preview'
-    | 'veo-3.1-generate-preview'
+    | 'gemini-omni'
+    | 'veo-fast'
+    | 'veo'
     | 'seedance'
     | 'seedance-2-fal'
     | 'seedance-2-omni-fal'
-    | 'seedance-2.5-t2v-fal'
-    | 'seedance-2.5-i2v-fal'
+    | 'seedance-25-t2v-fal'
+    | 'seedance-25-i2v-fal'
     | 'seedance-25-ref-fal'
     | 'minimax-h3-reference-fal'
     | 'wan-i2v'
     | 'wan-v27-t2v-fal'
     | 'wan-v27-i2v-fal'
     | 'ltx'
-    | 'ltx-2.3-fast'
+    | 'ltx-23-fast'
     | 'ltx-23-pro'
     | 'ltx-audio'
     | 'p-video'
@@ -157,7 +157,7 @@ export type FilmingVideoModel =
     | 'pixverse-c1-ref-fal'
     | 'grok-imagine-i2v-fal'
     | 'aurora-fal'
-    | 'grok-imagine-video'
+    | 'grok-video'
     | 'kling-v3-std-fal'
     | 'kling-v3-4k-fal'
     | 'minimax-h3-fal'
@@ -200,7 +200,7 @@ export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     firered: 'FireRed Edit',
     'z-image': 'Z-Image',
     'z-turbo': 'Z-Turbo',
-    flux: 'Flux 1.1 Pro',
+    'flux-pro': 'Flux 1.1 Pro',
     'flux-2-klein': 'Flux 2 Klein',
     'flux-2-turbo': 'Flux 2 Turbo',
     'gpt-image-2-fal': 'GPT Image 2 (FAL)',
@@ -262,7 +262,7 @@ export const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: st
     { id: 'grok-image-fal', label: 'Grok Imagine (FAL)', provider: 'FAL', icon: logoGrok, goodFor: 'Creative rendering through FAL' },
     { id: 'z-image', label: 'Z-Image', provider: 'Replicate', goodFor: 'Fast and general-purpose', badge: '⭐ Recommended' },
     { id: 'z-turbo', label: 'Z-Turbo', provider: 'Replicate', goodFor: 'Maximum speed lightweight generation', badge: '⚡ Fastest' },
-    { id: 'flux', label: 'Flux 1.1 Pro', provider: 'Replicate', goodFor: 'High fidelity and prompt adherence' },
+    { id: 'flux-pro', label: 'Flux 1.1 Pro', provider: 'Replicate', goodFor: 'High fidelity and prompt adherence' },
     { id: 'flux-2-klein', label: 'Flux 2 Klein', provider: 'Replicate', goodFor: 'Fast and reliable standard generation' },
     { id: 'flux-2-turbo', label: 'Flux 2 Turbo', provider: 'Replicate', goodFor: 'Extremely fast real-time image generation', badge: '⚡ Fast' },
     { id: 'firered', label: 'FireRed Edit', provider: 'Replicate', goodFor: 'Multi-reference contextual editing and continuity-preserving redraws' },
@@ -332,21 +332,21 @@ export const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'auto',
     'custom-video',
     'ltx-23-local',
-    'gemini-omni-1.1-flash',
-    'veo-3.1-fast-generate-preview',
-    'veo-3.1-generate-preview',
+    'gemini-omni',
+    'veo-fast',
+    'veo',
     'seedance',
     'seedance-2-fal',
     'seedance-2-omni-fal',
-    'seedance-2.5-t2v-fal',
-    'seedance-2.5-i2v-fal',
+    'seedance-25-t2v-fal',
+    'seedance-25-i2v-fal',
     'seedance-25-ref-fal',
     'minimax-h3-reference-fal',
     'wan-i2v',
     'wan-v27-t2v-fal',
     'wan-v27-i2v-fal',
     'ltx',
-    'ltx-2.3-fast',
+    'ltx-23-fast',
     'ltx-23-pro',
     'ltx-audio',
     'p-video',
@@ -358,7 +358,7 @@ export const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'pixverse-c1-ref-fal',
     'grok-imagine-i2v-fal',
     'aurora-fal',
-    'grok-imagine-video',
+    'grok-video',
     ...(FAL_VIDEO_CATALOG.map((entry) => entry.id) as FilmingVideoModel[]),
     'happy-horse-t2v-fal',
     'happy-horse-i2v-fal',
@@ -377,17 +377,17 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
     { id: 'custom-video', label: 'Custom self-hosted video', provider: 'Local', goodFor: 'Uses the custom API mapping in Settings → AI providers' },
     { id: 'auto', label: 'Auto (best for the shot)', provider: 'Studio', goodFor: 'Veo for dialogue, Kling v3 for human performance, Seedance 2.5 for action, commercial and long takes, Omni engines when references must match', badge: '✨ Auto' },
     { id: 'ltx-23-local', label: 'LTX-2.3 (Local ComfyUI)', provider: 'Local', goodFor: 'Self-hosted video through ComfyUI; install the model in Local AI first' },
-    { id: 'gemini-omni-1.1-flash', label: 'Gemini Omni Flash', provider: 'Google', icon: logoGemini, goodFor: 'Short video with audio from a prompt or image' },
-    { id: 'veo-3.1-fast-generate-preview', label: 'Veo 3.1 Fast (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Fast cinematic video with audio generation' },
-    { id: 'veo-3.1-generate-preview', label: 'Veo 3.1 HQ (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Highest quality cinematic video with audio' },
-    { id: 'grok-imagine-video', label: 'Grok Imagine (Text)', provider: 'xAI', icon: logoGrok, goodFor: 'Creative text-to-video generation' },
+    { id: 'gemini-omni', label: 'Gemini Omni Flash', provider: 'Google', icon: logoGemini, goodFor: 'Short video with audio from a prompt or image' },
+    { id: 'veo-fast', label: 'Veo 3.1 Fast (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Fast cinematic video with audio generation' },
+    { id: 'veo', label: 'Veo 3.1 (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Highest quality cinematic video with audio' },
+    { id: 'grok-video', label: 'Grok Imagine (Text)', provider: 'xAI', icon: logoGrok, goodFor: 'Creative text-to-video generation' },
     { id: 'seedance', label: 'Seedance 1.5 Pro', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fluid motion and dance choreography' },
     { id: 'seedance-2-fal', label: 'Seedance 2.0 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Image-to-video with optional end frame and synced audio', badge: '⭐ Recommended' },
     { id: 'seedance-2-omni-fal', label: 'Seedance 2.0 Omni (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Native multi-reference video with optional audio/video refs' },
-    { id: 'seedance-2.5-i2v-fal', label: 'Seedance 2.5 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Newest ByteDance model: 4-30s single shot, synced audio, up to 1080p', badge: '⭐ Recommended' },
+    { id: 'seedance-25-i2v-fal', label: 'Seedance 2.5 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Newest ByteDance model: 4-30s single shot, synced audio, up to 1080p', badge: '⭐ Recommended' },
     { id: 'seedance-25-ref-fal', label: 'Seedance 2.5 Omni (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Up to 30 image refs plus video and audio cues, 4-30s' },
     { id: 'minimax-h3-reference-fal', label: 'MiniMax H3 Reference (FAL)', provider: 'FAL', goodFor: 'Hailuo 3 from up to 9 reference images (cast, location, props), no start frame needed; 768P native, up to 4K' },
-    { id: 'seedance-2.5-t2v-fal', label: 'Seedance 2.5 T2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Text-only shots with native audio, 4-30s' },
+    { id: 'seedance-25-t2v-fal', label: 'Seedance 2.5 T2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Text-only shots with native audio, 4-30s' },
     { id: 'wan-i2v', label: 'Wan 2.2 I2V Fast', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fast image-to-video at low cost', badge: '💰 Cheapest' },
     { id: 'wan-v27-t2v-fal', label: 'WAN 2.7 (FAL) T2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Cinematic text-to-video with optional driving audio' },
     { id: 'wan-v27-i2v-fal', label: 'WAN 2.7 (FAL) I2V', provider: 'FAL', icon: logoBytedance, goodFor: 'High-quality image-to-video with optional end frame and audio', badge: '⭐ Recommended' },
@@ -400,7 +400,7 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
     { id: 'kling-v3-pro-t2v-fal', label: 'Kling v3 Pro (FAL) T2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Top-tier text-to-video quality' },
     { id: 'aurora-fal', label: 'Creatify Aurora (FAL)', provider: 'FAL', goodFor: 'Voice-driven avatar video generation' },
     { id: 'ltx', label: 'LTX 2 Fast', provider: 'Replicate', goodFor: 'Ultra-fast experimental video generation', badge: '⚡ Fast' },
-    { id: 'ltx-2.3-fast', label: 'LTX 2.3 Fast', provider: 'Replicate', goodFor: 'Fast 2.3 generation with end-frame guidance', badge: '⚡ Fast' },
+    { id: 'ltx-23-fast', label: 'LTX 2.3 Fast', provider: 'Replicate', goodFor: 'Fast 2.3 generation with end-frame guidance', badge: '⚡ Fast' },
     { id: 'ltx-23-pro', label: 'LTX 2.3 Pro', provider: 'Replicate', goodFor: 'Higher quality multimodal generation with optional audio', badge: '⭐ Recommended' },
     { id: 'ltx-audio', label: 'LTX Audio-to-Video', provider: 'Replicate', goodFor: 'Drive shots from audio and optional key art' },
     { id: 'p-video', label: 'P-Video', provider: 'Replicate', goodFor: 'Flexible text/image/audio video generation with draft mode' },
@@ -419,7 +419,7 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
 ], (option) => {
     const id = option.id;
     const imageRequired = id.includes('i2v') || id.includes('reference') || id === 'aurora-fal';
-    const textOnly = id.includes('t2v') || id === 'grok-imagine-video';
+    const textOnly = id.includes('t2v') || id === 'grok-video';
     const audioRequired = id === 'ltx-audio' || id === 'aurora-fal';
     return {
         tasks: audioRequired ? ['audio-to-video'] : imageRequired ? ['image-to-video'] : textOnly ? ['text-to-video'] : ['text-to-video', 'image-to-video'],

@@ -1,5 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
+import { isVeoModel } from '../../services/veoModelNames';
 import { useModelPrefs } from '../../components/ModelPicker';
 import { isModelOptionVisible } from '../../services/modelPrefs';
 import { storyboardFrameInstruction } from '../../services/storyboardFrameInstruction';
@@ -896,7 +897,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 )}
                                             </div>
                                         )}
-                                        {(videoModel === 'ltx-2.3-fast' || videoModel === 'ltx-23-pro') && (
+                                        {(videoModel === 'ltx-23-fast' || videoModel === 'ltx-23-pro') && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">LTX 2.3</span>
                                                 <select
@@ -1015,7 +1016,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 </label>
                                             </div>
                                         )}
-                                        {videoModel.startsWith('veo-') && (
+                                        {isVeoModel(videoModel) && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">Veo Elements</span>
                                                 <label className="text-[10px] text-fg-muted flex items-center gap-1 px-1">

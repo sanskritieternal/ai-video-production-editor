@@ -21,7 +21,7 @@ test('every Settings default resolves through the shared capability record', () 
   for (const option of [...IMAGE_DEFAULT_MODELS, ...VIDEO_DEFAULT_MODELS]) {
     const capability = findModelCapability(option.id, 'settings');
     assert.ok(capability, `missing Settings capability for ${option.id}`);
-    assert.equal(getModelAlias(capability, 'project-hub'), option.hubId);
+    assert.equal(getModelAlias(capability, 'project-hub'), option.id);
     assert.equal(capability.status, 'integrated');
   }
 });
