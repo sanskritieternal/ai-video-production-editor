@@ -23,6 +23,14 @@ export const isVeoStudioOnline = (endpoint: Pick<CustomEndpoint, 'baseUrl' | 'fo
   try { return new URL(endpoint.baseUrl).hostname.toLowerCase() === VEO_STUDIO_ONLINE_HOST; } catch { return false; }
 };
 
+/**
+ * An endpoint on the VEO Studio host in any format. A custom JSON endpoint on that host keeps its own request, but the lengths
+ * a model takes are the service's (Omni 10 makes 10 second clips only), whatever lengths the mapping lists (APP-493).
+ */
+export const isVeoStudioHost = (endpoint: Pick<CustomEndpoint, 'baseUrl'>): boolean => {
+  try { return new URL(endpoint.baseUrl).hostname.toLowerCase() === VEO_STUDIO_ONLINE_HOST; } catch { return false; }
+};
+
 type FileMedia = Exclude<EndpointMedia, 'text'>;
 
 /** The first model of a kind is the one used when a picker holds a model of another kind. */

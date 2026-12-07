@@ -14,7 +14,7 @@ import { readCustomVideoField, waitForCustomVideoJob, type CustomVideoJobState }
 import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping } from './endpointMapping.ts';
 import type { LocalHttpResult, RawBody } from './localLlmService.ts';
 import {
-  isVeoStudioOnline, veoStudioAspectRatios, veoStudioDurations, veoStudioInput, veoStudioMapping, veoStudioPicturePlan, veoStudioPictureSupport, veoStudioReply,
+  isVeoStudioHost, isVeoStudioOnline, veoStudioAspectRatios, veoStudioDurations, veoStudioInput, veoStudioMapping, veoStudioPicturePlan, veoStudioPictureSupport, veoStudioReply,
   VEO_STUDIO_UPLOAD_LIMIT, VEO_STUDIO_UPLOAD_PATH, VEO_STUDIO_UPLOAD_TYPES, type EndpointPicture, type PictureSupport, type VeoPicturePlan,
 } from './veoStudioOnline.ts';
 
@@ -107,7 +107,8 @@ export const endpointVideoShape = (endpoint: CustomEndpoint, modelId?: string, w
     return { durations: lengths, fallbackDuration: lengths[lengths.length - 1], aspectRatios: veoStudioAspectRatios('video') };
   }
   const mapping = endpointFormat(endpoint) === 'openai' ? OPENAI_MAPPINGS.video : endpoint.mapping;
-  const durations = mapping?.durationOptions?.length ? [...new Set(mapping.durationOptions)].sort((a, b) => a - b) : [2, 3, 4, 5, 6, 8, 10];
+  const durations = isVeoStudioHost(endpoint) ? veoStudioDurations(modelId, withReferences)
+    : mapping?.durationOptions?.length ? [...new Set(mapping.durationOptions)].sort((a, b) => a - b) : [2, 3, 4, 5, 6, 8, 10];
   const fallbackDuration = durations.reduce((best, seconds) => (Math.abs(seconds - 5) < Math.abs(best - 5) ? seconds : best), durations[0]);
   return { durations, fallbackDuration, aspectRatios: endpointFormat(endpoint) === 'openai' ? ['16:9', '9:16'] : ['16:9', '9:16', '1:1'] };
 };
