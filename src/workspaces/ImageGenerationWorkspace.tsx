@@ -12,6 +12,7 @@ import {
   generateImageWithImagen,
   generateImageWithNano,
   generateImageWithReferences,
+  GEMINI_NANO_BANANA_21_IMAGE_MODEL,
   relightImageWithGemini3Pro,
   analyzeImage,
   generateViMaxStoryboard,
@@ -34,6 +35,8 @@ import {
   generateImageWithZTurbo,
   generateImageWithZImage,
   editImageWithFireRed,
+  editImageWithQwen,
+  editImageWithQwenMultiAngle,
   relightImageWithReplicate,
 } from '../services/replicateService';
 import {
@@ -45,6 +48,7 @@ import {
   editImageWithFalQwenMultiAngle,
   editImageWithFalWanV27Pro,
   generateImageWithFalNanoBanana2,
+  generateImageWithFalGrokImagine,
   generateImageWithFalQwenImageMax,
   generateImageWithFalQwenImage21,
   editImageWithFalQwenImage21,
@@ -171,6 +175,11 @@ type ImageModelId =
   | 'wan-v27-pro-fal'
   | 'wan-v27-pro-edit-fal'
   | 'nano-banana-2-fal'
+  | 'nano-21'
+  | 'nano-banana-21-fal'
+  | 'grok-image-fal'
+  | 'qwen-2511'
+  | 'qwen-multiangle'
   | 'nano-banana-2-fal-edit'
   | 'firered'
   | 'qwen-2512'
@@ -227,6 +236,11 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'wan-v27-pro-fal', label: 'WAN 2.7 Pro (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'High-detail cinematic image generation with strong composition' },
   { id: 'wan-v27-pro-edit-fal', label: 'WAN 2.7 Pro Edit (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Precise multi-reference image editing and transformations' },
   { id: 'nano-banana-2-fal', label: 'Nano Banana 2 (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Speed, photorealism, and accurate character generation' },
+  { id: 'nano-21', label: 'Nano Banana 2.1', provider: 'Gemini API', icon: logoNanabanana, goodFor: 'Newest Nano Banana: conversational editing, up to 14 references, up to 4K' },
+  { id: 'nano-banana-21-fal', label: 'Nano Banana 2.1 (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Newest Nano Banana through FAL, up to 14 references and 4K' },
+  { id: 'grok-image-fal', label: 'Grok Imagine (FAL)', provider: 'FAL', goodFor: 'Creative rendering through FAL' },
+  { id: 'qwen-2511', label: 'Qwen 2511', provider: 'Replicate', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
+  { id: 'qwen-multiangle', label: 'Qwen Multi-Angle', provider: 'Replicate', icon: logoQwen, goodFor: 'Consistent character generation across angles' },
   { id: 'nano-banana-2-fal-edit', label: 'Nano Banana 2 Edit (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Fast and photorealistic contextual image editing' },
   { id: 'firered', label: 'FireRed Edit', provider: 'Replicate', goodFor: 'Multi-reference contextual editing and continuity-preserving redraws' },
   { id: 'qwen-2512', label: 'Qwen Image 2512', provider: 'Replicate', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
@@ -252,7 +266,7 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', provider: 'Local', goodFor: 'Small 4-step FLUX.2 for drafts and single-reference edits on 8 GB GPUs; Apache 2.0' },
   { id: 'draw-things', label: 'Draw Things (Local, Mac)', provider: 'Local', goodFor: 'Whatever model is loaded in Draw Things on Apple silicon; optional start image' },
 ], (option) => {
-  const editOnly = option.id.includes('edit') || option.id === 'firered' || option.id.endsWith('img2img');
+  const editOnly = option.id.includes('edit') || option.id === 'firered' || option.id === 'qwen-2511' || option.id === 'qwen-multiangle' || option.id.endsWith('img2img');
   return {
     tasks: editOnly ? ['image-edit'] : ['text-to-image'],
     inputs: { prompt: true, ...(editOnly ? { image: 'required' as const, references: true } : {}) },
@@ -301,6 +315,11 @@ const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
   'wan-v27-pro-edit-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'nano-banana-2-fal': ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4'],
   'nano-banana-2-fal-edit': ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4'],
+  'nano-21': [...IMAGEN_ASPECT_RATIOS],
+  'nano-banana-21-fal': ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4'],
+  'grok-image-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'qwen-2511': [...ASPECT_RATIOS],
+  'qwen-multiangle': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   firered: ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'qwen-2512': [...ASPECT_RATIOS],
   'qwen-max-fal-t2i': ['16:9', '9:16', '1:1', '4:3', '3:4'],
@@ -357,6 +376,11 @@ const MODEL_REFERENCE_LIMITS: Record<ImageModelId, number> = {
   'wan-v27-pro-fal': 0,
   'wan-v27-pro-edit-fal': 4,
   'nano-banana-2-fal': 0,
+  'nano-21': 10,
+  'nano-banana-21-fal': 14,
+  'grok-image-fal': 0,
+  'qwen-2511': 1,
+  'qwen-multiangle': 1,
   'nano-banana-2-fal-edit': 14,
   firered: 8,
   'qwen-2512': 8,
@@ -1140,6 +1164,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     || modelId === 'wan-v27-image-pro-replicate'
     || modelId === 'nano-banana-2-fal'
     || modelId === 'nano-banana-2-fal-edit'
+    || modelId === 'nano-21'
+    || modelId === 'nano-banana-21-fal'
     || modelId === 'comfyui';
   const readyForGeneration = modelId === 'comfyui' ? true : apiKeyReady !== false;
   const endpointChoice = findEndpointChoice(modelId, 'image');
@@ -2696,6 +2722,59 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
             });
             if (!edited.length) {
               throw new Error('Nano Banana 2 Edit (FAL) returned no images.');
+            }
+            item = edited[0];
+          }
+          break;
+        case 'nano-21':
+          item = referenceImages.length
+            ? await generateImageWithReferences(shapedPrompt, referenceImages, undefined, GEMINI_NANO_BANANA_21_IMAGE_MODEL, {
+              aspectRatio: effectiveAspectRatio as any,
+              imageSize,
+            })
+            : await generateImageWithNano(shapedPrompt, {
+              aspectRatio: effectiveAspectRatio as any,
+              imageSize,
+              model: GEMINI_NANO_BANANA_21_IMAGE_MODEL,
+            });
+          break;
+        case 'nano-banana-21-fal':
+          if (referenceImages.length > 0) {
+            const edited = await editImageWithFalNanoBanana2(shapedPrompt, referenceImages, {
+              aspectRatio: falNanoAspectRatio,
+              resolution: imageSize,
+              numOutputs: 1,
+              version: '2.1',
+            });
+            if (!edited.length) {
+              throw new Error('Nano Banana 2.1 Edit (FAL) returned no images.');
+            }
+            item = edited[0];
+          } else {
+            item = await generateImageWithFalNanoBanana2(shapedPrompt, {
+              aspectRatio: falNanoAspectRatio,
+              resolution: imageSize,
+              version: '2.1',
+            });
+          }
+          break;
+        case 'grok-image-fal':
+          item = await generateImageWithFalGrokImagine(shapedPrompt, { aspectRatio: qwenMaxAspectRatio });
+          break;
+        case 'qwen-2511':
+          if (!singleReference) {
+            throw new Error('Qwen 2511 requires one reference image.');
+          }
+          item = await editImageWithQwen(shapedPrompt, singleReference, { aspectRatio: effectiveAspectRatio });
+          break;
+        case 'qwen-multiangle':
+          if (!singleReference) {
+            throw new Error('Qwen Multi-Angle requires one reference image.');
+          }
+          {
+            const edited = await editImageWithQwenMultiAngle(shapedPrompt, singleReference, { numOutputs: 1 });
+            if (!edited.length) {
+              throw new Error('Qwen Multi-Angle returned no images.');
             }
             item = edited[0];
           }
