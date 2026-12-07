@@ -19,6 +19,7 @@ This is where you build one film or series. The steps on the left follow the pro
 4. Open Concept and make or add pictures for the cast, sets and props.
 5. Open Storyboard and prepare the shots and frames.
 6. Open Filming to make the clips, then Review to check continuity and approve.
+7. On Publishing, tick the platforms the film goes to, set a time for each, and choose the finished video. Press "Export package" to write a folder per platform with the caption, tags and a readme. After you upload by hand, press "Mark uploaded". The Distribution page lists all of them.
 
 ## Good to know
 - AI actions need a working text, image or video connection: a provider key, a local model or a local agent, depending on the step.
@@ -28,6 +29,7 @@ This is where you build one film or series. The steps on the left follow the pro
 - The image and video model lists also show your own endpoint models from Settings, AI providers. **Auto** never picks one. If the endpoint takes fewer pictures than the step has, only the first ones are sent.
 - With a saved voice endpoint, a shot's voiceover has a **Voice** list: ElevenLabs or your endpoint. An endpoint speaks with its own voice.
 - Saving to a folder needs the desktop app.
+- Publishing packages are written into the project's Export folder, so save the project first. Nothing is posted from the editor; you upload each package yourself.
 - Before a batch of pictures or clips starts, the line beside the button gives the time and, when the app knows the model's price, a rough cost in US dollars. A price you save yourself for that model always wins over the app's list. Your provider's bill decides.
 - On a shot's camera box, a suggestion line offers a stability and pace to **Apply**. It comes from the world's genre, or, when the genre gives none, from the project's camera behaviour in Creative DNA.
 - In the storyboard step, **Play animatic** plays the pictures in shot order. A shot with narration stays on screen as long as the narration takes to say; a shot without it uses the typical shot length of the production format. It plays no sound and makes no file. Shots without a picture are left out and listed.
