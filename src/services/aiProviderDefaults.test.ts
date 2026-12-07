@@ -177,3 +177,28 @@ test('a model of another provider, or one nothing lists, is not accepted as the 
     assert.deepEqual(getAiModelDefaults(), { image: '', video: '', voice: '' });
   });
 });
+
+// APP-442: MachGen runs on Make Image and Make Video, so it can be the default provider like fal.ai and Replicate.
+defineModelCatalog(['image-workspace'], 'image', [{ id: 'test-machgen-image', label: 'Test MachGen image', provider: 'machgen' }], () => ({ tasks: ['text-to-image'], inputs: { prompt: true } }));
+
+test('MachGen can be the default image and video provider, with its own presets', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'gemini', image: 'machgen', video: 'machgen', voice: 'elevenlabs', music: 'lyria2' });
+    assert.equal(getAiProviderDefaults().image, 'machgen');
+    assert.equal(getAiProviderDefaults().video, 'machgen');
+    assert.equal(getDefaultImageModel(), 'machgen-flux2-dev');
+    assert.equal(getDefaultVideoModel(), 'machgen-minimax-h3-turbo');
+    assert.equal(getDefaultHubImageModel(), 'machgen-flux2-dev');
+    assert.equal(getDefaultHubVideoModel(), 'auto', 'the Project hub has no MachGen video model');
+  });
+});
+
+test('a MachGen model is accepted as the default only under MachGen', () => {
+  withStorage({}, () => {
+    setAiProviderDefaults({ text: 'gemini', image: 'machgen', video: 'machgen', voice: 'elevenlabs', music: 'lyria2' });
+    setAiModelDefaults({ image: 'test-machgen-image', video: '', voice: '' });
+    assert.equal(getDefaultImageModel(), 'test-machgen-image');
+    setAiProviderDefaults({ text: 'gemini', image: 'fal', video: 'fal', voice: 'elevenlabs', music: 'lyria2' });
+    assert.equal(getAiModelDefaults().image, '', 'a MachGen model under fal.ai is dropped');
+  });
+});
