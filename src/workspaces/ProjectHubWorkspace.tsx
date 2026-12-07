@@ -216,6 +216,7 @@ import { stabilizeClip } from '../services/stabilizeClip';
 import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiNoticeTone, geminiQuotaActive, geminiStepAnnouncer, isGeminiLimitError, localRankReferences, markGeminiQuotaHit } from '../services/filmingRefine';
+import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, readVisionReviewDefault, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../services/visionReviewChoice';
 import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
 import { useBatchRun } from '../hooks/useBatchRun';
@@ -647,6 +648,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [imageSize, setImageSize] = useState<'1K' | '2K' | '4K'>('1K');
     const seedreamSize = imageSize === '4K' ? '4K' : '2K';
     const [useGeminiContextMemory, setUseGeminiContextMemory] = useState<boolean>(() => storedUiPrefs.useGeminiContextMemory ?? true);
+    // Which model does the vision review (APP-451). 'inherit' follows the default saved for all projects.
+    const [visionReviewSelection, setVisionReviewSelection] = useState<VisionReviewSelection>(() => storedUiPrefs.visionReviewSelection ?? 'inherit');
+    const [visionReviewDefault, setVisionReviewDefault] = useState<VisionReviewSelection>(() => readVisionReviewDefault());
     const [useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useStoryboardContinuityAutoRefine ?? true);
     const [useFilmingContinuityAutoRefine, setUseFilmingContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useFilmingContinuityAutoRefine ?? true);
     const [geminiContextShotId, setGeminiContextShotId] = useState<number | null>(null);
@@ -750,6 +754,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (typeof prefs.directorSceneListInput === 'string') {
             setDirectorSceneListInput(prefs.directorSceneListInput);
         }
+        if (prefs.visionReviewSelection) {
+            setVisionReviewSelection(prefs.visionReviewSelection);
+        }
         if (typeof prefs.useGeminiContextMemory === 'boolean') {
             setUseGeminiContextMemory(prefs.useGeminiContextMemory);
         }
@@ -797,6 +804,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             useGeminiContextMemory,
             useStoryboardContinuityAutoRefine,
             useFilmingContinuityAutoRefine,
+            visionReviewSelection,
             selectedSceneNumber: hubSceneNumber,
         });
     }, [
@@ -818,6 +826,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         useGeminiContextMemory,
         useStoryboardContinuityAutoRefine,
         useFilmingContinuityAutoRefine,
+        visionReviewSelection,
     ]);
     const [activeRelight, setActiveRelight] = useState<{ target: RelightTarget; imageUrl: string; title: string } | null>(null);
     const [relightModel, setRelightModel] = useState<RelightModel>('gemini');
@@ -17168,6 +17177,37 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                     <details className="phase-settings">
                                         <summary>Continuity &amp; context memory<small>{useGeminiContextMemory && isGeminiEmbedding2Configured() ? "on" : "off"}</small></summary>
                                         <div className="phase-settings__body">
+                                        <div className="flex flex-wrap items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
+                                            <div className="flex items-center gap-2 pl-1">
+                                                <span className="text-xs font-bold text-fg">Review model</span>
+                                            </div>
+                                            <select
+                                                value={selectionToOptionValue(visionReviewSelection)}
+                                                onChange={(e) => setVisionReviewSelection(optionValueToSelection(e.target.value))}
+                                                aria-label="Vision review model for this project"
+                                                className="rounded-md border border-line bg-panel px-2 py-1 text-xs text-fg"
+                                            >
+                                                <option value="inherit">Follow default: {describeVisionReviewSelection(visionReviewDefault)}</option>
+                                                <option value="embeddings">Gemini embeddings only</option>
+                                                {VISION_REVIEW_MODELS.map((option) => (
+                                                    <option key={`${option.provider}:${option.model}`} value={`${option.provider}:${option.model}`}>{option.label}</option>
+                                                ))}
+                                            </select>
+                                            <button
+                                                type="button"
+                                                disabled={visionReviewSelection === 'inherit'}
+                                                onClick={() => {
+                                                    writeVisionReviewDefault(visionReviewSelection);
+                                                    setVisionReviewDefault(visionReviewSelection);
+                                                }}
+                                                className="rounded-md border border-line px-3 py-1 text-xs font-semibold text-fg disabled:opacity-50"
+                                            >
+                                                Use as default for all projects
+                                            </button>
+                                            <span className="text-[10px] text-fg-muted">
+                                                Chosen: {describeVisionReviewSelection(visionReviewSelection === 'inherit' ? visionReviewDefault : visionReviewSelection)}. A filming run still uses the Gemini check until the vision review is wired in (plan 51, stage 1d).
+                                            </span>
+                                        </div>
                                         <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
                                             <div className="flex items-center gap-2 pl-1">
                                                 <BrainIcon className="w-4 h-4 text-accent" />
