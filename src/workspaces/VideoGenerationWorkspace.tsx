@@ -399,6 +399,12 @@ type VideoModelPricing = {
   model?: string;
 };
 
+/** A model of the shared FAL video catalog is priced by its catalog entry (the price list is made from the same entries). */
+const catalogPricing = (id: string): VideoModelPricing => {
+  const entry = getFalVideoCatalogEntry(id);
+  return { provider: 'fal', kind: 'video', model: entry?.paths.image || entry?.paths.text };
+};
+
 const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
   auto: { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/image-to-video' },
   'gemini-omni': { provider: 'gemini', kind: 'video', model: 'gemini-omni-1.1-flash' },
@@ -411,11 +417,17 @@ const VIDEO_MODEL_PRICING: Partial<Record<VideoModelId, VideoModelPricing>> = {
   'seedance-25-t2v-fal': { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/text-to-video' },
   'seedance-25-i2v-fal': { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/image-to-video' },
   'seedance-25-ref-fal': { provider: 'fal', kind: 'video', model: 'bytedance/seedance-2.5/reference-to-video' },
-  'minimax-h3-reference-fal': { provider: 'fal', kind: 'video', model: 'minimax/h3/reference-to-video' },
   'wan-i2v': { provider: 'replicate', kind: 'video', model: 'wan-video/wan-2.2-i2v-fast' },
   'wan-v27-t2v-fal': { provider: 'fal', kind: 'video', model: 'fal-ai/wan/v2.7/text-to-video' },
   'wan-v27-i2v-fal': { provider: 'fal', kind: 'video', model: 'fal-ai/wan/v2.7/image-to-video' },
   'wan-3.0-fal': { provider: 'fal', kind: 'video', model: 'alibaba/wan-3.0/image-to-video' },
+  'kling-v3-std-fal': catalogPricing('kling-v3-std-fal'),
+  'kling-v3-4k-fal': catalogPricing('kling-v3-4k-fal'),
+  'minimax-h3-fal': catalogPricing('minimax-h3-fal'),
+  'hailuo-2.3-fal': catalogPricing('hailuo-2.3-fal'),
+  'pixverse-v6-fal': catalogPricing('pixverse-v6-fal'),
+  'ltx-2.5-pro-fal': catalogPricing('ltx-2.5-pro-fal'),
+  'wan-3.0-prime-fal': catalogPricing('wan-3.0-prime-fal'),
   'flux-3-t2v-fal': { provider: 'fal', kind: 'video', model: 'blackforestlabs/flux-3/text-to-video' },
   'flux-3-i2v-fal': { provider: 'fal', kind: 'video', model: 'blackforestlabs/flux-3/image-to-video' },
   'machgen-minimax-h3-turbo': { provider: 'machgen', kind: 'video', model: 'MiniMax-H3-Turbo' },
