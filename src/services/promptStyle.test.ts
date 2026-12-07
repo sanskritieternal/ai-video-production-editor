@@ -29,7 +29,7 @@ test('resolves families for the app\'s model ids', () => {
   assert.equal(resolvePromptFamily('kling-v3-pro-i2v-fal', 'video'), 'kling');
   assert.equal(resolvePromptFamily('seedance-2.5-omni-fal', 'video'), 'seedance');
   assert.equal(resolvePromptFamily('wan-2.7-i2v-fal', 'video'), 'wan-video');
-  assert.equal(resolvePromptFamily('ltx-2.3-pro', 'video'), 'ltx');
+  assert.equal(resolvePromptFamily('ltx-23-pro', 'video'), 'ltx');
   assert.equal(resolvePromptFamily('p-video', 'video'), 'generic-video');
 });
 

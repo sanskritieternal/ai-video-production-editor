@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Project hub: sixteen models now use the same id as on Make Image and Make Video (for example WAN 2.7 Image Pro, FLUX.2 Klein, GPT Image 1.5, Seedream 5.0 Pro Edit, Krea 3 Edit, Seedance 1.5 Pro, Kling 2.6 Motion Control, LTX 2 Fast and LTX Audio to Video). Node Space models use the same ids too (Gemini 3 Pro, Grok Imagine (FAL), Qwen Image Max (FAL), Runway Gen-4 Turbo, Kling 2.6). A hub model choice, or a Node Space node, saved under one of the old ids goes back to the default or shows as an unknown model once (APP-457).
 - Script Generator: the speaker of a shot is now written as `voiceCharacterName`, the character's name exactly as the bible writes it, as the generator folder has done since 2026-12-06 (GEN-048). The importer reads the name, and still reads a package written with the older `voiceCharacterId` line. The built-in checker follows the generator's checker: an unknown name is an error, and a `voiceCharacterId` line is an error (GEN-048).
 - Edit: a new **Follow a point** (Inspector, Transform) makes a title or picture move with a spot in the video under it, by making position keyframes.
 - Filming: a new **Stabilize this clip** button makes a steadier copy of a filmed clip and adds it as a new version; the original is kept. The Node Studio nodes that only showed a preview (Tracker, Stabilize, Match Move, AI Inpaint) now say so.

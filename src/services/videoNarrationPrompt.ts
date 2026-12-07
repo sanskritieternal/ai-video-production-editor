@@ -94,7 +94,7 @@ export const modelSpeaksFromPrompt = (modelId: string | null | undefined, option
   if (id.startsWith('veo')) return true;
   if (ALWAYS_SPEAKING.has(id)) return true;
   if (KLING_WITH_AUDIO.has(id)) return Boolean(settings.klingAudio);
-  if (id === 'ltx-2.3-pro') return Boolean(settings.ltxAudio);
+  if (id === 'ltx-23-pro') return Boolean(settings.ltxAudio);
   return Boolean(settings.catalogAudio);
 };
 

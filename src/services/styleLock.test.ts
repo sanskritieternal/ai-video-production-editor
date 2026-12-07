@@ -87,7 +87,7 @@ test('imagen is not told "A photo of" for a locked style, and still is without o
 
 test('adapting an already adapted prompt does not stack the lock sentences', () => {
   const ctx = { kind: 'image' as const, aspectRatio: '16:9', styleLock: LOCK, styleAnchor: true, negatives: ['gore'] };
-  for (const model of ['nano', 'seedream-v5-pro-edit-fal', 'gpt-image-2-fal']) {
+  for (const model of ['nano', 'seedream-v5-pro-fal-edit', 'gpt-image-2-fal']) {
     const once = adaptPromptForModel(model, SHOT, ctx);
     const twice = adaptPromptForModel(model, once, ctx);
     assert.equal(twice, once, model);

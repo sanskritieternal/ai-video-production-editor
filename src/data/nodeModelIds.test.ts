@@ -54,7 +54,7 @@ test('the capability check graph names only known models', () => {
 test('an agent may give a label or an id, in any letter case', () => {
   assert.equal(resolveNodeModelInput('model', 'Flux'), 'flux');
   assert.equal(resolveNodeModelInput('model', 'flux'), 'flux');
-  assert.equal(resolveNodeModelInput('video', ' kling 2.6 '), 'kling-2.6');
+  assert.equal(resolveNodeModelInput('video', ' kling 2.6 '), 'kling-26');
   assert.equal(resolveNodeModelInput('model', 'Nothing Such'), 'Nothing Such');
   assert.equal(resolveNodeModelInput('sampler', 'Fast'), 'Fast');
 });
