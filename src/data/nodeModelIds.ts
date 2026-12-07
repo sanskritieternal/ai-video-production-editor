@@ -22,7 +22,7 @@ export const NODE_MODELS: readonly NodeModel[] = [
   model('image', 'gemini', 'gemini-flash', 'Nano Banana 2 (fast)'),
   model('image', 'replicate', 'gemini-3-pro-image-replicate', 'Gemini 3 Pro (Replicate)'),
   model('image', 'replicate', 'seedream', 'Seedream'),
-  model('image', 'replicate', 'flux', 'Flux'),
+  model('image', 'replicate', 'flux-pro', 'Flux'),
   model('image', 'replicate', 'flux-2-klein', 'Flux 2 Klein'),
   model('image', 'replicate', 'flux-2-turbo', 'Flux 2 Turbo'),
   model('image', 'replicate', 'z-image', 'Z-Image'),
