@@ -59,7 +59,7 @@ type SuggestShotContextResult = {
   error?: string;
 };
 
-type FilmingContextVideoSuggestion = {
+export type FilmingContextVideoSuggestion = {
   id: string;
   name: string;
   purpose: string;
@@ -88,7 +88,7 @@ type ReviewRenderedContinuityOptions = {
   mode?: 'rendered' | 'storyboard';
 };
 
-type ReviewRenderedContinuityResult = {
+export type ReviewRenderedContinuityResult = {
   ok: boolean;
   model: string;
   reviewedCount: number;

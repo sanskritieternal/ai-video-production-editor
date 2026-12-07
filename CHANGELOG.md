@@ -6,6 +6,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Offline transcription: choosing Gujarati with Whisper small or turbo now says plainly that they cannot read Gujarati speech (a real-file check showed wrong words and one word repeated to the limit), and points to another provider.
+- Colour on pages: the small capital section labels on many pages (such as Visual style and Shot type) now take the colour of the page too.
 - Colours: warnings, errors and success marks in several pages (Reel Maker, Explainer, Promo, Project hub and others) now use the theme's status colours instead of fixed ones, so they read well in both light and dark.
 - Earlier versions: a new name box and **Keep this version** keep a named copy of the project as last saved. Copies you keep by name are not thrown away with the automatic ones.
 - Activity: **Recent messages** lists what the editor said (the last 200 notices) after the pop-ups have faded, with a Clear button.

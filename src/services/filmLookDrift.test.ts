@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DEFAULT_DRIFT_METRICS, describeDriftReport, findLookDrift, frameStats, MIN_SHOTS_FOR_DRIFT, type FrameStats } from './filmLookDrift.ts';
 
@@ -9,6 +9,11 @@ const flat = (r: number, g: number, b: number, width = 20, height = 20): Uint8Cl
   return data;
 };
 
+const hubWithPhases = () => {
+  const dir = new URL('../workspaces/project-hub/', import.meta.url);
+  const files = [new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), ...readdirSync(dir).filter((name) => /Phase\.tsx$/.test(name)).map((name) => new URL(name, dir))];
+  return files.map((url) => readFileSync(url, 'utf8').replace(/\r\n/g, '\n')).join('\n');
+};
 test('a flat grey picture has no contrast, no warmth and no colour (APP-150, part 4)', () => {
   const s = frameStats(flat(100, 100, 100), 20, 20);
   assert.ok(Math.abs(s.luma - 100) < 0.01);
@@ -84,7 +89,7 @@ test('with too few pictures nothing is compared and the line says so', () => {
 
 test('the app wires the drift check: a button under the film look and the measuring function for the tool', () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(read('../workspaces/ProjectHubWorkspace.tsx'), /<FilmLookDriftCheck shots=\{shotPrompts\.map\(\(s\) => \(\{ shot: s\.shot, imageUrl: s\.imageUrl \}\)\)\} \/>/);
+  assert.match(hubWithPhases(), /<FilmLookDriftCheck shots=\{shotPrompts\.map\(\(s\) => \(\{ shot: s\.shot, imageUrl: s\.imageUrl \}\)\)\} \/>/);
   assert.match(read('../App.tsx'), /measureFrame: measureImageFrame,/);
   assert.match(read('../components/FilmLookDriftCheck.tsx'), /findLookDrift\(frames\)/);
 });
