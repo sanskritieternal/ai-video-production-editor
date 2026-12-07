@@ -14,6 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Agents: before an agent deletes shots or a reference, the app keeps a copy of the saved project that you can bring back with Restore Earlier Version.
 - Microdrama: the audio specs button now says it adds notes to the Production Guidelines; it does not change the export.
 - Export: half-made temporary files left by an export that was killed are cleaned up before the next export.
+- Script import: a running page header that a scanned PDF reads a little differently on every page is now recognised and dropped from the imported text, instead of appearing in the middle of sentences.
 - Models: the two provider entries Robbyant and Experimental Labs, which were listed as planned but never wired, are removed from the list.
 - Settings → AI providers → Defaults: the Image model and Video model lists now show every model of the chosen provider that Make Image and Make Video can run, the same models the Models tab lists (for fal.ai 26 image and 19 video models instead of 3 each), and the Models tab's Make default works for all of them (APP-441).
 - Settings → AI providers → Defaults: MachGen can now be the starting provider for images and video (FLUX.2 dev and MiniMax H3 Turbo are its presets; every MachGen model of Make Image and Make Video can be picked) (APP-442).
