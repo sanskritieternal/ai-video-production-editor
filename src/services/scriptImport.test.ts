@@ -244,3 +244,32 @@ test('chapter lines in Gujarati are found like the Hindi ones', () => {
   for (const line of ['પ્રકરણ 3', 'પ્રકરણ ૩', 'અધ્યાય 2: શરૂઆત', 'ભાગ ૧', 'प्रकरण 5']) assert.equal(isChapterLine(line), true, line);
   assert.equal(isChapterLine('પ્રકરણ ખૂબ મોટું છે અને બધાને ગમ્યું.'), false);
 });
+
+test('a running header that a scan reads a little differently on every page is dropped, and a one-off top line is kept (APP-453)', () => {
+  const headers = ["WITH SRI SANKARA'S COMMENTARY.", "WITH SKI sankaka's commextaky.", "WITH SHI SANKAHA'S COMMENTARY.", "WITH SRI SANKARA's COMMKNTAKY.", "WITH SKI SANKAKA'S COMMENTARY.", "WITH SHI sankaha's commkntary."];
+  const bodies = [
+    ['The teacher speaks to the pupil about the nature of the', 'Self which is not an agent of any action.'],
+    ['It is said that the Self is neither born nor does it die,', 'and that it is without a beginning.'],
+    ['All the texts agree that knowledge alone brings release', 'from the bonds of the world.'],
+    ['The pupil asks who impels the mind to think and who', 'sets the breath to its work.'],
+    ['The answer is that the Self is the ear of the ear and', 'the mind of the mind.'],
+    ['Therefore the wise man gives up the world and', 'becomes immortal.'],
+  ];
+  const pages: PdfLine[][] = bodies.map((body, i) => [
+    { text: `${headers[i]} ${10 + i * 2}`, x: 72, y: 760, size: 9 },
+    ...(i === 3 ? [{ text: 'A One-Off Title For This Page', x: 72, y: 740, size: 9 }] : []),
+    ...lines(body, 700),
+  ]);
+  const text = pdfPagesToBlocks(pages).map((b) => b.text).join(' ');
+  assert.ok(!/commentary|commextaky|commkntary|commkntakY/i.test(text), `a header is left: ${text}`);
+  assert.ok(!/SANKAR|SANKAK|SANKAH/i.test(text), 'no header words left');
+  assert.ok(text.includes('A One-Off Title For This Page'), 'a line that does not repeat is kept');
+  assert.ok(text.includes('Self which is not an agent of any action.'), 'body text is kept');
+  assert.ok(text.includes('from the bonds of the world.'));
+});
+
+test('a short book with few pages does not lose lines that merely look alike', () => {
+  const pages: PdfLine[][] = [0, 1, 2].map((i) => [{ text: `Chapter ${['One', 'Two', 'Three'][i]} begins here`, x: 72, y: 760, size: 9 }, ...lines([`Body text number ${i} of the story goes on.`], 700)]);
+  const text = pdfPagesToBlocks(pages).map((b) => b.text).join(' ');
+  assert.ok(text.includes('Chapter One begins here') && text.includes('Chapter Three begins here'));
+});
