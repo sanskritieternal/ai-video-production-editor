@@ -8,6 +8,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - A VEO Studio video endpoint saved as "Custom JSON" now offers the clip lengths the service takes: Omni 10 makes 10 second clips only (before, the page offered 4, 6 and 8 and the service refused every one). Endpoints on other hosts keep the lengths of their own mapping.
 
+### Changed
+
+- Collaboration in a packaged build: if the app is built with a Supabase project or a Hocuspocus server (VITE_SUPABASE_URL, VITE_HOCUSPOCUS_URL), the editor page's security policy now allows calls to exactly those hosts and nothing else. Before, it only allowed this computer, so the connection was blocked. Builds made without those values are unchanged.
+
 ## [3.2.219] - 2026-12-08
 
 ### Added

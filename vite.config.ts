@@ -1,13 +1,29 @@
-import { defineConfig } from 'vite';
-import { resolve } from 'path';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { basename, resolve } from 'path';
 import { readFileSync } from 'fs';
 import react from '@vitejs/plugin-react';
+import { applyConnectSources, extraConnectSources } from './scripts/csp-hosts.mjs';
 
 const appVersion = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version as string;
 
+/**
+ * Audit F-015: the editor page's content security policy allows calls only to itself and this computer. The collaboration hosts
+ * (VITE_SUPABASE_URL, VITE_HOCUSPOCUS_URL) are fixed at build time, so exactly those are added to its connect-src, in the page Electron loads.
+ */
+const collaborationHosts = (env: Record<string, string>): Plugin => ({
+  name: 'csp-collaboration-hosts',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, context) {
+      if (basename(context.filename) !== 'studio.html') return html;
+      return applyConnectSources(html, extraConnectSources({ supabaseUrl: env.VITE_SUPABASE_URL, hocuspocusUrl: env.VITE_HOCUSPOCUS_URL }));
+    },
+  },
+});
+
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), collaborationHosts(loadEnv(mode, __dirname, 'VITE_'))],
   base: './', // Crucial for Electron to load assets from the file system
   define: {
     'process.env': {}, // Polyfill process.env to prevent crashes in renderer
@@ -44,4 +60,4 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
   },
-});
+}));
