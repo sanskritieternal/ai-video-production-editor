@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- A VEO Studio video endpoint saved as "Custom JSON" now offers the clip lengths the service takes: Omni 10 makes 10 second clips only (before, the page offered 4, 6 and 8 and the service refused every one). Endpoints on other hosts keep the lengths of their own mapping.
+
 ## [3.2.219] - 2026-12-08
 
 ### Added
