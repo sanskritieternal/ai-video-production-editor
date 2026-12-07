@@ -156,6 +156,8 @@ function createWindow() {
     icon: path.join(__dirname, app.isPackaged ? '../dist' : '../public', process.platform === 'win32' ? 'app-icon.ico' : 'app-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      // Audit F-002: stated outright. Electron already sandboxes a renderer without Node integration; the preload only uses contextBridge, ipcRenderer and webUtils, which a sandboxed preload may use.
+      sandbox: true,
       nodeIntegration: false,
       contextIsolation: true,
       webSecurity: true,
