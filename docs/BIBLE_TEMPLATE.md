@@ -84,6 +84,16 @@ panel (top of the panel, above World/Concept/Style sections).
   Documentary, Vintage 70s, 3D Animation, Grindhouse, Claymation,
   Synthwave — or just type your own). **Fill via**:
   `project_update_story.selectedStyle`.
+- **Target audience** (`targetAudience`) — a plain text box (who the film is for). In a script package it comes from the brief's `audience`. **Fill via**: `project_update_story.targetAudience`.
+- **Film look** (`filmLook`, `FilmLookSettings`) — the project-wide look, set next to the art style. **Where**: the editor's film look controls, beside the art style. **Fill via**: `project_update_film_look`, which changes only the fields you pass:
+  - `primary`: the main complete look, by id or name (`"none"` clears it and the secondary).
+  - `secondary`: an optional lighter second look; needs a primary. `secondaryShare` sets its share, 10 to 50 percent.
+  - `layers`: other looks by id or name, one per type (up to three optical looks). `[]` clears them.
+  - `intensity`: 0 to 100. 0 is off, 1–20 subtle, 21–40 light, 41–60 balanced (default 50), 61–80 strong, 81–100 extreme.
+  - `locked`: keeps the look for the whole production; a locked look refuses changes until unlocked. The art style is not affected.
+  - `sceneAdapt`: adds one sentence per shot for its kind of scene (night, dusk or day; inside or outside). Off by default.
+  - `clear`: removes the primary, secondary and layers.
+  A single shot can leave or change the project look with its own `filmLookOverride` (see `SCENE_TEMPLATE.md`). In a script package the generator writes the project look into `3_Production_Bible.md`.
 - **Moodboard** (`categorizedMoodboard`) — **UI only, no MCP path**.
   Go to the **Moodboard** tool (left sidebar, separate from Script).
   Pick a board from the left list, then either click **Upload images**,
@@ -123,6 +133,7 @@ it does and doesn't cover).
   fantasy, High fantasy, Space opera, Cyberpunk, Post-apocalyptic,
   Solarpunk, Steampunk, Mythic antiquity, +10 more) that fill the box;
   typing your own is also fine. MCP: ✅
+- **Sub-genre** (`subGenre`) — story blend chips (for example heist or slow-burn mystery); optional. MCP: ✅ (`project_update_world.subGenre`)
 - **Tone** (`tone`) — same chip-or-type pattern (Melancholic, Epic,
   Dangerous, Hopeful, Playful, Grim, Mysterious, Romantic, +8 more).
   MCP: ✅
@@ -155,6 +166,11 @@ it does and doesn't cover).
   Retro, and more). MCP: ✅ (pass the preset ids as `lookStyleIds[]`).
 - **Look notes** (`lookNotes`) — free-text box next to the Look
   picker, labeled "Art direction notes". MCP: ✅ (field name `lookNotes`)
+- **Custom looks** (`customLooks[]`, `WorldbuildingCustomLook`) — looks
+  defined in this project (`label`, `prompt`, `avoid`); a look you select
+  is listed in `lookStyleIds` by its id. In a script package they are in
+  section 9 of `3_Production_Bible.md`. (The package's section numbers,
+  here and in §7, refer to that file, not to this template.)
 
 ### Lore glossary (`glossary[]`)
 
@@ -228,7 +244,8 @@ frontier | sanctuary`. In a script package these rows are the table headed `Worl
 **Fill via**: `project_upsert_reference` (`type: 'environment'`) —
 covers `id`, `name`, `description`, `prompt`, `environmentTimeOfDay`
 (`auto | day | night | sunset | sunrise`; shown as a dropdown under the
-Angles/Time of Day sub-tab).
+Angles/Time of Day sub-tab). `environmentCoverageZones` (optional list of
+the zones the camera covers in this place) is also a field of this type.
 
 | `id` (`ENV-...`) | `name` | `description` | `prompt` | `environmentTimeOfDay` |
 |---|---|---|---|---|
@@ -265,7 +282,10 @@ gestureNotes:
 doDontRules:
 designNotes: (costume/materials that define the look)
 consistencyNotes: (traits that must stay identical across every shot)
-consistencyLocks: (specific visual details locked across shots, e.g. "emerald ring on gold chain")
+consistencyLocks: (specific visual details locked across shots, e.g. "emerald ring on gold chain"; separate locks with semicolons, not commas)
+lockStates: (optional — MCP field name for the lock strictness, as `lock = state` separated by semicolons; states: locked (the default), flexible, scene-dependent, not applicable; each lock must be in consistencyLocks; settable via `project_upsert_reference`, checked 2026-12-06)
+recognitionSignature: (what makes the character recognisable at a glance; put first among the identity details of every prompt; settable via `project_upsert_reference`)
+relationships: (optional — who this character is to the others, as `Name: kind (optional note)` separated by semicolons, e.g. `Bolt: best friend (rides on her shoulder); Ana: student`; settable via `project_upsert_reference`, checked 2026-12-06)
 baseAge:
 ageVariants: (Ages sub-tab; "Label = age" separated by semicolons, e.g. Child = 8; Elder = 72 — the pictures are made in the app; only if the character appears at more than one age)
 outfits: (Outfits sub-tab; "Name = what is worn | when: note" separated by semicolons, at most 3, only the clothes — see the Outfits table below)
@@ -409,6 +429,25 @@ note planned deliverables.)*
 | `category` (poster/thumbnail/social_media/promo/custom) | `name` | `linkedConceptIds[]` | `linkedShotNumbers[]` | `linkedScriptExcerpt` | `aspectRatio` |
 |---|---|---|---|---|---|
 | | | | | | |
+
+### Publish details and extra documents (script package only)
+
+These are written by the script generator into the package's `Extras/`
+folder. The app keeps them with the project, but no MCP tool sets them, so
+fill them in the editor. Nothing in the bible table above depends on them.
+
+- **Publish details** (`publishDetails`, `PublishDetails`): the title
+  options (`titles`), the chosen title (`chosenTitle`) and why (`titleReason`),
+  the description, `tags`, the thumbnail text and prompt (`thumbnailText`,
+  `thumbnailPrompt`), and the shot the thumbnail is based on
+  (`thumbnailBasedOnShot`). The generator writes them to
+  `Extras/YouTube_Metadata.md`. **Fill via**: UI only.
+- **Extra documents** (`extraDocuments[]`, `ExtraDocument`): other written
+  extras (for example an Instagram caption). Each has an `id` (the file name
+  without the folder and ending, in lower case, such as `instagram_caption`),
+  a `name` (from the heading) and a `fileName` (such as
+  `Extras/Instagram_caption.md`). A later import of the same file replaces
+  it. **Fill via**: UI only.
 
 ## Reference ID registry
 

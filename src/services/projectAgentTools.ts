@@ -6,6 +6,7 @@
  *
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
+import { snapshotProjectNow } from './projectService.ts';
 import { beginBatchGuard } from './batchGuard.ts';
 import { SHOT_VIDEO_PROMPT_GUIDE, buildShotVideoPromptRequest, isStructuredShotPrompt, lintShotVideoPrompt } from '../utils/shotVideoPrompt.ts';
 import { findContinuityDefects, getContinuityOverrides, withoutOverrides } from './continuityDefects.ts';
@@ -1415,6 +1416,12 @@ export const waitForNewFrame = async (
   }
 };
 
+/** Keeps a restorable copy of the saved project before an agent deletes something (audit D-026). Never blocks the tool: no folder or no desktop app means no copy. */
+const keepRestorePoint = async (projectPath: string | null, reason: string): Promise<void> => {
+  if (!projectPath) return;
+  try { await snapshotProjectNow(projectPath, reason, 2 * 60 * 1000); } catch { /* the delete goes ahead; history is best effort */ }
+};
+
 export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<string, (args: any) => Promise<unknown>> => {
   // Read-after-write: React state updates land on the next render, so writes keep a local copy.
   let pending: Partial<ProjectAgentState> = {};
@@ -1837,6 +1844,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       const refs = state().references;
       const target = findReference(refs, { id: asString(args.id), name: asString(args.name) });
       if (!target) throw new Error('No reference with that id or name.');
+      await keepRestorePoint(state().projectPath, 'agent-delete-reference');
       const next = refs.filter((ref) => ref.id !== target.id);
       pending.references = next;
       ctx.setReferences((latest) => latest.filter((ref) => ref.id !== target.id));
@@ -1923,6 +1931,7 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
     project_delete_shots: async (args: Record<string, unknown>) => {
       const numbers = new Set((Array.isArray(args.shots) ? args.shots : []).filter((value): value is number => typeof value === 'number'));
       if (numbers.size === 0) throw new Error('Pass shot numbers.');
+      await keepRestorePoint(state().projectPath, 'agent-delete-shots');
       const next = state().shotPrompts.filter((shot) => !numbers.has(shot.shot));
       pending.shotPrompts = next;
       ctx.setShotPrompts((latest) => latest.filter((shot) => !numbers.has(shot.shot)));

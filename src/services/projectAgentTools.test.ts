@@ -1062,3 +1062,37 @@ test('upsertShots accepts composition, weather and numeric lens fields; words ar
   assert.ok(result.warnings.some((w) => /Shot 1: A fisheye lens stretches a face/.test(w)), 'a conflict is reported');
   assert.ok(result.warnings.some((w) => /Shot 2: A tilted \(Dutch\) frame breaks symmetry/.test(w)));
 });
+
+test('project_delete_shots still deletes when the restore point cannot be made (no desktop app here) (audit D-026)', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [],
+    shotPrompts: [
+      { shot: 1, prompt: '', description: '', characters: [], environment: null },
+      { shot: 2, prompt: '', description: '', characters: [], environment: null },
+    ],
+    sceneWall: null,
+    projectPath: '/tmp/some-project',
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined,
+    setReferences: (update) => { state.references = update(state.references); },
+    setShotPrompts: (update) => { state.shotPrompts = update(state.shotPrompts); },
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({} as any),
+    settle: async () => undefined,
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  const result = await executor.project_delete_shots({ shots: [1] }) as any;
+  assert.equal(result.ok, true);
+  assert.deepEqual(state.shotPrompts.map((shot) => shot.shot), [2]);
+});

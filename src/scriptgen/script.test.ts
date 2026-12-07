@@ -255,3 +255,15 @@ test('the script is approved only after the brief, the research and the bible, a
   assert.equal(scriptOf(reopenBrief(approved, lib)).approved, false);
   assert.equal(scriptOf(reopenBible(approved)).scenes.length, 1, 'the scenes are kept');
 });
+
+test('wordsPerSecond: English and Hindi keep their old values, other languages get their own pace (audit C-008)', async () => {
+  const { wordsPerSecond } = await import('./script.ts');
+  const rate = (narrationLanguage?: string) => wordsPerSecond({ narrationLanguage } as never);
+  assert.equal(rate('English'), 2.5);
+  assert.equal(rate(undefined), 2.5);
+  assert.equal(rate('Hindi'), 2);
+  assert.equal(rate('Hinglish / Hindi'), 2);
+  assert.equal(rate('Spanish'), 2.9);
+  assert.equal(rate('German'), 2.2);
+  assert.equal(rate('Some made-up language'), 2.5);
+});

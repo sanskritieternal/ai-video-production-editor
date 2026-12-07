@@ -29,3 +29,4 @@ This is where you build one film or series. The steps on the left follow the pro
 - With a saved voice endpoint, a shot's voiceover has a **Voice** list: ElevenLabs or your endpoint. An endpoint speaks with its own voice.
 - Saving to a folder needs the desktop app.
 - Before a batch of pictures or clips starts, the line beside the button gives the time and, when the app knows the model's price, a rough cost in US dollars. A price you save yourself for that model always wins over the app's list. Your provider's bill decides.
+- On a shot's camera box, a suggestion line offers a stability and pace to **Apply**. It comes from the world's genre, or, when the genre gives none, from the project's camera behaviour in Creative DNA.
