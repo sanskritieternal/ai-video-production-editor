@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
+import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../../services/visionReviewChoice';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
 import { isVeoModel } from '../../services/veoModelNames';
 import { useModelPrefs } from '../../components/ModelPicker';
@@ -533,6 +534,10 @@ export type FilmingPhaseProps = {
   updateShotKlingMultiFrameSlot: (shotNumber: number, slotIndex: number, selectedShotNumber: number | null) => void;
   useFilmingContinuityAutoRefine: boolean;
   useGeminiContextMemory: boolean;
+  visionReviewSelection: VisionReviewSelection;
+  setVisionReviewSelection: (value: VisionReviewSelection) => void;
+  visionReviewDefault: VisionReviewSelection;
+  setVisionReviewDefault: (value: VisionReviewSelection) => void;
   veoBindConceptElements: boolean;
   veoElementsText: string;
   videoDurationSeconds: number;
@@ -649,6 +654,10 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   updateShotKlingMultiFrameSlot,
   useFilmingContinuityAutoRefine,
   useGeminiContextMemory,
+  visionReviewSelection,
+  setVisionReviewSelection,
+  visionReviewDefault,
+  setVisionReviewDefault,
   veoBindConceptElements,
   veoElementsText,
   videoDurationSeconds,
@@ -1041,6 +1050,37 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                     <details className="phase-settings">
                                         <summary>Continuity &amp; context memory<small>{useGeminiContextMemory && isGeminiEmbedding2Configured() ? "on" : "off"}</small></summary>
                                         <div className="phase-settings__body">
+                                        <div className="flex flex-wrap items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
+                                            <div className="flex items-center gap-2 pl-1">
+                                                <span className="text-xs font-bold text-fg">Review model</span>
+                                            </div>
+                                            <select
+                                                value={selectionToOptionValue(visionReviewSelection)}
+                                                onChange={(e) => setVisionReviewSelection(optionValueToSelection(e.target.value))}
+                                                aria-label="Vision review model for this project"
+                                                className="rounded-md border border-line bg-panel px-2 py-1 text-xs text-fg"
+                                            >
+                                                <option value="inherit">Follow default: {describeVisionReviewSelection(visionReviewDefault)}</option>
+                                                <option value="embeddings">Gemini embeddings only</option>
+                                                {VISION_REVIEW_MODELS.map((option) => (
+                                                    <option key={`${option.provider}:${option.model}`} value={`${option.provider}:${option.model}`}>{option.label}</option>
+                                                ))}
+                                            </select>
+                                            <button
+                                                type="button"
+                                                disabled={visionReviewSelection === 'inherit'}
+                                                onClick={() => {
+                                                    writeVisionReviewDefault(visionReviewSelection);
+                                                    setVisionReviewDefault(visionReviewSelection);
+                                                }}
+                                                className="rounded-md border border-line px-3 py-1 text-xs font-semibold text-fg disabled:opacity-50"
+                                            >
+                                                Use as default for all projects
+                                            </button>
+                                            <span className="text-[10px] text-fg-muted">
+                                                Chosen: {describeVisionReviewSelection(visionReviewSelection === 'inherit' ? visionReviewDefault : visionReviewSelection)}. A filming run still uses the Gemini check until the vision review is wired in (plan 51, stage 1d).
+                                            </span>
+                                        </div>
                                         <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
                                             <div className="flex items-center gap-2 pl-1">
                                                 <BrainIcon className="w-4 h-4 text-accent" />

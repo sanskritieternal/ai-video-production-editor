@@ -5,6 +5,7 @@ import { type ProductionPhase, ALL_PHASES } from './phases';
 import type { ConceptEntityTab, ConceptCharacterSubtab, ConceptEnvironmentSubtab, ConceptPropSubtab, ConceptBrandingSubtab } from './types';
 import { type ReferenceImageModel, type MarketingImageModel, type FilmingVideoModel, REFERENCE_MODEL_LABELS, MARKETING_MODEL_LABELS, FILMING_VIDEO_MODELS } from './modelCatalogs';
 import type { DirectorSceneTargetMode } from './directorPersonas';
+import { type VisionReviewSelection, parseVisionReviewSelection } from '../../services/visionReviewChoice';
 
 export const PROJECT_HUB_UI_PREFS_KEY = 'project_hub_ui_prefs_v1';
 export const DIRECTOR_SNAPSHOT_LIMIT = 60;
@@ -28,6 +29,8 @@ export type ProjectHubUiPrefs = {
     useGeminiContextMemory?: boolean;
     useStoryboardContinuityAutoRefine?: boolean;
     useFilmingContinuityAutoRefine?: boolean;
+    /** This project's vision review choice (APP-451). Absent means it follows the default. */
+    visionReviewSelection?: VisionReviewSelection;
     selectedSceneNumber?: number | null;
 };
 
@@ -114,6 +117,9 @@ export const readProjectHubUiPrefs = (scope: string): ProjectHubUiPrefs => {
         }
         if (typeof scoped.useStoryboardContinuityAutoRefine === 'boolean') {
             safe.useStoryboardContinuityAutoRefine = scoped.useStoryboardContinuityAutoRefine;
+        }
+        if (scoped.visionReviewSelection !== undefined) {
+            safe.visionReviewSelection = parseVisionReviewSelection(scoped.visionReviewSelection);
         }
         if (typeof scoped.useFilmingContinuityAutoRefine === 'boolean') {
             safe.useFilmingContinuityAutoRefine = scoped.useFilmingContinuityAutoRefine;
