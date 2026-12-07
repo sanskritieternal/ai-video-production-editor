@@ -1,4 +1,5 @@
 import { parseCubeLut } from '../utils/lut';
+import { checkSha256, normalizeSha256 } from '../utils/sha256Check';
 import type { CubeLut } from '../types';
 import { MAX_INSTALL_LUTS, pluginLutId } from './pluginAssetState';
 
@@ -22,6 +23,8 @@ export type PluginAsset = {
   path?: string;
   url: string;
   size?: number;
+  /** SHA-256 of the file as the plugin lists it (audit F-018). A LUT that does not match is refused; for other files the editor shows it so you can compare. */
+  sha256?: string;
   platform?: 'mac' | 'windows' | 'linux' | 'any';
   host?: 'resolve' | 'premiere' | 'nuke' | 'studio' | 'any';
 };
@@ -57,7 +60,7 @@ export type PluginManifest = {
   license?: string;
   tags?: string[];
   assets?: Array<Partial<PluginAsset> & { url: string; kind?: PluginAssetKind; name?: string }>;
-  luts?: Array<{ name: string; url: string }>;
+  luts?: Array<{ name: string; url: string; sha256?: string }>;
 };
 
 export const INSTALLED_PLUGINS_STORAGE_KEY = 'installed_plugins_v1';
@@ -130,7 +133,10 @@ export const addPluginLut = async (pluginId: string, assetId: string): Promise<{
   if (!response.ok) throw new Error(`Could not download ${asset.name} (HTTP ${response.status}).`);
   let lut: CubeLut;
   try {
-    lut = parseCubeLut(await response.text());
+    const bytes = await response.arrayBuffer();
+    const check = await checkSha256(bytes, asset.sha256);
+    if (!check.ok) throw new Error('the file does not match the SHA-256 the plugin lists, so it was not used');
+    lut = parseCubeLut(new TextDecoder().decode(bytes));
   } catch (error) {
     throw new Error(`${asset.name} is not a LUT this editor can read${error instanceof Error && error.message ? `: ${error.message}` : '.'}`);
   }
@@ -282,12 +288,13 @@ export const inspectGitHubPlugin = async (input: string, onStatus?: (message: st
       kind: asset.kind || classifyPath(asset.url),
       name: asset.name || asset.url.split('/').pop() || `Asset ${index + 1}`,
       url: asset.url,
+      sha256: normalizeSha256(asset.sha256) || undefined,
       platform: asset.platform || platformFromName(asset.url),
       host: asset.host || hostFromPath(asset.url),
     });
   });
   (manifest?.luts || []).forEach((lut, index) => {
-    pushAsset({ id: `manifest-lut-${index}`, kind: 'lut', name: lut.name, url: lut.url, platform: 'any', host: 'any' });
+    pushAsset({ id: `manifest-lut-${index}`, kind: 'lut', name: lut.name, url: lut.url, sha256: normalizeSha256(lut.sha256) || undefined, platform: 'any', host: 'any' });
   });
 
   const latest = releases[0];

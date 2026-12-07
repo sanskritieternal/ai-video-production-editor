@@ -1,4 +1,5 @@
 const ffmpeg = require('fluent-ffmpeg');
+const { addLocalInput, LOCAL_ONLY_INPUT_OPTION } = require('./ffmpeg-protocols');
 const { buildExportAss, isSubtitleClip } = require('../src/captionStyles/exportCaptions.ts');
 const { getCaptionStyle, applyCaptionOverrides } = require('../src/captionStyles/captionStyles.ts');
 const { assFilter } = require('../src/captionStyles/assFilter.ts');
@@ -1190,10 +1191,10 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         let stepCounter = 0;
 
         if (mediaItem.type === 'image') {
-            cmd.input(sourcePath).inputOptions(['-loop 1', `-t ${formatNumber(visibleDuration, 5)}`]);
+            addLocalInput(cmd, sourcePath, ['-loop 1', `-t ${formatNumber(visibleDuration, 5)}`]);
             complexFilter.push(`[${inputIndex}:v]fps=${fps},${fitFilter}[${currentLabel}]`);
         } else {
-            cmd.input(sourcePath);
+            addLocalInput(cmd, sourcePath);
             const durationFilters = [];
             if (holdBefore > 0) durationFilters.push(`tpad=start_mode=clone:start_duration=${formatNumber(holdBefore, 5)}`);
             const playbackWithHold = playbackDuration + holdBefore;
@@ -1558,7 +1559,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
     complexFilter.push(`[${canvasLabel}]${chain.join(',')}[${label}]`);
 
     if (options.overlays.image.enabled) {
-        cmd.input(options.overlays.image.path).inputOptions(['-loop 1']);
+        addLocalInput(cmd, options.overlays.image.path, ['-loop 1']);
         complexFilter.push(...delivery.buildImageOverlayGraph({ baseLabel: label, inputIndex: nextInput, outLabel: 'progimg', image: options.overlays.image, width }));
         label = 'progimg';
         nextInput += 1;
@@ -1567,7 +1568,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
     // Brand kit logos. A logo whose file is gone is left out instead of failing the export.
     const brandLogos = (options.overlays.brandLogos || []).filter((logo) => fs.existsSync(logo.path));
     if (brandLogos.length > 0) {
-        brandLogos.forEach((logo) => cmd.input(logo.path).inputOptions(['-loop 1']));
+        brandLogos.forEach((logo) => addLocalInput(cmd, logo.path, ['-loop 1']));
         const brand = delivery.buildBrandLogoGraph({ baseLabel: label, firstInputIndex: nextInput, logos: brandLogos, width });
         complexFilter.push(...brand.filters);
         label = brand.outLabel;
@@ -1582,7 +1583,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
             if (entry.hasAudio) graphEntries.push(toAudioGraphEntry(entry, index));
         });
         deliveryJob.audioEntries.forEach((entry) => {
-            cmd.input(entry.sourcePath);
+            addLocalInput(cmd, entry.sourcePath);
             graphEntries.push(toAudioGraphEntry(entry, nextInput));
             nextInput += 1;
         });
@@ -1602,7 +1603,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
     const bumpers = isImageOutput ? [] : (deliveryJob.bumpers || []);
     if (bumpers.length > 0) {
         const placed = bumpers.map((bumper) => {
-            cmd.input(bumper.path);
+            addLocalInput(cmd, bumper.path);
             nextInput += 1;
             return { ...bumper, inputIndex: nextInput - 1 };
         });
@@ -1655,12 +1656,12 @@ const buildAudioOnlyCommand = ({ deliveryJob, outputPath }) => {
     let inputIndex = 0;
     deliveryJob.visualEntries.forEach((entry) => {
         if (!entry.hasAudio) return;
-        cmd.input(entry.sourcePath);
+        addLocalInput(cmd, entry.sourcePath);
         graphEntries.push(toAudioGraphEntry(entry, inputIndex));
         inputIndex += 1;
     });
     deliveryJob.audioEntries.forEach((entry) => {
-        cmd.input(entry.sourcePath);
+        addLocalInput(cmd, entry.sourcePath);
         graphEntries.push(toAudioGraphEntry(entry, inputIndex));
         inputIndex += 1;
     });
@@ -1890,7 +1891,8 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
 };
 
 const buildStyleCommand = ({ sourcePath, outputPath, styleFilter, fps, encoderConfig, outputSettings, bitrateKbps }) => {
-    return ffmpeg(sourcePath)
+    return ffmpeg()
+        .input(sourcePath).inputOptions([LOCAL_ONLY_INPUT_OPTION])
         .outputOptions([
             `-vf ${styleFilter}`,
             `-r ${fps}`,
