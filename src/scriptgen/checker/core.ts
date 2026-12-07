@@ -59,7 +59,7 @@ const TRANSITIONS = new Set(['CROSS_FADE', 'FADE_TO_BLACK', 'FADE_TO_WHITE', 'DI
 const SHOT_FIELDS = ['shot', 'sceneNumber', 'sceneShotNumber', 'shotLabel', 'sceneSlugline', 'environment', 'characters', 'products', 'prompt',
   'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'cameraYaw / cameraPitch',
   'visualTriggers', 'directorPersonaOverride', 'creativeDNAOverride', 'analysisNotes', 'motionPrompt', 'cameraMovementPreset', 'voiceoverText',
-  'voiceCharacterId', 'speakerType', 'voiceoverDurationSeconds', 'voiceChangerEnabled'];
+  'voiceCharacterName', 'speakerType', 'voiceoverDurationSeconds', 'voiceChangerEnabled'];
 const OPTIONAL_FIELDS = ['start / end / duration', 'transitionOut.type', 'transitionOut.duration', 'Scene Map (blocking)', 'Set Design (3D previs)',
   'Sound — Music cue', 'Sound — SFX / ambience', 'Avatar (on-camera presenter)', 'Frame guides', 'OpenPose composition', 'Continuity context', 'filmLookOverride',
   'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceSource', 'outfitSelections', 'leaveOut',
@@ -191,6 +191,7 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
     }
   }
   const defined = new Set<string>([...envs.keys(), ...chars.keys(), ...props.keys()]);
+  const charByName = new Map<string, string>([...chars.keys()].map((c) => [get(chars.get(c)!, 'name'), c]));
   const namesSeen = counter<string>([
     ...[...envs.keys()].map((c) => envs.get(c)![1]),
     ...[...chars.keys()].map((c) => get(chars.get(c)!, 'name')),
@@ -267,7 +268,14 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
     if (envCodes.length !== 1 || !envCodes[0].startsWith('ENV-') || get(f, 'environment').trim() !== envCodes[0]) {
       err(s, `environment must be exactly one ENV- code, got '${get(f, 'environment')}'`);
     }
-    const kinds: Array<[string, string[]]> = [['environment', ['ENV-']], ['characters', ['CH-', 'DV-']], ['products', ['PROP-']], ['voiceCharacterId', ['CH-', 'DV-']]];
+    // The speaker is a character's name (the id is no longer a package line); an unknown name is an error, a known one counts as a use.
+    if (f.has('voiceCharacterId')) err(s, "voiceCharacterId is not a package line any more: write voiceCharacterName with the character's name from 3_Production_Bible.md §7");
+    const vname = get(f, 'voiceCharacterName');
+    if (vname) {
+      if (!charByName.has(vname)) err(s, `voiceCharacterName '${vname}' is not a character name in 3_Production_Bible.md §7`);
+      else used.add(charByName.get(vname)!);
+    }
+    const kinds: Array<[string, string[]]> = [['environment', ['ENV-']], ['characters', ['CH-', 'DV-']], ['products', ['PROP-']]];
     for (const [k, prefixes] of kinds) {
       const v = get(f, k);
       for (const c of codesIn(v)) {
@@ -332,16 +340,16 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
     if (!mv && !get(f, 'motionPrompt')) W.push(`${s.label}: both motionPrompt and cameraMovementPreset are empty — the shot has no motion direction`);
     const st = get(f, 'speakerType');
     const vo = get(f, 'voiceoverText');
-    const vid = get(f, 'voiceCharacterId');
+    const vid = get(f, 'voiceCharacterName');
     if (st && !['narrator', 'character'].includes(st)) err(s, `speakerType '${st}' must be narrator or character`);
     const d = get(f, 'voiceoverDurationSeconds');
     if (vo) {
-      if (!vid || !st) err(s, 'voiceoverText is set but voiceCharacterId or speakerType is empty');
+      if (!vid || !st) err(s, 'voiceoverText is set but voiceCharacterName or speakerType is empty');
       if (!pyRe('^(?:\\d+(\\.\\d+)?)$').test(d)) err(s, `voiceoverDurationSeconds '${d}' is not a plain number`);
       if (speakerSegments(vo).length || pyRe('^[A-Z][A-Za-z ]{1,20}: ').test(vo)) err(s, 'voiceoverText has a speaker label inside it — spoken words only, one speaker per shot');
       if (pyRe('\\([^)]{3,}\\)|\\[[^\\]]{3,}\\]').test(vo)) W.push(`${s.label}: voiceoverText seems to contain a stage direction in brackets`);
       speakersByScene.set(s.scene, [...(speakersByScene.get(s.scene) || []), vid]);
-    } else if (vid || st || d) err(s, 'voiceCharacterId / speakerType / voiceoverDurationSeconds are set but voiceoverText is empty');
+    } else if (vid || st || d) err(s, 'voiceCharacterName / speakerType / voiceoverDurationSeconds are set but voiceoverText is empty');
     if (!['true', 'false'].includes(f.get('voiceChangerEnabled') as string)) err(s, `voiceChangerEnabled must be true or false, got '${get(f, 'voiceChangerEnabled')}'`);
     const dv = get(f, 'creativeDNAOverride');
     if (dv) {

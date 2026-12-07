@@ -186,7 +186,7 @@ export const PROP_FIELDS: BibleFieldDef[] = [
 ];
 
 export const PRE_PUSH_CHECKLIST = [
-  'Every `environment`, `characters[]`, `products[]` and\n      `voiceCharacterId` value exists in the registry above.',
+  'Every `environment`, `characters[]`, `products[]` and\n      `voiceCharacterName` is the name of a character in the registry above.',
   'Every `sceneSlugline` matches a script heading exactly.',
   '`shot` numbers are sequential and unique across the project.',
   'No enum field holds free text.',

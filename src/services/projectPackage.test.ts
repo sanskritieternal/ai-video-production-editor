@@ -125,7 +125,7 @@ creativeDNAOverride: emotionalVector: tender, cameraBehavior: locked
 motionPrompt: Move in slowly.
 cameraMovementPreset: Dolly In
 voiceoverText: आज दादी ने चावल नहीं बनाए।
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 5.5
 voiceChangerEnabled: false
@@ -240,6 +240,13 @@ test('a package is read into story, world, references and shots with codes turne
   assert.equal(second.environment, undefined, 'an unknown code is not sent as a name');
   assert.deepEqual(second.characters, []);
   assert.ok(pkg.warnings.some((warning) => warning.includes('ENV-MISSING')));
+});
+
+test('the speaker is read from voiceCharacterName, and from the older voiceCharacterId line too', () => {
+  const withLine = (line: string) => FILES.map((file) => (file.name === '5_Shots.md' ? { ...file, text: file.text.replace('voiceCharacterName: Narrator', line) } : file));
+  assert.equal(parseProjectPackage(withLine('voiceCharacterName: Narrator')).shots[0].voiceCharacterName, 'Narrator');
+  assert.equal(parseProjectPackage(withLine('voiceCharacterId: CH-NARRATOR')).shots[0].voiceCharacterName, 'Narrator', 'a package written before GEN-048');
+  assert.equal(parseProjectPackage(withLine('voiceCharacterName:')).shots[0].voiceCharacterName, undefined, 'an empty line sets no speaker');
 });
 
 test('an unrecognised file is reported, not guessed at', () => {

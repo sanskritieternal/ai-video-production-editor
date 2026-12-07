@@ -551,7 +551,8 @@ const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       if (!(field in fields)) continue;
       shot[field] = (list(fields[field]) || []).map(nameOf).filter((name): name is string => Boolean(name));
     }
-    const voice = text(fields.voiceCharacterId);
+    // The package line is the character's name (GEN-048); a package written before that still has voiceCharacterId, which is read as before.
+    const voice = text(fields.voiceCharacterName) || text(fields.voiceCharacterId);
     if (voice) { const name = nameOf(voice); if (name) shot.voiceCharacterName = name; }
     // "Meera = Festival wrap; Nora = Rooftop jacket": names, turned into ids when the outfits exist (APP-271).
     const pickText = text(fields.outfitSelections);

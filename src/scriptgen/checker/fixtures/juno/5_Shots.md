@@ -40,7 +40,7 @@ analysisNotes:
 motionPrompt: Slow gentle push toward Juno as she looks up.
 cameraMovementPreset: dolly-in
 voiceoverText: In Pennywhistle, the big bell rang at seven, every single morning. Today, it did not.
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 6.0
 voiceChangerEnabled: false
@@ -102,7 +102,7 @@ analysisNotes:
 motionPrompt: Locked camera, a gentle hold on the clock face.
 cameraMovementPreset: none
 voiceoverText: The clock hand reached seven, and still the tower stayed quiet.
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 4.4
 voiceChangerEnabled: false
@@ -165,7 +165,7 @@ analysisNotes:
 motionPrompt: Locked camera, no movement, the text stays still and fully visible.
 cameraMovementPreset: none
 voiceoverText: 
-voiceCharacterId: 
+voiceCharacterName:
 speakerType: 
 voiceoverDurationSeconds: 
 voiceChangerEnabled: false
@@ -227,7 +227,7 @@ analysisNotes:
 motionPrompt: Camera tilts up slowly from the two friends to the silent tower.
 cameraMovementPreset: tilt-up
 voiceoverText: Bolt, the bell is silent! The whole town will sleep right through breakfast.
-voiceCharacterId: CH-JUNO
+voiceCharacterName: Juno
 speakerType: character
 voiceoverDurationSeconds: 5.2
 voiceChangerEnabled: false
@@ -289,7 +289,7 @@ analysisNotes:
 motionPrompt: Camera pushes in slowly on the bell and the two friends.
 cameraMovementPreset: dolly-in
 voiceoverText: Beep. The clapper is blocked, Juno. Something is sitting inside the bell.
-voiceCharacterId: CH-BOLT
+voiceCharacterName: Bolt
 speakerType: character
 voiceoverDurationSeconds: 4.8
 voiceChangerEnabled: false
@@ -352,7 +352,7 @@ analysisNotes:
 motionPrompt: Camera follows slowly alongside the two friends.
 cameraMovementPreset: truck-right
 voiceoverText: Then let's get closer and find out what it is!
-voiceCharacterId: CH-JUNO
+voiceCharacterName: Juno
 speakerType: character
 voiceoverDurationSeconds: 4.0
 voiceChangerEnabled: false
@@ -414,7 +414,7 @@ analysisNotes:
 motionPrompt: Camera eases in as Juno pulls and the bell wobbles.
 cameraMovementPreset: zoom-in
 voiceoverText: Heave! Ho! Nothing. Not one little ding.
-voiceCharacterId: CH-JUNO
+voiceCharacterName: Juno
 speakerType: character
 voiceoverDurationSeconds: 2.8
 voiceChangerEnabled: false
@@ -476,7 +476,7 @@ analysisNotes:
 motionPrompt: Camera pushes in slowly toward the nest.
 cameraMovementPreset: dolly-in
 voiceoverText: Beep boop! A nest! Four tiny eggs, and a mother sparrow, sitting very still.
-voiceCharacterId: CH-BOLT
+voiceCharacterName: Bolt
 speakerType: character
 voiceoverDurationSeconds: 5.6
 voiceChangerEnabled: false
@@ -539,7 +539,7 @@ analysisNotes:
 motionPrompt: Locked camera, a gentle hold on Juno's thoughtful face.
 cameraMovementPreset: none
 voiceoverText: The sparrow had chosen the quietest corner in town, and her eggs were not ready to leave it.
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 7.2
 voiceChangerEnabled: false
@@ -602,7 +602,7 @@ analysisNotes:
 motionPrompt: Locked camera, a gentle hold on Juno and the handbell.
 cameraMovementPreset: none
 voiceoverText: Then we will be the morning bell! Bolt, ready the handbell.
-voiceCharacterId: CH-JUNO
+voiceCharacterName: Juno
 speakerType: character
 voiceoverDurationSeconds: 4.4
 voiceChangerEnabled: false
@@ -664,7 +664,7 @@ analysisNotes:
 motionPrompt: Camera circles gently around the two friends as Bolt spins.
 cameraMovementPreset: orbit
 voiceoverText: Beep, beep! Good morning, Pennywhistle! Time to wake up!
-voiceCharacterId: CH-BOLT
+voiceCharacterName: Bolt
 speakerType: character
 voiceoverDurationSeconds: 3.6
 voiceChangerEnabled: false
@@ -726,7 +726,7 @@ analysisNotes:
 motionPrompt: Camera follows the sparrows up past the tower.
 cameraMovementPreset: tilt-up
 voiceoverText: Two weeks later, four little sparrows flew away, and the great bell rang out once more.
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 6.4
 voiceChangerEnabled: false
@@ -789,7 +789,7 @@ analysisNotes:
 motionPrompt: Camera circles gently around Bolt as he spins.
 cameraMovementPreset: orbit
 voiceoverText: Beep! Four little wings, all flying! The bell is free!
-voiceCharacterId: CH-BOLT
+voiceCharacterName: Bolt
 speakerType: character
 voiceoverDurationSeconds: 4.0
 voiceChangerEnabled: false
@@ -851,7 +851,7 @@ analysisNotes:
 motionPrompt: Camera drifts slowly back from Juno and Bolt.
 cameraMovementPreset: dolly-out
 voiceoverText: Some mornings are worth waiting for. Come back soon for our next story!
-voiceCharacterId: CH-JUNO
+voiceCharacterName: Juno
 speakerType: character
 voiceoverDurationSeconds: 5.2
 voiceChangerEnabled: false
@@ -914,7 +914,7 @@ analysisNotes:
 motionPrompt: Locked camera, no movement, the picture stays still.
 cameraMovementPreset: none
 voiceoverText: 
-voiceCharacterId: 
+voiceCharacterName:
 speakerType: 
 voiceoverDurationSeconds: 
 voiceChangerEnabled: false
