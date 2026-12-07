@@ -9,7 +9,7 @@
  * The key is only ever sent to the origin of the endpoint's own base URL. A
  * result link that points somewhere else is fetched without it.
  */
-import { endpointFormat, endpointMedia, fetchEndpointModels, isLocalHostName, validateEndpointBaseUrl, type CustomEndpoint } from './customEndpoints.ts';
+import { endpointFormat, endpointMedia, endpointTakesAudio, fetchEndpointModels, isLocalHostName, validateEndpointBaseUrl, type CustomEndpoint } from './customEndpoints.ts';
 import { readCustomVideoField, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
 import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping } from './endpointMapping.ts';
 import type { LocalHttpResult, RawBody } from './localLlmService.ts';
@@ -30,6 +30,9 @@ export type EndpointInput = {
   speed?: number;
   imageBase64?: string;
   imageMimeType?: string;
+  /** A voice track (avatar clips): only a custom JSON video endpoint whose request has {{audioBase64}} takes one. */
+  audioBase64?: string;
+  audioMimeType?: string;
   /** A frame the clip should end on, and pictures that show who or what is in it. Only some services take them. */
   endImage?: EndpointPicture;
   references?: readonly EndpointPicture[];
@@ -177,6 +180,8 @@ const valuesFor = (endpoint: CustomEndpoint, input: EndpointInput): Record<strin
   speed: input.speed ?? 1,
   imageBase64: input.imageBase64 || '',
   imageMimeType: input.imageMimeType || '',
+  audioBase64: input.audioBase64 || '',
+  audioMimeType: input.audioMimeType || '',
 });
 
 /** Uploads the pictures of a VEO Studio request, one by one, and answers with the request fields that name them. */
@@ -275,6 +280,8 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   const veo = isVeoStudioOnline(endpoint);
   const referenceCount = input.references?.length || 0;
   if (!veo) {
+    if (media === 'video' && endpointTakesAudio(endpoint) && !input.audioBase64) throw new Error(`${endpoint.label} needs a voice track. Add audio or voiceover text.`);
+    if (input.audioBase64 && !endpointTakesAudio(endpoint)) throw new Error(`${endpoint.label} does not take audio. Remove it, or pick another model.`);
     if (input.endImage) throw new Error(`${endpoint.label} does not take an end frame. Remove it, or pick another model.`);
     if (referenceCount > 1) throw new Error(`${endpoint.label} takes one reference picture. Remove the others, or pick another model.`);
     if (referenceCount && media === 'video' && endpointFormat(endpoint) === 'openai') throw new Error(`${endpoint.label} takes a start picture, not reference pictures. Use it as the start frame, or remove it.`);

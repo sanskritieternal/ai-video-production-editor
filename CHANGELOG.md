@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Avatar: your own video endpoint (Settings, AI providers, custom JSON) can now make avatar clips. Put `{{audioBase64}}` (and `{{audioMimeType}}`) in its request body next to `{{imageBase64}}` and the endpoint is offered on the Avatar page, which sends the avatar picture and the voice track. Other pages do not list such an endpoint, because they have no voice track to send. Unit-tested, not run against a real avatar service.
+
 ### Changed
 
 - Project hub: the last models whose id differed from Make Image / Make Video now share it: Flux 1.1 Pro, Gemini Omni Flash, Veo 3.1, Veo 3.1 Fast, LTX 2.3 Fast, Grok Imagine Video and Seedance 2.5 (text and image). The hub's "Veo 3.1 HQ (Replicate)" is called "Veo 3.1 (Replicate)", as on Make Video. A hub model choice saved under one of the old ids goes back to the default once (APP-457).
