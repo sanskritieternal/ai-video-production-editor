@@ -23,7 +23,8 @@ Explainer Videos turns a narration into a video. Pictures are drawn on to your v
 
 ## Good to know
 - Making the video and saving your work need the desktop app.
-- The voice uses the free Edge voices.
+- The voice uses the free Edge voices, or a voice endpoint of your own.
+- If you saved a voice endpoint in Settings, AI providers, a **Voice source** list lets you speak with it instead of the free Edge voices. The choice is shared by Reel Maker, Explainer Videos and Promo Templates.
 - Writing and planning need a text model set up in Settings.
 - Each picture or clip is a request to the chosen model and may use credit. Video clips take minutes each.
 - Missing pictures are left out. Scenes without a clip show a plain white screen.

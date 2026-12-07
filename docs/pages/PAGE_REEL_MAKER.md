@@ -7,6 +7,7 @@ Reel Maker builds a voiced, captioned video in a vertical, square or wide shape.
 ## What you can do here
 - Start **From a topic**, **My own script**, **From a website** or **From a catalogue**.
 - Choose language, length, look, brand colour and voice.
+- If you saved a voice endpoint in Settings, AI providers, a **Voice source** list lets you speak with it instead of the free Edge voices. The choice is shared by Reel Maker, Explainer Videos and Promo Templates.
 - Add pictures and word cards, burned-in captions and a music bed.
 - Write other versions with different first and last lines.
 - Make one video per product from a CSV or XML product file.

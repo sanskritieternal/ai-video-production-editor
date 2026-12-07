@@ -3,6 +3,7 @@ import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import type { MediaItem } from '../types';
 import { reelMediaItem, textToLines, voiceLines } from '../reel/reelSession';
 import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
+import { pageVoiceReady, pageVoiceSettings } from '../services/pageVoiceSource';
 import { PromoSoundPanel, emptySound, type PromoSound } from './PromoSoundPanel';
 import { PROMO_TEMPLATES, PROMO_TEMPLATE_PROBLEMS } from './promoTemplates';
 import { exampleValues } from './promoLoader';
@@ -137,10 +138,10 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
     try {
       const lines = textToLines(sound.script);
       if (!lines.length) throw new Error('Write the words to speak first.');
-      if (!sound.voiceName) throw new Error('Pick a voice first.');
+      if (!pageVoiceReady(sound.voiceName)) throw new Error('Pick a voice first.');
       const asked = { script: sound.script, voiceName: sound.voiceName };
       const { speakScripted } = await import('../services/voiceScripted');
-      const spoken = await voiceLines(lines, { engine: 'edge', voice: sound.voiceName, rate: 0, pitch: 0, volume: 0 }, speakScripted, (done, total) => setVoiceProgress(done / total));
+      const spoken = await voiceLines(lines, pageVoiceSettings(sound.voiceName), speakScripted, (done, total) => setVoiceProgress(done / total));
       // The words or the voice may have been changed while it was recording: then this recording is not for what is on the page any more.
       setSound((all) => (all.script === asked.script && all.voiceName === asked.voiceName ? { ...all, track: spoken } : all));
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setVoiceBusy(false); }

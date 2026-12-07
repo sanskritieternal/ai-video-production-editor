@@ -151,7 +151,7 @@ export const buildEndpointProvider = (endpoint: CustomEndpoint): ModelProviderRe
 const PAGE_ENTRIES: Record<Exclude<EndpointMedia, 'text'>, readonly ModelEntryPoint[]> = {
   image: ['image-workspace', 'project-hub', 'nodes'],
   video: ['video-workspace', 'project-hub', 'nodes'],
-  audio: ['sound-workspace', 'project-hub'],
+  audio: ['sound-workspace', 'project-hub', 'avatar-workspace'],
 };
 
 export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityRecord[] => {

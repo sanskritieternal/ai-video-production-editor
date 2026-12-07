@@ -10,6 +10,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Distribution** sidebar page: every chosen platform of your recent projects in one list, with its time, its state (not ready, ready to export, exported, uploaded, overdue) and a flag when two projects share a platform and a minute. Read only; open a project to change it (APP-467).
 ### Changed
 
+- Your own voice endpoint (Settings, AI providers) can now be used for narration: Reel Maker, Explainer Videos and Promo Templates have a **Voice source** list (free Edge voices or your endpoint), the Avatar page lists it among its voice models, the Sound page offers **Your voice endpoint**, and Settings, Defaults can make it the default voice. Explainer Videos now lists a picture or clip endpoint you add without restarting. Avatar video models still cannot use your own endpoint, because they need an audio track (APP-463).
 - Offline transcription: choosing Gujarati with Whisper small or turbo now says plainly that they cannot read Gujarati speech (a real-file check showed wrong words and one word repeated to the limit), and points to another provider.
 - Colour on pages: the small capital section labels on many pages (such as Visual style and Shot type) now take the colour of the page too.
 - Colours: warnings, errors and success marks in several pages (Reel Maker, Explainer, Promo, Project hub and others) now use the theme's status colours instead of fixed ones, so they read well in both light and dark.
