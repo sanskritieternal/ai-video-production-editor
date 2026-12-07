@@ -56,6 +56,10 @@ The app opens in this style (`vivid` in `src/config/designStyles.ts`). The table
 
 Font: Plus Jakarta Sans (from Google Fonts; a system font without a network). Cards have 20px corners and a soft shadow.
 
+### Page colour (Vivid style)
+
+Each page takes the colour of its kind of work (the table in `src/config/pageHues.ts`; a page that is not in the table takes the colour of its sidebar group). The app sets it as `data-hue` on the body, and `index.css` ("Page colour") turns it into four tokens: `--page-hue` (the plain colour), `--page-ink` (for text: darker in light, lighter in dark), `--page-fill` and `--page-on` (the main button and the text on it). It is used on the page title in the header (with a small coloured square), on the section titles (`pk-card__title`, `fx-section__title` and the Settings headings) and on the main button (`app-primary`). Nothing else changes colour, so the pages stay calm. The button fills are the hue mixed darker where white text would be too faint (pink, blue, violet), and the lighter hues (teal, green, amber) keep their colour with dark text.
+
 ## 2b. Shared rules
 
 - Editing pages have their own variable sets; a style fills them from its tokens (`PRO_PAGES` in `designStyles.ts`). The Photo canvas and Sound's accent are left alone. A new editing page is added to that list.

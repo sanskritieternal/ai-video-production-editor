@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Colour on pages (Vivid look): each page takes the colour of its kind of work (pictures pink, video and editing blue, voice teal, sound amber, export green, script violet). It colours the page title in the header, the section titles and large headings, and the main button. The rest of the page stays neutral.
 - Script Generator: the speaker of a shot is now written as `voiceCharacterName`, the character's name exactly as the bible writes it, as the generator folder has done since 2026-12-06 (GEN-048). The importer reads the name, and still reads a package written with the older `voiceCharacterId` line. The built-in checker follows the generator's checker: an unknown name is an error, and a `voiceCharacterId` line is an error (GEN-048).
 - Edit: a new **Follow a point** (Inspector, Transform) makes a title or picture move with a spot in the video under it, by making position keyframes.
 - Filming: a new **Stabilize this clip** button makes a steadier copy of a filmed clip and adds it as a new version; the original is kept. The Node Studio nodes that only showed a preview (Tracker, Stabilize, Match Move, AI Inpaint) now say so.
