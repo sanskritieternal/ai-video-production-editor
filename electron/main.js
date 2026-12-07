@@ -793,6 +793,11 @@ ipcMain.handle('media:stripAudio', async (_event, { folderPath, relativePath } =
   try { return await stripAudioFromProjectFile({ folderPath, relativePath, ffmpegPath: ffmpegBinaryPath }); }
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
 });
+const { stabilizeProjectVideo } = require('./stabilize-video');
+ipcMain.handle('media:stabilize', async (_event, { folderPath, relativePath, strength } = {}) => {
+  try { return await stabilizeProjectVideo({ folderPath, relativePath, strength, ffmpegPath: ffmpegBinaryPath }); }
+  catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+});
 const { audioStatsForProjectFile } = require('./audio-stats');
 ipcMain.handle('media:audioStats', async (_event, { folderPath, relativePath } = {}) => {
   try { return await audioStatsForProjectFile({ folderPath, relativePath, ffmpegPath: ffmpegBinaryPath }); }
