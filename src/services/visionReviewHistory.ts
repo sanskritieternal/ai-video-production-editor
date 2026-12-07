@@ -30,6 +30,9 @@ export type CacheKeyInput = {
   shotDescription: string;
 };
 
+/** Short fingerprint of any text (FNV-1a, 32-bit, hex). Used to tell two review inputs apart. */
+export const fingerprint = (text: string): string => fnv(text);
+
 /** 32-bit FNV-1a over a string, as hex. Enough to tell two review inputs apart; not a security hash. */
 const fnv = (text: string): string => {
   let hash = 0x811c9dc5;

@@ -211,12 +211,16 @@ import { PublishingView } from '../components/PublishingView';
 import { withoutExtraDocument } from '../services/extraDocuments';
 import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
-import { clipVersionsOf, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
+import { clipVersionsOf, relativeClipPath, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
+import { reviewFilmedClip } from '../services/visionClipReview';
+import { createVisionReviewHistory } from '../services/visionReviewHistory';
+import type { VisionProviderId, VisionReference } from '../services/visionReview';
+import type { VisionTransport } from '../services/visionReviewProviders';
 import { stabilizeClip } from '../services/stabilizeClip';
 import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiNoticeTone, geminiQuotaActive, geminiStepAnnouncer, isGeminiLimitError, localRankReferences, markGeminiQuotaHit } from '../services/filmingRefine';
-import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, readVisionReviewDefault, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../services/visionReviewChoice';
+import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, readVisionReviewDefault, resolveVisionReview, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../services/visionReviewChoice';
 import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
 import { useBatchRun } from '../hooks/useBatchRun';
@@ -7662,7 +7666,58 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
      * Visual continuity review of one frame (the shot's own or a candidate): Gemini looks at it next to
      * the frames before and after it ON SCREEN and the cast / outfit / location references.
      */
-    const reviewShotFrameVisually = async (shotNumber: number, options?: { candidateUrl?: string; shots?: ShotPrompt[] }): Promise<ShotContinuityReview> => {
+    /** The key for one vision provider, from the same storage the Settings key cards write to. */
+    const readVisionProviderKey = (provider: VisionProviderId): string => {
+        const storageKey = provider === 'gemini' ? 'gemini_api_key' : provider === 'openai' ? 'openai_api_key' : 'anthropic_api_key';
+        try { return localStorage.getItem(storageKey) || ''; } catch { return ''; }
+    };
+    const visionHistoryStorage = {
+        read: () => { try { return localStorage.getItem('vision-review-history'); } catch { return null; } },
+        write: (value: string) => { try { localStorage.setItem('vision-review-history', value); } catch { /* storage full: the review still runs, it is just not reused */ } },
+    };
+
+    /** Judge a saved clip by its own frames with the chosen vision model (APP-451). Null when it does not apply, so the still-picture review runs instead. */
+    const tryClipFrameReview = async (
+        shot: ShotPrompt,
+        references: Array<{ base64: string; mimeType: string; label: string; role: ContinuityImageRole }>,
+        shotLabel: string,
+    ): Promise<ShotContinuityReview | null> => {
+        const effective = resolveVisionReview(visionReviewSelection, visionReviewDefault);
+        if (effective.mode !== 'vision') return null;
+        const analysis = window.electron?.analysisTools;
+        // A clip not yet saved in the project folder has no file to read frames from.
+        const relative = projectPath ? relativeClipPath(projectPath, shot.videoUrl, shot.shot) : null;
+        if (!projectPath || !relative || !analysis?.extractFrames) return null;
+        const root = String(projectPath).replace(/[\/]+$/, '');
+        const transport: VisionTransport = async (url, init) => {
+            const response = await fetch(url, init);
+            return { status: response.status, text: () => response.text() };
+        };
+        try {
+            const outcome = await reviewFilmedClip({
+                filePath: `${root}/${relative}`,
+                // The app does not store the real clip length; six seconds is safe for every filming model and frames past the end are skipped.
+                durationSec: 6,
+                shotDescription: shot.description || shot.prompt || shotLabel,
+                references: references
+                    .filter((entry) => entry.role !== 'current')
+                    .map((entry) => ({ name: entry.label, mimeType: entry.mimeType as VisionReference['mimeType'], base64: entry.base64 })),
+                provider: effective.provider,
+                model: effective.model,
+            }, {
+                extractFrames: analysis.extractFrames,
+                transport,
+                readKey: readVisionProviderKey,
+                history: createVisionReviewHistory(visionHistoryStorage),
+            });
+            return toShotContinuityReview(outcome.verdict, { model: `${effective.provider}:${effective.model} (clip frames${outcome.cached ? ', reused' : ''})` });
+        } catch (error) {
+            console.warn(`Clip frame review did not run for shot ${shot.shot}; the still picture is reviewed instead.`, error);
+            return null;
+        }
+    };
+
+    const reviewShotFrameVisually = async (shotNumber: number, options?: { candidateUrl?: string; shots?: ShotPrompt[]; clipFrames?: boolean }): Promise<ShotContinuityReview> => {
         const list = options?.shots || shotPrompts;
         const shot = list.find((entry) => entry.shot === shotNumber);
         const frameUrl = options?.candidateUrl || shot?.imageUrl;
@@ -7691,6 +7746,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             }
         }))).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
         if (!loaded.some((entry) => entry.role === 'current')) throw new Error('Could not load the frame for review.');
+        if (options?.clipFrames) {
+            const clipReview = await tryClipFrameReview(shot, loaded, label(shot));
+            if (clipReview) return clipReview;
+        }
         const scene = splitScriptIntoSceneBlocks(storyBible.script || '').find((block) => block.sceneNumber === shot.sceneNumber);
         const prompt = buildVisualContinuityPrompt({
             shot: {
@@ -7761,7 +7820,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         targetShots?: number[],
         options?: { silent?: boolean; nextShots?: ShotPrompt[]; mode?: 'rendered' | 'storyboard' },
     ) => {
-        if (!isGeminiEmbedding2Configured()) {
+        // A chosen vision model can review without a Gemini key; the Gemini check still needs one (as the fallback).
+        if (!isGeminiEmbedding2Configured() && resolveVisionReview(visionReviewSelection, visionReviewDefault).mode !== 'vision') {
             throw new Error('Add a Gemini API key in Settings to enable Gemini Continuity Review.');
         }
 
@@ -7807,7 +7867,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     reviewTask?.update({ progress: position / withFrame.length, message: `Shot ${position + 1} of ${withFrame.length}` });
                     if (!options?.silent) setIsLoading(`Running Gemini Continuity Review... shot ${position + 1} of ${withFrame.length}`);
                     try {
-                        shotReviews.push({ shot: entry.shot, review: await reviewShotFrameVisually(entry.shot, { shots: sourceShots }) });
+                        shotReviews.push({ shot: entry.shot, review: await reviewShotFrameVisually(entry.shot, { shots: sourceShots, clipFrames: options?.mode !== 'storyboard' }) });
                     } catch (shotError) {
                         // A key whose quota has run out fails every shot the same way: stop now and say so (APP-109).
                         if (isGeminiQuotaError(shotError)) throw shotError;

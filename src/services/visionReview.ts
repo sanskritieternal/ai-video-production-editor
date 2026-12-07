@@ -124,7 +124,8 @@ export type VisionReviewRunOptions = {
   /** Called only with the provider's own key; never echoed into a result. */
   reviewWith: (provider: VisionProviderId, model: string, request: VisionReviewRequest) => Promise<string>;
   /** The Gemini embedding check, run when the vision review cannot give an answer. */
-  embeddingFallback: () => Promise<{ verdict: VisionVerdict; criteria: CriterionJudgement[] }>;
+  /** Called with the reason when the vision review gave no answer. */
+  embeddingFallback: (reason: string) => Promise<{ verdict: VisionVerdict; criteria: CriterionJudgement[] }>;
   thresholds?: VisionReviewThresholds;
 };
 
@@ -145,7 +146,7 @@ export const runVisionReview = async (request: VisionReviewRequest, options: Vis
     };
   } catch (error) {
     const fallbackReason = error instanceof Error ? error.message.slice(0, 200) : 'The vision review failed.';
-    const fallback = await options.embeddingFallback();
+    const fallback = await options.embeddingFallback(fallbackReason);
     return { verdict: fallback.verdict, source: 'embedding-fallback', criteria: fallback.criteria, correction: '', fallbackReason };
   }
 };
