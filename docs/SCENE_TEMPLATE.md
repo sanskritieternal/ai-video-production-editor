@@ -43,10 +43,17 @@ app fills in itself during generation and aren't listed here).
 | `visualTriggers[]` | string[] | Storyboard | ✅ | Visual cues that must appear in the shot |
 | `cameraPresetId` / `lensPresetId` | string (preset id) | Storyboard → shot card → Camera/Lens dropdowns (same fixed lists as the Bible's Persona Stacks — ARRI Alexa 35, RED V-Raptor 8K, etc. / 14mm Ultra Wide, 24mm Wide, etc.) | ✅ | Preset id (`arri-alexa35`, `24mm`) or its name in the editor; ids are listed in PRODUCTION_BIBLE_FORMAT.md §16 and by `project_list_presets` |
 | `cameraYaw` / `cameraPitch` | number (degrees) | Storyboard | ✅ | `-180..180` / `-60..60` |
+| `compositionPresetId` | string (preset id) | Storyboard → shot card | ✅ | How the frame is built (rule of thirds, leading lines, …); an id or word from `project_cinematic_vocabulary` (kind `composition`), e.g. `rule_of_thirds` |
+| `weatherPresetId` | string (preset id) | Storyboard → shot card | ✅ | Weather or atmosphere in the shot; an id or word from `project_cinematic_vocabulary` (kind `weather`), e.g. `fog` |
+| `focalLengthMm` | number (mm) | Storyboard → shot card | ✅ | Used in the picture prompt when no lens preset is chosen |
+| `apertureStop` | number (f-stop, e.g. `1.8`) | Storyboard → shot card | ✅ | Adds a depth-of-field phrase to the picture prompt |
+| `focusDistanceM` | number (metres, 0.1–1000) | Storyboard → shot card | ✅ | Distance to the point in focus; added to the picture prompt as words |
+| `eyelinePresetId` | string (preset id) | Storyboard → shot card | ✅ | Where the subject looks; an id or word from `project_cinematic_vocabulary` (kind `eyeline`), e.g. `off_left` |
+| `screenSideId` | string (preset id) | Storyboard → shot card | ✅ | Which side of the frame the subject is on; an id or word from `project_cinematic_vocabulary` (kind `screenSide`): `left`, `center` or `right` |
 | `motionPrompt` | string | Filming → shot panel → Motion Prompt box | ✅ | Imperative, present tense, ≤2 sentences |
 | `cameraMovementPreset` | string (preset id) | Filming → shot panel → Camera Movement Preset dropdown (default "No Movement"; open the dropdown in-app for the current full list) | ✅ | Preset id (`dolly-in`) or its name in the editor (`Dolly In`), or leave unset; ids are listed in PRODUCTION_BIBLE_FORMAT.md §16 |
 | `voiceoverText` | string | Filming → shot panel → Voiceover (ElevenLabs) box | ✅ | Exact spoken words only, no stage directions |
-| `voiceCharacterId` | string (reference ID) | Filming → shot panel → Voice Character dropdown | ✅ | Must match an existing character's id |
+| `voiceCharacterId` | string (reference ID) | Filming → shot panel → Voice Character dropdown | ✅ | Must match an existing character's id. In a script package the line is `voiceCharacterName` (the character's name); the import turns it into the id |
 | `voiceChangerEnabled` | boolean | Filming → shot panel → Voice Changer checkbox | ✅ | |
 | `speakerType` | `'narrator' \| 'character'` | Filming → shot panel → Speaker Type dropdown | ✅ | Lowercase, no other values |
 | `voiceoverDurationSeconds` | number | Filming → shot panel → Voiceover Duration box | ✅ | Planning value only — `TimelineClip.duration` takes over once timelined |
@@ -58,6 +65,9 @@ app fills in itself during generation and aren't listed here).
 | `focusStyle` / `cameraStability` / `cameraPace` | string (ids from `src/data/cameraFeel.ts`) | Filming → shot panel → Focus, Camera stability, Camera pace | ✅ | Empty or `none` = Auto. Focus: `shallow \| deep \| soft \| rack-subject \| pull-between \| held`. Stability: `locked \| gimbal \| subtle-handheld \| strong-handheld \| found-footage`. Pace: `very-slow \| slow \| steady \| brisk \| fast \| very-fast` |
 | `Continuity context` (package line; `usePreviousShotContext` in the app) | `Auto \| Force On \| Force Off` | Storyboard → shot card → Continuity Context | ✅ (`usePreviousShotContext`: true / false) | Written only for Force On / Force Off; Auto needs no line |
 | `voiceSource` | `auto \| model \| provider \| none` | Storyboard → shot card → Voice Source | ✅ | Who speaks this shot's line; empty follows the project. Needs `voiceoverText` |
+| `audioPolicy` | policy id (see `src/services/audioPolicy`) | Storyboard → shot card | UI | What sound this shot may have. Auto follows the scene, then the project. Not settable via MCP: `project_upsert_shots` accepts the call and ignores the field without a warning (checked 2026-12-06) |
+| `leaveOut` | string | Storyboard → shot card | ✅ | What the picture of this shot must not show, written as things (`text, a logo`); added to the picture prompt as "Do not include: …" |
+| `filmLookOverride` | `{ mode: 'off' \| 'strength' \| 'project', intensity? }` | Storyboard → shot card | ✅ | This shot leaves the project's film look or changes its strength; `null` or `mode: "project"` follows the project |
 | `outfitSelections` (package line: `Meera = Festival wrap; Nora = Rooftop jacket`) | `{ characterId: outfitId }` | Storyboard → shot card → Wardrobe Override | ✅ (by id; a package writes names, the import turns them into ids) | Only outfits the character has (see the Outfits table in the bible template) |
 | `creativeDNAOverride` | object | Reachable from the shot panel's Director Persona override area | ✅ | Merged (not replaced) into any existing override — only pass the sub-fields that differ from the Bible's project-wide Director DNA |
 | `analysisNotes[]` | string[] | Mostly auto-populated by AI review features (Gemini Context, Continuity Review) | ✅ (appends, never replaces) | One short finding per entry, not a paragraph. Passing this via MCP adds to the array — it never overwrites the AI-generated notes already there |

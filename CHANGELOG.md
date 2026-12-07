@@ -13,6 +13,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Script Generator: narration length is worked out with a pace for Spanish, French, German, Portuguese, Bengali, Indonesian, Turkish, Russian, Italian, Arabic and Urdu as well (English and Hindi are unchanged).
+- Filming: when the world's genre gives no camera-feel suggestion, the project's Creative DNA camera behaviour (locked, gliding, handheld, aggressive) suggests a stability and pace. Press Apply to use it.
+- Agents: before an agent deletes shots or a reference, the app keeps a copy of the saved project that you can bring back with Restore Earlier Version.
+- Microdrama: the audio specs button now says it adds notes to the Production Guidelines; it does not change the export.
+- Export: half-made temporary files left by an export that was killed are cleaned up before the next export.
 - Local AI no longer has a page of its own. The Local AI entry in the sidebar, the Activity drawer and agent tools that open it all land on Settings → On this computer (APP-436).
 - Color: a new **Export .cube** button saves the selected clip's colour grade as a LUT file. Nodes with a window, qualifier, blur or sizing are saved without that part, and the app tells you.
 - Director: every production format now has at least two shot rules (feature, short, documentary, social, podcast and corporate were missing).
