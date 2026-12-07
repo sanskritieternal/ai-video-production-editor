@@ -10338,6 +10338,8 @@ Or add the new clips after the last one?`,
                     projectStatus={sidebarProjectStatus}
                     onOpenProject={() => setProjectMenuOpen(true)}
                     onOpenSettings={() => setShowSettings(true)}
+                    settingsOpen={showSettings && !settingsPopup && !showOnboarding}
+                    onCloseSettings={() => setShowSettings(false)}
                 />
                 <div className="app-frame__content">
                     {!isElectron && (trialExpired || lowCredits) && (

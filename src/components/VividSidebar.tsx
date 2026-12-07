@@ -9,7 +9,8 @@ const RAIL_ICONS: Record<string, React.FC<{ className?: string }>> = {
 };
 
 /**
- * The rail layout of the Vivid style: one icon per sidebar group, and beside it the pages of the
+ * The rail layout of the Vivid style (while Settings is open and the panel is docked, the panel holds the list of Settings sections, which the
+ * Settings page puts into the slot "settings-nav-slot"; so there is one sidebar next to the page, as with every other group): one icon per sidebar group, and beside it the pages of the
  * group being looked at. Every page button stays in the document (only hidden), so the Studio Agent's
  * `workspace:` actions work as with the list sidebar. When the sidebar is collapsed or the window is
  * narrow, the panel opens over the page after a click on a group and closes again.
@@ -22,7 +23,7 @@ const subscribeNarrow = (listener: () => void) => {
 };
 const isNarrow = () => window.matchMedia(NARROW).matches;
 
-const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitch, collapsed, projectName, projectStatus, onOpenProject, onOpenSettings }) => {
+const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitch, collapsed, projectName, projectStatus, onOpenProject, onOpenSettings, settingsOpen = false, onCloseSettings }) => {
   const activeGroupId = nav.groups.find((group) => group.items.some((item) => item.id === activeWorkspace))?.id;
   const [shownId, setShownId] = useState(activeGroupId);
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
@@ -45,14 +46,14 @@ const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitc
     <nav ref={root} className="vside" aria-label="Workspaces">
       <div className="vrail">
         {hasHome && (
-          <button type="button" className={`vrail__item${activeWorkspace === 'DASHBOARD' ? ' is-active' : ''}`} onClick={() => onSwitch('DASHBOARD')} title="Home: the dashboard">
+          <button type="button" className={`vrail__item${activeWorkspace === 'DASHBOARD' && !settingsOpen ? ' is-active' : ''}`} onClick={() => { if (settingsOpen) onCloseSettings?.(); onSwitch('DASHBOARD'); }} title="Home: the dashboard">
             <span className="vrail__icon"><HomeIcon className="w-5 h-5" /></span>
             <span>Home</span>
           </button>
         )}
         {nav.groups.map((group) => {
           const Icon = RAIL_ICONS[group.id] ?? group.icon;
-          const active = group.id === shown?.id && activeWorkspace !== 'DASHBOARD';
+          const active = !settingsOpen && group.id === shown?.id && activeWorkspace !== 'DASHBOARD';
           return (
             <button
               key={group.id}
@@ -61,6 +62,7 @@ const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitc
               title={`${group.name}: ${group.description}`}
               data-studio-action={`workspace-group:${group.id.toLowerCase()}`}
               onClick={() => {
+                if (settingsOpen) onCloseSettings?.();
                 setShownId(group.id);
                 if (!docked) { setFlyout(!(flyout && shownId === group.id)); return; }
                 if (activeWorkspace === 'DASHBOARD') onSwitch((group.items.find((item) => item.id !== 'DASHBOARD') ?? group.items[0]).id);
@@ -76,14 +78,15 @@ const VividSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwitc
           <span className="vrail__icon"><FolderIcon className="w-5 h-5" /><i className={`vrail__dot vrail__dot--${projectStatus.tone}`} /></span>
           <span>Folder</span>
         </button>
-        <button type="button" className="vrail__item" onClick={onOpenSettings} title="Settings & API keys">
+        <button type="button" className={`vrail__item${settingsOpen ? ' is-active' : ''}`} aria-current={settingsOpen ? 'page' : undefined} onClick={onOpenSettings} title="Settings & API keys">
           <span className="vrail__icon"><SettingsIcon className="w-5 h-5" /></span>
           <span>Settings</span>
         </button>
       </div>
-      <div className={`vpanel${docked ? '' : ' vpanel--over'}`} hidden={!docked && !flyout}>
+      <div className={`vpanel${docked ? '' : ' vpanel--over'}${settingsOpen && docked ? ' vpanel--settings' : ''}`} hidden={!docked && !flyout}>
+        {settingsOpen && docked && <div id="settings-nav-slot" className="vpanel__settings" />}
         {nav.groups.map((group) => (
-          <section key={group.id} className="vpanel__group" aria-label={group.name} hidden={group.id !== shown?.id}>
+          <section key={group.id} className="vpanel__group" aria-label={group.name} hidden={(settingsOpen && docked) || group.id !== shown?.id}>
             <h3>{group.name}</h3>
             <ul role="list">
               {group.items.map((item) => {

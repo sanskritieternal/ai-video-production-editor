@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Settings: the list of Settings sections (AI providers, On this computer, Agents and so on) now sits in the sidebar panel beside the rail, like the page list of the other groups, so there is one sidebar and not two. The Settings button shows as the current page, and choosing a group in the rail closes Settings.
 - Colour on pages (Vivid look): each page takes the colour of its kind of work (pictures pink, video and editing blue, voice teal, sound amber, export green, script violet). It colours the page title in the header, the section titles and large headings, and the main button. The rest of the page stays neutral.
 - Script Generator: the speaker of a shot is now written as `voiceCharacterName`, the character's name exactly as the bible writes it, as the generator folder has done since 2026-12-06 (GEN-048). The importer reads the name, and still reads a package written with the older `voiceCharacterId` line. The built-in checker follows the generator's checker: an unknown name is an error, and a `voiceCharacterId` line is an error (GEN-048).
 - Edit: a new **Follow a point** (Inspector, Transform) makes a title or picture move with a spot in the video under it, by making position keyframes.

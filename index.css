@@ -8643,6 +8643,14 @@ body[data-theme="light"] .pk-chip--ok { background: rgb(4 120 87 / 0.1); }
 .tl-track__badge, .tl-toggle { min-height: 22px; }
 .edit-seg__item, .fl-gen__tool { min-height: 22px; }
 button.underline, button.text-accent, .project-hub__switch { min-height: 22px; }
+/* Settings page with its list of sections in the sidebar panel (the app puts a slot there): the page is the content only. */
+.settings.settings--navout { grid-template-columns: minmax(0, 1fr); }
+.vpanel--settings { width: 15rem; }
+.vpanel__settings { display: flex; flex-direction: column; min-height: 100%; }
+.vpanel__settings .settings__nav { flex: 1; padding: 0; border-right: 0; background: transparent; }
+.vpanel__settings .settings__brand { padding: 0 0.4rem 0.5rem; }
+.vpanel__settings .settings__brand h2 { font-size: var(--fs-sm); font-weight: 700; }
+.vpanel__settings .settings__close { margin: 0.5rem 0.2rem 0; }
 
 /* Page colour (Vivid style, option B): the colour of the kind of work on the page (src/config/pageHues.ts, set as data-hue on body) goes on the page title, the
    section titles and the main button. --page-hue is the plain colour, --page-ink is for text (darker in light, lighter in dark), --page-fill and --page-on
