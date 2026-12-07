@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Video (Make Video): seven models that only the Project hub had are now on the page too: Kling 3.0 Standard, Kling 3.0 4K, MiniMax H3, MiniMax Hailuo 2.3, PixVerse 6, LTX 2.5 Pro and Wan 3.0 Prime. The hub's Kling 2.6 Turbo Pro is the same model as Make Video's Kling 2.5 Turbo and now carries that name in both (APP-458).
 - Images (Make Image): five models that only the Project hub had are now on the page too: Nano Banana 2.1, Nano Banana 2.1 (FAL), Grok Imagine (FAL), Qwen 2511 and Qwen Multi-Angle. Qwen 2511 and Qwen Multi-Angle edit a reference picture, so they need one (APP-458).
 - Project hub and Make Video: six more FAL video models (Seedance 2.0, Seedance 2.0 Omni, Seedance 2.5 Omni, WAN 2.7 text-to-video and image-to-video, PixVerse C1 Reference) now have the same id in both. Qwen: Make Image's Qwen Image 2512 and the hub's Qwen 2512 are one model; the hub's Qwen 2511 edit model has its own id (APP-457, APP-458).
 - Settings: the list of Settings sections (AI providers, On this computer, Agents and so on) now sits in the sidebar panel beside the rail, like the page list of the other groups, so there is one sidebar and not two. The Settings button shows as the current page, and choosing a group in the rail closes Settings.

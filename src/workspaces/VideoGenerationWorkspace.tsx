@@ -11,6 +11,8 @@ import { loadUseProjectFilmLook, saveUseProjectFilmLook, standaloneFilmLookText 
 import { UploadIcon, SparklesIcon, DownloadIcon, VideoIcon } from '../components/icons';
 import { generateVideoWithVeo } from '../services/geminiService';
 import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
+import { getFalVideoCatalogEntry, pickCatalogAspect } from '../services/falVideoCatalog';
+import { generateCatalogVideo } from '../services/videoCatalogRouter';
 import { defineModelCatalog, describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
 import { generateVideoWithGrok } from '../services/xaiService';
@@ -144,6 +146,13 @@ type VideoModelId =
   | 'ltx-23-fast'
   | 'ltx-23-pro'
   | 'ltx-audio'
+  | 'kling-v3-std-fal'
+  | 'kling-v3-4k-fal'
+  | 'minimax-h3-fal'
+  | 'hailuo-2.3-fal'
+  | 'pixverse-v6-fal'
+  | 'ltx-2.5-pro-fal'
+  | 'wan-3.0-prime-fal'
   | 'p-video';
 
 type ModelOption = {
@@ -209,6 +218,13 @@ const MODEL_OPTIONS: ModelOption[] = defineModelCatalog(['video-workspace', 'aut
   { id: 'ltx-23-pro', label: 'LTX 2.3 Pro', provider: 'Replicate', supportsImage: true, supportsAudio: true, supportsEndFrame: true },
   { id: 'ltx-audio', label: 'LTX Audio-to-Video', provider: 'Replicate', supportsImage: true, supportsAudio: true, requiresAudio: true },
   { id: 'p-video', label: 'P-Video', provider: 'Replicate', supportsImage: true, supportsAudio: true },
+  { id: 'kling-v3-std-fal', label: 'Kling 3.0 Standard (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
+  { id: 'kling-v3-4k-fal', label: 'Kling 3.0 4K (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
+  { id: 'minimax-h3-fal', label: 'MiniMax H3 (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
+  { id: 'hailuo-2.3-fal', label: 'MiniMax Hailuo 2.3 (FAL)', provider: 'FAL', supportsImage: true },
+  { id: 'pixverse-v6-fal', label: 'PixVerse 6 (FAL)', provider: 'FAL', supportsImage: true },
+  { id: 'ltx-2.5-pro-fal', label: 'LTX 2.5 Pro (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
+  { id: 'wan-3.0-prime-fal', label: 'Wan 3.0 Prime (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
 ], (option) => ({
   tasks: option.requiresAudio
     ? ['audio-to-video']
@@ -318,6 +334,13 @@ const MODEL_ASPECT_RATIOS: Record<VideoModelId, AspectRatioOption[]> = {
   'wan-v27-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'wan-30-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'wan-30-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'kling-v3-std-fal': ['16:9', '9:16', '1:1'],
+  'kling-v3-4k-fal': ['16:9', '9:16', '1:1'],
+  'minimax-h3-fal': ['16:9', '9:16', '1:1'],
+  'hailuo-2.3-fal': ['16:9'],
+  'pixverse-v6-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'ltx-2.5-pro-fal': ['16:9', '9:16'],
+  'wan-3.0-prime-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'flux-3-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'flux-3-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'machgen-minimax-h3-turbo': ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
@@ -356,6 +379,7 @@ const MODELS_WITH_ASPECT_RATIO_CONTROL = new Set<VideoModelId>([
   'machgen-minimax-h3', 'machgen-ltx-23-pro', 'machgen-vidu-q3-turbo',
   'machgen-wan22-a14b', 'wan-22-5b-local', 'ltx-23-local', 'ltx-25-local',
   'happy-horse-t2v-fal', 'kling-26', 'kling-o3-pro-fal',
+  'kling-v3-std-fal', 'kling-v3-4k-fal', 'minimax-h3-fal', 'hailuo-2.3-fal', 'pixverse-v6-fal', 'ltx-2.5-pro-fal', 'wan-3.0-prime-fal',
   'kling-v3-pro-i2v-fal', 'kling-v3-pro-t2v-fal', 'pixverse-c1-ref-fal',
   'grok-imagine-i2v-fal', 'ltx-23-fast', 'ltx-23-pro', 'p-video',
 ]);
@@ -436,6 +460,13 @@ const VIDEO_DURATION_OPTIONS: Record<VideoModelId, { supported: boolean; options
   'wan-v27-i2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
   'wan-30-t2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
   'wan-30-i2v-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
+  'kling-v3-std-fal': { supported: true, options: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
+  'kling-v3-4k-fal': { supported: true, options: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 },
+  'minimax-h3-fal': { supported: true, options: [4, 5, 6, 8, 10], fallback: 5 },
+  'hailuo-2.3-fal': { supported: true, options: [6, 10], fallback: 6 },
+  'pixverse-v6-fal': { supported: true, options: [3, 4, 5, 6, 8, 10, 12, 15], fallback: 5 },
+  'ltx-2.5-pro-fal': { supported: true, options: [6, 8, 10], fallback: 8 },
+  'wan-3.0-prime-fal': { supported: true, options: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], fallback: 5 },
   'flux-3-t2v-fal': { supported: true, options: [5, 6, 8, 10, 12, 15, 20], fallback: 8 },
   'flux-3-i2v-fal': { supported: true, options: [5, 6, 8, 10, 12, 15, 20], fallback: 8 },
   'machgen-minimax-h3-turbo': { supported: true, options: MACHGEN_VIDEO_MODELS['MiniMax-H3-Turbo'].durations, fallback: MACHGEN_VIDEO_MODELS['MiniMax-H3-Turbo'].durations[0] },
@@ -1422,6 +1453,26 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             resolution: '1080p',
             audio: optionalAudioReference,
           });
+          break;
+        case 'kling-v3-std-fal':
+        case 'kling-v3-4k-fal':
+        case 'minimax-h3-fal':
+        case 'hailuo-2.3-fal':
+        case 'pixverse-v6-fal':
+        case 'ltx-2.5-pro-fal':
+        case 'wan-3.0-prime-fal':
+          {
+            // These models are described in the shared FAL video catalog (the Project hub reads the same entries), so one call serves them all.
+            const catalogEntry = getFalVideoCatalogEntry(resolvedModelId);
+            if (!catalogEntry) throw new Error(`${resolvedModelId} is not in the FAL video catalog.`);
+            item = await generateCatalogVideo(resolvedModelId, shapedPrompt, {
+              image: reference,
+              endImage: endFrameReference,
+              duration: normalizedDurationSeconds,
+              aspectRatio: pickCatalogAspect(catalogEntry, availableAspectRatios.includes(aspectRatio) ? aspectRatio : '16:9'),
+              audio: true,
+            });
+          }
           break;
         case 'wan-30-t2v-fal':
           item = await generateVideoWithFalWan30Text(shapedPrompt, {

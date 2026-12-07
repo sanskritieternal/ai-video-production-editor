@@ -9022,7 +9022,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             case 'wan-v27-t2v-fal':
             case 'wan-v27-i2v-fal':
                 return { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 };
-            case 'kling-v2.5-turbo-pro':
+            case 'kling-25':
                 return { supported: false, options: [5], fallback: 5 };
             case 'kling-motion':
                 return { supported: false, options: [5], fallback: 5 };
@@ -9635,7 +9635,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         }
                     );
                 }
-                if (activeVideoModel === 'kling-v2.5-turbo-pro') {
+                if (activeVideoModel === 'kling-25') {
                     if (!referencePayload) {
                         throw new Error('Kling 2.5 Turbo requires a storyboard or start frame.');
                     }

@@ -130,7 +130,7 @@ export type FilmingVideoModel =
     | 'ltx-23-pro'
     | 'ltx-audio'
     | 'p-video'
-    | 'kling-v2.5-turbo-pro'
+    | 'kling-25'
     | 'kling-motion'
     | 'kling-o3-pro-fal'
     | 'kling-v3-pro-i2v-fal'
@@ -299,7 +299,7 @@ export const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'ltx-23-pro',
     'ltx-audio',
     'p-video',
-    'kling-v2.5-turbo-pro',
+    'kling-25',
     'kling-motion',
     'kling-o3-pro-fal',
     'kling-v3-pro-i2v-fal',
@@ -333,7 +333,7 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
     { id: 'pixverse-c1-ref-fal', label: 'PixVerse C1 Reference (FAL)', provider: 'FAL', goodFor: 'Named subject/background reference video generation' },
     { id: 'grok-imagine-i2v-fal', label: 'Grok Imagine (FAL) I2V', provider: 'FAL', icon: logoGrok, goodFor: 'Creative image-to-video via FAL' },
     { id: 'kling-motion', label: 'Kling 2.6 Motion Control', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Precise motion control with reference video' },
-    { id: 'kling-v2.5-turbo-pro', label: 'Kling 2.6 Turbo Pro', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fast turbo video generation' },
+    { id: 'kling-25', label: 'Kling 2.5 Turbo', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fast turbo video generation' },
     { id: 'kling-o3-pro-fal', label: 'Kling O3 Pro (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'High quality with optional reference video' },
     { id: 'kling-v3-pro-i2v-fal', label: 'Kling v3 Pro (FAL) I2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Top-tier image-to-video quality', badge: '⭐ Recommended' },
     { id: 'kling-v3-pro-t2v-fal', label: 'Kling v3 Pro (FAL) T2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Top-tier text-to-video quality' },
