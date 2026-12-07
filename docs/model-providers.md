@@ -10,10 +10,18 @@
 | MachGen | `MGA_<key_id>:<secret>` | MiniMax H3 Turbo and H3, LTX-2.3 Pro, Vidu Q3 Turbo, Wan 2.2 A14B (video); FLUX.2 dev, HiDream O1 (images) |
 | Higgsfield | `KEY_ID:KEY_SECRET` | Soul / Soul Cinema / DoP, and a **second host** for the shared vendor models |
 | Midjourney | your account via Jeff (browser agent) | Concept and storyboard images |
+| Anthropic Claude | API key | Text and planning, through Anthropic's OpenAI-compatible endpoint (tool calling may be limited; the Claude Code agent below is the full route) |
+| OpenRouter | API key | One key for many text models (Llama, Gemini, Claude, GPT, DeepSeek, Qwen and more) |
+| DeepSeek, Kimi (Moonshot), GLM (Z.ai), Mistral | API key each | Text and planning, through their OpenAI-compatible endpoints |
+| Sonauto | API key | Music: Sonauto v3 full songs |
+| Sonilo | API key | Video-to-music and video-to-sound-effects (the Sonilo nodes in Node Space) |
+| Deepgram | API key | Speech to text (Nova-3) with word times and speakers, for subtitles and captions: choose it under Subtitle transcription |
 | Claude Code / Codex | their own CLI login | Assistant agents |
 | Ollama / LM Studio | none (local) | Every text feature, when chosen in Local AI ([docs](local-ai.md)) |
 | ComfyUI (local) | none, Hugging Face token for gated downloads | Open-weights image and video models from the Local AI catalog |
 | Draw Things (local) | none | Images with the model loaded in Draw Things |
+
+The hosted text providers (Anthropic Claude, OpenRouter, DeepSeek, Kimi, GLM, Mistral) each have a key card with **Fetch models**, which lists the models your key can use; choose one under **Models → Use for text and planning**. Most providers here are built from their published API documents and have not yet been run with a real key: the **Models** tab shows, for every model, whether its output has been checked.
 
 ## Keys
 
