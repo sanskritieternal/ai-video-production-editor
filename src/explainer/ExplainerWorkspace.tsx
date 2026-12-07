@@ -1,8 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import type { MediaItem } from '../types';
 import { routesFor } from '../services/bulkQueueRoutes';
+import { subscribeCustomEndpoints } from '../services/customEndpoints';
+import { endpointPickerSignature } from '../services/endpointPages';
 import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
+import { VoiceSourceSelect } from '../components/VoiceSourceSelect';
+import { pageVoiceReady, pageVoiceSettings } from '../services/pageVoiceSource';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles';
 import { REEL_LANGUAGES, getReelLanguage, type ReelLanguageId } from '../reel/reelTypes';
 import { reelMediaItem, voiceLines } from '../reel/reelSession';
@@ -69,12 +73,17 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
   const [sceneCount, setSceneCount] = useState(0);
   const [voices, setVoices] = useState<EdgeVoice[]>([]);
   const [voiceName, setVoiceName] = useState('');
+  // The narration is the free Edge voice or the user's voice endpoint (APP-463); the page redraws when that choice changes.
+  const [, bumpVoiceSource] = useState(0);
+  const voiceReady = pageVoiceReady(voiceName);
   const [voiceNote, setVoiceNote] = useState('');
   const [captionsOn, setCaptionsOn] = useState(true);
   const [captionStyleId, setCaptionStyleId] = useState(EXPLAINER_STYLES[0].captionStyleId);
-  const routes = useMemo(() => routesFor('image'), []);
+  // The picture and clip models include the user's endpoints, so the lists are made again when an endpoint is added or removed (APP-463).
+  const endpointSignature = useSyncExternalStore(subscribeCustomEndpoints, endpointPickerSignature, endpointPickerSignature);
+  const routes = useMemo(() => routesFor('image'), [endpointSignature]);
   const [routeId, setRouteId] = useState(routes[0]?.id ?? '');
-  const videoRoutes = useMemo(() => routesFor('video'), []);
+  const videoRoutes = useMemo(() => routesFor('video'), [endpointSignature]);
   const [videoRouteId, setVideoRouteId] = useState(videoRoutes[0]?.id ?? '');
   const [keepFigure, setKeepFigure] = useState(true);
   const [clipResults, setClipResults] = useState<ClipResults>({});
@@ -308,9 +317,9 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     if (!planned) return;
     setError(''); setBusy('voice'); setProgress(0); setResult(null);
     try {
-      if (!voiceName) throw new Error('Pick a voice first.');
+      if (!voiceReady) throw new Error('Pick a voice first.');
       const { speakScripted } = await import('../services/voiceScripted');
-      const spoken = await voiceLines(sceneLines(planned.scenes), { engine: 'edge', voice: voiceName, rate: 0, pitch: 0, volume: 0 }, speakScripted, (done, total) => setProgress(done / total));
+      const spoken = await voiceLines(sceneLines(planned.scenes), pageVoiceSettings(voiceName), speakScripted, (done, total) => setProgress(done / total));
       if (!voiceMatchesScript(planned, spoken)) throw new Error('The voice\'s word times do not match the script. Record the voice again.');
       setTrack(spoken);
     } catch (e) { fail(e); } finally { setBusy(null); }
@@ -375,7 +384,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     setResult({ ...result, added: true });
   };
 
-  const canVoice = Boolean(planned) && !stale && busy === null && Boolean(voiceName);
+  const canVoice = Boolean(planned) && !stale && busy === null && voiceReady;
   const canPictures = Boolean(plan) && Boolean(track) && !stale && busy === null && !routeProblem && tally.total > 0 && tally.done < tally.total;
   const canClips = Boolean(plan) && Boolean(track) && !stale && busy === null && !videoRouteProblem && clipPlanProblems.length === 0 && clipCount.total > 0 && clipCount.done < clipCount.total;
   const canRender = Boolean(plan) && Boolean(track) && !stale && busy === null && (!stickman || clipCount.done > 0);
@@ -509,6 +518,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
 
         <Card title="4. The voice" testId="explainer-voice">
           <div className="flex flex-col gap-2 text-xs text-fg-muted">
+            <VoiceSourceSelect onChange={() => { setTrack(null); setResult(null); bumpVoiceSource((n) => n + 1); }} testId="explainer-voice-source" />
             <label className="flex flex-col gap-1">Voice (the free Edge voices)
               <select className="app-select" value={voiceName} onChange={(e) => { setVoiceName(e.target.value); setTrack(null); setResult(null); }} disabled={!languageVoices.length} data-testid="explainer-voice-name">
                 {languageVoices.map((voice) => <option key={voice.name} value={voice.name}>{voice.friendlyName || voice.name} ({voice.gender})</option>)}

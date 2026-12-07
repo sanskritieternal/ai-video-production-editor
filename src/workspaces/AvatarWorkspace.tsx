@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { AvatarProfile, MediaItem } from '../types';
@@ -8,6 +8,9 @@ import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { AddIcon, UploadIcon, UserCircleIcon, WandSparklesIcon } from '../components/icons';
 import { defineModelCatalog, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 import { confirmAction, notify } from '../services/appDialogs';
+import { isEndpointModelId, subscribeCustomEndpoints } from '../services/customEndpoints';
+import { endpointOptions, endpointPickerSignature } from '../services/endpointPages';
+import { generateWithEndpoint } from '../services/endpointGenerate';
 
 interface AvatarWorkspaceProps {
   avatars: AvatarProfile[];
@@ -80,6 +83,10 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
   const [voiceModelId, setVoiceModelId] = useState(VOICE_MODEL_OPTIONS[0]?.id || 'eleven_multilingual_v2');
+  // The user's own voice endpoints (Settings, AI providers) join the voice models (APP-463). The avatar video models need an audio track
+  // and an endpoint takes no audio as input, so only the voiceover step can use one.
+  useSyncExternalStore(subscribeCustomEndpoints, endpointPickerSignature, endpointPickerSignature);
+  const voiceEndpointOptions = endpointOptions('audio');
   const [voiceOutputFormat, setVoiceOutputFormat] = useState(VOICE_OUTPUT_FORMATS[0]?.id || 'mp3_44100_128');
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [startImageFile, setStartImageFile] = useState<File | null>(null);
@@ -208,6 +215,14 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     onUpdateAvatars((current) => current.filter(a => a.id !== avatar.id));
   };
 
+  const speakVoiceText = (text: string): Promise<MediaItem> => (isEndpointModelId(voiceModelId, 'audio')
+    ? generateWithEndpoint(voiceModelId, 'audio', { prompt: text })
+    : generateSpeechWithElevenLabs(text, {
+      voiceId: selectedVoiceId || undefined,
+      modelId: voiceModelId || undefined,
+      outputFormat: voiceOutputFormat || undefined,
+    }));
+
   const handleGenerateVoiceover = async () => {
     if (!voiceText.trim()) {
       notify('Please enter voiceover text.');
@@ -216,11 +231,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     setIsGeneratingAudio(true);
     setStatus('Generating voiceover audio...');
     try {
-      const audioItem = await generateSpeechWithElevenLabs(voiceText.trim(), {
-        voiceId: selectedVoiceId || undefined,
-        modelId: voiceModelId || undefined,
-        outputFormat: voiceOutputFormat || undefined,
-      });
+      const audioItem = await speakVoiceText(voiceText.trim());
       setAudioUrl(audioItem.url);
       setAudioFile(null);
       setStatus('Voiceover ready.');
@@ -266,11 +277,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
         if (audioUrl) return urlToAudioPayload(audioUrl);
         if (voiceText.trim()) {
           setStatus('Generating voiceover audio...');
-          const audioItem = await generateSpeechWithElevenLabs(voiceText.trim(), {
-            voiceId: selectedVoiceId || undefined,
-            modelId: voiceModelId || undefined,
-            outputFormat: voiceOutputFormat || undefined,
-          });
+          const audioItem = await speakVoiceText(voiceText.trim());
           setAudioUrl(audioItem.url);
           return urlToAudioPayload(audioItem.url);
         }
@@ -495,6 +502,9 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                           >
                             {VOICE_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'avatar-workspace', voiceModelId)).map((option) => (
                               <option key={option.id} value={option.id}>{option.label}</option>
+                            ))}
+                            {voiceEndpointOptions.map((option) => (
+                              <option key={option.id} value={option.id}>{option.label} (your endpoint)</option>
                             ))}
                           </select>
                         </div>
