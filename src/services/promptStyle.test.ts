@@ -59,7 +59,7 @@ test('midjourney: comma phrases, no aspect wording, negatives become --no', () =
 });
 
 test('gemini image: prose, no aspect wording, negatives as an Avoid sentence', () => {
-  const out = adaptPromptForModel('nano', STORYBOARD, { kind: 'image', aspectRatio: '16:9' });
+  const out = adaptPromptForModel('gemini-flash', STORYBOARD, { kind: 'image', aspectRatio: '16:9' });
   assert.ok(!/aspect ratio|16:9/.test(out));
   assert.ok(!/--/.test(out));
   assert.match(out, /Avoid: text, watermark\.$/);
@@ -68,34 +68,34 @@ test('gemini image: prose, no aspect wording, negatives as an Avoid sentence', (
 
 test('a comma list ending in "no people, no text" keeps its description and avoids only the "no" clauses', () => {
   const prompt = 'empty herb garden at dawn, rows of green plants, soft mist low to the ground, muted sage and earth palette, gentle golden backlight breaking through fog, calm botanical documentary realism, no people, no text';
-  const out = adaptPromptForModel('nano', prompt, { kind: 'image', aspectRatio: '16:9' });
+  const out = adaptPromptForModel('gemini-flash', prompt, { kind: 'image', aspectRatio: '16:9' });
   assert.match(out, /^empty herb garden at dawn/);
   assert.match(out, /Avoid: people, text\.$/);
   assert.ok(!/Avoid:[^.]*herb garden/.test(out), 'the description is not an avoid list');
-  const jar = adaptPromptForModel('nano', 'plain glass jar of dried mixed herbs, no label, no text, sitting on a wooden sill, soft natural light', { kind: 'image', aspectRatio: '16:9' });
+  const jar = adaptPromptForModel('gemini-flash', 'plain glass jar of dried mixed herbs, no label, no text, sitting on a wooden sill, soft natural light', { kind: 'image', aspectRatio: '16:9' });
   assert.ok(/plain glass jar/.test(jar.split('Avoid:')[0]), 'the jar stays in the description');
   assert.match(jar, /Avoid: label, text\.$/);
 });
 
 test('a sentence that starts with a negative is still all negative', () => {
   assert.equal(classifyChunk('no text, no watermark'), 'negative');
-  const out = adaptPromptForModel('nano', 'A calm garden at dawn. Avoid crowds, neon signs.', { kind: 'image', aspectRatio: '16:9' });
+  const out = adaptPromptForModel('gemini-flash', 'A calm garden at dawn. Avoid crowds, neon signs.', { kind: 'image', aspectRatio: '16:9' });
   assert.match(out, /^A calm garden at dawn\./);
   assert.match(out, /Avoid: crowds, neon signs\.$/);
 });
 
 test('a banner with exact words says those words are the only text and avoids extra labels', () => {
   const banner = 'chapter banner, the words "Living in Rhythm" in large clear lettering, centred, over open-air courtyard at sunrise, golden earth palette';
-  const out = adaptPromptForModel('nano', banner, { kind: 'image', aspectRatio: '16:9' });
+  const out = adaptPromptForModel('gemini-flash', banner, { kind: 'image', aspectRatio: '16:9' });
   assert.match(out, /The only text shown is exactly "Living in Rhythm"/);
   assert.match(out, /Avoid:[^.]*any other text[^.]*chapter numbers/);
   // Running it again must not stack a second sentence.
-  const again = adaptPromptForModel('nano', out, { kind: 'image', aspectRatio: '16:9' });
+  const again = adaptPromptForModel('gemini-flash', out, { kind: 'image', aspectRatio: '16:9' });
   assert.equal((again.match(/The only text shown is/g) || []).length, 1);
   // Models that ignore negatives still get the positive sentence.
   assert.match(adaptPromptForModel('flux', banner, { kind: 'image', aspectRatio: '16:9' }), /The only text shown is exactly "Living in Rhythm"/);
   // A prompt with no quoted words is untouched, and video prompts are left alone.
-  assert.doesNotMatch(adaptPromptForModel('nano', 'empty garden at dawn, no text', { kind: 'image', aspectRatio: '16:9' }), /only text shown/);
+  assert.doesNotMatch(adaptPromptForModel('gemini-flash', 'empty garden at dawn, no text', { kind: 'image', aspectRatio: '16:9' }), /only text shown/);
   assert.doesNotMatch(adaptPromptForModel('veo-3.1-generate-preview', 'Ava says: "We go now." Slow push-in.', { kind: 'video', aspectRatio: '16:9' }), /only text shown/);
 });
 
@@ -122,7 +122,7 @@ test('ideogram puts quoted text first', () => {
 });
 
 test('cinemascope framing hints survive because the app crops afterwards', () => {
-  const out = adaptPromptForModel('nano', 'A lone rider on a ridge. cinemascope 2.39:1, anamorphic de-squeezed, widescreen framing', { kind: 'image', aspectRatio: '2.39:1' });
+  const out = adaptPromptForModel('gemini-flash', 'A lone rider on a ridge. cinemascope 2.39:1, anamorphic de-squeezed, widescreen framing', { kind: 'image', aspectRatio: '2.39:1' });
   assert.match(out, /cinemascope/);
 });
 
@@ -150,14 +150,14 @@ test('hailuo puts bracketed camera commands first', () => {
 });
 
 test('style guides differ per family', () => {
-  assert.notEqual(promptStyleGuide('midjourney', 'image'), promptStyleGuide('nano', 'image'));
+  assert.notEqual(promptStyleGuide('midjourney', 'image'), promptStyleGuide('gemini-flash', 'image'));
   assert.match(promptStyleGuide('veo-3.1-fast-generate-preview', 'video'), /says: "exact line"/);
   assert.match(promptStyleGuide('midjourney', 'image'), /--ar/);
 });
 
 test('a subject sentence that ends in an aspect clause keeps its subject', () => {
   const prompt = 'Photoreal portrait of a 27-year-old woman, dark hair in a tight bun, grey janitorial uniform, vertical 9:16 framing';
-  for (const model of ['midjourney', 'nano', 'flux-3-fal', 'seedream-v5-pro-fal']) {
+  for (const model of ['midjourney', 'gemini-flash', 'flux-3-fal', 'seedream-v5-pro-fal']) {
     const out = adaptPromptForModel(model, prompt, { kind: 'image', aspectRatio: '9:16' });
     assert.match(out, /27-year-old woman/, model);
     assert.match(out, /janitorial uniform/, model);
@@ -186,10 +186,10 @@ test('film rules in the negatives are not sent as things to avoid (the pigeons i
 
 test('negatives a caller passes as one comma list are read as terms, so a term the prompt already says is not repeated (APP-246)', () => {
   const prompt = 'A red kite over a rooftop. Avoid: blurry hands, neon signs, watermark.';
-  const out = adaptPromptForModel('nano', prompt, { kind: 'image', aspectRatio: '16:9', negatives: ['blurry hands, neon signs, watermark'] });
+  const out = adaptPromptForModel('gemini-flash', prompt, { kind: 'image', aspectRatio: '16:9', negatives: ['blurry hands, neon signs, watermark'] });
   assert.equal(out.match(/blurry hands/g)?.length, 1, out);
   assert.equal(out.match(/neon signs/g)?.length, 1, out);
-  const more = adaptPromptForModel('nano', prompt, { kind: 'image', aspectRatio: '16:9', negatives: ['blurry hands, modern clothing'] });
+  const more = adaptPromptForModel('gemini-flash', prompt, { kind: 'image', aspectRatio: '16:9', negatives: ['blurry hands, modern clothing'] });
   assert.equal(more.match(/blurry hands/g)?.length, 1, more);
   assert.match(more, /modern clothing/, 'a new term from the list is added');
 });

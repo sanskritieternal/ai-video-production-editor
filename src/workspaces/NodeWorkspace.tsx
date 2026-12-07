@@ -2753,8 +2753,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           );
         }
         return generateImageWithGemini3Pro(prompt, ratio, '2K');
-      case 'Nano Banana 2':
-      case 'Gemini Flash':
+      case 'Nano Banana 2 (fast)':
         if (reference) {
           return generateImageWithReferences(
             prompt,

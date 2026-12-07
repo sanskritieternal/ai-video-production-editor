@@ -69,7 +69,7 @@ test('photo wording is stripped but the picture content stays', () => {
 });
 
 test('a locked prompt opens and closes with the medium and carries no camera gear', () => {
-  const out = adaptPromptForModel('nano', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK });
+  const out = adaptPromptForModel('gemini-flash', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK });
   assert.match(out, /^Art style: Classical Indian miniature painting\./);
   assert.match(out, /rendered in the Classical Indian miniature painting style, never photorealistic\.$/);
   assert.match(out, /Dadi lights the lamp/);
@@ -87,7 +87,7 @@ test('imagen is not told "A photo of" for a locked style, and still is without o
 
 test('adapting an already adapted prompt does not stack the lock sentences', () => {
   const ctx = { kind: 'image' as const, aspectRatio: '16:9', styleLock: LOCK, styleAnchor: true, negatives: ['gore'] };
-  for (const model of ['nano', 'seedream-v5-pro-fal-edit', 'gpt-image-2-fal']) {
+  for (const model of ['gemini-flash', 'seedream-v5-pro-fal-edit', 'gpt-image-2-fal']) {
     const once = adaptPromptForModel(model, SHOT, ctx);
     const twice = adaptPromptForModel(model, once, ctx);
     assert.equal(twice, once, model);
@@ -97,8 +97,8 @@ test('adapting an already adapted prompt does not stack the lock sentences', () 
 });
 
 test('lock sentences from an earlier style are dropped when the project is no longer locked', () => {
-  const locked = adaptPromptForModel('nano', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK, styleAnchor: true });
-  const unlocked = adaptPromptForModel('nano', locked, { kind: 'image', aspectRatio: '16:9' });
+  const locked = adaptPromptForModel('gemini-flash', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK, styleAnchor: true });
+  const unlocked = adaptPromptForModel('gemini-flash', locked, { kind: 'image', aspectRatio: '16:9' });
   assert.doesNotMatch(unlocked, /Art style:|Keep the whole image in this art style|style frame/);
 });
 
@@ -119,12 +119,12 @@ test('video prompts are left alone', () => {
 });
 
 test('writer guides stop asking for a photograph when the style is locked', () => {
-  for (const model of ['nano', 'imagen', 'gpt-image-2-fal']) {
+  for (const model of ['gemini-flash', 'imagen', 'gpt-image-2-fal']) {
     const guide = promptStyleGuide(model, 'image', LOCK);
     assert.doesNotMatch(guide.split('Do not use photography terms')[0], /photograph|A photo of|photographer|aperture/, model);
     assert.match(guide, /Classical Indian miniature painting/, model);
   }
-  assert.match(promptStyleGuide('nano', 'image'), /finished photograph/);
+  assert.match(promptStyleGuide('gemini-flash', 'image'), /finished photograph/);
   assert.equal(promptStyleGuide('veo-3.1-generate-preview', 'video', LOCK), promptStyleGuide('veo-3.1-generate-preview', 'video'));
 });
 
@@ -163,7 +163,7 @@ test('a selected custom look adds its prompt in order and its avoid list; an uns
 });
 
 test('the "never shown" list reaches the prompt as negatives', () => {
-  const out = adaptPromptForModel('nano', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK, negatives: ['gore', 'text inside the image'] });
+  const out = adaptPromptForModel('gemini-flash', SHOT, { kind: 'image', aspectRatio: '16:9', styleLock: LOCK, negatives: ['gore', 'text inside the image'] });
   assert.match(out, /Avoid: gore, text inside the image\./);
 });
 

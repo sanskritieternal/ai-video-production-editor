@@ -24,16 +24,11 @@ const SOURCES = {
 
 /**
  * Same label, different id, still to be unified. Only ever shorter: remove a line when its models share an id.
- * - `gpt-image-2-fal` is GPT Image 2 on Make Image but GPT Image 2 Edit in the hub, whose text-to-image id is `gpt-image-2-fal-t2i`.
- * - `nano banana 2` has three ids: `nano` (hub, prompt style, Auto), `nano-banana-2` (Node Space, Bulk queue) and `gemini-flash` (Make Image).
- * - The others are the default models, whose hub id is kept apart by `hubId` in `modelCapabilityRegistry.ts`. Those hub ids are also the
- *   API model names in the Gemini, Replicate and xAI services, the cost rates and App.tsx, so they cannot be renamed until the id and the
- *   API model name are two separate things.
+ * These are the default models, whose hub id is kept apart by `hubId` in `modelCapabilityRegistry.ts`. Those hub ids are also the API
+ * model names in the Gemini, Replicate and xAI services, the cost rates and App.tsx, so they cannot be renamed until the id and the
+ * API model name are two separate things.
  */
 const NOT_YET_UNIFIED = new Set<string>([
-  'gpt image 2 edit (fal)',
-  'gpt image 2 (fal)',
-  'nano banana 2',
   'flux 1.1 pro',
   'gemini omni flash',
   'veo 3.1 fast (replicate)',

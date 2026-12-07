@@ -4,14 +4,14 @@
 export type OutfitImageModel =
     | 'same'
     | 'seedream'
-    | 'nano'
+    | 'gemini-flash'
     | 'gemini-pro'
     | 'veo-studio-image'
     | 'nano-banana-2-fal'
     | 'nano-21'
     | 'nano-banana-21-fal'
     | 'seedream-v5-pro-fal-edit'
-    | 'gpt-image-2-fal'
+    | 'gpt-image-2-fal-edit'
     | 'gpt-image-25-flare-fal'
     | 'gpt-image-25-sunburst-fal'
     | 'flux-3-fal-edit'
@@ -35,10 +35,10 @@ export const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; 
     { id: 'seedream-v5-pro-fal-edit', label: 'Seedream 5.0 Pro Edit (FAL)', group: 'Cloud' },
     { id: 'nano-21', label: 'Nano Banana 2.1 (Gemini)', group: 'Cloud' },
     { id: 'nano-banana-21-fal', label: 'Nano Banana 2.1 Edit (FAL) · up to 14 refs', group: 'Cloud' },
-    { id: 'nano', label: 'Nano Banana 2 (Gemini)', group: 'Cloud' },
+    { id: 'gemini-flash', label: 'Nano Banana 2 (Gemini)', group: 'Cloud' },
     { id: 'gemini-pro', label: 'Gemini 3 Pro Image', group: 'Cloud' },
     { id: 'nano-banana-2-fal', label: 'Nano Banana 2 Edit (FAL)', group: 'Cloud' },
-    { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (FAL)', group: 'Cloud' },
+    { id: 'gpt-image-2-fal-edit', label: 'GPT Image 2 Edit (FAL)', group: 'Cloud' },
     { id: 'gpt-image-25-flare-fal', label: 'GPT Image 2.5 Flare Edit (FAL)', group: 'Cloud' },
     { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst Edit (FAL)', group: 'Cloud' },
     { id: 'flux-3-fal-edit', label: 'FLUX.3 Edit (FAL)', group: 'Cloud' },
@@ -64,7 +64,7 @@ export const OUTFIT_EDIT_SIBLINGS: Record<string, Exclude<OutfitImageModel, 'sam
     'seedream-v5-pro-fal': 'seedream-v5-pro-fal-edit',
     'flux-3-fal': 'flux-3-fal-edit',
     'krea-3-fal': 'krea-3-fal-edit',
-    'gpt-image-2-fal-t2i': 'gpt-image-2-fal',
+    'gpt-image-2-fal': 'gpt-image-2-fal-edit',
     'qwen-max-fal-t2i': 'qwen-max-fal-edit',
 };
 

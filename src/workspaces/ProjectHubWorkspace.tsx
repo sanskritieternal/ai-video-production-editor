@@ -1391,7 +1391,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const isReferenceModelBaseImageOnly = useCallback((model: ReferenceImageModel) => (
         model === 'qwen' || isReferenceModelMultiAngleMode(model)
     ), [isReferenceModelMultiAngleMode]);
-    const getAgentConceptFallbackModel = useCallback((): ReferenceImageModel => 'nano', []);
+    const getAgentConceptFallbackModel = useCallback((): ReferenceImageModel => 'gemini-flash', []);
     const KLING_MULTI_FRAME_SLOT_COUNT = 4;
     const getShotFrameGuideSourceUrl = useCallback((shot?: Pick<ShotPrompt, 'imageUrl' | 'startFrameUrl' | 'sketchUrl'> | null) => {
         if (!shot) return undefined;
@@ -3500,7 +3500,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         } else if (isLocalImageModel(selectedReferenceModel)) {
             const baseRef = baseImageUrl ? [await getBase64FromUrl(baseImageUrl)] : [];
             image = await generateWithLocalImageModel(selectedReferenceModel, prompt, modelAspectRatio, baseRef);
-        } else if (selectedReferenceModel === 'nano' || selectedReferenceModel === 'nano-21') {
+        } else if (selectedReferenceModel === 'gemini-flash' || selectedReferenceModel === 'nano-21') {
             const nanoModel = selectedReferenceModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image-preview';
             const refs = await buildMoodboardReferences(baseImageUrl);
             image = refs.length > 0
@@ -3540,7 +3540,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         } else if (selectedReferenceModel === 'flux-2-turbo') {
             const baseImage = baseImageUrl ? await getBase64FromUrl(baseImageUrl) : await getMoodboardFallback();
             image = await generateImageWithFlux2Turbo(prompt, modelAspectRatio, baseImage, loraOptions);
-        } else if (selectedReferenceModel === 'gpt-image-2-fal') {
+        } else if (selectedReferenceModel === 'gpt-image-2-fal-edit') {
             const refs = await buildMoodboardReferences(baseImageUrl);
             if (refs.length === 0) {
                 throw new Error('GPT Image 2 needs a base image or at least one moodboard reference for concept generation.');
@@ -3564,7 +3564,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             image = refs.length > 0
                 ? await generateImageWithSeedreamReferences(prompt, refs, modelAspectRatio, seedreamSize)
                 : await generateImageWithSeedream(prompt, modelAspectRatio, seedreamSize);
-        } else if (selectedReferenceModel === 'gpt-image-2-fal-t2i') {
+        } else if (selectedReferenceModel === 'gpt-image-2-fal') {
             image = await generateImageWithFalGptImage2(prompt, {
                 aspectRatio: modelAspectRatio,
                 numOutputs: 1,
@@ -3804,7 +3804,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateWithLocalImageModel(marketingImageModel, enrichedPrompt, modelAspectRatio, baseRef);
         }
 
-        if (marketingImageModel === 'nano' || marketingImageModel === 'nano-21') {
+        if (marketingImageModel === 'gemini-flash' || marketingImageModel === 'nano-21') {
             const nanoModel = marketingImageModel === 'nano-21' ? GEMINI_NANO_BANANA_21_IMAGE_MODEL : 'gemini-3.1-flash-image-preview';
             if (refs.length > 0) {
                 return generateImageWithReferences(
@@ -3886,8 +3886,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return generateImageWithSeedream(enrichedPrompt, modelAspectRatio, seedreamSize);
         }
 
-        if (marketingImageModel === 'gpt-image-2-fal' || marketingImageModel === 'gpt-image-2-fal-t2i') {
-            if (marketingImageModel === 'gpt-image-2-fal' && refs.length > 0) {
+        if (marketingImageModel === 'gpt-image-2-fal-edit' || marketingImageModel === 'gpt-image-2-fal') {
+            if (marketingImageModel === 'gpt-image-2-fal-edit' && refs.length > 0) {
                 const edited = await editImageWithFalGptImage2(enrichedPrompt, refs.slice(0, 4), {
                     aspectRatio: modelAspectRatio,
                     numOutputs: 1,
@@ -6466,7 +6466,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return renderMachgenImage(model, prompt, refs, modelAspectRatio);
             case 'seedream-v5-pro-fal-edit':
                 return firstEdit(await editImageWithFalSeedreamV5Pro(prompt, refs.slice(0, 10), { aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' }), 'FAL Seedream 5.0 Pro Edit');
-            case 'gpt-image-2-fal':
+            case 'gpt-image-2-fal-edit':
                 return firstEdit(await editImageWithFalGptImage2(prompt, refs.slice(0, 8), { aspectRatio: modelAspectRatio, numOutputs: 1 }), 'FAL GPT Image 2 Edit');
             case 'gpt-image-25-flare-fal':
             case 'gpt-image-25-sunburst-fal':
@@ -6492,7 +6492,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             }
             case 'veo-studio-image':
                 return generateVeoStudioImage({ prompt, aspectRatio: modelAspectRatio, images: refs });
-            case 'nano':
+            case 'gemini-flash':
             case 'nano-21':
             case 'gemini-pro':
             default:
@@ -8242,14 +8242,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         aspectRatio: modelAspectRatio,
                         extraImages,
                     });
-                } else if (activeReferenceModel === 'gpt-image-2-fal-t2i') {
+                } else if (activeReferenceModel === 'gpt-image-2-fal') {
                     imageMedia = await generateImageWithFalGptImage2(fullPrompt, {
                         aspectRatio: modelAspectRatio,
                         numOutputs: 1,
                         quality: 'high',
                         outputFormat: 'png',
                     });
-                } else if (activeReferenceModel === 'gpt-image-2-fal') {
+                } else if (activeReferenceModel === 'gpt-image-2-fal-edit') {
                     if (gptInputs.length === 0) {
                         throw new Error('GPT Image 2 needs at least one reference, sketch, pose, or previous-shot image for storyboard generation.');
                     }
@@ -13506,7 +13506,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     </div>
                                                 )}
                                             </div>
-                                            {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'nano' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
+                                            {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'gemini-flash' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
                                                 <select
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
@@ -15193,7 +15193,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                         <AspectRatioPicker value={referenceAspectRatio} onChange={setReferenceAspectRatio} />
                                         {styleRefsButton}
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2">
-                                            {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'nano' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
+                                            {(referenceImageModel === 'gemini-pro' || referenceImageModel === 'gemini-flash' || referenceImageModel === 'nano-21' || referenceImageModel === 'nano-banana-2-fal' || referenceImageModel === 'nano-banana-21-fal' || referenceImageModel === 'wan-v27-image-pro-replicate' || referenceImageModel === 'seedream' || referenceImageModel === 'qwen-21-fal' || referenceImageModel === 'machgen-flux2-dev' || referenceImageModel === 'machgen-hidream-o1') && (
                                                 <select
                                                     value={imageSize}
                                                     onChange={(e) => setImageSize(e.target.value as any)}
@@ -18024,7 +18024,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                 'qwen',
                                                 'machgen-flux2-dev',
                                                 'machgen-hidream-o1',
-                                                'nano',
+                                                'gemini-flash',
                                                 'z-turbo',
                                                 'flux',
                                                 'flux-2-klein',
@@ -18045,7 +18045,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                             </button>
                                         ))}
                                     </div>
-                                    {(!apiKeyReady && !isReplicateGoogleProvider() && (marketingImageModel === 'gemini-pro' || marketingImageModel === 'imagen' || marketingImageModel === 'nano')) && (
+                                    {(!apiKeyReady && !isReplicateGoogleProvider() && (marketingImageModel === 'gemini-pro' || marketingImageModel === 'imagen' || marketingImageModel === 'gemini-flash')) && (
                                         <div className="mt-2 text-[11px] text-warn">
                                             Gemini API key required for Google-hosted models.
                                         </div>

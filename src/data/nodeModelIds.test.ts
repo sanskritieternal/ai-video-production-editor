@@ -31,7 +31,7 @@ test('ids released in graph file version 2 stay as they are', () => {
 
 test('an older graph is migrated; sampler presets and unknown models are kept, unknown ones flagged', () => {
   const nodes = [
-    { id: 'm', type: 'model', data: { selected: 'Gemini Flash' } },
+    { id: 'm', type: 'model', data: { selected: 'Nano Banana 2 (fast)' } },
     { id: 's', type: 'sampler', data: { selected: 'Cinematic' } },
     { id: 'v', type: 'video', data: { selected: 'Retired Video 9' } },
     { id: 'u', type: 'upscale', data: { selected: 'Topaz Video Upscale' } },

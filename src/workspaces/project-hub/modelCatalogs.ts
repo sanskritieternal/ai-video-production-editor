@@ -26,13 +26,13 @@ export const LOCAL_COMFY_IMAGE_MODELS = new Set<string>(['flux-3-klein-local', '
 export const isLocalImageModel = (model: string) => model === 'draw-things' || LOCAL_COMFY_IMAGE_MODELS.has(model);
 
 /** Concept models that take reference images next to the prompt, so the project's style frame can be sent along. */
-export const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-v27-image-pro-replicate', 'wan-v27-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'nano', 'nano-21', 'seedream', 'gpt-image-2-fal', 'seedream-v5-pro-fal-edit', 'krea-2-large-fal', 'krea-3-fal-edit', 'flux-3-fal-edit']);
+export const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-v27-image-pro-replicate', 'wan-v27-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'gemini-flash', 'nano-21', 'seedream', 'gpt-image-2-fal-edit', 'seedream-v5-pro-fal-edit', 'krea-2-large-fal', 'krea-3-fal-edit', 'flux-3-fal-edit']);
 
 /** Storyboard models that rework their first input image: a style frame in that slot would become the picture. */
 export const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-2-klein', 'flux-2-turbo', 'qwen-2512', 'qwen', 'qwen-multiangle', 'qwen-max-fal-edit']);
 
 /** Storyboard models that render from the prompt alone and never see the reference images. */
-export const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal-t2i', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal-t2i', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney']);
+export const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal-t2i', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney']);
 
 export type Environment3dEngine = 'hunyuan3d-v3' | 'rodin-v2.5' | 'trellis-2' | 'marble-views';
 
@@ -56,7 +56,7 @@ export type ReferenceImageModel =
     | EndpointModelId
     | 'auto'
     | 'imagen'
-    | 'nano'
+    | 'gemini-flash'
     | 'gemini-pro'
     | 'veo-studio-image'
     | 'grok-image'
@@ -72,8 +72,8 @@ export type ReferenceImageModel =
     | 'flux'
     | 'flux-2-klein'
     | 'flux-2-turbo'
-    | 'gpt-image-2-fal-t2i'
     | 'gpt-image-2-fal'
+    | 'gpt-image-2-fal-edit'
     | 'gpt-image-1-5'
     | 'seedream'
     | 'seedream-v5-lite-fal'
@@ -154,7 +154,7 @@ export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     auto: 'Auto (best for the shot)',
     imagen: 'Imagen 4',
     'gemini-pro': 'Gemini 3 Pro',
-    nano: 'Nano Banana 2',
+    'gemini-flash': 'Nano Banana 2 (fast)',
     'grok-image': 'Grok Image',
     'grok-image-fal': 'Grok Imagine (FAL)',
     'wan-v27-image-pro-replicate': 'WAN 2.7 Image Pro',
@@ -174,8 +174,8 @@ export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     flux: 'Flux 1.1 Pro',
     'flux-2-klein': 'Flux 2 Klein',
     'flux-2-turbo': 'Flux 2 Turbo',
-    'gpt-image-2-fal-t2i': 'GPT Image 2 (FAL)',
-    'gpt-image-2-fal': 'GPT Image 2 Edit (FAL)',
+    'gpt-image-2-fal': 'GPT Image 2 (FAL)',
+    'gpt-image-2-fal-edit': 'GPT Image 2 Edit (FAL)',
     'gpt-image-1-5': 'GPT Image 1.5',
     seedream: 'Seedream 4.5',
     'seedream-v5-lite-fal': 'Seedream v5 Lite (FAL)',
@@ -213,7 +213,7 @@ export const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: st
     { id: 'imagen', label: 'Imagen 4', provider: 'Google', icon: logoGemini, goodFor: 'Cinematic quality and stylized artistic renders' },
     { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'Google', icon: logoGemini, goodFor: 'Prompt adherence and complex reasoning' },
     { id: 'nano-21', label: 'Nano Banana 2.1', provider: 'Google', icon: logoNanabanana, goodFor: 'Newest Nano Banana: conversational editing, up to 14 references, up to 4K', badge: '🆕 New' },
-    { id: 'nano', label: 'Nano Banana 2', provider: 'Banana', icon: logoNanabanana, goodFor: 'Speed, photorealism and detailed context', badge: '⭐ Recommended' },
+    { id: 'gemini-flash', label: 'Nano Banana 2 (fast)', provider: 'Banana', icon: logoNanabanana, goodFor: 'Speed, photorealism and detailed context', badge: '⭐ Recommended' },
     { id: 'wan-v27-image-pro-replicate', label: 'WAN 2.7 Image Pro', provider: 'Replicate', icon: logoBytedance, goodFor: '4K-capable generation and multi-image editing in one model' },
     { id: 'nano-banana-21-fal', label: 'Nano Banana 2.1 (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Newest Nano Banana through FAL, up to 14 references and 4K', badge: '🆕 New' },
     { id: 'nano-banana-2-fal', label: 'Nano Banana 2 (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Fast and photorealistic generation' },
@@ -226,8 +226,8 @@ export const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: st
     { id: 'flux-2-klein', label: 'Flux 2 Klein', provider: 'Replicate', goodFor: 'Fast and reliable standard generation' },
     { id: 'flux-2-turbo', label: 'Flux 2 Turbo', provider: 'Replicate', goodFor: 'Extremely fast real-time image generation', badge: '⚡ Fast' },
     { id: 'firered', label: 'FireRed Edit', provider: 'Replicate', goodFor: 'Multi-reference contextual editing and continuity-preserving redraws' },
-    { id: 'gpt-image-2-fal-t2i', label: 'GPT Image 2 (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
-    { id: 'gpt-image-2-fal', label: 'GPT Image 2 Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Reference-aware concept art and storyboard continuity with strong prompt adherence' },
+    { id: 'gpt-image-2-fal', label: 'GPT Image 2 (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'High-end text rendering, prompt adherence, and detailed photoreal generation' },
+    { id: 'gpt-image-2-fal-edit', label: 'GPT Image 2 Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Reference-aware concept art and storyboard continuity with strong prompt adherence' },
     { id: 'gpt-image-1-5', label: 'GPT Image 1.5', provider: 'OpenAI', icon: logoOpenai, goodFor: 'Versatile and highly detailed artistic styles' },
     { id: 'seedream', label: 'Seedream 4.5', provider: 'Seedream', icon: logoSeedream, goodFor: 'Exceptional cinematic realism and depth' },
     { id: 'seedream-v5-lite-fal', label: 'Seedream v5 Lite (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Fast cinematic realism and detailed environments', badge: '⭐ Recommended' },
