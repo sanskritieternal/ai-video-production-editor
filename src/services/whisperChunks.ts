@@ -111,6 +111,6 @@ export const isWhisperLanguage = (value: unknown): value is string => typeof val
 export const whisperChoiceWarning = (model: string, language: string): string => {
   if (model === 'base' && (language === 'hi' || language === 'gu')) return 'Whisper base cannot read this language: the words come out in the wrong letters. Install and choose Whisper small.';
   if (model === 'turbo' && language === 'hi') return 'Whisper turbo repeats one syllable until it runs out on Hindi in the tests. Choose Whisper small for Hindi.';
-  if ((model === 'small' || model === 'turbo') && language === 'gu') return 'Whisper writes Gujarati in Devanagari letters; the app changes them to Gujarati ones. The spelling has mistakes, so check it.';
+  if ((model === 'small' || model === 'turbo') && language === 'gu') return 'Whisper small and turbo cannot read Gujarati speech: on 10 real recorded sentences the words came out wrong, and 9 of 10 repeated one word until it ran out. Use another transcription provider for Gujarati.';
   return '';
 };

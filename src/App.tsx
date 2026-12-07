@@ -10296,7 +10296,7 @@ Or add the new clips after the last one?`,
                     </button>
                     <button
                         type="button"
-                        className="rounded-lg bg-amber-700 px-3 py-1.5 font-semibold text-white hover:bg-amber-800"
+                        className="rounded-lg bg-warn-fill px-3 py-1.5 font-semibold text-white hover:brightness-110"
                         onClick={() => void saveProjectAt()}
                     >
                         Repair primary file

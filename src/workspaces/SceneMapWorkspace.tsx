@@ -593,39 +593,39 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                     display: flex;
                     flex-direction: column;
                     height: 100%;
-                    background: var(--background-primary, #0b0f19);
-                    color: var(--text-primary, #fff);
+                    background: var(--background-primary);
+                    color: var(--text-primary);
                 }
 
                 .scene-tabs {
                     display: flex;
                     gap: 4px;
                     padding: 8px 12px;
-                    background: var(--background-secondary, #1a1f2e);
-                    border-bottom: 1px solid var(--border-color, #2a2f3e);
+                    background: var(--background-secondary);
+                    border-bottom: 1px solid var(--border-color);
                     overflow-x: auto;
                 }
 
                 .scene-tab {
                     padding: 8px 16px;
-                    background: var(--background-tertiary, #252a3a);
-                    border: 1px solid var(--border-color, #2a2f3e);
+                    background: var(--background-tertiary);
+                    border: 1px solid var(--border-color);
                     border-radius: 6px;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     cursor: pointer;
                     transition: all 0.2s;
                     font-size: 13px;
                 }
 
                 .scene-tab:hover {
-                    background: var(--background-hover, #2a2f3e);
-                    color: var(--text-primary, #fff);
+                    background: var(--background-hover);
+                    color: var(--text-primary);
                 }
 
                 .scene-tab.active {
                     background: var(--app-action-bg);
                     color: #fff;
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                 }
 
                 .scene-tab.add-tab {
@@ -642,8 +642,8 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 .element-palette {
                     width: 220px;
                     padding: 12px;
-                    background: var(--background-secondary, #1a1f2e);
-                    border-right: 1px solid var(--border-color, #2a2f3e);
+                    background: var(--background-secondary);
+                    border-right: 1px solid var(--border-color);
                     overflow-y: auto;
                 }
 
@@ -661,7 +661,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                     margin: 0 0 8px;
                     font-size: 11px;
                     text-transform: uppercase;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                 }
 
                 .palette-item {
@@ -669,7 +669,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                     align-items: center;
                     gap: 8px;
                     padding: 8px;
-                    background: var(--background-tertiary, #252a3a);
+                    background: var(--background-tertiary);
                     border-radius: 6px;
                     margin-bottom: 4px;
                     cursor: grab;
@@ -678,7 +678,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 }
 
                 .palette-item:hover {
-                    background: var(--background-hover, #2a2f3e);
+                    background: var(--background-hover);
                 }
 
                 .palette-icon {
@@ -697,7 +697,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                     position: relative;
                     overflow: hidden;
                     cursor: crosshair;
-                    background: var(--background-primary, #0b0f19);
+                    background: var(--background-primary);
                 }
 
                 .canvas-transform {
@@ -739,7 +739,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                     bottom: -18px;
                     font-size: 10px;
                     white-space: nowrap;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     text-shadow: 0 1px 2px rgba(0,0,0,0.5);
                 }
 
@@ -751,14 +751,14 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                     background: rgba(0,0,0,0.6);
                     border-radius: 4px;
                     font-size: 11px;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                 }
 
                 .properties-panel {
                     width: 260px;
                     padding: 12px;
-                    background: var(--background-secondary, #1a1f2e);
-                    border-left: 1px solid var(--border-color, #2a2f3e);
+                    background: var(--background-secondary);
+                    border-left: 1px solid var(--border-color);
                     overflow-y: auto;
                 }
 
@@ -783,15 +783,15 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 .property-group label {
                     font-size: 11px;
                     text-transform: uppercase;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                 }
 
                 .property-group input {
                     padding: 8px;
-                    background: var(--background-tertiary, #252a3a);
-                    border: 1px solid var(--border-color, #2a2f3e);
+                    background: var(--background-tertiary);
+                    border: 1px solid var(--border-color);
                     border-radius: 4px;
-                    color: var(--text-primary, #fff);
+                    color: var(--text-primary);
                     font-size: 13px;
                 }
 
@@ -819,8 +819,8 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
 
                 .shot-chip {
                     padding: 4px 10px;
-                    background: var(--background-tertiary, #252a3a);
-                    border: 1px solid var(--border-color, #2a2f3e);
+                    background: var(--background-tertiary);
+                    border: 1px solid var(--border-color);
                     border-radius: 12px;
                     font-size: 11px;
                     cursor: pointer;
@@ -828,12 +828,12 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 }
 
                 .shot-chip:hover {
-                    background: var(--background-hover, #2a2f3e);
+                    background: var(--background-hover);
                 }
 
                 .shot-chip.linked {
                     background: var(--app-action-bg);
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                     color: #fff;
                 }
 
@@ -854,7 +854,7 @@ const SceneMapWorkspace: React.FC<SceneMapWorkspaceProps> = ({
                 }
 
                 .no-selection {
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     font-size: 13px;
                     text-align: center;
                     padding: 20px;

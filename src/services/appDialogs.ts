@@ -39,6 +39,8 @@ export type AppConfirmation = {
 export type AppDialogState = { notices: AppNotice[]; confirmations: AppConfirmation[] };
 
 export const MAX_VISIBLE_NOTICES = 4;
+/** The log of notices keeps this many, newest last, so a message that faded away can still be read (audit A-019). */
+export const MAX_LOGGED_NOTICES = 200;
 export const NOTICE_AUTO_DISMISS_MS = 7000;
 
 type Listener = (state: AppDialogState) => void;
@@ -48,6 +50,22 @@ let confirmations: AppConfirmation[] = [];
 const resolvers = new Map<string, (value: boolean, text?: string) => void>();
 const listeners = new Set<Listener>();
 let counter = 0;
+
+export type LoggedNotice = { id: string; message: string; tone: NoticeTone; at: number; count: number };
+let noticeLog: LoggedNotice[] = [];
+const logListeners = new Set<() => void>();
+const emitLog = () => logListeners.forEach((listener) => listener());
+const logNotice = (message: string, tone: NoticeTone) => {
+  const last = noticeLog[noticeLog.length - 1];
+  noticeLog = last && last.message === message && last.tone === tone
+    ? [...noticeLog.slice(0, -1), { ...last, at: Date.now(), count: last.count + 1 }]
+    : [...noticeLog, { id: nextId('log'), message, tone, at: Date.now(), count: 1 }].slice(-MAX_LOGGED_NOTICES);
+  emitLog();
+};
+/** The notices shown so far, oldest first. */
+export const getNoticeLog = (): LoggedNotice[] => noticeLog;
+export const clearNoticeLog = () => { noticeLog = []; emitLog(); };
+export const subscribeNoticeLog = (listener: () => void) => { logListeners.add(listener); return () => { logListeners.delete(listener); }; };
 
 const nextId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter += 1)}`;
 const snapshot = (): AppDialogState => ({ notices, confirmations });
@@ -69,6 +87,7 @@ export const notify = (
 ): string => {
   const text = String(message ?? '').trim();
   const tone = options.tone || inferNoticeTone(text);
+  if (text) logNotice(text, tone);
   // The same message twice in a row (a failing action clicked again) refreshes the notice instead of stacking.
   const duplicate = notices.find((notice) => notice.message === text && notice.tone === tone);
   if (duplicate) {

@@ -456,12 +456,12 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     font-size: 16px;
                     font-weight: 600;
                     margin: 0 0 4px;
-                    color: var(--text-primary, #fff);
+                    color: var(--text-primary);
                 }
 
                 .extra-assets-header .subtitle {
                     font-size: 12px;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     margin: 0;
                 }
 
@@ -480,21 +480,21 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     background: rgb(var(--c-card) / 0.8);
                     border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 999px;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     cursor: pointer;
                     font-size: 13px;
                     transition: all 0.2s;
                 }
 
                 .category-tab:hover {
-                    background: var(--background-hover, #2a2f3e);
-                    color: var(--text-primary, #fff);
+                    background: var(--background-hover);
+                    color: var(--text-primary);
                 }
 
                 .category-tab.active {
                     background: var(--app-action-bg);
                     color: #fff;
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                     box-shadow: 0 8px 18px rgb(var(--c-accent) / 0.35);
                 }
 
@@ -532,17 +532,17 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 }
 
                 .asset-card:hover {
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                 }
 
                 .asset-card.selected {
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                     box-shadow: 0 0 0 1px rgb(var(--c-accent) / 0.4), 0 16px 40px rgba(0,0,0,0.4);
                 }
 
                 .asset-preview {
                     position: relative;
-                    background: var(--background-primary, #0b0f19);
+                    background: var(--background-primary);
                     overflow: hidden;
                 }
 
@@ -558,7 +558,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     align-items: center;
                     justify-content: center;
                     height: 100%;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     gap: 4px;
                     font-size: 11px;
                 }
@@ -572,7 +572,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     align-items: center;
                     justify-content: center;
                     gap: 8px;
-                    color: var(--text-primary, #fff);
+                    color: var(--text-primary);
                     font-size: 12px;
                 }
 
@@ -580,7 +580,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     width: 24px;
                     height: 24px;
                     border: 2px solid rgb(var(--c-fg) / 0.2);
-                    border-top-color: var(--accent-primary, #6366f1);
+                    border-top-color: var(--accent-primary);
                     border-radius: 50%;
                     animation: spin 1s linear infinite;
                 }
@@ -599,7 +599,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 .asset-name {
                     font-size: 12px;
                     font-weight: 500;
-                    color: var(--text-primary, #fff);
+                    color: var(--text-primary);
                     white-space: nowrap;
                     overflow: hidden;
                     text-overflow: ellipsis;
@@ -608,9 +608,9 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 .asset-ratio {
                     font-size: 10px;
                     padding: 2px 6px;
-                    background: var(--background-primary, #0b0f19);
+                    background: var(--background-primary);
                     border-radius: 4px;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                 }
 
                 .add-asset-card {
@@ -623,15 +623,15 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     background: transparent;
                     border: 2px dashed rgb(var(--c-fg) / 0.12);
                     border-radius: 14px;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     cursor: pointer;
                     transition: all 0.2s;
                     font-size: 13px;
                 }
 
                 .add-asset-card:hover {
-                    border-color: var(--accent-primary, #6366f1);
-                    color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
+                    color: var(--accent-primary);
                 }
 
                 .plus-icon {
@@ -654,20 +654,20 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     justify-content: space-between;
                     align-items: center;
                     padding: 12px;
-                    border-bottom: 1px solid var(--border-color, #2a2f3e);
+                    border-bottom: 1px solid var(--border-color);
                 }
 
                 .panel-header h4 {
                     margin: 0;
                     font-size: 14px;
                     font-weight: 600;
-                    color: var(--text-primary, #fff);
+                    color: var(--text-primary);
                 }
 
                 .close-btn {
                     background: none;
                     border: none;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     font-size: 20px;
                     cursor: pointer;
                     line-height: 1;
@@ -691,7 +691,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 .field-group label {
                     font-size: 10px;
                     text-transform: uppercase;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                 }
 
                 .field-group input,
@@ -700,7 +700,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     background: rgb(var(--c-card) / 0.9);
                     border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 8px;
-                    color: var(--text-primary, #fff);
+                    color: var(--text-primary);
                     font-size: 13px;
                     resize: vertical;
                 }
@@ -716,19 +716,19 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     background: rgb(var(--c-card) / 0.8);
                     border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 999px;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     font-size: 11px;
                     cursor: pointer;
                     transition: all 0.2s;
                 }
 
                 .aspect-btn:hover {
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                 }
 
                 .aspect-btn.active {
                     background: var(--app-action-bg);
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                     color: #fff;
                 }
 
@@ -745,7 +745,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                     background: rgb(var(--c-card) / 0.8);
                     border: 1px solid rgb(var(--c-fg) / 0.08);
                     border-radius: 999px;
-                    color: var(--text-secondary, #888);
+                    color: var(--text-secondary);
                     font-size: 11px;
                     cursor: pointer;
                     transition: all 0.2s;
@@ -753,13 +753,13 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
 
                 .concept-chip:hover,
                 .shot-chip:hover {
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                 }
 
                 .concept-chip.linked,
                 .shot-chip.linked {
                     background: var(--app-action-bg);
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                     color: #fff;
                 }
 
@@ -783,7 +783,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
                 }
 
                 .version-thumb.active {
-                    border-color: var(--accent-primary, #6366f1);
+                    border-color: var(--accent-primary);
                 }
 
                 .version-thumb img {
@@ -813,7 +813,7 @@ const ExtraAssetsSection: React.FC<ExtraAssetsSectionProps> = ({
 
                 .action-btn.upload {
                     background: rgb(var(--c-card) / 0.9);
-                    color: var(--text-primary, #fff);
+                    color: var(--text-primary);
                 }
 
                 .action-btn.generate {

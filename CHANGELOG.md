@@ -10,6 +10,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - **Distribution** sidebar page: every chosen platform of your recent projects in one list, with its time, its state (not ready, ready to export, exported, uploaded, overdue) and a flag when two projects share a platform and a minute. Read only; open a project to change it (APP-467).
 ### Changed
 
+- Offline transcription: choosing Gujarati with Whisper small or turbo now says plainly that they cannot read Gujarati speech (a real-file check showed wrong words and one word repeated to the limit), and points to another provider.
+- Colour on pages: the small capital section labels on many pages (such as Visual style and Shot type) now take the colour of the page too.
+- Colours: warnings, errors and success marks in several pages (Reel Maker, Explainer, Promo, Project hub and others) now use the theme's status colours instead of fixed ones, so they read well in both light and dark.
+- Earlier versions: a new name box and **Keep this version** keep a named copy of the project as last saved. Copies you keep by name are not thrown away with the automatic ones.
+- Activity: **Recent messages** lists what the editor said (the last 200 notices) after the pop-ups have faded, with a Clear button.
 - Video (Make Video): MiniMax H3 Reference is now on the page (it uses the storyboard reference pictures). Wan 3.0 is one model, Wan 3.0 (FAL), as in the Project hub, instead of separate text-to-video and image-to-video entries: it is text-to-video without a start frame and image-to-video with one. A saved choice of the old two entries goes back to the default (APP-458).
 - Video (Make Video): seven models that only the Project hub had are now on the page too: Kling 3.0 Standard, Kling 3.0 4K, MiniMax H3, MiniMax Hailuo 2.3, PixVerse 6, LTX 2.5 Pro and Wan 3.0 Prime. The hub's Kling 2.6 Turbo Pro is the same model as Make Video's Kling 2.5 Turbo and now carries that name in both (APP-458).
 - Images (Make Image): five models that only the Project hub had are now on the page too: Nano Banana 2.1, Nano Banana 2.1 (FAL), Grok Imagine (FAL), Qwen 2511 and Qwen Multi-Angle. Qwen 2511 and Qwen Multi-Angle edit a reference picture, so they need one (APP-458).

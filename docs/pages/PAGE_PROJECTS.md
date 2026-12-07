@@ -25,3 +25,5 @@ The Projects page lists your saved projects. Use it to start a new project or sw
 - "Remove from list" keeps the files on disk. "Delete files too" moves the folder to the app's DeletedProjects recovery folder.
 - "Run autonomous" imports each project's script folder and generates everything without asking. This can use paid credits from your providers. You can pause or stop the run. A project that fails shows "Needs you" with "Retry" and "Change script folder".
 - The app runs one window and one project at a time. Starting it a second time brings the open window forward instead of opening another. To work on another project, open it from here.
+- **Earlier versions** (project menu) has a name box and **Keep this version**. It keeps a copy of the project as it was last saved; a change you made a moment ago may not be in it yet. The editor keeps its own automatic copies and throws the oldest away; the copies you name are kept (up to 50).
+- The Activity drawer lists **Recent messages** under the tasks: the last 200 notices the editor showed, so a message that faded away can be read again.
