@@ -652,7 +652,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                         shotNumber={burstShotNumber}
                                         references={references}
                                         videoModelTakesReferences={BURST_REFERENCE_VIDEO_MODELS.includes(videoModel)}
-                                        onPickReferenceModel={() => setVideoModel('seedance-2.5-omni-fal')}
+                                        onPickReferenceModel={() => setVideoModel('seedance-25-ref-fal')}
                                         onSelectShot={(next) => { setBurstShotNumber(next); setStoryboardFocusShot(next); }}
                                         aspectOptions={BURST_ASPECT_RATIOS}
                                         videoModelLabel={filmingModelOptions().find((option) => option.id === videoModel)?.label}

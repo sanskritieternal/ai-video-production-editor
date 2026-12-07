@@ -643,10 +643,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [customCoverageZoneDrafts, setCustomCoverageZoneDrafts] = useState<Record<string, string>>({});
     const isKlingFalVideoModel = videoModel === 'kling-o3-pro-fal' || videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
     const isKlingFalV3Model = videoModel === 'kling-v3-pro-i2v-fal' || videoModel === 'kling-v3-pro-t2v-fal';
-    const isTextOnlyVideoModel = videoModel === 'grok-imagine-video' || videoModel === 'seedance-2.5-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'p-video' || (videoModel.startsWith(CUSTOM_ENDPOINT_PREFIX) && !endpointFrames(videoModel).start);
-    const supportsAudioDrivenFilmingModel = videoModel === 'aurora-fal' || videoModel === 'ltx-audio' || videoModel === 'p-video' || videoModel === 'ltx-23-pro' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'wan-2.7-i2v-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal');
+    const isTextOnlyVideoModel = videoModel === 'grok-imagine-video' || videoModel === 'seedance-2.5-t2v-fal' || videoModel === 'kling-v3-pro-t2v-fal' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'p-video' || (videoModel.startsWith(CUSTOM_ENDPOINT_PREFIX) && !endpointFrames(videoModel).start);
+    const supportsAudioDrivenFilmingModel = videoModel === 'aurora-fal' || videoModel === 'ltx-audio' || videoModel === 'p-video' || videoModel === 'ltx-23-pro' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'wan-v27-i2v-fal' || (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal');
     const requiresShotAudio = videoModel === 'aurora-fal' || videoModel === 'ltx-audio';
-    const isSeedanceStoryboardPanelModel = videoModel === 'seedance' || videoModel === 'seedance-2.0-fal' || videoModel === 'seedance-2.5-i2v-fal';
+    const isSeedanceStoryboardPanelModel = videoModel === 'seedance' || videoModel === 'seedance-2-fal' || videoModel === 'seedance-2.5-i2v-fal';
     const [referenceAspectRatio, setReferenceAspectRatio] = useState<AspectRatioOption>('16:9');
     // A production format brings its frame: Microdrama storyboards in 9:16, a feature in 16:9.
     useEffect(() => {
@@ -1399,7 +1399,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         model === 'qwen-multiangle' || model === 'qwen-max-fal-edit'
     ), []);
     const isReferenceModelBaseImageOnly = useCallback((model: ReferenceImageModel) => (
-        model === 'qwen' || isReferenceModelMultiAngleMode(model)
+        model === 'qwen-2511' || isReferenceModelMultiAngleMode(model)
     ), [isReferenceModelMultiAngleMode]);
     const getAgentConceptFallbackModel = useCallback((): ReferenceImageModel => 'gemini-flash', []);
     const KLING_MULTI_FRAME_SLOT_COUNT = 4;
@@ -3534,7 +3534,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const baseImage = await getBase64FromUrl(baseImageUrl);
             const images = await editMultiAngleImages(prompt, baseImage);
             image = images[0];
-        } else if (selectedReferenceModel === 'qwen') {
+        } else if (selectedReferenceModel === 'qwen-2511') {
             if (!baseImageUrl) {
                 throw new Error('Qwen 2511 requires a base image. Upload or generate an image first.');
             }
@@ -3855,7 +3855,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return images[0];
         }
 
-        if (marketingImageModel === 'qwen') {
+        if (marketingImageModel === 'qwen-2511') {
             if (!baseImageUrl) {
                 throw new Error('Qwen 2511 requires a base image. Upload an image first.');
             }
@@ -8243,7 +8243,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         { numOutputs: 1 }
                     );
                     imageMedia = images[0];
-                } else if (activeReferenceModel === 'qwen') {
+                } else if (activeReferenceModel === 'qwen-2511') {
                     if (qwenInputs.length === 0) {
                         throw new Error('Qwen 2511 requires at least one reference or sketch image for storyboards.');
                     }
@@ -9029,10 +9029,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return { supported: true, options: [3, 5, 8, 10, 12, 15], fallback: 5 };
             case 'wan-i2v':
                 return { supported: true, options: [3, 5, 8, 10, 12], fallback: 5 };
-            case 'wan-2.7-t2v-fal':
-            case 'wan-2.7-i2v-fal':
+            case 'wan-v27-t2v-fal':
+            case 'wan-v27-i2v-fal':
                 return { supported: true, options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 };
-            case 'kling-v2.5-turbo-pro':
+            case 'kling-25':
                 return { supported: false, options: [5], fallback: 5 };
             case 'kling-motion':
                 return { supported: false, options: [5], fallback: 5 };
@@ -9061,14 +9061,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             case 'gemini-omni-1.1-flash':
             case 'seedance':
                 return { supported: false, options: [5], fallback: 5 };
-            case 'seedance-2.0-fal':
-            case 'seedance-2.0-omni-fal':
+            case 'seedance-2-fal':
+            case 'seedance-2-omni-fal':
                 return { supported: true, options: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 10 };
             case 'seedance-2.5-t2v-fal':
             case 'seedance-2.5-i2v-fal':
-            case 'seedance-2.5-omni-fal':
+            case 'seedance-25-ref-fal':
                 return { supported: true, options: Array.from({ length: 27 }, (_, index) => index + 4), fallback: 10 };
-            case 'pixverse-c1-reference-fal':
+            case 'pixverse-c1-ref-fal':
                 return { supported: true, options: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], fallback: 5 };
             case 'minimax-h3-reference-fal':
                 return { supported: true, options: [5, 6, 8, 10], fallback: 5 };
@@ -9299,7 +9299,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const referencePayload = referenceImageUrl ? await getBase64FromUrl(referenceImageUrl) : undefined;
             const endFramePayload = shot.endFrameUrl ? await getBase64FromUrl(shot.endFrameUrl) : undefined;
             const voiceoverPayload = !burstPrompt && shot.voiceoverUrl ? await getBase64FromUrl(shot.voiceoverUrl) : undefined;
-            const contextReferenceImages = (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal') || videoModel === 'pixverse-c1-reference-fal' || videoModel === 'minimax-h3-reference-fal'
+            const contextReferenceImages = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal') || videoModel === 'pixverse-c1-ref-fal' || videoModel === 'minimax-h3-reference-fal'
                 ? Array.from(
                     new Map(
                         runtimeContextReferences
@@ -9308,7 +9308,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     ).values()
                 )
                 : [];
-            const seedanceOmniImagePayloads = (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal' || videoModel === 'minimax-h3-reference-fal')
+            const seedanceOmniImagePayloads = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal' || videoModel === 'minimax-h3-reference-fal')
                 ? await Promise.all(
                     [
                         ...(referenceImageUrl ? [{ url: referenceImageUrl, name: 'Start frame' }] : []),
@@ -9325,14 +9325,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         ))
                 )
                 : [];
-            const seedanceOmniVideoPayloads = (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')
+            const seedanceOmniVideoPayloads = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal')
                 ? await Promise.all(
                     resolvedMotionReferenceCandidates
                         .slice(0, 3)
                         .map(async (entry) => getBase64FromUrl(entry.videoUrl))
                 )
                 : [];
-            const pixverseReferencePayloads = videoModel === 'pixverse-c1-reference-fal'
+            const pixverseReferencePayloads = videoModel === 'pixverse-c1-ref-fal'
                 ? await Promise.all(
                     [
                         ...(referenceImageUrl ? [{ url: referenceImageUrl, name: 'subject' }] : []),
@@ -9437,7 +9437,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         resolution: ltxAudioResolution,
                     });
                 }
-                if (activeVideoModel === 'wan-2.7-t2v-fal') {
+                if (activeVideoModel === 'wan-v27-t2v-fal') {
                     return generateVideoWithFalWanV27Text(candidateMotionPrompt, {
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
@@ -9481,7 +9481,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 if (activeVideoModel === 'seedance') {
                     return generateVideoWithSeedance(candidateMotionPrompt, referencePayload);
                 }
-                if (activeVideoModel === 'seedance-2.0-fal') {
+                if (activeVideoModel === 'seedance-2-fal') {
                     if (!referencePayload) {
                         throw new Error('Seedance 2.0 requires a storyboard or start frame.');
                     }
@@ -9493,7 +9493,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
-                if (activeVideoModel === 'seedance-2.0-omni-fal') {
+                if (activeVideoModel === 'seedance-2-omni-fal') {
                     if (seedanceOmniImagePayloads.length === 0 && seedanceOmniVideoPayloads.length === 0) {
                         throw new Error('Seedance 2.0 Omni requires a storyboard/start frame or context references.');
                     }
@@ -9533,7 +9533,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         promptExpansion: burstPrompt ? 'disabled' : 'balanced',
                     });
                 }
-                if (activeVideoModel === 'seedance-2.5-omni-fal') {
+                if (activeVideoModel === 'seedance-25-ref-fal') {
                     if (seedanceOmniImagePayloads.length === 0 && seedanceOmniVideoPayloads.length === 0) {
                         throw new Error('Seedance 2.5 Omni requires a storyboard/start frame or context references.');
                     }
@@ -9555,7 +9555,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
-                if (activeVideoModel === 'pixverse-c1-reference-fal') {
+                if (activeVideoModel === 'pixverse-c1-ref-fal') {
                     if (pixverseReferencePayloads.length === 0) {
                         throw new Error('PixVerse C1 Reference requires a storyboard/start frame or context references.');
                     }
@@ -9575,7 +9575,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         numFrames: Math.max(33, Math.round(normalizedDurationSeconds * 16) + 1),
                     });
                 }
-                if (activeVideoModel === 'wan-2.7-i2v-fal') {
+                if (activeVideoModel === 'wan-v27-i2v-fal') {
                     if (!referencePayload) {
                         throw new Error('WAN 2.7 I2V requires a storyboard or start frame.');
                     }
@@ -9645,7 +9645,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         }
                     );
                 }
-                if (activeVideoModel === 'kling-v2.5-turbo-pro') {
+                if (activeVideoModel === 'kling-25') {
                     if (!referencePayload) {
                         throw new Error('Kling 2.5 Turbo requires a storyboard or start frame.');
                     }

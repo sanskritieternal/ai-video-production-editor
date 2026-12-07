@@ -491,7 +491,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                                 'qwen-21-fal',
                                                 'qwen-multiangle',
                                                 'qwen-max-fal-edit',
-                                                'qwen',
+                                                'qwen-2511',
                                                 'machgen-flux2-dev',
                                                 'machgen-hidream-o1',
                                                 'gemini-flash',
@@ -520,7 +520,7 @@ const MarketingPhase: React.FC<MarketingPhaseProps> = ({
                                             Gemini API key required for Google-hosted models.
                                         </div>
                                     )}
-                                    {(marketingImageModel === 'qwen' || marketingImageModel === 'qwen-multiangle' || marketingImageModel === 'qwen-max-fal-edit') && (
+                                    {(marketingImageModel === 'qwen-2511' || marketingImageModel === 'qwen-multiangle' || marketingImageModel === 'qwen-max-fal-edit') && (
                                         <div className="mt-2 text-[11px] text-fg-muted">
                                             Tip: Upload a base image first to unlock edit/multi-angle models.
                                         </div>

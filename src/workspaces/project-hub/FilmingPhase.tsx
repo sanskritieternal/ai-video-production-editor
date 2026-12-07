@@ -763,7 +763,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                             {videoModel === 'ltx-audio' && (
                                                 <span className="text-[10px] text-warn font-semibold px-2">Voiceover required</span>
                                             )}
-                                        {(videoModel === 'p-video' || videoModel === 'wan-2.7-t2v-fal' || videoModel === 'wan-2.7-i2v-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')) && (
+                                        {(videoModel === 'p-video' || videoModel === 'wan-v27-t2v-fal' || videoModel === 'wan-v27-i2v-fal' || (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal')) && (
                                                 <span className="text-[10px] text-accent font-semibold px-2">Audio optional</span>
                                             )}
                                         </div>
@@ -1575,11 +1575,11 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 </div>
                                                                             )}
                                                                         </div>
-                                                                        {(videoModel === 'kling-motion' || videoModel === 'kling-o3-pro-fal' || (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')) && (
+                                                                        {(videoModel === 'kling-motion' || videoModel === 'kling-o3-pro-fal' || (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal')) && (
                                                                             <div className="space-y-2">
                                                                                 <div className="flex items-center justify-between">
                                                                                     <span className="text-[10px] uppercase tracking-wider text-fg-subtle">
-                                                                                        {(videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal') ? 'Reference Video' : 'Motion Reference Video'}
+                                                                                        {(videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal') ? 'Reference Video' : 'Motion Reference Video'}
                                                                                     </span>
                                                                                     <div className="flex items-center gap-2">
                                                                                         <button
@@ -1638,7 +1638,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                     <div className="w-full h-20 rounded border border-dashed border-line flex items-center justify-center text-[10px] text-fg-subtle">
                                                                                         {videoModel === 'kling-motion'
                                                                                             ? 'Reference video required for motion control'
-                                                                                            : (videoModel === 'seedance-2.0-omni-fal' || videoModel === 'seedance-2.5-omni-fal')
+                                                                                            : (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal')
                                                                                                 ? 'Optional extra video reference for Seedance Omni'
                                                                                                 : (klingUseReferenceVideoForO3 ? 'Reference video required for Kling O3 mode' : 'Optional reference video for Kling O3')}
                                                                                     </div>
