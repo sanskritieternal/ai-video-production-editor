@@ -4,6 +4,7 @@ import { confirmAction, notify } from '../services/appDialogs';
 import { extraDocumentAsText, extraDocumentRows, type ExtraDocument } from '../services/extraDocuments';
 import { publishDetailsAsText } from '../services/publishDetails';
 import { hasPublishing, publishingRows } from '../scriptgen/publishing';
+import { PublishPlanPanel } from './PublishPlanPanel';
 
 type Props = {
   storyBible: StoryBible;
@@ -11,6 +12,10 @@ type Props = {
   onEdit?: () => void;
   /** Takes a finished extra out of the project (the run in the Script Generator keeps its own copy). */
   onRemoveExtra?: (id: string) => void;
+  /** The platforms and schedule (plan 51). Shown only when the project can change its plan (the Project Hub passes it). */
+  setStoryBible?: React.Dispatch<React.SetStateAction<StoryBible>>;
+  projectPath?: string;
+  projectName?: string;
 };
 
 const copy = async (text: string, what: string) => {
@@ -65,7 +70,7 @@ const ExtraCard: React.FC<{ doc: ExtraDocument; onRemove?: (id: string) => void 
  * The Publishing tab: the YouTube details and the finished extras the Script Generator attached to the project, read only, with a Copy button for each field.
  * The YouTube card shows when it has something or when the project has no extra either (then it says what to do).
  */
-export const PublishingView: React.FC<Props> = ({ storyBible, onEdit, onRemoveExtra }) => {
+export const PublishingView: React.FC<Props> = ({ storyBible, onEdit, onRemoveExtra, setStoryBible, projectPath, projectName }) => {
   const details = storyBible.publishDetails;
   const rows = useMemo(() => (details ? publishingRows(details) : []), [details]);
   const toDecide = details?.toDecide || [];
@@ -75,6 +80,9 @@ export const PublishingView: React.FC<Props> = ({ storyBible, onEdit, onRemoveEx
 
   return (
     <div className="h-full overflow-y-auto">
+      {setStoryBible && (
+        <PublishPlanPanel storyBible={storyBible} setStoryBible={setStoryBible} projectPath={projectPath} projectName={projectName || storyBible.title || 'Project'} />
+      )}
       {showYoutube && (
         <div className="pk-card mb-4" aria-label="Publishing">
           <div className="flex flex-wrap items-center justify-between gap-2">

@@ -302,6 +302,10 @@ contextBridge.exposeInMainWorld('electron', {
     load: () => ipcRenderer.invoke('lookLibrary:load'),
     save: (payload) => ipcRenderer.invoke('lookLibrary:save', payload),
   },
+  publishFiles: {
+    pickVideo: () => ipcRenderer.invoke('publish:pickVideo'),
+    copyIntoProject: (payload) => ipcRenderer.invoke('publish:copyIntoProject', payload),
+  },
   brandKits: {
     load: () => ipcRenderer.invoke('brandKits:load'),
     save: (payload) => ipcRenderer.invoke('brandKits:save', payload),

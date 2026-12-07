@@ -11747,7 +11747,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
 
                         {activePhase === 'publishing' && (
-                            <PublishingView storyBible={storyBible} onEdit={() => setActivePhase('marketing')} onRemoveExtra={(id) => setStoryBible((prev) => ({ ...prev, extraDocuments: withoutExtraDocument(prev.extraDocuments, id) }))} />
+                            <PublishingView storyBible={storyBible} setStoryBible={setStoryBible} projectPath={projectPath || undefined} projectName={storyBible.title || undefined} onEdit={() => setActivePhase('marketing')} onRemoveExtra={(id) => setStoryBible((prev) => ({ ...prev, extraDocuments: withoutExtraDocument(prev.extraDocuments, id) }))} />
                         )}
 
                         {activePhase === 'marketing' && (

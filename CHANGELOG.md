@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Publishing: the Publishing step has a **Platforms and schedule** panel. Tick the platforms a film goes to (16 are listed, from YouTube to Rumble), set a time for each, and choose the finished video. Each platform shows a checklist and any length, size, shape or caption limit it breaks. **Export package** writes a folder per platform into the project (Export/…) with the caption, tags, a readme and the video; **Mark uploaded** records an upload you did by hand. Nothing is posted from the app (APP-467).
+- **Distribution** sidebar page: every chosen platform of your recent projects in one list, with its time, its state (not ready, ready to export, exported, uploaded, overdue) and a flag when two projects share a platform and a minute. Read only; open a project to change it (APP-467).
 ### Changed
 
 - Offline transcription: choosing Gujarati with Whisper small or turbo now says plainly that they cannot read Gujarati speech (a real-file check showed wrong words and one word repeated to the limit), and points to another provider.

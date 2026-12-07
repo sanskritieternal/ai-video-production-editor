@@ -81,3 +81,5 @@ Status values: **Open** (nobody has done it), **Blocked** (needs something named
 ## Rule for agents
 
 Whenever you finish a task and something is left for the owner, or you leave work for later on purpose, add a row here (next free `O-` or `L-` number; never reuse one), say what to do and point at the tracker row or report. Do this before you tell the user you are done. Commit this file with the rest of your work.
+| O-40 | Social media publishing: confirm the platform list and order, which accounts are the owner's or clients', and where OAuth tokens may be stored, before any direct-posting code | Open | The export package (Phases 1, 2A, 2B) is on main, not pushed. Decide the questions in future-improvements/51-social-media-publishing.md (Open questions). Tracker: APP-467. |
+| L-24 | Direct posting from the app (plan 51, Phases 3 and 4): YouTube first, then the other platforms one at a time, each with its own approval and a live check on a test account | Later | Needs O-40 answers and a Google Cloud project (YouTube). Plan: future-improvements/51-social-media-publishing.md. Tracker: APP-467. |

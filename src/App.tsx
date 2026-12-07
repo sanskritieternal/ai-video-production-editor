@@ -149,6 +149,7 @@ import CompositingWorkspace from './workspaces/CompositingWorkspace';
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
 import DashboardWorkspace from './workspaces/DashboardWorkspace';
 import ProjectsTableView from './workspaces/ProjectsTableView';
+import DistributionWorkspace from './workspaces/DistributionWorkspace';
 import { useAutonomousRun } from './hooks/useAutonomousRun';
 import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
 import BrandKitWorkspace from './workspaces/BrandKitWorkspace';
@@ -9597,6 +9598,13 @@ Or add the new clips after the last one?`,
                     onNavigateToProjects={() => setActiveWorkspace('PROJECTS')}
                     onOpenWorkspace={setActiveWorkspace}
                     onOpenSettings={() => setShowSettings(true)}
+                />
+            );
+            case 'DISTRIBUTION': return (
+                <DistributionWorkspace
+                    recentProjects={recentProjects}
+                    currentProject={projectPath !== undefined ? { path: projectPath, name: projectName || '', storyBible } : null}
+                    onOpenProject={handleOpenRecentProject}
                 />
             );
             case 'PROJECTS': return (

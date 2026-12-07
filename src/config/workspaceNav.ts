@@ -63,6 +63,7 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
     items: [
       { id: 'DASHBOARD', name: 'Dashboard', description: 'Overview of recent projects and activity', icon: HomeIcon },
       { id: 'PROJECTS', name: 'Projects', description: 'Browse, open, rename or delete projects', icon: FolderIcon },
+      { id: 'DISTRIBUTION', name: 'Distribution', description: 'Every platform a project posts to, with its time and state', icon: ListIcon },
       { id: 'PROJECT', name: 'Project work', description: 'Story, shots, production plan', icon: ClapperboardIcon },
       { id: 'MICRODRAMA', name: 'Microdrama', description: 'Mobile-first 9:16 series pipeline', icon: FilmIcon },
       { id: 'ASSET_LIBRARY', name: 'Library', description: 'Reusable media and packs', icon: BoxIcon },
