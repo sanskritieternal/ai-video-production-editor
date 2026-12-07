@@ -14,6 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Safety: the NotebookLM server is started from a fixed version (0.1.15) instead of whatever was newest; the export tells ffmpeg to read your project's files through local routes only, so a file that names a web address inside itself cannot make the export reach out; a plugin that lists a SHA-256 for a LUT has the file checked before it is used, and the Plugins page shows the first digits of any listed hash; tests keep the editor page's content security policy as strict as it is today.
 - Text models: a hosted text model (OpenAI, Anthropic, OpenRouter, DeepSeek and the others) says **not tried yet** next to its name in the pickers until it has been run with a real key. Its id is still the provider's name from the time of writing; Fetch models on the Models page asks the provider for the real list.
 - The Team page now lives in its own file; it looks and works the same. A new test fails when a page is in the sidebar but missing from Pro mode, or when a mode lists a page the sidebar does not have.
 - The editor window states its sandbox setting outright (it was already on); a test keeps it that way.
