@@ -40,7 +40,7 @@ export type BurstFrameInput = {
 };
 
 /** Video models that can render a burst from reference images alone (no start frame). */
-export const BURST_REFERENCE_VIDEO_MODELS = ['seedance-2.5-omni-fal', 'seedance-2.0-omni-fal', 'minimax-h3-reference-fal', 'pixverse-c1-reference-fal'];
+export const BURST_REFERENCE_VIDEO_MODELS = ['seedance-25-ref-fal', 'seedance-2-omni-fal', 'minimax-h3-reference-fal', 'pixverse-c1-ref-fal'];
 
 const referenceList = (refs: BurstFrameInput['references']) =>
   (refs || []).filter((ref) => ref.name.trim()).map((ref) => (ref.kind ? `${ref.name.trim()} (${ref.kind})` : ref.name.trim()));

@@ -173,7 +173,7 @@ type ImageModelId =
   | 'nano-banana-2-fal'
   | 'nano-banana-2-fal-edit'
   | 'firered'
-  | 'qwen'
+  | 'qwen-2512'
   | 'qwen-max-fal-t2i'
   | 'qwen-max-fal-edit'
   | 'qwen-21-fal'
@@ -229,7 +229,7 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'nano-banana-2-fal', label: 'Nano Banana 2 (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Speed, photorealism, and accurate character generation' },
   { id: 'nano-banana-2-fal-edit', label: 'Nano Banana 2 Edit (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Fast and photorealistic contextual image editing' },
   { id: 'firered', label: 'FireRed Edit', provider: 'Replicate', goodFor: 'Multi-reference contextual editing and continuity-preserving redraws' },
-  { id: 'qwen', label: 'Qwen Image 2512', provider: 'Replicate', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
+  { id: 'qwen-2512', label: 'Qwen Image 2512', provider: 'Replicate', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
   { id: 'qwen-max-fal-t2i', label: 'Qwen Image Max (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Maximum quality multilingual generation and nuances' },
   { id: 'qwen-max-fal-edit', label: 'Qwen Image Max Edit (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'High fidelity and detailed image editing workflows' },
   { id: 'qwen-21-fal', label: 'Qwen Image 2.1 (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Compact Qwen with strong text and layouts, up to 2K, $0.02/MP' },
@@ -302,7 +302,7 @@ const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
   'nano-banana-2-fal': ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4'],
   'nano-banana-2-fal-edit': ['21:9', '16:9', '9:16', '1:1', '4:3', '3:4'],
   firered: ['16:9', '9:16', '1:1', '4:3', '3:4'],
-  qwen: [...ASPECT_RATIOS],
+  'qwen-2512': [...ASPECT_RATIOS],
   'qwen-max-fal-t2i': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'qwen-max-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'qwen-21-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
@@ -359,7 +359,7 @@ const MODEL_REFERENCE_LIMITS: Record<ImageModelId, number> = {
   'nano-banana-2-fal': 0,
   'nano-banana-2-fal-edit': 14,
   firered: 8,
-  qwen: 8,
+  'qwen-2512': 8,
   'qwen-max-fal-t2i': 0,
   'qwen-max-fal-edit': 1,
   'qwen-21-fal': 0,
@@ -420,7 +420,7 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'nano-banana-2-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/nano-banana-2' },
   'nano-banana-2-fal-edit': { provider: 'fal', kind: 'edit', model: 'fal-ai/nano-banana-2/edit' },
   firered: { provider: 'replicate', kind: 'edit', model: 'prunaai/firered-image-edit' },
-  qwen: { provider: 'replicate', kind: 'image', model: 'qwen/qwen-image-2512' },
+  'qwen-2512': { provider: 'replicate', kind: 'image', model: 'qwen/qwen-image-2512' },
   'qwen-max-fal-t2i': { provider: 'fal', kind: 'image', model: 'fal-ai/qwen-image-max/text-to-image' },
   'qwen-max-fal-edit': { provider: 'fal', kind: 'edit', model: 'fal-ai/qwen-image-max/edit' },
   'qwen-21-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/qwen-image-2.1' },
@@ -560,7 +560,7 @@ const SMART_ROUTER_MODEL_CANDIDATES: SmartModelCandidate<ImageModelId>[] = [
     recommendedImageSize: '1K',
   },
   {
-    id: 'qwen',
+    id: 'qwen-2512',
     label: 'Qwen Image 2512',
     provider: 'replicate',
     quality: 7.8,
@@ -2706,7 +2706,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           }
           item = await editImageWithFireRed(shapedPrompt, referenceImages, { aspectRatio: fireRedAspectRatio });
           break;
-        case 'qwen':
+        case 'qwen-2512':
           item = await generateImageWithQwenImage(shapedPrompt, effectiveAspectRatio as any, singleReference);
           break;
         case 'qwen-max-fal-t2i':

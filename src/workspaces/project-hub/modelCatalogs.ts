@@ -29,7 +29,7 @@ export const isLocalImageModel = (model: string) => model === 'draw-things' || L
 export const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-v27-image-pro-replicate', 'wan-v27-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'gemini-flash', 'nano-21', 'seedream', 'gpt-image-2-fal-edit', 'seedream-v5-pro-fal-edit', 'krea-2-large-fal', 'krea-3-fal-edit', 'flux-3-fal-edit']);
 
 /** Storyboard models that rework their first input image: a style frame in that slot would become the picture. */
-export const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-2-klein', 'flux-2-turbo', 'qwen-2512', 'qwen', 'qwen-multiangle', 'qwen-max-fal-edit']);
+export const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-2-klein', 'flux-2-turbo', 'qwen-2512', 'qwen-2511', 'qwen-multiangle', 'qwen-max-fal-edit']);
 
 /** Storyboard models that render from the prompt alone and never see the reference images. */
 export const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal-t2i', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney']);
@@ -86,7 +86,7 @@ export type ReferenceImageModel =
     | 'krea-3-fal-edit'
     | 'flux-3-fal'
     | 'flux-3-fal-edit'
-    | 'qwen'
+    | 'qwen-2511'
     | 'qwen-2512'
     | 'qwen-max-fal-t2i'
     | 'qwen-multiangle'
@@ -116,15 +116,15 @@ export type FilmingVideoModel =
     | 'veo-3.1-fast-generate-preview'
     | 'veo-3.1-generate-preview'
     | 'seedance'
-    | 'seedance-2.0-fal'
-    | 'seedance-2.0-omni-fal'
+    | 'seedance-2-fal'
+    | 'seedance-2-omni-fal'
     | 'seedance-2.5-t2v-fal'
     | 'seedance-2.5-i2v-fal'
-    | 'seedance-2.5-omni-fal'
+    | 'seedance-25-ref-fal'
     | 'minimax-h3-reference-fal'
     | 'wan-i2v'
-    | 'wan-2.7-t2v-fal'
-    | 'wan-2.7-i2v-fal'
+    | 'wan-v27-t2v-fal'
+    | 'wan-v27-i2v-fal'
     | 'ltx'
     | 'ltx-2.3-fast'
     | 'ltx-23-pro'
@@ -135,7 +135,7 @@ export type FilmingVideoModel =
     | 'kling-o3-pro-fal'
     | 'kling-v3-pro-i2v-fal'
     | 'kling-v3-pro-t2v-fal'
-    | 'pixverse-c1-reference-fal'
+    | 'pixverse-c1-ref-fal'
     | 'grok-imagine-i2v-fal'
     | 'aurora-fal'
     | 'grok-imagine-video'
@@ -192,8 +192,8 @@ export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'soul-standard-hf': 'Higgsfield Soul (Higgsfield)',
     'soul-2-hf': 'Higgsfield Soul 2 (Higgsfield)',
     'soul-cinema-hf': 'Higgsfield Soul Cinema (Higgsfield)',
-    qwen: 'Qwen 2511',
-    'qwen-2512': 'Qwen 2512',
+    'qwen-2511': 'Qwen 2511',
+    'qwen-2512': 'Qwen Image 2512',
     'qwen-max-fal-t2i': 'Qwen Image Max (FAL)',
     'qwen-multiangle': 'Qwen Multi-Angle',
     'qwen-max-fal-edit': 'Qwen Image Max Edit (FAL)',
@@ -248,8 +248,8 @@ export const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: st
     { id: 'qwen-image-21-turbo-local', label: 'Qwen Image 2.1 Turbo (Local)', provider: 'Local', goodFor: 'Fast local Qwen passes through ComfyUI (download in Local AI)' },
     { id: 'z-image-turbo-local', label: 'Z-Image Turbo (Local)', provider: 'Local', goodFor: 'Fast local text-to-image through ComfyUI (download in Local AI)' },
     { id: 'flux-2-klein-4b-local', label: 'FLUX.2 Klein 4B (Local)', provider: 'Local', goodFor: 'Lightweight local FLUX through ComfyUI (download in Local AI)' },
-    { id: 'qwen', label: 'Qwen 2511', provider: 'Qwen', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
-    { id: 'qwen-2512', label: 'Qwen 2512', provider: 'Qwen', icon: logoQwen, goodFor: 'Improved aesthetic logic and detailed composition' },
+    { id: 'qwen-2511', label: 'Qwen 2511', provider: 'Qwen', icon: logoQwen, goodFor: 'Strong multilingual support and diverse aesthetic styles' },
+    { id: 'qwen-2512', label: 'Qwen Image 2512', provider: 'Qwen', icon: logoQwen, goodFor: 'Improved aesthetic logic and detailed composition' },
     { id: 'qwen-max-fal-t2i', label: 'Qwen Image Max (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Maximum quality multilingual generation' },
     { id: 'qwen-multiangle', label: 'Qwen Multi-Angle', provider: 'Qwen', icon: logoQwen, goodFor: 'Consistent character generation across angles' },
     { id: 'qwen-max-fal-edit', label: 'Qwen Image Max Edit (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'High fidelity and detailed image editing workflows' },
@@ -285,15 +285,15 @@ export const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'veo-3.1-fast-generate-preview',
     'veo-3.1-generate-preview',
     'seedance',
-    'seedance-2.0-fal',
-    'seedance-2.0-omni-fal',
+    'seedance-2-fal',
+    'seedance-2-omni-fal',
     'seedance-2.5-t2v-fal',
     'seedance-2.5-i2v-fal',
-    'seedance-2.5-omni-fal',
+    'seedance-25-ref-fal',
     'minimax-h3-reference-fal',
     'wan-i2v',
-    'wan-2.7-t2v-fal',
-    'wan-2.7-i2v-fal',
+    'wan-v27-t2v-fal',
+    'wan-v27-i2v-fal',
     'ltx',
     'ltx-2.3-fast',
     'ltx-23-pro',
@@ -304,7 +304,7 @@ export const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'kling-o3-pro-fal',
     'kling-v3-pro-i2v-fal',
     'kling-v3-pro-t2v-fal',
-    'pixverse-c1-reference-fal',
+    'pixverse-c1-ref-fal',
     'grok-imagine-i2v-fal',
     'aurora-fal',
     'grok-imagine-video',
@@ -321,16 +321,16 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
     { id: 'veo-3.1-generate-preview', label: 'Veo 3.1 HQ (Replicate)', provider: 'Replicate', icon: logoGemini, goodFor: 'Highest quality cinematic video with audio' },
     { id: 'grok-imagine-video', label: 'Grok Imagine (Text)', provider: 'xAI', icon: logoGrok, goodFor: 'Creative text-to-video generation' },
     { id: 'seedance', label: 'Seedance 1.5 Pro', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fluid motion and dance choreography' },
-    { id: 'seedance-2.0-fal', label: 'Seedance 2.0 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Image-to-video with optional end frame and synced audio', badge: '⭐ Recommended' },
-    { id: 'seedance-2.0-omni-fal', label: 'Seedance 2.0 Omni (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Native multi-reference video with optional audio/video refs' },
+    { id: 'seedance-2-fal', label: 'Seedance 2.0 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Image-to-video with optional end frame and synced audio', badge: '⭐ Recommended' },
+    { id: 'seedance-2-omni-fal', label: 'Seedance 2.0 Omni (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Native multi-reference video with optional audio/video refs' },
     { id: 'seedance-2.5-i2v-fal', label: 'Seedance 2.5 I2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Newest ByteDance model: 4-30s single shot, synced audio, up to 1080p', badge: '⭐ Recommended' },
-    { id: 'seedance-2.5-omni-fal', label: 'Seedance 2.5 Omni (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Up to 30 image refs plus video and audio cues, 4-30s' },
+    { id: 'seedance-25-ref-fal', label: 'Seedance 2.5 Omni (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Up to 30 image refs plus video and audio cues, 4-30s' },
     { id: 'minimax-h3-reference-fal', label: 'MiniMax H3 Reference (FAL)', provider: 'FAL', goodFor: 'Hailuo 3 from up to 9 reference images (cast, location, props), no start frame needed; 768P native, up to 4K' },
     { id: 'seedance-2.5-t2v-fal', label: 'Seedance 2.5 T2V (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Text-only shots with native audio, 4-30s' },
     { id: 'wan-i2v', label: 'Wan 2.2 I2V Fast', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fast image-to-video at low cost', badge: '💰 Cheapest' },
-    { id: 'wan-2.7-t2v-fal', label: 'WAN 2.7 (FAL) T2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Cinematic text-to-video with optional driving audio' },
-    { id: 'wan-2.7-i2v-fal', label: 'WAN 2.7 (FAL) I2V', provider: 'FAL', icon: logoBytedance, goodFor: 'High-quality image-to-video with optional end frame and audio', badge: '⭐ Recommended' },
-    { id: 'pixverse-c1-reference-fal', label: 'PixVerse C1 Reference (FAL)', provider: 'FAL', goodFor: 'Named subject/background reference video generation' },
+    { id: 'wan-v27-t2v-fal', label: 'WAN 2.7 (FAL) T2V', provider: 'FAL', icon: logoBytedance, goodFor: 'Cinematic text-to-video with optional driving audio' },
+    { id: 'wan-v27-i2v-fal', label: 'WAN 2.7 (FAL) I2V', provider: 'FAL', icon: logoBytedance, goodFor: 'High-quality image-to-video with optional end frame and audio', badge: '⭐ Recommended' },
+    { id: 'pixverse-c1-ref-fal', label: 'PixVerse C1 Reference (FAL)', provider: 'FAL', goodFor: 'Named subject/background reference video generation' },
     { id: 'grok-imagine-i2v-fal', label: 'Grok Imagine (FAL) I2V', provider: 'FAL', icon: logoGrok, goodFor: 'Creative image-to-video via FAL' },
     { id: 'kling-motion', label: 'Kling 2.6 Motion Control', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Precise motion control with reference video' },
     { id: 'kling-v2.5-turbo-pro', label: 'Kling 2.6 Turbo Pro', provider: 'Bytedance', icon: logoBytedance, goodFor: 'Fast turbo video generation' },
