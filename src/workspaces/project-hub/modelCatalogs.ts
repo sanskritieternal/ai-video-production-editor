@@ -5,6 +5,7 @@ import { endpointLabel, endpointOptions } from '../../services/endpointPages';
 import { defineModelCatalog } from '../../services/modelCapabilityRegistry';
 import { FAL_VIDEO_CATALOG } from '../../services/falVideoCatalog';
 import { DOP_ENTRY, HIGGSFIELD_IMAGE_MODELS } from '../../services/higgsfieldService';
+import type { MachgenVideoModelId } from '../../services/machgenModels';
 import logoGemini from '../../assets/logos/logo_gemini_1772276093848.png';
 import logoNanabanana from '../../assets/logos/logo_nanabanana_1772276159682.png';
 import logoOpenai from '../../assets/logos/logo_openai_1772276078244.png';
@@ -26,13 +27,20 @@ export const LOCAL_COMFY_IMAGE_MODELS = new Set<string>(['flux-3-klein-local', '
 export const isLocalImageModel = (model: string) => model === 'draw-things' || LOCAL_COMFY_IMAGE_MODELS.has(model);
 
 /** Concept models that take reference images next to the prompt, so the project's style frame can be sent along. */
-export const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-v27-image-pro-replicate', 'wan-v27-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'gemini-flash', 'nano-21', 'seedream', 'gpt-image-2-fal-edit', 'seedream-v5-pro-fal-edit', 'krea-2-large-fal', 'krea-3-fal-edit', 'flux-3-fal-edit']);
+export const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-v27-image-pro-replicate', 'wan-v27-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'gemini-flash', 'nano-21', 'seedream', 'gpt-image-2-fal-edit', 'seedream-v5-pro-fal-edit', 'krea-2-large-fal', 'krea-3-fal-edit', 'flux-3-fal-edit', 'flux-3-klein-fal-edit', 'wan-v27-pro-edit-fal', 'nano-banana-2-fal-edit', 'qwen-21-fal-edit', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal-edit']);
 
 /** Storyboard models that rework their first input image: a style frame in that slot would become the picture. */
-export const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-2-klein', 'flux-2-turbo', 'qwen-2512', 'qwen-2511', 'qwen-multiangle', 'qwen-max-fal-edit']);
+export const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-2-klein', 'flux-2-turbo', 'qwen-2512', 'qwen-2511', 'qwen-multiangle', 'qwen-max-fal-edit', 'z-turbo-img2img']);
 
 /** Storyboard models that render from the prompt alone and never see the reference images. */
-export const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal-t2i', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney']);
+export const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal-t2i', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney', 'gen4-turbo', 'flux-3-klein-fal', 'gpt-image-25-flare-fal', 'gpt-image-25-sunburst-fal']);
+
+/**
+ * Models added from the Make Image page (APP-458), generated through `renderAddedImageModel` in the Project hub. The ones that take
+ * pictures are listed separately: they need at least one reference (the edit models) or a base picture (Z-Image Turbo Img2Img).
+ */
+export const ADDED_IMAGE_MODELS_WITH_REFERENCES = new Set<string>(['flux-3-klein-fal-edit', 'wan-v27-pro-edit-fal', 'nano-banana-2-fal-edit', 'qwen-21-fal-edit', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal-edit', 'z-turbo-img2img']);
+export const ADDED_IMAGE_MODELS = new Set<string>(['gen4-turbo', 'flux-3-klein-fal', 'gpt-image-25-flare-fal', 'gpt-image-25-sunburst-fal', ...ADDED_IMAGE_MODELS_WITH_REFERENCES]);
 
 export type Environment3dEngine = 'hunyuan3d-v3' | 'rodin-v2.5' | 'trellis-2' | 'marble-views';
 
@@ -94,6 +102,17 @@ export type ReferenceImageModel =
     | 'qwen-21-fal'
     | 'machgen-flux2-dev'
     | 'machgen-hidream-o1'
+    | 'gen4-turbo'
+    | 'flux-3-klein-fal'
+    | 'flux-3-klein-fal-edit'
+    | 'wan-v27-pro-edit-fal'
+    | 'nano-banana-2-fal-edit'
+    | 'qwen-21-fal-edit'
+    | 'gpt-image-25-flare-fal'
+    | 'gpt-image-25-flare-fal-edit'
+    | 'gpt-image-25-sunburst-fal'
+    | 'gpt-image-25-sunburst-fal-edit'
+    | 'z-turbo-img2img'
     | 'midjourney'
     | 'draw-things'
     | 'flux-3-klein-local'
@@ -147,6 +166,16 @@ export type FilmingVideoModel =
     | 'ltx-2.5-pro-fal'
     | 'wan-3.0-fal'
     | 'wan-3.0-prime-fal'
+    | 'happy-horse-t2v-fal'
+    | 'happy-horse-i2v-fal'
+    | 'flux-3-t2v-fal'
+    | 'flux-3-i2v-fal'
+    | 'kling-26'
+    | 'machgen-minimax-h3-turbo'
+    | 'machgen-minimax-h3'
+    | 'machgen-ltx-23-pro'
+    | 'machgen-vidu-q3-turbo'
+    | 'machgen-wan22-a14b'
     | 'higgsfield-dop-lite';
 
 export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
@@ -200,6 +229,17 @@ export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'qwen-21-fal': 'Qwen Image 2.1 (FAL)',
     'machgen-flux2-dev': 'FLUX.2 dev (MachGen)',
     'machgen-hidream-o1': 'HiDream O1 (MachGen)',
+    'gen4-turbo': 'Runway Gen-4 Turbo',
+    'flux-3-klein-fal': 'FLUX.3 Klein (FAL)',
+    'flux-3-klein-fal-edit': 'FLUX.3 Klein Edit (FAL)',
+    'wan-v27-pro-edit-fal': 'WAN 2.7 Pro Edit (FAL)',
+    'nano-banana-2-fal-edit': 'Nano Banana 2 Edit (FAL)',
+    'qwen-21-fal-edit': 'Qwen Image 2.1 Edit (FAL)',
+    'gpt-image-25-flare-fal': 'GPT Image 2.5 Flare (FAL)',
+    'gpt-image-25-flare-fal-edit': 'GPT Image 2.5 Flare Edit (FAL)',
+    'gpt-image-25-sunburst-fal': 'GPT Image 2.5 Sunburst (FAL)',
+    'gpt-image-25-sunburst-fal-edit': 'GPT Image 2.5 Sunburst Edit (FAL)',
+    'z-turbo-img2img': 'Z-Image Turbo Img2Img',
 };
 
 export const MARKETING_MODEL_LABELS: Record<MarketingImageModel, string> = {
@@ -256,8 +296,19 @@ export const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: st
     { id: 'qwen-21-fal', label: 'Qwen Image 2.1 (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Generation and editing in one model: combines up to 10 concept refs, strong text, up to 2K', badge: '🆕 New' },
     { id: 'machgen-flux2-dev', label: 'FLUX.2 dev (MachGen)', provider: 'MachGen', goodFor: 'Open-weights FLUX.2 on your MachGen key; edits from up to 4 concept refs' },
     { id: 'machgen-hidream-o1', label: 'HiDream O1 (MachGen)', provider: 'MachGen', goodFor: 'Open-weights HiDream O1 on your MachGen key; text-to-image only' },
+    { id: 'gen4-turbo', label: 'Runway Gen-4 Turbo', provider: 'Replicate', goodFor: 'High-quality structured generation with excellent lighting' },
+    { id: 'flux-3-klein-fal', label: 'FLUX.3 Klein (FAL)', provider: 'FAL', goodFor: 'Small open-weights FLUX.3: fast, cheap drafts with prompt expansion' },
+    { id: 'flux-3-klein-fal-edit', label: 'FLUX.3 Klein Edit (FAL)', provider: 'FAL', goodFor: 'Cheap multi-reference edits (up to 10 refs) with the open-weights FLUX.3' },
+    { id: 'wan-v27-pro-edit-fal', label: 'WAN 2.7 Pro Edit (FAL)', provider: 'FAL', icon: logoBytedance, goodFor: 'Precise multi-reference image editing and transformations' },
+    { id: 'nano-banana-2-fal-edit', label: 'Nano Banana 2 Edit (FAL)', provider: 'FAL', icon: logoNanabanana, goodFor: 'Fast and photorealistic contextual image editing' },
+    { id: 'qwen-21-fal-edit', label: 'Qwen Image 2.1 Edit (FAL)', provider: 'FAL', icon: logoQwen, goodFor: 'Edits and combines up to 10 ordered reference images following the prompt' },
+    { id: 'gpt-image-25-flare-fal', label: 'GPT Image 2.5 Flare (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fast default: natural lighting, rich textures, layouts and transparent backgrounds, up to 3840px' },
+    { id: 'gpt-image-25-flare-fal-edit', label: 'GPT Image 2.5 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fast multi-reference edits (up to 16 images) with optional mask' },
+    { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Intricate detail and precision for hero frames and key art' },
+    { id: 'gpt-image-25-sunburst-fal-edit', label: 'GPT Image 2.5 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Precise, detail-preserving edits with references and mask' },
+    { id: 'z-turbo-img2img', label: 'Z-Image Turbo Img2Img', provider: 'Replicate', goodFor: 'Fast style transfer and image-to-image workflows' },
 ], (option) => {
-    const editOnly = option.id.includes('edit') || option.id === 'firered' || option.id.includes('multiangle');
+    const editOnly = option.id.includes('edit') || option.id.includes('img2img') || option.id === 'firered' || option.id.includes('multiangle');
     return {
         tasks: editOnly ? ['image-edit'] : ['text-to-image'],
         inputs: { prompt: true, ...(editOnly ? { image: 'required' as const, references: true } : {}) },
@@ -309,6 +360,16 @@ export const FILMING_VIDEO_MODELS: FilmingVideoModel[] = [
     'aurora-fal',
     'grok-imagine-video',
     ...(FAL_VIDEO_CATALOG.map((entry) => entry.id) as FilmingVideoModel[]),
+    'happy-horse-t2v-fal',
+    'happy-horse-i2v-fal',
+    'flux-3-t2v-fal',
+    'flux-3-i2v-fal',
+    'kling-26',
+    'machgen-minimax-h3-turbo',
+    'machgen-minimax-h3',
+    'machgen-ltx-23-pro',
+    'machgen-vidu-q3-turbo',
+    'machgen-wan22-a14b',
     'higgsfield-dop-lite',
 ];
 
@@ -344,6 +405,16 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
     { id: 'ltx-audio', label: 'LTX Audio-to-Video', provider: 'Replicate', goodFor: 'Drive shots from audio and optional key art' },
     { id: 'p-video', label: 'P-Video', provider: 'Replicate', goodFor: 'Flexible text/image/audio video generation with draft mode' },
     ...FAL_VIDEO_CATALOG.map((entry) => ({ id: entry.id as FilmingVideoModel, label: entry.label, provider: 'FAL', goodFor: entry.goodFor, badge: entry.badge })),
+    { id: 'happy-horse-t2v-fal', label: 'Happy Horse 1.0 (Text-to-Video)', provider: 'FAL', goodFor: '1080p text-to-video with native audio, 3-15 s' },
+    { id: 'happy-horse-i2v-fal', label: 'Happy Horse 1.0 (Image-to-Video)', provider: 'FAL', goodFor: '1080p image-to-video that starts on your frame, with native audio, 3-15 s' },
+    { id: 'flux-3-t2v-fal', label: 'FLUX.3 Video (Text-to-Video)', provider: 'FAL', goodFor: 'One continuous 5-20 s shot with native audio' },
+    { id: 'flux-3-i2v-fal', label: 'FLUX.3 Video (Image-to-Video)', provider: 'FAL', goodFor: 'Starts on your frame and unfolds the prompt, with native audio, 5-20 s' },
+    { id: 'kling-26', label: 'Kling 2.6', provider: 'Replicate', icon: logoBytedance, goodFor: 'Kling 2.6 with an optional start frame and native audio, 5 or 10 s' },
+    { id: 'machgen-minimax-h3-turbo', label: 'MiniMax H3 Turbo (MachGen, fast, audio)', provider: 'MachGen', goodFor: 'Fast and cheap MiniMax H3 on your MachGen key, native audio, start and end frame' },
+    { id: 'machgen-minimax-h3', label: 'MiniMax H3 (MachGen, audio)', provider: 'MachGen', goodFor: 'MiniMax H3 on your MachGen key, native audio, start and end frame' },
+    { id: 'machgen-ltx-23-pro', label: 'LTX-2.3 Pro 1080p (MachGen, audio)', provider: 'MachGen', goodFor: 'LTX-2.3 Pro on your MachGen key, 1080p 16:9 with native audio' },
+    { id: 'machgen-vidu-q3-turbo', label: 'Vidu Q3 Turbo (MachGen, audio)', provider: 'MachGen', goodFor: 'Vidu Q3 Turbo on your MachGen key, native audio, start and end frame' },
+    { id: 'machgen-wan22-a14b', label: 'Wan 2.2 A14B (MachGen)', provider: 'MachGen', goodFor: 'Open-weights Wan 2.2 A14B on your MachGen key, 16:9, start frame' },
     { id: 'higgsfield-dop-lite' as FilmingVideoModel, label: DOP_ENTRY.label, provider: 'Higgsfield', goodFor: DOP_ENTRY.goodFor },
 ], (option) => {
     const id = option.id;
@@ -369,6 +440,35 @@ export const FILMING_VIDEO_MODEL_OPTIONS: Array<{ id: FilmingVideoModel; label: 
 
 // The pickers also offer the models of the user's own endpoints. Auto never picks one, so they are kept out of the
 // catalogs above and added here.
+/** The hub's MachGen video models and the MachGen model each one runs (the same pairs as the Make Video page). */
+export const MACHGEN_HUB_VIDEO_IDS: Partial<Record<FilmingVideoModel, MachgenVideoModelId>> = {
+    'machgen-minimax-h3-turbo': 'MiniMax-H3-Turbo',
+    'machgen-minimax-h3': 'MiniMax-H3',
+    'machgen-ltx-23-pro': 'LTX-2.3-Pro',
+    'machgen-vidu-q3-turbo': 'Vidu-Q3-Turbo',
+    'machgen-wan22-a14b': 'Wan2.2-A14B',
+};
+
+/** The picture shapes each video model added from the Make Video page accepts (APP-458). */
+const ADDED_VIDEO_ASPECT_RATIOS: Partial<Record<FilmingVideoModel, string[]>> = {
+    'happy-horse-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+    'happy-horse-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+    'flux-3-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+    'flux-3-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+    'kling-26': ['16:9', '9:16', '1:1'],
+    'machgen-minimax-h3-turbo': ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+    'machgen-minimax-h3': ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+    'machgen-ltx-23-pro': ['16:9'],
+    'machgen-vidu-q3-turbo': ['16:9', '9:16', '1:1', '4:3'],
+    'machgen-wan22-a14b': ['16:9'],
+};
+
+/** The requested shape when the model takes it, otherwise 16:9. */
+export const pickAddedVideoAspect = (model: string, requested: string | undefined): string => {
+    const allowed = ADDED_VIDEO_ASPECT_RATIOS[model as FilmingVideoModel] || ['16:9'];
+    return requested && allowed.includes(requested) ? requested : '16:9';
+};
+
 export const referenceModelOptions = (): typeof REFERENCE_MODEL_OPTIONS => [...REFERENCE_MODEL_OPTIONS, ...endpointOptions('image')];
 export const filmingModelOptions = (): typeof FILMING_VIDEO_MODEL_OPTIONS => [...FILMING_VIDEO_MODEL_OPTIONS, ...endpointOptions('video')];
 export const referenceModelName = (id: string): string => (REFERENCE_MODEL_LABELS as Record<string, string>)[id] || endpointLabel(id, 'image') || id;
