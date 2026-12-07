@@ -98,6 +98,8 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'fal-kling-v3-t2v', provider: 'fal', model: 'fal-ai/kling-video/v3/pro/text-to-video', kind: 'video', unitCost: withMargin(0.336), unitLabel: 'second', label: 'FAL Kling v3 Pro T2V' },
     { id: 'fal-pixverse-c1-ref', provider: 'fal', model: 'fal-ai/pixverse/c1/reference-to-video', kind: 'video', unitCost: withMargin(0.05), unitLabel: 'second', label: 'FAL PixVerse C1 Reference-to-Video (720p base)' },
     { id: 'fal-aurora', provider: 'fal', model: 'fal-ai/creatify/aurora', kind: 'video', unitCost: withMargin(0.14), unitLabel: 'second', label: 'FAL Creatify Aurora (720p)' },
+    // Grok Imagine Image on fal.ai is listed at $0.02 per image (fal.ai model page and xAI's own docs, Dec 2026).
+    { id: 'fal-grok-image-t2i', provider: 'fal', model: 'xai/grok-imagine-image', kind: 'image', unitCost: withMargin(0.02), unitLabel: 'image', label: 'FAL Grok Imagine Image T2I' },
     { id: 'fal-grok-i2v', provider: 'fal', model: 'xai/grok-imagine-video/image-to-video', kind: 'video', unitCost: withMargin(0.05), unitLabel: 'second', label: 'FAL Grok Imagine I2V' },
 
     // Replicate image generation

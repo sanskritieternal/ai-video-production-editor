@@ -447,6 +447,12 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'qwen-2512': { provider: 'replicate', kind: 'image', model: 'qwen/qwen-image-2512' },
   'qwen-max-fal-t2i': { provider: 'fal', kind: 'image', model: 'fal-ai/qwen-image-max/text-to-image' },
   'qwen-max-fal-edit': { provider: 'fal', kind: 'edit', model: 'fal-ai/qwen-image-max/edit' },
+  // The models Make Image took over from the Project hub (APP-458): the prices are the ones in the price list for the same model.
+  'nano-21': { provider: 'gemini', kind: 'image', model: 'gemini-nano-banana-2.1' },
+  'nano-banana-21-fal': { provider: 'fal', kind: 'image', model: 'google/nano-banana-2.1' },
+  'grok-image-fal': { provider: 'fal', kind: 'image', model: 'xai/grok-imagine-image' },
+  'qwen-2511': { provider: 'replicate', kind: 'edit', model: 'qwen/qwen-image-edit-2511' },
+  'qwen-multiangle': { provider: 'replicate', kind: 'edit', model: 'qwen/qwen-edit-multiangle' },
   'qwen-21-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/qwen-image-2.1' },
   'qwen-21-fal-edit': { provider: 'fal', kind: 'edit', model: 'fal-ai/qwen-image-2.1/edit' },
   'gpt-image-2-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2' },
