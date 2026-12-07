@@ -211,7 +211,7 @@ const LiveConversation: React.FC<LiveConversationProps> = ({ apiKeyReady, onClos
         <div className="p-4 border-t border-line text-center">
             <button
               onClick={isConnected ? stopConversation : startConversation}
-              className={`px-6 py-3 font-bold rounded-lg text-white transition-colors flex items-center justify-center gap-2 w-full ${isConnected ? 'bg-red-600 hover:bg-red-500' : 'bg-green-600 hover:bg-green-500'}`}
+              className={`px-6 py-3 font-bold rounded-lg text-white transition-colors flex items-center justify-center gap-2 w-full ${isConnected ? 'bg-danger-fill hover:brightness-110' : 'bg-success-fill hover:brightness-110'}`}
             >
                 <div className={`w-3 h-3 rounded-full ${isConnected ? 'bg-white animate-pulse' : 'bg-green-200'}`}></div>
                 {isConnected ? 'Stop Director Mode' : 'Start Director Mode'}

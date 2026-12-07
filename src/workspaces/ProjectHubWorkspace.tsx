@@ -12169,7 +12169,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <button
                                                         onClick={() => autoLinkMoodboardToConcept()}
                                                         disabled={moodboardItems.length === 0 || !apiKeyReady}
-                                                        className="text-xs bg-emerald-700 hover:bg-emerald-600 disabled:bg-raised disabled:text-fg-muted disabled:cursor-not-allowed text-white px-3 py-2 rounded flex items-center gap-2"
+                                                        className="text-xs bg-success-fill hover:brightness-110 disabled:bg-raised disabled:text-fg-muted disabled:cursor-not-allowed text-white px-3 py-2 rounded flex items-center gap-2"
                                                     >
                                                         <SparklesIcon className="w-3 h-3" /> Auto-Link to Concept
                                                     </button>
@@ -12223,13 +12223,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                             <div className="mt-1 flex items-center justify-end gap-1">
                                                                                 <button
                                                                                     onClick={() => handleApproveMoodboardLink(entry.itemId)}
-                                                                                    className="text-[10px] px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white"
+                                                                                    className="text-[10px] px-2 py-1 rounded bg-success-fill hover:brightness-110 text-white"
                                                                                 >
                                                                                     Approve
                                                                                 </button>
                                                                                 <button
                                                                                     onClick={() => handleRejectMoodboardLink(entry.itemId)}
-                                                                                    className="text-[10px] px-2 py-1 rounded bg-red-700 hover:bg-red-600 text-white"
+                                                                                    className="text-[10px] px-2 py-1 rounded bg-danger-fill hover:brightness-110 text-white"
                                                                                 >
                                                                                     Reject
                                                                                 </button>
@@ -13051,7 +13051,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         </button>
                                                         <button
                                                             onClick={handleApplyDirectorToStoryboard}
-                                                            className="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-6 rounded-lg shadow-lg flex items-center gap-2"
+                                                            className="bg-success-fill hover:brightness-110 text-white font-bold py-2 px-6 rounded-lg shadow-lg flex items-center gap-2"
                                                         >
                                                             <GridIcon className="w-5 h-5" /> {directorSceneScope.isScoped ? `Apply to ${directorSceneScope.summary}` : 'Apply to Storyboard'}
                                                         </button>
@@ -13266,7 +13266,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => applyDirectorTranscriptToScript('replace')}
-                                                                className="text-xs px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-fg font-semibold"
+                                                                className="text-xs px-3 py-2 rounded-lg bg-success-fill hover:brightness-110 text-fg font-semibold"
                                                             >
                                                                 Use as Script
                                                             </button>
@@ -14890,7 +14890,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                     <AngleModelSelect value={angleImageModel} onChange={setAngleImageModel} sameLabel={angleSameLabel} />
                                                     <button
                                                         onClick={() => handleGenerateAllReferenceAngles('prop')}
-                                                        className="text-xs font-semibold px-3 py-1.5 rounded bg-warn-fill/80 text-white hover:bg-amber-600"
+                                                        className="text-xs font-semibold px-3 py-1.5 rounded bg-warn-fill/80 text-white hover:brightness-110"
                                                     >
                                                         Generate All Angles
                                                     </button>
@@ -14931,7 +14931,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <button
                                                             type="button"
                                                             onClick={() => handleGenerateReferenceAngles(ref.id)}
-                                                            className="text-[10px] px-2 py-1 rounded bg-amber-700 text-white hover:bg-amber-600"
+                                                            className="text-[10px] px-2 py-1 rounded bg-warn-fill text-white hover:brightness-110"
                                                         >
                                                             {ref.isGeneratingAngles ? 'Angles...' : 'Generate Angles'}
                                                         </button>
@@ -14976,7 +14976,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         includeCamera: false,
                                                                         promptSuffix: ref.propStatePrompt ? `Prop state: ${ref.propStatePrompt}` : 'Generate a realistic state variation while preserving identity'
                                                                     })}
-                                                                    className="text-xs px-3 py-1.5 rounded bg-amber-700 text-white hover:bg-amber-600"
+                                                                    className="text-xs px-3 py-1.5 rounded bg-warn-fill text-white hover:brightness-110"
                                                                 >
                                                                     {ref.isGenerating ? 'Generating...' : 'Generate State Variant'}
                                                                 </button>
@@ -16020,7 +16020,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                     usePreviousShotContext: true,
                                                                                     previousShotContextReason: 'Forced on by user'
                                                                                 } : s))}
-                                                                                className={`px-2 py-1 rounded text-[10px] font-bold ${shot.usePreviousShotContext === true ? 'bg-emerald-600 text-white' : 'bg-raised text-fg hover:bg-raised-2'}`}
+                                                                                className={`px-2 py-1 rounded text-[10px] font-bold ${shot.usePreviousShotContext === true ? 'bg-success-fill text-white' : 'bg-raised text-fg hover:bg-raised-2'}`}
                                                                             >
                                                                                 Force On
                                                                             </button>
@@ -16464,7 +16464,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                                                         ...s,
                                                                                                         contextReferences: (s.contextReferences || []).filter(ctx => ctx.id !== ref.id)
                                                                                                     } : s))}
-                                                                                                    className="text-[10px] px-2 py-1 rounded bg-danger-fill/60 text-danger hover:bg-red-700"
+                                                                                                    className="text-[10px] px-2 py-1 rounded bg-danger-fill/60 text-danger hover:brightness-110"
                                                                                                 >
                                                                                                     Remove
                                                                                                 </button>
@@ -17867,7 +17867,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                 {shot.videoUrl ? (
                                                                     <div className="w-full h-full relative group">
                                                                         <video src={shot.videoUrl} controls className="w-full h-full object-cover" />
-                                                                        <div className="absolute top-2 right-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse pointer-events-none">REC</div>
+                                                                        <div className="absolute top-2 right-2 bg-danger-fill text-white text-[10px] font-bold px-2 py-0.5 rounded animate-pulse pointer-events-none">REC</div>
                                                                         {(shot.videoVersions?.length ?? 0) > 1 && (
                                                                             <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-md rounded-md border border-fg/10 p-0.5 z-10">
                                                                                 <button
@@ -18248,7 +18248,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                         <div key={shot.shot} className="flex gap-4 p-4 bg-panel/50 rounded-lg border border-line/50 hover:border-line-strong transition-colors">
                                                             <div className="w-32 h-20 bg-black rounded flex-shrink-0 overflow-hidden relative group">
                                                                 {shot.imageUrl ? <img src={shot.imageUrl} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-fg-subtle font-bold text-xs">NO IMG</div>}
-                                                                {shot.videoUrl && <div className="absolute top-1 right-1 w-2 h-2 bg-green-500 rounded-full"></div>}
+                                                                {shot.videoUrl && <div className="absolute top-1 right-1 w-2 h-2 bg-success rounded-full"></div>}
                                                             </div>
                                                             <div className="flex-grow">
                                                                 <div className="flex justify-between mb-1">

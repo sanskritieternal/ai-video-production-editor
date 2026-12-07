@@ -1221,14 +1221,14 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
                     <button
                       type="button"
                       onClick={() => handleRateMessage(msg.id, 'up')}
-                      className={`text-[10px] px-2 py-0.5 min-h-[22px] rounded border ${msg.rating === 'up' ? 'bg-green-700 border-success text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
+                      className={`text-[10px] px-2 py-0.5 min-h-[22px] rounded border ${msg.rating === 'up' ? 'bg-success-fill border-success text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
                     >
                       Helpful
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRateMessage(msg.id, 'down')}
-                      className={`text-[10px] px-2 py-0.5 min-h-[22px] rounded border ${msg.rating === 'down' ? 'bg-red-700 border-danger text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
+                      className={`text-[10px] px-2 py-0.5 min-h-[22px] rounded border ${msg.rating === 'down' ? 'bg-danger-fill border-danger text-white' : 'border-line-strong text-fg-muted hover:border-line-strong'}`}
                     >
                       Improve
                     </button>
@@ -1271,7 +1271,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
         {image && (
           <div className="relative w-24 h-24 mb-2">
             <img src={image.dataUrl} alt={image.name || 'upload preview'} className="w-full h-full object-cover rounded" />
-            <button type="button" onClick={() => { patchActiveThread({ attachments: [] }); setImageFile(null); }} className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs" aria-label="Remove attachment">&times;</button>
+            <button type="button" onClick={() => { patchActiveThread({ attachments: [] }); setImageFile(null); }} className="absolute -top-1 -right-1 bg-danger text-white rounded-full w-5 h-5 text-xs" aria-label="Remove attachment">&times;</button>
           </div>
         )}
         {(pendingDocuments.length > 0 || attachBusy) && (

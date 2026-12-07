@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Colours: warnings, errors and success marks in several pages (Reel Maker, Explainer, Promo, Project hub and others) now use the theme's status colours instead of fixed ones, so they read well in both light and dark.
 - Earlier versions: a new name box and **Keep this version** keep a named copy of the project as last saved. Copies you keep by name are not thrown away with the automatic ones.
 - Activity: **Recent messages** lists what the editor said (the last 200 notices) after the pop-ups have faded, with a Clear button.
 - Settings: the list of Settings sections (AI providers, On this computer, Agents and so on) now sits in the sidebar panel beside the rail, like the page list of the other groups, so there is one sidebar and not two. The Settings button shows as the current page, and choosing a group in the rail closes Settings.

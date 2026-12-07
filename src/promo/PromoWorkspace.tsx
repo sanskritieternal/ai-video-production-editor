@@ -226,7 +226,7 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
         <p className="max-w-[270px] text-[11px] text-fg-muted">The preview is drawn by the same code as the video.</p>
 
         {contrast.length > 0 && (
-          <div className="max-w-md rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-fg" role="alert" data-testid="promo-contrast">
+          <div className="max-w-md rounded-md border border-warn/40 bg-warn/10 p-2 text-xs text-fg" role="alert" data-testid="promo-contrast">
             <strong>Some text is hard to read</strong>
             <ul className="mt-1 list-disc pl-4">{contrast.map((line) => <li key={line}>{line}</li>)}</ul>
           </div>
@@ -236,7 +236,7 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
           {busy ? `Making the video… ${Math.round(progress * 100)}%` : 'Make the video'}
         </button>
         {busy && <button type="button" className="app-button app-secondary text-xs" onClick={() => void window.electron?.promo?.cancel({ jobId: jobRef.current })}>Cancel</button>}
-        {error && <div className="max-w-md rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs text-fg" role="alert" data-testid="promo-error">{error}</div>}
+        {error && <div className="max-w-md rounded-md border border-danger/40 bg-danger/10 p-2 text-xs text-fg" role="alert" data-testid="promo-error">{error}</div>}
         {result && (
           <div className="max-w-md rounded-md border border-fg/10 bg-card p-2 text-xs text-fg" data-testid="promo-result">
             <div>Saved {result.seconds} s{result.note ? ` ${result.note}` : ''} to <span className="break-all font-mono">{result.path}</span></div>

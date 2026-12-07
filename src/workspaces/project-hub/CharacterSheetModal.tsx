@@ -683,7 +683,7 @@ export const CharacterSheetModal: React.FC<{
                                             {!hasBasePicture && (
                                                 <div className="text-xs text-fg-subtle">These pictures are made from the character&apos;s base picture. Make the base picture first (close this sheet and generate the character), or upload your own below.</div>
                                             )}
-                                            {sheetError && sheetErrorKey === 'turnaround' && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
+                                            {sheetError && sheetErrorKey === 'turnaround' && <div role="alert" className="text-xs text-danger">{sheetError}</div>}
                                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                                 {([
                                                     { key: 'front', label: 'Front' },
@@ -800,7 +800,7 @@ export const CharacterSheetModal: React.FC<{
                                                     {sheetBusy === 'expression' ? 'Generating...' : `Generate ${pickedExpressions.length} expression${pickedExpressions.length === 1 ? '' : 's'}`}
                                                 </button>
                                             </div>
-                                            {sheetError && sheetErrorKey === 'expression' && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
+                                            {sheetError && sheetErrorKey === 'expression' && <div role="alert" className="text-xs text-danger">{sheetError}</div>}
                                             {expressionSet.length === 0 ? (
                                                 <div className="text-xs text-fg-subtle">No expressions yet.{hasBasePicture ? '' : ' Make the base picture first to generate them.'}</div>
                                             ) : (
@@ -898,7 +898,7 @@ export const CharacterSheetModal: React.FC<{
                                                     {sheetBusy === 'pose' ? 'Generating...' : `Generate ${pickedPoses.length} pose${pickedPoses.length === 1 ? '' : 's'}`}
                                                 </button>
                                             </div>
-                                            {sheetError && sheetErrorKey === 'pose' && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
+                                            {sheetError && sheetErrorKey === 'pose' && <div role="alert" className="text-xs text-danger">{sheetError}</div>}
                                             {poseSet.length === 0 ? (
                                                 <div className="text-xs text-fg-subtle">No poses yet.{hasBasePicture ? '' : ' Make the base picture first to generate them.'}</div>
                                             ) : (
@@ -978,7 +978,7 @@ export const CharacterSheetModal: React.FC<{
                                                     {sheetBusy === 'swatch' ? 'Generating...' : 'Generate swatches'}
                                                 </button>
                                             </div>
-                                            {sheetError && sheetErrorKey === 'swatch' && <div role="alert" className="text-xs text-red-400">{sheetError}</div>}
+                                            {sheetError && sheetErrorKey === 'swatch' && <div role="alert" className="text-xs text-danger">{sheetError}</div>}
                                             {materialSwatches.length === 0 ? (
                                                 <div className="text-xs text-fg-subtle">No swatches yet. Leave the box empty to use the materials found in the description{suggestedMaterials.length ? ` (${suggestedMaterials.join(', ')})` : ''}.</div>
                                             ) : (
@@ -1084,7 +1084,7 @@ export const CharacterSheetModal: React.FC<{
                                                                 {sheetBusy === 'scale' ? 'Generating...' : character.scaleReferenceUrl ? 'Generate again' : 'Generate'}
                                                             </button>
                                                         )}
-                                                        {sheetError && sheetErrorKey === 'scale' && <span role="alert" className="text-[10px] text-red-400">{sheetError}</span>}
+                                                        {sheetError && sheetErrorKey === 'scale' && <span role="alert" className="text-[10px] text-danger">{sheetError}</span>}
                                                         {character.scaleReferenceUrl && (
                                                             <button
                                                                 type="button"

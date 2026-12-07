@@ -489,7 +489,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
             </label>
             <button type="button" className="app-button app-secondary text-xs" disabled={busy !== null || !script.trim()} onClick={() => void planScenes()} data-testid="explainer-plan-button">{busy === 'plan' ? 'Planning…' : planned ? 'Plan again' : 'Plan the scenes'}</button>
           </div>
-          {stale && <p className="text-xs text-amber-600" role="status" data-testid="explainer-stale">The narration changed since the plan. Plan again to use the new words.</p>}
+          {stale && <p className="text-xs text-warn" role="status" data-testid="explainer-stale">The narration changed since the plan. Plan again to use the new words.</p>}
           {planned && (
             <ol className="flex flex-col gap-2 text-xs" data-testid="explainer-scenes">
               {planned.scenes.map((scene, i) => (
@@ -548,7 +548,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
               {busy === 'pictures' && <button type="button" className="app-button app-secondary text-xs" onClick={() => { stopRef.current.aborted = true; }} data-testid="explainer-stop">Stop</button>}
             </div>
             {plan && tally.total > 0 && <span data-testid="explainer-tally">{tally.done} of {tally.total} made{tally.failed ? `, ${tally.failed} failed` : ''}.</span>}
-            {plan && Object.entries(results).filter(([, entry]) => entry.state === 'failed').map(([key, entry]) => <span key={key} className="text-red-500" role="note">Picture {key}: {(entry as { error: string }).error}</span>)}
+            {plan && Object.entries(results).filter(([, entry]) => entry.state === 'failed').map(([key, entry]) => <span key={key} className="text-danger" role="note">Picture {key}: {(entry as { error: string }).error}</span>)}
           </div>
         </Card>
         )}
@@ -581,13 +581,13 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
           <div className="rounded-md border border-dashed border-fg/20 p-6 text-xs text-fg-muted" data-testid="explainer-empty">Write or paste the narration, then plan the scenes. The preview shows up here.</div>
         )}
 
-        {stickman && plan && track && clipCount.missing + clipCount.failed > 0 && <p className="max-w-md text-xs text-amber-600" role="status" data-testid="explainer-missing">{clipCount.missing + clipCount.failed} of {clipCount.total} scenes have no clip yet; they show a plain white screen in the video.</p>}
-        {!stickman && plan && track && tally.missing + tally.failed > 0 && <p className="max-w-md text-xs text-amber-600" role="status" data-testid="explainer-missing">{tally.missing + tally.failed} of {tally.total} pictures are not made yet; they are left out of the video.</p>}
+        {stickman && plan && track && clipCount.missing + clipCount.failed > 0 && <p className="max-w-md text-xs text-warn" role="status" data-testid="explainer-missing">{clipCount.missing + clipCount.failed} of {clipCount.total} scenes have no clip yet; they show a plain white screen in the video.</p>}
+        {!stickman && plan && track && tally.missing + tally.failed > 0 && <p className="max-w-md text-xs text-warn" role="status" data-testid="explainer-missing">{tally.missing + tally.failed} of {tally.total} pictures are not made yet; they are left out of the video.</p>}
         <button type="button" className="app-button app-primary" disabled={!canRender} onClick={() => void exportVideo()} data-testid="explainer-make">{busy === 'render' ? (progress < 0 ? 'Choose where to save the video…' : `Making the video… ${Math.round(progress * 100)}%`) : 'Make the video'}</button>
         {busy === 'render' && <button type="button" className="app-button app-secondary text-xs" onClick={() => void (stickman ? window.electron?.stickman : window.electron?.explainer)?.cancel({ jobId: jobRef.current })}>Cancel</button>}
         {!track && planned && <p className="text-[11px] text-fg-muted">Record the voice to make the video: it decides {stickman ? 'how long each clip must be' : 'when each picture appears'}.</p>}
-        {notice && <div className="max-w-md rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-fg" role="status" data-testid="explainer-notice">{notice}</div>}
-        {error && <div className="max-w-md rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs text-fg" role="alert" data-testid="explainer-error">{error}</div>}
+        {notice && <div className="max-w-md rounded-md border border-warn/40 bg-warn/10 p-2 text-xs text-fg" role="status" data-testid="explainer-notice">{notice}</div>}
+        {error && <div className="max-w-md rounded-md border border-danger/40 bg-danger/10 p-2 text-xs text-fg" role="alert" data-testid="explainer-error">{error}</div>}
         {result && (
           <div className="max-w-md rounded-md border border-fg/10 bg-card p-2 text-xs text-fg" data-testid="explainer-result">
             <div>Saved {Math.round(result.seconds * 10) / 10} s{result.note ? ` ${result.note}` : ''} to <span className="break-all font-mono">{result.path}</span></div>
