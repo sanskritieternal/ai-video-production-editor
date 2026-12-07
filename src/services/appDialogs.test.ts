@@ -124,3 +124,18 @@ test('a text question resolves the typed text, and null on cancel', async () => 
   assert.equal(await empty, '', 'confirming an empty field is an empty answer, not a cancel');
   stop();
 });
+
+test('notices are also written to a log that can be read after they fade, with repeats counted, newest last, and cleared (audit A-019)', async () => {
+  const { notify, getNoticeLog, clearNoticeLog, MAX_LOGGED_NOTICES } = await import('./appDialogs.ts');
+  clearNoticeLog();
+  notify('Saved.', { tone: 'success' });
+  notify('Could not reach the server.', { tone: 'error' });
+  notify('Could not reach the server.', { tone: 'error' });
+  const log = getNoticeLog();
+  assert.deepEqual(log.map((entry) => [entry.message, entry.tone, entry.count]), [['Saved.', 'success', 1], ['Could not reach the server.', 'error', 2]]);
+  for (let i = 0; i < MAX_LOGGED_NOTICES + 10; i += 1) notify(`Message ${i}`, { tone: 'info' });
+  assert.equal(getNoticeLog().length, MAX_LOGGED_NOTICES);
+  assert.equal(getNoticeLog()[getNoticeLog().length - 1].message, `Message ${MAX_LOGGED_NOTICES + 9}`);
+  clearNoticeLog();
+  assert.equal(getNoticeLog().length, 0);
+});
