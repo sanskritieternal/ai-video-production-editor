@@ -8,4 +8,4 @@ Built from commit ca2a02b6 (main 35f34fac = PR 371 merged, plus the version bump
 - Contents: audit batch 8 (Team page file, mode drift test, not-tried-yet hint, explicit sandbox) and batch 9 (pinned NotebookLM server, plugin file hashes, local-only ffmpeg inputs, CSP guard test), one id per model in the hub and pages, hub models added, own voice endpoint for narration, own avatar video endpoint.
 - Not checked: any export in the packaged app (the ffmpeg whitelist is covered by tests with the shipped ffmpeg), a real plugin LUT download with a listed hash, running the pinned NotebookLM server through uv, Team/Director/Scene wall steps by clicking, dark mode and 1024 px width in the packaged app, any paid provider run.
 - NOT in this build: PR 374 (VEO Studio custom JSON clip lengths, APP-493), merged to main after the build started.
-- Tag not pushed, QA copy not updated (it holds 3.2.218).
+- Tag v3.2.219 pushed and QA copy updated on the owner's word (480 files equal by sha256, exe hash equal, ProductVersion 3.2.219.0; the same two old files app-update.yml and elevate.exe remain); nothing ran from the QA folder.
