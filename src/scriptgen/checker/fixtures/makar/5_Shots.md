@@ -40,7 +40,7 @@ analysisNotes: Sky takes the upper two thirds of the frame
 motionPrompt: Rise slowly with the kite as it climbs. Keep Meera in the lower third.
 cameraMovementPreset: tilt-up
 voiceoverText: हर साल चौदह जनवरी के आसपास आसमान पतंगों से क्यों भर जाता है?
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 6.5
 voiceChangerEnabled: false
@@ -103,7 +103,7 @@ analysisNotes: The Sun is a plain disc with no face
 motionPrompt: Travel right with the Sun disc at its own pace. Stop as it enters Makara.
 cameraMovementPreset: truck-right
 voiceoverText: इस दिन सूर्य धनु राशि छोड़कर मकर राशि में प्रवेश करते हैं।
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 6
 voiceChangerEnabled: false
@@ -166,7 +166,7 @@ analysisNotes: Key terms on screen are added in the edit, not in the image
 motionPrompt: Move in slowly on the Sun inside Makara.
 cameraMovementPreset: dolly-in
 voiceoverText: संक्रांति का अर्थ है एक राशि से दूसरी में जाना। इसीलिए नाम पड़ा मकर संक्रांति।
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 7.5
 voiceChangerEnabled: false
@@ -229,7 +229,7 @@ analysisNotes: Narration says tradition regards it so; the image must not show a
 motionPrompt: Follow the gold line upward as it draws.
 cameraMovementPreset: tilt-up
 voiceoverText: परंपरा इसे उत्तरायण का आरंभ मानती है, यानी सूर्य की उत्तर दिशा की यात्रा।
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 7.5
 voiceChangerEnabled: false
@@ -292,7 +292,7 @@ analysisNotes: No blood, no wounds, level horizon, never from above
 motionPrompt: Hold still. Only the light on his face warms slightly.
 cameraMovementPreset: none
 voiceoverText: महाभारत में भीष्म पितामह ने बाणों की शय्या पर उत्तरायण की प्रतीक्षा की थी।
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 7.5
 voiceChangerEnabled: false
@@ -355,7 +355,7 @@ analysisNotes: Bathers are background figures seen from behind; no faces feature
 motionPrompt: Drift forward over the steps toward the water and the Sun.
 cameraMovementPreset: dolly-in
 voiceoverText: लोग नदियों में स्नान करते हैं, सूर्य को अर्घ्य देते हैं, तिल-गुड़ दान करते हैं।
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 7.5
 voiceChangerEnabled: false
@@ -418,7 +418,7 @@ analysisNotes: No one near a roof edge; no sharp string shown
 motionPrompt: Sweep slowly right across the rooftops and the kite-filled sky.
 cameraMovementPreset: pan-right
 voiceoverText: गुजरात और राजस्थान में पतंगें उड़ती हैं। यह परंपरा कब शुरू हुई, कोई निश्चित नहीं जानता।
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 8
 voiceChangerEnabled: false
@@ -482,7 +482,7 @@ analysisNotes: Mirrors shot 1 so the film loops
 motionPrompt: Rise from Meera to the kite and settle on it against the Sun.
 cameraMovementPreset: tilt-up
 voiceoverText: तो अगली बार पतंग उड़ाएँ, तो याद रखें: यह सूर्य के स्वागत का पर्व है।
-voiceCharacterId: CH-NARRATOR
+voiceCharacterName: Narrator
 speakerType: narrator
 voiceoverDurationSeconds: 7.5
 voiceChangerEnabled: false

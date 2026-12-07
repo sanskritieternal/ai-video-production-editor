@@ -16,6 +16,7 @@
   "Health_Medicine",
   "History_Archaeology",
   "Home_Lifestyle",
+  "Meditation",
   "Nature_Earth_Environment",
   "Pets",
   "Psychology_Society",
@@ -949,6 +950,35 @@
      "chapters": "1",
      "card": "end",
      "mustDo": "The verdict in one line, any required disclaimer, call to action."
+    }
+   ]
+  },
+  {
+   "id": "Song_Bhajan",
+   "beats": [
+    {
+     "name": "Intro",
+     "shareMin": 1,
+     "shareMax": 3,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The first image and the instrumental opening. No greeting."
+    },
+    {
+     "name": "Verses",
+     "shareMin": 92,
+     "shareMax": 96,
+     "chapters": "1+",
+     "card": "none",
+     "mustDo": "The verses in the song's order, each verse one chapter. Its chorus, call and response, break or bridge that falls after it stays inside that chapter. The story each verse names is shown with its own source."
+    },
+    {
+     "name": "Outro",
+     "shareMin": 3,
+     "shareMax": 5,
+     "chapters": "1",
+     "card": "none",
+     "mustDo": "The last chorus or closing line, and any required disclaimer. The film ends here, with no end card."
     }
    ]
   },

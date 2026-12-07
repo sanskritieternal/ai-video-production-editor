@@ -1,6 +1,6 @@
 // Step 4, who is in one shot and whose voice says its line (APP-248). The script gives every scene its characters and props and every line
 // its speaker; the shot card can change that for ONE shot (Pip alone in the close-up, the narrator's line spoken by a character). What is
-// chosen is kept in the shot's draft as `cast` and `voice` and written into the shot's own `characters`, `products` and `voiceCharacterId`
+// chosen is kept in the shot's draft as `cast` and `voice` and written into the shot's own `characters`, `products` and `voiceCharacterName`
 // lines, so nothing new is needed in the files. Plain functions only; they run under node's test runner.
 
 import type { Bible } from './types.ts';

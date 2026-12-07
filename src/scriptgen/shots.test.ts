@@ -62,7 +62,7 @@ test('5_Shots.md: the layout, the 28 fields, the card lines and the voice fields
   assert.match(title.fields.get('description') ?? '', /CARD: title \| "Why Kites Fly" \| drawn: video/);
   assert.equal(title.fields.get('cameraMovementPreset'), 'none');
   assert.equal(title.fields.get('voiceoverText'), 'Why Kites Fly. A story about the wind.');
-  assert.equal(title.fields.get('voiceCharacterId'), 'CH-NARRATOR');
+  assert.equal(title.fields.get('voiceCharacterName'), 'Narrator');
   assert.equal(title.fields.get('speakerType'), 'narrator');
   assert.match(title.fields.get('prompt') ?? '', /the words "Why Kites Fly"/);
   const end = shots[7];
@@ -70,7 +70,7 @@ test('5_Shots.md: the layout, the 28 fields, the card lines and the voice fields
   assert.equal(end.fields.get('voiceoverText'), '');
   const first = shots[0];
   assert.equal(first.fields.get('characters'), 'CH-MEERA');
-  assert.equal(first.fields.get('voiceCharacterId'), 'CH-NARRATOR');
+  assert.equal(first.fields.get('voiceCharacterName'), 'Narrator');
   assert.equal(first.fields.get('cameraMovementPreset'), 'dolly-in');
   assert.match(first.fields.get('voiceoverDurationSeconds') ?? '', /^\d+\.\d$/);
   assert.equal(shots[2].fields.get('products'), 'PROP-KITE');

@@ -184,6 +184,9 @@ const speakerCode = (run: Run, speaker: string): { id: string; type: string } =>
 /** Whose voice says a shot's line: the character chosen on the shot card when the bible has it, else the speaker named in the script (APP-248). */
 const voiceFor = (run: Run, speaker: string, voice: string | undefined): { id: string; type: string } => chosenVoice(bibleOf(run), voice) ?? speakerCode(run, speaker);
 
+/** The package line for the speaker is the character's name, exactly as the bible writes it (GEN-048); the import turns it back into the id. */
+const voiceNameOf = (run: Run, id: string): string => bibleOf(run).characters.find((c) => c.id === id)?.fields.name?.trim() || id;
+
 /** Who is in frame in a narrated shot: its own choice, else the scene's characters and props (APP-248). */
 export const shotCodes = (run: Run, sceneIndex: number, draft?: Pick<ShotDraft, 'cast'> | null): string[] => castOf(scriptOf(run).scenes[sceneIndex]?.characters ?? [], draft?.cast);
 
@@ -289,7 +292,7 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
         ['compositionPresetId', draft.composition ?? ''], ['weatherPresetId', draft.weather ?? ''], ['eyelinePresetId', draft.eyeline ?? ''], ['screenSideId', draft.screenSide ?? ''],
         ['focalLengthMm', draft.focalLength ?? ''], ['apertureStop', draft.aperture ?? ''], ['focusDistanceM', draft.focusDistance ?? ''], ['audioPolicy', draft.audioPolicy ?? ''],
       ].filter(([, value]) => value.trim()).map(([key, value]) => field(key, value))),
-      field('voiceoverText', s.text), field('voiceCharacterId', s.text ? voice.id : ''), field('speakerType', s.text ? voice.type : ''),
+      field('voiceoverText', s.text), field('voiceCharacterName', s.text ? voiceNameOf(run, voice.id) : ''), field('speakerType', s.text ? voice.type : ''),
       field('voiceoverDurationSeconds', s.text ? spokenSeconds.toFixed(1) : ''), 'voiceChangerEnabled: false', '',
       '# 14. Sources cited by this shot', ...[...sourceLines, ...extraSources], '',
       '# 12. Once timelined (UI only)', 'start / end / duration:', field('transitionOut.type', card ? '' : draft.transition), field('transitionOut.duration', draft.transition && !card ? ((draft.transitionSeconds ?? '').trim() || '1') : ''), '',
