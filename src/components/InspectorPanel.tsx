@@ -11,6 +11,9 @@ import { notify } from '../services/appDialogs';
 import { normalizeSpeedRamp, speedRampDuration, SPEED_RAMP_EASES, type SpeedRampEase } from '../utils/speedRamp';
 import { checkClipEnd } from '../utils/clipRoom';
 import { getClipEffectLayers, normalizeEffectLayer, syncClipEffectsLegacyField } from '../utils/effects';
+import TrackPointDialog from './TrackPointDialog';
+import { pickSourceClip } from '../utils/trackTimes';
+import { replacePositionKeyframes } from '../utils/trackToKeyframes';
 
 interface InspectorPanelProps {
     selectedClip: TimelineClip | null;
@@ -29,6 +32,8 @@ interface InspectorPanelProps {
     playheadPosition: number;
     /** Every clip of the timeline; the speed ramp button uses it to check that a longer clip does not cover the next one. */
     timelineClips?: TimelineClip[];
+    /** Every media item; the point tracker reads the picture of the clip under the selected one from it. */
+    mediaItems?: MediaItem[];
 }
 
 type InspectorTab = 'PROPERTIES' | 'EFFECTS' | 'FX' | 'COLOR' | 'TRANSITIONS' | 'TEXT' | 'AI' | 'TRANSFORM' | 'MOTION' | 'KEYFRAMES';
@@ -134,6 +139,7 @@ const POSITIONS: Array<NonNullable<TimelineClip['textConfig']>['position']> = ['
 const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
     const { selectedClip, selectedMedia, onUpdateClip, onUpdateClipFilters, onApplyCSSEffect, onUpdateClipTransition, onUpdateTextConfig, onUpdateClipSpeed, onUpdateClipTransform, onUpdateChromaKeyConfig } = props;
     const [activeTab, setActiveTab] = useState<InspectorTab>('PROPERTIES');
+    const [showTrack, setShowTrack] = useState(false);
     const [presetSelection, setPresetSelection] = useState('');
     const lutInputRef = useRef<HTMLInputElement>(null);
     const fontUploadInputRef = useRef<HTMLInputElement>(null);
@@ -664,6 +670,19 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
                             <SliderRow id="positionX" label="Position X" value={transform.position.x} display={`${transform.position.x.toFixed(1)}%`} min={0} max={100} step={0.1} onChange={(v) => handleTransformChange('positionX', v)} onReset={() => handleTransformChange('positionX', 50)} />
                             <SliderRow id="positionY" label="Position Y" value={transform.position.y} display={`${transform.position.y.toFixed(1)}%`} min={0} max={100} step={0.1} onChange={(v) => handleTransformChange('positionY', v)} onReset={() => handleTransformChange('positionY', 50)} />
                         </div>
+                        <div className="pk-card">
+                            <span className="pk-card__title" style={{ display: 'block' }}>Follow a point</span>
+                            <span className="pk-hint">Make this clip move with a spot in the video under it, for example a title that stays on a person or a sign.</span>
+                            {(() => {
+                                const media = props.mediaItems || [];
+                                const source = pickSourceClip(selectedClip, props.timelineClips || [], (clip) => media.find((item) => item.id === clip.mediaId)?.type === 'video');
+                                return (
+                                    <button type="button" className="app-button app-secondary text-xs mt-2" disabled={!source} onClick={() => setShowTrack(true)} title={source ? 'Pick a spot in the video under this clip and follow it' : 'Put this clip over a video clip first'}>
+                                        Follow a point…
+                                    </button>
+                                );
+                            })()}
+                        </div>
                         <p className="pk-hint">Double-click a value to reset it.</p>
                     </div>
                 );
@@ -876,6 +895,25 @@ const InspectorPanel: React.FC<InspectorPanelProps> = (props) => {
                 {selectedClip && activeTab !== 'AI' && <div className="insp__section-name">{activeMeta.name}</div>}
                 {renderTabContent()}
             </div>
+            {showTrack && selectedClip && (() => {
+                const media = props.mediaItems || [];
+                const source = pickSourceClip(selectedClip, props.timelineClips || [], (clip) => media.find((item) => item.id === clip.mediaId)?.type === 'video');
+                const sourceMedia = source ? media.find((item) => item.id === source.mediaId) : undefined;
+                if (!source || !sourceMedia?.url) return null;
+                return (
+                    <TrackPointDialog
+                        follower={selectedClip}
+                        source={source}
+                        sourceUrl={sourceMedia.url}
+                        onClose={() => setShowTrack(false)}
+                        onApply={(keyframes) => {
+                            onUpdateClip({ ...selectedClip, keyframes: replacePositionKeyframes(selectedClip.keyframes, keyframes) });
+                            setShowTrack(false);
+                            notify('The clip now follows the point. The Keyframes tab shows the position keyframes that were made.', { tone: 'success' });
+                        }}
+                    />
+                );
+            })()}
         </div>
     );
 };
