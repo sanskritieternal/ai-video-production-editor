@@ -11,7 +11,7 @@ import {
 } from '../services/endpointMapping';
 import { probeEndpoint, type EndpointProbeResult } from '../services/endpointRunner';
 import { endpointFetch } from '../services/endpointTransport';
-import { isVeoStudioOnline } from '../services/veoStudioOnline';
+import { cleanVeoOptions, isVeoStudioOnline, type VeoStudioOptions } from '../services/veoStudioOnline';
 import { localHttp } from '../services/localLlmService';
 
 type Draft = {
@@ -28,6 +28,8 @@ type Draft = {
   completeText: string;
   failureText: string;
   durationsText: string;
+  /** VEO Studio's online API options (only shown for that address). */
+  veo: VeoStudioOptions;
 };
 
 const parseModelLines = (text: string): CustomEndpointModel[] =>
@@ -58,6 +60,7 @@ const draftFor = (endpoint?: CustomEndpoint): Draft => {
     completeText: listText(mapping.completeValues),
     failureText: listText(mapping.failureValues),
     durationsText: listText(mapping.durationOptions),
+    veo: cleanVeoOptions(endpoint?.veo),
   };
 };
 
@@ -106,7 +109,7 @@ const EndpointCard: React.FC<{ endpoint: CustomEndpoint; onEdit: () => void; onR
     try {
       const refused = await allowHost(endpoint.baseUrl, endpoint.label);
       setResult(refused ? { ok: false, message: refused } : await probeEndpoint(
-        { baseUrl: endpoint.baseUrl, format: endpointFormat(endpoint), mapping: endpoint.mapping, apiKey: readEndpointKey(endpoint.id) },
+        { baseUrl: endpoint.baseUrl, format: endpointFormat(endpoint), media: endpointMedia(endpoint), mapping: endpoint.mapping, apiKey: readEndpointKey(endpoint.id) },
         { http: localHttp, fetchFn: endpointFetch },
       ));
     } finally {
@@ -169,6 +172,7 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
   const savedKey = draft.id ? Boolean(readEndpointKey(draft.id)) : false;
   const set = (patch: Partial<Draft>) => { setDraft((current) => ({ ...current, ...patch })); setMessage(null); };
   const setMapping = (patch: Partial<EndpointMapping>) => set({ mapping: { ...draft.mapping, ...patch } });
+  const setVeo = (patch: Partial<VeoStudioOptions>) => set({ veo: { ...draft.veo, ...patch } });
   // A new type or format starts from that kind's own request template.
   const switchKind = (media: EndpointMedia, format: EndpointFormat) => {
     const mapping = defaultJsonMapping(media);
@@ -189,7 +193,7 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
   const test = () => run(async () => {
     const refused = await allowHost(draft.baseUrl, draft.label);
     setMessage(refused ? { ok: false, message: refused } : await probeEndpoint(
-      { baseUrl: draft.baseUrl, format: draft.format, mapping: draft.mapping, apiKey: keyToUse() },
+      { baseUrl: draft.baseUrl, format: draft.format, media: draft.media, mapping: draft.mapping, apiKey: keyToUse() },
       { http: localHttp, fetchFn: endpointFetch },
     ));
   });
@@ -212,12 +216,14 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
     const result = saveEndpoint({
       id: draft.id, label: draft.label, baseUrl: draft.baseUrl, models, apiKey: draft.apiKey, removeKey: draft.removeKey,
       media: draft.media, format: draft.format, voice: draft.voice, ...(json ? { mapping: draftMapping(draft) } : {}),
+      veo: draft.veo,
     });
     if (result.ok === false) { setMessage({ ok: false, message: result.error }); return; }
     onSaved(`Saved ${result.endpoint.label}.${result.keyDropped ? ' The address moved to another server, so the old key was forgotten. Edit it to enter the new key.' : ''}`);
   });
 
   const host = (() => { try { return new URL(draft.baseUrl.trim()).hostname; } catch { return ''; } })();
+  const veoForm = !json && draft.media !== 'text' && isVeoStudioOnline({ baseUrl: draft.baseUrl.trim(), format: 'openai' });
 
   return (
     <div className="settings-provider settings-endpoint-form" data-testid="custom-endpoint-form">
@@ -243,6 +249,45 @@ const EndpointForm: React.FC<{ initial: Draft; onClose: () => void; onSaved: (no
           {savedKey && <label className="settings-check"><input type="checkbox" checked={draft.removeKey} onChange={(event) => set({ removeKey: event.target.checked, apiKey: '' })} /> Forget the saved key</label>}
         </div>
         {draft.media === 'audio' && <label className="pk-field settings-grid__wide"><span>Voice name (used when the page picks none)</span><input value={draft.voice} placeholder="alloy" onChange={(event) => set({ voice: event.target.value })} /></label>}
+        {veoForm && draft.media === 'video' && (
+          <>
+            <label className="pk-field"><span>Quality (1080p is for Veo 3.1 Lite)</span>
+              <select value={draft.veo.quality || '720p'} onChange={(event) => setVeo({ quality: event.target.value as VeoStudioOptions['quality'] })}>
+                <option value="720p">720p (default)</option>
+                <option value="1080p">1080p</option>
+              </select>
+            </label>
+            <label className="settings-check settings-grid__wide"><input type="checkbox" checked={Boolean(draft.veo.autoRewrite)} onChange={(event) => setVeo({ autoRewrite: event.target.checked })} /> Reword a prompt the safety filter refuses, and try again</label>
+          </>
+        )}
+        {veoForm && draft.media === 'image' && (
+          <label className="pk-field"><span>Thinking (Nano Banana 2.1 only)</span>
+            <select value={draft.veo.thinking || ''} onChange={(event) => setVeo({ thinking: (event.target.value || undefined) as VeoStudioOptions['thinking'] })}>
+              <option value="">Default (low)</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+        )}
+        {veoForm && draft.media === 'audio' && (
+          <>
+            <label className="pk-field"><span>Voice type</span>
+              <select value={draft.veo.voiceType || ''} onChange={(event) => setVeo({ voiceType: (event.target.value || undefined) as VeoStudioOptions['voiceType'] })}>
+                <option value="">Follows the voice</option>
+                <option value="premium">Premium</option>
+                <option value="global">Global</option>
+                <option value="standard">Standard</option>
+              </select>
+            </label>
+            {draft.veo.voiceType && draft.veo.voiceType !== 'premium' && (
+              <label className="pk-field"><span>Speed (0.5 to 2)</span><input type="number" min="0.5" max="2" step="0.1" value={draft.veo.speed ?? ''} placeholder="1" onChange={(event) => setVeo({ speed: event.target.value === '' ? undefined : Number(event.target.value) })} /></label>
+            )}
+            {draft.veo.voiceType === 'premium' && (
+              <label className="pk-field settings-grid__wide"><span>Instructions (premium voices, up to 400 characters)</span><textarea rows={2} maxLength={400} value={draft.veo.instructions || ''} onChange={(event) => setVeo({ instructions: event.target.value })} /></label>
+            )}
+          </>
+        )}
         <label className="pk-field settings-grid__wide"><span>{json ? 'Models (optional, one per line, “id | name”)' : 'Models (one per line, “id | name”)'}</span><textarea rows={3} value={draft.modelsText} spellCheck={false} onChange={(event) => set({ modelsText: event.target.value })} /></label>
       </div>
       {!json && <p className="pk-hint">{isVeoStudioOnline({ baseUrl: draft.baseUrl.trim() }) ? (draft.media === 'text' ? 'VEO Studio has no text API.' : 'VEO Studio’s online API: the editor sends its own requests and offers the models of this type.') : FORMAT_HINTS[draft.media]}</p>}

@@ -11,12 +11,14 @@
  */
 import { endpointFormat, endpointMedia, endpointTakesAudio, fetchEndpointModels, isLocalHostName, validateEndpointBaseUrl, type CustomEndpoint } from './customEndpoints.ts';
 import { readCustomVideoField, waitForCustomVideoJob, type CustomVideoJobState } from './customVideoEndpoint.ts';
-import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping } from './endpointMapping.ts';
+import { OPENAI_MAPPINGS, renderBody, renderTemplate, type EndpointFormat, type EndpointMapping, type EndpointMedia } from './endpointMapping.ts';
 import type { LocalHttpResult, RawBody } from './localLlmService.ts';
 import {
   isVeoStudioHost, isVeoStudioOnline, veoStudioAspectRatios, veoStudioDurations, veoStudioInput, veoStudioMapping, veoStudioPicturePlan, veoStudioPictureSupport, veoStudioReply,
   VEO_STUDIO_UPLOAD_LIMIT, VEO_STUDIO_UPLOAD_PATH, VEO_STUDIO_UPLOAD_TYPES, type EndpointPicture, type PictureSupport, type VeoPicturePlan,
+  cleanVeoOptions, veoStudioOptionFields, veoStudioOptionsProblem,
 } from './veoStudioOnline.ts';
+import { cancelVeoJob, veoStudioProbeNote } from './veoStudioAccount.ts';
 
 export type EndpointHttp = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: unknown; rawBody?: RawBody; timeoutMs?: number }) => Promise<LocalHttpResult>;
 
@@ -294,7 +296,14 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   const request = veo ? veoStudioInput(endpoint, media, input) : single;
   if (!request.prompt.trim()) throw new Error('Enter a prompt.');
   const pictures = veo ? veoStudioPicturePlan(media, request.model, request.aspectRatio || '16:9', request) : undefined;
-  const extra = pictures?.uploads.length ? await uploadPictures(endpoint, mapping, pictures, options) : undefined;
+  // The options the endpoint keeps are checked before anything is uploaded, then sent only where the model or voice takes them.
+  const veoOptions = veo ? cleanVeoOptions(endpoint.veo) : undefined;
+  const optionsProblem = veoOptions ? veoStudioOptionsProblem(veoOptions) : null;
+  if (optionsProblem) throw new Error(`${endpoint.label}: ${optionsProblem}`);
+  const pictureFields = pictures?.uploads.length ? await uploadPictures(endpoint, mapping, pictures, options) : undefined;
+  const extra = veoOptions
+    ? { ...(pictureFields || {}), ...veoStudioOptionFields(media as Exclude<EndpointMedia, 'text'>, request.model, pictures?.mode, veoOptions) }
+    : pictureFields;
   const form = !veo && endpointFormat(endpoint) === 'openai' && media !== 'audio' && request.imageBase64
     ? await openAiPictureRequest(endpoint, mapping, request, options)
     : undefined;
@@ -324,6 +333,7 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   let state = readState(parseJson(endpoint, sent.result, mapping.errorField, options.apiKey));
   if (state.status === 'failed') throw new Error(state.message);
   if (state.status === 'pending') {
+    try {
     state = await waitForCustomVideoJob(state, async (id) => {
       const url = resolveEndpointPath(sent.baseUrl, renderTemplate(mapping.statusPath!, { ...sent.values, jobId: encodeURIComponent(id) }));
       const response = await options.http(url, { headers: sent.headers, timeoutMs: sent.timeoutMs });
@@ -333,6 +343,13 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
       }
       return readState(parseJson(endpoint, response, mapping.errorField, options.apiKey), id);
     }, { maxPolls: mapping.maxPolls, intervalMs: mapping.pollIntervalMs, sleep: options.sleep, onProgress: options.onProgress, isCancelled: options.isCancelled });
+    } catch (error) {
+      // A VEO Studio job the user cancelled is cancelled on the server too. The server refuses a job that already runs; that is not an error here.
+      if (veo && media !== 'audio' && options.isCancelled?.() && state.id) {
+        await cancelVeoJob(sent.baseUrl, media === 'video' ? 'videos' : 'images', state.id, sent.headers, options.http).catch(() => false);
+      }
+      throw error;
+    }
   }
   if (state.videoBase64) return asMedia(endpoint, media, state.videoBase64);
 
@@ -352,7 +369,7 @@ export type EndpointProbeResult = { ok: boolean; message: string };
  * a custom JSON one only whether its server answers. Neither proves that generation works, and the message says so.
  */
 export const probeEndpoint = async (
-  target: { baseUrl: string; format: EndpointFormat; mapping?: Pick<EndpointMapping, 'authHeader'>; apiKey?: string },
+  target: { baseUrl: string; format: EndpointFormat; media?: EndpointMedia; mapping?: Pick<EndpointMapping, 'authHeader'>; apiKey?: string },
   deps: { http: EndpointHttp; fetchFn?: typeof fetch },
 ): Promise<EndpointProbeResult> => {
   const checked = validateEndpointBaseUrl(target.baseUrl);
@@ -361,7 +378,11 @@ export const probeEndpoint = async (
   if (target.format === 'openai') {
     const result = await fetchEndpointModels({ baseUrl: checked.baseUrl, apiKey }, deps.fetchFn);
     if (result.ok === false) return { ok: false, message: withoutKey(result.error, apiKey) };
-    return { ok: true, message: `The server listed ${result.models.length} model${result.models.length === 1 ? '' : 's'}. No prompt was sent.` };
+    // VEO Studio also answers its account and, for voices, its voice list: those are checked here, still with no prompt.
+    const note = isVeoStudioOnline({ baseUrl: checked.baseUrl, format: 'openai' })
+      ? ` ${await veoStudioProbeNote(target.media ?? '', checked.baseUrl, endpointAuthHeaders(target.mapping, apiKey), deps.http)}`
+      : '';
+    return { ok: true, message: `The server listed ${result.models.length} model${result.models.length === 1 ? '' : 's'}. No prompt was sent.${note}` };
   }
   try {
     const result = await deps.http(checked.baseUrl, { method: 'GET', headers: endpointAuthHeaders(target.mapping, apiKey), timeoutMs: 8000 });
