@@ -64,7 +64,7 @@ been run against a paid service. The older **main video connection** below stays
 ## Default providers and self-hosted video
 
 In **Settings → AI providers → Defaults**, choose a starting provider for
-text, image, video, voice, and music. Image and video also allow a specific model
+text, image, video, voice, and music. Image and video can start from Gemini, fal.ai, Replicate, xAI, MachGen, Local ComfyUI, a custom endpoint, or Auto; only providers whose models Make Image or Make Video can run are listed. Image and video also allow a specific model
 within the selected provider (any model of that provider that Make Image or Make Video can run, the same ones the **Models** tab lists;
 the Project hub uses it when it knows the model, and the provider's preset when it does not); ElevenLabs has an optional voice-model ID default.
 These are starting choices, not a replacement for
