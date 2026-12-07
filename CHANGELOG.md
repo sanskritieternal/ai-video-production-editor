@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.219] - 2026-12-08
+
 ### Added
 
 - Avatar: your own video endpoint (Settings, AI providers, custom JSON) can now make avatar clips. Put `{{audioBase64}}` (and `{{audioMimeType}}`) in its request body next to `{{imageBase64}}` and the endpoint is offered on the Avatar page, which sends the avatar picture and the voice track. Other pages do not list such an endpoint, because they have no voice track to send. Unit-tested, not run against a real avatar service.
