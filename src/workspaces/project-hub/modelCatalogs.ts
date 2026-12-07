@@ -450,7 +450,7 @@ export const MACHGEN_HUB_VIDEO_IDS: Partial<Record<FilmingVideoModel, MachgenVid
 };
 
 /** The picture shapes each video model added from the Make Video page accepts (APP-458). */
-const ADDED_VIDEO_ASPECT_RATIOS: Partial<Record<FilmingVideoModel, string[]>> = {
+export const ADDED_VIDEO_ASPECT_RATIOS: Partial<Record<FilmingVideoModel, string[]>> = {
     'happy-horse-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
     'happy-horse-i2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
     'flux-3-t2v-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
