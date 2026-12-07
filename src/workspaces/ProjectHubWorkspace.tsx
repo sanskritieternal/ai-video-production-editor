@@ -17486,6 +17486,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                                                         <CameraFeelControls
                                                                             shot={shot}
                                                                             genre={storyBible.worldbuilding?.genre}
+                                                                            behavior={storyBible.creativeDNA?.cameraBehavior}
                                                                             onChange={(patch) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...patch } : s))}
                                                                         />
                                                                         <div className="space-y-2">

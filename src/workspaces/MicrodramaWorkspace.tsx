@@ -336,7 +336,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
             ...prev,
             productionGuidelines: `${prev.productionGuidelines || ''}\n\n${audioSpec}`.trim()
         }));
-        notify('Specialized Mobile-First Audio specs appended to Project Production Guidelines!', { tone: 'success' });
+        notify('Audio specs added to the Production Guidelines as notes. They do not change the export; the export loudness is set on the Export page.', { tone: 'success' });
     };
 
     // Checklist validators
@@ -788,7 +788,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                 onClick={handleSaveAudioSpec}
                                 className="w-full bg-action hover:brightness-110 py-2.5 rounded-lg text-sm font-semibold text-white transition flex justify-center items-center gap-2 shadow-lg shadow-accent/20"
                             >
-                                <AudioIcon /> Inject Audio Specifications into Guidelines
+                                <AudioIcon /> Add Audio Specifications to the Guidelines (notes only)
                             </button>
                         </div>
 

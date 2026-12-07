@@ -29,5 +29,6 @@ This is where you build one film or series. The steps on the left follow the pro
 - With a saved voice endpoint, a shot's voiceover has a **Voice** list: ElevenLabs or your endpoint. An endpoint speaks with its own voice.
 - Saving to a folder needs the desktop app.
 - Before a batch of pictures or clips starts, the line beside the button gives the time and, when the app knows the model's price, a rough cost in US dollars. A price you save yourself for that model always wins over the app's list. Your provider's bill decides.
+- On a shot's camera box, a suggestion line offers a stability and pace to **Apply**. It comes from the world's genre, or, when the genre gives none, from the project's camera behaviour in Creative DNA.
 - In the storyboard step, **Play animatic** plays the pictures in shot order. A shot with narration stays on screen as long as the narration takes to say; a shot without it uses the typical shot length of the production format. It plays no sound and makes no file. Shots without a picture are left out and listed.
 - In the Filming step, **Stabilize this clip** makes a steadier copy of a filmed clip that has small camera shake. The original stays as it is, and the steadier copy becomes the shown version. It needs the desktop app and a clip saved in the project folder. It cannot fix big shaking or a clip that is blurred.
