@@ -45,12 +45,36 @@ export type EndpointRunOptions = {
   apiKey?: string;
   sleep?: (ms: number) => Promise<void>;
   onProgress?: (message: string) => void;
+  /** Told once what a request carried, just before it is sent (see requestSummary). */
+  onRequest?: (summary: string) => void;
   isCancelled?: () => boolean;
   /** Fits a picture to what the service accepts (type, size and, for frames, shape). The app's version draws on a canvas. */
   preparePicture?: (picture: EndpointPicture, wanted: { fitAspect?: string; exactSize?: string; maxBytes: number; types: readonly string[] }) => Promise<EndpointPicture>;
 };
 
 export type EndpointMediaResult = { base64: string; mimeType: string };
+
+/**
+ * One line that says what a request carried, so a dropped start frame shows at once (plan 52, step 2).
+ * Built from the request as it is sent: `extra` holds the upload ids of a VEO Studio request, and a
+ * custom JSON request has a picture only when its body names {{imageBase64}}.
+ */
+export const requestSummary = (endpoint: CustomEndpoint, request: EndpointInput, extra: Record<string, unknown> | undefined, mapping: EndpointMapping, form: boolean): string => {
+  const veo = isVeoStudioOnline(endpoint);
+  let start: string;
+  let end = false;
+  let references = 0;
+  let mode = '';
+  if (veo) {
+    start = extra && (extra.image || extra.first_frame) ? 'yes' : 'no';
+    end = Boolean(extra && extra.last_frame);
+    references = Array.isArray(extra?.images) ? (extra!.images as unknown[]).length : 0;
+    mode = typeof extra?.mode === 'string' ? extra.mode : '';
+  } else if (!request.imageBase64) start = 'no';
+  else if (form || (endpointFormat(endpoint) === 'json' && mapping.requestBody.includes('{{imageBase64}}'))) start = 'yes';
+  else start = 'NO (this endpoint\'s request has no place for a picture)';
+  return `${endpoint.label}: model ${request.model}${mode ? `, mode ${mode}` : ''}, start frame ${start}${end ? ', end frame yes' : ''}${references ? `, ${references} reference picture${references === 1 ? '' : 's'}` : ''}, prompt ${request.prompt.length} characters.`;
+};
 
 export const mappingFor = (endpoint: CustomEndpoint): EndpointMapping => {
   const media = endpointMedia(endpoint);
@@ -308,6 +332,7 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
     ? await openAiPictureRequest(endpoint, mapping, request, options)
     : undefined;
   options.onProgress?.(`Sending to ${endpoint.label}…`);
+  options.onRequest?.(requestSummary(endpoint, request, extra, mapping, Boolean(form)));
   const sent = await submit(endpoint, mapping, request, options, extra, form);
   if (sent.result.base64) {
     if (!sent.result.ok) throw new Error(`${endpoint.label} returned HTTP ${sent.result.status}.`);

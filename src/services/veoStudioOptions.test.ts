@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { saveEndpoint, type CustomEndpoint } from './customEndpoints.ts';
-import { probeEndpoint, runEndpointMedia, type EndpointHttp } from './endpointRunner.ts';
+import { probeEndpoint, requestSummary, runEndpointMedia, type EndpointHttp } from './endpointRunner.ts';
 import { cancelVeoJob, deleteVeoJob, listVeoJobs, readVeoVoices, veoStudioProbeNote } from './veoStudioAccount.ts';
 import {
-  cleanVeoOptions, veoStudioOptionFields, veoStudioOptionsProblem, veoStudioPicturePlan, type EndpointPicture,
+  cleanVeoOptions, veoStudioMapping, veoStudioOptionFields, veoStudioOptionsProblem, veoStudioPicturePlan, type EndpointPicture,
 } from './veoStudioOnline.ts';
 
 const ALL = ['omni-10', 'veo-3.1-lite', 'nano-banana-pro', 'nano-banana-2.1', 'nano-banana-lite'].map((id) => ({ id, label: id }));
@@ -125,4 +125,16 @@ test('the options are saved on a VEO Studio endpoint only, and an invalid set is
   assert.deepEqual(refused.ok, false);
   const other = saveEndpoint({ label: 'Other voice', baseUrl: 'https://api.example.com/v1', models: [{ id: 'v', label: 'v' }], media: 'audio', format: 'openai', veo: { voiceType: 'standard' } }, storage);
   assert.equal(other.ok && other.endpoint.veo, undefined);
+});
+
+test('the request line says whether a start frame went out, so a dropped frame shows', () => {
+  const veoEndpoint = veo('video');
+  const withFrame = requestSummary(veoEndpoint, { prompt: 'A calm river', model: 'veo-3.1-lite', imageBase64: 'iVBORw0KGgoA' }, { image: 'up-1.jpg', mode: 'image_to_video' }, veoStudioMapping('video'), false);
+  assert.match(withFrame, /start frame yes, /);
+  assert.match(withFrame, /mode image_to_video/);
+  const dropped = requestSummary(veoEndpoint, { prompt: 'A calm river', model: 'veo-3.1-lite', imageBase64: 'iVBORw0KGgoA' }, {}, veoStudioMapping('video'), false);
+  assert.match(dropped, /start frame no, /);
+  const jsonNoSlot: CustomEndpoint = { id: 'ep-json', label: 'Custom', baseUrl: 'https://api.example.com/v1', models: ALL, media: 'video', format: 'json', mapping: { submitPath: 'videos', requestBody: '{"prompt":"{{prompt}}"}' } };
+  const jsonLine = requestSummary(jsonNoSlot, { prompt: 'A calm river', model: 'veo-3.1-lite', imageBase64: 'iVBORw0KGgoA' }, undefined, jsonNoSlot.mapping!, false);
+  assert.match(jsonLine, /start frame NO \(this endpoint/);
 });
