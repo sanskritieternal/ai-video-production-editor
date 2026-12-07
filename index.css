@@ -8651,3 +8651,22 @@ button.underline, button.text-accent, .project-hub__switch { min-height: 22px; }
 .vpanel__settings .settings__brand { padding: 0 0.4rem 0.5rem; }
 .vpanel__settings .settings__brand h2 { font-size: var(--fs-sm); font-weight: 700; }
 .vpanel__settings .settings__close { margin: 0.5rem 0.2rem 0; }
+
+/* Page colour (Vivid style, option B): the colour of the kind of work on the page (src/config/pageHues.ts, set as data-hue on body) goes on the page title, the
+   section titles and the main button. --page-hue is the plain colour, --page-ink is for text (darker in light, lighter in dark), --page-fill and --page-on
+   are the main button and the text on it. */
+body[data-style="vivid"][data-hue="violet"] { --page-hue: #7c5cfc; --page-fill: #6244d9; --page-on: #ffffff; }
+body[data-style="vivid"][data-hue="blue"] { --page-hue: #3b9dea; --page-fill: #1a74c4; --page-on: #ffffff; }
+body[data-style="vivid"][data-hue="teal"] { --page-hue: #12b5a0; --page-fill: #12b5a0; --page-on: #04332d; }
+body[data-style="vivid"][data-hue="green"] { --page-hue: #2fb866; --page-fill: #2fb866; --page-on: #052e17; }
+body[data-style="vivid"][data-hue="amber"] { --page-hue: #f2a31b; --page-fill: #f2a31b; --page-on: #3a2500; }
+body[data-style="vivid"][data-hue="pink"] { --page-hue: #e8579c; --page-fill: #c93a82; --page-on: #ffffff; }
+body[data-style="vivid"][data-theme="light"][data-hue] { --page-ink: color-mix(in srgb, var(--page-hue) 58%, #000); }
+body[data-style="vivid"][data-theme="dark"][data-hue] { --page-ink: color-mix(in srgb, var(--page-hue) 70%, #fff); }
+body[data-style="vivid"][data-hue] .app-toolbar__crumb:not(.app-toolbar__crumb--muted) { color: var(--page-ink); }
+body[data-style="vivid"][data-hue] .app-toolbar__crumbs::before { content: ""; flex: none; width: 0.9rem; height: 0.9rem; margin-right: 0.5rem; border-radius: 0.3rem; background: var(--page-hue); }
+body[data-style="vivid"][data-hue] :is(.pk-card__title, .fx-section__title, .settings__head h3, .settings-group__title, .insp__section-name) { color: var(--page-ink); }
+body[data-style="vivid"][data-hue] .app-main-surface :is(h1, h2.text-2xl, h2.text-xl, h3.text-2xl) { color: var(--page-ink); }
+body[data-style="vivid"][data-hue] .app-button.app-primary, body[data-style="vivid"][data-hue] .app-button.app-primary:focus { background: var(--page-fill); color: var(--page-on); }
+body[data-style="vivid"][data-hue] .app-button.app-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--page-fill) 86%, #000); color: var(--page-on); }
+body[data-style="vivid"][data-hue] .app-button.app-primary svg { color: inherit; }
