@@ -8,6 +8,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - A VEO Studio video endpoint saved as "Custom JSON" now offers the clip lengths the service takes: Omni 10 makes 10 second clips only (before, the page offered 4, 6 and 8 and the service refused every one). Endpoints on other hosts keep the lengths of their own mapping.
 
+## [3.2.219] - 2026-12-08
+
 ### Added
 
 - Avatar: your own video endpoint (Settings, AI providers, custom JSON) can now make avatar clips. Put `{{audioBase64}}` (and `{{audioMimeType}}`) in its request body next to `{{imageBase64}}` and the endpoint is offered on the Avatar page, which sends the avatar picture and the voice track. Other pages do not list such an endpoint, because they have no voice track to send. Unit-tested, not run against a real avatar service.
