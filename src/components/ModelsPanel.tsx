@@ -99,7 +99,7 @@ export const ModelsPanel: React.FC<ModelsPanelProps> = ({ configuredProviders: c
   const renderRow = (item: ModelListItem) => {
     const { record } = item;
     const media = record.media;
-    const settingsId = record.aliases.settings?.[0];
+    const settingsId = record.aliases.settings?.[0] || (media === 'image' ? record.aliases['image-workspace']?.[0] : media === 'video' ? record.aliases['video-workspace']?.[0] : undefined);
     const isDefault = (media === 'image' && defaults?.image === settingsId) || (media === 'video' && defaults?.video === settingsId);
     const canDefault = (media === 'image' || media === 'video') && Boolean(settingsId) && Boolean(onMakeDefault) && item.enabled
       && (canMakeDefault?.(media as 'image' | 'video', item.providerId) ?? true);
