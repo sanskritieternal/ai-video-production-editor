@@ -21,3 +21,24 @@ test('every file input of the export handler goes through the whitelist', () => 
   assert.deepEqual(bare, ['sourcePath']);
   assert.match(source, /\.input\(sourcePath\)\.inputOptions\(\[LOCAL_ONLY_INPUT_OPTION\]\)/);
 });
+
+test('with the whitelist ffmpeg refuses a playlist that names a web address, and without it ffmpeg tries the address', () => {
+  const ffmpegStatic = require('ffmpeg-static');
+  if (!ffmpegStatic || !fs.existsSync(ffmpegStatic)) return;
+  const { spawnSync } = require('node:child_process');
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ffmpeg-protocols-'));
+  try {
+    const playlist = path.join(dir, 'list.m3u8');
+    // port 9 on this computer: nothing listens, so nothing leaves the machine even when the address is tried
+    fs.writeFileSync(playlist, '#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nhttp://127.0.0.1:9/x.ts\n#EXT-X-ENDLIST\n');
+    const base = ['-hide_banner', '-loglevel', 'error'];
+    const limited = spawnSync(ffmpegStatic, [...base, ...LOCAL_ONLY_INPUT_OPTION.split(' '), '-i', playlist, '-f', 'null', '-'], { encoding: 'utf8', timeout: 30000 });
+    assert.notEqual(limited.status, 0);
+    assert.match(limited.stderr, /not on whitelist/i);
+    const open = spawnSync(ffmpegStatic, [...base, '-protocol_whitelist', 'file,pipe,fd,crypto,data,http,tcp', '-i', playlist, '-f', 'null', '-'], { encoding: 'utf8', timeout: 30000 });
+    assert.doesNotMatch(open.stderr, /not on whitelist/i, 'the control run should get as far as trying the address');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
