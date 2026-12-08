@@ -43,7 +43,7 @@ export const researchToText = (research: Research, title: string): string => {
     '',
     '| id | url | title | type | why it is trusted | tags |',
     '|---|---|---|---|---|---|',
-    rows(sources.map((s) => [s.id, cell(s.url), cell(s.title), cell(s.type), cell(s.why), cell(s.tags)])),
+    rows(sources.map((s) => [s.id, cell(s.url), cell(s.title), cell(s.type), cell(hasAcceptedCitation(s) ? `${CITED_MARKER} ${citationText(s)}. ${s.why}`.trim() : s.why), cell(s.tags)])),
     '',
     '## Verified facts',
     '',
@@ -75,6 +75,26 @@ export const researchToText = (research: Research, title: string): string => {
   ].filter((line, index, all) => !(line === '' && all[index - 1] === '' )).join('\n').replace(/\|\n\n\n/g, '|\n\n');
 };
 
+/** "2nd edition, 2009, p. 41": how an offline source is named in a line. */
+export const citationText = (source: Pick<ResearchSource, 'citation'>): string => {
+  const edition = source.citation?.edition.trim() ?? '';
+  const page = source.citation?.page.trim() ?? '';
+  return [edition, page ? (/^(pp?\.|pages?)/i.test(page) ? page : `p. ${page}`) : ''].filter(Boolean).join(', ');
+};
+
+/** The accepted-citation state (C-016): no link, and both the edition and the page written. Such a source needs no opening and no tick. */
+export const hasAcceptedCitation = (source: Pick<ResearchSource, 'url' | 'citation'>): boolean => !source.url.trim() && Boolean(source.citation?.edition.trim() && source.citation?.page.trim());
+
+/** What a source is, for the screen: opened (link ticked), unchecked (link not ticked), cited (accepted by edition and page) or no-link. */
+export const sourceState = (source: ResearchSource): 'checked' | 'unchecked' | 'cited' | 'no-link' =>
+  source.url.trim() ? (source.checked ? 'checked' : 'unchecked') : hasAcceptedCitation(source) ? 'cited' : 'no-link';
+
+/** How many sources are accepted by citation instead of a link. */
+export const acceptedCitationCount = (research: Research): number => research.sources.filter(hasAcceptedCitation).length;
+
+/** The marker the written source row carries for an accepted citation; the checker reads it so it does not ask for a link. */
+export const CITED_MARKER = 'Offline source, cited:';
+
 const validUrl = (url: string): boolean => {
   try {
     const parsed = new URL(url);
@@ -101,7 +121,11 @@ export const researchIssues = (research: Research, brief: Brief): ResearchIssue[
     seen.add(source.id);
     if (!source.title.trim()) err(`${source.id} has no title.`);
     if (source.url.trim() && !validUrl(source.url.trim())) err(`${source.id}: "${source.url.trim().slice(0, 50)}" is not a real web address (it must start with http:// or https:// and name a site).`);
-    if (!source.url.trim() && source.id !== 'S0') warn(`${source.id} has no link. Find one, or remove the source (the bible only accepts sources with a link).`);
+    if (!source.url.trim() && source.id !== 'S0') {
+      if (hasAcceptedCitation(source)) { if (!used.has(source.id)) warn(`${source.id} is cited from ${citationText(source)} but is not used by any fact.`); }
+      else if (source.citation && (source.citation.edition.trim() || source.citation.page.trim())) warn(`${source.id} is a book or manuscript source: write both the edition and the page to accept it without a link.`);
+      else warn(`${source.id} has no link. Find one, or remove the source (the bible only accepts sources with a link).`);
+    }
     if (source.url.trim() && !source.checked) {
       if (used.has(source.id)) err(`Open ${source.id} and tick "I opened it": ${(used.get(source.id) || []).join(', ')} rest${used.get(source.id)!.length === 1 ? 's' : ''} on it.`);
       else warn(`${source.id} is not used by any fact and is not checked. Remove it or use it.`);
@@ -185,7 +209,7 @@ export const buildResearchPrompt = (brief: Brief, niche: Pick<Niche, 'name' | 's
     '',
     'Write:',
     '- question: one or two sentences, the research question made from the topic and the promise.',
-    `- sources: the sources you rely on. type is one of ${SOURCE_TYPES.join(', ')}. why: one line on why it is trusted. tags: a few lowercase words.`,
+    `- sources: the sources you rely on. type is one of ${SOURCE_TYPES.join(', ')}. why: one line on why it is trusted. tags: a few lowercase words. For a book or manuscript that has no web page, leave the link empty and give its edition (publisher and year) and the page; never invent a link for it.`,
     `- facts: about ${facts} facts, each in your own words (no long quotations), each tied to the sources that support it by their number in your sources list (1 is the first source). confidence: "high" needs two independent sources or one primary source; "medium" is one secondary source. Weaker facts do not go in.`,
     '- If the film is a made-up story, also give the story\'s own invented facts as facts with canon true and no source numbers; the real things it touches (a craft, an animal, a festival) still need real sources.',
     '- disputed: points where traditions or experts disagree, one line each, with each view and the id of its source (S1, S2 ...). doNotClaim: statements the script must avoid, and why.',
@@ -198,7 +222,7 @@ export const researchJsonSchema = (): Record<string, unknown> => ({
   type: 'OBJECT',
   properties: {
     question: { type: 'STRING' },
-    sources: { type: 'ARRAY', items: { type: 'OBJECT', properties: { url: { type: 'STRING' }, title: { type: 'STRING' }, type: { type: 'STRING' }, why: { type: 'STRING' }, tags: { type: 'STRING' } }, required: ['url', 'title', 'type', 'why'] } },
+    sources: { type: 'ARRAY', items: { type: 'OBJECT', properties: { url: { type: 'STRING' }, title: { type: 'STRING' }, type: { type: 'STRING' }, why: { type: 'STRING' }, tags: { type: 'STRING' }, edition: { type: 'STRING' }, page: { type: 'STRING' } }, required: ['url', 'title', 'type', 'why'] } },
     facts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { fact: { type: 'STRING' }, sourceNumbers: { type: 'ARRAY', items: { type: 'NUMBER' } }, confidence: { type: 'STRING' }, notes: { type: 'STRING' }, canon: { type: 'BOOLEAN' } }, required: ['fact', 'sourceNumbers', 'confidence', 'canon'] } },
     disputed: { type: 'ARRAY', items: { type: 'STRING' } },
     doNotClaim: { type: 'ARRAY', items: { type: 'STRING' } },
@@ -235,7 +259,10 @@ export const mergeAiResearch = (answer: unknown): ResearchMerge => {
     const type = SOURCE_TYPES.find((entry) => entry === text(raw?.type, 40).toLowerCase()) ?? 'reference';
     const id = nextId('S', research.sources.map((s) => s.id));
     idOfNumber.set(index + 1, id);
-    research.sources.push({ id, url, title, type, why: text(raw?.why, 300), tags: normalizeTags(text(raw?.tags, 100)), checked: false });
+    const edition = text(raw?.edition, 120);
+    const page = text(raw?.page, 40);
+    // A book or manuscript with no link, cited by edition and page, is accepted as it stands (C-016); the person can still read and change it.
+    research.sources.push({ id, url, title, type, why: text(raw?.why, 300), tags: normalizeTags(text(raw?.tags, 100)), checked: false, ...(!url && edition && page ? { citation: { edition, page } } : {}) });
   });
 
   const rawFacts = Array.isArray(data.facts) ? (data.facts as Array<Record<string, unknown>>).slice(0, 60) : [];
@@ -311,14 +338,31 @@ export const sourceTypeOfUrl = (url: string): string => (/(^|\.)(gov|edu|ac)(\.[
  * A web search result as a source of the research (APP-250): a new row with its link and title and the search snippet as the reason it is trusted
  * (to be read and corrected), never ticked as opened. The same page is not added twice.
  */
-export const addSourceFromHit = (research: Research, hit: Pick<ResearchHit, 'url' | 'title' | 'snippet' | 'source'>): { research: Research; added: boolean } => {
+export const addSourceFromHit = (research: Research, hit: Pick<ResearchHit, 'url' | 'title' | 'snippet' | 'source'>, opened = false): { research: Research; added: boolean } => {
   const url = (hit.url || '').trim();
   if (!isRealLookingUrl(url)) return { research, added: false };
   if (research.sources.some((source) => source.url.trim() && sameLinkKey(source.url) === sameLinkKey(url))) return { research, added: false };
   const id = nextId('S', [...research.sources.map((source) => source.id), ...research.facts.map((fact) => fact.id)]);
   const why = (hit.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 240) || (hit.source ? `Found by a web search (${hit.source}).` : 'Found by a web search; say why it can be trusted.');
-  const source: ResearchSource = { id, url, title: (hit.title || hostOf(url)).replace(/<[^>]+>/g, '').trim().slice(0, 160), type: sourceTypeOfUrl(url), why, tags: '', checked: false };
+  const source: ResearchSource = { id, url, title: (hit.title || hostOf(url)).replace(/<[^>]+>/g, '').trim().slice(0, 160), type: sourceTypeOfUrl(url), why, tags: '', checked: opened };
   return { research: { ...research, sources: [...research.sources, source] }, added: true };
+};
+
+export type HitChoice = { hit: Pick<ResearchHit, 'url' | 'title' | 'snippet' | 'source'>; /** The person opened the link and says it is what the result claims (C-016: attach and tick in one view). */ opened: boolean };
+
+/**
+ * Several search results attached at once, each with its own "I opened it" tick (C-016). A result is ticked only when the person ticked it; the app never
+ * ticks for them. Returns how many were added and how many were skipped (a page that is already a source, or a link that is not usable).
+ */
+export const addSourcesFromHits = (research: Research, choices: HitChoice[]): { research: Research; added: number; skipped: number } => {
+  let current = research;
+  let added = 0;
+  let skipped = 0;
+  for (const choice of choices) {
+    const result = addSourceFromHit(current, choice.hit, choice.opened);
+    if (result.added) { current = result.research; added += 1; } else skipped += 1;
+  }
+  return { research: current, added, skipped };
 };
 
 export const researchOf = (run: Run): Research => run.research ?? emptyResearch();
