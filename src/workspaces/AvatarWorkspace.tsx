@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
 import { AvatarProfile, MediaItem } from '../types';
@@ -8,6 +8,10 @@ import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { AddIcon, UploadIcon, UserCircleIcon, WandSparklesIcon } from '../components/icons';
 import { defineModelCatalog, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 import { confirmAction, notify } from '../services/appDialogs';
+import { isEndpointModelId, subscribeCustomEndpoints } from '../services/customEndpoints';
+import { avatarEndpointOptions, endpointOptions, endpointPickerSignature } from '../services/endpointPages';
+import type { EndpointModelId } from '../services/aiProviderDefaults';
+import { generateWithEndpoint } from '../services/endpointGenerate';
 
 interface AvatarWorkspaceProps {
   avatars: AvatarProfile[];
@@ -15,7 +19,8 @@ interface AvatarWorkspaceProps {
   onAddGeneratedMedia?: (item: MediaItem) => void;
 }
 
-type ModelMode = AvatarModelMode;
+/** A built-in avatar mode, or the id of one of the user's own video endpoints that takes a voice track. */
+type ModelMode = AvatarModelMode | EndpointModelId;
 
 const VOICE_MODEL_OPTIONS = defineModelCatalog(['avatar-workspace', 'assistant'], 'voice', [
   { id: 'eleven_multilingual_v2', label: 'Multilingual v2', provider: 'ElevenLabs' },
@@ -80,6 +85,13 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
   const [voiceModelId, setVoiceModelId] = useState(VOICE_MODEL_OPTIONS[0]?.id || 'eleven_multilingual_v2');
+  // The user's own voice endpoints (Settings, AI providers) join the voice models (APP-463). The avatar video models need an audio track
+  // and an endpoint takes no audio as input, so only the voiceover step can use one.
+  useSyncExternalStore(subscribeCustomEndpoints, endpointPickerSignature, endpointPickerSignature);
+  const voiceEndpointOptions = endpointOptions('audio');
+  // Video endpoints of the user's own that take a voice track join the avatar models.
+  const avatarEndpoints = avatarEndpointOptions();
+  const endpointMode = isEndpointModelId(modelMode, 'video');
   const [voiceOutputFormat, setVoiceOutputFormat] = useState(VOICE_OUTPUT_FORMATS[0]?.id || 'mp3_44100_128');
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [startImageFile, setStartImageFile] = useState<File | null>(null);
@@ -143,7 +155,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
   }, [audioUrl]);
 
   useEffect(() => {
-    const needsVoice = modelMode === 'omni-human' || modelMode === 'aurora-fal';
+    const needsVoice = modelMode === 'omni-human' || modelMode === 'aurora-fal' || isEndpointModelId(modelMode, 'video');
     if (!needsVoice || voiceStatus !== 'idle') return;
     setVoiceStatus('loading');
     fetchElevenLabsVoices()
@@ -208,6 +220,14 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     onUpdateAvatars((current) => current.filter(a => a.id !== avatar.id));
   };
 
+  const speakVoiceText = (text: string): Promise<MediaItem> => (isEndpointModelId(voiceModelId, 'audio')
+    ? generateWithEndpoint(voiceModelId, 'audio', { prompt: text })
+    : generateSpeechWithElevenLabs(text, {
+      voiceId: selectedVoiceId || undefined,
+      modelId: voiceModelId || undefined,
+      outputFormat: voiceOutputFormat || undefined,
+    }));
+
   const handleGenerateVoiceover = async () => {
     if (!voiceText.trim()) {
       notify('Please enter voiceover text.');
@@ -216,11 +236,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     setIsGeneratingAudio(true);
     setStatus('Generating voiceover audio...');
     try {
-      const audioItem = await generateSpeechWithElevenLabs(voiceText.trim(), {
-        voiceId: selectedVoiceId || undefined,
-        modelId: voiceModelId || undefined,
-        outputFormat: voiceOutputFormat || undefined,
-      });
+      const audioItem = await speakVoiceText(voiceText.trim());
       setAudioUrl(audioItem.url);
       setAudioFile(null);
       setStatus('Voiceover ready.');
@@ -239,7 +255,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
     }
     if (!onAddGeneratedMedia) return;
 
-    if (modelMode === 'omni-human' || modelMode === 'aurora-fal') {
+    if (modelMode === 'omni-human' || modelMode === 'aurora-fal' || endpointMode) {
       if (!audioFile && !audioUrl && !voiceText.trim()) {
         notify('Please upload an audio file or enter voiceover text.');
         return;
@@ -251,7 +267,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
         return;
       }
     }
-    if ((modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion') && !prompt.trim()) {
+    if ((modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion' || endpointMode) && !prompt.trim()) {
       notify('Please add a prompt.');
       return;
     }
@@ -266,25 +282,33 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
         if (audioUrl) return urlToAudioPayload(audioUrl);
         if (voiceText.trim()) {
           setStatus('Generating voiceover audio...');
-          const audioItem = await generateSpeechWithElevenLabs(voiceText.trim(), {
-            voiceId: selectedVoiceId || undefined,
-            modelId: voiceModelId || undefined,
-            outputFormat: voiceOutputFormat || undefined,
-          });
+          const audioItem = await speakVoiceText(voiceText.trim());
           setAudioUrl(audioItem.url);
           return urlToAudioPayload(audioItem.url);
         }
         return null;
       };
-      const needsAudio = modelMode === 'omni-human' || modelMode === 'aurora-fal';
+      const needsAudio = modelMode === 'omni-human' || modelMode === 'aurora-fal' || endpointMode;
       const audioPayload = needsAudio ? await resolveAudioPayload() : null;
       if (needsAudio && !audioPayload) {
         notify('Please provide audio or voiceover text.');
         return;
       }
+      if (endpointMode) {
+        // The picture and the voice track go into the request of the user's own endpoint (it has {{imageBase64}} and {{audioBase64}} in its request).
+        setStatus('Sending to your endpoint...');
+        const endpointItem = await generateWithEndpoint(modelMode, 'video', {
+          prompt: prompt.trim(),
+          imageBase64: avatarPayload.base64, imageMimeType: avatarPayload.mimeType,
+          audioBase64: audioPayload!.base64, audioMimeType: audioPayload!.mimeType,
+        }, { onProgress: setStatus });
+        onAddGeneratedMedia(endpointItem);
+        setStatus('Video added to Media Bin.');
+        return;
+      }
       const needsVideo = modelMode === 'wan-replace' || modelMode === 'kling-motion';
       const item: MediaItem | null = await generateAvatarVideo({
-        mode: modelMode,
+        mode: modelMode as AvatarModelMode,
         avatarImage: avatarPayload,
         prompt,
         negativePrompt,
@@ -417,13 +441,14 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                   className="mt-1 w-full bg-panel border border-line rounded-lg p-2 text-sm focus:ring-2 focus:ring-accent"
                 >
                   {AVATAR_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'avatar-workspace', modelMode)).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+                  {avatarEndpoints.map((option) => <option key={option.id} value={option.id}>{option.label} (your endpoint)</option>)}
                 </select>
                 {findModelCapability(modelMode, 'avatar-workspace') && <span className="model-capability-status mt-1">{describeModelStatus(findModelCapability(modelMode, 'avatar-workspace')!)}</span>}
               </div>
             </div>
 
             <div className="mt-5 grid md:grid-cols-2 gap-4">
-              {(modelMode === 'omni-human' || modelMode === 'aurora-fal') && (
+              {(modelMode === 'omni-human' || modelMode === 'aurora-fal' || endpointMode) && (
                 <div className="md:col-span-2 space-y-3">
                   <label className="text-sm text-fg-muted flex items-center gap-2">
                     <UploadIcon className="w-4 h-4" />
@@ -496,6 +521,9 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                             {VOICE_MODEL_OPTIONS.filter((option) => isModelOptionVisible(option.id, 'avatar-workspace', voiceModelId)).map((option) => (
                               <option key={option.id} value={option.id}>{option.label}</option>
                             ))}
+                            {voiceEndpointOptions.map((option) => (
+                              <option key={option.id} value={option.id}>{option.label} (your endpoint)</option>
+                            ))}
                           </select>
                         </div>
                         <div>
@@ -529,7 +557,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
                 </label>
               )}
 
-              {(modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion' || modelMode === 'aurora-fal') && (
+              {(modelMode === 'wan-i2v' || modelMode === 'kling-26' || modelMode === 'kling-motion' || modelMode === 'aurora-fal' || endpointMode) && (
                 <div className="md:col-span-2">
                   <label className="text-xs text-fg-muted uppercase tracking-wide">Prompt</label>
                   <textarea

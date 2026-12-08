@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { notify } from '../services/appDialogs';
-import { listProjectHistory, restoreProjectVersion, type ProjectHistoryEntry } from '../services/projectService';
-import { describeHistoryEntry } from '../services/projectHistoryView';
+import { keepProjectVersion, listProjectHistory, restoreProjectVersion, type ProjectHistoryEntry } from '../services/projectService';
+import { describeHistoryEntry, keepReasonFor } from '../services/projectHistoryView';
 
 type Props = {
   folderPath: string;
@@ -17,6 +17,7 @@ const ProjectHistoryDialog: React.FC<Props> = ({ folderPath, onClose, onRestored
   const [busy, setBusy] = useState(false);
   // The question is asked inside this dialog: a second overlay from the app's confirm host would open underneath it.
   const [asking, setAsking] = useState<string | null>(null);
+  const [keepName, setKeepName] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -25,6 +26,20 @@ const ProjectHistoryDialog: React.FC<Props> = ({ folderPath, onClose, onRestored
       .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); });
     return () => { cancelled = true; };
   }, [folderPath]);
+
+  const keepNow = async () => {
+    setBusy(true);
+    try {
+      await keepProjectVersion(folderPath, keepReasonFor(keepName));
+      setEntries(await listProjectHistory(folderPath));
+      setKeepName('');
+      notify('Kept a copy of the last saved version.', { tone: 'success' });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const restore = async (entry: ProjectHistoryEntry) => {
     const info = describeHistoryEntry(entry);
@@ -47,6 +62,14 @@ const ProjectHistoryDialog: React.FC<Props> = ({ folderPath, onClose, onRestored
       <div className="app-confirm" style={{ maxWidth: 560, width: '92vw' }}>
         <h2 className="app-confirm__title">Earlier versions</h2>
         <p className="app-confirm__message">The editor keeps a few older copies of this project. Restoring one replaces the open project with it.</p>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '8px 0' }}>
+          <input
+            className="app-input" style={{ flex: 1 }} value={keepName} maxLength={40} placeholder="Name this version (for example: before the new ending)"
+            aria-label="Name for the version to keep" onChange={(event) => setKeepName(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter' && !busy) void keepNow(); }}
+          />
+          <button type="button" className="app-button app-secondary" disabled={busy} onClick={() => void keepNow()} title="Keeps a copy of the project as it was last saved. Copies you keep are not thrown away with the automatic ones.">Keep this version</button>
+        </div>
         {error && <p className="pk-alert pk-alert--warn" role="alert">{error}</p>}
         {entries === null && !error && <p className="app-muted">Looking for earlier versions…</p>}
         {entries && entries.length === 0 && <p className="app-muted">There are no earlier versions yet. A copy is kept when the project is saved, at most one every ten minutes.</p>}

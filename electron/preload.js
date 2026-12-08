@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('electron', {
   },
   media: {
     stripAudio: (payload) => ipcRenderer.invoke('media:stripAudio', payload),
+    stabilize: (payload) => ipcRenderer.invoke('media:stabilize', payload),
     audioStats: (payload) => ipcRenderer.invoke('media:audioStats', payload),
   },
   batch: {
@@ -300,6 +301,10 @@ contextBridge.exposeInMainWorld('electron', {
   lookLibrary: {
     load: () => ipcRenderer.invoke('lookLibrary:load'),
     save: (payload) => ipcRenderer.invoke('lookLibrary:save', payload),
+  },
+  publishFiles: {
+    pickVideo: () => ipcRenderer.invoke('publish:pickVideo'),
+    copyIntoProject: (payload) => ipcRenderer.invoke('publish:copyIntoProject', payload),
   },
   brandKits: {
     load: () => ipcRenderer.invoke('brandKits:load'),

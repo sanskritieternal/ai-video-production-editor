@@ -1,6 +1,11 @@
 const { spawn } = require('child_process');
 const path = require('path');
 
+// Audit F-017: the NotebookLM server is a PyPI package that `uv` downloads and runs. Without a version it ran whatever was newest on every fresh install;
+// now the version is fixed here and changes only when someone updates it on purpose (and runs it once).  Latest on PyPI at the time of writing.
+const NOTEBOOKLM_MCP_PACKAGE = 'notebooklm-mcp-server==0.1.15';
+const NOTEBOOKLM_MCP_COMMAND = ['tool', 'run', '--from', NOTEBOOKLM_MCP_PACKAGE, 'notebooklm-mcp'];
+
 class McpClient {
     constructor() {
         this.process = null;
@@ -46,7 +51,7 @@ class McpClient {
                 // We use 'uv' as verified in the test script.
                 // Ensure 'uv' is in the PATH or provide full path if necessary.
                 // The test script used: ["uv", "tool", "run", "--from", "notebooklm-mcp-server", "notebooklm-mcp"]
-                this.process = spawn('uv', ['tool', 'run', '--from', 'notebooklm-mcp-server', 'notebooklm-mcp'], {
+                this.process = spawn('uv', NOTEBOOKLM_MCP_COMMAND, {
                     stdio: ['pipe', 'pipe', 'pipe'],
                     env: process.env // Inherit env (useful for auth tokens if needed)
                 });
@@ -255,3 +260,5 @@ class McpClient {
 }
 
 module.exports = McpClient;
+module.exports.NOTEBOOKLM_MCP_PACKAGE = NOTEBOOKLM_MCP_PACKAGE;
+module.exports.NOTEBOOKLM_MCP_COMMAND = NOTEBOOKLM_MCP_COMMAND;

@@ -81,8 +81,8 @@ test('a choice of model and language that was measured to read badly comes with 
   assert.match(whisperChoiceWarning('base', 'hi'), /base cannot read this language.*choose Whisper small/i);
   assert.match(whisperChoiceWarning('base', 'gu'), /base cannot read/);
   assert.match(whisperChoiceWarning('turbo', 'hi'), /repeats one syllable.*small for Hindi/);
-  assert.match(whisperChoiceWarning('small', 'gu'), /Devanagari letters/);
-  assert.match(whisperChoiceWarning('turbo', 'gu'), /Devanagari letters/);
+  assert.match(whisperChoiceWarning('small', 'gu'), /cannot read Gujarati.*another transcription provider/);
+  assert.match(whisperChoiceWarning('turbo', 'gu'), /cannot read Gujarati.*another transcription provider/);
   for (const [model, language] of [['small', 'hi'], ['small', ''], ['small', 'en'], ['base', 'en'], ['base', ''], ['turbo', 'en'], ['base', 'fr'], ['small', 'mr'], ['small', 'ta']]) {
     assert.equal(whisperChoiceWarning(model, language), '', `${model} with "${language}": nothing was measured to be wrong, so nothing is said`);
   }

@@ -76,9 +76,9 @@ export type SpeakingModelOptions = {
 
 /** Models that always write their own soundtrack when filmed from the Project pages. */
 const ALWAYS_SPEAKING = new Set([
-  'gemini-omni-1.1-flash',
-  'seedance-2.0-fal', 'seedance-2.5-i2v-fal', 'seedance-2.5-t2v-fal',
-  'grok-imagine-video', 'grok-imagine-i2v-fal',
+  'gemini-omni',
+  'seedance-2-fal', 'seedance-25-i2v-fal', 'seedance-25-t2v-fal',
+  'grok-video', 'grok-imagine-i2v-fal',
 ]);
 const KLING_WITH_AUDIO = new Set(['kling-v3-pro-t2v-fal', 'kling-v3-pro-i2v-fal', 'kling-o3-pro-fal']);
 
@@ -94,7 +94,7 @@ export const modelSpeaksFromPrompt = (modelId: string | null | undefined, option
   if (id.startsWith('veo')) return true;
   if (ALWAYS_SPEAKING.has(id)) return true;
   if (KLING_WITH_AUDIO.has(id)) return Boolean(settings.klingAudio);
-  if (id === 'ltx-2.3-pro') return Boolean(settings.ltxAudio);
+  if (id === 'ltx-23-pro') return Boolean(settings.ltxAudio);
   return Boolean(settings.catalogAudio);
 };
 

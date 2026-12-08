@@ -3,6 +3,7 @@ import type { StudioToolProps } from '../workspaces/studioToolsRegistry';
 import type { MediaItem } from '../types';
 import { reelMediaItem, textToLines, voiceLines } from '../reel/reelSession';
 import { fetchEdgeVoices, type EdgeVoice } from '../services/voiceStudio';
+import { pageVoiceReady, pageVoiceSettings } from '../services/pageVoiceSource';
 import { PromoSoundPanel, emptySound, type PromoSound } from './PromoSoundPanel';
 import { PROMO_TEMPLATES, PROMO_TEMPLATE_PROBLEMS } from './promoTemplates';
 import { exampleValues } from './promoLoader';
@@ -137,10 +138,10 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
     try {
       const lines = textToLines(sound.script);
       if (!lines.length) throw new Error('Write the words to speak first.');
-      if (!sound.voiceName) throw new Error('Pick a voice first.');
+      if (!pageVoiceReady(sound.voiceName)) throw new Error('Pick a voice first.');
       const asked = { script: sound.script, voiceName: sound.voiceName };
       const { speakScripted } = await import('../services/voiceScripted');
-      const spoken = await voiceLines(lines, { engine: 'edge', voice: sound.voiceName, rate: 0, pitch: 0, volume: 0 }, speakScripted, (done, total) => setVoiceProgress(done / total));
+      const spoken = await voiceLines(lines, pageVoiceSettings(sound.voiceName), speakScripted, (done, total) => setVoiceProgress(done / total));
       // The words or the voice may have been changed while it was recording: then this recording is not for what is on the page any more.
       setSound((all) => (all.script === asked.script && all.voiceName === asked.voiceName ? { ...all, track: spoken } : all));
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setVoiceBusy(false); }
@@ -226,7 +227,7 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
         <p className="max-w-[270px] text-[11px] text-fg-muted">The preview is drawn by the same code as the video.</p>
 
         {contrast.length > 0 && (
-          <div className="max-w-md rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-fg" role="alert" data-testid="promo-contrast">
+          <div className="max-w-md rounded-md border border-warn/40 bg-warn/10 p-2 text-xs text-fg" role="alert" data-testid="promo-contrast">
             <strong>Some text is hard to read</strong>
             <ul className="mt-1 list-disc pl-4">{contrast.map((line) => <li key={line}>{line}</li>)}</ul>
           </div>
@@ -236,7 +237,7 @@ const PromoWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) => {
           {busy ? `Making the video… ${Math.round(progress * 100)}%` : 'Make the video'}
         </button>
         {busy && <button type="button" className="app-button app-secondary text-xs" onClick={() => void window.electron?.promo?.cancel({ jobId: jobRef.current })}>Cancel</button>}
-        {error && <div className="max-w-md rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs text-fg" role="alert" data-testid="promo-error">{error}</div>}
+        {error && <div className="max-w-md rounded-md border border-danger/40 bg-danger/10 p-2 text-xs text-fg" role="alert" data-testid="promo-error">{error}</div>}
         {result && (
           <div className="max-w-md rounded-md border border-fg/10 bg-card p-2 text-xs text-fg" data-testid="promo-result">
             <div>Saved {result.seconds} s{result.note ? ` ${result.note}` : ''} to <span className="break-all font-mono">{result.path}</span></div>

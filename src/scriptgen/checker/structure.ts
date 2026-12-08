@@ -79,8 +79,8 @@ export const checkStructure = (brief: Dict, bible: string, shots: Shot[], E: str
     } else if (!spoken) {
       E.push(`${lab}: cardNarration is on, so this ${kind} card needs a spoken line: the title, then a short preview`);
     } else {
-      if (!get(fl, 'voiceCharacterId') || get(fl, 'speakerType').trim().toLowerCase() !== 'narrator') {
-        E.push(`${lab}: a spoken card needs voiceCharacterId (the narrator) and speakerType: narrator`);
+      if (!get(fl, 'voiceCharacterName') || get(fl, 'speakerType').trim().toLowerCase() !== 'narrator') {
+        E.push(`${lab}: a spoken card needs voiceCharacterName (the narrator) and speakerType: narrator`);
       }
       const norm = (t: string): string[] => t.toLowerCase().replace(/[:,;.\-—–]/g, ' ').replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean);
       const nt = norm(text);

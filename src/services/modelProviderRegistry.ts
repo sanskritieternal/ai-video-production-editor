@@ -83,8 +83,6 @@ export const BUILTIN_PROVIDERS: readonly ModelProviderRecord[] = [
   { id: 'heygen', label: 'HeyGen', kind: 'direct', media: ['video'], status: 'planned', notes: 'Not wired. HeyGen has its own API and key; avatar video is built on other routes today.' },
   { id: 'mirelo', label: 'Mirelo AI', kind: 'aggregator', media: ['sound'], keyStorage: 'fal_api_key', status: 'integrated', notes: 'Mirelo SFX 1.5 (sound effects that follow a video) runs through fal, so it uses the fal key: Sound page, Generate, SFX. Built from the documented API; not run against fal yet.' },
   { id: 'magi', label: 'MAGI (Sand AI)', kind: 'direct', media: ['video'], status: 'planned', notes: 'Not wired. Route not checked.' },
-  { id: 'robbyant', label: 'Robbyant', kind: 'direct', media: ['world'], status: 'planned', notes: 'Not wired, and not confirmed what model or API you mean. Tell me which model.' },
-  { id: 'experimental-labs', label: 'Experimental Labs', kind: 'direct', media: ['image', 'video'], status: 'planned', notes: 'Not wired, and not confirmed what provider you mean. Tell me which model.' },
   { id: 'deepgram', label: 'Deepgram', kind: 'direct', media: ['transcription'], keyStorage: 'deepgram_api_key', baseUrl: 'https://api.deepgram.com/v1', status: 'integrated', notes: 'Speech-to-text (Nova-3) with word times and speakers, for subtitles and captions. Choose it under Subtitle transcription. Built from the documented API; not run with a real key yet.' },
   { id: 'midjourney', label: 'Midjourney (browser agent)', kind: 'agent', media: ['image'], status: 'integrated', notes: 'Your own Midjourney account, driven by a background browser agent; no API key.' },
 ];

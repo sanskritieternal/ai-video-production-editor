@@ -122,6 +122,7 @@ const AssetList: React.FC<AssetListProps> = ({ assets, compact, pluginId, addedL
                       {asset.host && asset.host !== 'any' ? HOST_LABELS[asset.host] : ''}
                       {asset.platform && asset.platform !== 'any' ? ` · ${asset.platform}` : ''}
                       {asset.size ? ` · ${formatBytes(asset.size)}` : ''}
+                      {asset.sha256 ? <span title={`SHA-256 ${asset.sha256}`}>{` · SHA-256 ${asset.sha256.slice(0, 10)}…`}</span> : null}
                       {recommended ? ' · for this Mac/PC' : ''}
                     </span>
                   </div>

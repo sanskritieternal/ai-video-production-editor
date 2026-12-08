@@ -2,11 +2,13 @@
 import {
   IMAGE_DEFAULT_MODELS,
   VIDEO_DEFAULT_MODELS,
+  MODEL_CAPABILITY_RECORDS,
   findModelCapability,
 } from './modelCapabilityRegistry.ts';
+import { normalizeProviderId } from './modelProviderRegistry.ts';
 import { getConfiguredProviderIds, resolveAppWideProvider, type PreferredWorkflow } from './appWidePreferredProvider.ts';
 import { isCustomVideoAdapterReady } from './customVideoAdapter.ts';
-import { isEndpointModelId, listEndpointChoices } from './customEndpoints.ts';
+import { CUSTOM_ENDPOINT_PREFIX, isEndpointModelId, listEndpointChoices } from './customEndpoints.ts';
 
 // A fresh install with only VEO Studio connected — no Gemini/FAL/Replicate/xAI/local key at
 // all — still defaulted new image/video jobs to Gemini (the hardcoded `baseDefaults` below),
@@ -23,9 +25,9 @@ const onlyVeoStudioConfigured = (): boolean =>
 export { IMAGE_DEFAULT_MODELS, VIDEO_DEFAULT_MODELS } from './modelCapabilityRegistry.ts';
 export type AiDefaultMode = 'gemini' | 'auto';
 export type TextProviderDefault = 'gemini' | 'local';
-export type ImageProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'local' | 'custom';
-export type VideoProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'local' | 'custom';
-export type VoiceProviderDefault = 'elevenlabs' | 'minimax';
+export type ImageProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'machgen' | 'local' | 'custom';
+export type VideoProviderDefault = 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'machgen' | 'local' | 'custom';
+export type VoiceProviderDefault = 'elevenlabs' | 'minimax' | 'custom';
 export type MusicProviderDefault = 'lyria2' | 'sonauto-v3';
 
 export type AiProviderDefaults = {
@@ -59,9 +61,9 @@ const notifyAiProviderDefaultsChanged = (): void => {
 
 const choices: { [K in keyof AiProviderDefaults]: readonly AiProviderDefaults[K][] } = {
   text: ['gemini', 'local'],
-  image: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'local', 'custom'],
-  video: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'local', 'custom'],
-  voice: ['elevenlabs', 'minimax'],
+  image: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'machgen', 'local', 'custom'],
+  video: ['auto', 'gemini', 'fal', 'replicate', 'xai', 'machgen', 'local', 'custom'],
+  voice: ['elevenlabs', 'minimax', 'custom'],
   music: ['lyria2', 'sonauto-v3'],
 };
 
@@ -97,10 +99,35 @@ export const setAiProviderDefaults = (defaults: AiProviderDefaults): void => {
   catch { /* storage unavailable */ }
 };
 
-/** A built-in model of that provider, or, under "custom", a model of an added endpoint. */
+/**
+ * The models of one provider that the Make Image or Make Video page can run, which is every model of the Models page for that
+ * provider and not only the short list the provider presets are built from (APP-441). The page's own id is what is saved.
+ */
+const workspaceRecords = (media: 'image' | 'video', provider: string) => {
+  const entry = media === 'image' ? 'image-workspace' : 'video-workspace';
+  return MODEL_CAPABILITY_RECORDS.filter((record) =>
+    record.media === media && record.entryPoints.includes(entry) && Boolean(record.aliases[entry]?.length)
+    && normalizeProviderId(record.availability.providerSetting || record.provider) === provider);
+};
+
+/** The id the Project hub knows for a model chosen as the default, when it knows it at all. */
+const hubAliasFor = (media: 'image' | 'video', id: string | undefined): string | undefined => {
+  if (!id) return undefined;
+  const entry = media === 'image' ? 'image-workspace' : 'video-workspace';
+  return MODEL_CAPABILITY_RECORDS.find((record) => record.media === media && record.aliases[entry]?.includes(id))?.aliases['project-hub']?.[0];
+};
+
+/** A model of that provider that the page can run, or, under "custom", a model of an added endpoint. */
 const isDefaultModel = (media: 'image' | 'video', id: string | undefined, provider: string): boolean =>
   (media === 'image' ? IMAGE_DEFAULT_MODELS : VIDEO_DEFAULT_MODELS).some((option) => option.id === id && option.provider === provider)
-  || (provider === 'custom' && isEndpointModelId(id, media));
+  || (provider === 'custom' && isEndpointModelId(id, media))
+  || (Boolean(id) && provider !== 'custom' && provider !== 'auto'
+    && workspaceRecords(media, provider).some((record) => record.aliases[media === 'image' ? 'image-workspace' : 'video-workspace']?.includes(id!)));
+
+/** The voice default's model: the ElevenLabs speech model, or, under "custom", a voice endpoint model of the user's (APP-463). */
+const isDefaultVoiceModel = (provider: VoiceProviderDefault, value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 100
+  && (provider === 'elevenlabs' ? !value.trim().startsWith(CUSTOM_ENDPOINT_PREFIX) : provider === 'custom' && isEndpointModelId(value.trim(), 'audio'));
 
 export const getAiModelDefaults = (): AiModelDefaults => {
   if (typeof window === 'undefined') return { image: '', video: '', voice: '' };
@@ -110,7 +137,7 @@ export const getAiModelDefaults = (): AiModelDefaults => {
     return {
       image: isDefaultModel('image', stored?.image, providers.image) ? stored.image! : '',
       video: isDefaultModel('video', stored?.video, providers.video) ? stored.video! : '',
-      voice: providers.voice === 'elevenlabs' && typeof stored?.voice === 'string' && stored.voice.trim().length <= 100 ? stored.voice.trim() : '',
+      voice: isDefaultVoiceModel(providers.voice, stored?.voice) ? stored.voice!.trim() : '',
     };
   } catch { return { image: '', video: '', voice: '' }; }
 };
@@ -121,7 +148,7 @@ export const setAiModelDefaults = (defaults: AiModelDefaults): void => {
   const safe: AiModelDefaults = {
     image: isDefaultModel('image', defaults.image, providers.image) ? defaults.image : '',
     video: isDefaultModel('video', defaults.video, providers.video) ? defaults.video : '',
-    voice: providers.voice === 'elevenlabs' && typeof defaults.voice === 'string' && defaults.voice.trim().length <= 100 ? defaults.voice.trim() : '',
+    voice: isDefaultVoiceModel(providers.voice, defaults.voice) ? defaults.voice.trim() : '',
   };
   try {
     window.localStorage.setItem(MODEL_STORAGE_KEY, JSON.stringify(safe));
@@ -152,9 +179,11 @@ export const getDefaultImageModel = () => {
   if (onlyVeoStudioConfigured() && getAiProviderDefaults().image !== 'custom') return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'settings');
   const providers = getAiProviderDefaults();
   if (providers.image === 'custom') return (getAiModelDefaults().image || listEndpointChoices('image')[0]?.id || 'auto') as EndpointModelId | 'auto';
-  const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.id || ({
-  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', local: 'flux-3-klein-local',
+  const providerFallback = ({
+  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', machgen: 'machgen-flux2-dev', local: 'flux-3-klein-local',
   } as const)[providers.image];
+  // A model the Models page lists is the page's own id; the cast keeps the narrow type the pages already use.
+  const fallback = ((getAiModelDefaults().image || undefined) as typeof providerFallback | undefined) || providerFallback;
   return resolvePreferredDefault('image', providers.image, fallback, 'settings');
 };
 
@@ -167,9 +196,11 @@ export const getDefaultHubImageModel = () => {
     if (isEndpointModelId(chosen, 'image')) return chosen as EndpointModelId;
     if (onlyVeoStudioConfigured()) return resolvePreferredDefault('image', 'custom', 'veo-studio-image', 'project-hub');
   }
-  const fallback = IMAGE_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().image)?.hubId || ({
-  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux', xai: 'grok-image', local: 'flux-3-klein-local', custom: 'auto',
+  const providerFallback = ({
+  auto: 'auto', gemini: 'gemini-pro', fal: 'seedream-v5-pro-fal', replicate: 'flux-pro', xai: 'grok-image', machgen: 'machgen-flux2-dev', local: 'flux-3-klein-local', custom: 'auto',
   } as const)[providers.image];
+  // A model the Models page lists is the page's own id; the cast keeps the narrow type the pages already use.
+  const fallback = ((hubAliasFor('image', getAiModelDefaults().image)) as typeof providerFallback | undefined) || providerFallback;
   return resolvePreferredDefault('image', providers.image, fallback, 'project-hub');
 };
 
@@ -182,9 +213,11 @@ export const getDefaultVideoModel = () => {
     const added = listEndpointChoices('video')[0];
     if (!chosen && added && !isCustomVideoAdapterReady()) return added.id as EndpointModelId;
   }
-  const fallback = VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.id || ({
-  auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', local: 'ltx-23-local', custom: 'custom-video',
+  const providerFallback = ({
+  auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', machgen: 'machgen-minimax-h3-turbo', local: 'ltx-23-local', custom: 'custom-video',
   } as const)[providers.video];
+  // A model the Models page lists is the page's own id; the cast keeps the narrow type the pages already use.
+  const fallback = ((getAiModelDefaults().video || undefined) as typeof providerFallback | undefined) || providerFallback;
   return resolvePreferredDefault('video', providers.video, fallback, 'settings');
 };
 
@@ -197,9 +230,11 @@ export const getDefaultHubVideoModel = () => {
     const added = listEndpointChoices('video')[0];
     if (!chosen && added && !isCustomVideoAdapterReady()) return added.id as EndpointModelId;
   }
-  const fallback = VIDEO_DEFAULT_MODELS.find((option) => option.id === getAiModelDefaults().video)?.hubId || ({
-  auto: 'auto', gemini: 'gemini-omni-1.1-flash', fal: 'seedance-2.5-t2v-fal', replicate: 'veo-3.1-fast-generate-preview', xai: 'grok-imagine-video', local: 'ltx-23-local', custom: 'custom-video',
+  const providerFallback = ({
+  auto: 'auto', gemini: 'gemini-omni', fal: 'seedance-25-t2v-fal', replicate: 'veo-fast', xai: 'grok-video', machgen: 'auto', local: 'ltx-23-local', custom: 'custom-video',
   } as const)[providers.video];
+  // A model the Models page lists is the page's own id; the cast keeps the narrow type the pages already use.
+  const fallback = ((hubAliasFor('video', getAiModelDefaults().video)) as typeof providerFallback | undefined) || providerFallback;
   return resolvePreferredDefault('video', providers.video, fallback, 'project-hub');
 };
 

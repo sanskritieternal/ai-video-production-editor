@@ -81,6 +81,7 @@ const defaultNeed = (task: AiTaskId, input: ReadinessInput): { providerId?: stri
     return { providerId: value, label: labelOf(input, value) };
   }
   if (task === 'voice') {
+    if (defaults.voice === 'custom') return { label: 'Your voice endpoint', custom: true };
     return defaults.voice === 'minimax'
       ? { providerId: 'replicate', label: 'MiniMax voice (Replicate key)' }
       : { providerId: 'elevenlabs', label: labelOf(input, 'elevenlabs') };

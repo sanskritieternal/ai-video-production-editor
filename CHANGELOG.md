@@ -4,15 +4,110 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
-## [3.2.217] - 2026-12-06
+### Added
+
+- Video: one **Resolution** choice (480p to 2160p) for every engine that lets you pick a size, in place of the separate boxes for LTX, P-Video and Seedance. An engine that cannot make the size you pick uses the nearest one it can and says so. Before you pick, each engine keeps its own default size. Engines with a fixed size say so. (APP-506)
+- Video: Veo 3.1 and Veo 3.1 Fast (Replicate), Veo 3.1 Lite on VEO Studio, and the VEO Studio API Engine can make 1080p as well as 720p, chosen for each clip. Veo keeps 720p until you pick. (APP-507, APP-508)
+- Project work, Filming: a project **Resolution** and a **Video Resolution** for each shot (the shot's wins). The Project Hub now sends the size for every engine that takes one, in place of fixed 720p or 1080p, and for the FAL catalog models and VEO Studio. Until you pick, each engine keeps its own default. Both choices are saved in the project. The separate LTX and P-Video size boxes are replaced by this one. (APP-509)
+- Nodes: a Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K, 4K), in place of a fixed size. Left on the model default, a saved graph makes the same pictures as before. The Project Hub poster path for Nano Banana Pro follows the page's size instead of always 1K. Create Images says plainly that Imagen sets its own size. (APP-510)
+- Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
+
+### Fixed
+
+- Video: Seedance 2.0, Grok Imagine, Wan 2.7, Happy Horse, FLUX.3 video, PixVerse C1, Aurora and the FAL catalog models (Kling 3.0, MiniMax H3, PixVerse 6, LTX 2.5 Pro, Wan 3.0) no longer ignore the size: they send the one you choose. (APP-506)
+
+## [3.2.224] - 2026-12-08
+
+### Fixed
+
+- Settings, AI providers: "Fetch models" for Anthropic Claude no longer ends in "HTTP 400: anthropic-version: header is required". The request now carries Anthropic's own key and version headers and asks for the whole list instead of the first 20 models. Other providers are unchanged.
+
+## [3.2.223] - 2026-12-08
 
 ### Changed
 
+- The editor page now lets frames show only the World Labs viewer (before, any https page). The in-app world viewer checks the address first and, for any other host, points you to Open Viewer (New Tab). Pictures and clips from the web are unchanged, because the providers' file hosts and your own custom endpoints cannot be listed in advance (audit F-015, APP-504).
+
+## [3.2.222] - 2026-12-08
+
+### Added
+
+- Filming: a vision model can judge a filmed clip by its own frames, next to the shot's reference pictures. Choose it with "Review model" under "Continuity & context memory" (saved for the project, with "Use as default for all projects"). The list has Gemini, OpenAI, Claude, Kimi and DeepSeek models that take pictures. A clip saved in the project folder is reviewed once and an unchanged clip is reused; if the chosen model cannot be reached, the still picture is checked as before. Each review is a paid call, and Gemini embeddings stay the default. None of these models has been run with a real key yet.
+
+- Filming: "Ranking model" picks which model chooses the references that go into a shot (Gemini, OpenAI, Claude, DeepSeek, Kimi, GLM and Qwen models). It scores each reference for the shot with a reason and a confidence; your approval and priority settings add to the score; a large library is narrowed first by Gemini embeddings when a Gemini key is set; and if the model cannot answer, references are matched by name and a note says so. "Ranking weights" under it sets the weights, the lowest score kept, how many references one shot gets and the size above which the library is narrowed. The batch dialog says it is one paid call for each shot. None of these models has been run with a real key yet.
+
+### Fixed
+
+- A VEO Studio video endpoint saved as "Custom JSON" now offers the clip lengths the service takes: Omni 10 makes 10 second clips only (before, the page offered 4, 6 and 8 and the service refused every one). Endpoints on other hosts keep the lengths of their own mapping.
+
+### Changed
+
+- Collaboration in a packaged build: if the app is built with a Supabase project or a Hocuspocus server (VITE_SUPABASE_URL, VITE_HOCUSPOCUS_URL), the editor page's security policy now allows calls to exactly those hosts and nothing else. Before, it only allowed this computer, so the connection was blocked. Builds made without those values are unchanged.
+
+- Every other place that starts ffmpeg on a clip (analysis frames and scene cuts, audio stats, the clip check before export, effect baking, finishing, stabilize, strip audio, stickman and studio renders, reel voice, mixdown, mastering and remaster) now reads its input files through local routes only, like the export already did. A media file or playlist that names a web address inside itself can no longer make the app reach out (audit F-016, APP-503).
+
+## [3.2.220] - 2026-12-08
+
+### Changed
+
+- VEO Studio online (Settings, AI providers): an OpenAI-compatible endpoint on its address now keeps its options: video quality (1080p on Veo 3.1 Lite), auto rewrite, image thinking (Nano Banana 2.1), and voice type, speed and instructions. Veo 3.1 Lite and Omni 10 modes are sent with each video. A queued job cancelled in the app is cancelled on VEO Studio too, and the Test button checks the account and, for voices, the voice list. Listing and deleting finished jobs exist as calls but have no button yet.
+- Custom endpoints (Settings, AI providers): each request for an image, clip or voice now writes one line to the Activity drawer (Recent messages) saying what it carried: the model, the video mode, whether a start frame was sent (NO when a custom JSON card has no place for a picture), the end frame, the reference count and the prompt length. Built and unit-tested; not yet seen in the app.
+
+## [3.2.219] - 2026-12-08
+
+### Added
+
+- Avatar: your own video endpoint (Settings, AI providers, custom JSON) can now make avatar clips. Put `{{audioBase64}}` (and `{{audioMimeType}}`) in its request body next to `{{imageBase64}}` and the endpoint is offered on the Avatar page, which sends the avatar picture and the voice track. Other pages do not list such an endpoint, because they have no voice track to send. Unit-tested, not run against a real avatar service.
+
+### Changed
+
+- Safety: the NotebookLM server is started from a fixed version (0.1.15) instead of whatever was newest; the export tells ffmpeg to read your project's files through local routes only, so a file that names a web address inside itself cannot make the export reach out; a plugin that lists a SHA-256 for a LUT has the file checked before it is used, and the Plugins page shows the first digits of any listed hash; tests keep the editor page's content security policy as strict as it is today.
+- Text models: a hosted text model (OpenAI, Anthropic, OpenRouter, DeepSeek and the others) says **not tried yet** next to its name in the pickers until it has been run with a real key. Its id is still the provider's name from the time of writing; Fetch models on the Models page asks the provider for the real list.
+- The Team page now lives in its own file; it looks and works the same. A new test fails when a page is in the sidebar but missing from Pro mode, or when a mode lists a page the sidebar does not have.
+- The editor window states its sandbox setting outright (it was already on); a test keeps it that way.
+- Project hub: the last models whose id differed from Make Image / Make Video now share it: Flux 1.1 Pro, Gemini Omni Flash, Veo 3.1, Veo 3.1 Fast, LTX 2.3 Fast, Grok Imagine Video and Seedance 2.5 (text and image). The hub's "Veo 3.1 HQ (Replicate)" is called "Veo 3.1 (Replicate)", as on Make Video. A hub model choice saved under one of the old ids goes back to the default once (APP-457).
+- Images and Video (Make Image, Make Video): the "Estimated cost" now has a price for the models added from the Project hub (Nano Banana 2.1, Grok Imagine (FAL), Qwen 2511, Qwen Multi-Angle, Kling 3.0 Standard and 4K, MiniMax H3, Hailuo 2.3, PixVerse 6, LTX 2.5 Pro, Wan 3.0 Prime); MiniMax H3 Reference still shows none, because fal.ai's pages disagree on its price. The prices are approximate (APP-460).
+- Your own voice endpoint (Settings, AI providers) can now be used for narration: Reel Maker, Explainer Videos and Promo Templates have a **Voice source** list (free Edge voices or your endpoint), the Avatar page lists it among its voice models, the Sound page offers **Your voice endpoint**, and Settings, Defaults can make it the default voice. Explainer Videos now lists a picture or clip endpoint you add without restarting. Avatar video models still cannot use your own endpoint, because they need an audio track (APP-463).
+- Project hub: the 22 models that only Make Image and Make Video had are now in the hub pickers too, with the same ids and labels: Runway Gen-4 Turbo, FLUX.3 Klein and Klein Edit, WAN 2.7 Pro Edit, Nano Banana 2 Edit, Qwen Image 2.1 Edit, GPT Image 2.5 Flare and Sunburst with their Edit versions, Z-Image Turbo Img2Img, Happy Horse 1.0 (text and image), FLUX.3 Video (text and image), Kling 2.6 and the five MachGen video models. The edit models and Z-Image Turbo Img2Img need a base or reference picture. The outfit and angle model lists use the GPT Image 2.5 Edit versions. Only the local models (ComfyUI, Wan 2.2 5B, LTX-2.5) stay on Make Image / Make Video, and Midjourney and Higgsfield stay in the hub (APP-458).
+
+## [3.2.218] - 2026-12-07
+
+### Added
+
+- Publishing: the Publishing step has a **Platforms and schedule** panel. Tick the platforms a film goes to (16 are listed, from YouTube to Rumble), set a time for each, and choose the finished video. Each platform shows a checklist and any length, size, shape or caption limit it breaks. **Export package** writes a folder per platform into the project (Export/…) with the caption, tags, a readme and the video; **Mark uploaded** records an upload you did by hand. Nothing is posted from the app (APP-467).
+- **Distribution** sidebar page: every chosen platform of your recent projects in one list, with its time, its state (not ready, ready to export, exported, uploaded, overdue) and a flag when two projects share a platform and a minute. Read only; open a project to change it (APP-467).
+### Changed
+
+- Offline transcription: choosing Gujarati with Whisper small or turbo now says plainly that they cannot read Gujarati speech (a real-file check showed wrong words and one word repeated to the limit), and points to another provider.
+- Colour on pages: the small capital section labels on many pages (such as Visual style and Shot type) now take the colour of the page too.
+- Colours: warnings, errors and success marks in several pages (Reel Maker, Explainer, Promo, Project hub and others) now use the theme's status colours instead of fixed ones, so they read well in both light and dark.
+- Earlier versions: a new name box and **Keep this version** keep a named copy of the project as last saved. Copies you keep by name are not thrown away with the automatic ones.
+- Activity: **Recent messages** lists what the editor said (the last 200 notices) after the pop-ups have faded, with a Clear button.
+- Video (Make Video): MiniMax H3 Reference is now on the page (it uses the storyboard reference pictures). Wan 3.0 is one model, Wan 3.0 (FAL), as in the Project hub, instead of separate text-to-video and image-to-video entries: it is text-to-video without a start frame and image-to-video with one. A saved choice of the old two entries goes back to the default (APP-458).
+- Video (Make Video): seven models that only the Project hub had are now on the page too: Kling 3.0 Standard, Kling 3.0 4K, MiniMax H3, MiniMax Hailuo 2.3, PixVerse 6, LTX 2.5 Pro and Wan 3.0 Prime. The hub's Kling 2.6 Turbo Pro is the same model as Make Video's Kling 2.5 Turbo and now carries that name in both (APP-458).
+- Images (Make Image): five models that only the Project hub had are now on the page too: Nano Banana 2.1, Nano Banana 2.1 (FAL), Grok Imagine (FAL), Qwen 2511 and Qwen Multi-Angle. Qwen 2511 and Qwen Multi-Angle edit a reference picture, so they need one (APP-458).
+- Project hub and Make Video: six more FAL video models (Seedance 2.0, Seedance 2.0 Omni, Seedance 2.5 Omni, WAN 2.7 text-to-video and image-to-video, PixVerse C1 Reference) now have the same id in both. Qwen: Make Image's Qwen Image 2512 and the hub's Qwen 2512 are one model; the hub's Qwen 2511 edit model has its own id (APP-457, APP-458).
+- Settings: the list of Settings sections (AI providers, On this computer, Agents and so on) now sits in the sidebar panel beside the rail, like the page list of the other groups, so there is one sidebar and not two. The Settings button shows as the current page, and choosing a group in the rail closes Settings.
+- Colour on pages (Vivid look): each page takes the colour of its kind of work (pictures pink, video and editing blue, voice teal, sound amber, export green, script violet). It colours the page title in the header, the section titles and large headings, and the main button. The rest of the page stays neutral.
+- Project hub: sixteen models now use the same id as on Make Image and Make Video (for example WAN 2.7 Image Pro, FLUX.2 Klein, GPT Image 1.5, Seedream 5.0 Pro Edit, Krea 3 Edit, Seedance 1.5 Pro, Kling 2.6 Motion Control, LTX 2 Fast and LTX Audio to Video). Node Space models use the same ids too (Gemini 3 Pro, Grok Imagine (FAL), Qwen Image Max (FAL), Runway Gen-4 Turbo, Kling 2.6). GPT Image 2 and GPT Image 2 Edit now have the same ids in the hub as on Make Image (before, `gpt-image-2-fal` was one model on the page and another in the hub), and Nano Banana 2 has one id everywhere and is called Nano Banana 2 (fast) in the hub and in Node Space. A hub model choice, or a Node Space node, saved under one of the old ids goes back to the default or shows as an unknown model once (APP-457).
+- Script Generator: the speaker of a shot is now written as `voiceCharacterName`, the character's name exactly as the bible writes it, as the generator folder has done since 2026-12-06 (GEN-048). The importer reads the name, and still reads a package written with the older `voiceCharacterId` line. The built-in checker follows the generator's checker: an unknown name is an error, and a `voiceCharacterId` line is an error (GEN-048).
+- Edit: a new **Follow a point** (Inspector, Transform) makes a title or picture move with a spot in the video under it, by making position keyframes.
+- Filming: a new **Stabilize this clip** button makes a steadier copy of a filmed clip and adds it as a new version; the original is kept. The Node Studio nodes that only showed a preview (Tracker, Stabilize, Match Move, AI Inpaint) now say so.
+- Storyboard: a new **Play animatic** button plays the pictures in shot order, each for the time of its narration (or the format's typical shot length), so you can judge the pace before making any clips.
 - Script Generator: narration length is worked out with a pace for Spanish, French, German, Portuguese, Bengali, Indonesian, Turkish, Russian, Italian, Arabic and Urdu as well (English and Hindi are unchanged).
 - Filming: when the world's genre gives no camera-feel suggestion, the project's Creative DNA camera behaviour (locked, gliding, handheld, aggressive) suggests a stability and pace. Press Apply to use it.
 - Agents: before an agent deletes shots or a reference, the app keeps a copy of the saved project that you can bring back with Restore Earlier Version.
 - Microdrama: the audio specs button now says it adds notes to the Production Guidelines; it does not change the export.
 - Export: half-made temporary files left by an export that was killed are cleaned up before the next export.
+- Script import: a running page header that a scanned PDF reads a little differently on every page is now recognised and dropped from the imported text, instead of appearing in the middle of sentences.
+- Models: the two provider entries Robbyant and Experimental Labs, which were listed as planned but never wired, are removed from the list.
+- Settings → AI providers → Defaults: the Image model and Video model lists now show every model of the chosen provider that Make Image and Make Video can run, the same models the Models tab lists (for fal.ai 26 image and 19 video models instead of 3 each), and the Models tab's Make default works for all of them (APP-441).
+- Settings → AI providers → Defaults: MachGen can now be the starting provider for images and video (FLUX.2 dev and MiniMax H3 Turbo are its presets; every MachGen model of Make Image and Make Video can be picked) (APP-442).
+
+## [3.2.217] - 2026-12-06
+
+### Changed
+
 - Local AI no longer has a page of its own. The Local AI entry in the sidebar, the Activity drawer and agent tools that open it all land on Settings → On this computer (APP-436).
 - Color: a new **Export .cube** button saves the selected clip's colour grade as a LUT file. Nodes with a window, qualifier, blur or sizing are saved without that part, and the app tells you.
 - Director: every production format now has at least two shot rules (feature, short, documentary, social, podcast and corporate were missing).

@@ -14,7 +14,7 @@ import { MODEL_CAPABILITY_RECORDS, type ModelCapabilityRecord, type ModelEntryPo
 import { listModelProviders, setExtraProviders, type ModelProviderRecord } from './modelProviderRegistry.ts';
 import { buildHostedTextRecord, hostedTextAlias } from './hostedTextModels.ts';
 import { ENDPOINT_MEDIA, mappingProblem, sanitizeMapping, type EndpointFormat, type EndpointMapping, type EndpointMedia } from './endpointMapping.ts';
-import { isVeoStudioOnline, veoStudioModels } from './veoStudioOnline.ts';
+import { cleanVeoOptions, isVeoStudioOnline, veoStudioModels, veoStudioOptionsProblem, type VeoStudioOptions } from './veoStudioOnline.ts';
 
 export const CUSTOM_ENDPOINTS_STORAGE_KEY = 'custom_endpoints_v1';
 export const CUSTOM_ENDPOINT_PREFIX = 'ep-';
@@ -35,6 +35,8 @@ export type CustomEndpoint = {
   mapping?: EndpointMapping;
   /** Voice endpoints: the voice name sent when the caller picks none. */
   voice?: string;
+  /** VEO Studio's online API only: the options sent with each request (see veoStudioOnline.ts). */
+  veo?: VeoStudioOptions;
 };
 
 export const endpointMedia = (endpoint: Pick<CustomEndpoint, 'media'>): EndpointMedia => endpoint.media || 'text';
@@ -42,11 +44,16 @@ export const endpointFormat = (endpoint: Pick<CustomEndpoint, 'format'>): Endpoi
 /** The models a picker offers: the saved ones, except for a service the editor knows (see veoStudioOnline.ts). */
 export const endpointModels = (endpoint: CustomEndpoint): CustomEndpointModel[] => (isVeoStudioOnline(endpoint) ? veoStudioModels(endpointMedia(endpoint), endpoint.models) : endpoint.models);
 
-const endpointExtras = (media: EndpointMedia, format: EndpointFormat, mapping: unknown, voice: unknown) => ({
-  ...(media !== 'text' ? { media } : {}),
-  ...(format === 'json' ? { format, mapping: sanitizeMapping(mapping, media) } : {}),
-  ...(media === 'audio' && typeof voice === 'string' && voice.trim() ? { voice: voice.trim() } : {}),
-});
+const endpointExtras = (media: EndpointMedia, format: EndpointFormat, mapping: unknown, voice: unknown, veo: unknown, baseUrl: string) => {
+  // Only a VEO Studio endpoint keeps options; an empty set is stored as none.
+  const options = media !== 'text' && format === 'openai' && isVeoStudioOnline({ baseUrl, format }) ? cleanVeoOptions(veo) : {};
+  return {
+    ...(media !== 'text' ? { media } : {}),
+    ...(format === 'json' ? { format, mapping: sanitizeMapping(mapping, media) } : {}),
+    ...(media === 'audio' && typeof voice === 'string' && voice.trim() ? { voice: voice.trim() } : {}),
+    ...(Object.keys(options).length ? { veo: options } : {}),
+  };
+};
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -115,7 +122,7 @@ export const readEndpoints = (storage: StorageLike | null = defaultStorage()): C
         ? item.models.filter((model: any) => model && typeof model.id === 'string' && model.id.trim()).map((model: any) => ({ id: String(model.id).trim(), label: String(model.label || model.id).trim() }))
         : [];
       const media: EndpointMedia = ENDPOINT_MEDIA.includes(item.media) ? item.media : 'text';
-      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models, ...endpointExtras(media, item.format === 'json' ? 'json' : 'openai', item.mapping, item.voice) });
+      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models, ...endpointExtras(media, item.format === 'json' ? 'json' : 'openai', item.mapping, item.voice, item.veo, item.baseUrl) });
     }
     return result;
   } catch {
@@ -151,7 +158,7 @@ export const buildEndpointProvider = (endpoint: CustomEndpoint): ModelProviderRe
 const PAGE_ENTRIES: Record<Exclude<EndpointMedia, 'text'>, readonly ModelEntryPoint[]> = {
   image: ['image-workspace', 'project-hub', 'nodes'],
   video: ['video-workspace', 'project-hub', 'nodes'],
-  audio: ['sound-workspace', 'project-hub'],
+  audio: ['sound-workspace', 'project-hub', 'avatar-workspace'],
 };
 
 export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityRecord[] => {
@@ -160,19 +167,20 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
   const availability = { kind: 'custom-configuration' as const, providerSetting: endpoint.id };
   if (media === 'text') return endpointModels(endpoint).map((model) => buildHostedTextRecord(endpoint.id, { id: model.id, label: model.label }, { availability, notes }));
   const takesImage = media !== 'audio' && (isVeoStudioOnline(endpoint) || endpointFormat(endpoint) === 'openai' || Boolean(endpoint.mapping?.requestBody.includes('{{imageBase64}}')));
-  const tasks: ModelTask[] = media === 'audio' ? ['voice-synthesis']
+  const avatarOnly = endpointTakesAudio(endpoint);
+  const tasks: ModelTask[] = avatarOnly ? ['image-to-video'] : media === 'audio' ? ['voice-synthesis']
     : media === 'image' ? ['text-to-image', ...(takesImage ? ['image-edit' as const] : [])]
       : ['text-to-video', ...(takesImage ? ['image-to-video' as const] : [])];
   return endpointModels(endpoint).map((model) => {
     const alias = hostedTextAlias(endpoint.id, model.id);
-    const entries = PAGE_ENTRIES[media];
+    const entries = avatarOnly ? (['avatar-workspace'] as const) : PAGE_ENTRIES[media];
     return {
       key: `${endpoint.id}:${media}:${model.id}`,
       label: model.label,
       provider: endpoint.id,
       media: registryMedia(media),
       tasks,
-      inputs: { prompt: true, ...(takesImage ? { image: 'optional' as const } : {}) },
+      inputs: avatarOnly ? { prompt: true, image: 'required' as const, audio: 'required' as const } : { prompt: true, ...(takesImage ? { image: 'optional' as const } : {}) },
       status: 'integrated',
       verification: 'not-verified',
       availability,
@@ -183,20 +191,30 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
   });
 };
 
+/** A video endpoint whose request has a place for a voice track ({{audioBase64}}): an avatar model, offered on the Avatar page only. */
+export const endpointTakesAudio = (endpoint: Pick<CustomEndpoint, 'media' | 'format' | 'mapping'>): boolean =>
+  endpointMedia(endpoint) === 'video' && endpointFormat(endpoint) === 'json' && Boolean(endpoint.mapping?.requestBody.includes('{{audioBase64}}'));
+
 export type EndpointChoice = { id: string; label: string; modelId: string; modelLabel: string; endpoint: CustomEndpoint };
 
-/** Every model of every saved endpoint of one kind. `id` is what a picker stores. */
+const choicesOf = (endpoints: CustomEndpoint[]): EndpointChoice[] => endpoints.flatMap((endpoint) => endpointModels(endpoint).map((model) => ({
+  id: hostedTextAlias(endpoint.id, model.id),
+  label: `${model.label} (${endpoint.label})`,
+  modelId: model.id,
+  modelLabel: model.label,
+  endpoint,
+})));
+
+/** Every model of every saved endpoint of one kind. `id` is what a picker stores. Video endpoints that need a voice track are left out: only the Avatar page has one. */
 export const listEndpointChoices = (media: EndpointMedia, storage: StorageLike | null = defaultStorage()): EndpointChoice[] =>
-  readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media).flatMap((endpoint) => endpointModels(endpoint).map((model) => ({
-    id: hostedTextAlias(endpoint.id, model.id),
-    label: `${model.label} (${endpoint.label})`,
-    modelId: model.id,
-    modelLabel: model.label,
-    endpoint,
-  })));
+  choicesOf(readEndpoints(storage).filter((endpoint) => endpointMedia(endpoint) === media && !endpointTakesAudio(endpoint)));
+
+/** The video endpoints that take a voice track: the avatar models of the user's own endpoints. */
+export const listAvatarEndpointChoices = (storage: StorageLike | null = defaultStorage()): EndpointChoice[] =>
+  choicesOf(readEndpoints(storage).filter(endpointTakesAudio));
 
 export const findEndpointChoice = (id: string | undefined | null, media: EndpointMedia, storage: StorageLike | null = defaultStorage()): EndpointChoice | undefined =>
-  id && id.startsWith(CUSTOM_ENDPOINT_PREFIX) ? listEndpointChoices(media, storage).find((choice) => choice.id === id) : undefined;
+  id && id.startsWith(CUSTOM_ENDPOINT_PREFIX) ? [...listEndpointChoices(media, storage), ...(media === 'video' ? listAvatarEndpointChoices(storage) : [])].find((choice) => choice.id === id) : undefined;
 
 export const isEndpointModelId = (id: string | undefined | null, media: EndpointMedia, storage: StorageLike | null = defaultStorage()): boolean =>
   Boolean(findEndpointChoice(id, media, storage));
@@ -292,6 +310,8 @@ export type SaveEndpointInput = {
   id?: string; label: string; baseUrl: string; models: readonly CustomEndpointModel[]; apiKey?: string;
   /** Left out when updating keeps what is saved. */
   media?: EndpointMedia; format?: EndpointFormat; mapping?: EndpointMapping; voice?: string;
+  /** VEO Studio's online API: the options kept with the endpoint. */
+  veo?: VeoStudioOptions;
   /** Forget the saved key. */
   removeKey?: boolean;
 };
@@ -316,9 +336,13 @@ export const saveEndpoint = (input: SaveEndpointInput, storage: StorageLike | nu
   const before = existing.find((item) => item.id === id);
   const media = input.media ?? (before ? endpointMedia(before) : 'text');
   const format = input.format ?? (before ? endpointFormat(before) : 'openai');
-  const extras = endpointExtras(media, format, input.mapping ?? before?.mapping, input.voice ?? before?.voice);
+  const extras = endpointExtras(media, format, input.mapping ?? before?.mapping, input.voice ?? before?.voice, input.veo ?? before?.veo, checked.baseUrl);
   if (extras.mapping) {
     const problem = mappingProblem(extras.mapping, media);
+    if (problem) return { ok: false, error: problem };
+  }
+  if (extras.veo) {
+    const problem = veoStudioOptionsProblem(extras.veo);
     if (problem) return { ok: false, error: problem };
   }
   const endpoint: CustomEndpoint = { id, label, baseUrl: checked.baseUrl, models, ...extras };
@@ -371,13 +395,31 @@ export const parseModelList = (json: unknown): CustomEndpointModel[] => {
 
 export type EndpointProbe = { ok: true; models: CustomEndpointModel[] } | { ok: false; error: string };
 
+/**
+ * The request that asks an API for its model list. Anthropic's own list needs its key in `x-api-key` and an
+ * `anthropic-version` header (without it the answer is "HTTP 400: anthropic-version: header is required"), and
+ * returns 20 models a page unless asked for more. Every other host gets the OpenAI-style bearer header.
+ */
+export const modelListRequest = (target: Pick<TextTarget, 'baseUrl' | 'apiKey'>): { url: string; headers: Record<string, string> } => {
+  let host = '';
+  try { host = new URL(target.baseUrl).hostname.toLowerCase(); } catch { /* not a URL: treated as a generic host below */ }
+  if (host === 'api.anthropic.com') {
+    return {
+      url: `${target.baseUrl}/models?limit=1000`,
+      headers: { 'anthropic-version': '2023-06-01', ...(target.apiKey ? { 'x-api-key': target.apiKey } : {}) },
+    };
+  }
+  return { url: `${target.baseUrl}/models`, headers: target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : {} };
+};
+
 /** Asks the API for its model list. The only call the Models page makes to a provider; it sends no prompt. */
 export const fetchEndpointModels = async (
   target: Pick<TextTarget, 'baseUrl' | 'apiKey'>,
   fetchFn: typeof fetch = (input, init) => fetch(input, init),
 ): Promise<EndpointProbe> => {
   try {
-    const response = await fetchFn(`${target.baseUrl}/models`, { headers: target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : {}, credentials: 'omit' });
+    const request = modelListRequest(target);
+    const response = await fetchFn(request.url, { headers: request.headers, credentials: 'omit' });
     const text = await response.text();
     if (!response.ok) {
       let message = '';

@@ -115,8 +115,8 @@ import {
   NODE_MODELS,
   nodeModelId,
   nodeModelLabel,
+  nodeModelCatalog,
   nodeModelLabels,
-  nodeModelProvider,
   nodeModelsForType,
   resolveNodeModelInput,
   storedNodeSelection,
@@ -168,6 +168,8 @@ const isLikelyImageUrl = (url: string) => {
   if (url.startsWith('blob:')) return true;
   return /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(url.split('?')[0]);
 };
+
+import { NODE_IMAGE_SIZES, nodeImageSizeSpec, resolveNodeImageSize } from '../config/nodeImageSizes';
 
 const NODE_ASPECT_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '2:1', '21:9', '235:100', '239:100'] as const;
 const LORA_SUPPORTED_NODE_MODELS = new Set<string>(['Flux', 'Flux 2 Klein', 'Flux 2 Turbo', 'Z-Image', 'Z-Turbo']);
@@ -277,7 +279,7 @@ const NodeModelSelect: React.FC<{ nodeType: string; data: NodeData; className: s
   useSyncExternalStore(subscribeCustomEndpoints, endpointPickerSignature, endpointPickerSignature);
   const own = endpointNodeModels(nodeType).filter((entry) => !listed.some((option) => option.id === entry.id));
   const options = hideSwitchedOff
-    ? [...listed.filter((option) => isModelOptionVisible(option.label, 'nodes', nodeModelLabel(value))), ...own.filter((option) => isModelOptionVisible(option.id, 'nodes', value))]
+    ? [...listed.filter((option) => isModelOptionVisible(option.id, 'nodes', value)), ...own.filter((option) => isModelOptionVisible(option.id, 'nodes', value))]
     : [...listed, ...own];
   const unknown = isUnknownNodeModel(nodeType, value);
   const extra = value && !options.some((option) => option.id === value)
@@ -311,6 +313,7 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
   const selectedRatio = mode === 'custom' ? 'custom' : (hasPreset ? ratioValue : 'custom');
   const supportsLora = LORA_SUPPORTED_NODE_MODELS.has(nodeModelLabel(data.selected));
   const loraScale = typeof params.loraScale === 'number' ? params.loraScale : 0.75;
+  const sizeSpec = nodeImageSizeSpec(nodeModelLabel(data.selected));
   return (
     <div className="bg-panel border border-success/40 rounded-lg p-3 min-w-[200px] text-fg">
       <div className="text-xs uppercase tracking-[0.2em] text-success">Model</div>
@@ -344,6 +347,21 @@ const ModelNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
           />
         )}
       </div>
+      {sizeSpec && (
+        <div className="mt-2" data-testid="node-image-size">
+          <div className="text-[10px] text-fg-muted mb-1">Picture size</div>
+          <select aria-label="Picture size"
+            value={params.imageSize || ''}
+            onChange={(event) => updateParam('imageSize', event.target.value)}
+            className="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-success"
+          >
+            <option value="">Model default ({sizeSpec.default})</option>
+            {NODE_IMAGE_SIZES.map((size) => (
+              <option key={size} value={size}>{sizeSpec.options.includes(size) ? size : `${size} (uses ${resolveNodeImageSize(nodeModelLabel(data.selected), size)})`}</option>
+            ))}
+          </select>
+        </div>
+      )}
       {supportsLora && (
         <div className="mt-2">
           <div className="text-[10px] text-fg-muted mb-1">LoRA (supported models)</div>
@@ -1107,16 +1125,15 @@ const initialEdges: Edge[] = [
   { id: 'e3', source: 'sampler-1', sourceHandle: 'sampled', target: 'output-1', targetHandle: 'image' },
 ];
 
-// The model registry knows the node models by label (their 'nodes' alias); graphs store ids (data/nodeModelIds), so every
-// lookup and every set below goes through nodeModelLabel.
-const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', nodeModelLabels('image')
-  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), (option) => ({
-  tasks: option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? ['image-edit'] : ['text-to-image'],
-  inputs: { prompt: true, ...(option.id.startsWith('ControlNet') || option.id === 'Rodin 3D' ? { image: 'required' as const } : {}) },
-  verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
-  ...(option.id.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/provider-output-retest.md', artifactChecks: ['real provider artifact', 'validated media payload', 'project persistence'] } } : {}),
+// The model registry knows a node model by its id, the same id the pages use for the same model (APP-457). The sets below hold labels,
+// because the run code dispatches on the label, so a lookup in the registry goes through nodeModelId.
+const IMAGE_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'image', nodeModelCatalog('image'), (option) => ({
+  tasks: option.label.startsWith('ControlNet') || option.label === 'Rodin 3D' ? ['image-edit'] : ['text-to-image'],
+  inputs: { prompt: true, ...(option.label.startsWith('ControlNet') || option.label === 'Rodin 3D' ? { image: 'required' as const } : {}) },
+  verification: option.label.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
+  ...(option.label.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/provider-output-retest.md', artifactChecks: ['real provider artifact', 'validated media payload', 'project persistence'] } } : {}),
   availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
-})).map((option) => option.id));
+})).map((option) => option.label));
 
 const MODEL_REQUIRES_IMAGE = new Set<string>([
   'ControlNet',
@@ -1125,26 +1142,23 @@ const MODEL_REQUIRES_IMAGE = new Set<string>([
   'Rodin 3D',
 ]);
 
-const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'video', nodeModelLabels('video')
-  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), (option) => ({
-  tasks: option.id === 'Wan I2V' ? ['image-to-video'] : ['text-to-video', 'image-to-video'],
-  inputs: { prompt: true, image: option.id === 'Wan I2V' ? 'required' as const : 'optional' as const },
-  verification: option.id.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
-  ...(option.id.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/pipeline-feature-audit.md', artifactChecks: ['decoded 1080p video', 'audio/video stream validation', 'save and reopen'] } } : {}),
+const VIDEO_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'assistant'], 'video', nodeModelCatalog('video'), (option) => ({
+  tasks: option.label === 'Wan I2V' ? ['image-to-video'] : ['text-to-video', 'image-to-video'],
+  inputs: { prompt: true, image: option.label === 'Wan I2V' ? 'required' as const : 'optional' as const },
+  verification: option.label.startsWith('VEO Studio') ? 'live-output-verified' : 'not-verified',
+  ...(option.label.startsWith('VEO Studio') ? { evidence: { checkedAt: '2026-11-07', entryPoint: 'project-hub' as const, source: 'future-improve/pipeline-feature-audit.md', artifactChecks: ['decoded 1080p video', 'audio/video stream validation', 'save and reopen'] } } : {}),
   availability: { kind: 'provider-configuration' as const, providerSetting: option.provider },
-})).map((option) => option.id));
+})).map((option) => option.label));
 
-const MUSIC_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'music', nodeModelLabels('music')
-  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), () => ({
+const MUSIC_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'music', nodeModelCatalog('music'), () => ({
   tasks: ['video-to-music'], inputs: { prompt: true, video: 'required' },
   availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
-})).map((option) => option.id));
+})).map((option) => option.label));
 
-const SFX_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'sound', nodeModelLabels('sfx')
-  .map((id) => ({ id, label: id, provider: nodeModelProvider(id) })), () => ({
+const SFX_MODEL_SET = new Set<string>(defineModelCatalog(['nodes', 'sound-workspace', 'assistant'], 'sound', nodeModelCatalog('sfx'), () => ({
   tasks: ['video-to-sfx'], inputs: { prompt: true, video: 'required' },
   availability: { kind: 'provider-configuration', providerSetting: 'sonilo' },
-})).map((option) => option.id));
+})).map((option) => option.label));
 
 defineModelCatalog('nodes', 'text', [
   { id: 'gemini-3-pro-replicate', label: 'Gemini 3 Pro (Replicate)', provider: 'replicate' },
@@ -2734,9 +2748,12 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     reference?: { base64: string; mimeType: string } | null,
     referenceIsSketch?: boolean,
     aspectRatio?: string,
-    loraOptions?: { loraUrl?: string; loraScale?: number }
+    loraOptions?: { loraUrl?: string; loraScale?: number },
+    imageSizeChoice?: unknown
   ) => {
     const ratio = aspectRatio || '16:9';
+    // The model's own size: the node's choice, else what the node always sent for this model (config/nodeImageSizes).
+    const size = resolveNodeImageSize(modelLabel, imageSizeChoice) ?? '1K';
     if (modelLabel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
       // A connected picture is never dropped in silence: an endpoint with no place for it refuses before anything is sent.
       return generateWithEndpoint(modelLabel, 'image', { prompt, aspectRatio: ratio, ...(reference ? { references: [reference] } : {}) }, { onProgress: setRunStatus });
@@ -2753,34 +2770,33 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
             referenceIsSketch ? [] : [reference],
             referenceIsSketch ? reference : undefined,
             'gemini-3-pro-image-preview',
-            { aspectRatio: ratio, imageSize: '2K' }
+            { aspectRatio: ratio, imageSize: size }
           );
         }
-        return generateImageWithGemini3Pro(prompt, ratio, '2K');
-      case 'Nano Banana 2':
-      case 'Gemini Flash':
+        return generateImageWithGemini3Pro(prompt, ratio, size);
+      case 'Nano Banana 2 (fast)':
         if (reference) {
           return generateImageWithReferences(
             prompt,
             referenceIsSketch ? [] : [reference],
             referenceIsSketch ? reference : undefined,
             'gemini-3.1-flash-image-preview',
-            { aspectRatio: ratio, imageSize: '1K' }
+            { aspectRatio: ratio, imageSize: size }
           );
         }
-        return generateImageWithNano(prompt, { aspectRatio: ratio, imageSize: '1K' });
+        return generateImageWithNano(prompt, { aspectRatio: ratio, imageSize: size });
       case 'Gemini 3 Pro (Replicate)':
         return generateImageWithGemini3ProReplicateOnly(
           prompt,
           ratio as any,
-          '2K',
+          size,
           reference && !referenceIsSketch ? [reference] : undefined
         );
       case 'Seedream':
         if (reference) {
-          return generateImageWithSeedreamReferences(prompt, [reference], ratio, '2K');
+          return generateImageWithSeedreamReferences(prompt, [reference], ratio, size === '4K' ? '4K' : '2K');
         }
-        return generateImageWithSeedream(prompt, ratio, '2K');
+        return generateImageWithSeedream(prompt, ratio, size === '4K' ? '4K' : '2K');
       case 'Flux':
         return generateImageWithFlux(prompt, ratio, loraOptions);
       case 'Flux 2 Klein':
@@ -2794,7 +2810,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
       case 'Qwen':
         return generateImageWithQwenImage(prompt, ratio);
       case 'Nano Banana Pro':
-        return generateImageWithNanoBananaPro(prompt, ratio as any, '1K', reference ? [reference] : undefined);
+        return generateImageWithNanoBananaPro(prompt, ratio as any, size, reference ? [reference] : undefined);
       case 'Qwen Image Max (FAL)':
         return generateImageWithFalQwenImageMax(prompt, { aspectRatio: ratio as any });
       case 'Grok Imagine (FAL)':
@@ -3153,7 +3169,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         }
         const aspectRatio = resolveAspectRatioParam(node.data.params);
         const loraOptions = resolveLoraParams(node.data.params, modelLabel);
-        const item = await runImagePipeline(promptText, modelLabel, referencePayload || null, referenceIsSketch, aspectRatio, loraOptions);
+        const item = await runImagePipeline(promptText, modelLabel, referencePayload || null, referenceIsSketch, aspectRatio, loraOptions, node.data.params?.imageSize);
         const itemWithMeta = { ...item, generatedBy: findEndpointNodeModel('model', modelLabel)?.label ?? modelLabel };
         return store({ kind: 'image', item: itemWithMeta, sourceType: node.type });
       }
@@ -3824,7 +3840,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
         videoModels: [...VIDEO_MODEL_SET, ...endpointNodeModels('video').map((entry) => entry.id)],
         models: [...NODE_MODELS.map(({ id, label, provider, kind }) => ({ id, label, provider, kind })), ...endpointModelList()],
         modelCapabilities: [...IMAGE_MODEL_SET, ...VIDEO_MODEL_SET, ...endpointModelList().map((entry) => entry.id)].map((id) => {
-          const capability = findModelCapability(id, 'nodes');
+          const capability = findModelCapability(nodeModelId(id), 'nodes');
           return { id, media: capability?.media, tasks: capability?.tasks || [], inputs: capability?.inputs || null, availability: capability?.availability || null, verification: capability ? describeModelStatus(capability) : 'Capability not recorded' };
         }),
         imageUpscalers: [...UPSCALE_IMAGE_SET],
@@ -3950,7 +3966,7 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     if (!selectedNode) return null;
     const routeId = selectedNode.type === 'llm'
       ? String(selectedNode.data.params?.model || 'gemini-3-pro-replicate')
-      : nodeModelLabel(selectedNode.data.selected);
+      : nodeModelId(String(selectedNode.data.selected ?? ''));
     return routeId ? findModelCapability(routeId, 'nodes') || null : null;
   }, [selectedNode]);
   const graphHealth = useMemo(() => {

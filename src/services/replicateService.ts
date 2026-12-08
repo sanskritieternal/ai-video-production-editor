@@ -2686,7 +2686,8 @@ export const generateVideoWithVeoReplicate = async (
     aspectRatio: string = '16:9',
     model: string = 'veo-3.1-fast-generate-preview',
     referenceImage?: { base64: string; mimeType: string },
-    onProgress?: (message: string) => void
+    onProgress?: (message: string) => void,
+    resolution: '720p' | '1080p' = '720p'
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const imageUri = referenceImage ? `data:${referenceImage.mimeType};base64,${referenceImage.base64}` : undefined;
@@ -2694,7 +2695,7 @@ export const generateVideoWithVeoReplicate = async (
     const basePayload: Record<string, any> = {
         prompt,
         aspect_ratio: normalizedRatio,
-        resolution: '720p',
+        resolution,
         duration: 8,
     };
     if (imageUri) {

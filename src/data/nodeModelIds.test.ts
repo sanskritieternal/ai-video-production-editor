@@ -31,7 +31,7 @@ test('ids released in graph file version 2 stay as they are', () => {
 
 test('an older graph is migrated; sampler presets and unknown models are kept, unknown ones flagged', () => {
   const nodes = [
-    { id: 'm', type: 'model', data: { selected: 'Gemini Flash' } },
+    { id: 'm', type: 'model', data: { selected: 'Nano Banana 2 (fast)' } },
     { id: 's', type: 'sampler', data: { selected: 'Cinematic' } },
     { id: 'v', type: 'video', data: { selected: 'Retired Video 9' } },
     { id: 'u', type: 'upscale', data: { selected: 'Topaz Video Upscale' } },
@@ -52,9 +52,9 @@ test('the capability check graph names only known models', () => {
 });
 
 test('an agent may give a label or an id, in any letter case', () => {
-  assert.equal(resolveNodeModelInput('model', 'Flux'), 'flux');
-  assert.equal(resolveNodeModelInput('model', 'flux'), 'flux');
-  assert.equal(resolveNodeModelInput('video', ' kling 2.6 '), 'kling-2.6');
+  assert.equal(resolveNodeModelInput('model', 'Flux'), 'flux-pro');
+  assert.equal(resolveNodeModelInput('model', 'flux-pro'), 'flux-pro');
+  assert.equal(resolveNodeModelInput('video', ' kling 2.6 '), 'kling-26');
   assert.equal(resolveNodeModelInput('model', 'Nothing Such'), 'Nothing Such');
   assert.equal(resolveNodeModelInput('sampler', 'Fast'), 'Fast');
 });
@@ -83,7 +83,7 @@ test('the run fingerprint matches the one jobs saved before model ids, and ignor
     executionMode: 'hybrid',
   });
   const now = nodeRunFingerprint([
-    { id: 'm', type: 'model', position, data: { label: 'Model', selected: 'flux', params: { aspectRatio: '1:1', shotId: 'shot_1' } } },
+    { id: 'm', type: 'model', position, data: { label: 'Model', selected: 'flux-pro', params: { aspectRatio: '1:1', shotId: 'shot_1' } } },
     { id: 'p', type: 'prompt', position, data: { label: 'Prompt', value: 'x', params: { shotId: 'shot_2' } } },
   ], [{ id: 'e', source: 'p', target: 'm', sourceHandle: 'prompt', targetHandle: 'prompt' }], 'hybrid');
   assert.equal(now, legacy);

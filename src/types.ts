@@ -5,6 +5,7 @@ import type { StudioToolId } from './workspaces/studioToolsRegistry';
 export type Workspace =
   | 'DASHBOARD'
   | 'PROJECTS'
+  | 'DISTRIBUTION'
   | 'PROJECT'
   | 'MICRODRAMA'
   | 'OUTFIT'
@@ -1302,12 +1303,16 @@ export type StoryBible = {
   selectedStyle?: string;
   /** The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. */
   filmLook?: import('./services/filmLook').FilmLookSettings;
+  /** The video size every shot is made at unless it names its own (plan 54). Empty: each engine's own default. */
+  videoResolution?: import('./config/videoResolutions').VideoResolution;
   /** The brand kit (logos stamped on the finished video) this project uses. Kits live in the app, not in the project. */
   brandKitId?: string;
   /** Who speaks the shots' lines when filming: 'auto' (default), 'model', 'provider' or 'none'. A shot can override it. */
   voiceSource?: 'auto' | 'model' | 'provider' | 'none';
   /** Title, description, tags, thumbnail, pinned comment and upload settings for the finished film. */
   publishDetails?: import('./services/publishDetails').PublishDetails;
+  /** The publishing plan: which platforms the film goes to, when, with which video, and what has gone out (plan 51). */
+  publishPlan?: import('./services/publishPlan').PublishPlan;
   /** The finished extras of the Script Generator's builder (Instagram caption and the like), kept for the Publishing tab. */
   extraDocuments?: import('./services/extraDocuments').ExtraDocument[];
   /** A new project asked to be asked who speaks the narration when the first clip is made. Cleared once answered. */
@@ -1704,6 +1709,8 @@ export type ShotPrompt = {
   compositionPresetId?: string;
   /** What sound this shot may have (set per shot, scene or project); see services/audioPolicy. Auto follows the scene, then the project. */
   audioPolicy?: import('./services/audioPolicy').AudioPolicy;
+  /** The size this shot's clip is made at; it wins over the project's. Empty: follow the project, then the engine's default (plan 54). */
+  videoResolution?: import('./config/videoResolutions').VideoResolution;
   /** Where the subject looks: an id of data/eyelineData (Release 3). */
   eyelinePresetId?: string;
   /** Which side of the frame the subject is on: an id of data/eyelineData (Release 3). */

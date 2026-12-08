@@ -51,7 +51,7 @@ test('only models that write their own speech get the line', () => {
   assert.equal(modelSpeaksFromPrompt('custom-video', 'generic'), false);
   assert.equal(modelSpeaksFromPrompt('veo-3.1-fast'), true);
   assert.equal(modelSpeaksFromPrompt('kling-3-fal'), false);
-  assert.equal(modelSpeaksFromPrompt('ltx-audio-to-video'), false);
+  assert.equal(modelSpeaksFromPrompt('ltx-audio'), false);
   assert.equal(modelSpeaksFromPrompt(null), false);
 });
 
@@ -60,9 +60,11 @@ test('Kling and LTX speak only with their audio switch on; Seedance and Grok alw
   assert.equal(modelSpeaksFromPrompt('kling-v3-pro-i2v-fal', { klingAudio: false }), false);
   assert.equal(modelSpeaksFromPrompt('kling-o3-pro-fal', { klingAudio: true }), true);
   assert.equal(modelSpeaksFromPrompt('kling-v2.5-turbo-pro', { klingAudio: true }), false, 'this Kling has no audio');
-  assert.equal(modelSpeaksFromPrompt('ltx-2.3-pro', { ltxAudio: true }), true);
-  assert.equal(modelSpeaksFromPrompt('ltx-2.3-pro', {}), false);
-  assert.equal(modelSpeaksFromPrompt('seedance-2.5-i2v-fal'), true);
+  assert.equal(modelSpeaksFromPrompt('ltx-23-pro', { ltxAudio: true }), true);
+  assert.equal(modelSpeaksFromPrompt('ltx-23-pro', {}), false);
+  assert.equal(modelSpeaksFromPrompt('seedance-25-i2v-fal'), true);
+  assert.equal(modelSpeaksFromPrompt('gemini-omni'), true);
+  assert.equal(modelSpeaksFromPrompt('grok-video'), true);
   assert.equal(modelSpeaksFromPrompt('grok-imagine-i2v-fal'), true);
   // These take a recording as input instead of speaking the prompt.
   assert.equal(modelSpeaksFromPrompt('seedance-2.5-omni-fal'), false);

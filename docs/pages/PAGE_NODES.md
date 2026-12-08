@@ -28,3 +28,4 @@ Nodes lets you build multi-step AI workflows for images, video, text agents, com
 - **Native finishing** needs the desktop app, a saved project and at least two saved videos from one run.
 - **Locked** stops the graph from running.
 - **VEO jobs** shows a summary of VEO Studio jobs.
+- A Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K or 4K). Left on the model default it makes the same pictures as before. Seedream makes 2K or 4K, so 1K becomes 2K. Other models have no size choice.

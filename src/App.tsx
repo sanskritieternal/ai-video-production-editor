@@ -82,11 +82,13 @@ import { setActiveFrameRate, subscribeFrameRate } from './utils/timecode';
 import { setProjectAudioPolicies, subscribeAudioPolicies } from './services/audioPolicy';
 import { setContinuityOverrides, subscribeContinuityOverrides } from './services/continuityDefects';
 import Header from './components/Header';
+import TeamWorkspace from './workspaces/TeamWorkspace';
 import PresenceBar from './components/PresenceBar';
 import RemoteCursorOverlay from './components/RemoteCursorOverlay';
 import StudioAgentStrip from './components/StudioAgentStrip';
 import AppSidebar from './components/AppSidebar';
 import { resolveWorkspaceNav } from './config/workspaceNav';
+import { hueOfWorkspace } from './config/pageColour';
 import { STUDIO_AGENT_STATUS_STYLES } from './components/StudioAgentStrip';
 import ActivityCenter from './components/ActivityCenter';
 import { useTaskCenter } from './hooks/useTaskCenter';
@@ -132,6 +134,7 @@ import SetDesignWorkspace from './workspaces/SetDesignWorkspace';
 import SceneMapWorkspace from './workspaces/SceneMapWorkspace';
 import WorldGenerationWorkspace from './workspaces/WorldGenerationWorkspace';
 import UpscaleWorkspace from './workspaces/UpscaleWorkspace';
+import { makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
 import PhotoWorkspace from './workspaces/PhotoWorkspace';
 import SoundWorkspace from './workspaces/SoundWorkspace';
 import TrimWorkspace from './workspaces/TrimWorkspace';
@@ -148,6 +151,7 @@ import CompositingWorkspace from './workspaces/CompositingWorkspace';
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
 import DashboardWorkspace from './workspaces/DashboardWorkspace';
 import ProjectsTableView from './workspaces/ProjectsTableView';
+import DistributionWorkspace from './workspaces/DistributionWorkspace';
 import { useAutonomousRun } from './hooks/useAutonomousRun';
 import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
 import BrandKitWorkspace from './workspaces/BrandKitWorkspace';
@@ -990,6 +994,14 @@ function App() {
     // Text ScriptFlow hands to the Voice page; consumed once there.
     const [voiceSeedText, setVoiceSeedText] = useState<string | null>(null);
     const [photoSeedImage, setPhotoSeedImage] = useState<string | null>(null);
+    // A finished picture or clip sent from a Create page to the Upscale page with the output size already set (plan 54).
+    const [upscaleSeed, setUpscaleSeed] = useState<UpscaleSeed | null>(null);
+    const sendToUpscale = (item: MediaItem) => {
+        const seed = makeUpscaleSeed(item);
+        if (!seed) return;
+        setUpscaleSeed(seed);
+        setActiveWorkspace('UPSCALE');
+    };
     const [compositingSeedVideo, setCompositingSeedVideo] = useState<string | null>(null);
     const [apiKeyReady, setApiKeyReady] = useState(false);
     const [isLiveVisible, setIsLiveVisible] = useState(false);
@@ -2748,6 +2760,12 @@ function App() {
     useEffect(() => {
         syncStatusRef.current = projectSyncStatus;
     }, [projectSyncStatus]);
+
+    // The colour of the kind of work on the page; the Vivid style uses it for titles and the main button (index.css, "Page colour").
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        document.body.dataset.hue = hueOfWorkspace(String(activeWorkspace));
+    }, [activeWorkspace]);
 
     useEffect(() => {
         if (typeof document === 'undefined') return;
@@ -9592,6 +9610,13 @@ Or add the new clips after the last one?`,
                     onOpenSettings={() => setShowSettings(true)}
                 />
             );
+            case 'DISTRIBUTION': return (
+                <DistributionWorkspace
+                    recentProjects={recentProjects}
+                    currentProject={projectPath !== undefined ? { path: projectPath, name: projectName || '', storyBible } : null}
+                    onOpenProject={handleOpenRecentProject}
+                />
+            );
             case 'PROJECTS': return (
                 <ProjectsTableView
                     recentProjects={recentProjects}
@@ -9618,49 +9643,23 @@ Or add the new clips after the last one?`,
                 return renderProjectHub(false);
             case 'TEAM':
                 return (
-                    <div className="team-workspace">
-                        <div className="team-workspace__head">
-                            <div>
-                                <h2 className="team-workspace__title">Team</h2>
-                                <p className="team-workspace__text">Who is here, what is shared, and how the crew talks. This layer sits next to the project, not inside it.</p>
-                            </div>
-                            <PresenceBar
-                                presence={realtimePresence}
-                                configuredCollaboratorCount={projectCollaboration.collaborators.length}
-                                realtimeStatus={realtimeStatus}
-                                syncProvider={projectSync.provider || (collaborationDocStatus === 'connected' ? 'yjs' : null)}
-                                localUserName={localCollaborator.name}
-                                activeWorkspace={activeWorkspace}
-                                activePhase={projectHubActivePhase}
-                                activeShotNumber={projectHubActiveShotNumber}
-                                selectedClipId={selectedClipId}
-                                locks={activeCollaborativeLocks}
-                                latestAgentActivity={latestAgentActivity}
-                            />
-                        </div>
-                        <div className="team-workspace__shared">
-                            <div className="team-workspace__label">Shared spaces</div>
-                            {recentProjects.length === 0 ? (
-                                <p className="team-workspace__empty">Projects you open appear here; the ones with a sync provider are shared with the crew.</p>
-                            ) : (
-                                <div className="team-workspace__spaces">
-                                    {recentProjects.slice(0, 8).map((project) => (
-                                        <button
-                                            key={project.path}
-                                            type="button"
-                                            className={`team-space ${project.path === projectPath ? 'team-space--active' : ''}`}
-                                            onClick={() => handleOpenRecentProject(project.path)}
-                                            title={project.path}
-                                        >
-                                            <span className="team-space__name">{project.name || project.path.split(/[\\/]/).pop()}</span>
-                                            <span className="team-space__meta">{project.path === projectPath ? 'Open now' : 'Open'}{projectSync.provider && project.path === projectPath ? ` · synced via ${projectSync.provider}` : ''}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                        {renderProjectHub(true)}
-                    </div>
+                    <TeamWorkspace
+                        presence={realtimePresence}
+                        configuredCollaboratorCount={projectCollaboration.collaborators.length}
+                        realtimeStatus={realtimeStatus}
+                        syncProvider={projectSync.provider || (collaborationDocStatus === 'connected' ? 'yjs' : null)}
+                        localUserName={localCollaborator.name}
+                        activeWorkspace={activeWorkspace}
+                        activePhase={projectHubActivePhase}
+                        activeShotNumber={projectHubActiveShotNumber}
+                        selectedClipId={selectedClipId}
+                        locks={activeCollaborativeLocks}
+                        latestAgentActivity={latestAgentActivity}
+                        recentProjects={recentProjects}
+                        projectPath={projectPath}
+                        onOpenRecentProject={handleOpenRecentProject}
+                        projectHub={renderProjectHub(true)}
+                    />
                 );
             case 'OUTFIT':
                 return (
@@ -9753,6 +9752,7 @@ Or add the new clips after the last one?`,
             );
             case 'IMAGE_GEN': return (
                 <ImageGenerationWorkspace
+                    onSendToUpscale={sendToUpscale}
                     productionFormatId={storyBible.productionFormat}
                     projectFilmLook={storyBible.filmLook}
                     uiMode={uiMode}
@@ -9772,6 +9772,7 @@ Or add the new clips after the last one?`,
             );
             case 'VIDEO_GEN': return (
                 <VideoGenerationWorkspace
+                    onSendToUpscale={sendToUpscale}
                     productionFormatId={storyBible.productionFormat}
                     projectFilmLook={storyBible.filmLook}
                     apiKeyReady={apiKeyReady}
@@ -9859,6 +9860,8 @@ Or add the new clips after the last one?`,
             );
             case 'UPSCALE': return (
                 <UpscaleWorkspace
+                    seed={upscaleSeed}
+                    onConsumeSeed={() => setUpscaleSeed(null)}
                     apiKeyReady={apiKeyReady}
                     costRates={effectiveCostRates}
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}
@@ -10282,7 +10285,7 @@ Or add the new clips after the last one?`,
                     </button>
                     <button
                         type="button"
-                        className="rounded-lg bg-amber-700 px-3 py-1.5 font-semibold text-white hover:bg-amber-800"
+                        className="rounded-lg bg-warn-fill px-3 py-1.5 font-semibold text-white hover:brightness-110"
                         onClick={() => void saveProjectAt()}
                     >
                         Repair primary file
@@ -10332,6 +10335,8 @@ Or add the new clips after the last one?`,
                     projectStatus={sidebarProjectStatus}
                     onOpenProject={() => setProjectMenuOpen(true)}
                     onOpenSettings={() => setShowSettings(true)}
+                    settingsOpen={showSettings && !settingsPopup && !showOnboarding}
+                    onCloseSettings={() => setShowSettings(false)}
                 />
                 <div className="app-frame__content">
                     {!isElectron && (trialExpired || lowCredits) && (

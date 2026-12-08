@@ -154,3 +154,13 @@ test('a frame is cut to the clip shape from the middle, and one that fits is lef
   assert.equal(cropToShape(1376, 768, '16:9'), null);
   assert.equal(cropToShape(1280, 720, '16:9'), null);
 });
+
+test('a custom JSON endpoint on the VEO Studio host still gets the service\'s lengths: Omni 10 is 10 seconds only (APP-493)', () => {
+  const json = saved('video', { format: 'json', mapping: { submitPath: 'videos', requestBody: '{"prompt":"{{prompt}}"}', durationOptions: [4, 6, 8] } });
+  assert.deepEqual(endpointVideoShape(json, 'omni-10').durations, [10]);
+  assert.equal(endpointVideoShape(json, 'omni-10').fallbackDuration, 10);
+  assert.deepEqual(endpointVideoShape(json, 'veo-3.1-lite').durations, [4, 6, 8]);
+  // Other hosts keep the lengths of their own mapping.
+  const other = { ...json, baseUrl: 'https://api.example.com/v1', mapping: { ...json.mapping!, durationOptions: [3, 7] } };
+  assert.deepEqual(endpointVideoShape(other, 'omni-10').durations, [3, 7]);
+});

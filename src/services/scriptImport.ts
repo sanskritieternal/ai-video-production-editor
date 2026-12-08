@@ -221,12 +221,45 @@ const edgeLines = (page: PdfLine[]): Set<PdfLine> => {
   return new Set(page.filter((line) => line.y >= top - 2 || line.y <= bottom + 2));
 };
 
-/** The pages with their text tidied, and what counts as page furniture: a page number, or a header or footer on at least a third of the pages (digits ignored). */
+/** Letter pairs of a short line, for comparing two lines that a scan read a little differently on each page. */
+const letterPairs = (text: string): Map<string, number> => {
+  const letters = text.toLowerCase().replace(/[^\p{L}]/gu, '');
+  const pairs = new Map<string, number>();
+  for (let i = 0; i + 1 < letters.length; i += 1) { const pair = letters.slice(i, i + 2); pairs.set(pair, (pairs.get(pair) || 0) + 1); }
+  return pairs;
+};
+/** 0 to 1: how much of the letter pairs two lines share (Dice). */
+const likeness = (a: Map<string, number>, b: Map<string, number>): number => {
+  let shared = 0; let total = 0;
+  for (const n of a.values()) total += n;
+  for (const n of b.values()) total += n;
+  if (total === 0) return 0;
+  for (const [pair, n] of a) shared += Math.min(n, b.get(pair) || 0);
+  return (2 * shared) / total;
+};
+const MAX_HEADER_CHARS = 90;
+
+/**
+ * The pages with their text tidied, and what counts as page furniture: a page number, or a header or footer on at least a third of the pages
+ * (digits ignored). A scan reads the same running header a little differently on each page ("SRI SANKARA'S COMMENTARY" and
+ * "SHI SANKARA'S rOMMp:XTAHY"), so short lines at the top or bottom are also counted as the same header when their letters are alike.
+ */
 const preparePages = (pages: PdfLine[][]) => {
   const clean = pages.map((page) => page.filter((line) => line && String(line.text || '').trim()).map((line) => ({ ...line, text: String(line.text).replace(/\s+/g, ' ').trim() })));
   const edges = new Map<string, number>();
   for (const page of clean) for (const key of new Set([...edgeLines(page)].map((line) => shape(line.text)))) edges.set(key, (edges.get(key) || 0) + 1);
-  const repeated = new Set([...edges.entries()].filter(([, n]) => clean.length >= 3 && n >= Math.max(3, clean.length / 3)).map(([key]) => key));
+  const needed = Math.max(3, clean.length / 3);
+  const repeated = new Set([...edges.entries()].filter(([, n]) => clean.length >= 3 && n >= needed).map(([key]) => key));
+  if (clean.length >= 6 && clean.length <= 800) {
+    const candidates: Array<{ page: number; key: string; pairs: Map<string, number> }> = [];
+    clean.forEach((page, index) => { for (const line of edgeLines(page)) if (line.text.length <= MAX_HEADER_CHARS && !PAGE_NUMBER.test(line.text)) candidates.push({ page: index, key: shape(line.text), pairs: letterPairs(line.text) }); });
+    for (const candidate of candidates) {
+      if (repeated.has(candidate.key) || candidate.pairs.size < 4) continue;
+      const pagesLike = new Set<number>([candidate.page]);
+      for (const other of candidates) if (other.page !== candidate.page && likeness(candidate.pairs, other.pairs) >= 0.6) pagesLike.add(other.page);
+      if (pagesLike.size >= needed) repeated.add(candidate.key);
+    }
+  }
   return { clean, isFurniture: (text: string) => repeated.has(shape(text)) || PAGE_NUMBER.test(text) };
 };
 

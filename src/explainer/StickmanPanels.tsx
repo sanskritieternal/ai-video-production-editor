@@ -46,7 +46,7 @@ export const StickmanClipsCard: React.FC<ClipsCardProps> = ({ routes, routeId, o
       {busy && <button type="button" className="app-button app-secondary text-xs" onClick={onStop} data-testid="stickman-stop">Stop</button>}
     </div>
     {tally.total > 0 && <span data-testid="stickman-tally">{tally.done} of {tally.total} made{tally.failed ? `, ${tally.failed} failed` : ''}.</span>}
-    {failures.map((entry) => <span key={entry.scene} className="text-red-500" role="note">Scene {entry.scene + 1}: {entry.message}</span>)}
+    {failures.map((entry) => <span key={entry.scene} className="text-danger" role="note">Scene {entry.scene + 1}: {entry.message}</span>)}
   </div>
 );
 

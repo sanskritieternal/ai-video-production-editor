@@ -502,7 +502,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
       </div>
 
       {tab === 'classic' ? (
-        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', background: 'var(--app-bg, #fff)', colorScheme: 'normal' }}>{classic}</div>
+        <div style={{ flex: 1, minHeight: 0, overflow: 'auto', background: 'var(--app-bg)', colorScheme: 'normal' }}>{classic}</div>
       ) : (
         <div className="sdx-body">
           {leftPanel && !maximized && <aside className="sdx-left">{leftPanel}</aside>}

@@ -91,7 +91,6 @@ export type DefaultModelOption = {
   id: string;
   label: string;
   provider: 'auto' | 'gemini' | 'fal' | 'replicate' | 'xai' | 'local' | 'custom';
-  hubId: string;
 };
 
 const defaultRecord = (
@@ -122,33 +121,33 @@ const defaultRecord = (
   aliases: {
     settings: [option.id],
     [media === 'image' ? 'image-workspace' : 'video-workspace']: [option.id],
-    'project-hub': [option.hubId],
+    'project-hub': [option.id],
   },
 });
 
 export const IMAGE_DEFAULT_MODELS = [
-  { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'gemini', hubId: 'gemini-pro' },
-  { id: 'imagen', label: 'Imagen 4', provider: 'gemini', hubId: 'imagen' },
-  { id: 'seedream-v5-pro-fal', label: 'Seedream 5 Pro', provider: 'fal', hubId: 'seedream-v5-pro-fal' },
-  { id: 'krea-2-large-fal', label: 'Krea 2 Large', provider: 'fal', hubId: 'krea-2-large-fal' },
-  { id: 'ideogram-v4-fal', label: 'Ideogram 4', provider: 'fal', hubId: 'ideogram-v4-fal' },
-  { id: 'flux-pro', label: 'Flux 1.1 Pro', provider: 'replicate', hubId: 'flux' },
-  { id: 'z-image', label: 'Z-Image', provider: 'replicate', hubId: 'z-image' },
-  { id: 'grok-image', label: 'Grok Image', provider: 'xai', hubId: 'grok-image' },
-  { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (ComfyUI)', provider: 'local', hubId: 'flux-3-klein-local' },
-  { id: 'qwen-image-21-local', label: 'Qwen Image 2.1 (ComfyUI)', provider: 'local', hubId: 'qwen-image-21-local' },
+  { id: 'gemini-pro', label: 'Gemini 3 Pro', provider: 'gemini' },
+  { id: 'imagen', label: 'Imagen 4', provider: 'gemini' },
+  { id: 'seedream-v5-pro-fal', label: 'Seedream 5 Pro', provider: 'fal' },
+  { id: 'krea-2-large-fal', label: 'Krea 2 Large', provider: 'fal' },
+  { id: 'ideogram-v4-fal', label: 'Ideogram 4', provider: 'fal' },
+  { id: 'flux-pro', label: 'Flux 1.1 Pro', provider: 'replicate' },
+  { id: 'z-image', label: 'Z-Image', provider: 'replicate' },
+  { id: 'grok-image', label: 'Grok Image', provider: 'xai' },
+  { id: 'flux-3-klein-local', label: 'FLUX.3 Klein (ComfyUI)', provider: 'local' },
+  { id: 'qwen-image-21-local', label: 'Qwen Image 2.1 (ComfyUI)', provider: 'local' },
 ] as const satisfies readonly DefaultModelOption[];
 
 export const VIDEO_DEFAULT_MODELS = [
-  { id: 'custom-video', label: 'Custom self-hosted video', provider: 'custom', hubId: 'custom-video' },
-  { id: 'gemini-omni', label: 'Gemini Omni Flash', provider: 'gemini', hubId: 'gemini-omni-1.1-flash' },
-  { id: 'seedance-25-t2v-fal', label: 'Seedance 2.5 Text-to-Video', provider: 'fal', hubId: 'seedance-2.5-t2v-fal' },
-  { id: 'seedance-25-i2v-fal', label: 'Seedance 2.5 Image-to-Video', provider: 'fal', hubId: 'seedance-2.5-i2v-fal' },
-  { id: 'kling-v3-pro-t2v-fal', label: 'Kling v3 Pro Text-to-Video', provider: 'fal', hubId: 'kling-v3-pro-t2v-fal' },
-  { id: 'veo-fast', label: 'Veo 3.1 Fast (Replicate)', provider: 'replicate', hubId: 'veo-3.1-fast-generate-preview' },
-  { id: 'ltx-23-fast', label: 'LTX 2.3 Fast (Replicate)', provider: 'replicate', hubId: 'ltx-2.3-fast' },
-  { id: 'grok-video', label: 'Grok Imagine Video', provider: 'xai', hubId: 'grok-imagine-video' },
-  { id: 'ltx-23-local', label: 'LTX-2.3 (ComfyUI)', provider: 'local', hubId: 'ltx-23-local' },
+  { id: 'custom-video', label: 'Custom self-hosted video', provider: 'custom' },
+  { id: 'gemini-omni', label: 'Gemini Omni Flash', provider: 'gemini' },
+  { id: 'seedance-25-t2v-fal', label: 'Seedance 2.5 Text-to-Video', provider: 'fal' },
+  { id: 'seedance-25-i2v-fal', label: 'Seedance 2.5 Image-to-Video', provider: 'fal' },
+  { id: 'kling-v3-pro-t2v-fal', label: 'Kling v3 Pro Text-to-Video', provider: 'fal' },
+  { id: 'veo-fast', label: 'Veo 3.1 Fast (Replicate)', provider: 'replicate' },
+  { id: 'ltx-23-fast', label: 'LTX 2.3 Fast (Replicate)', provider: 'replicate' },
+  { id: 'grok-video', label: 'Grok Imagine Video', provider: 'xai' },
+  { id: 'ltx-23-local', label: 'LTX-2.3 (ComfyUI)', provider: 'local' },
 ] as const satisfies readonly DefaultModelOption[];
 
 const imageRecords = IMAGE_DEFAULT_MODELS.map((option) => defaultRecord(

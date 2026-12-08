@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { checkApiKey, createKeyCheckTickets, keyCheckProviderForRow, type KeyCheckResult } from '../services/apiKeyCheck';
 import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, SparklesIcon, InfoIcon, BrainCircuitIcon } from './icons';
@@ -303,6 +304,15 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     };
 
     const [section, setSection] = useState<SettingsSection>(initialSection || 'providers');
+    // On the page, the sidebar of the app offers a slot for the list of sections; when it is there the list is drawn in it, so there is one sidebar and not two.
+    const [navSlot, setNavSlot] = useState<HTMLElement | null>(() => (page && typeof document !== 'undefined' ? document.getElementById('settings-nav-slot') : null));
+    useEffect(() => {
+        if (!page) return undefined;
+        const find = () => setNavSlot(document.getElementById('settings-nav-slot'));
+        find();
+        const timer = window.setInterval(find, 400);
+        return () => window.clearInterval(timer);
+    }, [page]);
     const [agentsTab, setAgentsTab] = useState<'inside' | 'outside'>('inside');
     const [aiTab, setAiTab] = useState<AiProvidersTab>('overview');
     const [showAllProviders, setShowAllProviders] = useState(false);
@@ -544,10 +554,8 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         { id: 'autosave', label: 'Autosave', hint: autosaveValues.enabled ? 'on' : 'off', icon: InfoIcon },
     ];
 
-    return (
-        <div className={page ? 'settings-page' : 'fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4'} role={page ? 'region' : 'dialog'} aria-modal={page ? undefined : true} aria-labelledby="settings-title">
-            <div className={page ? 'settings settings--page' : 'settings'}>
-                <aside className="settings__nav">
+    const NAV_ASIDE = (
+        <aside className="settings__nav">
                     <div className="settings__brand">
                         <h2 id="settings-title">Settings</h2>
                         <p className="pk-hint">{onClose ? 'Keys stay on this machine.' : 'Add one key to start creating.'}</p>
@@ -562,6 +570,12 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                     </nav>
                     {onClose && <button type="button" className="edit-text-btn settings__close" onClick={onClose}>{page ? '← Back' : 'Close'}</button>}
                 </aside>
+    );
+
+    return (
+        <div className={page ? 'settings-page' : 'fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-50 p-4'} role={page ? 'region' : 'dialog'} aria-modal={page ? undefined : true} aria-labelledby="settings-title">
+            <div className={page ? `settings settings--page${navSlot ? ' settings--navout' : ''}` : 'settings'}>
+                {navSlot ? createPortal(NAV_ASIDE, navSlot) : NAV_ASIDE}
 
                 <div className="settings__main">
                     <div className="settings__scroll">
@@ -633,16 +647,17 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         <section className="settings-group">
                                         <h4 className="settings-group__title">Images and video</h4>
                                         <div className="settings-grid">
-                                        <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom endpoint</option><option value="auto">Auto</option></select></label>
-                                        {aiDefaults.image !== 'auto' && <label className="pk-field"><span>Image model</span><ModelPicker entryPoint="settings" media="image" provider={aiDefaults.image} value={aiModels.image} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, image: id }))} />{aiModels.image && findModelCapability(aiModels.image, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.image, 'settings')!)}</small>}</label>}
-                                        <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted or added endpoint</option><option value="auto">Auto</option></select></label>
-                                        {aiDefaults.video !== 'auto' && <label className="pk-field"><span>Video model</span><ModelPicker entryPoint="settings" media="video" provider={aiDefaults.video} value={aiModels.video} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, video: id }))} />{aiModels.video && findModelCapability(aiModels.video, 'settings') && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.video, 'settings')!)}</small>}</label>}
+                                        <label className="pk-field"><span>Images</span><select value={aiDefaults.image} onChange={(event) => { setAiDefaults((current) => ({ ...current, image: event.target.value as AiProviderDefaults['image'] })); setAiModels((current) => ({ ...current, image: '' })); }}><option value="gemini">Gemini</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="machgen">MachGen</option><option value="local">Local ComfyUI</option><option value="custom">Custom endpoint</option><option value="auto">Auto</option></select></label>
+                                        {aiDefaults.image !== 'auto' && <label className="pk-field"><span>Image model</span><ModelPicker entryPoint="image-workspace" media="image" provider={aiDefaults.image} value={aiModels.image} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, image: id }))} />{aiModels.image && findModelCapability(aiModels.image) && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.image)!)}</small>}</label>}
+                                        <label className="pk-field"><span>Video</span><select value={aiDefaults.video} onChange={(event) => { setAiDefaults((current) => ({ ...current, video: event.target.value as AiProviderDefaults['video'] })); setAiModels((current) => ({ ...current, video: '' })); }}><option value="gemini">Gemini Omni Flash</option><option value="fal">FAL</option><option value="replicate">Replicate</option><option value="xai">xAI</option><option value="machgen">MachGen</option><option value="local">Local ComfyUI</option><option value="custom">Custom self-hosted or added endpoint</option><option value="auto">Auto</option></select></label>
+                                        {aiDefaults.video !== 'auto' && <label className="pk-field"><span>Video model</span><ModelPicker entryPoint="video-workspace" media="video" provider={aiDefaults.video} value={aiModels.video} emptyLabel="Provider preset" grouped={false} configuredProviders={configuredCapabilityProviders} onChange={(id) => setAiModels((current) => ({ ...current, video: id }))} />{aiModels.video && findModelCapability(aiModels.video) && <small className="model-capability-status">{describeModelStatus(findModelCapability(aiModels.video)!)}</small>}</label>}
                                         </div>
                                         </section>
                                         <section className="settings-group">
                                         <h4 className="settings-group__title">Voice, subtitles and music</h4>
                                         <div className="settings-grid">
-                                        <label className="pk-field"><span>Voice</span><select value={aiDefaults.voice} onChange={(event) => { setAiDefaults((current) => ({ ...current, voice: event.target.value as AiProviderDefaults['voice'] })); setAiModels((current) => ({ ...current, voice: '' })); }}><option value="elevenlabs">ElevenLabs</option><option value="minimax">Minimax (Replicate)</option></select></label>
+                                        <label className="pk-field"><span>Voice</span><select value={aiDefaults.voice} onChange={(event) => { setAiDefaults((current) => ({ ...current, voice: event.target.value as AiProviderDefaults['voice'] })); setAiModels((current) => ({ ...current, voice: '' })); }}><option value="elevenlabs">ElevenLabs</option><option value="minimax">Minimax (Replicate)</option>{listEndpointChoices('audio').length > 0 && <option value="custom">Your voice endpoint</option>}</select></label>
+                                        {aiDefaults.voice === 'custom' && <label className="pk-field"><span>Voice endpoint</span><select value={aiModels.voice} onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))}><option value="">The first saved voice endpoint</option>{listEndpointChoices('audio').map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}</select></label>}
                                         {aiDefaults.voice === 'elevenlabs' && <label className="pk-field"><span>ElevenLabs voice model</span><input value={aiModels.voice} maxLength={100} placeholder="eleven_multilingual_v2 (provider preset)" onChange={(event) => setAiModels((current) => ({ ...current, voice: event.target.value }))} /></label>}
                                         <label className="pk-field settings-grid__wide" data-testid="transcription-provider-setting"><span>Subtitle transcription</span><select value={transcriptionProvider} onChange={(event) => setTranscriptionProviderState(event.target.value as TranscriptionProvider)}><option value="gemini">Gemini Flash (existing)</option><option value="elevenlabs-scribe-v3">ElevenLabs Scribe v3 (evaluation)</option><option value="deepgram">Deepgram Nova-3</option><option value="local-whisper">Whisper on this computer (offline, free)</option></select><small className="model-capability-status">{transcriptionProvider === 'local-whisper' ? 'Needs the desktop app and the model: install it on the Voice page (Offline transcription). English is read well; Hindi is poor with this small model; word times are placed on the speech, not measured.' : transcriptionProvider === 'elevenlabs-scribe-v3' ? (elevenLabsKey.trim() ? 'Configured for release-gate evaluation · output not yet live verified' : 'Requires an ElevenLabs key · output not yet live verified') : transcriptionProvider === 'deepgram' ? ((keys.deepgram_api_key || '').trim() ? 'Key entered · not run with a real key yet' : 'Requires a Deepgram key') : (googleKey.trim() ? 'Configured / ready' : 'Requires a Gemini key')}</small></label>
                                         <label className="pk-field"><span>Music</span><select value={aiDefaults.music} onChange={(event) => setAiDefaults((current) => ({ ...current, music: event.target.value as AiProviderDefaults['music'] }))}><option value="lyria2">Lyria 2 (Replicate)</option><option value="sonauto-v3">Sonauto v3</option></select></label>

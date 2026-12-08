@@ -1,5 +1,6 @@
-// Node Space stores the model of a node as a stable id (data.selected). The label is what the UI shows, what the model
-// registry knows the model by (its 'nodes' alias) and what the run code dispatches on, so a label can be reworded here
+// Node Space stores the model of a node as a stable id (data.selected). The label is what the UI shows and what the run
+// code dispatches on; the model registry knows the model by its id (its 'nodes' alias), which is the id the pages use for the same
+// model (APP-457), so a label can be reworded here
 // without breaking saved graphs. Graphs saved before ids hold labels; they are migrated when they are read.
 // A value that is neither a known id nor a known label is kept exactly as it is and reported as unknown: never dropped.
 
@@ -17,22 +18,21 @@ const model = (kind: NodeModelKind, provider: string, id: string, label: string,
 export const NODE_MODELS: readonly NodeModel[] = [
   model('image', 'VEO Studio', 'veo-studio-image', 'VEO Studio Image'),
   model('image', 'gemini', 'imagen', 'Imagen'),
-  model('image', 'gemini', 'gemini-3-pro', 'Gemini 3 Pro'),
-  model('image', 'gemini', 'nano-banana-2', 'Nano Banana 2'),
-  model('image', 'gemini', 'gemini-flash', 'Gemini Flash', true),
+  model('image', 'gemini', 'gemini-pro', 'Gemini 3 Pro'),
+  model('image', 'gemini', 'gemini-flash', 'Nano Banana 2 (fast)'),
   model('image', 'replicate', 'gemini-3-pro-image-replicate', 'Gemini 3 Pro (Replicate)'),
   model('image', 'replicate', 'seedream', 'Seedream'),
-  model('image', 'replicate', 'flux', 'Flux'),
+  model('image', 'replicate', 'flux-pro', 'Flux'),
   model('image', 'replicate', 'flux-2-klein', 'Flux 2 Klein'),
   model('image', 'replicate', 'flux-2-turbo', 'Flux 2 Turbo'),
   model('image', 'replicate', 'z-image', 'Z-Image'),
   model('image', 'replicate', 'z-turbo', 'Z-Turbo'),
   model('image', 'replicate', 'qwen-image', 'Qwen'),
   model('image', 'replicate', 'nano-banana-pro', 'Nano Banana Pro'),
-  model('image', 'fal', 'qwen-image-max-fal', 'Qwen Image Max (FAL)'),
-  model('image', 'fal', 'grok-imagine-fal', 'Grok Imagine (FAL)'),
-  model('image', 'replicate', 'gpt-image-1.5', 'GPT Image 1.5'),
-  model('image', 'replicate', 'runway-gen4-turbo', 'Runway Gen-4 Turbo'),
+  model('image', 'fal', 'qwen-max-fal-t2i', 'Qwen Image Max (FAL)'),
+  model('image', 'fal', 'grok-image-fal', 'Grok Imagine (FAL)'),
+  model('image', 'replicate', 'gpt-image-1-5', 'GPT Image 1.5'),
+  model('image', 'replicate', 'gen4-turbo', 'Runway Gen-4 Turbo'),
   model('image', 'replicate', 'controlnet', 'ControlNet'),
   model('image', 'replicate', 'controlnet-scribble', 'ControlNet Scribble'),
   model('image', 'replicate', 'controlnet-normal', 'ControlNet Normal'),
@@ -41,7 +41,7 @@ export const NODE_MODELS: readonly NodeModel[] = [
   model('video', 'gemini', 'veo-3.1-fast', 'Veo 3.1 Fast'),
   model('video', 'gemini', 'veo-3.1', 'Veo 3.1'),
   model('video', 'replicate', 'seedance-1.5', 'Seedance 1.5'),
-  model('video', 'replicate', 'kling-2.6', 'Kling 2.6'),
+  model('video', 'replicate', 'kling-26', 'Kling 2.6'),
   model('video', 'replicate', 'wan-i2v', 'Wan I2V'),
   model('image-upscale', 'replicate', 'crystal-upscaler', 'Crystal Upscaler'),
   model('image-upscale', 'replicate', 'clarity-upscaler', 'Clarity Upscaler'),
@@ -82,6 +82,10 @@ export const nodeModelsOfKind = (...kinds: NodeModelKind[]): NodeModel[] => NODE
 export const nodeModelsForType = (nodeType: string): NodeModel[] => nodeModelsOfKind(...(NODE_TYPE_MODEL_KINDS[nodeType] ?? []));
 
 export const nodeModelLabels = (...kinds: NodeModelKind[]): string[] => nodeModelsOfKind(...kinds).map((entry) => entry.label);
+
+/** What the model registry is told about the models of a kind: the same id the pages use, the label for people. */
+export const nodeModelCatalog = (...kinds: NodeModelKind[]): Array<{ id: string; label: string; provider: string }> =>
+  nodeModelsOfKind(...kinds).map(({ id, label, provider }) => ({ id, label, provider }));
 
 export const nodeModelProvider = (value: string): string => findNodeModel(value)?.provider ?? 'Node provider';
 

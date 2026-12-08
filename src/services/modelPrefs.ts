@@ -6,6 +6,7 @@
  * changes a saved project, and a picker always keeps the model that is
  * currently selected visible so an old project still opens as it was saved.
  */
+import { HOSTED_TEXT_MODELS } from './hostedTextModels.ts';
 import {
   MODEL_CAPABILITY_RECORDS,
   describeModelOutputGate,
@@ -155,11 +156,13 @@ export const groupModelItems = (items: readonly ModelListItem[]): Array<{ provid
 };
 
 /** Short note for a picker option, for example "needs setup". Empty when the model is ready. */
-export const describeOptionHint = (item: Pick<ModelListItem, 'availability' | 'enabled'>): string => {
+/** Audit D-008: a hosted text model id was written from the provider's own list and never run with a real key; the picker says so until it has been. */
+export const describeOptionHint = (item: Pick<ModelListItem, 'availability' | 'enabled'> & { record?: Pick<ModelListItem['record'], 'media' | 'verification' | 'provider'> }): string => {
   if (!item.enabled) return 'switched off';
   if (item.availability === 'needs-provider-configuration') return 'needs key';
   if (item.availability === 'needs-local-setup') return 'needs local setup';
   if (item.availability === 'unavailable') return 'unavailable';
+  if (item.record && item.record.media === 'text' && item.record.verification === 'not-verified' && item.record.provider in HOSTED_TEXT_MODELS) return 'not tried yet';
   return '';
 };
 

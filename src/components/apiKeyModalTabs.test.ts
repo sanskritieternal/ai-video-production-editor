@@ -66,3 +66,9 @@ test('Local AI has no page of its own: every way to the LOCAL_AI id opens Settin
   assert.equal(existsSync(join(process.cwd(), 'src/workspaces/LocalAiWorkspace.tsx')), false);
   assert.equal(existsSync(join(process.cwd(), 'src/components/LocalAiSections.tsx')), true);
 });
+
+test('the Defaults model pickers list the models the pages can run, not only the Settings presets', () => {
+  assert.match(modal, /<ModelPicker entryPoint="image-workspace" media="image" provider=\{aiDefaults\.image\}/);
+  assert.match(modal, /<ModelPicker entryPoint="video-workspace" media="video" provider=\{aiDefaults\.video\}/);
+  assert.doesNotMatch(modal, /<ModelPicker entryPoint="settings" media="(image|video)"/);
+});

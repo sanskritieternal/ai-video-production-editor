@@ -156,6 +156,8 @@ function createWindow() {
     icon: path.join(__dirname, app.isPackaged ? '../dist' : '../public', process.platform === 'win32' ? 'app-icon.ico' : 'app-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      // Audit F-002: stated outright. Electron already sandboxes a renderer without Node integration; the preload only uses contextBridge, ipcRenderer and webUtils, which a sandboxed preload may use.
+      sandbox: true,
       nodeIntegration: false,
       contextIsolation: true,
       webSecurity: true,
@@ -793,6 +795,11 @@ ipcMain.handle('media:stripAudio', async (_event, { folderPath, relativePath } =
   try { return await stripAudioFromProjectFile({ folderPath, relativePath, ffmpegPath: ffmpegBinaryPath }); }
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
 });
+const { stabilizeProjectVideo } = require('./stabilize-video');
+ipcMain.handle('media:stabilize', async (_event, { folderPath, relativePath, strength } = {}) => {
+  try { return await stabilizeProjectVideo({ folderPath, relativePath, strength, ffmpegPath: ffmpegBinaryPath }); }
+  catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+});
 const { audioStatsForProjectFile } = require('./audio-stats');
 ipcMain.handle('media:audioStats', async (_event, { folderPath, relativePath } = {}) => {
   try { return await audioStatsForProjectFile({ folderPath, relativePath, ffmpegPath: ffmpegBinaryPath }); }
@@ -1041,6 +1048,7 @@ agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });
 require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
+require('./publish-files').register({ ipcMain, dialog, resolveProjectPath, assertNotSensitivePath })
 require('./reel-ipc').registerReelIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./promo-ipc').registerPromoIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserWindow });

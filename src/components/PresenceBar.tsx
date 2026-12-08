@@ -6,7 +6,7 @@ import type {
   Workspace,
 } from '../types';
 
-type PresenceBarProps = {
+export type PresenceBarProps = {
   presence: ProjectCollaborationPresence[];
   configuredCollaboratorCount?: number;
   realtimeStatus: 'DISCONNECTED' | 'SUBSCRIBED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | 'CLOSED';
