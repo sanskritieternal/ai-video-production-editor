@@ -1,5 +1,5 @@
 /**
- * "Upscale" hand-off from the Create pages (plan 54 stage 6, APP-510).
+ * "Upscale" hand-off from the Create pages (plan 54 stage 6, APP-511).
  *
  * No generation engine makes 8K, so a finished picture or clip can be sent to the Upscale page with the output size already set.
  * The page's picture models reach 8192 px on the long edge, so a picture goes to 8K (7680 x 4320). Its video models stop at 3840 px,

@@ -2,7 +2,7 @@
 
 Status: planned, not started. Date: 2026-12-08.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-505 to APP-510. Owner and later rows: O-48, L-26.
+Tracker: APP-506 to APP-511. Owner and later rows: O-48, L-26.
 
 ## Problem
 
@@ -49,7 +49,7 @@ The audit was a read-through by an agent. Stage 0 re-checks the claims that deci
 8. Tests: `fitResolution` cases (exact, nearest, tie, fixed engine, unknown engine), the table has a default for every engine id in the Create Videos list, and no literal `resolution: '` remains in `VideoGenerationWorkspace.tsx`.
 9. Gate: typecheck, `npm test`, and a live look in the dev server (dark and light, 1600 and 1024 wide, `node scripts/audit-ui-pages.mjs`). Say plainly what was seen on screen and what was only unit-tested. A paid clip is not needed to prove the picker; one real clip per changed engine family is the live check, and it needs the owner's keys.
 
-## Stage 2: Veo (APP-506, APP-507) - done 2026-12-08
+## Stage 2: Veo (APP-507, APP-508) - done 2026-12-08
 
 Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the planned credit-spending test was not needed. The account's model list shows Veo 3.1 Lite 720p/1080p and Omni 10 720p only. Replicate's Veo 3.1 and Veo 3.1 Fast schemas take 720p or 1080p.
 
@@ -59,26 +59,26 @@ Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the plan
 4. Left for stage 4: Project Hub still forces 16:9 for Veo and has no picker.
 5. Checked: unit tests for the table, the request body and the per-clip override; on screen with the network stubbed, Veo 3.1 at 1080p sent resolution 1080p to Replicate. Not run: a real clip, so output size was not read from a file (owner row L-26).
 
-## Stage 3: Project default and shot override (APP-508, part 1) - done 2026-12-08
+## Stage 3: Project default and shot override (APP-509, part 1) - done 2026-12-08
 
 1. Two saved fields in `src/types.ts`: `StoryBible.videoResolution` (project default) and `ShotPrompt.videoResolution` (this shot). Both hold a rung of the ladder; empty means follow the project, then the engine's default. `resolveWantedResolution` in `src/config/videoResolutions.ts` applies that order and ignores a value that is not on the ladder.
 2. Field guide (`src/scriptgen/fieldGuide.ts`): both are `skipped` as `set-in-app`. The size of a clip is a model setting chosen on the editor's screens, like the voice source at project level. The field-guide test also forbids `planned` entries now, so the choice was written or skipped. Note for the owner: the script generator does not write the size, so a generated package carries none; the editor keeps it in the project file.
 3. Old projects open unchanged (field absent).
 4. Gate met: typecheck, field-guide tests and the resolution tests pass.
 
-## Stage 4: Project Hub shots and FAL catalog (APP-508, part 2)
+## Stage 4: Project Hub shots and FAL catalog (APP-509, part 2)
 
 1. Same picker in Project Hub shot video, fed by the same table, passing `opts.resolution` to `generateCatalogVideo`.
 2. Gate: live look and one clip per catalog family (keys needed).
 
-## Stage 5: image gaps (APP-509) - done 2026-12-08
+## Stage 5: image gaps (APP-510) - done 2026-12-08
 
 1. Node page: a Model node for Gemini 3 Pro, Gemini 3 Pro (Replicate), Nano Banana 2 (fast), Nano Banana Pro and Seedream has a Picture size (1K, 2K, 4K); the model default is what the node always sent (`src/config/nodeImageSizes.ts`). Seedream takes 2K or 4K, so 1K becomes 2K. Other models have no size.
 2. Project Hub: the Nano Banana Pro poster path follows the page's size (default 1K, as before).
 3. Create Images: Imagen says it sets its own size; only the aspect ratio can be chosen.
 4. Checked: typecheck and unit tests. The Node and Hub pickers were not seen on screen.
 
-## Stage 6: 8K by upscale (APP-510) - done 2026-12-08
+## Stage 6: 8K by upscale (APP-511) - done 2026-12-08
 
 1. Finding: the Upscale page's picture models reach 8192 px on the long edge, but its video models stop at 3840 px. So **Upscale to 8K** is offered under a finished picture, and **Upscale to 4K** under a finished clip; the page would cut an 8K clip to 4K anyway. A test (`upscaleHandoff.test.ts`) keeps the offer in step with the model limits.
 2. The button opens the Upscale page with the file added as an input and the output size preset set; the run, its cost estimate and the save stay on that page.

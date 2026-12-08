@@ -1,5 +1,5 @@
 /**
- * The picture size a Node page "Model" node can ask for (plan 54, APP-509).
+ * The picture size a Node page "Model" node can ask for (plan 54, APP-510).
  *
  * Before, the node sent a fixed 1K or 2K to every model. Only the models below take a size, each with its own default
  * (what the node sent before, so a saved graph makes the same pictures) and its own list. A size the model does not take

@@ -1,5 +1,5 @@
 /**
- * One table of the output sizes each video engine really accepts (plan 54, APP-505).
+ * One table of the output sizes each video engine really accepts (plan 54, APP-506).
  *
  * The picker on Create Videos shows the whole ladder (480p to 2160p). An engine can only
  * do some of the rungs, so `fitResolution` returns the nearest rung the engine accepts and

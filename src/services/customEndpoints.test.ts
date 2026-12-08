@@ -10,6 +10,7 @@ import {
   customEndpointKeyStorage,
   deleteEndpoint,
   fetchEndpointModels,
+  modelListRequest,
   isLocalHostName,
   parseModelList,
   readEndpoints,
@@ -190,4 +191,33 @@ test('the readiness line of an endpoint model goes by the key of that endpoint, 
   assert.deepEqual(apiReadiness('veo-fast', 'video', true, storage), { ready: true, detail: 'Keys connected' });
   deleteEndpoint(online.endpoint.id, storage);
   deleteEndpoint(local.endpoint.id, storage);
+});
+
+test('Anthropic is asked for its model list with its own headers and a page large enough for every model', () => {
+  const call = modelListRequest({ baseUrl: 'https://api.anthropic.com/v1', apiKey: 'sk-ant-key' });
+  assert.equal(call.url, 'https://api.anthropic.com/v1/models?limit=1000');
+  assert.equal(call.headers['x-api-key'], 'sk-ant-key');
+  assert.equal(call.headers['anthropic-version'], '2023-06-01');
+  assert.equal('Authorization' in call.headers, false, 'no bearer header: Anthropic answers 400 anthropic-version without its own headers');
+  assert.equal('x-api-key' in modelListRequest({ baseUrl: 'https://api.anthropic.com/v1', apiKey: '' }).headers, false, 'no empty key header');
+});
+
+test('every other host keeps the OpenAI-style request', () => {
+  assert.deepEqual(modelListRequest({ baseUrl: 'https://api.deepseek.com/v1', apiKey: 'k' }), { url: 'https://api.deepseek.com/v1/models', headers: { Authorization: 'Bearer k' } });
+  assert.deepEqual(modelListRequest({ baseUrl: 'https://api.openai.com/v1', apiKey: '' }), { url: 'https://api.openai.com/v1/models', headers: {} });
+  assert.deepEqual(modelListRequest({ baseUrl: 'not a url', apiKey: 'k' }).headers, { Authorization: 'Bearer k' });
+  // a look-alike host is not Anthropic
+  assert.equal(modelListRequest({ baseUrl: 'https://api.anthropic.com.evil.example/v1', apiKey: 'k' }).headers.Authorization, 'Bearer k');
+});
+
+test('fetching the Anthropic list sends those headers and reads its answer shape', async () => {
+  let seen: { url: string; headers: Record<string, string> } | null = null;
+  const result = await fetchEndpointModels({ baseUrl: 'https://api.anthropic.com/v1', apiKey: 'sk-ant-key' }, (async (url: string, init: any) => {
+    seen = { url, headers: init.headers };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ type: 'model', id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5' }, { type: 'model', id: 'claude-haiku-5-5', display_name: 'Claude Haiku 5.5' }], has_more: false }) };
+  }) as unknown as typeof fetch);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.ok && result.models.map((m) => m.id), ['claude-sonnet-5-5', 'claude-haiku-5-5']);
+  assert.equal(seen?.headers['anthropic-version'], '2023-06-01');
+  assert.equal(seen?.headers['x-api-key'], 'sk-ant-key');
 });
