@@ -1,94 +1,90 @@
-import defaultCamera from '../assets/cameras/default-camera.png';
-import arriAlexa35 from '../assets/cameras/arri-alexa35.png';
-import redVraptor from '../assets/cameras/red-vraptor.png';
-import sonyVenice2 from '../assets/cameras/sony-venice2.png';
-import blackmagic6k from '../assets/cameras/blackmagic-6k.png';
-import film35mm from '../assets/cameras/film-35mm.png';
-import film16mm from '../assets/cameras/film-16mm.png';
-import imax70mm from '../assets/cameras/imax-70mm.png';
-import iphone15 from '../assets/cameras/iphone-15.png';
+// The camera bodies and lenses, in one place (audit B-003). No picture is imported here, so tests, the agent
+// tools and the package importer can read the lists in plain Node. The pictures are added in
+// cameraPictures.ts (image generation picker) and project-hub/cameraPresets.ts (Project Hub chips); both
+// build their lists from the specs below, so a new lens or camera is added once.
+// The prompt words live in promptPhrases.ts and are only looked up here.
 
-import defaultLens from '../assets/lenses/default-lens.png';
-import lens14mm from '../assets/lenses/14mm.png';
-import lens20mm from '../assets/lenses/20mm.jpg';
-import lens28mm from '../assets/lenses/28mm.jpg';
-import lens40mm from '../assets/lenses/40mm.jpg';
-import lens65mm from '../assets/lenses/65mm.jpg';
-import lens70mm from '../assets/lenses/70mm.jpg';
-import lensMacro100 from '../assets/lenses/macro-100.jpg';
-import lens200mm from '../assets/lenses/200mm.jpg';
-import lensFisheye8 from '../assets/lenses/fisheye-8.jpg';
-import lens24mm from '../assets/lenses/24mm.png';
-import lens35mm from '../assets/lenses/35mm.png';
-import lens50mm from '../assets/lenses/50mm.png';
-import lens85mm from '../assets/lenses/85mm.png';
-import lens135mm from '../assets/lenses/135mm.png';
-import lensAnamorphic40 from '../assets/lenses/anamorphic-40.png';
-import lensTiltShift45 from '../assets/lenses/tilt-shift-45.png';
-import lensProbe24 from '../assets/lenses/probe-24.png';
-import lensVintage58 from '../assets/lenses/vintage-58.png';
+import { CAMERA_PROMPTS, LENS_PROMPTS } from './promptPhrases.ts';
 
-import { AspectRatioOption } from '../workspaces/ImageGenerationWorkspace';
-import { CAMERA_PROMPTS, LENS_PROMPTS } from './promptPhrases';
-
-export type CameraPreset = {
-    id: string;
-    label: string;
-    prompt: string;
-    image: string;
+export type SensorSpec = {
+    /** Active picture area in millimetres (nominal; the maker's exact figure depends on the recording mode). */
+    widthMm: number;
+    heightMm: number;
+    /** Plain-language format name. */
+    format: string;
 };
 
-export type LensPreset = {
+export type CameraSpec = {
     id: string;
+    /** The name shown in the editor and accepted by agents and the package importer. */
     label: string;
+    /** The name the image generation picker shows when it differs from `label`. */
+    pickerLabel?: string;
     prompt: string;
-    image: string;
-    focalLength: string;
-    type: 'Spherical' | 'Anamorphic' | 'Specialty';
-    aspectRatioOverride?: AspectRatioOption;
-    aspectRatioHint?: string;
+    /** Absent for "auto": no body is named in the prompt. */
+    sensor?: SensorSpec;
 };
 
-export const CAMERA_PRESETS: CameraPreset[] = [
-    { id: 'auto', label: 'Auto Camera', prompt: CAMERA_PROMPTS["auto"], image: defaultCamera },
-    { id: 'arri-alexa35', label: 'ARRI Alexa 35', prompt: CAMERA_PROMPTS["arri-alexa35"], image: arriAlexa35 },
-    { id: 'red-vraptor', label: 'RED V-Raptor 8K', prompt: CAMERA_PROMPTS["red-vraptor"], image: redVraptor },
-    { id: 'sony-venice2', label: 'Sony Venice 2', prompt: CAMERA_PROMPTS["sony-venice2"], image: sonyVenice2 },
-    { id: 'blackmagic-6k', label: 'Blackmagic 6K', prompt: CAMERA_PROMPTS["blackmagic-6k"], image: blackmagic6k },
-    { id: 'film-35mm', label: '35mm Film', prompt: CAMERA_PROMPTS["film-35mm"], image: film35mm },
-    { id: 'film-16mm', label: '16mm Film', prompt: CAMERA_PROMPTS["film-16mm"], image: film16mm },
-    { id: 'imax-70mm', label: 'IMAX 70mm', prompt: CAMERA_PROMPTS["imax-70mm"], image: imax70mm },
-    { id: 'iphone-15', label: 'iPhone 15 Pro', prompt: CAMERA_PROMPTS["iphone-15"], image: iphone15 },
+export type LensType = 'Spherical' | 'Anamorphic' | 'Specialty';
+
+export type LensSpec = {
+    id: string;
+    label: string;
+    pickerLabel?: string;
+    prompt: string;
+    /** Focal length in millimetres. Absent for "auto". */
+    focalMm?: number;
+    type: LensType;
+    /** Horizontal squeeze factor: 1 for spherical lenses, 2 for the 2x anamorphic. */
+    squeeze: number;
+    /** A lens that forces a picture shape: the value each picker uses (they spell the ratio differently) and the words added to the prompt. */
+    aspectOverride?: { imageGeneration: string; projectHub: string; hint: string };
+};
+
+const camera = (id: string, label: string, sensor?: SensorSpec, pickerLabel?: string): CameraSpec => ({ id, label, pickerLabel, prompt: CAMERA_PROMPTS[id], sensor });
+const lens = (id: string, label: string, focalMm: number | undefined, type: LensType = 'Spherical', extra: Partial<LensSpec> = {}): LensSpec =>
+    ({ id, label, prompt: LENS_PROMPTS[id], focalMm, type, squeeze: 1, ...extra });
+
+export const CAMERA_BODIES: CameraSpec[] = [
+    camera('auto', 'Auto (No Camera Hint)', undefined, 'Auto Camera'),
+    camera('arri-alexa35', 'ARRI Alexa 35', { widthMm: 27.99, heightMm: 19.22, format: 'Super 35 (4:3 open gate)' }),
+    camera('red-vraptor', 'RED V-Raptor 8K', { widthMm: 40.96, heightMm: 21.6, format: 'Vista Vision 8K' }),
+    camera('sony-venice2', 'Sony Venice 2', { widthMm: 36.2, heightMm: 24.1, format: 'Full frame 8.6K' }),
+    camera('blackmagic-6k', 'Blackmagic 6K', { widthMm: 23.1, heightMm: 12.99, format: 'Super 35' }),
+    camera('film-35mm', '35mm Film', { widthMm: 24.89, heightMm: 18.66, format: '35mm full aperture' }),
+    camera('film-16mm', '16mm Film', { widthMm: 10.26, heightMm: 7.49, format: '16mm' }),
+    camera('imax-70mm', 'IMAX 70mm', { widthMm: 69.6, heightMm: 48.5, format: '70mm 15-perf' }),
+    camera('iphone-15', 'iPhone 15 Pro', { widthMm: 9.8, heightMm: 7.3, format: 'Phone main sensor (1/1.28 inch)' }),
 ];
 
-export const LENS_PRESETS: LensPreset[] = [
-    { id: 'auto', label: 'Auto Lens', prompt: LENS_PROMPTS["auto"], image: defaultLens, focalLength: '-', type: 'Spherical' },
-    { id: '14mm', label: '14mm Ultra Wide', prompt: LENS_PROMPTS["14mm"], image: lens14mm, focalLength: '14mm', type: 'Spherical' },
-    // Lenses without a picture of their own use the generic lens picture.
-    { id: '20mm', label: '20mm Wide', prompt: LENS_PROMPTS["20mm"], image: lens20mm, focalLength: '20mm', type: 'Spherical' },
-    { id: '24mm', label: '24mm Wide', prompt: LENS_PROMPTS["24mm"], image: lens24mm, focalLength: '24mm', type: 'Spherical' },
-    { id: '28mm', label: '28mm Wide', prompt: LENS_PROMPTS["28mm"], image: lens28mm, focalLength: '28mm', type: 'Spherical' },
-    { id: '35mm', label: '35mm', prompt: LENS_PROMPTS["35mm"], image: lens35mm, focalLength: '35mm', type: 'Spherical' },
-    { id: '40mm', label: '40mm', prompt: LENS_PROMPTS["40mm"], image: lens40mm, focalLength: '40mm', type: 'Spherical' },
-    { id: '50mm', label: '50mm', prompt: LENS_PROMPTS["50mm"], image: lens50mm, focalLength: '50mm', type: 'Spherical' },
-    { id: '65mm', label: '65mm', prompt: LENS_PROMPTS["65mm"], image: lens65mm, focalLength: '65mm', type: 'Spherical' },
-    { id: '70mm', label: '70mm', prompt: LENS_PROMPTS["70mm"], image: lens70mm, focalLength: '70mm', type: 'Spherical' },
-    { id: '85mm', label: '85mm Portrait', prompt: LENS_PROMPTS["85mm"], image: lens85mm, focalLength: '85mm', type: 'Spherical' },
-    { id: 'macro-100', label: '100mm Macro', prompt: LENS_PROMPTS["macro-100"], image: lensMacro100, focalLength: '100mm', type: 'Specialty' },
-    { id: '135mm', label: '135mm Telephoto', prompt: LENS_PROMPTS["135mm"], image: lens135mm, focalLength: '135mm', type: 'Spherical' },
-    { id: '200mm', label: '200mm Telephoto', prompt: LENS_PROMPTS["200mm"], image: lens200mm, focalLength: '200mm', type: 'Spherical' },
-    {
-        id: 'anamorphic-40',
-        label: '40mm Anamorphic',
-        prompt: LENS_PROMPTS["anamorphic-40"],
-        image: lensAnamorphic40,
-        focalLength: '40mm',
-        type: 'Anamorphic',
-        aspectRatioOverride: '239:100',
-        aspectRatioHint: 'cinemascope 2.39:1, anamorphic de-squeezed, widescreen framing',
-    },
-    { id: 'tilt-shift-45', label: '45mm Tilt-Shift', prompt: LENS_PROMPTS["tilt-shift-45"], image: lensTiltShift45, focalLength: '45mm', type: 'Specialty' },
-    { id: 'probe-24', label: '24mm Probe Macro', prompt: LENS_PROMPTS["probe-24"], image: lensProbe24, focalLength: '24mm', type: 'Specialty' },
-    { id: 'vintage-58', label: '58mm Vintage', prompt: LENS_PROMPTS["vintage-58"], image: lensVintage58, focalLength: '58mm', type: 'Specialty' },
-    { id: 'fisheye-8', label: '8mm Fisheye', prompt: LENS_PROMPTS["fisheye-8"], image: lensFisheye8, focalLength: '8mm', type: 'Specialty' },
+export const LENS_SPECS: LensSpec[] = [
+    lens('auto', 'Auto (No Lens Hint)', undefined, 'Spherical', { pickerLabel: 'Auto Lens' }),
+    lens('14mm', '14mm Ultra Wide', 14),
+    lens('20mm', '20mm Wide', 20),
+    lens('24mm', '24mm Wide', 24),
+    lens('28mm', '28mm Wide', 28),
+    lens('35mm', '35mm', 35),
+    lens('40mm', '40mm', 40),
+    lens('50mm', '50mm', 50),
+    lens('65mm', '65mm', 65),
+    lens('70mm', '70mm', 70),
+    lens('85mm', '85mm Portrait', 85),
+    lens('macro-100', '100mm Macro', 100, 'Specialty'),
+    lens('135mm', '135mm Telephoto', 135),
+    lens('200mm', '200mm Telephoto', 200),
+    lens('anamorphic-40', '40mm Anamorphic 2x', 40, 'Anamorphic', {
+        pickerLabel: '40mm Anamorphic',
+        squeeze: 2,
+        aspectOverride: { imageGeneration: '239:100', projectHub: '2.39:1', hint: 'cinemascope 2.39:1, anamorphic de-squeezed, widescreen framing' },
+    }),
+    lens('tilt-shift-45', '45mm Tilt-Shift', 45, 'Specialty'),
+    lens('probe-24', '24mm Probe Macro', 24, 'Specialty'),
+    lens('vintage-58', '58mm Vintage', 58, 'Specialty'),
+    lens('fisheye-8', '8mm Fisheye', 8, 'Specialty'),
 ];
+
+export const cameraSpecById = (id: string): CameraSpec | undefined => CAMERA_BODIES.find((spec) => spec.id === id);
+export const lensSpecById = (id: string): LensSpec | undefined => LENS_SPECS.find((spec) => spec.id === id);
+
+/** "40mm" for a lens with a focal length, "-" for auto (what the lens card shows). */
+export const lensFocalLengthText = (spec: LensSpec): string => (spec.focalMm ? `${spec.focalMm}mm` : '-');

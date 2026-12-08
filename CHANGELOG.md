@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
+- Project Hub: "Tips for ..." under the Format choice now also names a colour grade to start from on the Color page and the image and video engines that suit the format. They are suggestions only; nothing is switched for you. (APP-521)
 ### Added
 
 - Video: a **Camera: shot type, lens, movement** box under the prompt. Pick a shot type, a lens and a camera movement (and a second movement that follows); the page adds the same camera words the Filming step of a project writes, and the **Prompt for ...** box under the prompt shows them. The choice is remembered. (APP-533)
