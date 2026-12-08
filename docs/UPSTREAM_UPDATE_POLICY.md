@@ -2,6 +2,8 @@
 
 This project is our version of [LudwigKienle/ai-video-production-editor](https://github.com/LudwigKienle/ai-video-production-editor). Our repository is [sanskritieternal/ai-video-production-editor](https://github.com/sanskritieternal/ai-video-production-editor). Upstream releases are **candidates to review**, not instructions to replace our code.
 
+The files where we intentionally differ from upstream (security guards, the sandboxed PDF window, ComfyUI started without a shell, the MCP server and more) are listed in [UPSTREAM_DIVERGENCE.md](UPSTREAM_DIVERGENCE.md). Check it before every merge or port.
+
 ## Project rules
 
 1. Our `main` is the product branch. `origin` should point to our repository; `upstream` should point to LudwigKienle's repository. Verify both with `git remote -v` before any push. This checkout originally used LudwigKienle as `origin`; do not push until that is corrected and our repository is accessible.

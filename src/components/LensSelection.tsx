@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { CAMERA_PRESETS, LENS_PRESETS, CameraPreset, LensPreset } from '../data/cameraData';
+import { CAMERA_PRESETS, LENS_PRESETS, CameraPreset, LensPreset } from '../data/cameraPictures';
 import { lensCardInfo } from '../services/customLenses';
 import { XIcon, CameraIcon, FilmIcon } from './icons'; // Assuming these icons exist or I'll standardise imports
 

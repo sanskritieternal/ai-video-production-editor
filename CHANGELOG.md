@@ -11,6 +11,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Script Generator, Library: niches and structures for the cinematic genres **Horror, Thriller, Romance, Comedy, Action, Mystery, Music Video and Anime**, each with must and never rules, camera notes, a checklist and a default structure with beats. A Library you already have gets them once; items you made are not replaced. A run with the Horror niche gets its camera notes in the shot prompts. (APP-537)
 - Script Generator, Script: a warning lists the capitalised or Devanagari terms in the narration that the bible's glossary does not define, with their scenes. (APP-538)
 - Script Generator, Shots: a shot that mentions a glossary term with an on-screen look shows that look as a hint, with a button to add it to the shot's action. The glossary is still not sent to picture prompts on its own. (APP-539)
+- Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
+- Project Hub: "Tips for ..." under the Format choice now also names a colour grade to start from on the Color page and the image and video engines that suit the format. They are suggestions only; nothing is switched for you. (APP-521)
 ### Added
 
 - Three new production formats in the Project hub: Architecture walkthrough, Travel and Devotional / Wellness. Each sets the look, colour and shot length and gives the Director two rules, and the Script Generator accepts them (audit C-014, APP-515).
