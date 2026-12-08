@@ -15,7 +15,7 @@ export const BASICS_FIELDS: BibleFieldDef[] = [
   { key: 'directorPersona', label: 'Director persona', kind: 'text', help: 'None unless you want one.' },
   { key: 'directorPersonaPrompt', label: 'Director persona prompt', kind: 'long', help: 'Only when a persona is set.' },
   { key: 'selectedStyle', label: 'Selected style', kind: 'long', required: true, help: 'The look, the aspect ratio, the palette and the light. Starts from the brief.' },
-  { key: 'productionFormat', label: 'Production format', kind: 'text', required: true, help: 'One of the app\'s thirteen formats. Starts from the brief.' },
+  { key: 'productionFormat', label: 'Production format', kind: 'text', required: true, help: 'One of the app\'s sixteen formats. Starts from the brief.' },
   { key: 'projectType', label: 'Script length type', kind: 'select', options: SCRIPT_LENGTHS, help: 'The Script page\'s length setting. Starts from the production format; change it when the film is another kind.' },
   { key: 'commercialSubject', label: 'Commercial subject', kind: 'select', options: ['', ...COMMERCIAL_SUBJECT_IDS], help: 'Only for a commercial: adds one camera guide line to the Director. Empty for any other film.' },
   { key: 'videoResolution', label: 'Video resolution', kind: 'select', options: ['', ...VIDEO_RESOLUTION_LADDER], help: 'Optional. The size every shot is filmed at (480p to 2160p) unless a shot names its own. Empty: the engines own size. An engine that cannot make it uses the nearest.' },
