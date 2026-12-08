@@ -1,5 +1,5 @@
 // Audit F-015 (the part that can be held without a live check): the editor page's content security policy keeps its strict parts.
-// Not changed here: the wide https img/media/frame sources, any localhost port, and no wss for realtime collaboration;
+// frame-src is narrowed to the World Labs viewer (the only frame the editor shows). Not changed: the wide https img/media sources (provider CDNs and custom endpoints cannot be listed), any localhost port;
 // each needs a list of the hosts the app really uses and a live check before it can be narrowed or widened.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,4 +26,9 @@ test('the page may only call out to itself and to this computer', () => {
   for (const source of sources) {
     assert.ok(source === "'self'" || /^(http|ws):\/\/(127\.0\.0\.1|localhost):\*$/.test(source), `connect-src opens to ${source}`);
   }
+});
+
+test('frames may show only the World Labs viewer, and nothing else over https', () => {
+  const sources = directive('frame-src').split(/\s+/).slice(1);
+  assert.deepEqual(sources, ["'self'", 'https://worldlabs.ai', 'https://*.worldlabs.ai']);
 });
