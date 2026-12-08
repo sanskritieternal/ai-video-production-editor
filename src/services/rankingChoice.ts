@@ -4,10 +4,20 @@
  * page's per-project UI prefs). "inherit" follows the default; "embeddings" keeps today's Gemini embedding ranking.
  * Ranking reads text only, so any text model could serve; the list starts with the providers that have an adapter.
  */
-import type { VisionProviderId } from './visionReview.ts';
-import type { VisionReviewSelection } from './visionReviewChoice.ts';
+import type { TextProviderId } from './referenceRankingProviders.ts';
 
-export type RankingModelOption = { provider: VisionProviderId; model: string; label: string };
+export type RankingModelOption = { provider: TextProviderId; model: string; label: string };
+
+/** The provider names the person sees. */
+export const TEXT_PROVIDER_LABELS: Record<TextProviderId, string> = {
+  gemini: 'Gemini',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  deepseek: 'DeepSeek',
+  moonshot: 'Kimi (Moonshot)',
+  zai: 'GLM (Z.ai)',
+  dashscope: 'Qwen (Alibaba)',
+};
 
 /** Listed, not yet run live (plan 49 convention). Each needs one real ranking before it counts as verified. */
 export const RANKING_MODELS: readonly RankingModelOption[] = [
@@ -16,12 +26,20 @@ export const RANKING_MODELS: readonly RankingModelOption[] = [
   { provider: 'openai', model: 'gpt-5-nano', label: 'OpenAI gpt-5-nano' },
   { provider: 'anthropic', model: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { provider: 'anthropic', model: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+  // The four below are OpenAI-compatible hosts. The ids are the ones the shared registry lists (hostedTextModels.ts), none run with a real key yet.
+  { provider: 'deepseek', model: 'deepseek-chat', label: 'DeepSeek Chat' },
+  { provider: 'moonshot', model: 'kimi-k2-0905-preview', label: 'Kimi K2' },
+  { provider: 'zai', model: 'glm-4.6', label: 'GLM 4.6' },
+  { provider: 'zai', model: 'glm-4.5-air', label: 'GLM 4.5 Air' },
+  { provider: 'dashscope', model: 'qwen-plus', label: 'Qwen Plus' },
+  { provider: 'dashscope', model: 'qwen-flash', label: 'Qwen Flash' },
+  { provider: 'dashscope', model: 'qwen3-max', label: 'Qwen3 Max' },
 ];
 
 /** The stored choice: 'inherit' follows the default, 'embeddings' is the current Gemini embedding ranking, or a model. */
-export type RankingSelection = VisionReviewSelection;
+export type RankingSelection = 'inherit' | 'embeddings' | { provider: TextProviderId; model: string };
 
-export type EffectiveRanking = { mode: 'model'; provider: VisionProviderId; model: string } | { mode: 'embeddings' };
+export type EffectiveRanking = { mode: 'model'; provider: TextProviderId; model: string } | { mode: 'embeddings' };
 
 export const RANKING_DEFAULT_KEY = 'reference-ranking-default';
 
@@ -35,7 +53,7 @@ export const parseRankingSelection = (raw: unknown): RankingSelection => {
     const provider = (raw as { provider?: unknown }).provider;
     const model = (raw as { model?: unknown }).model;
     if (typeof provider === 'string' && typeof model === 'string' && isOfferedRankingModel(provider, model)) {
-      return { provider: provider as VisionProviderId, model };
+      return { provider: provider as TextProviderId, model };
     }
   }
   return 'inherit';
@@ -85,5 +103,5 @@ export const describeRankingSelection = (selection: RankingSelection): string =>
 export const rankingBatchWarning = (effective: EffectiveRanking, clipCount: number): string => {
   if (effective.mode !== 'model') return '';
   const label = RANKING_MODELS.find((option) => option.provider === effective.provider && option.model === effective.model)?.label ?? effective.model;
-  return `Reference ranking uses ${label} (your ${effective.provider} key): one paid call for each of the ${clipCount} shot${clipCount === 1 ? '' : 's'}. Turn it off with "Ranking model" under "Continuity & context memory".`;
+  return `Reference ranking uses ${label} (your ${TEXT_PROVIDER_LABELS[effective.provider]} key): one paid call for each of the ${clipCount} shot${clipCount === 1 ? '' : 's'}. Turn it off with "Ranking model" under "Continuity & context memory".`;
 };

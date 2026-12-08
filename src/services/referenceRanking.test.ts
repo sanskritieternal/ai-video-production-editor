@@ -196,3 +196,43 @@ test('askRankingModel retries a rate limit, reads the reply, and never leaks the
   );
   await assert.rejects(askRankingModel('gemini', 'g', ' ', 'p', { transport: ok }), /No gemini key is set/);
 });
+
+test('the OpenAI-compatible hosts post to their registry address with their own key and no response_format', async () => {
+  const { textProviderKeyStorage } = await import('./referenceRankingProviders.ts');
+  const expected: Record<string, [string, string]> = {
+    deepseek: ['https://api.deepseek.com/v1/chat/completions', 'deepseek_api_key'],
+    moonshot: ['https://api.moonshot.ai/v1/chat/completions', 'moonshot_api_key'],
+    zai: ['https://api.z.ai/api/paas/v4/chat/completions', 'zai_api_key'],
+    dashscope: ['https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions', 'dashscope_api_key'],
+  };
+  for (const [provider, [url, storage]] of Object.entries(expected)) {
+    const call = buildTextRequest(provider as 'deepseek', 'some-model', 'KEY-123', 'rank these');
+    assert.equal(call.url, url);
+    assert.equal(call.headers.Authorization, 'Bearer KEY-123');
+    assert.equal(call.body.includes('KEY-123'), false);
+    assert.equal('response_format' in JSON.parse(call.body), false);
+    assert.equal(textProviderKeyStorage(provider as 'deepseek'), storage);
+  }
+  assert.equal(textProviderKeyStorage('gemini'), 'gemini_api_key');
+  assert.equal(textProviderKeyStorage('anthropic'), 'anthropic_api_key');
+});
+
+test('a reply from an OpenAI-compatible host is read, and an error names that host, not OpenAI', async () => {
+  const ok: VisionTransport = async () => ({ status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: '{"ranked":[]}' } }] }) });
+  assert.equal(await askRankingModel('moonshot', 'kimi-k2-0905-preview', 'KEY', 'p', { transport: ok }), '{"ranked":[]}');
+  const bad: VisionTransport = async () => ({ status: 401, text: async () => 'invalid key KEY-SECRET' });
+  await assert.rejects(
+    askRankingModel('zai', 'glm-4.6', 'KEY-SECRET', 'p', { transport: bad, wait: async () => {} }),
+    (error: Error) => /^zai answered 401/.test(error.message) && !error.message.includes('KEY-SECRET'),
+  );
+  await assert.rejects(askRankingModel('dashscope', 'qwen-plus', ' ', 'p', { transport: ok }), /No dashscope key is set/);
+});
+
+test('a ranking from a Chinese-host model flows through the same pipeline and fallback', async () => {
+  const refs = [ref('a', 'Maya'), ref('b', 'Herb garden', { type: 'environment' })];
+  const good = await rankReferences(refs, shot, deps('```json\n' + answer([{ id: 'a', score: 90 }, { id: 'b', score: 70 }]) + '\n```').deps);
+  assert.equal(good.source, 'model');
+  const failed = await rankReferences(refs, shot, deps(async () => { throw new Error('zai answered 429: rate limit'); }).deps);
+  assert.equal(failed.source, 'local-fallback');
+  assert.match(failed.fallbackReason ?? '', /zai answered 429/);
+});

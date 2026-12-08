@@ -226,7 +226,7 @@ import { clipVersionsOf, relativeClipPath, savedClipFileUrl, stripClipAudio } fr
 import { reviewFilmedClip } from '../services/visionClipReview';
 import { rankingBatchWarning, readRankingDefault, resolveRanking, type EffectiveRanking, type RankingSelection } from '../services/rankingChoice';
 import { rankReferences } from '../services/referenceRanking';
-import { askRankingModel } from '../services/referenceRankingProviders';
+import { askRankingModel, textProviderKeyStorage, type TextProviderId } from '../services/referenceRankingProviders';
 import { createVisionReviewHistory } from '../services/visionReviewHistory';
 import type { VisionProviderId, VisionReference } from '../services/visionReview';
 import type { VisionTransport } from '../services/visionReviewProviders';
@@ -7767,7 +7767,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const rankFilmingReferencesWithModel = async (
         shot: ShotPrompt,
         previousShot: ShotPrompt | null,
-        choice: { provider: VisionProviderId; model: string },
+        choice: { provider: TextProviderId; model: string },
     ): Promise<NonNullable<ShotPrompt['contextReferences']>> => {
         const aligned = alignShotToConcept(shot, references);
         const transport: VisionTransport = async (url, init) => {
@@ -7778,7 +7778,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             references.map((ref) => ({ id: ref.id, name: ref.name, type: ref.type, description: ref.description, imageUrl: ref.imageUrl, approval: ref.approval, priority: ref.priority })),
             { description: shot.description, prompt: shot.prompt, characters: aligned.characters || [], environment: aligned.environment, products: aligned.products || [] },
             {
-                askModel: (prompt) => askRankingModel(choice.provider, choice.model, readVisionProviderKey(choice.provider), prompt, { transport }),
+                askModel: (prompt) => askRankingModel(choice.provider, choice.model, readTextProviderKey(choice.provider), prompt, { transport }),
                 retrieveCandidates: isGeminiEmbedding2Configured() && !geminiQuotaActive()
                     ? async (_rankShot, candidateRefs) => {
                         const ids = new Set(candidateRefs.map((entry) => entry.id));
@@ -7805,10 +7805,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
 
     /** The key for one vision provider, from the same storage the Settings key cards write to. */
-    const readVisionProviderKey = (provider: VisionProviderId): string => {
-        const storageKey = provider === 'gemini' ? 'gemini_api_key' : provider === 'openai' ? 'openai_api_key' : 'anthropic_api_key';
-        try { return localStorage.getItem(storageKey) || ''; } catch { return ''; }
+    const readTextProviderKey = (provider: TextProviderId): string => {
+        try { return localStorage.getItem(textProviderKeyStorage(provider)) || ''; } catch { return ''; }
     };
+    const readVisionProviderKey = (provider: VisionProviderId): string => readTextProviderKey(provider);
     const visionHistoryStorage = {
         read: () => { try { return localStorage.getItem('vision-review-history'); } catch { return null; } },
         write: (value: string) => { try { localStorage.setItem('vision-review-history', value); } catch { /* storage full: the review still runs, it is just not reused */ } },

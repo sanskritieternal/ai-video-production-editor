@@ -125,10 +125,12 @@ export type ProviderCall = { url: string; headers: Record<string, string>; body:
 
 /** POST one prepared call. Retries rate limits, server errors and network failures; never retries a bad request or a bad key. Returns the model's text. */
 export const postWithRetry = async (
-  provider: VisionProviderId,
+  provider: string,
   apiKey: string,
   call: ProviderCall,
   options: VisionCallOptions,
+  /** The reply format, when the provider is not one of the three built in (the OpenAI-compatible hosts use 'openai'). */
+  shape: VisionProviderId = provider as VisionProviderId,
 ): Promise<string> => {
   if (!apiKey.trim()) throw new Error(`No ${provider} key is set.`);
   const attempts = Math.max(1, options.attempts ?? 3);
@@ -144,7 +146,7 @@ export const postWithRetry = async (
       continue;
     }
     const text = await response.text();
-    if (response.status >= 200 && response.status < 300) return extractVisionText(provider, text);
+    if (response.status >= 200 && response.status < 300) return extractVisionText(shape, text);
     lastError = `${provider} answered ${response.status}: ${redact(text, apiKey)}`;
     const retryable = response.status === 429 || response.status >= 500;
     if (!retryable) break;
