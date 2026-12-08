@@ -2,7 +2,7 @@
 
 Status: planned, not started. Date: 2026-12-08.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-506 to APP-511. Owner and later rows: O-48, L-26.
+Tracker: APP-506 to APP-511. Owner and later rows: O-49, O-50, L-26.
 
 ## Problem
 
@@ -57,7 +57,7 @@ Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the plan
 2. VEO Studio API Engine (desktop, "custom-video" with the veo-studio protocol): per-clip 720/1080; the Video quality in Settings is the default.
 3. Veo 3.1 / Fast on Replicate: 720p or 1080p; default stays 720p. There is no 4K path.
 4. Left for stage 4: Project Hub still forces 16:9 for Veo and has no picker.
-5. Checked: unit tests for the table, the request body and the per-clip override; on screen with the network stubbed, Veo 3.1 at 1080p sent resolution 1080p to Replicate. Not run: a real clip, so output size was not read from a file (owner row L-26).
+5. Checked: unit tests for the table, the request body and the per-clip override; on screen with the network stubbed, Veo 3.1 at 1080p sent resolution 1080p to Replicate. Not run: a real clip, so output size was not read from a file (owner row O-50).
 
 ## Stage 3: Project default and shot override (APP-509, part 1) - done 2026-12-08
 
