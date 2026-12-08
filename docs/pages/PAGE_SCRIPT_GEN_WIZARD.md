@@ -6,7 +6,7 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 
 ## What you can do here
 - Fill the brief yourself or with "Fill empty fields with AI" or "Redo all with AI".
-- Collect and tick research sources and verified facts.
+- Collect and tick research sources and verified facts. A book or manuscript with no web page is accepted when you write its edition and page.
 - Build the production bible, then the script and shots.
 - Check the files and fix errors.
 - Write optional YouTube metadata and other extras.
@@ -16,7 +16,7 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 1. Open a run from the Runs page. If none is open, press "Go to Runs".
 2. Fill the brief, including every field marked with *.
 3. Fix the errors in the "Check" box and press "Approve the brief".
-4. Add research sources, open each one, and tick those that support your facts.
+4. Add research sources, open each one, and tick those that support your facts. For a book with no link, write its edition and page instead.
 5. Approve the research, bible, script and shots in turn.
 6. At step 5, press "Approve the package".
 7. At step 7, choose the target and import.
@@ -24,7 +24,9 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 ## Good to know
 - Each step opens only after the earlier one is approved. "Reopen it" lets you change an approved step.
 - AI buttons need a working text model, or the MCP agent route set in Generator settings.
-- Web search in Research needs a Brave Search key.
+- Web search in Research needs a Brave Search key. In the same card, tick "Add" for the results you trust and "I opened it" for the ones you opened and checked, then press "Add the ticked". The app never ticks "I opened it" for you.
+- A source with no link counts as accepted once both its edition and page are written. "Run all" does not wait on it, and it is not listed in the bible's source table, which holds links only.
+- The script step warns when the narration uses a capitalised or Devanagari term that the bible's glossary does not define. In the shots step, a shot that mentions a glossary term with an on-screen look shows that look as a hint; press "Add it to the action" to use it. The glossary is not added to any picture prompt otherwise.
 - Paid models use your provider's credits.
 - Writing files as a folder and creating a new project folder need the desktop app.
 - Import brings in text and plans. Reference pictures and shot frames that do not exist yet are made later in the project.

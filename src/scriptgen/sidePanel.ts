@@ -9,6 +9,16 @@ const clean = (lines: string[] | undefined): string[] => (lines ?? []).map((line
 /** The lines of one niche section (empty when there is no niche or the section is empty). */
 export const nicheLines = (niche: Niche | null | undefined, key: NicheSectionKey): string[] => clean(niche?.sections?.[key]);
 
+/**
+ * The camera notes of a niche (C-035): the lines of its script and shots rules after a "### Camera notes" heading, which the niche files write either as
+ * a line of its own or at the end of the line before. Empty when the niche has none.
+ */
+export const nicheCameraNotes = (niche: Niche | null | undefined): string[] => {
+  const lines = nicheLines(niche, 'scriptAndShots');
+  const at = lines.findIndex((line) => /###\s*camera notes/i.test(line));
+  return at < 0 ? [] : lines.slice(at + 1);
+};
+
 /** "10 to 15%" for a beat's share of the running time ("12%" when both ends match). */
 export const shareText = (min: number, max: number): string => (min === max ? `${min}%` : `${min} to ${max}%`);
 

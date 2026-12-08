@@ -11,7 +11,7 @@ import { approveAllExtras, customHasText, customIssues, customOf, customWanted, 
 import { draftYoutubeWithAi, extrasIssues, withYoutube, youtubeHasText, youtubeWanted } from './extras.ts';
 import { fixShotPrompt, fixesFor, type FixKind } from './fixes.ts';
 import { approveCheck, packageReport } from './package.ts';
-import { approveResearch, draftResearchWithAi, keepNotes, researchIssues, researchOf, withResearch } from './research.ts';
+import { acceptedCitationCount, approveResearch, draftResearchWithAi, keepNotes, researchIssues, researchOf, withResearch } from './research.ts';
 import { approveScript, chapterShotTotal, draftChapterWithAi, draftPlanWithAi, scriptIssues, scriptOf, withScript } from './script.ts';
 import { approveShots, chapterShots, draftShotsWithAi, isWritten, shotsApproved, shotsIssues, withShots } from './shots.ts';
 import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Structure, VisualStyle } from './types.ts';
@@ -211,6 +211,9 @@ export const runStepWithModel = async (ask: (prompt: string, schema: Record<stri
 
 /** How many research sources have a link that the user has not opened and ticked yet (the one thing Run all cannot do for them). */
 export const unverifiedSourceCount = (run: Run): number => researchOf(run).sources.filter((source) => source.url.trim() && !source.checked).length;
+
+/** How many research sources are accepted by edition and page instead of a link (C-016). Run all does not wait on them. */
+export const citedSourceCount = (run: Run): number => acceptedCitationCount(researchOf(run));
 
 // ---- approving --------------------------------------------------------------------------------------------------------------------
 
