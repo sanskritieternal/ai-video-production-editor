@@ -68,6 +68,9 @@ export const DIRECTOR_FORMAT_RULES: Record<string, string[]> = {
   audiobook: ['Favor longer, slower shots over fast cuts — visuals should sit with the narration, not outrun it.', 'Illustrate mood and setting more than literal action.'],
   'animated-series': ['Keep character proportions and color identical to the locked model sheet across every shot.', 'Favor clean, readable poses over busy composition.'],
   'game-trailer': ['Build intensity shot to shot; end on the most dramatic reveal or logo card.', 'Favor dynamic angles and fast cuts over static coverage.'],
+  'arch-viz': ['Move the camera slowly and smoothly (dolly, glide or fly-through) with level, true verticals; no handheld shake.', 'Show the space before the detail: a wide establishing view, then materials and light; keep people out unless needed for scale.'],
+  travel: ['Open each place with a wide establishing shot, then move to people and local detail so the viewer knows where they are.', 'Keep a clear route from arrival to farewell; vary the shots between views, movement and close details.'],
+  devotional: ['Favor long, slow shots and soft transitions; let the chant or music set the pace, not the cutting.', 'Frame sacred figures, symbols and places with respect: centred, well lit, never distorted or comic.'],
 };
 
 // ---------------------------------------------------------------------------
