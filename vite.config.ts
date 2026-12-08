@@ -34,6 +34,17 @@ export default defineConfig(({ mode }) => ({
     emptyOutDir: true,
     sourcemap: false, // Disable source maps for production
     rollupOptions: {
+      output: {
+        // Audit A-023: heavy libraries that only some pages use get their own chunks, so the pages that never open them do not download or parse them.
+        // Each group is only loaded by the pages that import it. (ffmpeg and onnx run in the Electron main process, not in this bundle.)
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-three', test: /node_modules[\\/]three[\\/]/, priority: 20 },
+            { name: 'vendor-reactflow', test: /node_modules[\\/](reactflow|@reactflow)[\\/]/, priority: 20 },
+            { name: 'vendor-pdfjs', test: /node_modules[\\/]pdfjs-dist[\\/]/, priority: 20 },
+          ],
+        },
+      },
       input: {
         main: resolve(__dirname, 'index.html'),
         landing: resolve(__dirname, 'landing.html'),

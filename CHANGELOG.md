@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Faster start: each page now loads the first time you open it, so the editor's first screen no longer loads the code of every page. The first load shrank from about 12 MB to about 5.4 MB (3.5 MB to 1.6 MB compressed). A page you open for the first time shows a short "Opening page…" line. (APP-540)
 - Script Generator, Research: a book or manuscript with no web page is accepted when you write its **edition and page**. "Run all" no longer waits on such a source, the research text marks it as an offline source and the checker does not ask for a link for it. A model asked for research can give a book's edition and page in place of a link. (APP-535)
 - Script Generator, Research: in the "Search the web" card each result has **Add** and **I opened it** boxes and one **Add the ticked** button, so results are attached and ticked in one view. A result is never ticked as opened for you. (APP-536)
 - Script Generator, Library: niches and structures for the cinematic genres **Horror, Thriller, Romance, Comedy, Action, Mystery, Music Video and Anime**, each with must and never rules, camera notes, a checklist and a default structure with beats. A Library you already have gets them once; items you made are not replaced. A run with the Horror niche gets its camera notes in the shot prompts. (APP-537)
@@ -35,6 +36,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Project work, Filming: a project **Resolution** and a **Video Resolution** for each shot (the shot's wins). The Project Hub now sends the size for every engine that takes one, in place of fixed 720p or 1080p, and for the FAL catalog models and VEO Studio. Until you pick, each engine keeps its own default. Both choices are saved in the project. The separate LTX and P-Video size boxes are replaced by this one. (APP-509)
 - Nodes: a Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K, 4K), in place of a fixed size. Left on the model default, a saved graph makes the same pictures as before. The Project Hub poster path for Nano Banana Pro follows the page's size instead of always 1K. Create Images says plainly that Imagen sets its own size. (APP-510)
 - Create Images and Create Videos: **Upscale to 8K** under a finished picture or clip opens the Upscale page with that file and the size already set; for a clip it also chooses the Bria Video model, the one that reaches 8K. (APP-510, APP-514)
+
+### Changed
+
 
 ### Fixed
 

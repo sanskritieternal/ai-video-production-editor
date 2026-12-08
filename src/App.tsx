@@ -14,7 +14,7 @@ import { remapLinkedShotNumbers, remapReviewShotLinks, shotNumberChanges } from 
 import { waitUntil } from './utils/waitUntil';
 import { FAL_VIDEO_CATALOG } from './services/falVideoCatalog';
 import { isCustomVideoAdapterReady } from './services/customVideoAdapter';
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react';
 import {
     Workspace,
     MediaItem,
@@ -82,7 +82,6 @@ import { setActiveFrameRate, subscribeFrameRate } from './utils/timecode';
 import { setProjectAudioPolicies, subscribeAudioPolicies } from './services/audioPolicy';
 import { setContinuityOverrides, subscribeContinuityOverrides } from './services/continuityDefects';
 import Header from './components/Header';
-import TeamWorkspace from './workspaces/TeamWorkspace';
 import PresenceBar from './components/PresenceBar';
 import RemoteCursorOverlay from './components/RemoteCursorOverlay';
 import StudioAgentStrip from './components/StudioAgentStrip';
@@ -112,10 +111,7 @@ import { createProjectAgentExecutor, describeAgentTool, loadImageAsJpeg, PROJECT
 import { measureImageFrame } from './services/filmLookDriftBrowser';
 import { onStudioConnectActivity } from './services/studioConnectService';
 import LiveConversation from './components/LiveConversation';
-import ProjectHubWorkspace, { type ProjectHubStudioAutomationBindings } from './workspaces/ProjectHubWorkspace';
-import OutfitWorkspace from './workspaces/OutfitWorkspace';
-import ImportWorkspace from './workspaces/ImportWorkspace';
-import EditWorkspace from './workspaces/EditWorkspace';
+import type { ProjectHubStudioAutomationBindings } from './workspaces/ProjectHubWorkspace';
 import { normalizeMarkers, type SequenceMarker } from './workspaces/edit-pro/markers';
 import { linkedPartners, splitLinkedClips } from './workspaces/edit-pro/editOps';
 import { isLinkedSelectionEnabled } from './workspaces/edit-pro/linkedSelection';
@@ -125,57 +121,22 @@ import type { AnalysisExtra } from './mcp/projectExtras';
 // MCP tool modules (src/mcp/modules/*Tools.ts) register themselves on import and are
 // published to the "ai-video-studio" MCP server next to the assistant tools.
 import.meta.glob('./mcp/modules/*Tools.ts', { eager: true });
-import AssetLibraryWorkspace from './workspaces/AssetLibraryWorkspace';
-import DesignWorkspace from './workspaces/DesignWorkspace';
-import ImageGenerationWorkspace from './workspaces/ImageGenerationWorkspace';
-import VideoGenerationWorkspace from './workspaces/VideoGenerationWorkspace';
-import NodeWorkspace from './workspaces/NodeWorkspace';
-import SetDesignWorkspace from './workspaces/SetDesignWorkspace';
-import SceneMapWorkspace from './workspaces/SceneMapWorkspace';
-import WorldGenerationWorkspace from './workspaces/WorldGenerationWorkspace';
-import UpscaleWorkspace from './workspaces/UpscaleWorkspace';
 import { makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
-import PhotoWorkspace from './workspaces/PhotoWorkspace';
-import SoundWorkspace from './workspaces/SoundWorkspace';
-import TrimWorkspace from './workspaces/TrimWorkspace';
-import PostWorkspace from './workspaces/GradingWorkspace';
-import ExportWorkspace from './workspaces/ExportWorkspace';
-import ScriptWorkspace from './workspaces/ScriptWorkspace';
-import AvatarWorkspace from './workspaces/AvatarWorkspace';
-import AnalysisWorkspace from './workspaces/AnalysisWorkspace';
-import ReviewWorkspace from './workspaces/ReviewWorkspace';
-import RequestsWorkspace from './workspaces/RequestsWorkspace';
-import CompositingWorkspace from './workspaces/CompositingWorkspace';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
-import DashboardWorkspace from './workspaces/DashboardWorkspace';
-import ProjectsTableView from './workspaces/ProjectsTableView';
-import DistributionWorkspace from './workspaces/DistributionWorkspace';
 import { useAutonomousRun } from './hooks/useAutonomousRun';
-import MoodboardWorkspace from './workspaces/MoodboardWorkspace';
-import BrandKitWorkspace from './workspaces/BrandKitWorkspace';
 import { setActiveBrandKitId } from './services/brandKitStore';
-import NotebookLMWorkspace from './workspaces/NotebookLMWorkspace';
-import ScriptFlowWorkspace from './workspaces/ScriptFlowWorkspace';
-import VoiceStudioWorkspace from './workspaces/VoiceStudioWorkspace';
-import BulkQueueWorkspace from './workspaces/BulkQueueWorkspace';
 import StudioToolHost from './workspaces/StudioToolHost';
 import { findStudioTool } from './workspaces/studioToolsRegistry';
-import MicrodramaWorkspace from './workspaces/MicrodramaWorkspace';
-import PluginsWorkspace from './workspaces/PluginsWorkspace';
 import ScriptGeneratorLibraryWorkspace from './workspaces/script-generator/LibraryWorkspace';
 import ScriptGeneratorRunsWorkspace from './workspaces/script-generator/RunsWorkspace';
 import ScriptGeneratorWizardWorkspace from './workspaces/script-generator/WizardWorkspace';
 import ScriptGeneratorSettingsWorkspace from './workspaces/script-generator/SettingsWorkspace';
-import GuideWorkspace from './workspaces/GuideWorkspace';
 import { applyDesignStyle, readDesignStyle, useDesignLayout } from './services/designStyle';
 import VividSidebar from './components/VividSidebar';
 import { startJobHistory } from './services/jobHistory';
 
-import ChangelogWorkspace from './workspaces/ChangelogWorkspace';
-import McpWorkspace from './workspaces/McpWorkspace';
-import DesignSystemWorkspace from './workspaces/DesignSystemWorkspace';
 import PostPageBar, { POST_PAGES, isPostPage } from './components/PostPageBar';
 import PricingScreen from './components/PricingScreen';
 import OptionsModal, { EstimateResult, OptionsModalConfig, PricingResult } from './components/OptionsModal';
@@ -309,6 +270,48 @@ import {
     transferStudioAgentHandoffs,
 } from './services/studioAgentHandoffStore';
 import { DEFAULT_COST_RATES, DEFAULT_MODEL_RATES } from './data/defaultCostRates';
+
+// Audit A-023: each page is its own chunk, loaded the first time it is opened. Only the open page is mounted (see renderWorkspace), so nothing needs the page code before then.
+const TeamWorkspace = lazy(() => import('./workspaces/TeamWorkspace'));
+const OutfitWorkspace = lazy(() => import('./workspaces/OutfitWorkspace'));
+const ImportWorkspace = lazy(() => import('./workspaces/ImportWorkspace'));
+const EditWorkspace = lazy(() => import('./workspaces/EditWorkspace'));
+const AssetLibraryWorkspace = lazy(() => import('./workspaces/AssetLibraryWorkspace'));
+const DesignWorkspace = lazy(() => import('./workspaces/DesignWorkspace'));
+const ImageGenerationWorkspace = lazy(() => import('./workspaces/ImageGenerationWorkspace'));
+const VideoGenerationWorkspace = lazy(() => import('./workspaces/VideoGenerationWorkspace'));
+const NodeWorkspace = lazy(() => import('./workspaces/NodeWorkspace'));
+const SetDesignWorkspace = lazy(() => import('./workspaces/SetDesignWorkspace'));
+const SceneMapWorkspace = lazy(() => import('./workspaces/SceneMapWorkspace'));
+const WorldGenerationWorkspace = lazy(() => import('./workspaces/WorldGenerationWorkspace'));
+const UpscaleWorkspace = lazy(() => import('./workspaces/UpscaleWorkspace'));
+const PhotoWorkspace = lazy(() => import('./workspaces/PhotoWorkspace'));
+const SoundWorkspace = lazy(() => import('./workspaces/SoundWorkspace'));
+const TrimWorkspace = lazy(() => import('./workspaces/TrimWorkspace'));
+const PostWorkspace = lazy(() => import('./workspaces/GradingWorkspace'));
+const ExportWorkspace = lazy(() => import('./workspaces/ExportWorkspace'));
+const ScriptWorkspace = lazy(() => import('./workspaces/ScriptWorkspace'));
+const AvatarWorkspace = lazy(() => import('./workspaces/AvatarWorkspace'));
+const AnalysisWorkspace = lazy(() => import('./workspaces/AnalysisWorkspace'));
+const ReviewWorkspace = lazy(() => import('./workspaces/ReviewWorkspace'));
+const RequestsWorkspace = lazy(() => import('./workspaces/RequestsWorkspace'));
+const CompositingWorkspace = lazy(() => import('./workspaces/CompositingWorkspace'));
+const DashboardWorkspace = lazy(() => import('./workspaces/DashboardWorkspace'));
+const ProjectsTableView = lazy(() => import('./workspaces/ProjectsTableView'));
+const DistributionWorkspace = lazy(() => import('./workspaces/DistributionWorkspace'));
+const MoodboardWorkspace = lazy(() => import('./workspaces/MoodboardWorkspace'));
+const BrandKitWorkspace = lazy(() => import('./workspaces/BrandKitWorkspace'));
+const NotebookLMWorkspace = lazy(() => import('./workspaces/NotebookLMWorkspace'));
+const ScriptFlowWorkspace = lazy(() => import('./workspaces/ScriptFlowWorkspace'));
+const VoiceStudioWorkspace = lazy(() => import('./workspaces/VoiceStudioWorkspace'));
+const BulkQueueWorkspace = lazy(() => import('./workspaces/BulkQueueWorkspace'));
+const MicrodramaWorkspace = lazy(() => import('./workspaces/MicrodramaWorkspace'));
+const PluginsWorkspace = lazy(() => import('./workspaces/PluginsWorkspace'));
+const GuideWorkspace = lazy(() => import('./workspaces/GuideWorkspace'));
+const ChangelogWorkspace = lazy(() => import('./workspaces/ChangelogWorkspace'));
+const McpWorkspace = lazy(() => import('./workspaces/McpWorkspace'));
+const DesignSystemWorkspace = lazy(() => import('./workspaces/DesignSystemWorkspace'));
+const ProjectHubWorkspace = lazy(() => import('./workspaces/ProjectHubWorkspace'));
 
 type ProjectSyncStatus = {
     state: 'idle' | 'checking' | 'up-to-date' | 'incoming' | 'error';
@@ -10376,7 +10379,9 @@ Or add the new clips after the last one?`,
                             onSaveProject={() => saveProjectAtRef.current(undefined, { throwOnError: true })}
                             onGoHome={() => setActiveWorkspace('DASHBOARD', 'error-boundary')}
                         >
-                            {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
+                            <Suspense fallback={<div className="pk-empty" role="status" aria-live="polite">Opening page…</div>}>
+                                {(!showOnboarding && showSettings && !settingsPopup) ? renderSettings(true) : renderWorkspace()}
+                            </Suspense>
                         </WorkspaceErrorBoundary>
                     </main>
                     {isPostPage(activeWorkspace) && (
