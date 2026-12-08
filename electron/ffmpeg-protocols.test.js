@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { addLocalInput, LOCAL_ONLY_INPUT_OPTION } = require('./ffmpeg-protocols.js');
+const { addLocalInput, localOnlyInputs, LOCAL_ONLY_INPUT_OPTION } = require('./ffmpeg-protocols.js');
 
 test('a local input carries the protocol whitelist and then its own options', () => {
   const calls = [];
@@ -40,5 +40,20 @@ test('with the whitelist ffmpeg refuses a playlist that names a web address, and
     assert.doesNotMatch(open.stderr, /not on whitelist/i, 'the control run should get as far as trying the address');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('localOnlyInputs puts the whitelist before every -i and leaves the rest alone', () => {
+  const out = localOnlyInputs(['-y', '-f', 'rawvideo', '-i', 'pipe:0', '-ss', '2', '-i', 'C:/a.wav', '-f', 'lavfi', '-i', 'anullsrc', 'out.mov']);
+  assert.deepEqual(out, ['-y', '-f', 'rawvideo', '-protocol_whitelist', 'file,pipe,fd,crypto,data', '-i', 'pipe:0', '-ss', '2', '-protocol_whitelist', 'file,pipe,fd,crypto,data', '-i', 'C:/a.wav', '-f', 'lavfi', '-protocol_whitelist', 'file,pipe,fd,crypto,data', '-i', 'anullsrc', 'out.mov']);
+  assert.deepEqual(localOnlyInputs(localOnlyInputs(['-i', 'a'])), localOnlyInputs(['-i', 'a']), 'a second pass adds nothing');
+});
+
+test('every place that launches ffmpeg with its own argument list goes through localOnlyInputs', () => {
+  const files = ['analysis-tools.js', 'audio-mastering-runtime.js', 'audio-remaster-runtime.js', 'audio-stats.js', 'export-guard.js', 'fx-bake.js', 'nodes-finishing.js',
+    'reel-presenter.js', 'sound/mixdown.js', 'stabilize-video.js', 'stickman-render.js', 'strip-audio.js', 'studio-render.js'];
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(__dirname, file), 'utf8');
+    assert.match(text, /localOnlyInputs\(/, `${file} should start ffmpeg through localOnlyInputs`);
   }
 });

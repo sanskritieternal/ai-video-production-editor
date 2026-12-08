@@ -1,5 +1,5 @@
 /**
- * Frame sampling for the vision review (APP-451 stage 1b). Uses the frame extractor the app already has in the
+ * Frame sampling for the vision review (APP-502 stage 1b). Uses the frame extractor the app already has in the
  * desktop shell (window.electron.extractFrames, ffmpeg in the main process). The extractor is passed in, so the
  * sampling and the failure handling can be tested without ffmpeg.
  */

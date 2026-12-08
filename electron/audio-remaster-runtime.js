@@ -4,7 +4,8 @@ const fs = require('fs/promises');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
 const { pathToFileURL } = require('url');
-const ffmpegStatic = require('ffmpeg-static');
+const ffmpegStatic = require('ffmpeg-static');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const {
   buildRemasterFileNames,
@@ -201,7 +202,7 @@ const writeBase64AudioPayload = async (directoryPath, prefix, payload) => {
 };
 
 const transcodeAudioToWav = async (inputPath, outputPath) => {
-  await runExecFile(ffmpegBinaryPath, [
+  await runExecFile(ffmpegBinaryPath, localOnlyInputs([
     '-y',
     '-i',
     inputPath,
@@ -213,7 +214,7 @@ const transcodeAudioToWav = async (inputPath, outputPath) => {
     '-c:a',
     'pcm_s16le',
     outputPath,
-  ]);
+  ]));
 };
 
 const normalizeWorkerError = (error) => {

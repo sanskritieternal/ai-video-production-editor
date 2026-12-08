@@ -18,7 +18,8 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn: nodeSpawn } = require('child_process');
-const { checkPicture } = require('./picture-check');
+const { checkPicture } = require('./picture-check');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp)$/i;
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|mkv|webm|avi|mpe?g|wmv|flv|ts|mts|m2ts|3gp|ogv)$/i;
@@ -135,7 +136,7 @@ const buildCutArgs = (filePath, threshold) => [
 /** Runs ffmpeg and collects both streams. `signal` is { aborted }; the process is killed when it is raised or the timeout passes. */
 const runFfmpeg = ({ ffmpegPath, args, spawn = nodeSpawn, timeoutMs = FRAME_TIMEOUT_MS, onSpawn }) => new Promise((resolve, reject) => {
   let child;
-  try { child = spawn(ffmpegPath, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (error) { reject(error); return; }
+  try { child = spawn(ffmpegPath, localOnlyInputs(args), { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }); } catch (error) { reject(error); return; }
   if (onSpawn) onSpawn(child);
   const out = [];
   const err = [];

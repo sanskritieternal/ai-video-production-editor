@@ -1,5 +1,5 @@
 /**
- * Hybrid vision review, stage 1a (APP-451, future-improvements/51): a vision-capable model looks at a finished
+ * Hybrid vision review, stage 1a (APP-502, future-improvements/53): a vision-capable model looks at a finished
  * clip's sampled frames next to the shot's reference images and judges them. Pure logic lives here: the request
  * and answer types, the verdict rules, frame sampling and the fallback order. The HTTP side is in
  * visionReviewProviders.ts. Gemini embedding similarity stays as the secondary check and the fallback.

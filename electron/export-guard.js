@@ -1,7 +1,8 @@
 // Checks around an export: is there room for the file before the render starts (E-010), and is the finished file what was
 // asked for (E-011).
 const fs = require('fs/promises');
-const { execFile } = require('child_process');
+const { execFile } = require('child_process');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const MB = 1024 * 1024;
 // Rough bits per pixel per frame of the ProRes profiles; ProRes ignores the bitrate setting.
@@ -37,7 +38,7 @@ const assertRoomForExport = (space, estimate, directory) => {
 };
 
 const probeFile = (ffmpegPath, file) => new Promise((resolve) => {
-  execFile(ffmpegPath, ['-hide_banner', '-i', file], { windowsHide: true }, (_error, stdout, stderr) => {
+  execFile(ffmpegPath, localOnlyInputs(['-hide_banner', '-i', file]), { windowsHide: true }, (_error, stdout, stderr) => {
     const text = `${stdout || ''}\n${stderr || ''}`;
     const time = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(text);
     resolve({

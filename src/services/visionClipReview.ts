@@ -1,5 +1,5 @@
 /**
- * Filming review of a finished clip by its own frames (APP-451 stage 1d). The chosen vision model looks at frames
+ * Filming review of a finished clip by its own frames (APP-502 stage 1d). The chosen vision model looks at frames
  * sampled from the saved clip, next to the shot's reference pictures, and the answer is turned into the verdict
  * shape the Filming page already uses. A repeat review of the same frames is reused from history. Nothing here
  * reads the keys itself: the caller passes them in.
