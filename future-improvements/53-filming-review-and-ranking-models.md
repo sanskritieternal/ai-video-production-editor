@@ -1,9 +1,9 @@
-# Choose the model for filming review and reference ranking (APP-501)
+# Choose the model for filming review and reference ranking (APP-502)
 
 Priority: Important (the Filming page only ever uses Gemini for these two steps, and the user wants any provider).
 Size: Medium to large. Three phases, each its own branch, version and release.
 Status: plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is reused here.
-Related: tracker APP-501.
+Related: tracker APP-502.
 
 ## What the user asked for
 - Choose the model for the two Gemini steps on the Filming page, not only Gemini:
@@ -21,7 +21,7 @@ An earlier reading of the code said the review was embeddings only. That was wro
 - `reviewShotFrameVisually` in `src/workspaces/ProjectHubWorkspace.tsx` (around line 7665) builds the prompt and calls it. The filming self-refine calls the continuity review in `rendered` mode (around line 9753).
 - The embedding check (`reviewGeminiContinuityForRenderedShots`) runs only when the visual review fails.
 - **Gap found:** in `rendered` mode the visual review judges `shot.imageUrl`, the still picture, not the filmed clip's frames. So a clip is not checked against its own frames. This matches APP-450 (filmed shots that do not match their storyboard frames).
-- Stage 1a and 1b build clip-frame review with any provider, so they fill that gap. The open decision is how to combine them with the existing visual review (see APP-501).
+- Stage 1a and 1b build clip-frame review with any provider, so they fill that gap. The open decision is how to combine them with the existing visual review (see APP-502).
 
 ## Decision 2026-12-07: hybrid vision review (replaces the Phase 1 design above)
 - Vision-model review becomes the **primary** judgment. Any vision-capable model from OpenAI, Anthropic, Gemini or another compatible provider, through one adapter per provider.
@@ -68,7 +68,7 @@ An earlier reading of the code said the review was embeddings only. That was wro
 - The per-project choice is a saved project field, so `src/scriptgen/fieldGuide.ts` must say what the Script Generator does with it (`skipped`, with the reason, is the likely answer) in the same change, or the build fails.
 - A new or changed setting on the Filming page means the guide in `docs/pages/` for that page is updated in the same pull request.
 - Every paid provider call is announced in the batch dialog before it runs (see step 6). Live checks spend the owner's credits, so each run is asked for first unless the owner has said to go ahead.
-- Tracker: APP-501 moves to In progress when Phase 1 starts. Keys the owner must supply go in `tracker/OWNER_TODO.md`.
+- Tracker: APP-502 moves to In progress when Phase 1 starts. Keys the owner must supply go in `tracker/OWNER_TODO.md`.
 
 ## Open items for the owner
 - Keys for Claude, OpenAI and the other providers (Gemini is already set). Each is needed before its phase can be live-checked.
