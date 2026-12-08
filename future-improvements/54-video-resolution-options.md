@@ -94,3 +94,9 @@ Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the plan
 - A provider may change its allowed sizes. The table is the single place to fix, and a test checks every engine has an entry.
 - Higher sizes cost more and take longer. The picker shows the cost and the default stays where it is today for every engine, so nothing gets dearer without a click.
 - Other sessions edit this folder. Use a worktree for the code stages, recheck the version number against `origin/main`, and take ids for new tracker rows from `origin/main` (APP-504 and O-47 were the highest on 2026-12-08).
+
+## Follow-ups done 2026-12-08 (after the merge of PR 388)
+
+- **Generator (APP-512):** the owner chose to have the Script Generator write the sizes. `videoResolution` is now an optional line per shot in 5_Shots.md and in the project basics of 3_Production_Bible.md, in the AI shot prompt, the checker, the importer and the field guide (both `written`). This reverses the stage 3 choice of "skipped".
+- **Hub Veo aspect (APP-513):** Veo is filmed 9:16 for a tall project or shot, 16:9 otherwise.
+- **8K clips (APP-514):** Bria Video (Replicate `bria/video-increase-resolution`, scale 2 or 4, up to 8K, $0.05 per second of output) was added to the Upscale page; the hand-off under a clip picks it with the 8K size. Chosen from a web search on 2026-12-08 (Topaz on Replicate lists 720p, 1080p and 4k only); the owner may swap the provider. Not run with a real key.

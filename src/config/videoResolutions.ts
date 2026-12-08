@@ -12,8 +12,8 @@
  */
 import { getFalVideoCatalogEntry } from '../services/falVideoCatalog.ts';
 
-export const VIDEO_RESOLUTION_LADDER = ['480p', '720p', '1080p', '1440p', '2160p'] as const;
-export type VideoResolution = (typeof VIDEO_RESOLUTION_LADDER)[number];
+import { VIDEO_RESOLUTION_LADDER, type VideoResolution } from './videoResolutionLadder';
+export { VIDEO_RESOLUTION_LADDER, type VideoResolution };
 
 /** Pixel height of each rung. 1440p is QHD, 2160p is 4K UHD. */
 const HEIGHT: Record<VideoResolution, number> = { '480p': 480, '720p': 720, '1080p': 1080, '1440p': 1440, '2160p': 2160 };

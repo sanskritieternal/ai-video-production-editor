@@ -360,7 +360,11 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     if (!item) return;
     onConsumeSeed?.();
     void addMediaItem(item).catch((error) => setNotice(String(error?.message || error)));
-    updateSettings((draft) => { draft.output.mode = 'preset'; draft.output.preset = seed.preset; });
+    updateSettings((draft) => {
+      draft.output.mode = 'preset';
+      draft.output.preset = seed.preset;
+      if (seed.videoModel) draft.enhance.videoModel = seed.videoModel;
+    });
   }, [seed, mediaItems, addMediaItem, updateSettings, onConsumeSeed]);
   const setView = useCallback((patch: Partial<ViewState>) => setViewState((prev) => ({ ...prev, ...patch })), []);
   const setIo = useCallback((range: Range) => {
