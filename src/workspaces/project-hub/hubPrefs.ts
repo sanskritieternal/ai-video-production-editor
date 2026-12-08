@@ -6,6 +6,7 @@ import type { ConceptEntityTab, ConceptCharacterSubtab, ConceptEnvironmentSubtab
 import { type ReferenceImageModel, type MarketingImageModel, type FilmingVideoModel, REFERENCE_MODEL_LABELS, MARKETING_MODEL_LABELS, FILMING_VIDEO_MODELS } from './modelCatalogs';
 import type { DirectorSceneTargetMode } from './directorPersonas';
 import { type VisionReviewSelection, parseVisionReviewSelection } from '../../services/visionReviewChoice';
+import { type RankingSelection, parseRankingSelection } from '../../services/rankingChoice';
 
 export const PROJECT_HUB_UI_PREFS_KEY = 'project_hub_ui_prefs_v1';
 export const DIRECTOR_SNAPSHOT_LIMIT = 60;
@@ -29,8 +30,10 @@ export type ProjectHubUiPrefs = {
     useGeminiContextMemory?: boolean;
     useStoryboardContinuityAutoRefine?: boolean;
     useFilmingContinuityAutoRefine?: boolean;
-    /** This project's vision review choice (APP-451). Absent means it follows the default. */
+    /** This project's vision review choice (APP-502). Absent means it follows the default. */
     visionReviewSelection?: VisionReviewSelection;
+    /** This project's reference ranking choice (APP-502 phase 2). Absent means it follows the default. */
+    rankingSelection?: RankingSelection;
     selectedSceneNumber?: number | null;
 };
 
@@ -117,6 +120,9 @@ export const readProjectHubUiPrefs = (scope: string): ProjectHubUiPrefs => {
         }
         if (typeof scoped.useStoryboardContinuityAutoRefine === 'boolean') {
             safe.useStoryboardContinuityAutoRefine = scoped.useStoryboardContinuityAutoRefine;
+        }
+        if (scoped.rankingSelection !== undefined) {
+            safe.rankingSelection = parseRankingSelection(scoped.rankingSelection);
         }
         if (scoped.visionReviewSelection !== undefined) {
             safe.visionReviewSelection = parseVisionReviewSelection(scoped.visionReviewSelection);
