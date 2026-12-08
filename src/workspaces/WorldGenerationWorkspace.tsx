@@ -26,6 +26,7 @@ import { addWorldEntry, buildWorldEntry, worldMeshToSetDesignAsset } from '../se
 import { MagicWandIcon, MapIcon, UploadIcon } from '../components/icons';
 import { defineModelCatalog } from '../services/modelCapabilityRegistry';
 import { triggerDownload } from '../utils/helpers';
+import { isWorldViewerUrl } from '../services/worldViewerUrl';
 
 type WorldMode = 'text' | 'image' | 'video';
 
@@ -245,6 +246,10 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
   const handleOpenViewer = (url?: string | null, title?: string) => {
     if (!url) {
       setStatus('Viewer URL not available for this world.');
+      return;
+    }
+    if (!isWorldViewerUrl(url)) {
+      setStatus('The in-app viewer shows only World Labs viewer pages. Use "Open Viewer (New Tab)" for this address.');
       return;
     }
     setViewerTitle(title || 'Splat Viewer');

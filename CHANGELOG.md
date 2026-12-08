@@ -21,6 +21,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Every other place that starts ffmpeg on a clip (analysis frames and scene cuts, audio stats, the clip check before export, effect baking, finishing, stabilize, strip audio, stickman and studio renders, reel voice, mixdown, mastering and remaster) now reads its input files through local routes only, like the export already did. A media file or playlist that names a web address inside itself can no longer make the app reach out (audit F-016, APP-503).
 
+- The editor page now lets frames show only the World Labs viewer (before, any https page). The in-app world viewer checks the address first and, for any other host, points you to Open Viewer (New Tab). Pictures and clips from the web are unchanged, because the providers' file hosts and your own custom endpoints cannot be listed in advance (audit F-015, APP-504).
+
 ## [3.2.220] - 2026-12-08
 
 ### Changed
