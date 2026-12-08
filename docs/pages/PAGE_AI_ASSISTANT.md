@@ -24,6 +24,8 @@ Use this page to plan your work by chat and let the assistant carry out tasks in
 ## Good to know
 - A provider marked "not set up" cannot be used yet. Gemini needs an API key in Settings.
 - Local agents need to be installed and signed in on this computer. Local models are chosen in Local AI.
+- Local agents ask before they edit files or run commands. Under Settings, Agents, **Permissions and folders** you can see each running agent's policy, switch one session to Allow (it goes back to Ask when the agent stops), choose the folders agents may work in, and read or export the activity log of every permission answer.
+- Agents only work inside an approved folder: the open project, the editor's own agent workspace, or a folder you added. Any other folder is refused.
 - Generating images, video or sound through the assistant can cost credits.
 - Chats are grouped by project. **Clear chat** empties the messages in view.
 - AI answers can be wrong, so check important results.
