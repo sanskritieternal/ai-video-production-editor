@@ -153,7 +153,23 @@ const localOutcome = (
   ignoredIds,
 });
 
-/** Narrow a large library. Embeddings first when given; the name-matching ranker, then priority order, when they fail or are missing. */
+/** Fill a short candidate list up to the limit: references whose name is in the shot first, then the highest priority. */
+const padCandidates = (picked: RankableRef[], all: RankableRef[], shot: RankingShot, limit: number): RankableRef[] => {
+  const chosen = new Map(picked.map((ref) => [ref.id, ref]));
+  const byName = rankReferencesForShot(all, shot, { limit: all.length }).map((entry) => entry.reference);
+  const byPriority = [...all].sort((a, b) => readPriority(b.priority) - readPriority(a.priority) || a.name.localeCompare(b.name));
+  for (const ref of [...byName, ...byPriority]) {
+    if (chosen.size >= limit) break;
+    if (!chosen.has(ref.id)) chosen.set(ref.id, ref);
+  }
+  return [...chosen.values()].slice(0, limit);
+};
+
+/**
+ * Narrow a large library. Embedding hits come first when the step is given and works; the list is then filled with
+ * name matches and high priority references, so the model always has a full set to choose from. When embeddings fail
+ * or are missing, name matches and priority alone narrow it.
+ */
 const narrow = async (
   refs: RankableRef[],
   shot: RankingShot,
@@ -166,15 +182,12 @@ const narrow = async (
       const ids = await deps.retrieveCandidates(shot, refs, config.candidateLimit);
       const byId = new Map(refs.map((ref) => [ref.id, ref]));
       const found = ids.map((id) => byId.get(id)).filter((ref): ref is RankableRef => Boolean(ref)).slice(0, config.candidateLimit);
-      if (found.length > 0) return { candidates: found, narrowedBy: 'embeddings' };
+      if (found.length > 0) return { candidates: padCandidates(found, refs, shot, config.candidateLimit), narrowedBy: 'embeddings' };
     } catch {
-      // Embeddings unavailable (key, quota, network): narrow by name instead.
+      // Embeddings unavailable (key, quota, network): narrow by name and priority instead.
     }
   }
-  const byName = rankReferencesForShot(refs, shot, { limit: config.candidateLimit }).map((entry) => entry.reference);
-  if (byName.length > 0) return { candidates: byName, narrowedBy: 'name-match' };
-  const byPriority = [...refs].sort((a, b) => readPriority(b.priority) - readPriority(a.priority) || a.name.localeCompare(b.name)).slice(0, config.candidateLimit);
-  return { candidates: byPriority, narrowedBy: 'name-match' };
+  return { candidates: padCandidates([], refs, shot, config.candidateLimit), narrowedBy: 'name-match' };
 };
 
 /** Rank the references for one shot. Only references with a picture can be sent, so only those are considered. */

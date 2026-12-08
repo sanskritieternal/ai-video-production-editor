@@ -80,3 +80,10 @@ export const describeRankingSelection = (selection: RankingSelection): string =>
   if (selection === 'inherit' || selection === 'embeddings') return 'Gemini embeddings only';
   return RANKING_MODELS.find((option) => option.provider === selection.provider && option.model === selection.model)?.label ?? selection.model;
 };
+
+/** What the batch dialog says when a model ranks the references: one paid call per shot. Empty when the embedding ranking is used. */
+export const rankingBatchWarning = (effective: EffectiveRanking, clipCount: number): string => {
+  if (effective.mode !== 'model') return '';
+  const label = RANKING_MODELS.find((option) => option.provider === effective.provider && option.model === effective.model)?.label ?? effective.model;
+  return `Reference ranking uses ${label} (your ${effective.provider} key): one paid call for each of the ${clipCount} shot${clipCount === 1 ? '' : 's'}. Turn it off with "Ranking model" under "Continuity & context memory".`;
+};

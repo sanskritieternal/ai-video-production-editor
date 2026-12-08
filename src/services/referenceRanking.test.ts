@@ -124,7 +124,9 @@ test('a large library is narrowed by embeddings before the model reads it', asyn
   });
   const outcome = await rankReferences(refs, shot, d);
   assert.equal(outcome.narrowedBy, 'embeddings');
-  assert.equal((prompts[0].match(/- id "/g) || []).length, 3, 'only the narrowed candidates are sent');
+  const sent = (prompts[0].match(/- id "/g) || []).length;
+  assert.equal(sent, DEFAULT_RANKING_CONFIG.candidateLimit, 'the list is filled up to the limit, not more');
+  for (const id of ['r7', 'r1', 'r2']) assert.match(prompts[0], new RegExp(`id "${id}"`), 'embedding hits are in the list');
   assert.deepEqual(outcome.ranked.map((r) => r.id), ['r7']);
 });
 

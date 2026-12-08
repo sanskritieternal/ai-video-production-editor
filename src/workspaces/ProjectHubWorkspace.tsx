@@ -224,7 +224,9 @@ import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, relativeClipPath, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
 import { reviewFilmedClip } from '../services/visionClipReview';
-import { readRankingDefault, resolveRanking, type RankingSelection } from '../services/rankingChoice';
+import { rankingBatchWarning, readRankingDefault, resolveRanking, type EffectiveRanking, type RankingSelection } from '../services/rankingChoice';
+import { rankReferences } from '../services/referenceRanking';
+import { askRankingModel } from '../services/referenceRankingProviders';
 import { createVisionReviewHistory } from '../services/visionReviewHistory';
 import type { VisionProviderId, VisionReference } from '../services/visionReview';
 import type { VisionTransport } from '../services/visionReviewProviders';
@@ -7758,6 +7760,50 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
      * Visual continuity review of one frame (the shot's own or a candidate): Gemini looks at it next to
      * the frames before and after it ON SCREEN and the cast / outfit / location references.
      */
+    /**
+     * Rank a shot's references with the chosen text model (APP-451 phase 2). A large library is narrowed by Gemini embeddings first
+     * when a Gemini key is set and Gemini is not over its limit. If the model cannot answer, the references are matched by name and a note says so.
+     */
+    const rankFilmingReferencesWithModel = async (
+        shot: ShotPrompt,
+        previousShot: ShotPrompt | null,
+        choice: { provider: VisionProviderId; model: string },
+    ): Promise<NonNullable<ShotPrompt['contextReferences']>> => {
+        const aligned = alignShotToConcept(shot, references);
+        const transport: VisionTransport = async (url, init) => {
+            const response = await fetch(url, init);
+            return { status: response.status, text: () => response.text() };
+        };
+        const outcome = await rankReferences(
+            references.map((ref) => ({ id: ref.id, name: ref.name, type: ref.type, description: ref.description, imageUrl: ref.imageUrl, approval: ref.approval, priority: ref.priority })),
+            { description: shot.description, prompt: shot.prompt, characters: aligned.characters || [], environment: aligned.environment, products: aligned.products || [] },
+            {
+                askModel: (prompt) => askRankingModel(choice.provider, choice.model, readVisionProviderKey(choice.provider), prompt, { transport }),
+                retrieveCandidates: isGeminiEmbedding2Configured() && !geminiQuotaActive()
+                    ? async (_rankShot, candidateRefs) => {
+                        const ids = new Set(candidateRefs.map((entry) => entry.id));
+                        const result = await suggestGeminiContextForShot({ storyBible, references: references.filter((ref) => ids.has(ref.id)), shotPrompts, shot, previousShot });
+                        if (!result.ok) throw new Error(result.error || 'Gemini context search failed.');
+                        return result.suggestions.filter((entry) => entry.sourceKind === 'reference').map((entry) => entry.id);
+                    }
+                    : undefined,
+            },
+        );
+        if (outcome.source === 'local-fallback') {
+            notify(`Shot ${shot.shot}: the ranking model did not answer (${outcome.fallbackReason || 'no reason given'}), so references were matched by name.`, { tone: 'info' });
+        }
+        const byId = new Map(references.map((ref) => [ref.id, ref]));
+        return outcome.ranked.map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            purpose: entry.reasons.length ? entry.reasons.join('; ') : `Ranked ${entry.score} of 100 for this shot`,
+            imageUrl: byId.get(entry.id)?.imageUrl || undefined,
+            sourceKind: 'reference' as const,
+            similarityScore: entry.score / 100,
+            generatedBy: outcome.source === 'model' ? `${choice.provider}:${choice.model}` : 'name match',
+        }));
+    };
+
     /** The key for one vision provider, from the same storage the Settings key cards write to. */
     const readVisionProviderKey = (provider: VisionProviderId): string => {
         const storageKey = provider === 'gemini' ? 'gemini_api_key' : provider === 'openai' ? 'openai_api_key' : 'anthropic_api_key';
@@ -9404,6 +9450,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             } else if (geminiOnForShot) {
                 filmingContextImageSuggestions = localFallbackReferences();
             }
+            // A chosen ranking model picks the references; moodboard, research and earlier-shot suggestions from Gemini are kept (APP-451).
+            const rankingEffective = resolveRanking(rankingSelection, rankingDefault);
+            if (rankingEffective.mode === 'model' && useGeminiContextMemory && !burstPrompt) {
+                try {
+                    const modelRanked = await rankFilmingReferencesWithModel(shot, previousShot, rankingEffective);
+                    if (modelRanked.length > 0) {
+                        filmingContextImageSuggestions = [...modelRanked, ...filmingContextImageSuggestions.filter((entry) => entry.sourceKind !== 'reference')];
+                    }
+                } catch (rankingError) {
+                    console.warn(`Reference ranking model failed for shot ${shotNumber}; the earlier ranking is used.`, rankingError);
+                }
+            }
             const filmingContinuityAnchors = Array.from(new Set([
                 ...filmingContextImageSuggestions.map((ref) => ref.name).filter(Boolean),
                 ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
@@ -10615,8 +10673,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
     const contextMemoryOn = useGeminiContextMemory && isGeminiEmbedding2Configured();
     const selfRefineOn = useFilmingContinuityAutoRefine && contextMemoryOn;
-    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn });
-    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn };
+    const rankingEffectiveForBatch: EffectiveRanking = useGeminiContextMemory ? resolveRanking(rankingSelection, rankingDefault) : { mode: 'embeddings' };
+    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch });
+    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch };
     const batchProjectKey = projectPath || '';
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
@@ -10697,7 +10756,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return true;
         },
         // The context memory (ranking and review) and self-refine call Gemini, and self-refine can film a clip up to three times: say so before the batch starts.
-        beforeStart: (queue: unknown[]) => filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length),
+        beforeStart: (queue: unknown[]) => [filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length), rankingBatchWarning(batchLiveRef.current.rankingEffectiveForBatch, queue.length)].filter(Boolean).join('\n\n'),
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });

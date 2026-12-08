@@ -37,3 +37,12 @@ test('the dropdown value round-trips and the label names the model', () => {
   }
   assert.equal(describeRankingSelection('embeddings'), 'Gemini embeddings only');
 });
+
+test('the batch warning names the model and the number of calls, and is empty for embeddings', async () => {
+  const { rankingBatchWarning } = await import('./rankingChoice.ts');
+  assert.equal(rankingBatchWarning({ mode: 'embeddings' }, 5), '');
+  const text = rankingBatchWarning({ mode: 'model', provider: 'anthropic', model: 'claude-sonnet-5-5' }, 3);
+  assert.match(text, /Claude Sonnet 5\.5/);
+  assert.match(text, /3 shots/);
+  assert.match(rankingBatchWarning({ mode: 'model', provider: 'gemini', model: 'gemini-2.5-flash' }, 1), /1 shot\./);
+});
