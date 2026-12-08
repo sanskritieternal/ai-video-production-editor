@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 51 |
+| Owner list (O-, L-) | 52 |
 | Plans in future-improvements/ | 32 of 55 |
-| Completed or closed tracker rows | 531 (listed at the end) |
+| Completed or closed tracker rows | 532 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -123,6 +123,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-47 | Open | Try the 3.2.223 build (F:/ai-video-production-editor-build/release-3.2.223/win-unpacked): open a generated World Labs world with Open Viewer (In-App) (same check as O-45), and open Analysis and a mix… | qa-reports/release-3.2.223-2026-12-08.md |
 | O-48 | Open | Try the 3.2.224 build (F:/ai-video-production-editor-build/release-3.2.224/win-unpacked): save your Anthropic key under Settings, AI providers, Anthropic Claude and press Fetch models; it should list… | qa-reports/release-3.2.224-2026-12-08.md |
 | O-53 | Open | Live-check the 3.2.220 request-log line in the packaged app: start a VEO Studio video with a start frame and read the request line (start frame yes or no, mode). The unit test passes (12 of 12 in src… | Tracker: VEO Studio options (3.2.220, PR 376) |
+| O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Tracker APP-540 |
 | O-59 | Open | Python checker in `D:\` generator folder: change "the app's 13 formats" to "16 formats" in the productionFormat message (and accept arch-viz, travel, devotional), so the frozen comparison test passes… | Audit C-014, new formats |
 
 ## 3. Plans in future-improvements/
@@ -189,7 +190,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>531 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>532 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -679,6 +680,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-537 | Completed | Script Generator Library had no niche or structure for cinematic genres (audit C-035) |
 | APP-538 | Completed | Script Generator: no check that narration terms are in the story bible glossary (audit C-036) |
 | APP-539 | Completed | Script Generator: a glossary entry's on-screen look (visualCue) is not offered to a shot that mentions the term (audit C-036) |
+| APP-540 | Completed | All 40 pages were bundled into the one app chunk (7.03 MB, 2.08 MB gzip), so the first screen parsed every page (audit A-023) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
