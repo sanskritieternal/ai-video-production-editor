@@ -80,7 +80,7 @@ Status values: **Open** (nobody has done it), **Blocked** (needs something named
 | L-23 | Update the example shots in `docs/SCENE_TEMPLATE.md` and `docs/PRODUCTION_BIBLE_FORMAT.md` to the package line `voiceCharacterName` | Done | The app's reference docs still show `voiceCharacterId: CH-…` in their sample shots; the generator folder changed its own copies on 2026-12-06. Also check the Python quirk that its speaker lists hold names, so the voiceNotes and narrator-voice checks never match a speaker, and tell the generator folder if it should be fixed there. | tracker/SCRIPT_GENERATOR.md GEN-048 |
 | O-34 | Check the FFmpeg wording in NOTICE | Open | NOTICE now says the bundled FFmpeg is LGPL 2.1 or later and may include GPL parts, with the source link. Read it and say whether the wording is right for your release; a licence lawyer would settle it. | APP-438 (F-040) |
 | L-26 | Video resolution (plan 54): all six stages are built on branch feat/video-resolution-plan54 | Done | Stages 1 to 6 done 2026-12-08; the branch is not pushed and has no pull request. Open checks are in O-50. | APP-506 to APP-511, future-improvements/54-video-resolution-options.md |
-| O-51 | Library Upload files button | Open | Upload a video and an audio file in the Library, and try the button in the packaged desktop app. Only an image was checked, in the dev server in the browser pane. | tracker/APP.md APP-512 |
+| O-51 | Library Upload files button | Open | Try the button in the packaged desktop app. An image, an audio file and a video file already worked in the dev server in the browser pane (2026-12-08). | tracker/APP.md APP-512 |
 
 ## Rule for agents
 

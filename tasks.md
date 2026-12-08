@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
 | Owner list (O-, L-) | 45 |
-| Plans in future-improvements/ | 34 of 57 |
+| Plans in future-improvements/ | 32 of 55 |
 | Completed or closed tracker rows | 514 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -106,7 +106,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-20 | Later | Chunked shot requests for very long scripts (C-003, C-004, C-022), splitting `project.json`, memory numbers for large projects, and Release 8 differentiators (previs staging, animatic, AI rough-cut a… | Chunked shot requests built and unit-tested (APP-358). Memory measured 2026-12-05 (APP-383). Left: splitting `project.j… |
 | L-22 | Later | Let more providers be the default for images and video (Runway, Higgsfield, Luma, MiniMax and the other Models-tab providers), and more engines for the Sound page's voice and music defaults | Needs the pages first: Make Image and Make Video run only Gemini, fal.ai, Replicate, xAI, MachGen, Local ComfyUI and cu… |
 | O-34 | Open | Check the FFmpeg wording in NOTICE | NOTICE now says the bundled FFmpeg is LGPL 2.1 or later and may include GPL parts, with the source link. Read it and sa… |
-| O-51 | Open | Library Upload files button | Upload a video and an audio file in the Library, and try the button in the packaged desktop app. Only an image was chec… |
+| O-51 | Open | Library Upload files button | Try the button in the packaged desktop app. An image, an audio file and a video file already worked in the dev server i… |
 | O-40 | Open | Social media publishing: confirm the platform list and order, which accounts are the owner's or clients', and where OAuth tokens may be stored, before any direct-posting code | The export package (Phases 1, 2A, 2B) is on main, not pushed. Decide the questions in future-improvements/51-social-med… |
 | L-24 | Later | Direct posting from the app (plan 51, Phases 3 and 4): YouTube first, then the other platforms one at a time, each with its own approval and a live check on a test account | Needs O-40 answers and a Google Cloud project (YouTube). Plan: future-improvements/51-social-media-publishing.md. Track… |
 | L-25 | Later | Vision review for GLM and Qwen (APP-502): their docs show image URLs only, so the base64 image format and the model ids (glm-4.6v, qwen3-vl-plus) need a live check; Qwen's documented address also dif… | Needs O-44. Plan: future-improvements/53-filming-review-and-ranking-models.md |
@@ -177,9 +177,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [48-generator-project-work-sync.md](future-improvements/48-generator-project-work-sync.md) Keep the Script Generator in step with Project work (every text field the app s… | Built or merged (check the file for leftovers) | plan written 2026-12-03 from the source of `origin/main` (3.2.182 era). **All slices are built** (2026-12-03): slices 0 and 1 in 3.2.191 (field guide, per-shot choices), slices 2 and 3 in 3.2.192 (wa… |
 | [49-unified-model-registry.md](future-improvements/49-unified-model-registry.md) One registry for every AI model and provider, with one picker everywhere (APP-2… | Built or merged (check the file for leftovers) | plan written 2026-12-03 from `origin/main` (3.2.196). **Phases 1 to 4 are built** on branch `docs/model-registry-plan`, not released, not merged. See "What was built" at the end for what was and was… |
 | [50-guide-help-pages-design-system-sync.md](future-improvements/50-guide-help-pages-design-system-sync.md) 50. Help pages, design system and keeping the app in sync | Built or merged (check the file for leftovers) | Built and completed in 3.2.211 (APP-401 to APP-403); later pages follow the sync rule in CLAUDE.md. |
-| [51-filming-review-and-ranking-models.md](future-improvements/51-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-451) | Open | plan written 2026-12-07. **Not built.** Depends on plan 49 (one model registry, APP-280), which is built on `docs/model-registry-plan` but not merged. |
 | [51-social-media-publishing.md](future-improvements/51-social-media-publishing.md) 51. Social media publishing | Open | Phases 1, 2A and 2B are built on branch `feat/social-publishing` (worktree `F:\ai-video-production-editor-social`), committed, not pushed, not packaged. Phase 3 (direct posting) and Phase 4 are not b… |
-| [52-cartoon-filming-style-drift.md](future-improvements/52-cartoon-filming-style-drift.md) Plan 52: cartoon style drift in Filming | Open | planned, not started. Date: 2026-12-08. |
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Open | planned, not started. Date: 2026-12-08. |
 
