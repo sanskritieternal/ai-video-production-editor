@@ -13,7 +13,7 @@ export const BASICS_FIELDS: BibleFieldDef[] = [
   { key: 'directorPersona', label: 'Director persona', kind: 'text', help: 'None unless you want one.' },
   { key: 'directorPersonaPrompt', label: 'Director persona prompt', kind: 'long', help: 'Only when a persona is set.' },
   { key: 'selectedStyle', label: 'Selected style', kind: 'long', required: true, help: 'The look, the aspect ratio, the palette and the light. Starts from the brief.' },
-  { key: 'productionFormat', label: 'Production format', kind: 'text', required: true, help: 'One of the app\'s thirteen formats. Starts from the brief.' },
+  { key: 'productionFormat', label: 'Production format', kind: 'text', required: true, help: 'One of the app\'s sixteen formats. Starts from the brief.' },
   { key: 'projectType', label: 'Script length type', kind: 'select', options: SCRIPT_LENGTHS, help: 'The Script page\'s length setting. Starts from the production format; change it when the film is another kind.' },
   { key: 'commercialSubject', label: 'Commercial subject', kind: 'select', options: ['', ...COMMERCIAL_SUBJECT_IDS], help: 'Only for a commercial: adds one camera guide line to the Director. Empty for any other film.' },
   { key: 'audienceAnalysis', label: 'Audience analysis', kind: 'long', help: 'Optional. Who watches, what they already know, what they want, in a few lines.' },

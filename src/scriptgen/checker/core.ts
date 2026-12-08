@@ -53,7 +53,7 @@ export const DNA: Record<string, Set<string>> = {
   lightingIntent: new Set(['natural', 'contrast', 'golden', 'neon', 'studio']),
 };
 const FORMATS = new Set(['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook',
-  'animated-series', 'podcast', 'corporate', 'game-trailer']);
+  'animated-series', 'podcast', 'corporate', 'game-trailer', 'arch-viz', 'travel', 'devotional']);
 const TRANSITIONS = new Set(['CROSS_FADE', 'FADE_TO_BLACK', 'FADE_TO_WHITE', 'DIP_TO_WHITE', 'ZOOM_IN', 'SWIPE_LEFT', 'GLITCH_CUT', 'WHIP_PAN',
   'WHIP_PAN_LEFT', 'WHIP_PAN_RIGHT', 'PUSH_UP', 'PUSH_DOWN', 'LIGHTNING_FLASH', 'FILM_BURN']);
 const SHOT_FIELDS = ['shot', 'sceneNumber', 'sceneShotNumber', 'shotLabel', 'sceneSlugline', 'environment', 'characters', 'products', 'prompt',
@@ -96,7 +96,7 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
     if (!get(brief, k)) E.push(`1_Brief.md: '${k}' is empty`);
   }
   if (get(brief, 'productionFormat') && !FORMATS.has(get(brief, 'productionFormat'))) {
-    E.push(`1_Brief.md: productionFormat '${get(brief, 'productionFormat')}' is not one of the app's 13 formats`);
+    E.push(`1_Brief.md: productionFormat '${get(brief, 'productionFormat')}' is not one of the app's 16 formats`);
   }
   const niche = get(brief, 'niche').trim();
   if (niche && niche.toLowerCase() !== 'general') {
