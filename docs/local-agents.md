@@ -19,8 +19,7 @@ would in a terminal.
 ## Session lifecycle
 
 One adapter process and one ACP session per agent, kept alive across prompts so the
-agent remembers the conversation. `cwd` is the user's home (the project folder is
-reachable through the tools). Stopping the app disposes all sessions and the MCP server.
+agent remembers the conversation. `cwd` is the open project folder (noted by the main process when a project is loaded or saved) or, with no project, the editor's own `agent-workspace` folder under the user data folder. See Safety below. Stopping the app disposes all sessions and the MCP server.
 
 ## Permissions
 
@@ -28,6 +27,13 @@ The editor's own tools carry no ACP permission prompt — they are the safe surf
 the agent wants something else (write a file, run a command), the adapter sends
 `session/request_permission`; the assistant shows the options (Allow once / Always /
 Reject) and answers. Unanswered requests time out after ten minutes as `cancelled`.
+
+## Safety (audit F-010)
+
+- **Permission policy is per session.** A session starts on `ask`. `allow` (auto-select the first allow option) can be set for one running session from Settings, Agents (`localAgents:setPolicy`) and ends with the session; the Assistant no longer sends a policy with every prompt, so the Settings choice is not overwritten.
+- **Approved folders** (`electron/agent-safety.js`): the open project folder, `<userData>/agent-workspace` and folders the user added in Settings (`<userData>/agent-roots.json`, chosen with a native dialog in the main process; a drive root and the whole home folder are refused). A session whose `cwd` is outside them (after resolving links) is not started; the error says why and how to approve the folder.
+- **Activity log**: `<userData>/logs/agent-activity.jsonl`, one JSON object per line, rotated once to `.jsonl.1` above 5 MB. It records session start (folder, policy), policy changes, every permission decision (`allowed`, `rejected`, `auto-allowed`, `timed-out`) with a short tool label and refused folders, never tool contents. Settings, Agents shows the latest entries and exports the file.
+- File access: the ACP `fs/read_text_file` and `fs/write_text_file` handlers use the same approved folders. The path is resolved to its real location first (`..` and links cannot escape; for a new file the nearest existing folder is resolved). A path outside is refused with a clear error to the agent and an `fs-refused` entry in the log.
 
 ## Verified
 

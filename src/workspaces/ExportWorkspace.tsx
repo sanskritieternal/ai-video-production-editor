@@ -16,6 +16,7 @@ import { MediaItem, TimelineClip, TimelineTrack } from '../types';
 import type { PreviewPlayerHandle } from '../components/PreviewPlayer';
 import { getQuickExportFormat, type ExportColorProfile, type ExportContainer, type ExportVideoCodec } from '../utils/exportSettings';
 import { buildFcpxmlFromTimeline, downloadTextFile } from '../utils/fcpxmlExport';
+import { saveInterchangeFile } from './export-pro/interchangeSave';
 import { buildOpenTimelineIOFromTimeline } from '../utils/openTimelineIOExport';
 import { buildOpenColorIOManifest, type OpenColorIOConfigId } from '../utils/openColorIO';
 import { buildVfxHandoffManifest } from '../utils/vfxHandoffManifest';
@@ -62,7 +63,7 @@ type ElectronProject = {
     exportVideo?: (payload: { folderPath: string; project: unknown; settings: unknown }) => Promise<{ ok: boolean; outputPath?: string; error?: string; warnings?: string[] }>;
     onExportProgress?: (callback: (progress: Record<string, unknown>) => void) => void;
     removeExportProgressListener?: () => void;
-    writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string }) => Promise<unknown>;
+    writeProjectFile?: (payload: { folderPath: string; relativePath: string; data: string; encoding?: 'utf8' | 'base64' }) => Promise<unknown>;
     selectFolder?: () => Promise<string | null>;
     selectFile?: () => Promise<string | null>;
     openFolder?: (payload: { folderPath: string }) => Promise<unknown>;
@@ -222,7 +223,7 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
 
     const patchJob = useCallback((jobId: string, patch: Partial<ExportJob>) => setExportState((s) => updateJob(s, jobId, patch)), []);
 
-    const runInterchange = (job: ExportJob) => {
+    const runInterchange = async (job: ExportJob): Promise<{ detail: string; outputPath: string }> => {
         const { mediaItems: media, timelineClips: clips, timelineTracks: tracks } = live.current;
         const s = job.settings;
         const video = constrainVideo(s.video);
@@ -243,6 +244,10 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
         if (job.interchangeFormat) assertInterchangeCompatible(job.interchangeFormat, { mediaItems, timelineClips, timelineTracks });
         if (job.interchangeFormat !== 'ocio-manifest' && clips.length === 0) throw new Error('The timeline is empty.');
         const vfx = () => buildVfxHandoffManifest({ ...base, handleFrames: s.interchange.vfxHandleFrames, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
+        // Each case only builds the text; one save at the end puts it in <project>/exports/interchange/ (or asks for a save-as when there is no project folder).
+        let text: string;
+        let mimeType: string;
+        let note: string;
         switch (job.interchangeFormat) {
             case 'xmeml':
             case 'edl':
@@ -250,29 +255,39 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             case 'vtt': {
                 // These four are built by the same function the agent tool uses; it throws a clear message when there is nothing to write.
                 const file = buildInterchangeFile(job.interchangeFormat, s, { mediaItems: media, timelineClips: clips, timelineTracks: tracks });
-                downloadTextFile(job.fileName, file.text, file.mimeType);
-                return file.note;
+                text = file.text; mimeType = file.mimeType; note = file.note;
+                break;
             }
             case 'otio':
-                downloadTextFile(job.fileName, buildOpenTimelineIOFromTimeline({ projectName, fps: video.fps, width: video.width, height: video.height, mediaItems: media, timelineClips: clips, timelineTracks: tracks }), 'application/vnd.opentimelineio+json');
-                return 'OpenTimelineIO editorial/VFX handoff; target import is not verified on this machine.';
+                text = buildOpenTimelineIOFromTimeline({ projectName, fps: video.fps, width: video.width, height: video.height, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
+                mimeType = 'application/vnd.opentimelineio+json';
+                note = 'OpenTimelineIO editorial/VFX handoff; target import is not verified on this machine.';
+                break;
             case 'nuke':
-                downloadTextFile(job.fileName, buildNukeScriptFromVfxHandoffManifest(vfx()), 'text/plain');
-                return 'Nuke script with Read nodes, handles, and OCIO hints.';
+                text = buildNukeScriptFromVfxHandoffManifest(vfx()); mimeType = 'text/plain';
+                note = 'Nuke script with Read nodes, handles, and OCIO hints.';
+                break;
             case 'natron':
-                downloadTextFile(job.fileName, buildNatronPythonScriptFromVfxHandoffManifest(vfx()), 'text/x-python');
-                return 'Natron Python script with project settings and Read nodes.';
+                text = buildNatronPythonScriptFromVfxHandoffManifest(vfx()); mimeType = 'text/x-python';
+                note = 'Natron Python script with project settings and Read nodes.';
+                break;
             case 'vfx-manifest':
-                downloadTextFile(job.fileName, vfx(), 'application/json');
-                return 'VFX handoff manifest; target-tool import is not verified on this machine.';
+                text = vfx(); mimeType = 'application/json';
+                note = 'VFX handoff manifest; target-tool import is not verified on this machine.';
+                break;
             case 'ocio-manifest':
-                downloadTextFile(job.fileName, buildOpenColorIOManifest(base), 'application/json');
-                return 'OCIO-/ACES-Farbmanifest.';
+                text = buildOpenColorIOManifest(base); mimeType = 'application/json';
+                note = 'OCIO/ACES color manifest.';
+                break;
             case 'fcpxml':
             default:
-                downloadTextFile(job.fileName, buildFcpxmlFromTimeline({ projectName, fps: video.fps, width: video.width, height: video.height, mediaItems: media, timelineClips: clips, timelineTracks: tracks }), 'application/xml');
-                return 'FCPXML 1.10 for Final Cut Pro and Resolve; target import is unverified. Not for Premiere Pro.';
+                text = buildFcpxmlFromTimeline({ projectName, fps: video.fps, width: video.width, height: video.height, mediaItems: media, timelineClips: clips, timelineTracks: tracks });
+                mimeType = 'application/xml';
+                note = 'FCPXML 1.10 for Final Cut Pro and Resolve; target import is unverified. Not for Premiere Pro.';
+                break;
         }
+        const saved = await saveInterchangeFile({ folderPath: live.current.projectPath, fileName: job.fileName, text, mimeType, bridge: electronProject(), saveAs: downloadTextFile });
+        return { detail: saved.location === 'project' ? `${note} Saved in the project's exports/interchange folder.` : `${note} No project folder, so it was saved with Save as.`, outputPath: saved.outputPath };
     };
 
     /** "Schnell (Browser)": real-time MediaRecorder capture of the preview canvas (WebM, no audio). */
@@ -435,8 +450,9 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
             let detail = '';
             exportWarningsRef.current = [];
             if (job.kind === 'interchange') {
-                detail = runInterchange(job);
-                outputPath = job.fileName;
+                const done = await runInterchange(job);
+                detail = done.detail;
+                outputPath = done.outputPath;
             } else if (job.kind === 'media' && job.settings.engine === 'browser') {
                 outputPath = await recordInBrowser(job, onProgress);
                 detail = 'WebM downloaded.';
