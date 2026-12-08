@@ -680,10 +680,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [imageSize, setImageSize] = useState<'1K' | '2K' | '4K'>('1K');
     const seedreamSize = imageSize === '4K' ? '4K' : '2K';
     const [useGeminiContextMemory, setUseGeminiContextMemory] = useState<boolean>(() => storedUiPrefs.useGeminiContextMemory ?? true);
-    // Which model does the vision review (APP-501). 'inherit' follows the default saved for all projects.
+    // Which model does the vision review (APP-502). 'inherit' follows the default saved for all projects.
     const [visionReviewSelection, setVisionReviewSelection] = useState<VisionReviewSelection>(() => storedUiPrefs.visionReviewSelection ?? 'inherit');
     const [visionReviewDefault, setVisionReviewDefault] = useState<VisionReviewSelection>(() => readVisionReviewDefault());
-    // Which model ranks a shot's references (APP-501 phase 2). 'inherit' follows the default saved for all projects.
+    // Which model ranks a shot's references (APP-502 phase 2). 'inherit' follows the default saved for all projects.
     const [rankingSelection, setRankingSelection] = useState<RankingSelection>(() => storedUiPrefs.rankingSelection ?? 'inherit');
     const [rankingDefault, setRankingDefault] = useState<RankingSelection>(() => readRankingDefault());
     const [useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useStoryboardContinuityAutoRefine ?? true);
@@ -7761,7 +7761,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
      * the frames before and after it ON SCREEN and the cast / outfit / location references.
      */
     /**
-     * Rank a shot's references with the chosen text model (APP-501 phase 2). A large library is narrowed by Gemini embeddings first
+     * Rank a shot's references with the chosen text model (APP-502 phase 2). A large library is narrowed by Gemini embeddings first
      * when a Gemini key is set and Gemini is not over its limit. If the model cannot answer, the references are matched by name and a note says so.
      */
     const rankFilmingReferencesWithModel = async (
@@ -7814,7 +7814,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         write: (value: string) => { try { localStorage.setItem('vision-review-history', value); } catch { /* storage full: the review still runs, it is just not reused */ } },
     };
 
-    /** Judge a saved clip by its own frames with the chosen vision model (APP-501). Null when it does not apply, so the still-picture review runs instead. */
+    /** Judge a saved clip by its own frames with the chosen vision model (APP-502). Null when it does not apply, so the still-picture review runs instead. */
     const tryClipFrameReview = async (
         shot: ShotPrompt,
         references: Array<{ base64: string; mimeType: string; label: string; role: ContinuityImageRole }>,
@@ -9450,7 +9450,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             } else if (geminiOnForShot) {
                 filmingContextImageSuggestions = localFallbackReferences();
             }
-            // A chosen ranking model picks the references; moodboard, research and earlier-shot suggestions from Gemini are kept (APP-501).
+            // A chosen ranking model picks the references; moodboard, research and earlier-shot suggestions from Gemini are kept (APP-502).
             const rankingEffective = resolveRanking(rankingSelection, rankingDefault);
             if (rankingEffective.mode === 'model' && useGeminiContextMemory && !burstPrompt) {
                 try {

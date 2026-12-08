@@ -1,5 +1,5 @@
 /**
- * Text-only calls for the reference ranker (APP-501 phase 2): one request shape per provider, sent through the
+ * Text-only calls for the reference ranker (APP-502 phase 2): one request shape per provider, sent through the
  * same retrying sender as the vision review. The key goes only into the provider's own address and is removed from
  * error text. The transport is passed in so tests answer without a network.
  */

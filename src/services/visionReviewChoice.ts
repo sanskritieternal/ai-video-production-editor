@@ -1,5 +1,5 @@
 /**
- * Which model does the vision review on the Filming page (APP-501 stage 1c). Two places can set it: a default for
+ * Which model does the vision review on the Filming page (APP-502 stage 1c). Two places can set it: a default for
  * all projects (kept in localStorage under its own key) and a choice for one project (kept with the Filming page's
  * per-project UI prefs, not in the project file). "Inherit" follows the default; "embeddings" keeps the current
  * Gemini embedding check only. Nothing here calls a provider.
