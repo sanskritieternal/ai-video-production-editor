@@ -24,6 +24,7 @@ import { ProviderModelFetch } from './ProviderModelFetch';
 import { KEY_CARDS, KEY_GROUPS, providersWithoutCard, type KeyCard } from '../services/providerKeyCards';
 import { MainVideoConnection } from './MainVideoConnection';
 import { connectMidjourney, disconnectMidjourney, getMidjourneyConcurrency, getMidjourneyStatus, isMidjourneyAgentAvailable, onMidjourneyEvent, setMidjourneyConcurrency, toggleMidjourneyWindow, type MidjourneyStatus } from '../services/midjourneyAgentService';
+import { AgentSafetyPanel } from './AgentSafetyPanel';
 import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, openLocalAgentLogin, stopLocalAgent, type LocalAgentInfo } from '../services/localAgentsService';
 import {
     PIPELINE_TEXT_PROVIDERS,
@@ -809,6 +810,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                         </div>
                                     ))}
                                 </div>
+                                {isLocalAgentsAvailable() && <AgentSafetyPanel agents={localAgents} onChanged={refreshLocalAgents} />}
                                 <p className="pk-hint">Pick the agent at the top of the Assistant panel. The editor's tools are offered to it as an MCP server; anything else the agent wants to do (edit files, run commands) asks you first.</p>
                                 </div>
                                 <div className="pk-stack settings__tabpanel" role="tabpanel" id="agents-panel-outside" aria-labelledby="agents-tab-outside" hidden={agentsTab !== 'outside'}>

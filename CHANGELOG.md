@@ -6,6 +6,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
+- Export: interchange files (FCPXML, EDL, OpenTimelineIO, Nuke, Natron, the VFX and color manifests) are now saved in the project folder under exports/interchange, and the finished job shows the full path. With no project folder they are saved with Save as, as before. The color manifest note is now in English. A new test reads the generated OpenTimelineIO file and checks every clip range against the timeline. (APP-525, APP-526, APP-527; audit E-009)
+- Settings, Agents: a new Permissions and folders section. Each running agent session shows whether it asks first or allows without asking, and you can switch it (Allow asks you to confirm and lasts only until the agent stops). Agents may only work inside an approved folder: the open project, the editor's own agent workspace, or a folder you add with Add folder; any other folder is refused with the reason. Every permission answer, policy change and refused folder is written to an activity log you can read there and export. (APP-528, APP-529; audit F-010)
+- Agents (Claude Code, Codex, Gemini CLI) now start in the open project folder instead of your home folder, or in the editor's agent workspace when no project is open. (APP-529)
 - Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
 - Project Hub: "Tips for ..." under the Format choice now also names a colour grade to start from on the Color page and the image and video engines that suit the format. They are suggestions only; nothing is switched for you. (APP-521)
 ### Added
@@ -15,6 +18,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ## [3.2.225] - 2026-12-08
 
 ### Added
+
+
+### Changed
+
 
 - Script Generator: an optional `videoResolution` for the project (3_Production_Bible.md, Project basics) and for each shot (5_Shots.md), with the AI shot prompt, the checker and the importer. A value that is not 480p, 720p, 1080p, 1440p or 2160p is said and left out. (APP-512)
 - Upscale: **Bria Video (up to 8K)**, a video model that makes a clip 2x or 4x larger up to 8K (7680 x 4320). **Upscale to 8K** under a finished clip now opens the Upscale page with it chosen; before, clips could only go to 4K. It costs about $0.05 per second of output and has not been run with a real key. (APP-514)

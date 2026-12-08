@@ -440,7 +440,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ apiKeyReady, tools, toolExecu
     const outgoing = composeMessageWithDocuments(text, attached);
     agentTurnOwnedRef.current = true;
     try {
-      await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${outgoing}\n\n<studio_context>\n${context}\n</studio_context>` : outgoing, permissionPolicy: 'ask', contextId: assistantContextId, model: modelChoice || undefined });
+      await promptLocalAgent({ agent: agentChoice as LocalAgentId, text: context ? `${outgoing}\n\n<studio_context>\n${context}\n</studio_context>` : outgoing, contextId: assistantContextId, model: modelChoice || undefined });
     } catch (error) {
       appendAssistantMessage(`⚠️ ${describeAgentError(error, activeLocalAgent)}`);
     } finally {
