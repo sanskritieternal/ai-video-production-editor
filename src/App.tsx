@@ -9754,7 +9754,7 @@ Or add the new clips after the last one?`,
             );
             case 'IMAGE_GEN': return (
                 <ImageGenerationWorkspace
-                    onSendToUpscale={sendToUpscale}
+                    onSendToUpscale={allowedWorkspaceSet.has('UPSCALE') ? sendToUpscale : undefined}
                     productionFormatId={storyBible.productionFormat}
                     projectFilmLook={storyBible.filmLook}
                     uiMode={uiMode}
@@ -9774,7 +9774,7 @@ Or add the new clips after the last one?`,
             );
             case 'VIDEO_GEN': return (
                 <VideoGenerationWorkspace
-                    onSendToUpscale={sendToUpscale}
+                    onSendToUpscale={allowedWorkspaceSet.has('UPSCALE') ? sendToUpscale : undefined}
                     productionFormatId={storyBible.productionFormat}
                     projectFilmLook={storyBible.filmLook}
                     apiKeyReady={apiKeyReady}

@@ -28,3 +28,5 @@ Use this page to raise the resolution of pictures and clips, and compare the res
 - Image formats are PNG, JPEG and WebP.
 - Saving to an output folder works only in the desktop app.
 - For video, the grain setting shows in the preview only.
+- **Bria Video (up to 8K)** is the one video model that reaches 8K (7680 x 4320). It makes a clip 2x or 4x larger, costs about $0.05 per second of output before any margin, and enlarges without rebuilding detail as strongly as Topaz. Topaz and Crystal stop at 4K. It has not been run with a real key yet.
+- **Upscale to 8K** under a finished picture or clip on the Make Image and Make Video pages opens this page with that file, the 8K size and, for a clip, the Bria Video model already chosen.
