@@ -81,7 +81,7 @@ import { analyzeImage } from '../services/geminiService';
 import { BURST_ANALYSIS_INSTRUCTION, buildBurstFramePrompt, checkBurstFramePrompt, parseBurstAnalysis, type BurstLighting, type BurstSubjectKind } from '../services/burstFrame';
 
 interface VideoGenerationWorkspaceProps {
-  /** Opens the Upscale page with this clip and the 4K size (the video upscalers there stop at 4K). */
+  /** Opens the Upscale page with this clip, the 8K size and the video model that reaches it. */
   onSendToUpscale?: (item: MediaItem) => void;
   onAddGeneratedMedia: (item: MediaItem) => void;
   apiKeyReady?: boolean;

@@ -1,5 +1,7 @@
 // The fields of the production bible: their keys (the keys of 3_Production_Bible.md), labels and what they hold. Plain data only.
 
+import { VIDEO_RESOLUTION_LADDER } from '../config/videoResolutionLadder.ts';
+
 export type BibleFieldKind = 'text' | 'long' | 'select';
 export type BibleFieldDef = { key: string; label: string; kind: BibleFieldKind; options?: string[]; help: string; required?: boolean };
 
@@ -16,6 +18,7 @@ export const BASICS_FIELDS: BibleFieldDef[] = [
   { key: 'productionFormat', label: 'Production format', kind: 'text', required: true, help: 'One of the app\'s sixteen formats. Starts from the brief.' },
   { key: 'projectType', label: 'Script length type', kind: 'select', options: SCRIPT_LENGTHS, help: 'The Script page\'s length setting. Starts from the production format; change it when the film is another kind.' },
   { key: 'commercialSubject', label: 'Commercial subject', kind: 'select', options: ['', ...COMMERCIAL_SUBJECT_IDS], help: 'Only for a commercial: adds one camera guide line to the Director. Empty for any other film.' },
+  { key: 'videoResolution', label: 'Video resolution', kind: 'select', options: ['', ...VIDEO_RESOLUTION_LADDER], help: 'Optional. The size every shot is filmed at (480p to 2160p) unless a shot names its own. Empty: the engines own size. An engine that cannot make it uses the nearest.' },
   { key: 'audienceAnalysis', label: 'Audience analysis', kind: 'long', help: 'Optional. Who watches, what they already know, what they want, in a few lines.' },
   { key: 'plotBeats', label: 'Plot beats', kind: 'long', help: 'Optional. Filled from the chapters of the script unless you write it here.' },
   { key: 'projectGroup', label: 'Project group', kind: 'text', help: 'Where the project is filed in the app. Starts from the niche.' },
