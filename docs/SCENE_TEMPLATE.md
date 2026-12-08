@@ -119,7 +119,7 @@ cameraYaw / cameraPitch:
 motionPrompt: 
 cameraMovementPreset: 
 voiceoverText: 
-voiceCharacterId: 
+voiceCharacterName: 
 speakerType: 
 voiceoverDurationSeconds: 
 keyMessage: 
@@ -158,7 +158,7 @@ cameraYaw / cameraPitch: 0 / 0
 motionPrompt: Camera slowly pushes in over the rooftops as kites rise into frame, gentle parallax, soft morning haze
 cameraMovementPreset: dolly-in
 voiceoverText: "Jab Surya Dev apni yatra uttar ki disha mein shuru karte hain..."
-voiceCharacterId: CH-DADI
+voiceCharacterName: Dadi
 speakerType: narrator
 voiceoverDurationSeconds: 7.5
 keyMessage: Uttarayan marks the sun's return and the start of auspicious rituals
@@ -220,7 +220,7 @@ for reference, not as the primary structure):
 | Time of Day | The environment's `environmentTimeOfDay` (Bible-level) |
 | Characters | `characters[]` |
 | On-Screen Character IDs | `characters[]` (the in-frame subset) |
-| Speaker ID | `voiceCharacterId` |
+| Speaker ID | `voiceCharacterName` (the import turns the name into `voiceCharacterId`) |
 | Speaker Type | `speakerType` |
 | Voice Profile | The character's `elevenLabsVoiceId` (Bible-level) |
 | Voiceover | `voiceoverText` |
