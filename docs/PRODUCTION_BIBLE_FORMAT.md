@@ -30,7 +30,8 @@ Lives in the Worldbuilding panel. One object per project:
 ```
 universeName, genre, tone, era, coreConflict, magicSystem,
 technologyLevel, rules, history, mapLegend, factionsSummary,
-lookStyleIds[], lookNotes
+lookStyleIds[], lookNotes, subGenre (story blend: heist, slow-burn
+mystery), customLooks[] (label, prompt, avoid)
 ```
 
 - **Lore** → `history`, `rules`, `coreConflict`, `magicSystem`,
@@ -214,8 +215,16 @@ products[], shotTypePresetId, lightingPresetId, cameraAngle,
 imageUrl, videoUrl,
 voiceoverText, voiceCharacterId, voiceChangerEnabled, voiceoverUrl,
 textCardMode ('app' | 'model'), musicCue, sfxCue, plannedTransition,
-leaveOut, creativeDNAOverride (per-shot override of §7's profile)
+leaveOut, creativeDNAOverride (per-shot override of §7's profile),
+compositionPresetId, weatherPresetId, focalLengthMm, apertureStop,
+focusDistanceM, eyelinePresetId, screenSideId, filmLookOverride,
+audioPolicy (UI only; the shot tool ignores it)
 ```
+
+In a script package the voice line is `voiceCharacterName` (the character's
+name); the import turns it into `voiceCharacterId`. The composition, weather,
+eyeline and screen-side ids are the words of `project_cinematic_vocabulary`
+(for example `rule_of_thirds`, `fog`, `off_left`, `left`).
 
 Mapping from your generator's fields:
 - **Visual Description** → `description`
@@ -392,6 +401,15 @@ Confirmed live: the **Marketing** page (step 7 of 7) has exactly these
 five tabs — Movie Poster, Thumbnail, Social Media, Promo Material,
 Custom — a 1:1 match with `ExtraAssetCategory`.
 
+Script package only, no MCP tool (fill them in the editor):
+- `publishDetails` (`PublishDetails`): title options, the chosen title and
+  why, description, tags, thumbnail text and prompt, and the shot the
+  thumbnail is based on. The generator writes them to
+  `Extras/YouTube_Metadata.md`.
+- `extraDocuments[]` (`ExtraDocument`): other written extras, such as an
+  Instagram caption, each with an `id`, `name` and `fileName` in `Extras/`.
+  A later import of the same file replaces it.
+
 ## 14. Fields that were gaps — now closed
 
 These three had no dedicated slot as of the earlier audit. They've now
@@ -495,7 +513,9 @@ Covers: `shot`, `sceneNumber`, `sceneShotNumber`, `shotLabel`,
 `motionPrompt`, `cameraMovementPreset`, `voiceoverText`,
 `voiceCharacterId`, `voiceChangerEnabled`, `speakerType`,
 `voiceoverDurationSeconds`, `keyMessage`, `directorPersonaOverride`,
-`leaveOut`, `creativeDNAOverride` (merged, not replaced), `analysisNotes[]`
+`leaveOut`, `filmLookOverride`, `compositionPresetId`, `weatherPresetId`,
+`focalLengthMm`, `apertureStop`, `focusDistanceM`, `eyelinePresetId`,
+`screenSideId`, `creativeDNAOverride` (merged, not replaced), `analysisNotes[]`
 (**appended**, not replaced — so an agent's notes never erase the
 AI-generated continuity notes already in that array), `visualTriggers[]`,
 `imageUrl`/`imagePath`, `videoUrl`/`videoPath`, `resetContinuity`.
@@ -505,9 +525,11 @@ every camera-movement/lens/preset field, and the per-shot Director DNA
 override are now all scriptable.
 
 **UI only**: `motionControlMode`/`Orientation`/`KeepSound` (advanced
-Kling-specific motion-control settings) and `outfitSelections`
-(per-character wardrobe choice for the shot) — both niche, deliberately
-left manual for now (see below).
+Kling-specific motion-control settings) and `audioPolicy` (what sound the
+shot may have; the shot tool accepts the call and ignores the field,
+checked 2026-12-06). `outfitSelections` is settable by id as
+`{ characterId: outfitId }`, and the import turns the names of a script
+package into those ids.
 
 ### `project_update_creative_dna` — Director DNA (§7)
 
@@ -578,7 +600,7 @@ A few things stay UI-only on purpose, not because they were missed:
   triggers a render, not a plain data write; scripting them belongs
   with the existing `project_generate_*` tools' pattern, not a plain
   upsert.
-- **Moodboard canvas, Persona Stacks, `outfitSelections`,
+- **Moodboard canvas, Persona Stacks,
   `motionControlMode`/`Orientation`/`KeepSound`** — niche UI
   conveniences or advanced per-provider settings, not core bible data.
 

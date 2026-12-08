@@ -1,5 +1,7 @@
 # Music, sound-effect and transition fields on the shot card
 
+Status: Built and completed in 3.2.31 (APP-052). Unit-tested; see the tracker row for what was seen live.
+
 Priority: Priority 1 (small, safe first step)
 Size: Step 1 small. Steps 2 and 3 medium; test on a real timeline.
 

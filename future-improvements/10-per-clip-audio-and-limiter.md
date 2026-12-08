@@ -1,5 +1,7 @@
 # Per-clip audio switch and a loudness limiter
 
+Status: Built and completed in 3.2.32 (APP-061).
+
 Priority: Useful
 Size: Small to medium.
 

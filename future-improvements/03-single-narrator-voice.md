@@ -1,5 +1,7 @@
 # One narrator voice across every clip
 
+Status: Open, blocked (key): built but waiting on a valid ElevenLabs key for the live check (APP-054, O-30).
+
 Priority: Priority 2
 Size: Medium. Needs a provider key and about 2 hours of re-rendering for this project.
 

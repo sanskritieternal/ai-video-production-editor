@@ -1,5 +1,7 @@
 # Keep the editor awake during batches
 
+Status: Built and completed in 3.2.31 (APP-064); unit-tested only.
+
 Priority: Useful
 Size: Small.
 

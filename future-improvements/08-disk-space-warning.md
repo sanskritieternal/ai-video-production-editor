@@ -1,5 +1,7 @@
 # Disk-space warning before long renders
 
+Status: Built and completed in 3.2.31 (APP-059); unit-tested only.
+
 Priority: Useful
 Size: Small.
 

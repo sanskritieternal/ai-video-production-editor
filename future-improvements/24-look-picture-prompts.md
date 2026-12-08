@@ -1,5 +1,7 @@
 # Picture prompts for the 49 new visual looks
 
+Status: Built and completed in 3.2.90, 3.2.93 and 3.2.94 (APP-068).
+
 Used on 2026-11-25: generated with the editor's `veo-studio-image` model (16:9, 1K), one picture per row below, then cut to a 480 by 300 JPEG tile (16:10 crop, 70 KB at most). All 49 were reviewed by eye on one contact sheet: original scenes, no text, no logos and no recognisable characters.
 
 For plan [24](24-visual-look-library.md). Each new look needs one thumbnail, saved as `src/assets/styles/looks/<id>.jpg` (about 480 px wide, compressed to roughly 150 KB or less). Until a file exists the Look page shows a gradient tile, so the library works without them.

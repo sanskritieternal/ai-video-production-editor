@@ -1,5 +1,7 @@
 # A job page with a thumbnail per shot
 
+Status: Built and completed in 3.2.31 (APP-057).
+
 Priority: Useful
 Size: Medium.
 

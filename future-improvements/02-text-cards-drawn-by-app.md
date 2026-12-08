@@ -1,5 +1,7 @@
 # Title and chapter cards drawn by the app, not the image model
 
+Status: Built and completed in 3.2.31 to 3.2.96 (APP-053); place text cards checked live.
+
 Priority: Priority 2
 Size: Medium.
 

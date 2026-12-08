@@ -1,5 +1,7 @@
 # Automatic checks after each render
 
+Status: Built and completed in 3.2.31 (APP-056); the frame check needs a Gemini key.
+
 Priority: Priority 3
 Size: Medium to large. Uses a vision model; costs credits.
 

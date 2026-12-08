@@ -40,6 +40,8 @@
     "gen:types": "node scripts/generate-supabase-types.mjs > src/types/supabase.ts",
     "postinstall": "node scripts/prepare-whisper-lib.cjs",
     "test": "node scripts/run-tests.mjs",
+    "tasks": "python tracker/build_master.py && python tracker/build_tasks.py",
+    "tasks:check": "python tracker/build_master.py --check && python tracker/build_tasks.py --check",
     "fuzz:voice": "node --no-warnings scripts/fuzz-voice.mjs",
     "measure:speech": "node --no-warnings scripts/measure-speech-timing.mjs",
     "measure:clean": "node --no-warnings scripts/measure-voice-clean.mjs",
