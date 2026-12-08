@@ -7771,7 +7771,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // A clip not yet saved in the project folder has no file to read frames from.
         const relative = projectPath ? relativeClipPath(projectPath, shot.videoUrl, shot.shot) : null;
         if (!projectPath || !relative || !analysis?.extractFrames) return null;
-        const root = String(projectPath).replace(/[\/]+$/, '');
+        const root = String(projectPath).replace(/[\\/]+$/, '');
         const transport: VisionTransport = async (url, init) => {
             const response = await fetch(url, init);
             return { status: response.status, text: () => response.text() };

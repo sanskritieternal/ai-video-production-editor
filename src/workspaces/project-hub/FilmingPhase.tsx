@@ -1078,7 +1078,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 Use as default for all projects
                                             </button>
                                             <span className="text-[10px] text-fg-muted">
-                                                Chosen: {describeVisionReviewSelection(visionReviewSelection === 'inherit' ? visionReviewDefault : visionReviewSelection)}. A filming run still uses the Gemini check until the vision review is wired in (plan 51, stage 1d).
+                                                Chosen: {describeVisionReviewSelection(visionReviewSelection === 'inherit' ? visionReviewDefault : visionReviewSelection)}. A clip saved in the project folder is checked by its own frames with this model; if the model cannot be reached, the still picture is checked instead. Each review is a paid call.
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
