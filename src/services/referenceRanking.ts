@@ -1,5 +1,5 @@
 /**
- * Hybrid reference ranking (APP-451 phase 2, future-improvements/51). A text model reads the shot and the candidate
+ * Hybrid reference ranking (APP-501 phase 2, future-improvements/53). A text model reads the shot and the candidate
  * references and scores how relevant each one is; embeddings may narrow a large library first; configurable weights
  * add the approval state and priority the person set; and when the model or the embeddings fail, the name-matching
  * ranker already in the app takes over. The model call and the embedding step are passed in, so this file is pure.

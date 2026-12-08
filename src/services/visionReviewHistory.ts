@@ -1,5 +1,5 @@
 /**
- * Review history and result cache for the vision review (APP-451 stage 1b). A review is reused when the clip,
+ * Review history and result cache for the vision review (APP-501 stage 1b). A review is reused when the clip,
  * the references, the model, the criteria and the thresholds are all unchanged, so a re-check of an unchanged
  * clip costs nothing. Storage is passed in: the app gives localStorage, tests give memory.
  */

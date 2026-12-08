@@ -30,9 +30,9 @@ export type ProjectHubUiPrefs = {
     useGeminiContextMemory?: boolean;
     useStoryboardContinuityAutoRefine?: boolean;
     useFilmingContinuityAutoRefine?: boolean;
-    /** This project's vision review choice (APP-451). Absent means it follows the default. */
+    /** This project's vision review choice (APP-501). Absent means it follows the default. */
     visionReviewSelection?: VisionReviewSelection;
-    /** This project's reference ranking choice (APP-451 phase 2). Absent means it follows the default. */
+    /** This project's reference ranking choice (APP-501 phase 2). Absent means it follows the default. */
     rankingSelection?: RankingSelection;
     selectedSceneNumber?: number | null;
 };

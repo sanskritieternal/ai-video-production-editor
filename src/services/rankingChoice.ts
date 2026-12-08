@@ -1,5 +1,5 @@
 /**
- * Which model ranks a shot's references on the Filming page (APP-451 phase 2, stage 2b). Same two places as the
+ * Which model ranks a shot's references on the Filming page (APP-501 phase 2, stage 2b). Same two places as the
  * review model: a default for all projects (localStorage, its own key) and a choice for one project (the Filming
  * page's per-project UI prefs). "inherit" follows the default; "embeddings" keeps today's Gemini embedding ranking.
  * Ranking reads text only, so any text model could serve; the list starts with the providers that have an adapter.

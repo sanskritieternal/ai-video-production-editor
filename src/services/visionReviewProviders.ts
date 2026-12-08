@@ -1,5 +1,5 @@
 /**
- * HTTP adapters for the vision review (APP-451 stage 1a). One request shape per provider, the same review request
+ * HTTP adapters for the vision review (APP-501 stage 1a). One request shape per provider, the same review request
  * for each. The transport is passed in, so tests can answer without a network. The key goes only into the
  * provider's own address and is removed from any error text.
  */
