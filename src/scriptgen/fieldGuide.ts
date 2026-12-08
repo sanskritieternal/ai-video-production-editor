@@ -47,8 +47,8 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   motionPrompt: W('5_Shots.md'), cameraMovementPreset: W('5_Shots.md'), cameraMovementPreset2: W('5_Shots.md'),
   focusStyle: W('5_Shots.md'), cameraStability: W('5_Shots.md'), cameraPace: W('5_Shots.md'),
   usePreviousShotContext: W('5_Shots.md "Continuity context"'), previousShotContextReason: S('runtime'),
-  // The size of a clip is a model setting chosen on the Video and Filming screens (plan 54); a script does not carry it. The editor keeps it in the project.
-  videoResolution: S('set-in-app'),
+  // The size a shot is filmed at, written in 5_Shots.md as an optional line and read back by the importer (plan 54, APP-512).
+  videoResolution: W('5_Shots.md'),
   directorPersonaOverride: W('5_Shots.md'), creativeDNAOverride: W('5_Shots.md'), filmLookOverride: W('5_Shots.md'),
   voiceoverText: W('5_Shots.md'), voiceCharacterId: W('5_Shots.md', 'voiceCharacterName'), speakerType: W('5_Shots.md'), voiceoverDurationSeconds: W('5_Shots.md'),
   voiceChangerEnabled: W('5_Shots.md'), voiceSource: W('5_Shots.md'),
@@ -97,8 +97,8 @@ export const STORY_GUIDE: Record<keyof StoryBible, Entry> = {
   extraAssets: W('3_Production_Bible.md'), researchSources: W('2_Research.md and the bible'), styleReferences: W('3_Production_Bible.md'), styleWeight: W('3_Production_Bible.md'),
   midjourneyParams: W('3_Production_Bible.md'), publishDetails: W('Extras/YouTube_Metadata.md'), extraDocuments: W('Extras/'), publishPlan: S('set-in-app'),
   plotBeats: W('3_Production_Bible.md'), targetAudience: W('1_Brief.md (audience)'), audienceAnalysis: W('3_Production_Bible.md'), projectType: W('3_Production_Bible.md'), projectGroup: W('3_Production_Bible.md'), projectSubgroup: W('3_Production_Bible.md'),
-  directorPersonas: W('3_Production_Bible.md section 10'), directorPersonaPresets: W('3_Production_Bible.md section 10'), commercialSubject: W('3_Production_Bible.md'),
-  customCamera: S('set-in-app'), videoResolution: S('set-in-app'), voiceSource: S('set-in-app'), narratorVoice: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
+  directorPersonas: W('3_Production_Bible.md section 10'), directorPersonaPresets: W('3_Production_Bible.md section 10'), videoResolution: W('3_Production_Bible.md'), commercialSubject: W('3_Production_Bible.md'),
+  customCamera: S('set-in-app'), voiceSource: S('set-in-app'), narratorVoice: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
   productionGuidelines: S('set-in-app'), brandKitId: S('app-level'), pipelineTextOverride: S('app-level'), posterUrl: S('media'),
   scriptRevisions: S('runtime'), voiceChoicePending: S('runtime'), directorStoryboardSnapshots: S('runtime'), researchReports: S('runtime'),
   characters: S('legacy'), moodboard: S('legacy'),

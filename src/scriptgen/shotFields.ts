@@ -4,7 +4,7 @@
 import { DNA } from './checker/core.ts';
 import { listKnowledge, resolveKnowledge, type KnowledgeKind } from '../knowledge/registry.ts';
 import { isAudioPolicy } from '../services/audioPolicy.ts';
-import { AUDIO_POLICY_IDS, DIRECTOR_PERSONA_IDS, FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES } from './shotIds.ts';
+import { AUDIO_POLICY_IDS, VIDEO_RESOLUTION_IDS, DIRECTOR_PERSONA_IDS, FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES } from './shotIds.ts';
 
 export { DIRECTOR_PERSONA_IDS, FOCUS_IDS, PACE_IDS, STABILITY_IDS, VOICE_SOURCES };
 
@@ -42,6 +42,14 @@ export const readAudioPolicyId = (raw: unknown): string | undefined => {
   return isAudioPolicy(id) ? id : undefined;
 };
 export { AUDIO_POLICY_IDS };
+
+/** A video resolution (`1080p`); empty for the project's or the engine's own; undefined when it is not on the list. */
+export const readVideoResolution = (raw: unknown): string | undefined => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const id = raw.trim().toLowerCase().replace(/s+/g, '');
+  if (id === 'auto' || id === 'default' || id === 'none') return '';
+  return VIDEO_RESOLUTION_IDS.includes(id) ? id : undefined;
+};
 
 /** The continuity context of a shot: '' = Auto, `on` = Force On, `off` = Force Off; undefined when it is none of them. */
 export const readContinuity = (raw: unknown): '' | 'on' | 'off' | undefined => {
@@ -108,4 +116,5 @@ export const SHOT_FIELDS_PROMPT = [
   `- composition, one of: ${knowledgeIds('composition').join(', ')}. weather, one of: ${knowledgeIds('weather').join(', ')}. eyeline (where the subject looks), one of: ${knowledgeIds('eyeline').join(', ')}. screenSide (which side of the frame the subject is on), one of: ${knowledgeIds('screenSide').join(', ')}. Usually empty.`,
   '- focalLength in mm (8 to 800), aperture as an f-stop number (0.95 to 32), focusDistance in metres (0.1 to 1000): only when the shot needs a specific one; usually empty.',
   `- audioPolicy, one of: ${AUDIO_POLICY_IDS.join(', ')}: only when this shot must differ from the rest of the film in what sound it may have; usually empty.`,
+  `- videoResolution, one of: ${VIDEO_RESOLUTION_IDS.join(', ')}: only when this shot must be filmed at a different size from the rest of the film; almost always empty.`,
 ].join('\n');

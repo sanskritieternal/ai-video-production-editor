@@ -4,23 +4,31 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
-### Added
+### Changed
 
 - Export: interchange files (FCPXML, EDL, OpenTimelineIO, Nuke, Natron, the VFX and color manifests) are now saved in the project folder under exports/interchange, and the finished job shows the full path. With no project folder they are saved with Save as, as before. The color manifest note is now in English. A new test reads the generated OpenTimelineIO file and checks every clip range against the timeline. (APP-525, APP-526, APP-527; audit E-009)
 - Settings, Agents: a new Permissions and folders section. Each running agent session shows whether it asks first or allows without asking, and you can switch it (Allow asks you to confirm and lasts only until the agent stops). Agents may only work inside an approved folder: the open project, the editor's own agent workspace, or a folder you add with Add folder; any other folder is refused with the reason. Every permission answer, policy change and refused folder is written to an activity log you can read there and export. (APP-528, APP-529; audit F-010)
+- Agents (Claude Code, Codex, Gemini CLI) now start in the open project folder instead of your home folder, or in the editor's agent workspace when no project is open. (APP-529)
+
+## [3.2.225] - 2026-12-08
+
+### Added
+
 
 ### Changed
 
-- Agents (Claude Code, Codex, Gemini CLI) now start in the open project folder instead of your home folder, or in the editor's agent workspace when no project is open. (APP-529)
 
+- Script Generator: an optional `videoResolution` for the project (3_Production_Bible.md, Project basics) and for each shot (5_Shots.md), with the AI shot prompt, the checker and the importer. A value that is not 480p, 720p, 1080p, 1440p or 2160p is said and left out. (APP-512)
+- Upscale: **Bria Video (up to 8K)**, a video model that makes a clip 2x or 4x larger up to 8K (7680 x 4320). **Upscale to 8K** under a finished clip now opens the Upscale page with it chosen; before, clips could only go to 4K. It costs about $0.05 per second of output and has not been run with a real key. (APP-514)
 - Video: one **Resolution** choice (480p to 2160p) for every engine that lets you pick a size, in place of the separate boxes for LTX, P-Video and Seedance. An engine that cannot make the size you pick uses the nearest one it can and says so. Before you pick, each engine keeps its own default size. Engines with a fixed size say so. (APP-506)
 - Video: Veo 3.1 and Veo 3.1 Fast (Replicate), Veo 3.1 Lite on VEO Studio, and the VEO Studio API Engine can make 1080p as well as 720p, chosen for each clip. Veo keeps 720p until you pick. (APP-507, APP-508)
 - Project work, Filming: a project **Resolution** and a **Video Resolution** for each shot (the shot's wins). The Project Hub now sends the size for every engine that takes one, in place of fixed 720p or 1080p, and for the FAL catalog models and VEO Studio. Until you pick, each engine keeps its own default. Both choices are saved in the project. The separate LTX and P-Video size boxes are replaced by this one. (APP-509)
 - Nodes: a Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K, 4K), in place of a fixed size. Left on the model default, a saved graph makes the same pictures as before. The Project Hub poster path for Nano Banana Pro follows the page's size instead of always 1K. Create Images says plainly that Imagen sets its own size. (APP-510)
-- Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
+- Create Images and Create Videos: **Upscale to 8K** under a finished picture or clip opens the Upscale page with that file and the size already set; for a clip it also chooses the Bria Video model, the one that reaches 8K. (APP-510, APP-514)
 
 ### Fixed
 
+- Project work, Filming: Veo is filmed 9:16 when the project or the shot is tall; before, it was always 16:9. (APP-513)
 - Video: Seedance 2.0, Grok Imagine, Wan 2.7, Happy Horse, FLUX.3 video, PixVerse C1, Aurora and the FAL catalog models (Kling 3.0, MiniMax H3, PixVerse 6, LTX 2.5 Pro, Wan 3.0) no longer ignore the size: they send the one you choose. (APP-506)
 
 ## [3.2.224] - 2026-12-08
