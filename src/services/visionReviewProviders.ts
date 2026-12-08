@@ -121,18 +121,18 @@ const redact = (text: string, apiKey: string): string => (apiKey ? text.split(ap
 
 export type VisionCallOptions = { transport: VisionTransport; attempts?: number; wait?: (ms: number) => Promise<void> };
 
-/** Send one review. Retries rate limits, server errors and network failures; never retries a bad request or a bad key. */
-export const sendVisionReview = async (
+export type ProviderCall = { url: string; headers: Record<string, string>; body: string };
+
+/** POST one prepared call. Retries rate limits, server errors and network failures; never retries a bad request or a bad key. Returns the model's text. */
+export const postWithRetry = async (
   provider: VisionProviderId,
-  model: string,
   apiKey: string,
-  request: VisionReviewRequest,
+  call: ProviderCall,
   options: VisionCallOptions,
 ): Promise<string> => {
   if (!apiKey.trim()) throw new Error(`No ${provider} key is set.`);
   const attempts = Math.max(1, options.attempts ?? 3);
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const call = buildVisionRequest(provider, model, apiKey, request);
   let lastError = 'The request did not run.';
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     let response: { status: number; text: () => Promise<string> };
@@ -151,4 +151,16 @@ export const sendVisionReview = async (
     if (attempt < attempts) await wait(500 * 2 ** (attempt - 1));
   }
   throw new Error(lastError);
+};
+
+/** Send one review. */
+export const sendVisionReview = async (
+  provider: VisionProviderId,
+  model: string,
+  apiKey: string,
+  request: VisionReviewRequest,
+  options: VisionCallOptions,
+): Promise<string> => {
+  if (!apiKey.trim()) throw new Error(`No ${provider} key is set.`);
+  return postWithRetry(provider, apiKey, buildVisionRequest(provider, model, apiKey, request), options);
 };

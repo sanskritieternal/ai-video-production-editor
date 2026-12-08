@@ -1,0 +1,82 @@
+/**
+ * Which model ranks a shot's references on the Filming page (APP-451 phase 2, stage 2b). Same two places as the
+ * review model: a default for all projects (localStorage, its own key) and a choice for one project (the Filming
+ * page's per-project UI prefs). "inherit" follows the default; "embeddings" keeps today's Gemini embedding ranking.
+ * Ranking reads text only, so any text model could serve; the list starts with the providers that have an adapter.
+ */
+import type { VisionProviderId } from './visionReview.ts';
+import type { VisionReviewSelection } from './visionReviewChoice.ts';
+
+export type RankingModelOption = { provider: VisionProviderId; model: string; label: string };
+
+/** Listed, not yet run live (plan 49 convention). Each needs one real ranking before it counts as verified. */
+export const RANKING_MODELS: readonly RankingModelOption[] = [
+  { provider: 'gemini', model: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+  { provider: 'gemini', model: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+  { provider: 'openai', model: 'gpt-5-nano', label: 'OpenAI gpt-5-nano' },
+  { provider: 'anthropic', model: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
+  { provider: 'anthropic', model: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+];
+
+/** The stored choice: 'inherit' follows the default, 'embeddings' is the current Gemini embedding ranking, or a model. */
+export type RankingSelection = VisionReviewSelection;
+
+export type EffectiveRanking = { mode: 'model'; provider: VisionProviderId; model: string } | { mode: 'embeddings' };
+
+export const RANKING_DEFAULT_KEY = 'reference-ranking-default';
+
+export const isOfferedRankingModel = (provider: string, model: string): boolean =>
+  RANKING_MODELS.some((option) => option.provider === provider && option.model === model);
+
+/** Validate a stored selection. Anything unknown is treated as 'inherit', so a bad value never blocks a batch. */
+export const parseRankingSelection = (raw: unknown): RankingSelection => {
+  if (raw === 'embeddings' || raw === 'inherit') return raw;
+  if (raw && typeof raw === 'object') {
+    const provider = (raw as { provider?: unknown }).provider;
+    const model = (raw as { model?: unknown }).model;
+    if (typeof provider === 'string' && typeof model === 'string' && isOfferedRankingModel(provider, model)) {
+      return { provider: provider as VisionProviderId, model };
+    }
+  }
+  return 'inherit';
+};
+
+/** Apply the default to a project's selection. With nothing set anywhere, ranking stays on embeddings (today's behaviour). */
+export const resolveRanking = (projectSelection: RankingSelection | undefined, defaultSelection: RankingSelection | undefined): EffectiveRanking => {
+  const chosen = projectSelection && projectSelection !== 'inherit' ? projectSelection : defaultSelection;
+  if (!chosen || chosen === 'inherit' || chosen === 'embeddings') return { mode: 'embeddings' };
+  return { mode: 'model', provider: chosen.provider, model: chosen.model };
+};
+
+export const readRankingDefault = (): RankingSelection => {
+  if (typeof localStorage === 'undefined') return 'inherit';
+  try {
+    const raw = localStorage.getItem(RANKING_DEFAULT_KEY);
+    return raw ? parseRankingSelection(JSON.parse(raw)) : 'inherit';
+  } catch {
+    return 'inherit';
+  }
+};
+
+export const writeRankingDefault = (selection: RankingSelection): void => {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(RANKING_DEFAULT_KEY, JSON.stringify(selection));
+  } catch {
+    // Storage full or blocked: the choice still applies for this session through the component state.
+  }
+};
+
+export const rankingSelectionToOptionValue = (selection: RankingSelection): string =>
+  typeof selection === 'string' ? selection : `${selection.provider}:${selection.model}`;
+
+export const rankingOptionValueToSelection = (value: string): RankingSelection => {
+  if (value === 'inherit' || value === 'embeddings') return value;
+  const [provider, ...rest] = value.split(':');
+  return parseRankingSelection({ provider, model: rest.join(':') });
+};
+
+export const describeRankingSelection = (selection: RankingSelection): string => {
+  if (selection === 'inherit' || selection === 'embeddings') return 'Gemini embeddings only';
+  return RANKING_MODELS.find((option) => option.provider === selection.provider && option.model === selection.model)?.label ?? selection.model;
+};

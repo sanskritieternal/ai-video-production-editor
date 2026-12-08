@@ -224,6 +224,7 @@ import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, relativeClipPath, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
 import { reviewFilmedClip } from '../services/visionClipReview';
+import { readRankingDefault, resolveRanking, type RankingSelection } from '../services/rankingChoice';
 import { createVisionReviewHistory } from '../services/visionReviewHistory';
 import type { VisionProviderId, VisionReference } from '../services/visionReview';
 import type { VisionTransport } from '../services/visionReviewProviders';
@@ -680,6 +681,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // Which model does the vision review (APP-451). 'inherit' follows the default saved for all projects.
     const [visionReviewSelection, setVisionReviewSelection] = useState<VisionReviewSelection>(() => storedUiPrefs.visionReviewSelection ?? 'inherit');
     const [visionReviewDefault, setVisionReviewDefault] = useState<VisionReviewSelection>(() => readVisionReviewDefault());
+    // Which model ranks a shot's references (APP-451 phase 2). 'inherit' follows the default saved for all projects.
+    const [rankingSelection, setRankingSelection] = useState<RankingSelection>(() => storedUiPrefs.rankingSelection ?? 'inherit');
+    const [rankingDefault, setRankingDefault] = useState<RankingSelection>(() => readRankingDefault());
     const [useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useStoryboardContinuityAutoRefine ?? true);
     const [useFilmingContinuityAutoRefine, setUseFilmingContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useFilmingContinuityAutoRefine ?? true);
     const [geminiContextShotId, setGeminiContextShotId] = useState<number | null>(null);
@@ -786,6 +790,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (prefs.visionReviewSelection) {
             setVisionReviewSelection(prefs.visionReviewSelection);
         }
+        if (prefs.rankingSelection) {
+            setRankingSelection(prefs.rankingSelection);
+        }
         if (typeof prefs.useGeminiContextMemory === 'boolean') {
             setUseGeminiContextMemory(prefs.useGeminiContextMemory);
         }
@@ -834,6 +841,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             useStoryboardContinuityAutoRefine,
             useFilmingContinuityAutoRefine,
             visionReviewSelection,
+            rankingSelection,
             selectedSceneNumber: hubSceneNumber,
         });
     }, [
@@ -856,6 +864,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         useStoryboardContinuityAutoRefine,
         useFilmingContinuityAutoRefine,
         visionReviewSelection,
+        rankingSelection,
     ]);
     const [activeRelight, setActiveRelight] = useState<{ target: RelightTarget; imageUrl: string; title: string } | null>(null);
     const [relightModel, setRelightModel] = useState<RelightModel>('gemini');
@@ -7771,7 +7780,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // A clip not yet saved in the project folder has no file to read frames from.
         const relative = projectPath ? relativeClipPath(projectPath, shot.videoUrl, shot.shot) : null;
         if (!projectPath || !relative || !analysis?.extractFrames) return null;
-        const root = String(projectPath).replace(/[\/]+$/, '');
+        const root = String(projectPath).replace(/[\\/]+$/, '');
         const transport: VisionTransport = async (url, init) => {
             const response = await fetch(url, init);
             return { status: response.status, text: () => response.text() };
@@ -11940,7 +11949,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Filming Phase */}
                         {activePhase === 'filming' && (
-                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxAudioResolution, ltxCameraMotion, ltxFps, ltxGenerateAudio, ltxResolution, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, pVideoResolution, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxAudioResolution, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setLtxResolution, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setPVideoResolution, setShotPersonaFilter, setShotPrompts, setStoryBible, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection }} />
+                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxAudioResolution, ltxCameraMotion, ltxFps, ltxGenerateAudio, ltxResolution, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, pVideoResolution, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxAudioResolution, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setLtxResolution, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setPVideoResolution, setShotPersonaFilter, setShotPrompts, setStoryBible, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
                         )}
 
 
