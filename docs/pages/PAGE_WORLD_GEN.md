@@ -25,4 +25,4 @@ The World page, titled World Generation, creates explorable environments from te
 - Video input accepts a web address only. Video file upload is not supported yet.
 - Buttons for a mesh or splat work only when the world includes that file.
 - Turning a splat into a mesh is not available yet.
-- If the in-app viewer stays blank, use **Open Viewer (New Tab)**.
+- If the in-app viewer stays blank, use **Open Viewer (New Tab)**. The in-app viewer only shows World Labs viewer pages; for any other address it says so, and **Open Viewer (New Tab)** still works.
