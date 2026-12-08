@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
 | Owner list (O-, L-) | 50 |
-| Plans in future-improvements/ | 34 of 57 |
+| Plans in future-improvements/ | 32 of 55 |
 | Completed or closed tracker rows | 526 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -182,9 +182,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [48-generator-project-work-sync.md](future-improvements/48-generator-project-work-sync.md) Keep the Script Generator in step with Project work (every text field the app s… | Built or merged (check the file for leftovers) | plan written 2026-12-03 from the source of `origin/main` (3.2.182 era). **All slices are built** (2026-12-03): slices 0 and 1 in 3.2.191 (field guide, per-shot choices), slices 2 and 3 in 3.2.192 (wa… |
 | [49-unified-model-registry.md](future-improvements/49-unified-model-registry.md) One registry for every AI model and provider, with one picker everywhere (APP-2… | Built or merged (check the file for leftovers) | plan written 2026-12-03 from `origin/main` (3.2.196). **Phases 1 to 4 are built** on branch `docs/model-registry-plan`, not released, not merged. See "What was built" at the end for what was and was… |
 | [50-guide-help-pages-design-system-sync.md](future-improvements/50-guide-help-pages-design-system-sync.md) 50. Help pages, design system and keeping the app in sync | Built or merged (check the file for leftovers) | Built and completed in 3.2.211 (APP-401 to APP-403); later pages follow the sync rule in CLAUDE.md. |
-| [51-filming-review-and-ranking-models.md](future-improvements/51-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-451) | Open | plan written 2026-12-07. **Not built.** Depends on plan 49 (one model registry, APP-280), which is built on `docs/model-registry-plan` but not merged. |
 | [51-social-media-publishing.md](future-improvements/51-social-media-publishing.md) 51. Social media publishing | Open | Phases 1, 2A and 2B are built on branch `feat/social-publishing` (worktree `F:\ai-video-production-editor-social`), committed, not pushed, not packaged. Phase 3 (direct posting) and Phase 4 are not b… |
-| [52-cartoon-filming-style-drift.md](future-improvements/52-cartoon-filming-style-drift.md) Plan 52: cartoon style drift in Filming | Open | planned, not started. Date: 2026-12-08. |
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Open | planned, not started. Date: 2026-12-08. |
 
