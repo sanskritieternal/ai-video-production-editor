@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 46 |
+| Owner list (O-, L-) | 47 |
 | Plans in future-improvements/ | 34 of 57 |
-| Completed or closed tracker rows | 514 (listed at the end) |
+| Completed or closed tracker rows | 517 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -96,7 +96,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-33 | Open | Try the packaged 3.2.216 | Run the QA copy `F:/ai-video-production-editor-qa/p0-01-installed/AI Video Production Editor.exe` (it holds 3.2.216 sin… |
 | O-35 | Open | Try the packaged 3.2.217; say whether to push its tag and update the QA copy | Run `F:/ai-video-production-editor-build/release-3.2.217/win-unpacked/AI Video Production Editor.exe` (close the develo… |
 | O-37 | Open | Try Settings → AI providers → Defaults in the desktop app: pick fal.ai, then a model that is not a preset (for example Krea 3 or Kling O3 Pro), then MachGen; save, and check Make Image, Make Video an… | APP-441 and APP-442 were checked only in the browser preview. |
-| O-50 | Open | Video resolution (plan 54): check on your own machine what was only unit-tested | (1) Make a real Veo 3.1 Lite clip at 1080p (VEO Studio plan that allows it) and read its size. (2) In Project work, Fil… |
+| O-50 | Open | Video resolution (plan 54): check on your own machine what could not be seen from here | Seen from the agent on 2026-12-08: a real Veo 3.1 Lite clip at quality 1080p measured 1920 x 1080 (VEO Studio plan tool… |
+| O-51 | Open | Release 3.2.225 (resolution options, generator sizes, 8K clips): merge and push the tag | Release pull request 395 is open (branch release/3.2.225). Built and tagged locally: commit 2cbda794, unpacked build in… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -106,7 +107,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-20 | Later | Chunked shot requests for very long scripts (C-003, C-004, C-022), splitting `project.json`, memory numbers for large projects, and Release 8 differentiators (previs staging, animatic, AI rough-cut a… | Chunked shot requests built and unit-tested (APP-358). Memory measured 2026-12-05 (APP-383). Left: splitting `project.j… |
 | L-22 | Later | Let more providers be the default for images and video (Runway, Higgsfield, Luma, MiniMax and the other Models-tab providers), and more engines for the Sound page's voice and music defaults | Needs the pages first: Make Image and Make Video run only Gemini, fal.ai, Replicate, xAI, MachGen, Local ComfyUI and cu… |
 | O-34 | Open | Check the FFmpeg wording in NOTICE | NOTICE now says the bundled FFmpeg is LGPL 2.1 or later and may include GPL parts, with the source link. Read it and sa… |
-| O-51 | Open | Library Upload files button | Upload a video and an audio file in the Library, and try the button in the packaged desktop app. Only an image was chec… |
+| O-54 | Open | Library Upload files button | Try the button in the packaged desktop app. An image, an audio file and a video file already worked in the dev server i… |
 | O-40 | Open | Social media publishing: confirm the platform list and order, which accounts are the owner's or clients', and where OAuth tokens may be stored, before any direct-posting code | The export package (Phases 1, 2A, 2B) is on main, not pushed. Decide the questions in future-improvements/51-social-med… |
 | L-24 | Later | Direct posting from the app (plan 51, Phases 3 and 4): YouTube first, then the other platforms one at a time, each with its own approval and a live check on a test account | Needs O-40 answers and a Google Cloud project (YouTube). Plan: future-improvements/51-social-media-publishing.md. Track… |
 | L-25 | Later | Vision review for GLM and Qwen (APP-502): their docs show image URLs only, so the base64 image format and the model ids (glm-4.6v, qwen3-vl-plus) need a live check; Qwen's documented address also dif… | Needs O-44. Plan: future-improvements/53-filming-review-and-ranking-models.md |
@@ -186,7 +187,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>514 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>517 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -658,7 +659,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-509 | Completed | No resolution field at project or shot level; Project Hub shots using the FAL catalog models (Kling 3 4K, MiniMax H3, Hailuo, PixVerse 6, W… |
 | APP-510 | Completed | Some image paths ignored the size choice: Node Workspace hard-coded 1K or 2K, Project Hub Nano Banana Pro poster path hard-coded 1K, Imagen… |
 | APP-511 | Completed | 8K (4320p) and above: no engine makes it natively; offer it as an Upscale step after generation |
-| APP-512 | Completed | Library page had no way to upload your own video, image or audio files (only Import pack, which takes a JSON manifest) |
+| APP-512 | Completed | The Script Generator did not write the new project and shot video resolution |
+| APP-513 | Completed | Project Hub filmed Veo at 16:9 only, even for a tall project or shot |
+| APP-514 | Completed | Clips could not be upscaled to 8K: the Upscale page's video models stopped at 4K |
+| APP-515 | Completed | Library page had no way to upload your own video, image or audio files (only Import pack, which takes a JSON manifest) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
