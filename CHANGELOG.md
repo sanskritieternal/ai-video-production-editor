@@ -12,6 +12,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Collaboration in a packaged build: if the app is built with a Supabase project or a Hocuspocus server (VITE_SUPABASE_URL, VITE_HOCUSPOCUS_URL), the editor page's security policy now allows calls to exactly those hosts and nothing else. Before, it only allowed this computer, so the connection was blocked. Builds made without those values are unchanged.
 
+- Every other place that starts ffmpeg on a clip (analysis frames and scene cuts, audio stats, the clip check before export, effect baking, finishing, stabilize, strip audio, stickman and studio renders, reel voice, mixdown, mastering and remaster) now reads its input files through local routes only, like the export already did. A media file or playlist that names a web address inside itself can no longer make the app reach out (audit F-016, APP-503).
+
 ## [3.2.220] - 2026-12-08
 
 ### Changed
