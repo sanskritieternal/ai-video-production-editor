@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseProjectPackage } from '../services/projectPackage.ts';
+import { applyProjectPackage, parseProjectPackage } from '../services/projectPackage.ts';
 import { bibleOf, withBible } from './bible.ts';
 import { checkProject } from './checker/index.ts';
 import { FIELD_GUIDES, SHOT_GUIDE, plannedFields } from './fieldGuide.ts';
@@ -189,4 +189,20 @@ test('the project size is written in the bible, read back, and a bad one is said
   const bad = parseProjectPackage([{ name: '3_Production_Bible.md', text: packageOf(withBible(base, bible)).bible }]);
   assert.equal(bad.story.videoResolution, undefined);
   assert.ok(bad.warnings.some((w) => /videoResolution "8k"/.test(w)));
+});
+
+test('applying a package puts the project size on the story and each shot size on its shot (plan 54)', () => {
+  const base = scriptedRun();
+  const bible = bibleOf(base);
+  bible.basics.videoResolution = '1080p';
+  const run = fill(withBible(base, bible), { videoResolution: '720p' });
+  const files = packageOf(run);
+  const parsed = parseProjectPackage([
+    { name: '1_Brief.md', text: files.brief }, { name: '2_Research.md', text: files.research }, { name: '3_Production_Bible.md', text: files.bible },
+    { name: '4_Script.txt', text: files.script }, { name: '5_Shots.md', text: files.shots },
+  ]);
+  const result = applyProjectPackage({ storyBible: { title: '', logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as never, references: [], shotPrompts: [], sceneWall: null } as never, parsed, { now: () => 1, fromRun: 'test' });
+  const state = result.state as unknown as { storyBible: { videoResolution?: string }; shotPrompts: Array<{ shot: number; videoResolution?: string }> };
+  assert.equal(state.storyBible.videoResolution, '1080p', 'the project size reaches the story');
+  assert.equal(state.shotPrompts.find((shot) => shot.shot === 1)?.videoResolution, '720p', 'a shot size reaches its shot');
 });

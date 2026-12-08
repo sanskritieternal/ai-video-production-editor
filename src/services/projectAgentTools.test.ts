@@ -1096,3 +1096,16 @@ test('project_delete_shots still deletes when the restore point cannot be made (
   assert.equal(result.ok, true);
   assert.deepEqual(state.shotPrompts.map((shot) => shot.shot), [2]);
 });
+
+test('upsertShots sets, clears and refuses a shot videoResolution (plan 54)', () => {
+  const base: ShotPrompt[] = [{ shot: 1, prompt: 'a lamp', description: 'a lamp' } as ShotPrompt];
+  const set = upsertShots(base, [{ shot: 1, videoResolution: '1080p' }]);
+  assert.equal(set.shots[0].videoResolution, '1080p');
+  assert.deepEqual(set.warnings, []);
+  assert.equal(upsertShots(set.shots, [{ shot: 1, videoResolution: '' }]).shots[0].videoResolution, undefined, 'empty follows the project');
+  assert.equal(upsertShots(set.shots, [{ shot: 1, videoResolution: null }]).shots[0].videoResolution, undefined, 'null follows the project');
+  const bad = upsertShots(set.shots, [{ shot: 1, videoResolution: '8K' }]);
+  assert.equal(bad.shots[0].videoResolution, '1080p', 'a wrong size leaves the old one');
+  assert.ok(bad.warnings.some((line) => /videoResolution "8K"/.test(line)));
+  assert.equal(upsertShots(set.shots, [{ shot: 1, prompt: 'a lamp at night' }]).shots[0].videoResolution, '1080p', 'an edit that does not mention the size keeps it');
+});

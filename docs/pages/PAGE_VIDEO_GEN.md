@@ -30,6 +30,6 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - Each engine can make only some resolutions. If you pick one it cannot make, the page uses the nearest one it can and tells you under the buttons. Until you pick, every engine uses its own default size, so nothing gets more expensive by itself. Larger sizes usually cost more, and the estimate is for the default size.
 - Veo 3.1 and Veo 3.1 Fast (Replicate) and Veo 3.1 Lite (VEO Studio) take 720p or 1080p. 1080p on VEO Studio needs a plan that allows it. Omni 10 makes 720p only.
 - Some engines have a fixed size (for example Gemini Omni and Kling). The page says so instead of showing buttons.
-- There is no 8K option, because no engine makes 8K. Under each finished clip, **Upscale to 8K** opens the Upscale page with that clip, the 8K size and the Bria Video model, the one video model there that reaches 8K. It runs on the Upscale page and has its own cost, shown there first.
+- There is no 8K option, because no engine makes 8K. Under each finished clip, **Upscale to 8K** opens the Upscale page with that clip, the 8K size and the Bria Video model, the one video model there that reaches 8K. It runs on the Upscale page and has its own cost, shown there first. The button is not shown in Simple mode, which has no Upscale page.
 - With a VEO Studio endpoint, you can enter an old job ID to fetch a result without generating again.
 - The film look switch needs an open project.
