@@ -10,6 +10,7 @@ import { cueAfterPicking, musicStyleOfCue } from '../../scriptgen/music.ts';
 import { DIRECTOR_PERSONA_IDS } from '../../scriptgen/shotIds.ts';
 import { aliasDraft } from '../../scriptgen/presetAliases.ts';
 import { bibleOf } from '../../scriptgen/bible.ts';
+import { loreHintLine, loreHintsFor } from '../../scriptgen/loreCheck.ts';
 import { castChoices, readCast, toggleCast, voiceChoices } from '../../scriptgen/shotCast.ts';
 import { frameApplies, scriptOf } from '../../scriptgen/script.ts';
 import {
@@ -230,6 +231,10 @@ export const ShotsStep: React.FC<Props> = ({ run, library, commit }) => {
                       })()}
                       <label className="sg-field sg-field--wide"><span className="sg-field__label">Picture prompt ({words} of 40 words; repeat the locked look of everyone in frame)</span>
                         <textarea className="sg-input sg-textarea" rows={3} aria-label={`${s.label} prompt`} disabled={locked} value={d.prompt} onChange={(event) => setDraft(s.key, { prompt: event.target.value })} /></label>
+                      {!locked && loreHintsFor(run, s.text, d.prompt, d.action).filter((hint) => !d.action.includes(hint.visualCue.replace(/[.\s]+$/, ''))).map((hint) => (
+                        <p key={hint.term} className="sg-hint sg-lore-hint">Lore hint: {hint.term} looks like "{hint.visualCue}" (from the bible's glossary; it is not added to any prompt unless you add it).{' '}
+                          <button type="button" className="sg-link" aria-label={`${s.label} add the look of ${hint.term} to the action`} onClick={() => setDraft(s.key, { action: `${d.action.trim()}${d.action.trim() ? ' ' : ''}${loreHintLine(hint)}` })}>Add it to the action</button></p>
+                      ))}
                       <label className="sg-field sg-field--wide"><span className="sg-field__label">Action (what is seen in this shot)</span>
                         <textarea className="sg-input sg-textarea" rows={2} aria-label={`${s.label} action`} disabled={locked} value={d.action} onChange={(event) => setDraft(s.key, { action: event.target.value })} /></label>
                       <div className="sg-grid">

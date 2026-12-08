@@ -5,6 +5,7 @@
 import { bibleOf } from './bible.ts';
 import { parseNumber, plannedShots, type Brief } from './brief.ts';
 import { SLUG } from './checker/text.ts';
+import { loreGlossaryWarning } from './loreCheck.ts';
 import { researchOf } from './research.ts';
 import type { Niche, Run, Script, ScriptChapter, ScriptLine, ScriptScene, Structure } from './types.ts';
 
@@ -198,6 +199,9 @@ const countWords = (text: string): number => text.split(/\s+/).filter(Boolean).l
 
 export const sceneNarrationSeconds = (scene: ScriptScene, brief: Brief): number => scene.lines.reduce((sum, line) => sum + countWords(line.text), 0) / wordsPerSecond(brief);
 
+/** Lore drift (C-036): narration terms the bible's glossary does not define. A warning only; the step can be approved without it. */
+const loreWarning = (run: Run): string | null => loreGlossaryWarning(run);
+
 export const scriptIssues = (run: Run): ScriptIssue[] => {
   const script = scriptOf(run);
   const bible = bibleOf(run);
@@ -213,6 +217,8 @@ export const scriptIssues = (run: Run): ScriptIssue[] => {
   const factIds = new Set(research.facts.map((f) => f.id));
   const framed = frameApplies(run);
 
+  const lore = loreWarning(run);
+  if (lore && script.scenes.some((scene) => scene.lines.some((line) => line.text.trim()))) warn(lore);
   script.chapters.forEach((chapter, index) => {
     if (framed && !chapter.title.trim()) err(`Chapter ${index + 1} has no title (its banner shows it).`);
     if (!script.scenes.some((scene) => scene.chapter === index)) err(`Chapter ${index + 1}${chapter.title ? ` "${chapter.title}"` : ''} has no scene yet.`);

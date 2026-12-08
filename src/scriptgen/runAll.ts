@@ -1,7 +1,7 @@
 /**
  * "Run all" of the Script Generator (APP-244): the app's own model goes through the steps one after another, drafting what is empty and approving
- * what is ready, the way a person presses the buttons. It stops where a person has to: at the research step's sources (each has to be opened
- * and ticked by you), at an approval the app refuses (an error is left in the step), when the model fails, when you press Stop, and at step 7
+ * what is ready, the way a person presses the buttons. It stops where a person has to: at the research step's sources with a link (each has to be opened
+ * and ticked by you; a book or manuscript cited by edition and page is accepted without a link, C-016), at an approval the app refuses (an error is left in the step), when the model fails, when you press Stop, and at step 7
  * (the import into a project, which you choose yourself). The loop is pure: the steps themselves come in as functions, so it is tested without a model.
  */
 import type { NextAction } from './agentRoute.ts';
@@ -26,6 +26,8 @@ export type RunAllDeps = {
   repair?: (run: Run, target: string) => Promise<{ run: Run; notes: string[]; failure?: string | null } | null>;
   /** How many research sources have a link that is not ticked yet. */
   unticked: (run: Run) => number;
+  /** How many research sources are accepted by edition and page instead of a link (C-016). They need no tick, so Run all goes on and says so in the log. */
+  cited?: (run: Run) => number;
   /** Saves the run after every step, so a stop or a crash loses nothing. */
   save: (run: Run) => void | Promise<void>;
   cancelled?: () => boolean;
@@ -51,6 +53,10 @@ export const runAll = async (start: Run, deps: RunAllDeps, maxSteps = 80): Promi
       if (next.target === 'research') {
         const open = deps.unticked(run);
         if (open > 0) return stop('research-tick', `Step 2 has ${open} source${open === 1 ? '' : 's'} with a link that you have not opened and ticked yet. Open each link, tick it, then press Run all again.`);
+      }
+      if (next.target === 'research' && deps.cited) {
+        const cited = deps.cited(run);
+        if (cited > 0) log.push(`accepted ${cited} book or manuscript source${cited === 1 ? '' : 's'} by edition and page (no link to tick)`);
       }
       if (deps.tidy && next.target === 'check' && !repairs.has('tidy')) {
         repairs.set('tidy', 1);
