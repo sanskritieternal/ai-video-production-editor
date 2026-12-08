@@ -5,31 +5,26 @@
  */
 import type { VisionProviderId } from './visionReview.ts';
 import { getModelProvider } from './modelProviderRegistry.ts';
-import { postWithRetry, type ProviderCall, type VisionCallOptions } from './visionReviewProviders.ts';
+import { isOpenAiCompatibleHost, postWithRetry, type ProviderCall, type VisionCallOptions } from './visionReviewProviders.ts';
 
 /** Hosts that speak the OpenAI chat protocol. Their address and key slot come from the shared provider registry (plan 49). */
-export const OPENAI_COMPATIBLE_TEXT_PROVIDERS = ['deepseek', 'moonshot', 'zai', 'dashscope'] as const;
-export type OpenAiCompatibleTextProvider = (typeof OPENAI_COMPATIBLE_TEXT_PROVIDERS)[number];
-export type TextProviderId = VisionProviderId | OpenAiCompatibleTextProvider;
+export type TextProviderId = VisionProviderId | 'zai' | 'dashscope';
 
-export const isOpenAiCompatibleTextProvider = (provider: string): provider is OpenAiCompatibleTextProvider =>
-  (OPENAI_COMPATIBLE_TEXT_PROVIDERS as readonly string[]).includes(provider);
-
-const BUILT_IN_KEY_STORAGE: Record<VisionProviderId, string> = { gemini: 'gemini_api_key', openai: 'openai_api_key', anthropic: 'anthropic_api_key' };
+const BUILT_IN_KEY_STORAGE: Partial<Record<TextProviderId, string>> = { gemini: 'gemini_api_key', openai: 'openai_api_key', anthropic: 'anthropic_api_key' };
 
 /** The localStorage key that holds this provider's API key, as the Settings key cards write it. */
 export const textProviderKeyStorage = (provider: TextProviderId): string =>
-  isOpenAiCompatibleTextProvider(provider) ? getModelProvider(provider)?.keyStorage ?? `${provider}_api_key` : BUILT_IN_KEY_STORAGE[provider];
+  BUILT_IN_KEY_STORAGE[provider] ?? getModelProvider(provider)?.keyStorage ?? `${provider}_api_key`;
 
 export const buildTextRequest = (provider: TextProviderId, model: string, apiKey: string, prompt: string): ProviderCall => {
-  if (isOpenAiCompatibleTextProvider(provider)) {
+  if (isOpenAiCompatibleHost(provider)) {
     const baseUrl = getModelProvider(provider)?.baseUrl;
     if (!baseUrl) throw new Error(`No address is registered for ${provider}.`);
-    // No response_format: these hosts are unverified for it, so the prompt asks for JSON and the parser strips fences.
+    // No response_format and no temperature: these hosts are unverified for them, so the prompt asks for JSON and the parser strips fences.
     return {
       url: `${baseUrl.replace(/\/+$/, '')}/chat/completions`,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model, temperature: 0, messages: [{ role: 'user', content: prompt }] }),
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }] }),
     };
   }
   if (provider === 'gemini') {
@@ -75,5 +70,5 @@ export const askRankingModel = async (
   options: VisionCallOptions,
 ): Promise<string> => {
   if (!apiKey.trim()) throw new Error(`No ${provider} key is set.`);
-  return postWithRetry(provider, apiKey, buildTextRequest(provider, model, apiKey, prompt), options, isOpenAiCompatibleTextProvider(provider) ? 'openai' : provider);
+  return postWithRetry(provider, apiKey, buildTextRequest(provider, model, apiKey, prompt), options, isOpenAiCompatibleHost(provider) ? 'openai' : (provider as VisionProviderId));
 };
