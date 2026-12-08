@@ -46,3 +46,13 @@ test('the colour grade and engines a format suggests are real, and the Project h
   assert.match(feature[0], /^Colour grade to start from on the Color page: Warm Film\.$/);
   assert.deepEqual(formatSuggestionLines({ preferredImageModels: [], preferredVideoModels: [] }), []);
 });
+
+test('architecture walkthrough, travel and devotional are production formats with their own defaults (audit C-014)', () => {
+  for (const id of ['arch-viz', 'travel', 'devotional']) {
+    const format = PRODUCTION_FORMATS.find((item) => item.id === id);
+    assert.ok(format, id);
+    assert.ok(format.lookSuffix.length > 20 && format.tips.length >= 1 && format.preferredImageModels.length >= 1, id);
+    assert.equal(getProductionFormat(id).id, id);
+  }
+  assert.match(getProductionFormat('arch-viz').lookSuffix, /no people/);
+});

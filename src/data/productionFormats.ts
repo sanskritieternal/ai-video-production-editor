@@ -5,7 +5,7 @@
  * picking the format once in the Project hub applies them everywhere.
  */
 
-export type ProductionFormatId = 'feature' | 'short' | 'commercial' | 'microdrama' | 'music-video' | 'documentary' | 'social' | 'explainer' | 'audiobook' | 'animated-series' | 'podcast' | 'corporate' | 'game-trailer';
+export type ProductionFormatId = 'feature' | 'short' | 'commercial' | 'microdrama' | 'music-video' | 'documentary' | 'social' | 'explainer' | 'audiobook' | 'animated-series' | 'podcast' | 'corporate' | 'game-trailer' | 'arch-viz' | 'travel' | 'devotional';
 
 export type ProductionFormat = {
   id: ProductionFormatId;
@@ -224,6 +224,51 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     preferredVideoModels: ['kling-o3-pro-fal', 'seedance-25-ref-fal'],
     emphasisPhases: ['concept', 'storyboard', 'filming'],
     tips: ['Fast cuts and dramatic reveals suit this format; avoid long static shots.'],
+  },
+  {
+    id: 'arch-viz',
+    label: 'Architecture walkthrough',
+    tagline: 'Slow, clean, no people',
+    description: 'Walkthroughs and fly-throughs of buildings, interiors and sites: slow camera, true verticals, no characters.',
+    aspectRatio: '16:9',
+    videoAspectRatio: '16:9',
+    shotDuration: 8,
+    lookSuffix: 'architectural visualisation, rectilinear wide lens, true verticals, golden hour light, clean uncluttered interiors, no people',
+    colorPresetId: 'lifted-matte',
+    preferredImageModels: ['seedream-v5-pro-fal', 'gpt-image-2-fal'],
+    preferredVideoModels: ['veo', 'seedance-25-i2v-fal'],
+    emphasisPhases: ['concept', 'storyboard', 'filming', 'review'],
+    tips: ['Keep verticals straight and the camera slow; one slow dolly or glide per shot.', 'Leave people out unless a figure is needed for scale.'],
+  },
+  {
+    id: 'travel',
+    label: 'Travel',
+    tagline: 'Places, people, journey',
+    description: 'Destination films and travel diaries: establishing views, local detail and a clear route from arrival to farewell.',
+    aspectRatio: '16:9',
+    videoAspectRatio: '16:9',
+    shotDuration: 5,
+    lookSuffix: 'travel film look, vivid natural colour, golden hour and blue hour light, wide establishing views, authentic local detail',
+    colorPresetId: 'warm-film',
+    preferredImageModels: ['nano-banana-2-fal', 'seedream-v5-pro-fal'],
+    preferredVideoModels: ['veo', 'seedance-25-i2v-fal'],
+    emphasisPhases: ['script', 'storyboard', 'filming', 'review'],
+    tips: ['Open each place with a wide establishing shot, then move to detail.', 'Show the route so the viewer knows where they are.'],
+  },
+  {
+    id: 'devotional',
+    label: 'Devotional / Wellness',
+    tagline: 'Calm, reverent, unhurried',
+    description: 'Bhajans, prayers, meditation and wellness pieces: soft light, slow pacing and respectful framing.',
+    aspectRatio: '16:9',
+    videoAspectRatio: '16:9',
+    shotDuration: 8,
+    lookSuffix: 'serene devotional look, soft warm light, gentle glow, calm slow composition, respectful and reverent framing',
+    colorPresetId: 'warm-film',
+    preferredImageModels: ['seedream-v5-pro-fal', 'nano-banana-2-fal'],
+    preferredVideoModels: ['veo', 'seedance-25-i2v-fal'],
+    emphasisPhases: ['script', 'storyboard', 'filming'],
+    tips: ['Use long, slow shots and soft dissolves; let the music or chant set the pace.', 'Show sacred figures, symbols and places with respect: no comic or distorted renderings.'],
   },
 ];
 

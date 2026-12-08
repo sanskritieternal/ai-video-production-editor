@@ -8,6 +8,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
 - Project Hub: "Tips for ..." under the Format choice now also names a colour grade to start from on the Color page and the image and video engines that suit the format. They are suggestions only; nothing is switched for you. (APP-521)
+### Added
+
+- Three new production formats in the Project hub: Architecture walkthrough, Travel and Devotional / Wellness. Each sets the look, colour and shot length and gives the Director two rules, and the Script Generator accepts them (audit C-014, APP-515).
 
 ## [3.2.225] - 2026-12-08
 
