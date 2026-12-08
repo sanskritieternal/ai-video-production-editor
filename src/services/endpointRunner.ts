@@ -38,6 +38,8 @@ export type EndpointInput = {
   /** A frame the clip should end on, and pictures that show who or what is in it. Only some services take them. */
   endImage?: EndpointPicture;
   references?: readonly EndpointPicture[];
+  /** Video, VEO Studio online only: the size of this clip. It wins over the quality saved on the endpoint. */
+  quality?: '720p' | '1080p';
 };
 
 export type EndpointRunOptions = {
@@ -321,7 +323,7 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   if (!request.prompt.trim()) throw new Error('Enter a prompt.');
   const pictures = veo ? veoStudioPicturePlan(media, request.model, request.aspectRatio || '16:9', request) : undefined;
   // The options the endpoint keeps are checked before anything is uploaded, then sent only where the model or voice takes them.
-  const veoOptions = veo ? cleanVeoOptions(endpoint.veo) : undefined;
+  const veoOptions = veo ? { ...cleanVeoOptions(endpoint.veo), ...(input.quality ? { quality: input.quality } : {}) } : undefined;
   const optionsProblem = veoOptions ? veoStudioOptionsProblem(veoOptions) : null;
   if (optionsProblem) throw new Error(`${endpoint.label}: ${optionsProblem}`);
   const pictureFields = pictures?.uploads.length ? await uploadPictures(endpoint, mapping, pictures, options) : undefined;

@@ -266,6 +266,7 @@ import { characterMotionLinesForShot, characterRuleLinesForShot } from '../../se
 import { leaveOutLine } from '../../services/shotLeaveOut';
 import { relationshipLinesForShot } from '../../services/characterRelationships';
 import { buildFilmLookPrompt, describeFilmLook, isFilmLookEmpty, normalizeFilmLook } from '../../services/filmLook';
+import { ResolutionSelect } from './ResolutionSelect';
 import { buildShotFilmLookPrompt, describeFilmLookOverride, normalizeFilmLookOverride, projectFilmLookStrength } from '../../services/shotFilmLook';
 import SketchCanvas from '../../components/SketchCanvas';
 import LiveConversation from '../../components/LiveConversation';
@@ -473,11 +474,9 @@ export type FilmingPhaseProps = {
   klingUseReferenceVideoForO3: boolean;
   klingVoiceIdsText: string;
   ltxAspectRatio: "16:9" | "9:16";
-  ltxAudioResolution: "720p" | "1080p" | "1440p" | "2160p";
   ltxCameraMotion: "none" | "low" | "medium" | "high";
   ltxFps: 24 | 25 | 48 | 50;
   ltxGenerateAudio: boolean;
-  ltxResolution: "1080p" | "2k" | "4k";
   normalizeKlingMultiFrameShotNumbers: (values?: Array<number | null>) => number[];
   projectPath: string;
   pushUiStatus: (message: string) => void;
@@ -485,7 +484,6 @@ export type FilmingPhaseProps = {
   pVideoDraftMode: boolean;
   pVideoFps: 24 | 48;
   pVideoPromptUpsampling: boolean;
-  pVideoResolution: "720p" | "1080p";
   referenceAspectRatio: AspectRatioOption;
   references: ReferenceItem[];
   removeShotClipSound: (shotNumber: number) => Promise<void>;
@@ -508,17 +506,14 @@ export type FilmingPhaseProps = {
   setKlingUseReferenceVideoForO3: React.Dispatch<React.SetStateAction<boolean>>;
   setKlingVoiceIdsText: React.Dispatch<React.SetStateAction<string>>;
   setLtxAspectRatio: React.Dispatch<React.SetStateAction<"16:9" | "9:16">>;
-  setLtxAudioResolution: React.Dispatch<React.SetStateAction<"720p" | "1080p" | "1440p" | "2160p">>;
   setLtxCameraMotion: React.Dispatch<React.SetStateAction<"none" | "low" | "medium" | "high">>;
   setLtxFps: React.Dispatch<React.SetStateAction<24 | 25 | 48 | 50>>;
   setLtxGenerateAudio: React.Dispatch<React.SetStateAction<boolean>>;
-  setLtxResolution: React.Dispatch<React.SetStateAction<"1080p" | "2k" | "4k">>;
   setMediaItems: React.Dispatch<React.SetStateAction<MediaItem[]>>;
   setPVideoAspectRatio: React.Dispatch<React.SetStateAction<"16:9" | "9:16" | "1:1" | "4:3" | "3:4" | "3:2" | "2:3">>;
   setPVideoDraftMode: React.Dispatch<React.SetStateAction<boolean>>;
   setPVideoFps: React.Dispatch<React.SetStateAction<24 | 48>>;
   setPVideoPromptUpsampling: React.Dispatch<React.SetStateAction<boolean>>;
-  setPVideoResolution: React.Dispatch<React.SetStateAction<"720p" | "1080p">>;
   setShotPersonaFilter: React.Dispatch<React.SetStateAction<string>>;
   setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
   setStoryBible: React.Dispatch<React.SetStateAction<StoryBible>>;
@@ -597,11 +592,9 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   klingUseReferenceVideoForO3,
   klingVoiceIdsText,
   ltxAspectRatio,
-  ltxAudioResolution,
   ltxCameraMotion,
   ltxFps,
   ltxGenerateAudio,
-  ltxResolution,
   normalizeKlingMultiFrameShotNumbers,
   projectPath,
   pushUiStatus,
@@ -609,7 +602,6 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   pVideoDraftMode,
   pVideoFps,
   pVideoPromptUpsampling,
-  pVideoResolution,
   referenceAspectRatio,
   references,
   removeShotClipSound,
@@ -632,17 +624,14 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   setKlingUseReferenceVideoForO3,
   setKlingVoiceIdsText,
   setLtxAspectRatio,
-  setLtxAudioResolution,
   setLtxCameraMotion,
   setLtxFps,
   setLtxGenerateAudio,
-  setLtxResolution,
   setMediaItems,
   setPVideoAspectRatio,
   setPVideoDraftMode,
   setPVideoFps,
   setPVideoPromptUpsampling,
-  setPVideoResolution,
   setShotPersonaFilter,
   setShotPrompts,
   setStoryBible,
@@ -928,15 +917,6 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                     <option value="9:16">9:16</option>
                                                 </select>
                                                 <select
-                                                    value={ltxResolution}
-                                                    onChange={(e) => setLtxResolution(e.target.value as '1080p' | '2k' | '4k')}
-                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
-                                                >
-                                                    <option value="1080p">1080p</option>
-                                                    <option value="2k">2K</option>
-                                                    <option value="4k">4K</option>
-                                                </select>
-                                                <select
                                                     value={ltxFps}
                                                     onChange={(e) => setLtxFps(Number(e.target.value) as 24 | 25 | 48 | 50)}
                                                     className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
@@ -973,16 +953,6 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                         {videoModel === 'ltx-audio' && (
                                             <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2">
                                                 <span className="text-[10px] uppercase tracking-wider text-fg-muted">LTX Audio</span>
-                                                <select
-                                                    value={ltxAudioResolution}
-                                                    onChange={(e) => setLtxAudioResolution(e.target.value as '720p' | '1080p' | '1440p' | '2160p')}
-                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
-                                                >
-                                                    <option value="720p">720p</option>
-                                                    <option value="1080p">1080p</option>
-                                                    <option value="1440p">1440p</option>
-                                                    <option value="2160p">2160p</option>
-                                                </select>
                                             </div>
                                         )}
                                         {videoModel === 'p-video' && (
@@ -1000,14 +970,6 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                     <option value="3:2">3:2</option>
                                                     <option value="2:3">2:3</option>
                                                     <option value="1:1">1:1</option>
-                                                </select>
-                                                <select
-                                                    value={pVideoResolution}
-                                                    onChange={(e) => setPVideoResolution(e.target.value as '720p' | '1080p')}
-                                                    className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
-                                                >
-                                                    <option value="720p">720p</option>
-                                                    <option value="1080p">1080p</option>
                                                 </select>
                                                 <select
                                                     value={pVideoFps}
@@ -1055,6 +1017,16 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 />
                                             </div>
                                         )}
+                                        <div className="flex flex-wrap items-center gap-2 bg-card p-2 rounded-lg border border-line mr-2" data-testid="hub-project-resolution">
+                                            <span className="text-[10px] uppercase tracking-wider text-fg-muted">Resolution</span>
+                                            <ResolutionSelect
+                                                engineId={videoModel}
+                                                value={storyBible.videoResolution}
+                                                ariaLabel="Project video resolution"
+                                                onChange={(next) => updateBible({ videoResolution: next })}
+                                            />
+                                            <span className="text-[10px] text-fg-subtle">Every shot, unless it has its own. Each shot can change it below the film.</span>
+                                        </div>
                                         </div>
                                     </details>
                                     <details className="phase-settings">
@@ -1345,6 +1317,18 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 continuityReview: undefined,
                                                                             } : s))}
                                                                         />
+                                                                        <div className="space-y-1" data-testid="hub-shot-resolution">
+                                                                            <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Video Resolution</span>
+                                                                            <ResolutionSelect
+                                                                                engineId={videoModel}
+                                                                                value={shot.videoResolution}
+                                                                                inheritedValue={storyBible.videoResolution ?? null}
+                                                                                inheritedLabel={storyBible.videoResolution ? `Project: ${storyBible.videoResolution}` : undefined}
+                                                                                ariaLabel={`Video resolution for shot ${shot.shot}`}
+                                                                                onChange={(next) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, videoResolution: next } : s))}
+                                                                                className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:outline-none focus:border-accent"
+                                                                            />
+                                                                        </div>
                                                                         <div className="space-y-1">
                                                                             <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Camera Movement Preset</span>
                                                                             <select

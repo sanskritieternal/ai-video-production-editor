@@ -5,7 +5,7 @@
 The Video page makes motion clips with AI video models. You describe the clip, choose an engine, and add only the guides that model needs.
 
 ## What you can do here
-- Choose a **Video Engine**, a format and a duration.
+- Choose a **Video Engine**, a format, a duration and a **Resolution** (480p, 720p, 1080p, 1440p or 2160p).
 - Add a **Start Frame**, end frame, audio or other references when the model supports them.
 - Open **Guides, References & Advanced Controls** for model settings.
 - With a **VEO Studio online** model (your own endpoint), add a start frame (Veo 3.1 Lite also takes an end frame), or use **Add as Element Ref** on library pictures: up to 3 with Veo 3.1 Lite (8 seconds), up to 10 with Omni 10. Use frames or element references, not both. A frame of another shape is cut to the clip's shape from the middle.
@@ -17,7 +17,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 ## Steps
 1. Write in **What should the video show?**
 2. Pick the engine. Read the notes under **Selected model** to see what it needs.
-3. Choose the format and duration.
+3. Choose the format, duration and resolution.
 4. Add a start frame or other guide if the model asks for one.
 5. Check **Request that will be sent** and the estimated cost.
 6. Press **Generate Video**. If the button says to complete items, add what is missing first.
@@ -27,5 +27,9 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - Generating video needs API keys connected in Settings. A model of your own endpoint needs only that endpoint's key, or no key if the server runs on your computer or network.
 - Each generation can use credits or your provider account.
 - Formats, lengths and guides differ between models.
+- Each engine can make only some resolutions. If you pick one it cannot make, the page uses the nearest one it can and tells you under the buttons. Until you pick, every engine uses its own default size, so nothing gets more expensive by itself. Larger sizes usually cost more, and the estimate is for the default size.
+- Veo 3.1 and Veo 3.1 Fast (Replicate) and Veo 3.1 Lite (VEO Studio) take 720p or 1080p. 1080p on VEO Studio needs a plan that allows it. Omni 10 makes 720p only.
+- Some engines have a fixed size (for example Gemini Omni and Kling). The page says so instead of showing buttons.
+- There is no 8K option, because no engine makes 8K. Under each finished clip, **Upscale to 4K** opens the Upscale page with that clip and the 4K size set. The video upscalers there stop at 4K, so 8K is not offered for clips. It runs on the Upscale page and has its own cost.
 - With a VEO Studio endpoint, you can enter an old job ID to fetch a result without generating again.
 - The film look switch needs an open project.
