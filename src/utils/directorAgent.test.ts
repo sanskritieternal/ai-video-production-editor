@@ -178,7 +178,7 @@ test('the Director reads eyeline and screen side by id or wording and reports a 
 test('every production format with Director rules has at least two, and the main formats are covered (audit C-012)', async () => {
   const { DIRECTOR_FORMAT_RULES } = await import('./directorAgent.ts');
   const { PRODUCTION_FORMATS } = await import('../data/productionFormats.ts');
-  for (const id of ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer']) {
+  for (const id of ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer', 'arch-viz', 'travel', 'devotional']) {
     assert.ok((DIRECTOR_FORMAT_RULES[id] ?? []).length >= 2, `${id} has fewer than two rules`);
     assert.ok(PRODUCTION_FORMATS.some((format) => format.id === id), `${id} is not a production format`);
   }

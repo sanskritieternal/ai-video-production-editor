@@ -7,6 +7,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Changed
 
 - Faster start: each page now loads the first time you open it, so the editor's first screen no longer loads the code of every page. The first load shrank from about 12 MB to about 5.4 MB (3.5 MB to 1.6 MB compressed). A page you open for the first time shows a short "Opening page…" line. (APP-540)
+### Added
+
+- Three new production formats in the Project hub: Architecture walkthrough, Travel and Devotional / Wellness. Each sets the look, colour and shot length and gives the Director two rules, and the Script Generator accepts them (audit C-014, APP-515).
 
 ## [3.2.225] - 2026-12-08
 
