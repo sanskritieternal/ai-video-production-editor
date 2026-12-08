@@ -12,7 +12,7 @@
  */
 import { getFalVideoCatalogEntry } from '../services/falVideoCatalog.ts';
 
-import { VIDEO_RESOLUTION_LADDER, isVideoResolution, type VideoResolution } from './videoResolutionLadder';
+import { VIDEO_RESOLUTION_LADDER, isVideoResolution, type VideoResolution } from './videoResolutionLadder.ts';
 export { VIDEO_RESOLUTION_LADDER, isVideoResolution, type VideoResolution };
 
 /** Pixel height of each rung. 1440p is QHD, 2160p is 4K UHD. */
