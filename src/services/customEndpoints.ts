@@ -395,13 +395,31 @@ export const parseModelList = (json: unknown): CustomEndpointModel[] => {
 
 export type EndpointProbe = { ok: true; models: CustomEndpointModel[] } | { ok: false; error: string };
 
+/**
+ * The request that asks an API for its model list. Anthropic's own list needs its key in `x-api-key` and an
+ * `anthropic-version` header (without it the answer is "HTTP 400: anthropic-version: header is required"), and
+ * returns 20 models a page unless asked for more. Every other host gets the OpenAI-style bearer header.
+ */
+export const modelListRequest = (target: Pick<TextTarget, 'baseUrl' | 'apiKey'>): { url: string; headers: Record<string, string> } => {
+  let host = '';
+  try { host = new URL(target.baseUrl).hostname.toLowerCase(); } catch { /* not a URL: treated as a generic host below */ }
+  if (host === 'api.anthropic.com') {
+    return {
+      url: `${target.baseUrl}/models?limit=1000`,
+      headers: { 'anthropic-version': '2023-06-01', ...(target.apiKey ? { 'x-api-key': target.apiKey } : {}) },
+    };
+  }
+  return { url: `${target.baseUrl}/models`, headers: target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : {} };
+};
+
 /** Asks the API for its model list. The only call the Models page makes to a provider; it sends no prompt. */
 export const fetchEndpointModels = async (
   target: Pick<TextTarget, 'baseUrl' | 'apiKey'>,
   fetchFn: typeof fetch = (input, init) => fetch(input, init),
 ): Promise<EndpointProbe> => {
   try {
-    const response = await fetchFn(`${target.baseUrl}/models`, { headers: target.apiKey ? { Authorization: `Bearer ${target.apiKey}` } : {}, credentials: 'omit' });
+    const request = modelListRequest(target);
+    const response = await fetchFn(request.url, { headers: request.headers, credentials: 'omit' });
     const text = await response.text();
     if (!response.ok) {
       let message = '';
