@@ -5,6 +5,7 @@ import { COMPOSITION_PRESETS } from '../data/compositionData.ts';
 import { WEATHER_PRESETS } from '../data/weatherData.ts';
 import { EYELINE_PRESETS, SCREEN_SIDE_PRESETS } from '../data/eyelineData.ts';
 import { AUDIO_POLICIES } from '../services/audioPolicy.ts';
+import { VIDEO_RESOLUTION_LADDER } from '../config/videoResolutionLadder.ts';
 
 export { DIRECTOR_PERSONA_IDS } from '../data/directorPersonaIds.ts';
 
@@ -20,4 +21,6 @@ export const COMPOSITION_IDS = COMPOSITION_PRESETS.map((entry) => entry.id);
 export const WEATHER_IDS = WEATHER_PRESETS.map((entry) => entry.id);
 export const EYELINE_IDS = EYELINE_PRESETS.map((entry) => entry.id);
 export const SCREEN_SIDE_IDS = SCREEN_SIDE_PRESETS.map((entry) => entry.id);
+/** The sizes a shot or a project can ask for (the video resolution picker). */
+export const VIDEO_RESOLUTION_IDS: string[] = [...VIDEO_RESOLUTION_LADDER];
 export const AUDIO_POLICY_IDS = AUDIO_POLICIES.filter((entry) => entry.id !== 'auto').map((entry) => entry.id);

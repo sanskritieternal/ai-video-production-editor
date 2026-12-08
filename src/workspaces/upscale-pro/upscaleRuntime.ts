@@ -16,6 +16,7 @@ import {
   upscaleImageWithCrystal,
   upscaleImageWithTopaz,
   upscaleVideoWithCrystal,
+  upscaleVideoWithBria,
   upscaleVideoWithTopaz,
 } from '../../services/replicateService';
 import { toLtxVideoUri, upscaleVideoToAcesHdrWithLtx } from '../../services/ltxService';
@@ -361,7 +362,7 @@ const saveToFolder = async (folder: string, fileName: string, url: string): Prom
 // Pipeline runner
 // ---------------------------------------------------------------------------
 
-const IMAGE_FALLBACK_FOR_VIDEO: Record<string, EnhanceModelId> = { 'topaz-video': 'topaz', 'crystal-video': 'crystal' };
+const IMAGE_FALLBACK_FOR_VIDEO: Record<string, EnhanceModelId> = { 'topaz-video': 'topaz', 'crystal-video': 'crystal', 'bria-video': 'topaz' };
 
 const runEnhance = async (modelId: EnhanceModelId, payload: Payload, opts: { scale: number; resolution?: string }): Promise<MediaItem> => {
   switch (modelId) {
@@ -371,6 +372,7 @@ const runEnhance = async (modelId: EnhanceModelId, payload: Payload, opts: { sca
     case 'topaz': return upscaleImageWithTopaz(payload, opts);
     case 'crystal-video': return upscaleVideoWithCrystal(payload, opts);
     case 'topaz-video': return upscaleVideoWithTopaz(payload, opts);
+    case 'bria-video': return upscaleVideoWithBria(payload, opts);
     default: throw new Error('Unknown upscale model.');
   }
 };

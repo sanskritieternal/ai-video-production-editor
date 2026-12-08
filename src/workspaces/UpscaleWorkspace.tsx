@@ -354,13 +354,20 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     settingsRef.current = next;
     setSettings(next);
   }, []);
+  // A seed is used once: React may run this effect again before the parent has cleared it, which added the picture twice.
+  const handledSeedRef = useRef<UpscaleSeed | null>(null);
   useEffect(() => {
-    if (!seed) return;
+    if (!seed || handledSeedRef.current === seed) return;
     const item = mediaItems.find((entry) => entry.id === seed.mediaId);
     if (!item) return;
+    handledSeedRef.current = seed;
     onConsumeSeed?.();
     void addMediaItem(item).catch((error) => setNotice(String(error?.message || error)));
-    updateSettings((draft) => { draft.output.mode = 'preset'; draft.output.preset = seed.preset; });
+    updateSettings((draft) => {
+      draft.output.mode = 'preset';
+      draft.output.preset = seed.preset;
+      if (seed.videoModel) draft.enhance.videoModel = seed.videoModel;
+    });
   }, [seed, mediaItems, addMediaItem, updateSettings, onConsumeSeed]);
   const setView = useCallback((patch: Partial<ViewState>) => setViewState((prev) => ({ ...prev, ...patch })), []);
   const setIo = useCallback((range: Range) => {
