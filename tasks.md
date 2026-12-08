@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 50 |
+| Owner list (O-, L-) | 51 |
 | Plans in future-improvements/ | 32 of 55 |
-| Completed or closed tracker rows | 526 (listed at the end) |
+| Completed or closed tracker rows | 531 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -96,6 +96,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-33 | Open | Try the packaged 3.2.216 | Run the QA copy `F:/ai-video-production-editor-qa/p0-01-installed/AI Video Production Editor.exe` (it holds 3.2.216 sin… |
 | O-35 | Open | Try the packaged 3.2.217; say whether to push its tag and update the QA copy | Run `F:/ai-video-production-editor-build/release-3.2.217/win-unpacked/AI Video Production Editor.exe` (close the develo… |
 | O-37 | Open | Try Settings → AI providers → Defaults in the desktop app: pick fal.ai, then a model that is not a preset (for example Krea 3 or Kling O3 Pro), then MachGen; save, and check Make Image, Make Video an… | APP-441 and APP-442 were checked only in the browser preview. |
+| O-56 | Open | Script Generator audit batch C-016, C-035, C-036: try it in the app and decide the open points | (1) Wizard, Research: write an edition and a page on a source with no link (the line under its "I opened it" box) and p… |
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
 | O-50 | Open | Video resolution (plan 54): check on your own machine what could not be seen from here | Seen from the agent on 2026-12-08: a real Veo 3.1 Lite clip at quality 1080p measured 1920 x 1080 (VEO Studio plan tool… |
@@ -188,7 +189,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>526 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>531 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -673,6 +674,11 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-527 | Completed | No automated check that generated OTIO clip ranges match the timeline, and no round trip through an OTIO reader |
 | APP-528 | Completed | The agent permission policy 'allow' removed the human gate with no visible sign; no record of what agents were allowed to do |
 | APP-529 | Completed | The working folder of an agent session was supplied by the page (home folder by default) with no check |
+| APP-535 | Completed | Script Generator research: a book or manuscript source with no link could not be accepted, so Run all and the checker kept asking for a lin… |
+| APP-536 | Completed | Script Generator research: search results were added one at a time and ticked elsewhere (audit C-016) |
+| APP-537 | Completed | Script Generator Library had no niche or structure for cinematic genres (audit C-035) |
+| APP-538 | Completed | Script Generator: no check that narration terms are in the story bible glossary (audit C-036) |
+| APP-539 | Completed | Script Generator: a glossary entry's on-screen look (visualCue) is not offered to a shot that mentions the term (audit C-036) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
