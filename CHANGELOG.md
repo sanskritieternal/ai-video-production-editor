@@ -9,6 +9,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Export: interchange files (FCPXML, EDL, OpenTimelineIO, Nuke, Natron, the VFX and color manifests) are now saved in the project folder under exports/interchange, and the finished job shows the full path. With no project folder they are saved with Save as, as before. The color manifest note is now in English. A new test reads the generated OpenTimelineIO file and checks every clip range against the timeline. (APP-525, APP-526, APP-527; audit E-009)
 - Settings, Agents: a new Permissions and folders section. Each running agent session shows whether it asks first or allows without asking, and you can switch it (Allow asks you to confirm and lasts only until the agent stops). Agents may only work inside an approved folder: the open project, the editor's own agent workspace, or a folder you add with Add folder; any other folder is refused with the reason. Every permission answer, policy change and refused folder is written to an activity log you can read there and export. (APP-528, APP-529; audit F-010)
 - Agents (Claude Code, Codex, Gemini CLI) now start in the open project folder instead of your home folder, or in the editor's agent workspace when no project is open. (APP-529)
+### Added
+
+- Three new production formats in the Project hub: Architecture walkthrough, Travel and Devotional / Wellness. Each sets the look, colour and shot length and gives the Director two rules, and the Script Generator accepts them (audit C-014, APP-515).
 
 ## [3.2.225] - 2026-12-08
 
