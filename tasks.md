@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 52 |
-| Plans in future-improvements/ | 34 of 57 |
-| Completed or closed tracker rows | 532 (listed at the end) |
+| Owner list (O-, L-) | 53 |
+| Plans in future-improvements/ | 32 of 55 |
+| Completed or closed tracker rows | 537 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -96,6 +96,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-33 | Open | Try the packaged 3.2.216 | Run the QA copy `F:/ai-video-production-editor-qa/p0-01-installed/AI Video Production Editor.exe` (it holds 3.2.216 sin… |
 | O-35 | Open | Try the packaged 3.2.217; say whether to push its tag and update the QA copy | Run `F:/ai-video-production-editor-build/release-3.2.217/win-unpacked/AI Video Production Editor.exe` (close the develo… |
 | O-37 | Open | Try Settings → AI providers → Defaults in the desktop app: pick fal.ai, then a model that is not a preset (for example Krea 3 or Kling O3 Pro), then MachGen; save, and check Make Image, Make Video an… | APP-441 and APP-442 were checked only in the browser preview. |
+| O-54 | Open | Camera work (APP-530 to APP-534): try the Video page and Node Space in the packaged build when there is one | Open Video, expand **Camera: shot type, lens, movement**, pick a shot type, a lens and a movement and read the **Prompt… |
 | O-56 | Open | Script Generator audit batch C-016, C-035, C-036: try it in the app and decide the open points | (1) Wizard, Research: write an edition and a page on a source with no link (the line under its "I opened it" box) and p… |
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
@@ -184,15 +185,13 @@ The status is read from each plan's own status line; open the file to see what i
 | [48-generator-project-work-sync.md](future-improvements/48-generator-project-work-sync.md) Keep the Script Generator in step with Project work (every text field the app s… | Built or merged (check the file for leftovers) | plan written 2026-12-03 from the source of `origin/main` (3.2.182 era). **All slices are built** (2026-12-03): slices 0 and 1 in 3.2.191 (field guide, per-shot choices), slices 2 and 3 in 3.2.192 (wa… |
 | [49-unified-model-registry.md](future-improvements/49-unified-model-registry.md) One registry for every AI model and provider, with one picker everywhere (APP-2… | Built or merged (check the file for leftovers) | plan written 2026-12-03 from `origin/main` (3.2.196). **Phases 1 to 4 are built** on branch `docs/model-registry-plan`, not released, not merged. See "What was built" at the end for what was and was… |
 | [50-guide-help-pages-design-system-sync.md](future-improvements/50-guide-help-pages-design-system-sync.md) 50. Help pages, design system and keeping the app in sync | Built or merged (check the file for leftovers) | Built and completed in 3.2.211 (APP-401 to APP-403); later pages follow the sync rule in CLAUDE.md. |
-| [51-filming-review-and-ranking-models.md](future-improvements/51-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-451) | Open | plan written 2026-12-07. **Not built.** Depends on plan 49 (one model registry, APP-280), which is built on `docs/model-registry-plan` but not merged. |
 | [51-social-media-publishing.md](future-improvements/51-social-media-publishing.md) 51. Social media publishing | Open | Phases 1, 2A and 2B are built on branch `feat/social-publishing` (worktree `F:\ai-video-production-editor-social`), committed, not pushed, not packaged. Phase 3 (direct posting) and Phase 4 are not b… |
-| [52-cartoon-filming-style-drift.md](future-improvements/52-cartoon-filming-style-drift.md) Plan 52: cartoon style drift in Filming | Open | planned, not started. Date: 2026-12-08. |
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Open | planned, not started. Date: 2026-12-08. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>532 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>537 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -677,6 +676,11 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-527 | Completed | No automated check that generated OTIO clip ranges match the timeline, and no round trip through an OTIO reader |
 | APP-528 | Completed | The agent permission policy 'allow' removed the human gate with no visible sign; no record of what agents were allowed to do |
 | APP-529 | Completed | The working folder of an agent session was supplied by the page (home folder by default) with no check |
+| APP-530 | Completed | The 34 shot-type ids mixed size, angle, movement, focus and framing in one field, and the Director and the camera lint each kept their own… |
+| APP-531 | Completed | The 10 camera rules were only prompt text; the 180-degree, screen-direction, one-lens and reveal rules were checked nowhere, and the older… |
+| APP-532 | Completed | The continuity rules ran only after filming, on pictures, with their own names; planning had no check and no shared rule ids |
+| APP-533 | Completed | The standalone Video page had no camera movement, lens or shot-type pickers |
+| APP-534 | Completed | Node Space had no camera node |
 | APP-535 | Completed | Script Generator research: a book or manuscript source with no link could not be accepted, so Run all and the checker kept asking for a lin… |
 | APP-536 | Completed | Script Generator research: search results were added one at a time and ticked elsewhere (audit C-016) |
 | APP-537 | Completed | Script Generator Library had no niche or structure for cinematic genres (audit C-035) |
