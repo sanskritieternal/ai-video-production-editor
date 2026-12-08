@@ -226,6 +226,7 @@ import { clipVersionsOf, relativeClipPath, savedClipFileUrl, stripClipAudio } fr
 import { reviewFilmedClip } from '../services/visionClipReview';
 import { rankingBatchWarning, readRankingDefault, resolveRanking, type EffectiveRanking, type RankingSelection } from '../services/rankingChoice';
 import { rankReferences } from '../services/referenceRanking';
+import { readRankingConfig } from '../services/rankingConfig';
 import { askRankingModel, textProviderKeyStorage, type TextProviderId } from '../services/referenceRankingProviders';
 import { createVisionReviewHistory } from '../services/visionReviewHistory';
 import type { VisionProviderId, VisionReference } from '../services/visionReview';
@@ -7788,6 +7789,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     }
                     : undefined,
             },
+            readRankingConfig(),
         );
         if (outcome.source === 'local-fallback') {
             notify(`Shot ${shot.shot}: the ranking model did not answer (${outcome.fallbackReason || 'no reason given'}), so references were matched by name.`, { tone: 'info' });

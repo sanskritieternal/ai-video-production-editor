@@ -18,6 +18,10 @@ export const VISION_REVIEW_MODELS: readonly VisionReviewModelOption[] = [
   { provider: 'openai', model: 'gpt-5-nano', label: 'OpenAI gpt-5-nano' },
   { provider: 'anthropic', model: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
   { provider: 'anthropic', model: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+  // Kimi and DeepSeek document image input as a base64 data URL; the ids are the ones their vision guides name (2026-12-08). Not run with a real key.
+  { provider: 'moonshot', model: 'kimi-k3.1-pro', label: 'Kimi K3.1 Pro' },
+  { provider: 'moonshot', model: 'kimi-k3', label: 'Kimi K3' },
+  { provider: 'deepseek', model: 'deepseek-flash', label: 'DeepSeek Flash' },
 ];
 
 /** The stored choice. 'inherit' follows the default, 'embeddings' is today's Gemini check only, or a model. */

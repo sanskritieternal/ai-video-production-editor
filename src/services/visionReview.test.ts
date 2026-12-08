@@ -164,3 +164,29 @@ test('sendVisionReview refuses to run without a key', async () => {
     /No gemini key is set/,
   );
 });
+
+test('Kimi and DeepSeek get an OpenAI-style request with the frames as base64 image_url parts, and no response_format or temperature', () => {
+  const expected = { moonshot: 'https://api.moonshot.ai/v1/chat/completions', deepseek: 'https://api.deepseek.com/v1/chat/completions' } as const;
+  for (const provider of ['moonshot', 'deepseek'] as const) {
+    const call = buildVisionRequest(provider, 'some-vision-model', 'KEY-123', request);
+    assert.equal(call.url, expected[provider]);
+    assert.equal(call.headers.Authorization, 'Bearer KEY-123');
+    assert.equal(call.body.includes('KEY-123'), false);
+    const body = JSON.parse(call.body);
+    assert.equal('response_format' in body, false);
+    assert.equal('temperature' in body, false);
+    const images = body.messages[0].content.filter((part: { type: string }) => part.type === 'image_url');
+    assert.equal(images.length, 3, 'one reference and two frames');
+    assert.match(images[0].image_url.url, /^data:image\/png;base64,/);
+  }
+});
+
+test('a reply from Kimi is read as an OpenAI-style reply, and its errors name Kimi, not OpenAI', async () => {
+  const ok: VisionTransport = async () => ({ status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: '{"criteria":[]}' } }] }) });
+  assert.equal(await sendVisionReview('moonshot', 'kimi-k3', 'KEY', request, { transport: ok }), '{"criteria":[]}');
+  const bad: VisionTransport = async () => ({ status: 401, text: async () => 'invalid key KEY-SECRET' });
+  await assert.rejects(
+    sendVisionReview('deepseek', 'deepseek-flash', 'KEY-SECRET', request, { transport: bad, wait: async () => {} }),
+    (error: Error) => /^deepseek answered 401/.test(error.message) && !error.message.includes('KEY-SECRET'),
+  );
+});
