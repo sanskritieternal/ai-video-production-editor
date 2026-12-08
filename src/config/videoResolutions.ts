@@ -141,3 +141,10 @@ export const isVideoResolution = (value: unknown): value is VideoResolution => t
  */
 export const resolveWantedResolution = (shot?: { videoResolution?: unknown } | null, project?: { videoResolution?: unknown } | null): VideoResolution | null =>
   (isVideoResolution(shot?.videoResolution) ? shot!.videoResolution : null) ?? (isVideoResolution(project?.videoResolution) ? project!.videoResolution : null);
+
+/** The whole ladder as list entries for a picker: a rung the engine cannot make says what it will use instead ("2160p (uses 1080p)"). */
+export const resolutionChoices = (spec: VideoResolutionSpec): Array<{ rung: VideoResolution; label: string; supported: boolean }> =>
+  VIDEO_RESOLUTION_LADDER.map((rung) => {
+    const fit = fitResolution(spec, rung);
+    return { rung, supported: !fit.changed, label: fit.changed ? `${rung} (uses ${fit.resolution})` : rung };
+  });

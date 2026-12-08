@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FAL_VIDEO_CATALOG } from '../services/falVideoCatalog.ts';
-import { VIDEO_RESOLUTION_LADDER, fitResolution, getVideoResolutionSpec, providerResolutionToRung, resolveWantedResolution, veoStudioEngineResolutionSpec, veoStudioOnlineResolutionSpec } from './videoResolutions.ts';
+import { VIDEO_RESOLUTION_LADDER, fitResolution, getVideoResolutionSpec, providerResolutionToRung, resolutionChoices, resolveWantedResolution, veoStudioEngineResolutionSpec, veoStudioOnlineResolutionSpec } from './videoResolutions.ts';
 
 const spec = (id: string) => {
   const found = getVideoResolutionSpec(id);
@@ -113,4 +113,18 @@ test('a shot own size wins over the project size, and a bad value is ignored', (
   assert.equal(resolveWantedResolution(undefined, undefined), null);
   assert.equal(resolveWantedResolution({ videoResolution: '8K' }, { videoResolution: '720p' }), '720p', 'an unknown size falls back to the project');
   assert.equal(resolveWantedResolution({ videoResolution: '8K' }, { videoResolution: 'big' }), null);
+});
+
+test('the Project Hub sends no hard-coded resolution literal when it films a shot', () => {
+  const source = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const from = source.indexOf('const renderVideoAttempt = async');
+  const to = source.indexOf('const reviewVideoAttempt = async');
+  assert.ok(from > 0 && to > from, 'the filming dispatch moved; update this test');
+  assert.equal(/resolution: '\d+[pP]'/.test(source.slice(from, to)), false, 'a literal resolution is back in the Project Hub dispatch');
+});
+
+test('the picker list names what an unsupported size will use', () => {
+  const labels = resolutionChoices(spec('grok-video')).map((choice) => choice.label);
+  assert.deepEqual(labels, ['480p', '720p', '1080p (uses 720p)', '1440p (uses 720p)', '2160p (uses 720p)']);
+  assert.deepEqual(resolutionChoices(spec('flux-3-t2v-fal')).filter((choice) => !choice.supported).map((choice) => choice.label), ['480p (uses 720p)']);
 });

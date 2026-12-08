@@ -1,3 +1,6 @@
+import { fitResolution, resolveWantedResolution } from '../config/videoResolutions';
+import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
+import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../services/veoStudioImage';
 import { useModelPrefs } from '../components/ModelPicker';
 import { isModelOptionVisible } from '../services/modelPrefs';
@@ -641,13 +644,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (videoModel === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio') setVideoDurationSeconds(8);
     }, [videoModel]);
     const [ltxAspectRatio, setLtxAspectRatio] = useState<'16:9' | '9:16'>('16:9');
-    const [ltxResolution, setLtxResolution] = useState<'1080p' | '2k' | '4k'>('1080p');
     const [ltxFps, setLtxFps] = useState<24 | 25 | 48 | 50>(24);
     const [ltxCameraMotion, setLtxCameraMotion] = useState<'none' | 'low' | 'medium' | 'high'>('medium');
     const [ltxGenerateAudio, setLtxGenerateAudio] = useState<boolean>(true);
-    const [ltxAudioResolution, setLtxAudioResolution] = useState<'720p' | '1080p' | '1440p' | '2160p'>('1080p');
     const [pVideoAspectRatio, setPVideoAspectRatio] = useState<'16:9' | '9:16' | '4:3' | '3:4' | '3:2' | '2:3' | '1:1'>('16:9');
-    const [pVideoResolution, setPVideoResolution] = useState<'720p' | '1080p'>('720p');
     const [pVideoFps, setPVideoFps] = useState<24 | 48>(24);
     const [pVideoDraftMode, setPVideoDraftMode] = useState<boolean>(false);
     const [pVideoPromptUpsampling, setPVideoPromptUpsampling] = useState<boolean>(true);
@@ -9595,6 +9595,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     }, FILMING_VIDEO_MODELS.filter((id) => id !== 'auto' && id !== 'custom-video'), 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing')).model
                     : videoModel;
                 if (videoModel === 'auto') console.info(`Auto video model for shot ${shot.shot}: ${activeVideoModel}`);
+                // The size for the engine that will really run: the shot's own choice, else the project's, else the engine's default.
+                const shotResolutionSpec = videoResolutionSpecForEngine(activeVideoModel);
+                const shotFit = shotResolutionSpec ? fitResolution(shotResolutionSpec, resolveWantedResolution(shot, storyBible)) : null;
+                const resolutionApi = shotFit?.api;
+                if (shotFit?.changed && shotFit.note) console.info(`Filming Shot ${shot.shot}: ${shotFit.note}`);
                 // Models that make their own sound voice only what the prompt says. The shot's line
                 // lives in voiceoverText, so the voice source decides what is added to the prompt
                 // that is sent (the saved motion prompt is never changed): the line, an instruction
@@ -9627,13 +9632,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
                 }
                 if (activeVideoModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
-                    return generateWithEndpoint(activeVideoModel, 'video', endpointVideoInput(activeVideoModel, {
+                    return generateWithEndpoint(activeVideoModel, 'video', { ...endpointVideoInput(activeVideoModel, {
                         prompt: candidateMotionPrompt,
                         aspectRatio: referenceAspectRatio,
                         durationSeconds: normalizedDurationSeconds,
                         startFrame: referencePayload,
                         endFrame: endFramePayload,
-                    }), { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
+                    }), ...(shotFit && resolutionApi ? { quality: resolutionApi as '720p' | '1080p' } : {}) }, { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
                 }
                 if (activeVideoModel === 'custom-video') {
                     return generateWithCustomVideoAdapter(getCustomVideoAdapterConfig(), {
@@ -9642,6 +9647,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         aspectRatio: referenceAspectRatio,
                         imageBase64: referencePayload?.base64,
                         imageMimeType: referencePayload?.mimeType,
+                        ...(shotFit && resolutionApi ? { quality: resolutionApi === '720p' ? '720' as const : '1080' as const } : {}),
                     }, { onProgress: (message) => console.log(`Filming Shot ${shot.shot}: ${message}`) });
                 }
                 if (activeVideoModel === 'grok-video') {
@@ -9650,7 +9656,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         prompt: [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '720p',
+                        resolution: resolutionApi as '480p' | '720p',
                         imageUrl: publicImageUrl,
                         onProgress: (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
                     });
@@ -9663,14 +9669,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         prompt: candidateMotionPrompt,
                         image: referencePayload,
                         duration: normalizedDurationSeconds as 6 | 8 | 10,
-                        resolution: ltxAudioResolution,
+                        resolution: resolutionApi as '720p' | '1080p' | '1440p' | '2160p',
                     });
                 }
                 if (activeVideoModel === 'wan-v27-t2v-fal') {
                     return generateVideoWithFalWanV27Text(candidateMotionPrompt, {
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '1080p',
+                        resolution: resolutionApi as '720p' | '1080p',
                         audio: voiceoverPayload,
                     });
                 }
@@ -9704,7 +9710,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
                         '16:9',
                         referencePayload,
-                        VEO_API_MODEL[activeVideoModel]
+                        VEO_API_MODEL[activeVideoModel],
+                        resolutionApi as '720p' | '1080p' | undefined
                     );
                 }
                 if (activeVideoModel === 'seedance') {
@@ -9718,7 +9725,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '720p',
+                        resolution: resolutionApi as '480p' | '720p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
@@ -9732,7 +9739,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         audios: voiceoverPayload ? [voiceoverPayload] : undefined,
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '720p',
+                        resolution: resolutionApi as '480p' | '720p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
                 }
@@ -9743,7 +9750,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalSeedance25Image(candidateMotionPrompt, referencePayload, {
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
-                        resolution: '720p',
+                        resolution: resolutionApi as '480p' | '720p' | '1080p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
@@ -9758,7 +9765,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         images: seedanceOmniImagePayloads.slice(0, 9),
                         duration: normalizedDurationSeconds,
                         aspectRatio: (shot.burstFrame?.aspectRatio as FalMinimaxH3AspectRatio | undefined) || 'adaptive',
-                        resolution: '768P',
+                        resolution: resolutionApi as FalMinimaxH3Resolution,
                         promptExpansion: burstPrompt ? 'disabled' : 'balanced',
                     });
                 }
@@ -9772,7 +9779,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         audios: voiceoverPayload ? [voiceoverPayload] : undefined,
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '720p',
+                        resolution: resolutionApi as '480p' | '720p' | '1080p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (Boolean(voiceoverPayload)),
                     });
                 }
@@ -9780,7 +9787,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalSeedance25Text(candidateMotionPrompt, {
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '720p',
+                        resolution: resolutionApi as '480p' | '720p' | '1080p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (true),
                     });
                 }
@@ -9791,7 +9798,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalPixverseC1Reference(candidateMotionPrompt, pixverseReferencePayloads, {
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '720p',
+                        resolution: resolutionApi as '720p' | '1080p',
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (false),
                     });
                 }
@@ -9812,7 +9819,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '1080p',
+                        resolution: resolutionApi as '720p' | '1080p',
                         audio: voiceoverPayload,
                     });
                 }
@@ -9822,7 +9829,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         lastFrameImage: endFramePayload,
                         aspectRatio: ltxAspectRatio,
                         duration: normalizedDurationSeconds as 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20,
-                        resolution: ltxResolution,
+                        resolution: resolutionApi as '1080p' | '2k' | '4k',
                         fps: ltxFps,
                     });
                 }
@@ -9834,7 +9841,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         task: voiceoverPayload ? 'audio_to_video' : referencePayload ? 'image_to_video' : 'text_to_video',
                         aspectRatio: ltxAspectRatio,
                         duration: normalizedDurationSeconds as 6 | 8 | 10,
-                        resolution: ltxResolution,
+                        resolution: resolutionApi as '1080p' | '2k' | '4k',
                         fps: ltxFps,
                         cameraMotion: ltxCameraMotion,
                         generateAudio: !burstPrompt && audioFx.allowModelAudio && (ltxGenerateAudio),
@@ -9846,7 +9853,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         audio: voiceoverPayload,
                         duration: normalizedDurationSeconds,
                         aspectRatio: pVideoAspectRatio,
-                        resolution: pVideoResolution,
+                        resolution: resolutionApi as '720p' | '1080p',
                         fps: pVideoFps,
                         draftMode: pVideoDraftMode,
                         promptUpsampling: pVideoPromptUpsampling,
@@ -9925,22 +9932,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const addedVideoAudio = !burstPrompt && audioFx.allowModelAudio;
                 const fiveAspects = addedVideoAspect as '16:9' | '9:16' | '1:1' | '4:3' | '3:4';
                 if (activeVideoModel === 'flux-3-t2v-fal') {
-                    return generateVideoWithFalFlux3Text(candidateMotionPrompt, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: '1080p', audio: addedVideoAudio });
+                    return generateVideoWithFalFlux3Text(candidateMotionPrompt, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as FalFlux3VideoResolution, audio: addedVideoAudio });
                 }
                 if (activeVideoModel === 'flux-3-i2v-fal') {
                     if (!referencePayload) {
                         throw new Error('FLUX.3 Video (Image-to-Video) requires a storyboard or start frame.');
                     }
-                    return generateVideoWithFalFlux3Image(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: '1080p', audio: addedVideoAudio });
+                    return generateVideoWithFalFlux3Image(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as FalFlux3VideoResolution, audio: addedVideoAudio });
                 }
                 if (activeVideoModel === 'happy-horse-t2v-fal') {
-                    return generateVideoWithFalHappyHorseText(candidateMotionPrompt, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: '1080p' });
+                    return generateVideoWithFalHappyHorseText(candidateMotionPrompt, { duration: normalizedDurationSeconds, aspectRatio: fiveAspects, resolution: resolutionApi as '720p' | '1080p' });
                 }
                 if (activeVideoModel === 'happy-horse-i2v-fal') {
                     if (!referencePayload) {
                         throw new Error('Happy Horse 1.0 (Image-to-Video) requires a storyboard or start frame.');
                     }
-                    return generateVideoWithFalHappyHorseImage(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, resolution: '1080p' });
+                    return generateVideoWithFalHappyHorseImage(candidateMotionPrompt, referencePayload, { duration: normalizedDurationSeconds, resolution: resolutionApi as '720p' | '1080p' });
                 }
                 if (activeVideoModel === 'kling-26') {
                     return generateVideoWithKling26(candidateMotionPrompt, {
@@ -9972,6 +9979,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         endImage: endFramePayload,
                         duration: normalizedDurationSeconds,
                         aspectRatio: pickCatalogAspect(catalogEntry, resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot)),
+                        resolution: resolutionApi,
                         audio: !burstPrompt,
                         negativePrompt: klingNegative || undefined,
                     });
@@ -9983,7 +9991,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalGrokImagineI2V(candidateMotionPrompt, referencePayload, {
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
-                        resolution: '720p',
+                        resolution: resolutionApi as '480p' | '720p',
                     });
                 }
                 if (activeVideoModel === 'aurora-fal') {
@@ -9996,12 +10004,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithFalCreatifyAurora(
                         referencePayload,
                         voiceoverPayload,
-                        { prompt: candidateMotionPrompt, resolution: '720p' }
+                        { prompt: candidateMotionPrompt, resolution: resolutionApi as '480p' | '720p' }
                     );
                 }
                 return generateVideoWithLtx(candidateMotionPrompt, {
                     image: referencePayload,
                     duration: normalizedDurationSeconds as 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20,
+                    resolution: resolutionApi as '1080p' | '2k' | '4k' | undefined,
                 });
             };
 
@@ -12010,7 +12019,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Filming Phase */}
                         {activePhase === 'filming' && (
-                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxAudioResolution, ltxCameraMotion, ltxFps, ltxGenerateAudio, ltxResolution, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, pVideoResolution, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxAudioResolution, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setLtxResolution, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setPVideoResolution, setShotPersonaFilter, setShotPrompts, setStoryBible, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
+                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
                         )}
 
 

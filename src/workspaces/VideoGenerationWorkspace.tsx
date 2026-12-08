@@ -56,8 +56,8 @@ import { pickVideoModel } from '../utils/modelAutoSelect';
 import { runLocalModel } from '../services/localModelService';
 import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen, getMachgenApiKey, type MachgenVideoModelId } from '../services/machgenService';
 import { videoSizeForAspect } from '../services/localWorkflowFill';
-import { VIDEO_RESOLUTION_LABELS, fitResolution, getVideoResolutionSpec, veoStudioEngineResolutionSpec, veoStudioOnlineResolutionSpec, type VideoResolution, type VideoResolutionSpec } from '../config/videoResolutions';
-import { isVeoStudioOnline } from '../services/veoStudioOnline';
+import { VIDEO_RESOLUTION_LABELS, fitResolution, type VideoResolution } from '../config/videoResolutions';
+import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
 import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
 
 /** Auto never picks a local model: it may not be downloaded. */
@@ -791,17 +791,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const normalizedDurationSeconds = durationConfig.supported
     ? closestDurationOption(durationConfig.options, Number(videoDurationSeconds) || durationConfig.fallback, durationConfig.fallback)
     : durationConfig.fallback;
-  /** The sizes an engine takes: the shared table, plus VEO Studio, whose sizes depend on the saved endpoint or connection. */
-  const specForEngine = (id: string): VideoResolutionSpec | null => {
-    const endpoint = findEndpointChoice(id, 'video');
-    if (endpoint) return isVeoStudioOnline(endpoint.endpoint) ? veoStudioOnlineResolutionSpec(endpoint.modelId, endpoint.endpoint.veo?.quality) : null;
-    if (id === 'custom-video') {
-      const connection = getCustomVideoAdapterConfig();
-      return connection.protocol === 'veo-studio' ? veoStudioEngineResolutionSpec(connection.quality) : null;
-    }
-    return getVideoResolutionSpec(id);
-  };
-  const resolutionSpec = specForEngine(modelId);
+  const resolutionSpec = videoResolutionSpecForEngine(modelId);
   const fittedResolution = resolutionSpec ? fitResolution(resolutionSpec, wantedResolution) : null;
   const submittedResolution = fittedResolution ? fittedResolution.resolution : getFixedVideoOutputLabel(modelId);
   const submittedFps = modelId === 'ltx-23-fast' || modelId === 'ltx-23-pro'
@@ -1343,7 +1333,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         : null;
       const resolvedModelId: VideoModelId = autoPick ? autoPick.model : modelId;
       // The size for the engine that will really run (Auto picks it just above): the table says which sizes it takes.
-      const resolvedResolutionSpec = specForEngine(resolvedModelId);
+      const resolvedResolutionSpec = videoResolutionSpecForEngine(resolvedModelId);
       const resolvedFit = resolvedResolutionSpec ? fitResolution(resolvedResolutionSpec, wantedResolution) : null;
       const resolutionApi = resolvedFit?.api;
       if (resolvedFit?.changed && resolvedFit.note) setStatus(resolvedFit.note);
