@@ -105,6 +105,8 @@ import {
 } from '../data/nodeSpaceBlueprints';
 import { confirmAction } from '../services/appDialogs';
 import { checkConnection, findGraphPortIssues } from '../data/nodePortTypes';
+import { CameraChoiceSelects } from '../components/CameraChoiceSelects';
+import { compileCameraPrompt, type CameraChoice } from '../services/cameraPromptCompiler';
 import { nodeRunFingerprint, parseNodeGraph, serializeNodeGraph } from '../data/nodeGraphFile';
 import {
   findNodeModel,
@@ -202,6 +204,34 @@ const PromptNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
       />
       <Handle type="target" position={Position.Left} id="text" />
       <Handle type="source" position={Position.Right} id="prompt" />
+    </div>
+  );
+};
+
+/** Shot type, lens and movement written into the prompt that comes in (audit B-036): the same words the Filming page of a project writes. */
+const cameraChoiceOf = (params: NodeData['params']): CameraChoice => ({
+  movementId: typeof params?.movementId === 'string' ? params.movementId : '',
+  movement2Id: typeof params?.movement2Id === 'string' ? params.movement2Id : '',
+  lensId: typeof params?.lensId === 'string' ? params.lensId : '',
+  shotTypeId: typeof params?.shotTypeId === 'string' ? params.shotTypeId : '',
+});
+
+const CameraNode: React.FC<NodeProps<NodeData>> = ({ data }) => {
+  const params = data.params || {};
+  return (
+    <div className="bg-panel border border-accent/40 rounded-lg p-3 min-w-[260px] text-fg">
+      <div className="text-xs uppercase tracking-[0.2em] text-accent">Camera</div>
+      <div className="mt-2">
+        <CameraChoiceSelects
+          choice={cameraChoiceOf(params)}
+          onChange={(next) => data.onChange?.({ params: { ...params, ...next } })}
+          selectClassName="w-full bg-card text-fg text-xs p-2 rounded border border-line focus:border-accent mt-1"
+          labelClassName="text-[10px] uppercase tracking-[0.12em] text-fg-subtle"
+          insideNode
+        />
+      </div>
+      <Handle type="target" position={Position.Left} id="prompt" />
+      <Handle type="source" position={Position.Right} id="text" />
     </div>
   );
 };
@@ -1045,6 +1075,7 @@ const withShotBadge = (Component: React.FC<NodeProps<NodeData>>): React.FC<NodeP
 
 const nodeTypes = Object.fromEntries(Object.entries({
   prompt: PromptNode,
+  camera: CameraNode,
   imageInput: ImageInputNode,
   model: ModelNode,
   sampler: SamplerNode,
@@ -1289,6 +1320,9 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
     switch (type) {
       case 'prompt':
         defaults = { label: 'Prompt', value: '' };
+        break;
+      case 'camera':
+        defaults = { label: 'Camera', params: { movementId: '', movement2Id: '', lensId: '', shotTypeId: '' } };
         break;
       case 'imageInput':
         defaults = { label: 'Image In', value: '' };
@@ -3128,6 +3162,14 @@ const NodeWorkspaceContent: React.FC<NodeWorkspaceProps> = ({
           throw new Error(`Prompt ${node.id} is empty.`);
         }
         return store({ kind: 'text', text: value, sourceType: node.type });
+      }
+      case 'camera': {
+        // The prompt that comes in plus the camera words; with nothing coming in, the camera words alone.
+        const text = compileCameraPrompt(await resolvePromptText(node.id), cameraChoiceOf(node.data.params), { allowEmptyBase: true });
+        if (!text) {
+          throw new Error(`Camera ${node.id} has no prompt connected and no shot type, lens or movement chosen.`);
+        }
+        return store({ kind: 'text', text, sourceType: node.type });
       }
       case 'llm': {
         const promptText = (await resolvePromptText(node.id)) || node.data.value?.trim() || '';

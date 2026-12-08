@@ -1524,6 +1524,8 @@ export type ShotContinuityIssue = {
   comparedShot?: number;
   /** Visual review category: identity, wardrobe, props, location, lighting, screen_direction, eyeline, staging, text, framing. */
   category?: string;
+  /** The rule id shared with the storyboard checks (data/cameraRules.ts) when the finding is one of those rules: jump-cut, screen-direction, eyeline, axis-180, prop-continuity. */
+  ruleId?: string;
 };
 
 export type ShotContinuityReview = {

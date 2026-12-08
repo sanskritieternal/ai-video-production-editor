@@ -7,7 +7,7 @@ export type PortType = 'text' | 'image' | 'video' | 'audio';
 
 /** What the node produces when it runs. An Image In node holds a picture or a clip, so it can be either. */
 export const OUTPUT_TYPES: Record<NodeKind, PortType[] | null> = {
-  prompt: ['text'], imageInput: ['image', 'video'], model: ['image'], sampler: ['image'], output: null, video: ['video'],
+  prompt: ['text'], camera: ['text'], imageInput: ['image', 'video'], model: ['image'], sampler: ['image'], output: null, video: ['video'],
   upscale: ['image', 'video'], filter: ['image', 'video'], chroma: ['image', 'video'], blend: ['image', 'video'],
   sketch: ['image'], openpose: ['image'], depth: ['image'], faceRestore: ['image'], bgRemove: ['image'],
   rife: ['video'], music: ['audio'], sfx: ['audio'], llm: ['text'],
@@ -16,6 +16,7 @@ export const OUTPUT_TYPES: Record<NodeKind, PortType[] | null> = {
 /** What each input takes, by the id of its handle. */
 export const INPUT_TYPES: Record<NodeKind, Record<string, PortType[]>> = {
   prompt: { text: ['text'] },
+  camera: { prompt: ['text'] },
   imageInput: {},
   model: { prompt: ['text'], image: ['image'] },
   sampler: { model: ['image'], prompt: ['text'] },
