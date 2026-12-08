@@ -43,6 +43,32 @@ export const fillVariationLinesIfNeeded = async (store: ScriptGenStore, loadSeed
   return filled;
 };
 
+/** The niches the app ships for cinematic genres (C-035, APP-536); each has rules, camera notes and a default structure of its own. */
+export const CINEMATIC_GENRE_IDS = ['Horror', 'Thriller', 'Romance', 'Comedy', 'Action', 'Mystery', 'Music_Video', 'Anime'];
+
+/**
+ * A Library seeded before the cinematic genres has none of them, and the seed is never read again once an import record exists. This adds the
+ * genre niches and their structures that are missing, once. It never changes or replaces an item with the same id (the person may have written
+ * their own Horror), and a Library with no niches (emptied by hand) is left empty. Returns how many niches and structures were added.
+ */
+export const addCinematicGenresIfNeeded = async (store: ScriptGenStore, loadSeed?: () => Promise<ImportBundle>): Promise<{ niches: number; structures: number }> => {
+  const settings = await store.getSettings();
+  if (settings.cinematicGenresAdded) return { niches: 0, structures: 0 };
+  const added = { niches: 0, structures: 0 };
+  const existingNiches = await store.niches.list();
+  if (settings.imports.length > 0 && existingNiches.length > 0) {
+    const bundle = loadSeed ? await loadSeed() : ((await import('./seed/librarySeed.json')) as { default: ImportBundle }).default;
+    const haveNiche = new Set(existingNiches.map((niche) => niche.id));
+    const haveStructure = new Set((await store.structures.list()).map((structure) => structure.id));
+    const niches = bundle.niches.filter((niche) => CINEMATIC_GENRE_IDS.includes(niche.id) && !haveNiche.has(niche.id));
+    const wanted = new Set(niches.map((niche) => niche.defaultStructureId));
+    for (const structure of bundle.structures.filter((entry) => wanted.has(entry.id) && !haveStructure.has(entry.id))) { await store.structures.put(structure); added.structures += 1; }
+    for (const niche of niches) { await store.niches.put(niche); added.niches += 1; }
+  }
+  await store.saveSettings({ ...(await store.getSettings()), cinematicGenresAdded: true });
+  return added;
+};
+
 const seedNow = async (store: ScriptGenStore, loadSeed?: () => Promise<ImportBundle>): Promise<boolean> => {
   const settings = await store.getSettings();
   if (settings.imports.length > 0) return false;
