@@ -11,6 +11,7 @@ import { snapshotProjectNow } from './projectService.ts';
 import { beginBatchGuard } from './batchGuard.ts';
 import { SHOT_VIDEO_PROMPT_GUIDE, buildShotVideoPromptRequest, isStructuredShotPrompt, lintShotVideoPrompt } from '../utils/shotVideoPrompt.ts';
 import { findContinuityDefects, getContinuityOverrides, withoutOverrides } from './continuityDefects.ts';
+import { findingLine, planFindings, ruleShotOf } from './cameraRuleChecks.ts';
 import { KNOWLEDGE_KINDS, knowledgeConflicts, knowledgeSummary, listKnowledge, type KnowledgeKind, type KnowledgeSelection } from '../knowledge/registry.ts';
 import { isShotStale, shotStaleness, staleShots } from './shotIdentity.ts';
 import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
@@ -2156,12 +2157,15 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
         throw new Error(`Scene ${scene.sceneNumber} has ${withMedia.length} shot(s) with frames or videos. Ask the user, then pass replaceFrames: true to replace them.`);
       }
       const { shots, warnings } = buildSceneShots(scene, inputs, s.references);
+      // The camera rules the data can show (data/cameraRules.ts), as warnings before the shots are applied: they never block (audit B-009).
+      const ruleFindings = planFindings(shots.map(ruleShotOf));
+      warnings.push(...ruleFindings.map(findingLine));
       const merged = mergeShotsIntoScenes(s.shotPrompts, shots, [scene.sceneNumber]);
       pending.shotPrompts = merged;
       ctx.setShotPrompts((latest) => mergeShotsIntoScenes(latest, shots, [scene.sceneNumber]));
       settle();
       const review = reviewScene(scene, merged.filter((shot) => shot.sceneNumber === scene.sceneNumber), s.references, s.storyBible.productionFormat);
-      return { ok: true, sceneNumber: scene.sceneNumber, slugline: scene.slugline, shotCount: shots.length, replacedShots: replaced.length, totalShots: merged.length, warnings, review };
+      return { ok: true, sceneNumber: scene.sceneNumber, slugline: scene.slugline, shotCount: shots.length, replacedShots: replaced.length, totalShots: merged.length, warnings, ruleFindings: ruleFindings.map(({ code, shot, text }) => ({ ruleId: code, shot, text })), review };
     },
 
     project_director_review: async (args: Record<string, unknown>) => {

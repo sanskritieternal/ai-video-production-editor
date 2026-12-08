@@ -11,6 +11,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - With a **VEO Studio online** model (your own endpoint), add a start frame (Veo 3.1 Lite also takes an end frame), or use **Add as Element Ref** on library pictures: up to 3 with Veo 3.1 Lite (8 seconds), up to 10 with Omni 10. Use frames or element references, not both. A frame of another shape is cut to the clip's shape from the middle.
 - With another OpenAI-compatible video endpoint of your own, you can add one start frame.
 - Use library images with **Use as Start** or **Use as End**.
+- Open **Camera: shot type, lens, movement** under the prompt to pick a shot type, a lens and a camera movement (and a second movement that follows the first). They add the same camera words the Filming step of a project writes. Leave them on Auto to write the camera yourself.
 - Turn on **Use the open project's film look**.
 - Try **Burst Frame** to get 20 settings from one start image.
 
@@ -19,7 +20,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 2. Pick the engine. Read the notes under **Selected model** to see what it needs.
 3. Choose the format, duration and resolution.
 4. Add a start frame or other guide if the model asks for one.
-5. Check **Request that will be sent** and the estimated cost.
+5. Check **Request that will be sent** and the estimated cost. Open **Prompt for ...** under the prompt to read the final text, with any camera words.
 6. Press **Generate Video**. If the button says to complete items, add what is missing first.
 7. See the clip under **Latest results**.
 
@@ -32,4 +33,5 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - Some engines have a fixed size (for example Gemini Omni and Kling). The page says so instead of showing buttons.
 - There is no 8K option, because no engine makes 8K. Under each finished clip, **Upscale to 8K** opens the Upscale page with that clip, the 8K size and the Bria Video model, the one video model there that reaches 8K. It runs on the Upscale page and has its own cost, shown there first. The button is not shown in Simple mode, which has no Upscale page.
 - With a VEO Studio endpoint, you can enter an old job ID to fetch a result without generating again.
+- The camera choices are remembered for the page. They are added to your prompt when you generate, and the **Prompt for ...** box under the prompt shows the result. A movement can carry a note (for example "may not work") from tests with video models. The notes are only advice. Burst Frame sends its own prompt unchanged, so the camera box is hidden there.
 - The film look switch needs an open project.

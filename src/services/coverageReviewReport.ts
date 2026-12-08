@@ -3,7 +3,7 @@
 // is sent to a model and nothing is changed.
 import type { ReferenceItem, ShotPrompt } from '../types';
 import { reviewStoryboard } from '../utils/directorAgent.ts';
-import { cameraDirectionWarnings } from './cameraLint.ts';
+import { planFindings, ruleShotOf, type RuleFinding } from './cameraRuleChecks.ts';
 import { knowledgeConflicts } from '../knowledge/registry.ts';
 import { findContinuityDefects, withoutOverrides, type ContinuityDefect } from './continuityDefects.ts';
 
@@ -11,6 +11,8 @@ export type CoverageReviewReport = {
   scenes: Array<{ sceneNumber: number; slugline: string; shotCount: number; targetShots: number; issues: string[] }>;
   orphanShots: number[];
   cameraNotes: string[];
+  /** The same notes with the rule id each belongs to (data/cameraRules.ts); the id is the one the review of rendered frames uses for the same rule. */
+  cameraFindings: RuleFinding[];
   shotConflicts: Array<{ shot: number; severity: 'avoid' | 'check'; message: string }>;
   /** Specific things that went wrong between shots (a costume change, a missing reference picture ...), without the ones marked as intended. */
   continuity: ContinuityDefect[];
@@ -21,16 +23,13 @@ export type CoverageReviewReport = {
 export const buildCoverageReview = (script: string, shots: ShotPrompt[], references: ReferenceItem[], format?: string, overrides: readonly string[] = []): CoverageReviewReport => {
   const review = script.trim() ? reviewStoryboard(script, shots, references, format) : { scenes: [], orphanShots: [] as number[] };
   const scenes = review.scenes.filter((scene) => !scene.ok).map(({ sceneNumber, slugline, shotCount, targetShots, issues }) => ({ sceneNumber, slugline, shotCount, targetShots, issues }));
-  const cameraNotes = cameraDirectionWarnings(shots.map((shot) => ({
-    id: shot.shot, sceneNumber: shot.sceneNumber, sceneShotNumber: shot.sceneShotNumber, shotNumber: shot.shot,
-    cameraMovementPreset: shot.cameraMovementPreset, shotTypePresetId: shot.shotTypePresetId,
-    screenSideId: shot.screenSideId, eyelinePresetId: shot.eyelinePresetId, characters: shot.characters, cameraAngle: shot.cameraAngle,
-  }))).map((warning) => warning.text);
+  const cameraFindings = planFindings(shots.map(ruleShotOf));
+  const cameraNotes = cameraFindings.map((finding) => finding.text);
   const shotConflicts = shots.flatMap((shot) => knowledgeConflicts({
     shotType: shot.shotTypePresetId, lighting: shot.lightingPresetId, lens: shot.lensPresetId, movement: shot.cameraMovementPreset,
     composition: shot.compositionPresetId, weather: shot.weatherPresetId, eyeline: shot.eyelinePresetId, screenSide: shot.screenSideId,
   }).map((conflict) => ({ shot: shot.shot, severity: conflict.severity, message: conflict.message })));
   const continuity = withoutOverrides(findContinuityDefects(shots, references), overrides);
   const total = scenes.reduce((sum, scene) => sum + scene.issues.length, 0) + review.orphanShots.length + cameraNotes.length + shotConflicts.length + continuity.length;
-  return { scenes, orphanShots: review.orphanShots, cameraNotes, shotConflicts, continuity, total };
+  return { scenes, orphanShots: review.orphanShots, cameraNotes, cameraFindings, shotConflicts, continuity, total };
 };

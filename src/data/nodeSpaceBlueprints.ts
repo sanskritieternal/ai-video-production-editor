@@ -1,5 +1,6 @@
 export type NodeKind =
   | 'prompt'
+  | 'camera'
   | 'imageInput'
   | 'model'
   | 'sampler'
@@ -56,6 +57,14 @@ export const paletteItems: PaletteItem[] = [
     group: 'io',
     description: 'Text context for image, video, and agent nodes.',
     portLabel: 'text -> prompt',
+    tone: 'from-accent/24 to-accent/5 border-accent/35',
+  },
+  {
+    type: 'camera',
+    label: 'Camera',
+    group: 'io',
+    description: 'Shot type, lens and camera movement written into a prompt, the same words the Filming page writes.',
+    portLabel: 'prompt -> prompt',
     tone: 'from-accent/24 to-accent/5 border-accent/35',
   },
   {
@@ -284,6 +293,7 @@ export const getPaletteItemsByGroup = (group: PaletteGroupId): PaletteItem[] => 
 /** Connection points per node type (handle ids used by edges): inputs on the left, output on the right. */
 export const NODE_PORTS: Record<NodeKind, { inputs: string[]; output: string | null }> = {
   prompt: { inputs: ['text'], output: 'prompt' },
+  camera: { inputs: ['prompt'], output: 'text' },
   imageInput: { inputs: [], output: 'image' },
   model: { inputs: ['prompt', 'image'], output: 'model' },
   sampler: { inputs: ['model', 'prompt'], output: 'sampled' },

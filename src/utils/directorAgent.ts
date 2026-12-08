@@ -6,6 +6,7 @@
 import type { ReferenceItem, ShotPrompt } from '../types';
 import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds.ts';
+import { coverageSizeOfId } from '../data/shotTypeAxes.ts';
 import { directorVocabulary, knowledgeConflicts, listKnowledge, resolveKnowledge } from '../knowledge/registry.ts';
 import { isSceneHeading,splitScriptIntoScenes, targetShotCount, type ScriptSceneBlock } from './directorScenes.ts';
 
@@ -192,16 +193,10 @@ export const summarizeDirectorScenes = (script: string, references: ReferenceIte
 
 type ShotSize = 'wide' | 'medium' | 'close' | 'insert' | 'ots' | 'other';
 
-/** Sizes of the newer shot-type ids, which the word patterns below would not read from an id with underscores. */
-const SHOT_SIZE_BY_ID: Record<string, ShotSize> = {
-  medium_closeup: 'close', big_closeup: 'close', reaction: 'close', insert: 'insert',
-  medium_long: 'medium', two_shot: 'medium', group: 'medium', environmental_portrait: 'medium',
-};
-
-/** Shot size from the preset id, the camera angle or the prompt wording. */
+/** Shot size from the preset id (the axes table, data/shotTypeAxes.ts), the camera angle or the prompt wording. */
 export const shotSize = (shot: Pick<ShotPrompt, 'shotTypePresetId' | 'cameraAngle' | 'prompt'>): ShotSize => {
-  const byId = SHOT_SIZE_BY_ID[shot.shotTypePresetId || ''];
-  if (byId) return byId;
+  const byId = coverageSizeOfId(shot.shotTypePresetId);
+  if (byId !== 'other') return byId;
   const text = `${shot.shotTypePresetId || ''} ${shot.cameraAngle || ''} ${(shot.prompt || '').slice(0, 80)}`.toLowerCase();
   if (/\b(ots|over[- _]the[- _]shoulder)\b/.test(text)) return 'ots';
   if (/\b(extreme[_ -]?close[_ -]?up|extreme_closeup|insert|macro|b_roll)\b/.test(text)) return 'insert';

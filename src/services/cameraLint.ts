@@ -13,6 +13,7 @@
  * Shots with no movement, "none" or an id that is not a preset are skipped without a warning.
  */
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds.ts';
+import { isCloseSize } from '../data/shotTypeAxes.ts';
 
 export type CameraLintShot = {
   id?: string | number;
@@ -34,6 +35,12 @@ export type CameraWarning = {
   /** The shot the note belongs to (the later one of a pair). */
   shot: string;
   text: string;
+  /** The camera rule or continuity rule this note belongs to (data/cameraRules.ts); the needs-wide-frame note is about a preset's limit, not a rule. */
+  ruleId?: 'axis-180' | 'screen-direction' | 'no-opposite-move' | 'jump-cut' | 'eyeline';
+};
+
+export const RULE_OF_WARNING_CODE: Partial<Record<CameraWarning['code'], NonNullable<CameraWarning['ruleId']>>> = {
+  'opposite-direction': 'no-opposite-move', 'screen-side-flip': 'axis-180', 'same-eyeline-direction': 'eyeline', 'jump-cut': 'jump-cut',
 };
 
 const OPPOSITES: Array<[string, string]> = [
@@ -50,15 +57,25 @@ const OPPOSITES: Array<[string, string]> = [
 
 const isOpposite = (a: string, b: string): boolean => OPPOSITES.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
 
-/** Shot types that frame the subject closely. */
-const CLOSE_SHOT_TYPES = new Set(['closeup', 'extreme_closeup', 'medium_closeup', 'big_closeup', 'insert', 'reaction', 'dirty_single', 'b_roll']);
-
 const presetOf = (id: string | undefined) => CAMERA_MOVEMENT_PRESETS.find((preset) => preset.id === id);
 
-const labelOf = (shot: CameraLintShot, index: number): string => {
+export const labelOf = (shot: CameraLintShot, index: number): string => {
   if (shot.sceneNumber != null && shot.sceneShotNumber != null) return `Shot ${shot.sceneNumber}.${shot.sceneShotNumber}`;
   if (shot.shotNumber != null) return `Shot ${shot.shotNumber}`;
   return shot.id != null ? `Shot ${shot.id}` : `Shot at position ${index + 1}`;
+};
+
+/** The shots grouped by scene, each scene in screen order. Shots without a scene number share one group. */
+export const scenesInOrder = <T extends CameraLintShot>(shots: T[]): Array<Array<{ shot: T; index: number }>> => {
+  const scenes = new Map<string, Array<{ shot: T; index: number }>>();
+  shots.forEach((shot, index) => {
+    const key = String(shot.sceneNumber ?? '');
+    const list = scenes.get(key) ?? [];
+    list.push({ shot, index });
+    scenes.set(key, list);
+  });
+  return [...scenes.values()].map((list) => [...list].sort((a, b) =>
+    (a.shot.sceneShotNumber ?? a.shot.shotNumber ?? a.index) - (b.shot.sceneShotNumber ?? b.shot.shotNumber ?? b.index) || a.index - b.index));
 };
 
 export const cameraDirectionWarnings = (shots: CameraLintShot[]): CameraWarning[] => {
@@ -97,8 +114,8 @@ export const cameraDirectionWarnings = (shots: CameraLintShot[]): CameraWarning[
       const movement = presetOf(shot.cameraMovementPreset);
       if (!movement || movement.id === 'none') return;
       const label = labelOf(shot, index);
-      if (movement.caveat && /wide|high/i.test(movement.caveat) && shot.shotTypePresetId && CLOSE_SHOT_TYPES.has(shot.shotTypePresetId)) {
-        warnings.push({ code: 'needs-wide-frame', shot: label, text: `${label}: ${movement.label} ${movement.caveat}, but this is a close shot (${shot.shotTypePresetId.replace(/_/g, ' ')}); in tests the camera barely moved from a close frame.` });
+      if (movement.caveat && /wide|high/i.test(movement.caveat) && isCloseSize(shot.shotTypePresetId)) {
+        warnings.push({ code: 'needs-wide-frame', shot: label, text: `${label}: ${movement.label} ${movement.caveat}, but this is a close shot (${(shot.shotTypePresetId || '').replace(/_/g, ' ')}); in tests the camera barely moved from a close frame.` });
       }
       const before = ordered[position - 1];
       const beforeMovement = before ? presetOf(before.shot.cameraMovementPreset) : undefined;
@@ -107,7 +124,7 @@ export const cameraDirectionWarnings = (shots: CameraLintShot[]): CameraWarning[
       }
     });
   }
-  return warnings;
+  return warnings.map((warning) => (RULE_OF_WARNING_CODE[warning.code] ? { ...warning, ruleId: RULE_OF_WARNING_CODE[warning.code] } : warning));
 };
 
 // ---- Two movements in one shot (APP-190) ----

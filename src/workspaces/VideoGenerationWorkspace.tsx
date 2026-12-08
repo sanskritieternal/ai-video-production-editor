@@ -8,6 +8,8 @@ import { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt } from '.
 import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
 import type { FilmLookSettings } from '../services/filmLook';
 import { loadUseProjectFilmLook, saveUseProjectFilmLook, standaloneFilmLookText } from '../services/standaloneFilmLook';
+import { CameraChoiceSelects } from '../components/CameraChoiceSelects';
+import { compileCameraPrompt, isCameraChoiceEmpty, loadStandaloneCameraChoice, saveStandaloneCameraChoice, type CameraChoice } from '../services/cameraPromptCompiler';
 import { UploadIcon, SparklesIcon, DownloadIcon, VideoIcon } from '../components/icons';
 import { generateVideoWithVeo } from '../services/geminiService';
 import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
@@ -700,6 +702,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const [burstMode, setBurstMode] = useState(false);
   const [smartPromptStructure, setSmartPromptStructure] = useState(true);
   const [useProjectFilmLook, setUseProjectFilmLook] = useState(() => loadUseProjectFilmLook());
+  // Camera movement, lens and shot type, compiled into the prompt by the same code the Node Space Camera node uses (audit B-036).
+  const [cameraChoice, setCameraChoice] = useState<CameraChoice>(() => loadStandaloneCameraChoice());
   const [aspectRatio, setAspectRatio] = useState<AspectRatioOption>('16:9');
   useEffect(() => {
     if (!productionFormatId) return;
@@ -1315,14 +1319,15 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         ? 'End frame reference provided; match the ending composition and lighting.'
         : '';
       const activeFormat = productionFormatId ? getProductionFormat(productionFormatId) : null;
+      const promptWithCamera = burstMode ? prompt.trim() : compileCameraPrompt(prompt, cameraChoice);
       const structured = !burstMode && smartPromptStructure && prompt.trim()
-        ? structurePromptForModel(`${modelId} ${modelOption?.label || ''}`, prompt.trim(), 'video', { formatSuffix: activeFormat?.lookSuffix, appendDefaultStyle: !activeFormat, keepOrder: true })
+        ? structurePromptForModel(`${modelId} ${modelOption?.label || ''}`, promptWithCamera, 'video', { formatSuffix: activeFormat?.lookSuffix, appendDefaultStyle: !activeFormat, keepOrder: true })
         : null;
       // Burst Frame prompts carry their own numbered shot list: never append or reshape.
       const filmLookText = burstMode ? '' : standaloneFilmLookText(useProjectFilmLook, projectFilmLook);
       const finalPrompt = burstMode
         ? prompt.trim()
-        : [structured ? structured.prompt : [prompt.trim(), activeFormat?.lookSuffix].filter(Boolean).join('. '), filmLookText, elementHint, elementReferenceHint, endFrameHint].filter(Boolean).join(' ');
+        : [structured ? structured.prompt : [promptWithCamera, activeFormat?.lookSuffix].filter(Boolean).join('. '), filmLookText, elementHint, elementReferenceHint, endFrameHint].filter(Boolean).join(' ');
       if (structured && structured.notes.length > 0) setStatus(structured.notes.join(' '));
       const veoStartReference = reference || veoElementReferences[0];
 
@@ -1993,6 +1998,15 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     placeholder="Describe the action, subject, mood, and camera feel..."
                     className="app-textarea mt-2 h-32"
                   />
+                  {!burstMode && (
+                    <details className="mt-3 rounded-lg border border-line p-3" data-automation-id="video.camera">
+                      <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.12em] text-fg-subtle">Camera: shot type, lens, movement{isCameraChoiceEmpty(cameraChoice) ? '' : ' (set)'}</summary>
+                      <p className="mt-2 text-xs text-fg-muted">These add the same camera words the Filming page of a project writes. Leave them on Auto to write the camera yourself.</p>
+                      <div className="mt-2">
+                        <CameraChoiceSelects choice={cameraChoice} onChange={(next) => { setCameraChoice(next); saveStandaloneCameraChoice(next); }} />
+                      </div>
+                    </details>
+                  )}
                   <div className="mt-2">
                     <ProjectFilmLookSwitch
                       enabled={useProjectFilmLook}
@@ -2001,7 +2015,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                       hasProject={Boolean(currentProjectPath || currentProjectName)}
                     />
                   </div>
-                  {!burstMode && <PromptPreview modelId={modelId} modelLabel={modelOption?.label} prompt={prompt} kind="video" aspectRatio={aspectRatio} hasReferences={Boolean(referenceFile)} durationSeconds={normalizedDurationSeconds} />}
+                  {!burstMode && <PromptPreview modelId={modelId} modelLabel={modelOption?.label} prompt={compileCameraPrompt(prompt, cameraChoice)} kind="video" aspectRatio={aspectRatio} hasReferences={Boolean(referenceFile)} durationSeconds={normalizedDurationSeconds} />}
                 </div>
               </div>
 

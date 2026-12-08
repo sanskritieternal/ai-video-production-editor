@@ -29,7 +29,7 @@ const CoverageReviewPanel: React.FC<{ script: string; shots: ShotPrompt[]; refer
             ))}
             {report.orphanShots.length > 0 ? <p className="text-fg-muted">Shots that belong to no scene: {report.orphanShots.join(', ')}.</p> : null}
             {report.cameraNotes.length > 0 ? (
-              <div><div className="font-medium text-fg">Camera direction</div><ul className="list-disc pl-5 text-fg-muted">{report.cameraNotes.map((note) => <li key={note}>{note}</li>)}</ul></div>
+              <div><div className="font-medium text-fg">Camera direction</div><ul className="list-disc pl-5 text-fg-muted">{report.cameraFindings.map((finding) => <li key={finding.text}>{finding.text} <span className="pk-chip" title="The rule id; the review of rendered frames uses the same id for the same rule">{finding.code}</span></li>)}</ul></div>
             ) : null}
             {report.continuity.length > 0 ? (
               <div data-automation-id="coverage.review.continuity"><div className="font-medium text-fg">Continuity between shots</div>
