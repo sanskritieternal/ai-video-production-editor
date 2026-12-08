@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { checkProject, type CheckContext, type ProjectFiles } from '../scriptgen/checker/core.ts';
 import { createProjectAgentExecutor, upsertShots, type ProjectAgentState } from '../services/projectAgentTools.ts';
 import { CAMERA_PROMPTS, LENS_PROMPTS, LIGHTING_PROMPTS, SHOT_TYPE_PROMPTS } from './promptPhrases.ts';
+import { LENS_SPECS } from './cameraData.ts';
 import { CAMERA_MOVEMENT_PRESETS, LENS_PRESET_OPTIONS, normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS } from './shotPresetIds.ts';
 
 // The libraries read their words from promptPhrases.ts (L-07); the words are put back into the text here so the checks below still compare real phrases.
@@ -32,13 +33,6 @@ const OLD_LENSES = ['auto', '14mm', '24mm', '35mm', '50mm', '85mm', '135mm', 'an
 
 const shotTypeEntries = () => [...read('./shotTypeData.ts').matchAll(new RegExp(`id:\\s*'([^']+)',\\s*label:\\s*${QUOTED},\\s*prompt:\\s*${QUOTED},`, 'g'))]
   .map(([, id, labelS, labelD, promptS, promptD]) => ({ id, label: text(labelS, labelD), prompt: text(promptS, promptD) }));
-
-const lensEntries = (source: string, from: string) => {
-  const start = source.indexOf(from);
-  assert.ok(start >= 0, from);
-  return [...source.slice(start, source.indexOf('\n];', start)).matchAll(new RegExp(`id:\\s*'([^']+)',\\s*label:\\s*'([^']+)',\\s*prompt:\\s*'([^']*)'`, 'g'))]
-    .map(([, id, label, prompt]) => ({ id, label, prompt }));
-};
 
 const hubWithPhases = () => {
   const dir = new URL('../workspaces/project-hub/', import.meta.url);
@@ -87,32 +81,27 @@ test('the lens lists agree: shared list, image-generation picker and Project Hub
   assert.equal(new Set(shared).size, shared.length);
   for (const id of OLD_LENSES) assert.ok(shared.includes(id), id);
   for (const { id, label } of NEW_LENSES) assert.deepEqual(LENS_PRESET_OPTIONS.find((option) => option.id === id), { id, label });
-  const camera = lensEntries(read('./cameraData.ts'), 'export const LENS_PRESETS: LensPreset[] = [');
-  const hub = lensEntries(read('../workspaces/project-hub/cameraPresets.ts'), 'const LENS_PRESETS_BUILT_IN: LensPreset[] = [');
-  assert.deepEqual(camera.map((entry) => entry.id), shared, 'cameraData.ts has the same ids in the same order');
-  assert.deepEqual(hub.map((entry) => entry.id), shared, 'the hub has the same ids in the same order');
-  for (const list of [camera, hub]) {
-    for (const entry of list.filter((item) => item.id !== 'auto')) {
-      assert.ok(entry.label && entry.prompt.length > 20, entry.id);
-      const mm = entry.id === 'macro-100' ? '100mm' : /^\d+mm$/.test(entry.id) ? entry.id : null;
-      if (mm) assert.ok(entry.prompt.startsWith(mm), `${entry.id} prompt names its focal length`);
-    }
-    assert.equal(list.find((entry) => entry.id === '135mm')?.prompt, '135mm telephoto lens, compressed perspective', 'old prompts did not change');
+  // The lists are imported from cameraData.ts directly; the image-generation picker and the hub build theirs from it (B-003).
+  assert.deepEqual(LENS_SPECS.map((entry) => entry.id), shared, 'cameraData.ts has the same ids in the same order');
+  for (const entry of LENS_SPECS.filter((item) => item.id !== 'auto')) {
+    assert.ok(entry.label && entry.prompt.length > 20, entry.id);
+    const mm = entry.id === 'macro-100' ? '100mm' : /^\d+mm$/.test(entry.id) ? entry.id : null;
+    if (mm) assert.ok(entry.prompt.startsWith(mm), `${entry.id} prompt names its focal length`);
   }
-  assert.deepEqual(camera.map((entry) => entry.prompt), hub.map((entry) => entry.prompt), 'both pickers send the same text');
+  assert.equal(LENS_SPECS.find((entry) => entry.id === '135mm')?.prompt, '135mm telephoto lens, compressed perspective', 'old prompts did not change');
   assert.deepEqual(LENS_PRESET_OPTIONS.map((option) => option.label).filter((label, index, all) => all.indexOf(label) !== index), [], 'labels are unique');
 });
 
 test('every new lens has its own picture in the image-generation picker and the hub chips (APP-199), and the hub chip still tolerates none', () => {
-  const camera = read('./cameraData.ts');
+  const pictures = read('./cameraPictures.ts');
   const hubSource = read('../workspaces/project-hub/cameraPresets.ts');
   for (const { id } of NEW_LENSES) {
-    assert.match(camera, new RegExp(`id: '${id}',[^\\n]*image: lens[A-Za-z0-9]+,`), id);
-    assert.doesNotMatch(camera, new RegExp(`id: '${id}',[^\\n]*image: defaultLens,`), `${id} no longer uses the generic picture`);
-    assert.match(hubSource, new RegExp(`\\{ id: '${id}', label: '[^']*', prompt: '[^']*', image: lens[A-Za-z0-9]+ \\},`), `${id} chip has a picture`);
+    assert.match(pictures, new RegExp(`'${id}': lens[A-Za-z0-9]+,`), id);
+    assert.doesNotMatch(pictures, new RegExp(`'${id}': defaultLens,`), `${id} no longer uses the generic picture`);
     assert.ok(existsSync(new URL(`../assets/lenses/${id}.jpg`, import.meta.url)), `${id}.jpg exists`);
   }
   assert.match(hubSource, /type LensPreset = \{[^}]*image\?: string/);
+  assert.match(hubSource, /LENS_PICTURES\[spec\.id\]/, 'the hub chip takes its picture from the shared picture list');
   const hub = hubWithPhases();
   assert.match(hub, /\{preset\.image && \(/);
 });

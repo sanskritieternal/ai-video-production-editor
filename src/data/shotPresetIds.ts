@@ -2,47 +2,19 @@
  * Ids and display names of the per-shot presets (camera, lens, camera movement, shot type,
  * lighting), without the preview images the editor attaches to them. Kept free of asset imports
  * so the agent tools and the package importer can check what they are given and so tests run
- * in plain Node. `shotPresetIds.test.ts` fails when these lists drift from the editor's own.
+ * in plain Node. The camera and lens lists are read from cameraData.ts; `shotPresetIds.test.ts` fails when the others drift from the editor's own.
  */
+import { CAMERA_BODIES, LENS_SPECS } from './cameraData.ts';
 import { COMPOSITION_PRESETS } from './compositionData.ts';
 import { WEATHER_PRESETS } from './weatherData.ts';
 import { EYELINE_PRESETS, SCREEN_SIDE_PRESETS } from './eyelineData.ts';
 
 export type PresetOption = { id: string; label: string };
 
-export const CAMERA_PRESET_OPTIONS: PresetOption[] = [
-  { id: 'auto', label: 'Auto (No Camera Hint)' },
-  { id: 'arri-alexa35', label: 'ARRI Alexa 35' },
-  { id: 'red-vraptor', label: 'RED V-Raptor 8K' },
-  { id: 'sony-venice2', label: 'Sony Venice 2' },
-  { id: 'blackmagic-6k', label: 'Blackmagic 6K' },
-  { id: 'film-35mm', label: '35mm Film' },
-  { id: 'film-16mm', label: '16mm Film' },
-  { id: 'imax-70mm', label: 'IMAX 70mm' },
-  { id: 'iphone-15', label: 'iPhone 15 Pro' },
-];
+/** Camera bodies and lenses come from cameraData.ts, the one source for the editor (B-003). */
+export const CAMERA_PRESET_OPTIONS: PresetOption[] = CAMERA_BODIES.map(({ id, label }) => ({ id, label }));
 
-export const LENS_PRESET_OPTIONS: PresetOption[] = [
-  { id: 'auto', label: 'Auto (No Lens Hint)' },
-  { id: '14mm', label: '14mm Ultra Wide' },
-  { id: '20mm', label: '20mm Wide' },
-  { id: '24mm', label: '24mm Wide' },
-  { id: '28mm', label: '28mm Wide' },
-  { id: '35mm', label: '35mm' },
-  { id: '40mm', label: '40mm' },
-  { id: '50mm', label: '50mm' },
-  { id: '65mm', label: '65mm' },
-  { id: '70mm', label: '70mm' },
-  { id: '85mm', label: '85mm Portrait' },
-  { id: 'macro-100', label: '100mm Macro' },
-  { id: '135mm', label: '135mm Telephoto' },
-  { id: '200mm', label: '200mm Telephoto' },
-  { id: 'anamorphic-40', label: '40mm Anamorphic 2x' },
-  { id: 'tilt-shift-45', label: '45mm Tilt-Shift' },
-  { id: 'probe-24', label: '24mm Probe Macro' },
-  { id: 'vintage-58', label: '58mm Vintage' },
-  { id: 'fisheye-8', label: '8mm Fisheye' },
-];
+export const LENS_PRESET_OPTIONS: PresetOption[] = LENS_SPECS.map(({ id, label }) => ({ id, label }));
 
 /** The camera-movement presets, with the prompt text each adds. The editor reads this list. */
 export const CAMERA_MOVEMENT_PRESETS: Array<PresetOption & { prompt: string; group?: string; note?: string; caveat?: string }> = [
