@@ -11,6 +11,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Project work, Filming: a project **Resolution** and a **Video Resolution** for each shot (the shot's wins). The Project Hub now sends the size for every engine that takes one, in place of fixed 720p or 1080p, and for the FAL catalog models and VEO Studio. Until you pick, each engine keeps its own default. Both choices are saved in the project. The separate LTX and P-Video size boxes are replaced by this one. (APP-509)
 - Nodes: a Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K, 4K), in place of a fixed size. Left on the model default, a saved graph makes the same pictures as before. The Project Hub poster path for Nano Banana Pro follows the page's size instead of always 1K. Create Images says plainly that Imagen sets its own size. (APP-510)
 - Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
+- Project Hub: "Tips for ..." under the Format choice now also names a colour grade to start from on the Color page and the image and video engines that suit the format. They are suggestions only; nothing is switched for you. (APP-521)
 
 ### Fixed
 
