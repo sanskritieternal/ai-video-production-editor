@@ -26,3 +26,5 @@ Use the Images page to make stills and reference pictures with AI models. Result
 - Generation uses credits or your provider account. The page shows an estimate and expected time.
 - Director Mode needs a Gemini API key.
 - Some engines are marked **Output not yet verified**.
+- Imagen sets its own picture size, so **Output Size** is greyed out for it and only the aspect ratio can be chosen.
+- Under each finished picture, **Upscale to 8K** opens the Upscale page with that picture and the 8K UHD size (7680 x 4320) set. No picture engine makes 8K itself. It runs on the Upscale page and has its own cost.

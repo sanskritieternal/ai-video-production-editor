@@ -1,3 +1,4 @@
+import { upscaleOfferFor } from '../config/upscaleHandoff';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
 import { findEndpointChoice, isEndpointModelId, listEndpointChoices } from '../services/customEndpoints';
@@ -121,6 +122,8 @@ import logoBytedance from '../assets/logos/logo_bytedance_1772276133419.png';
 import logoQwen from '../assets/logos/logo_qwen_1772276147335.png';
 
 interface ImageGenerationWorkspaceProps {
+  /** Opens the Upscale page with this picture and the 8K size. */
+  onSendToUpscale?: (item: MediaItem) => void;
   onAddGeneratedMedia: (item: MediaItem) => void;
   uiMode?: UIMode;
   apiKeyReady?: boolean;
@@ -908,6 +911,7 @@ type ComfyPreset = {
 };
 
 const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
+  onSendToUpscale,
   onAddGeneratedMedia,
   uiMode = 'pro',
   apiKeyReady,
@@ -3756,7 +3760,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             </option>
                           ))}
                         </select>
-                        {!supportsSize && <p className="text-[11px] text-fg-subtle mt-1">Size control is limited for this model.</p>}
+                        {!supportsSize && <p className="text-[11px] text-fg-subtle mt-1">{modelId === 'imagen' ? 'Imagen sets its own size; only the aspect ratio can be chosen.' : 'Size control is limited for this model.'}</p>}
                           </div>
                         </div>
                         <div>
@@ -5349,6 +5353,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   Download
                                 </a>
                               </div>
+                              {onSendToUpscale && (
+                                <button type="button" onClick={() => onSendToUpscale(item)} className="app-button app-secondary text-xs w-full" title={upscaleOfferFor('image').note} data-testid="image-send-to-upscale">
+                                  {upscaleOfferFor('image').label}
+                                </button>
+                              )}
                               {promptText && (
                                 <div className="text-[10px] text-fg-muted line-clamp-2">{promptText}</div>
                               )}

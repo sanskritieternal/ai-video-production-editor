@@ -134,6 +134,7 @@ import SetDesignWorkspace from './workspaces/SetDesignWorkspace';
 import SceneMapWorkspace from './workspaces/SceneMapWorkspace';
 import WorldGenerationWorkspace from './workspaces/WorldGenerationWorkspace';
 import UpscaleWorkspace from './workspaces/UpscaleWorkspace';
+import { makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
 import PhotoWorkspace from './workspaces/PhotoWorkspace';
 import SoundWorkspace from './workspaces/SoundWorkspace';
 import TrimWorkspace from './workspaces/TrimWorkspace';
@@ -993,6 +994,14 @@ function App() {
     // Text ScriptFlow hands to the Voice page; consumed once there.
     const [voiceSeedText, setVoiceSeedText] = useState<string | null>(null);
     const [photoSeedImage, setPhotoSeedImage] = useState<string | null>(null);
+    // A finished picture or clip sent from a Create page to the Upscale page with the output size already set (plan 54).
+    const [upscaleSeed, setUpscaleSeed] = useState<UpscaleSeed | null>(null);
+    const sendToUpscale = (item: MediaItem) => {
+        const seed = makeUpscaleSeed(item);
+        if (!seed) return;
+        setUpscaleSeed(seed);
+        setActiveWorkspace('UPSCALE');
+    };
     const [compositingSeedVideo, setCompositingSeedVideo] = useState<string | null>(null);
     const [apiKeyReady, setApiKeyReady] = useState(false);
     const [isLiveVisible, setIsLiveVisible] = useState(false);
@@ -9742,6 +9751,7 @@ Or add the new clips after the last one?`,
             );
             case 'IMAGE_GEN': return (
                 <ImageGenerationWorkspace
+                    onSendToUpscale={sendToUpscale}
                     productionFormatId={storyBible.productionFormat}
                     projectFilmLook={storyBible.filmLook}
                     uiMode={uiMode}
@@ -9761,6 +9771,7 @@ Or add the new clips after the last one?`,
             );
             case 'VIDEO_GEN': return (
                 <VideoGenerationWorkspace
+                    onSendToUpscale={sendToUpscale}
                     productionFormatId={storyBible.productionFormat}
                     projectFilmLook={storyBible.filmLook}
                     apiKeyReady={apiKeyReady}
@@ -9848,6 +9859,8 @@ Or add the new clips after the last one?`,
             );
             case 'UPSCALE': return (
                 <UpscaleWorkspace
+                    seed={upscaleSeed}
+                    onConsumeSeed={() => setUpscaleSeed(null)}
                     apiKeyReady={apiKeyReady}
                     costRates={effectiveCostRates}
                     onAddGeneratedMedia={(item) => setMediaItems(prev => [...prev, item])}

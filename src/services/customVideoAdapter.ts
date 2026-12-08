@@ -40,6 +40,8 @@ export type CustomVideoInput = {
   aspectRatio?: string;
   imageBase64?: string;
   imageMimeType?: string;
+  /** VEO Studio API Engine only: the size of this clip. It wins over the Video quality saved in Settings. */
+  quality?: '720' | '1080';
 };
 
 const CONFIG_STORAGE_KEY = 'custom_video_adapter_v1';

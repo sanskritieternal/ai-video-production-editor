@@ -56,6 +56,10 @@ import { pickVideoModel } from '../utils/modelAutoSelect';
 import { runLocalModel } from '../services/localModelService';
 import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen, getMachgenApiKey, type MachgenVideoModelId } from '../services/machgenService';
 import { videoSizeForAspect } from '../services/localWorkflowFill';
+import { VIDEO_RESOLUTION_LABELS, fitResolution, type VideoResolution } from '../config/videoResolutions';
+import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
+import { upscaleOfferFor } from '../config/upscaleHandoff';
+import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
 
 /** Auto never picks a local model: it may not be downloaded. */
 const option_isCloud = (id: string) => !id.endsWith('-local');
@@ -77,6 +81,8 @@ import { analyzeImage } from '../services/geminiService';
 import { BURST_ANALYSIS_INSTRUCTION, buildBurstFramePrompt, checkBurstFramePrompt, parseBurstAnalysis, type BurstLighting, type BurstSubjectKind } from '../services/burstFrame';
 
 interface VideoGenerationWorkspaceProps {
+  /** Opens the Upscale page with this clip and the 4K size (the video upscalers there stop at 4K). */
+  onSendToUpscale?: (item: MediaItem) => void;
   onAddGeneratedMedia: (item: MediaItem) => void;
   apiKeyReady?: boolean;
   mediaItems?: MediaItem[];
@@ -259,7 +265,6 @@ const MODEL_OPTION_GROUPS = Array.from(
 const isSeedanceI2V = (modelId: VideoModelId) => modelId === 'seedance-2-fal' || modelId === 'seedance-25-i2v-fal';
 const isSeedanceOmni = (modelId: VideoModelId) => modelId === 'seedance-2-omni-fal' || modelId === 'seedance-25-ref-fal';
 const isSeedance25 = (modelId: VideoModelId) => modelId === 'seedance-25-t2v-fal' || modelId === 'seedance-25-i2v-fal' || modelId === 'seedance-25-ref-fal';
-type SeedanceResolution = '480p' | '720p' | '1080p';
 const SEEDANCE_25_DURATIONS = Array.from({ length: 27 }, (_, index) => index + 4);
 
 const VIDEO_WORKSPACE_UI_PREFS_KEY = 'video_workspace_ui_prefs_v1';
@@ -382,6 +387,16 @@ const MODELS_WITH_ASPECT_RATIO_CONTROL = new Set<VideoModelId>([
   'kling-v3-pro-i2v-fal', 'kling-v3-pro-t2v-fal', 'pixverse-c1-ref-fal',
   'grok-imagine-i2v-fal', 'ltx-23-fast', 'ltx-23-pro', 'p-video',
 ]);
+
+const VIDEO_RESOLUTION_OPTIONS = ['480p', '720p', '1080p', '1440p', '2160p'] as const;
+
+/** The spellings the old per-engine settings used ("2k", "4k") and the rung names, as one wanted size. */
+const legacyResolution = (value: string): VideoResolution | null => {
+  const text = String(value || '').trim().toLowerCase();
+  if (text === '2k') return '1440p';
+  if (text === '4k') return '2160p';
+  return (VIDEO_RESOLUTION_OPTIONS as readonly string[]).includes(text) ? (text as VideoResolution) : null;
+};
 
 const getFixedVideoOutputLabel = (modelId: VideoModelId) => {
   if (modelId === 'seedance' || modelId === 'kling-25' || modelId === 'kling-motion') return 'Provider default';
@@ -654,6 +669,7 @@ const dedupeStoryboardSourceItems = (items: Array<{ url: string; name: string }>
 };
 
 const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
+  onSendToUpscale,
   onAddGeneratedMedia,
   apiKeyReady,
   mediaItems = [],
@@ -705,17 +721,15 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   useEffect(() => {
     if (modelId === 'custom-video' && getCustomVideoAdapterConfig().protocol === 'veo-studio') setVideoDurationSeconds(8);
   }, [modelId]);
-  const [ltxResolution, setLtxResolution] = useState<'1080p' | '2k' | '4k'>('1080p');
+  /** The size the user wants; null means each engine's own default (nothing gets dearer until you pick one). */
+  const [wantedResolution, setWantedResolution] = useState<VideoResolution | null>(null);
   const [ltxFps, setLtxFps] = useState<24 | 25 | 48 | 50>(24);
   const [ltxCameraMotion, setLtxCameraMotion] = useState<'none' | 'low' | 'medium' | 'high'>('medium');
   const [ltxGenerateAudio, setLtxGenerateAudio] = useState<boolean>(true);
-  const [ltxAudioResolution, setLtxAudioResolution] = useState<'720p' | '1080p' | '1440p' | '2160p'>('1080p');
-  const [pVideoResolution, setPVideoResolution] = useState<'720p' | '1080p'>('720p');
   const [pVideoFps, setPVideoFps] = useState<24 | 48>(24);
   const [pVideoDraftMode, setPVideoDraftMode] = useState<boolean>(false);
   const [pVideoPromptUpsampling, setPVideoPromptUpsampling] = useState<boolean>(true);
   const [seedanceGenerateAudio, setSeedanceGenerateAudio] = useState<boolean>(true);
-  const [seedanceResolution, setSeedanceResolution] = useState<SeedanceResolution>('720p');
   const [seedanceOmniGenerateAudio, setSeedanceOmniGenerateAudio] = useState<boolean>(true);
   const [pixverseGenerateAudio, setPixverseGenerateAudio] = useState<boolean>(false);
   const [klingGenerateAudio, setKlingGenerateAudio] = useState<boolean>(true);
@@ -781,15 +795,9 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const normalizedDurationSeconds = durationConfig.supported
     ? closestDurationOption(durationConfig.options, Number(videoDurationSeconds) || durationConfig.fallback, durationConfig.fallback)
     : durationConfig.fallback;
-  const submittedResolution = modelId === 'ltx-23-fast' || modelId === 'ltx-23-pro'
-    ? ltxResolution
-    : modelId === 'ltx-audio'
-      ? ltxAudioResolution
-      : modelId === 'p-video'
-        ? pVideoResolution
-        : isSeedance25(modelId)
-          ? seedanceResolution
-          : getFixedVideoOutputLabel(modelId);
+  const resolutionSpec = videoResolutionSpecForEngine(modelId);
+  const fittedResolution = resolutionSpec ? fitResolution(resolutionSpec, wantedResolution) : null;
+  const submittedResolution = fittedResolution ? fittedResolution.resolution : getFixedVideoOutputLabel(modelId);
   const submittedFps = modelId === 'ltx-23-fast' || modelId === 'ltx-23-pro'
     ? `${ltxFps} fps`
     : modelId === 'p-video'
@@ -1328,6 +1336,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         }, MODEL_OPTIONS.map((option) => option.id).filter((id) => id !== 'auto' && option_isCloud(id)), 'seedance-25-i2v-fal', (id, task) => isModelTaskSupported(id, task, 'auto-routing'))
         : null;
       const resolvedModelId: VideoModelId = autoPick ? autoPick.model : modelId;
+      // The size for the engine that will really run (Auto picks it just above): the table says which sizes it takes.
+      const resolvedResolutionSpec = videoResolutionSpecForEngine(resolvedModelId);
+      const resolvedFit = resolvedResolutionSpec ? fitResolution(resolvedResolutionSpec, wantedResolution) : null;
+      const resolutionApi = resolvedFit?.api;
+      if (resolvedFit?.changed && resolvedFit.note) setStatus(resolvedFit.note);
       // Per-model shaping happens last, once the model is known (see PromptPreview under the prompt box).
       const shapedPrompt = burstMode ? finalPrompt : adaptPromptForModel(resolvedModelId, finalPrompt, { kind: 'video', aspectRatio, hasReferences: Boolean(reference || seedanceStoryboardReference), durationSeconds: normalizedDurationSeconds });
       if (autoPick) setStatus(`Auto picked ${MODEL_OPTIONS.find((option) => option.id === resolvedModelId)?.label || resolvedModelId}: ${autoPick.reason}`);
@@ -1340,6 +1353,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           imageMimeType: reference?.mimeType,
           endImage: supportsEndFrame ? endFrameReference : undefined,
           references: veoElementReferences.map((picture, index) => ({ ...picture, name: elementReferenceAssets[index]?.name })),
+          // Sent only for VEO Studio online, which takes a quality; any other endpoint has no spec and no value here.
+          ...(resolvedFit && resolutionApi ? { quality: resolutionApi as '720p' | '1080p' } : {}),
         }, { onProgress: setStatus });
       } else switch (resolvedModelId) {
         case 'custom-video':
@@ -1350,6 +1365,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             aspectRatio,
             imageBase64: reference?.base64,
             imageMimeType: reference?.mimeType,
+            ...(resolvedFit && resolutionApi ? { quality: resolutionApi === '720p' ? '720' as const : '1080' as const } : {}),
           }, { onProgress: setStatus });
           break;
         case 'gemini-omni':
@@ -1361,7 +1377,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             (message) => setStatus(message),
             availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16') : '16:9',
             veoStartReference,
-            'veo-3.1-fast-generate-preview'
+            'veo-3.1-fast-generate-preview',
+            resolutionApi as '720p' | '1080p' | undefined
           );
           break;
         case 'veo':
@@ -1370,7 +1387,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             (message) => setStatus(message),
             availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16') : '16:9',
             veoStartReference,
-            'veo-3.1-generate-preview'
+            'veo-3.1-generate-preview',
+            resolutionApi as '720p' | '1080p' | undefined
           );
           break;
         case 'grok-video': {
@@ -1379,7 +1397,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             prompt: shapedPrompt,
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1') : '16:9',
-            resolution: '720p',
+            resolution: resolutionApi as '480p' | '720p',
             imageUrl: publicReferenceUrl,
             onProgress: (message) => setStatus(message),
           });
@@ -1394,7 +1412,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             endImage: endFrameReference,
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as 'auto' | '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16') : 'auto',
-            resolution: '720p',
+            resolution: resolutionApi as '480p' | '720p',
             generateAudio: seedanceGenerateAudio,
           });
           break;
@@ -1405,7 +1423,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             audios: optionalAudioReference ? [optionalAudioReference] : undefined,
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as 'auto' | '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16') : 'auto',
-            resolution: '720p',
+            resolution: resolutionApi as '480p' | '720p',
             generateAudio: seedanceOmniGenerateAudio,
           });
           break;
@@ -1413,7 +1431,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithFalSeedance25Text(shapedPrompt, {
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as 'auto' | '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16') : 'auto',
-            resolution: seedanceResolution,
+            resolution: resolutionApi as '480p' | '720p' | '1080p',
             generateAudio: seedanceGenerateAudio,
           });
           break;
@@ -1422,7 +1440,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithFalSeedance25Image(shapedPrompt, seedanceStoryboardReference, {
             endImage: endFrameReference,
             duration: normalizedDurationSeconds,
-            resolution: seedanceResolution,
+            resolution: resolutionApi as '480p' | '720p' | '1080p',
             generateAudio: seedanceGenerateAudio,
           });
           break;
@@ -1433,7 +1451,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             audios: optionalAudioReference ? [optionalAudioReference] : undefined,
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as 'auto' | '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16') : 'auto',
-            resolution: seedanceResolution,
+            resolution: resolutionApi as '480p' | '720p' | '1080p',
             generateAudio: seedanceOmniGenerateAudio,
           });
           break;
@@ -1447,7 +1465,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               images: h3Images,
               duration: normalizedDurationSeconds,
               aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : 'adaptive',
-              resolution: '768P',
+              resolution: resolutionApi as FalMinimaxH3Resolution,
               promptExpansion: 'balanced',
             });
           }
@@ -1463,7 +1481,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithFalWanV27Text(shapedPrompt, {
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : '16:9',
-            resolution: '1080p',
+            resolution: resolutionApi as '720p' | '1080p',
             audio: optionalAudioReference,
           });
           break;
@@ -1473,7 +1491,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             endImage: endFrameReference,
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : '16:9',
-            resolution: '1080p',
+            resolution: resolutionApi as '720p' | '1080p',
             audio: optionalAudioReference,
           });
           break;
@@ -1494,6 +1512,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               endImage: endFrameReference,
               duration: normalizedDurationSeconds,
               aspectRatio: pickCatalogAspect(catalogEntry, availableAspectRatios.includes(aspectRatio) ? aspectRatio : '16:9'),
+              resolution: resolutionApi,
               audio: true,
             });
           }
@@ -1531,7 +1550,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithFalFlux3Text(shapedPrompt, {
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : '16:9',
-            resolution: '1080p',
+            resolution: resolutionApi as FalFlux3VideoResolution,
             audio: true,
           });
           break;
@@ -1540,7 +1559,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithFalFlux3Image(shapedPrompt, reference, {
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : '16:9',
-            resolution: '1080p',
+            resolution: resolutionApi as FalFlux3VideoResolution,
             audio: true,
           });
           break;
@@ -1548,14 +1567,14 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithFalHappyHorseText(shapedPrompt, {
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : '16:9',
-            resolution: '1080p',
+            resolution: resolutionApi as '720p' | '1080p',
           });
           break;
         case 'happy-horse-i2v-fal':
           if (!reference) throw new Error('Happy Horse I2V requires a reference image.');
           item = await generateVideoWithFalHappyHorseImage(shapedPrompt, reference, {
             duration: normalizedDurationSeconds,
-            resolution: '1080p',
+            resolution: resolutionApi as '720p' | '1080p',
           });
           break;
         case 'kling-26':
@@ -1630,7 +1649,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             {
               duration: normalizedDurationSeconds,
               aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '3:2' | '2:3' | '21:9') : '16:9',
-              resolution: '720p',
+              resolution: resolutionApi as '720p' | '1080p',
               generateAudio: pixverseGenerateAudio,
             },
           );
@@ -1640,7 +1659,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithFalGrokImagineI2V(shapedPrompt, reference, {
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '1:1' | '4:3' | '3:4') : '16:9',
-            resolution: '720p',
+            resolution: resolutionApi as '480p' | '720p',
           });
           break;
         case 'aurora-fal':
@@ -1648,7 +1667,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           if (!audioReference) throw new Error('Creatify Aurora requires an audio track.');
           item = await generateVideoWithFalCreatifyAurora(reference, audioReference, {
             prompt: shapedPrompt,
-            resolution: '720p',
+            resolution: resolutionApi as '480p' | '720p',
           });
           break;
         case 'kling-motion':
@@ -1663,7 +1682,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           item = await generateVideoWithLtx(shapedPrompt, {
             image: reference,
             duration: normalizedDurationSeconds as 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20,
-            resolution: '1080p',
+            resolution: resolutionApi as '1080p' | '2k' | '4k',
             generateAudio: true,
           });
           break;
@@ -1673,7 +1692,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             lastFrameImage: supportsEndFrame ? endFrameReference : undefined,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16') : '16:9',
             duration: normalizedDurationSeconds as 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20,
-            resolution: ltxResolution,
+            resolution: resolutionApi as '1080p' | '2k' | '4k',
             fps: ltxFps,
           });
           break;
@@ -1685,7 +1704,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             task: optionalAudioReference ? 'audio_to_video' : reference ? 'image_to_video' : 'text_to_video',
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16') : '16:9',
             duration: normalizedDurationSeconds as 6 | 8 | 10,
-            resolution: ltxResolution,
+            resolution: resolutionApi as '1080p' | '2k' | '4k',
             fps: ltxFps,
             cameraMotion: ltxCameraMotion,
             generateAudio: ltxGenerateAudio,
@@ -1697,7 +1716,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             prompt: shapedPrompt,
             image: reference,
             duration: normalizedDurationSeconds as 6 | 8 | 10,
-            resolution: ltxAudioResolution,
+            resolution: resolutionApi as '720p' | '1080p' | '1440p' | '2160p',
           });
           break;
         case 'p-video':
@@ -1706,7 +1725,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             audio: optionalAudioReference,
             duration: normalizedDurationSeconds,
             aspectRatio: availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16' | '4:3' | '3:4' | '3:2' | '2:3' | '1:1') : '16:9',
-            resolution: pVideoResolution,
+            resolution: resolutionApi as '720p' | '1080p',
             fps: pVideoFps,
             draftMode: pVideoDraftMode,
             promptUpsampling: pVideoPromptUpsampling,
@@ -1795,17 +1814,19 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       endFrameUrl: { value: endFrameFile ? 'local file' : endFrameUrl, set: ((value: string) => { setEndFrameFile(null); setEndFrameUrl(value || null); }) as never, type: 'string' },
       motionReferenceUrl: { value: motionReferenceFile ? 'local file' : motionReferenceUrl, set: ((value: string) => { setMotionReferenceFile(null); setMotionReferenceUrl(value || null); }) as never, type: 'string' },
       elements: { value: elements, set: setElements, type: 'json' },
-      ltxResolution: { value: ltxResolution, set: setLtxResolution, type: 'string', options: ['1080p', '2k', '4k'] },
+      videoResolution: { value: wantedResolution ?? '', set: ((value: string) => setWantedResolution((value || null) as VideoResolution | null)) as never, type: 'string', options: ['', ...VIDEO_RESOLUTION_OPTIONS] },
+      // Older names, kept so saved scripts and tools keep working: they set the same one size.
+      ltxResolution: { value: wantedResolution === '1440p' ? '2k' : wantedResolution === '2160p' ? '4k' : (wantedResolution ?? '1080p'), set: ((value: string) => setWantedResolution(legacyResolution(value))) as never, type: 'string', options: ['1080p', '2k', '4k'] },
       ltxFps: { value: ltxFps, set: setLtxFps, type: 'number', options: [24, 25, 48, 50] },
       ltxCameraMotion: { value: ltxCameraMotion, set: setLtxCameraMotion, type: 'string', options: ['none', 'low', 'medium', 'high'] },
       ltxGenerateAudio: { value: ltxGenerateAudio, set: setLtxGenerateAudio, type: 'boolean' },
-      ltxAudioResolution: { value: ltxAudioResolution, set: setLtxAudioResolution, type: 'string', options: ['720p', '1080p', '1440p', '2160p'] },
-      pVideoResolution: { value: pVideoResolution, set: setPVideoResolution, type: 'string', options: ['720p', '1080p'] },
+      ltxAudioResolution: { value: wantedResolution ?? '1080p', set: ((value: string) => setWantedResolution(legacyResolution(value))) as never, type: 'string', options: ['720p', '1080p', '1440p', '2160p'] },
+      pVideoResolution: { value: wantedResolution ?? '720p', set: ((value: string) => setWantedResolution(legacyResolution(value))) as never, type: 'string', options: ['720p', '1080p'] },
       pVideoFps: { value: pVideoFps, set: setPVideoFps, type: 'number', options: [24, 48] },
       pVideoDraftMode: { value: pVideoDraftMode, set: setPVideoDraftMode, type: 'boolean' },
       pVideoPromptUpsampling: { value: pVideoPromptUpsampling, set: setPVideoPromptUpsampling, type: 'boolean' },
       seedanceGenerateAudio: { value: seedanceGenerateAudio, set: setSeedanceGenerateAudio, type: 'boolean' },
-      seedanceResolution: { value: seedanceResolution, set: setSeedanceResolution, type: 'string', options: ['480p', '720p', '1080p'] },
+      seedanceResolution: { value: wantedResolution ?? '720p', set: ((value: string) => setWantedResolution(legacyResolution(value))) as never, type: 'string', options: ['480p', '720p', '1080p'] },
       seedanceOmniGenerateAudio: { value: seedanceOmniGenerateAudio, set: setSeedanceOmniGenerateAudio, type: 'boolean' },
       pixverseGenerateAudio: { value: pixverseGenerateAudio, set: setPixverseGenerateAudio, type: 'boolean' },
       klingGenerateAudio: { value: klingGenerateAudio, set: setKlingGenerateAudio, type: 'boolean' },
@@ -2087,6 +2108,42 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 </p>
               </div>
               </div>
+              <div data-testid="video-resolution-controls">
+                <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Resolution</label>
+                {resolutionSpec && fittedResolution ? (
+                  <>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {VIDEO_RESOLUTION_OPTIONS.map((rung) => {
+                        const supported = resolutionSpec.options.includes(rung);
+                        const selected = (wantedResolution ?? resolutionSpec.default) === rung;
+                        return (
+                          <button
+                            key={rung}
+                            type="button"
+                            title={supported ? VIDEO_RESOLUTION_LABELS[rung] : `${VIDEO_RESOLUTION_LABELS[rung]}: this engine cannot make it, so it would use ${fitResolution(resolutionSpec, rung).resolution}`}
+                            aria-pressed={selected}
+                            onClick={() => setWantedResolution(rung)}
+                            className={`app-button ${selected ? 'app-primary' : 'app-secondary'} text-xs ${supported ? '' : 'opacity-60'}`}
+                          >
+                            {rung}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[11px] text-fg-subtle mt-2" data-testid="video-resolution-note">
+                      {fittedResolution.changed
+                        ? fittedResolution.note
+                        : `This engine makes ${resolutionSpec.options.join(', ')}. It will use ${fittedResolution.resolution}.`}
+                      {VIDEO_RESOLUTION_OPTIONS.indexOf(fittedResolution.resolution) > VIDEO_RESOLUTION_OPTIONS.indexOf(resolutionSpec.default) ? ' Larger sizes usually cost more; the estimate below is for the default size.' : ''}
+                    </p>
+                  </>
+                ) : (
+                  <div className="mt-2 rounded-lg border border-fg/8 bg-inset px-3 py-2 text-sm text-fg-muted" data-testid="video-resolution-fixed">
+                    {modelId === 'auto' ? 'Set by the engine Auto picks' : `Fixed by this engine (${submittedResolution})`}
+                  </div>
+                )}
+                <p className="text-[11px] text-fg-subtle mt-2">Need 8K? Make the clip at the highest size above, then use the Upscale page.</p>
+              </div>
               <div className="rounded-xl border border-fg/8 bg-inset p-3" data-testid="video-request-summary">
                 <div className="text-[10px] uppercase tracking-[0.14em] text-fg-subtle">Request that will be sent</div>
                 <div className="mt-2 grid gap-2 text-xs text-fg-muted sm:grid-cols-2 xl:grid-cols-3">
@@ -2302,14 +2359,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                 <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">LTX 2.3 Controls</div>
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <div>
-                    <label className="text-[10px] text-fg-muted">Resolution</label>
-                    <select aria-label="Resolution" value={ltxResolution} onChange={(event) => setLtxResolution(event.target.value as '1080p' | '2k' | '4k')} className="app-select mt-1">
-                      <option value="1080p">1080p</option>
-                      <option value="2k">2K</option>
-                      <option value="4k">4K</option>
-                    </select>
-                  </div>
-                  <div>
                     <label className="text-[10px] text-fg-muted">FPS</label>
                     <select aria-label="FPS" value={ltxFps} onChange={(event) => setLtxFps(Number(event.target.value) as 24 | 25 | 48 | 50)} className="app-select mt-1">
                       <option value={24}>24</option>
@@ -2348,15 +2397,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               <div className="app-panel p-4 space-y-3">
                 <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Audio-to-Video Controls</div>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <div>
-                    <label className="text-[10px] text-fg-muted">Resolution</label>
-                    <select aria-label="Resolution" value={ltxAudioResolution} onChange={(event) => setLtxAudioResolution(event.target.value as '720p' | '1080p' | '1440p' | '2160p')} className="app-select mt-1">
-                      <option value="720p">720p</option>
-                      <option value="1080p">1080p</option>
-                      <option value="1440p">1440p</option>
-                      <option value="2160p">2160p</option>
-                    </select>
-                  </div>
                   <div className="text-[11px] text-fg-subtle flex items-end">
                     Add an audio track, optionally add a start frame, and the model will drive motion from the sound.
                   </div>
@@ -2368,13 +2408,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
               <div className="app-panel p-4 space-y-3">
                 <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">P-Video Controls</div>
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                  <div>
-                    <label className="text-[10px] text-fg-muted">Resolution</label>
-                    <select aria-label="Resolution" value={pVideoResolution} onChange={(event) => setPVideoResolution(event.target.value as '720p' | '1080p')} className="app-select mt-1">
-                      <option value="720p">720p</option>
-                      <option value="1080p">1080p</option>
-                    </select>
-                  </div>
                   <div>
                     <label className="text-[10px] text-fg-muted">FPS</label>
                     <select aria-label="FPS" value={pVideoFps} onChange={(event) => setPVideoFps(Number(event.target.value) as 24 | 48)} className="app-select mt-1">
@@ -2406,18 +2439,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   />
                   Generate synced audio
                 </label>
-                <label className="text-xs text-fg-muted flex items-center justify-between gap-2">
-                  <span>Resolution</span>
-                  <select
-                    className="app-select app-select--compact"
-                    value={seedanceResolution}
-                    onChange={(event) => setSeedanceResolution(event.target.value as SeedanceResolution)}
-                  >
-                    <option value="480p">480p</option>
-                    <option value="720p">720p</option>
-                    <option value="1080p">1080p</option>
-                  </select>
-                </label>
                 <p className="text-[11px] text-fg-subtle">
                   Native 4-30s single-shot generation from text only. Pick an aspect ratio above; audio is generated in sync.
                 </p>
@@ -2435,20 +2456,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   />
                   Generate synced audio
                 </label>
-                {isSeedance25(modelId) && (
-                  <label className="text-xs text-fg-muted flex items-center justify-between gap-2">
-                    <span>Resolution</span>
-                    <select
-                      className="app-select app-select--compact"
-                      value={seedanceResolution}
-                      onChange={(event) => setSeedanceResolution(event.target.value as SeedanceResolution)}
-                    >
-                      <option value="480p">480p</option>
-                      <option value="720p">720p</option>
-                      <option value="1080p">1080p</option>
-                    </select>
-                  </label>
-                )}
                 <p className="text-[11px] text-fg-subtle">
                   {isSeedance25(modelId)
                     ? 'FAL Seedance 2.5 image-to-video: start frame, optional end frame, 4-30s single shot with synced audio, up to 1080p.'
@@ -2468,20 +2475,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                   />
                   Generate synced audio
                 </label>
-                {isSeedance25(modelId) && (
-                  <label className="text-xs text-fg-muted flex items-center justify-between gap-2">
-                    <span>Resolution</span>
-                    <select
-                      className="app-select app-select--compact"
-                      value={seedanceResolution}
-                      onChange={(event) => setSeedanceResolution(event.target.value as SeedanceResolution)}
-                    >
-                      <option value="480p">480p</option>
-                      <option value="720p">720p</option>
-                      <option value="1080p">1080p</option>
-                    </select>
-                  </label>
-                )}
                 <p className="text-[11px] text-fg-subtle">
                   {isSeedance25(modelId)
                     ? 'Native reference-to-video flow. Seedance 2.5 accepts up to 30 image refs, reference videos, and audio cues for 4-30s shots.'
@@ -2807,6 +2800,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                           Download
                         </a>
                       </div>
+                      {onSendToUpscale && (
+                        <button type="button" onClick={() => onSendToUpscale(item)} className="app-button app-secondary text-xs w-full" title={upscaleOfferFor('video').note} data-testid="video-send-to-upscale">
+                          {upscaleOfferFor('video').label}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>

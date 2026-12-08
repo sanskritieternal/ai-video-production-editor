@@ -95,3 +95,18 @@ test('custom provider dispatches VEO generation through desktop bridge', async (
     else Reflect.deleteProperty(globalThis, 'window');
   }
 });
+
+test('a quality asked for one clip wins over the quality saved in Settings', async () => {
+  for (const [asked, saved, sent] of [['720', '1080', '720'], [undefined, '720', '720'], ['1080', '720', '1080']] as const) {
+    const bodies: any[] = [];
+    await generateVeoStudioVideo({ ...config, quality: saved }, { prompt: 'A tree', durationSeconds: 4, quality: asked }, {
+      sleep: async () => {},
+      http: async (_url, init) => {
+        if (init?.body) bodies.push(init.body);
+        return { ok: true, status: 200, text: JSON.stringify(init?.body ? { job_id: 'j1', status: 'queued' } : { done: true, success: true, results: [{ status: 'completed', download_url: 'https://storage.googleapis.com/a.mp4' }] }) };
+      },
+      download: async () => ({ ok: true, base64: 'AQID', contentType: 'video/mp4' }),
+    });
+    assert.equal(bodies[0].quality, sent, `asked ${asked}, saved ${saved}`);
+  }
+});
