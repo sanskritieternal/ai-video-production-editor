@@ -224,6 +224,9 @@ import { PackageImportButton } from '../components/PackageImportButton';
 import { ShotReviewButton } from '../components/ShotReviewGrid';
 import { clipVersionsOf, relativeClipPath, savedClipFileUrl, stripClipAudio } from '../services/stripClipAudio';
 import { reviewFilmedClip } from '../services/visionClipReview';
+import { rankingBatchWarning, readRankingDefault, resolveRanking, type EffectiveRanking, type RankingSelection } from '../services/rankingChoice';
+import { rankReferences } from '../services/referenceRanking';
+import { askRankingModel, textProviderKeyStorage, type TextProviderId } from '../services/referenceRankingProviders';
 import { createVisionReviewHistory } from '../services/visionReviewHistory';
 import type { VisionProviderId, VisionReference } from '../services/visionReview';
 import type { VisionTransport } from '../services/visionReviewProviders';
@@ -677,9 +680,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [imageSize, setImageSize] = useState<'1K' | '2K' | '4K'>('1K');
     const seedreamSize = imageSize === '4K' ? '4K' : '2K';
     const [useGeminiContextMemory, setUseGeminiContextMemory] = useState<boolean>(() => storedUiPrefs.useGeminiContextMemory ?? true);
-    // Which model does the vision review (APP-451). 'inherit' follows the default saved for all projects.
+    // Which model does the vision review (APP-502). 'inherit' follows the default saved for all projects.
     const [visionReviewSelection, setVisionReviewSelection] = useState<VisionReviewSelection>(() => storedUiPrefs.visionReviewSelection ?? 'inherit');
     const [visionReviewDefault, setVisionReviewDefault] = useState<VisionReviewSelection>(() => readVisionReviewDefault());
+    // Which model ranks a shot's references (APP-502 phase 2). 'inherit' follows the default saved for all projects.
+    const [rankingSelection, setRankingSelection] = useState<RankingSelection>(() => storedUiPrefs.rankingSelection ?? 'inherit');
+    const [rankingDefault, setRankingDefault] = useState<RankingSelection>(() => readRankingDefault());
     const [useStoryboardContinuityAutoRefine, setUseStoryboardContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useStoryboardContinuityAutoRefine ?? true);
     const [useFilmingContinuityAutoRefine, setUseFilmingContinuityAutoRefine] = useState<boolean>(() => storedUiPrefs.useFilmingContinuityAutoRefine ?? true);
     const [geminiContextShotId, setGeminiContextShotId] = useState<number | null>(null);
@@ -786,6 +792,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         if (prefs.visionReviewSelection) {
             setVisionReviewSelection(prefs.visionReviewSelection);
         }
+        if (prefs.rankingSelection) {
+            setRankingSelection(prefs.rankingSelection);
+        }
         if (typeof prefs.useGeminiContextMemory === 'boolean') {
             setUseGeminiContextMemory(prefs.useGeminiContextMemory);
         }
@@ -834,6 +843,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             useStoryboardContinuityAutoRefine,
             useFilmingContinuityAutoRefine,
             visionReviewSelection,
+            rankingSelection,
             selectedSceneNumber: hubSceneNumber,
         });
     }, [
@@ -856,6 +866,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         useStoryboardContinuityAutoRefine,
         useFilmingContinuityAutoRefine,
         visionReviewSelection,
+        rankingSelection,
     ]);
     const [activeRelight, setActiveRelight] = useState<{ target: RelightTarget; imageUrl: string; title: string } | null>(null);
     const [relightModel, setRelightModel] = useState<RelightModel>('gemini');
@@ -7749,17 +7760,61 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
      * Visual continuity review of one frame (the shot's own or a candidate): Gemini looks at it next to
      * the frames before and after it ON SCREEN and the cast / outfit / location references.
      */
-    /** The key for one vision provider, from the same storage the Settings key cards write to. */
-    const readVisionProviderKey = (provider: VisionProviderId): string => {
-        const storageKey = provider === 'gemini' ? 'gemini_api_key' : provider === 'openai' ? 'openai_api_key' : 'anthropic_api_key';
-        try { return localStorage.getItem(storageKey) || ''; } catch { return ''; }
+    /**
+     * Rank a shot's references with the chosen text model (APP-502 phase 2). A large library is narrowed by Gemini embeddings first
+     * when a Gemini key is set and Gemini is not over its limit. If the model cannot answer, the references are matched by name and a note says so.
+     */
+    const rankFilmingReferencesWithModel = async (
+        shot: ShotPrompt,
+        previousShot: ShotPrompt | null,
+        choice: { provider: TextProviderId; model: string },
+    ): Promise<NonNullable<ShotPrompt['contextReferences']>> => {
+        const aligned = alignShotToConcept(shot, references);
+        const transport: VisionTransport = async (url, init) => {
+            const response = await fetch(url, init);
+            return { status: response.status, text: () => response.text() };
+        };
+        const outcome = await rankReferences(
+            references.map((ref) => ({ id: ref.id, name: ref.name, type: ref.type, description: ref.description, imageUrl: ref.imageUrl, approval: ref.approval, priority: ref.priority })),
+            { description: shot.description, prompt: shot.prompt, characters: aligned.characters || [], environment: aligned.environment, products: aligned.products || [] },
+            {
+                askModel: (prompt) => askRankingModel(choice.provider, choice.model, readTextProviderKey(choice.provider), prompt, { transport }),
+                retrieveCandidates: isGeminiEmbedding2Configured() && !geminiQuotaActive()
+                    ? async (_rankShot, candidateRefs) => {
+                        const ids = new Set(candidateRefs.map((entry) => entry.id));
+                        const result = await suggestGeminiContextForShot({ storyBible, references: references.filter((ref) => ids.has(ref.id)), shotPrompts, shot, previousShot });
+                        if (!result.ok) throw new Error(result.error || 'Gemini context search failed.');
+                        return result.suggestions.filter((entry) => entry.sourceKind === 'reference').map((entry) => entry.id);
+                    }
+                    : undefined,
+            },
+        );
+        if (outcome.source === 'local-fallback') {
+            notify(`Shot ${shot.shot}: the ranking model did not answer (${outcome.fallbackReason || 'no reason given'}), so references were matched by name.`, { tone: 'info' });
+        }
+        const byId = new Map(references.map((ref) => [ref.id, ref]));
+        return outcome.ranked.map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            purpose: entry.reasons.length ? entry.reasons.join('; ') : `Ranked ${entry.score} of 100 for this shot`,
+            imageUrl: byId.get(entry.id)?.imageUrl || undefined,
+            sourceKind: 'reference' as const,
+            similarityScore: entry.score / 100,
+            generatedBy: outcome.source === 'model' ? `${choice.provider}:${choice.model}` : 'name match',
+        }));
     };
+
+    /** The key for one vision provider, from the same storage the Settings key cards write to. */
+    const readTextProviderKey = (provider: TextProviderId): string => {
+        try { return localStorage.getItem(textProviderKeyStorage(provider)) || ''; } catch { return ''; }
+    };
+    const readVisionProviderKey = (provider: VisionProviderId): string => readTextProviderKey(provider);
     const visionHistoryStorage = {
         read: () => { try { return localStorage.getItem('vision-review-history'); } catch { return null; } },
         write: (value: string) => { try { localStorage.setItem('vision-review-history', value); } catch { /* storage full: the review still runs, it is just not reused */ } },
     };
 
-    /** Judge a saved clip by its own frames with the chosen vision model (APP-451). Null when it does not apply, so the still-picture review runs instead. */
+    /** Judge a saved clip by its own frames with the chosen vision model (APP-502). Null when it does not apply, so the still-picture review runs instead. */
     const tryClipFrameReview = async (
         shot: ShotPrompt,
         references: Array<{ base64: string; mimeType: string; label: string; role: ContinuityImageRole }>,
@@ -7771,7 +7826,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // A clip not yet saved in the project folder has no file to read frames from.
         const relative = projectPath ? relativeClipPath(projectPath, shot.videoUrl, shot.shot) : null;
         if (!projectPath || !relative || !analysis?.extractFrames) return null;
-        const root = String(projectPath).replace(/[\/]+$/, '');
+        const root = String(projectPath).replace(/[\\/]+$/, '');
         const transport: VisionTransport = async (url, init) => {
             const response = await fetch(url, init);
             return { status: response.status, text: () => response.text() };
@@ -9395,6 +9450,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             } else if (geminiOnForShot) {
                 filmingContextImageSuggestions = localFallbackReferences();
             }
+            // A chosen ranking model picks the references; moodboard, research and earlier-shot suggestions from Gemini are kept (APP-502).
+            const rankingEffective = resolveRanking(rankingSelection, rankingDefault);
+            if (rankingEffective.mode === 'model' && useGeminiContextMemory && !burstPrompt) {
+                try {
+                    const modelRanked = await rankFilmingReferencesWithModel(shot, previousShot, rankingEffective);
+                    if (modelRanked.length > 0) {
+                        filmingContextImageSuggestions = [...modelRanked, ...filmingContextImageSuggestions.filter((entry) => entry.sourceKind !== 'reference')];
+                    }
+                } catch (rankingError) {
+                    console.warn(`Reference ranking model failed for shot ${shotNumber}; the earlier ranking is used.`, rankingError);
+                }
+            }
             const filmingContinuityAnchors = Array.from(new Set([
                 ...filmingContextImageSuggestions.map((ref) => ref.name).filter(Boolean),
                 ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
@@ -10606,8 +10673,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     };
     const contextMemoryOn = useGeminiContextMemory && isGeminiEmbedding2Configured();
     const selfRefineOn = useFilmingContinuityAutoRefine && contextMemoryOn;
-    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn });
-    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn };
+    const rankingEffectiveForBatch: EffectiveRanking = useGeminiContextMemory ? resolveRanking(rankingSelection, rankingDefault) : { mode: 'embeddings' };
+    const batchLiveRef = useRef({ references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch });
+    batchLiveRef.current = { references, handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, storyBible, shotPrompts, setStoryBible, selfRefineOn, contextMemoryOn, rankingEffectiveForBatch };
     const batchProjectKey = projectPath || '';
     // The per-item handlers report a failure on the page (setError) and return false. The batch
     // keeps that message with the item, so the list of failures says why each one failed.
@@ -10688,7 +10756,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return true;
         },
         // The context memory (ranking and review) and self-refine call Gemini, and self-refine can film a clip up to three times: say so before the batch starts.
-        beforeStart: (queue: unknown[]) => filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length),
+        beforeStart: (queue: unknown[]) => [filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length), rankingBatchWarning(batchLiveRef.current.rankingEffectiveForBatch, queue.length)].filter(Boolean).join('\n\n'),
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });
@@ -11940,7 +12008,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Filming Phase */}
                         {activePhase === 'filming' && (
-                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxAudioResolution, ltxCameraMotion, ltxFps, ltxGenerateAudio, ltxResolution, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, pVideoResolution, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxAudioResolution, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setLtxResolution, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setPVideoResolution, setShotPersonaFilter, setShotPrompts, setStoryBible, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection }} />
+                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxAudioResolution, ltxCameraMotion, ltxFps, ltxGenerateAudio, ltxResolution, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, pVideoResolution, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxAudioResolution, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setLtxResolution, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setPVideoResolution, setShotPersonaFilter, setShotPrompts, setStoryBible, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
                         )}
 
 
