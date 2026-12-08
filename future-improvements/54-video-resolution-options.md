@@ -71,15 +71,18 @@ Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the plan
 1. Same picker in Project Hub shot video, fed by the same table, passing `opts.resolution` to `generateCatalogVideo`.
 2. Gate: live look and one clip per catalog family (keys needed).
 
-## Stage 5: image gaps (APP-509)
+## Stage 5: image gaps (APP-509) - done 2026-12-08
 
-1. Node Workspace and the Project Hub Nano Banana Pro path read the chosen size instead of a literal. Imagen: show "aspect ratio only" instead of a size picker.
-2. Gate: tests, live look.
+1. Node page: a Model node for Gemini 3 Pro, Gemini 3 Pro (Replicate), Nano Banana 2 (fast), Nano Banana Pro and Seedream has a Picture size (1K, 2K, 4K); the model default is what the node always sent (`src/config/nodeImageSizes.ts`). Seedream takes 2K or 4K, so 1K becomes 2K. Other models have no size.
+2. Project Hub: the Nano Banana Pro poster path follows the page's size (default 1K, as before).
+3. Create Images: Imagen says it sets its own size; only the aspect ratio can be chosen.
+4. Checked: typecheck and unit tests. The Node and Hub pickers were not seen on screen.
 
-## Stage 6: 8K by upscale (APP-510)
+## Stage 6: 8K by upscale (APP-510) - done 2026-12-08
 
-1. After a clip or image, an "Upscale to 8K" action opens the Upscale page with the source and target set, and shows its cost estimate (`upscaleOps.ts` already estimates size and cost).
-2. Gate: estimate shown; a real 8K run only on the owner's word (cost).
+1. Finding: the Upscale page's picture models reach 8192 px on the long edge, but its video models stop at 3840 px. So **Upscale to 8K** is offered under a finished picture, and **Upscale to 4K** under a finished clip; the page would cut an 8K clip to 4K anyway. A test (`upscaleHandoff.test.ts`) keeps the offer in step with the model limits.
+2. The button opens the Upscale page with the file added as an input and the output size preset set; the run, its cost estimate and the save stay on that page.
+3. Checked: typecheck and unit tests. The buttons and the hand-off were not seen on screen (they need a finished picture or clip); no upscale was run.
 
 ## Out of scope
 

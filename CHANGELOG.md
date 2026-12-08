@@ -9,6 +9,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Video: one **Resolution** choice (480p to 2160p) for every engine that lets you pick a size, in place of the separate boxes for LTX, P-Video and Seedance. An engine that cannot make the size you pick uses the nearest one it can and says so. Before you pick, each engine keeps its own default size. Engines with a fixed size say so. (APP-505)
 - Video: Veo 3.1 and Veo 3.1 Fast (Replicate), Veo 3.1 Lite on VEO Studio, and the VEO Studio API Engine can make 1080p as well as 720p, chosen for each clip. Veo keeps 720p until you pick. (APP-506, APP-507)
 - Project work, Filming: a project **Resolution** and a **Video Resolution** for each shot (the shot's wins). The Project Hub now sends the size for every engine that takes one, in place of fixed 720p or 1080p, and for the FAL catalog models and VEO Studio. Until you pick, each engine keeps its own default. Both choices are saved in the project. The separate LTX and P-Video size boxes are replaced by this one. (APP-508)
+- Nodes: a Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K, 4K), in place of a fixed size. Left on the model default, a saved graph makes the same pictures as before. The Project Hub poster path for Nano Banana Pro follows the page's size instead of always 1K. Create Images says plainly that Imagen sets its own size. (APP-509)
+- Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-510)
 
 ### Fixed
 

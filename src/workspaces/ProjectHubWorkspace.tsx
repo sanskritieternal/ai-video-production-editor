@@ -3755,7 +3755,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return applyCinemascopeCrop(image, aspectRatio);
         }
         if (marketingImageModel === 'nano-banana-pro') {
-            return generateImageWithNanoBananaPro(enrichedPrompt, modelAspectRatio, '1K', refs);
+            return generateImageWithNanoBananaPro(enrichedPrompt, modelAspectRatio, imageSize, refs);
         }
 
         if (marketingImageModel === 'imagen') {

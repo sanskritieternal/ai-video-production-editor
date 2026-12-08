@@ -8,6 +8,7 @@
  * upscale-pro/upscaleRuntime.ts. MCP tools: src/mcp/modules/upscaleTools.ts
  * reach this page through the live commands registered below.
  */
+import type { UpscaleSeed } from '../config/upscaleHandoff';
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Columns2, FlaskConical, Square, SquareSplitHorizontal } from 'lucide-react';
 import type { CostRate, MediaItem, RecentProject, ReferenceItem, ShotPrompt, UsageProvider } from '../types';
@@ -57,6 +58,9 @@ import {
 import './upscale-pro/upscalePro.css';
 
 interface UpscaleWorkspaceProps {
+  /** A picture or clip sent from a Create page: it is added as an input and the output size is set (plan 54). */
+  seed?: UpscaleSeed | null;
+  onConsumeSeed?: () => void;
   onAddGeneratedMedia: (item: MediaItem) => void;
   apiKeyReady?: boolean;
   mediaItems?: MediaItem[];
@@ -110,6 +114,8 @@ const isFullRange = (range: Range, duration: number, fps: number) =>
 type JobContext = { input: QueueInput; settings: UpscaleSettings; plan: PipelinePlan; frameTime?: number };
 
 const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
+  seed,
+  onConsumeSeed,
   onAddGeneratedMedia,
   apiKeyReady,
   mediaItems = [],
@@ -348,6 +354,14 @@ const UpscaleWorkspace: React.FC<UpscaleWorkspaceProps> = ({
     settingsRef.current = next;
     setSettings(next);
   }, []);
+  useEffect(() => {
+    if (!seed) return;
+    const item = mediaItems.find((entry) => entry.id === seed.mediaId);
+    if (!item) return;
+    onConsumeSeed?.();
+    void addMediaItem(item).catch((error) => setNotice(String(error?.message || error)));
+    updateSettings((draft) => { draft.output.mode = 'preset'; draft.output.preset = seed.preset; });
+  }, [seed, mediaItems, addMediaItem, updateSettings, onConsumeSeed]);
   const setView = useCallback((patch: Partial<ViewState>) => setViewState((prev) => ({ ...prev, ...patch })), []);
   const setIo = useCallback((range: Range) => {
     if (!activeId) return;

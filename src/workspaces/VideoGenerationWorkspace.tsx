@@ -58,6 +58,7 @@ import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen, getMachgenApiKey, type 
 import { videoSizeForAspect } from '../services/localWorkflowFill';
 import { VIDEO_RESOLUTION_LABELS, fitResolution, type VideoResolution } from '../config/videoResolutions';
 import { videoResolutionSpecForEngine } from '../services/videoResolutionForEngine';
+import { upscaleOfferFor } from '../config/upscaleHandoff';
 import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
 
 /** Auto never picks a local model: it may not be downloaded. */
@@ -80,6 +81,8 @@ import { analyzeImage } from '../services/geminiService';
 import { BURST_ANALYSIS_INSTRUCTION, buildBurstFramePrompt, checkBurstFramePrompt, parseBurstAnalysis, type BurstLighting, type BurstSubjectKind } from '../services/burstFrame';
 
 interface VideoGenerationWorkspaceProps {
+  /** Opens the Upscale page with this clip and the 4K size (the video upscalers there stop at 4K). */
+  onSendToUpscale?: (item: MediaItem) => void;
   onAddGeneratedMedia: (item: MediaItem) => void;
   apiKeyReady?: boolean;
   mediaItems?: MediaItem[];
@@ -666,6 +669,7 @@ const dedupeStoryboardSourceItems = (items: Array<{ url: string; name: string }>
 };
 
 const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
+  onSendToUpscale,
   onAddGeneratedMedia,
   apiKeyReady,
   mediaItems = [],
@@ -2796,6 +2800,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                           Download
                         </a>
                       </div>
+                      {onSendToUpscale && (
+                        <button type="button" onClick={() => onSendToUpscale(item)} className="app-button app-secondary text-xs w-full" title={upscaleOfferFor('video').note} data-testid="video-send-to-upscale">
+                          {upscaleOfferFor('video').label}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
