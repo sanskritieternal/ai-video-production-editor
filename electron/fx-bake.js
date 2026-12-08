@@ -7,7 +7,8 @@
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
-const { pathToFileURL } = require('url');
+const { pathToFileURL } = require('url');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const sessions = new Map();
 let sessionCounter = 0;
@@ -75,7 +76,7 @@ function registerFxBakeIpc(ipcMain, { getFfmpegPath, resolveSourcePath }) {
       }
       args.push('-c:v', 'prores_ks', '-profile:v', '3', '-pix_fmt', 'yuv422p10le', '-vendor', 'apl0', '-shortest', outputPath);
 
-      const child = spawn(getFfmpegPath(), args, { stdio: ['pipe', 'ignore', 'pipe'] });
+      const child = spawn(getFfmpegPath(), localOnlyInputs(args), { stdio: ['pipe', 'ignore', 'pipe'] });
       let stderr = '';
       child.stderr.on('data', (chunk) => {
         stderr = (stderr + chunk.toString()).slice(-4000);

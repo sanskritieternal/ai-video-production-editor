@@ -4,13 +4,14 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn: nodeSpawn } = require('child_process');
-const { resolveProjectPath } = require('./projectPaths');
+const { resolveProjectPath } = require('./projectPaths');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.m4v', '.webm', '.mkv']);
 
 const run = (spawn, binary, args) => new Promise((resolve, reject) => {
   let stderr = '';
-  const child = spawn(binary, args, { windowsHide: true });
+  const child = spawn(binary, localOnlyInputs(args), { windowsHide: true });
   child.stderr?.on('data', (chunk) => { stderr += String(chunk); if (stderr.length > 4000) stderr = stderr.slice(-4000); });
   child.on('error', reject);
   child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exited with ${code}: ${stderr.trim().split('\n').slice(-2).join(' ')}`))));

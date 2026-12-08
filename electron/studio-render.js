@@ -13,7 +13,8 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
-const path = require('path');
+const path = require('path');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const resolveFfmpegPath = () => {
   try {
@@ -53,7 +54,7 @@ const renderStudioVideo = async ({ width, height, fps, totalSeconds, drawFrame, 
   const frames = Math.max(1, Math.round(totalSeconds * fps));
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
-  const proc = spawn(ffmpegPath || resolveFfmpegPath(), ffmpegArgs, { cwd: workDir, stdio: ['pipe', 'ignore', 'pipe'] });
+  const proc = spawn(ffmpegPath || resolveFfmpegPath(), localOnlyInputs(ffmpegArgs), { cwd: workDir, stdio: ['pipe', 'ignore', 'pipe'] });
   let stderr = '';
   proc.stderr.on('data', (chunk) => { stderr = (stderr + chunk.toString()).slice(-4000); });
   const finished = new Promise((resolve, reject) => {

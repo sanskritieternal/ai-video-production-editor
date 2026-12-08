@@ -12,7 +12,8 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { resolveFfmpegPath } = require('./studio-render');
 const { planReelMix, buildMixCommand } = require('../src/reel/reelMix.ts');
-const { presenterAudioSeconds } = require('../src/reel/presenter.ts');
+const { presenterAudioSeconds } = require('../src/reel/presenter.ts');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const buildPresenterAudio = ({ track, outPath, ffmpegPath }) => new Promise((resolve, reject) => {
   if (!outPath || !path.isAbsolute(outPath)) return reject(new Error('The presenter audio needs an absolute output path.'));
@@ -25,7 +26,7 @@ const buildPresenterAudio = ({ track, outPath, ffmpegPath }) => new Promise((res
   const args = ['-y', '-v', 'error', '-nostdin'];
   for (const input of sound.inputs) args.push('-i', input);
   args.push('-filter_complex', sound.filterComplex, '-map', sound.map, '-ac', '1', '-ar', '44100', '-c:a', 'pcm_s16le', outPath);
-  execFile(ffmpegPath || resolveFfmpegPath(), args, { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }, (error, _out, stderr) => {
+  execFile(ffmpegPath || resolveFfmpegPath(), localOnlyInputs(args), { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }, (error, _out, stderr) => {
     if (error) reject(new Error(`The presenter audio could not be made: ${String(stderr || error.message).trim().split('\n').slice(-2).join(' ')}`));
     else resolve({ path: outPath, seconds });
   });
