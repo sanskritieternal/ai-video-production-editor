@@ -6,6 +6,7 @@
  * docs/PRODUCTION_BIBLE_FORMAT.md, guesses nothing, and reports what it could not place.
  * Both halves are pure so they can be previewed before anything changes and unit-tested.
  */
+import { VIDEO_RESOLUTION_LADDER } from '../config/videoResolutionLadder.ts';
 import { looksLikePublishFile, parsePublishDetails, type PublishDetails } from './publishDetails.ts';
 import { isExtrasFolderFile, mergeExtraDocuments, parseExtraDocument, type ExtraDocument, type ParsedExtraDocument } from './extraDocuments.ts';
 import { createDefaultCategorizedMoodboard, type CategorizedMoodboard } from '../data/moodboardTypes.ts';
@@ -280,7 +281,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
     projectGroup: text(basics.projectGroup), projectSubgroup: text(basics.projectSubgroup), plotBeats: text(basics.plotBeats), audienceAnalysis: text(basics.audienceAnalysis),
   }));
   // The Script page's length type and the commercial subject are the app's own lists: a value outside them is said, not dropped silently (APP-274).
-  for (const [key, options] of [['projectType', SCRIPT_LENGTH_IDS], ['commercialSubject', COMMERCIAL_SUBJECT_IDS]] as const) {
+  for (const [key, options] of [['projectType', SCRIPT_LENGTH_IDS], ['commercialSubject', COMMERCIAL_SUBJECT_IDS], ['videoResolution', VIDEO_RESOLUTION_LADDER]] as const) {
     const value = (text(basics[key]) || '').toLowerCase();
     if (!value) continue;
     if ((options as readonly string[]).includes(value)) pkg.story[key] = value;
@@ -491,7 +492,7 @@ const plannedTransition = (fields: Record<string, string>): string | undefined =
 export const withoutPlannedStatus = (description: string): string =>
   description.split(/\r?\n/).filter((line) => !/^\s*STATUS:\s*Planned\b/i.test(line)).join('\n').trim();
 
-const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText', 'leaveOut', 'compositionPresetId', 'weatherPresetId', 'eyelinePresetId', 'screenSideId', 'audioPolicy'] as const;
+const SHOT_TEXT = ['shotLabel', 'sceneSlugline', 'prompt', 'description', 'keyMessage', 'cameraAngle', 'shotTypePresetId', 'lightingPresetId', 'cameraPresetId', 'lensPresetId', 'directorPersonaOverride', 'motionPrompt', 'cameraMovementPreset', 'cameraMovementPreset2', 'focusStyle', 'cameraStability', 'cameraPace', 'voiceoverText', 'leaveOut', 'compositionPresetId', 'weatherPresetId', 'eyelinePresetId', 'screenSideId', 'audioPolicy', 'videoResolution'] as const;
 
 const parseShots = (body: string, pkg: ParsedProjectPackage, registry: Registry) => {
   const lines = body.split('\n');
@@ -816,7 +817,7 @@ export const applyProjectPackage = (state: ProjectPackageState, pkg: ParsedProje
   let storyBible: StoryBible = { ...state.storyBible };
 
   // Story
-  const storyFields = ['title', 'logline', 'script', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams', 'projectType', 'projectGroup', 'projectSubgroup', 'plotBeats', 'audienceAnalysis', 'commercialSubject'] as const;
+  const storyFields = ['title', 'logline', 'script', 'selectedStyle', 'targetAudience', 'productionFormat', 'directorPersona', 'directorPersonaPrompt', 'midjourneyParams', 'projectType', 'projectGroup', 'projectSubgroup', 'plotBeats', 'audienceAnalysis', 'commercialSubject', 'videoResolution'] as const;
   for (const field of storyFields) {
     const value = pkg.story[field];
     if (typeof value === 'string' && value) (storyBible as Record<string, unknown>)[field] = value;

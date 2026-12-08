@@ -9708,7 +9708,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     return generateVideoWithVeo(
                         [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
                         (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
-                        '16:9',
+                        // Veo makes 16:9 or 9:16 only: a tall project or shot gets 9:16, anything else 16:9.
+                        (resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot)) === '9:16' ? '9:16' : '16:9',
                         referencePayload,
                         VEO_API_MODEL[activeVideoModel],
                         resolutionApi as '720p' | '1080p' | undefined

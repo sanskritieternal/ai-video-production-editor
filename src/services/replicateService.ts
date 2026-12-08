@@ -1,4 +1,5 @@
 
+import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo';
 import { unfinishedJob } from './providerJobLedger';
 import { providerFetch } from './providerAbort.ts';
 import { MediaItem } from '../types';
@@ -45,6 +46,7 @@ const MODELS = {
     CLARITY_UPSCALER: "philz1337x/clarity-upscaler", // Clarity Upscaler
     CRYSTAL_VIDEO_UPSCALER: "philz1337x/crystal-video-upscaler", // Crystal Video Upscaler
     TOPAZ_UPSCALER: "topazlabs/image-upscale", // Topaz Image Upscale
+    BRIA_VIDEO_UPSCALER: BRIA_VIDEO_MODEL, // Bria Video Increase Resolution (2x or 4x, up to 8K)
     TOPAZ_VIDEO_UPSCALER: "topazlabs/video-upscale", // Topaz Video Upscale
     WAN_2_2_I2V_FAST: "wan-video/wan-2.2-i2v-fast", // Wan 2.2 Image-to-Video Fast
     WAN_2_2_ANIMATE_REPLACE: "wan-video/wan-2.2-animate-replace", // Wan 2.2 Animate Replace
@@ -2411,6 +2413,45 @@ export const upscaleVideoWithCrystal = async (
         units: duration || 5,
         unitLabel: 'second',
         note: 'Crystal video upscale',
+    });
+    return item;
+};
+
+export const upscaleVideoWithBria = async (
+    video: { base64: string; mimeType: string },
+    opts?: UpscaleVideoOptions
+): Promise<MediaItem> => {
+    const output = await runReplicate(MODELS.BRIA_VIDEO_UPSCALER, {
+        video_url: `data:${video.mimeType};base64,${video.base64}`,
+        desired_increase: briaScaleFactor(opts?.scale),
+        output_container_and_codec: 'mp4_h264',
+        preserve_audio: true,
+    });
+    const rawUrl = pickBestImageUrl(output);
+    const videoUrl = await ensureDisplayableFileUrl(rawUrl, { forceDownload: true });
+
+    let duration: number | undefined;
+    try {
+        duration = await getVideoDuration(videoUrl);
+    } catch (e) {
+        duration = 5;
+    }
+
+    const item: MediaItem = {
+        id: `bria-video-upscale-${Date.now()}`,
+        name: `bria_video_upscaled.mp4`,
+        type: 'video',
+        url: videoUrl,
+        source: 'generated',
+        duration,
+    };
+    recordUsage({
+        provider: 'replicate',
+        model: MODELS.BRIA_VIDEO_UPSCALER,
+        kind: 'edit',
+        units: duration || 5,
+        unitLabel: 'second',
+        note: 'Bria video upscale',
     });
     return item;
 };
