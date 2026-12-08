@@ -9,6 +9,7 @@ import { prepareEndpointPicture } from './endpointPicture.ts';
 import { runEndpointMedia, type EndpointInput } from './endpointRunner.ts';
 import type { EndpointMedia } from './endpointMapping.ts';
 import { localHttp } from './localLlmService.ts';
+import { notify } from './appDialogs.ts';
 import { trackTask } from './taskCenter.ts';
 
 const EXTENSIONS: Record<string, string> = {
@@ -47,6 +48,8 @@ export const generateWithEndpoint = async (
       isCancelled: () => cancelled,
       preparePicture: prepareEndpointPicture,
       onProgress: (message) => { task.update({ message }); options.onProgress?.(message); },
+      // Shown in the Activity drawer (Recent messages), so a missing start frame is visible without developer tools.
+      onRequest: (summary) => { console.info(`[endpoint request] ${summary}`); notify(`Sent: ${summary}`, { tone: 'info' }); },
     });
     // A picture is kept as a data address, so it is still there after the project is saved and opened again, like the other image routes.
     const url = media === 'image'

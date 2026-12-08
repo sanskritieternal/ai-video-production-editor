@@ -12,6 +12,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Collaboration in a packaged build: if the app is built with a Supabase project or a Hocuspocus server (VITE_SUPABASE_URL, VITE_HOCUSPOCUS_URL), the editor page's security policy now allows calls to exactly those hosts and nothing else. Before, it only allowed this computer, so the connection was blocked. Builds made without those values are unchanged.
 
+## [3.2.220] - 2026-12-08
+
+### Changed
+
+- VEO Studio online (Settings, AI providers): an OpenAI-compatible endpoint on its address now keeps its options: video quality (1080p on Veo 3.1 Lite), auto rewrite, image thinking (Nano Banana 2.1), and voice type, speed and instructions. Veo 3.1 Lite and Omni 10 modes are sent with each video. A queued job cancelled in the app is cancelled on VEO Studio too, and the Test button checks the account and, for voices, the voice list. Listing and deleting finished jobs exist as calls but have no button yet.
+- Custom endpoints (Settings, AI providers): each request for an image, clip or voice now writes one line to the Activity drawer (Recent messages) saying what it carried: the model, the video mode, whether a start frame was sent (NO when a custom JSON card has no place for a picture), the end frame, the reference count and the prompt length. Built and unit-tested; not yet seen in the app.
+
 ## [3.2.219] - 2026-12-08
 
 ### Added
