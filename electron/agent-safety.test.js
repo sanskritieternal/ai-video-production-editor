@@ -97,3 +97,35 @@ test('a cut-off last line does not break reading the log', () => {
   const log = createActivityLog({ filePath: file });
   assert.equal(log.read().length, 1);
 });
+
+const { checkFilePath } = require('./agent-safety');
+
+test('checkFilePath allows read and write paths inside an approved folder, also for a file that does not exist yet', () => {
+  const root = tmp();
+  fs.writeFileSync(path.join(root, 'a.txt'), 'x');
+  assert.equal(checkFilePath(path.join(root, 'a.txt'), [root]).ok, true);
+  assert.equal(checkFilePath(path.join(root, 'new', 'deep', 'b.txt'), [root]).ok, true);
+});
+
+test('checkFilePath refuses paths outside, ../ escapes and relative paths', () => {
+  const root = tmp();
+  const other = tmp();
+  fs.writeFileSync(path.join(other, 's.txt'), 'x');
+  const outside = checkFilePath(path.join(other, 's.txt'), [root]);
+  assert.equal(outside.ok, false);
+  assert.match(outside.reason, /outside the approved folders/);
+  assert.equal(checkFilePath(path.join(root, '..', path.basename(other), 's.txt'), [root]).ok, false);
+  assert.equal(checkFilePath(path.join(root, 'sub', '..', '..', 'x.txt'), [root]).ok, false);
+  assert.equal(checkFilePath('a.txt', [root]).ok, false);
+  assert.equal(checkFilePath(path.join(other, 'n.txt'), []).ok, false);
+});
+
+test('checkFilePath does not follow a link out of the project, for an existing or a new file', () => {
+  const root = tmp();
+  const outside = tmp();
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'x');
+  const link = path.join(root, 'out');
+  try { fs.symlinkSync(outside, link, 'junction'); } catch { return; }
+  assert.equal(checkFilePath(path.join(link, 'secret.txt'), [root]).ok, false);
+  assert.equal(checkFilePath(path.join(link, 'new.txt'), [root]).ok, false);
+});

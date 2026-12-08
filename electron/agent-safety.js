@@ -39,6 +39,34 @@ const checkCwd = (cwd, roots, { realpath } = {}) => {
   };
 };
 
+/**
+ * Is this file path (it may not exist yet, for a write) inside an approved root? The nearest folder that
+ * exists is resolved to its real path first, so ".." and links cannot lead out.
+ */
+const checkFilePath = (filePath, roots, { realpath = fs.realpathSync } = {}) => {
+  if (!filePath || typeof filePath !== 'string' || !path.isAbsolute(filePath)) {
+    return { ok: false, reason: 'The file path must be a full path.' };
+  }
+  const resolved = path.resolve(filePath);
+  let existing = resolved;
+  const tail = [];
+  for (;;) {
+    try { existing = realpath(existing); break; } catch {
+      const parent = path.dirname(existing);
+      if (parent === existing) break;
+      tail.unshift(path.basename(existing));
+      existing = parent;
+    }
+  }
+  const real = path.join(existing, ...tail);
+  const approved = (roots || []).filter(Boolean).map((root) => canonical(root, realpath));
+  if (approved.some((root) => isInside(real, root))) return { ok: true, path: real };
+  return {
+    ok: false,
+    reason: `The editor did not let the agent use "${filePath}" because it is outside the approved folders (${approved.length ? approved.join('; ') : 'none'}). Work inside the project folder, or ask the user to add the folder under Settings, Agents, Approved folders.`,
+  };
+};
+
 /** Folders too broad to approve: a drive root or the user's whole home folder. */
 const tooBroadReason = (folder, home = os.homedir()) => {
   const target = canonical(folder);
@@ -133,4 +161,4 @@ const createActivityLog = ({ filePath, maxBytes = MAX_LOG_BYTES, now = () => new
   return { append, read, readText, filePath };
 };
 
-module.exports = { checkCwd, isInside, canonical, tooBroadReason, createRootsStore, createActivityLog };
+module.exports = { checkFilePath, checkCwd, isInside, canonical, tooBroadReason, createRootsStore, createActivityLog };

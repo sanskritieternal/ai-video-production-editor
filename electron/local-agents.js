@@ -308,11 +308,19 @@ class AcpConnection {
         this.logDecision(chosen && String(chosen.kind || '').startsWith('allow') ? 'allowed' : 'rejected', params.toolCall, chosen || { optionId: decision });
         return reply({ outcome: { outcome: 'selected', optionId: decision } });
       }
-      case 'fs/read_text_file': {
-        try { return reply({ content: fs.readFileSync(params.path, 'utf8') }); } catch (error) { return fail(-32000, error.message); }
-      }
+      case 'fs/read_text_file':
       case 'fs/write_text_file': {
-        try { fs.writeFileSync(params.path, params.content, 'utf8'); return reply(null); } catch (error) { return fail(-32000, error.message); }
+        // Same approved folders as the working folder: anything else is refused, told to the agent and logged.
+        const allowed = safety.checkFilePath(params && params.path, approvedRoots());
+        if (!allowed.ok) {
+          activityLog().append({ agent: this.id, contextId: this.contextId, event: 'fs-refused', decision: 'refused', tool: method, cwd: params && params.path, detail: allowed.reason });
+          return fail(-32000, allowed.reason);
+        }
+        try {
+          if (method === 'fs/read_text_file') return reply({ content: fs.readFileSync(allowed.path, 'utf8') });
+          fs.writeFileSync(allowed.path, params.content, 'utf8');
+          return reply(null);
+        } catch (error) { return fail(-32000, error.message); }
       }
       default:
         if (id !== undefined) fail(-32601, `Unsupported client method: ${method}`);

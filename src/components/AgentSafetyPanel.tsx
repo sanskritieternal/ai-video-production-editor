@@ -19,7 +19,9 @@ export const describeAgentActivity = (entry: AgentActivityEntry): string => {
         ? `${entry.decision || 'decision'}${entry.tool ? `: ${entry.tool}` : ''}`
         : entry.event === 'policy-changed'
             ? `permission policy set to ${entry.policy}`
-            : entry.event === 'cwd-refused'
+            : entry.event === 'fs-refused'
+                ? `refused ${entry.tool || 'file access'} outside approved folders: ${entry.cwd || ''}`
+                : entry.event === 'cwd-refused'
                 ? `refused working folder ${entry.cwd || ''}`
                 : entry.event === 'session-start'
                     ? `session started in ${entry.cwd || ''} (policy ${entry.policy || 'ask'})`
