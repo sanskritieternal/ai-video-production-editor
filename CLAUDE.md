@@ -16,6 +16,12 @@ Tests fail when these fall behind; fix the source, do not weaken the test (plan 
 - A document-like page scrolls through `app-page-scroll`. Look at a UI change in dark and light, 1600 and 1024 wide (`node scripts/audit-ui-pages.mjs` against a dev server).
 - The MCP, Changelog and Design system pages read from the app itself; do not add hand-written lists to them.
 
+## Working from tasks.md
+
+[tasks.md](tasks.md) is the one list of all work: open tracker rows, `OWNER_TODO.md` rows and the plans in `future-improvements/`. It is generated; do not edit it by hand. After any change to a tracker row, an owner row or a plan (or when you add a new plan file), run `python tracker/build_master.py` and `python tracker/build_tasks.py` and commit the results with it. `python tracker/build_tasks.py --check` fails when it is out of date.
+
+When the user says to work from `tasks.md` (or `AGENTS.md` plus `tasks.md`): ask every foreseeable question first, then work autonomously until every item that does not need the user is finished, verifying each one and updating its source row. Park items that need the user (keys, their machine, releases, pushes) with the exact question, ask again only for a new blocker, and end with one report: Done, Paused, Not started, Found during work. The full steps are at the top of `tasks.md`.
+
 ## Open items for the owner
 
 When you finish work and something is left for the owner (a decision, a check on their own machine or accounts, a release or pull-request choice) or you leave work for later on purpose, add a row to [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md) before you say you are done: next free `O-` (owner) or `L-` (later) number, what to do, and a pointer to the tracker row or report. Mark a row Done instead of deleting it.
