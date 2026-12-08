@@ -9689,6 +9689,7 @@ Or add the new clips after the last one?`,
                         setActiveWorkspace('COMPOSITING');
                     }}
                     onAddStockImage={(item) => setMediaItems((prev) => [...prev, item])}
+                    onAddMedia={handleAddMedia}
                 />
             );
             case 'IMPORT': return (

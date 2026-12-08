@@ -66,6 +66,7 @@ interface AssetLibraryWorkspaceProps {
   onEditImage?: (asset: LibraryAsset) => void;
   onEditVideo?: (asset: LibraryAsset) => void;
   onAddStockImage?: (item: MediaItem) => void;
+  onAddMedia?: (files: FileList) => void | Promise<void>;
 }
 
 type Collection = 'all' | 'image' | 'video' | 'audio' | 'reference' | 'shots' | 'generated' | 'stock' | 'packs';
@@ -159,6 +160,7 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
   onEditImage,
   onEditVideo,
   onAddStockImage,
+  onAddMedia,
 }) => {
   const [remoteAssets, setRemoteAssets] = useState<LibraryAsset[]>([]);
   const [search, setSearch] = useState('');
@@ -180,6 +182,12 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
   const [selectedPackId, setSelectedPackId] = useState(BUILTIN_ASSET_PACKS[0]?.id || '');
   const packImportInputRef = useRef<HTMLInputElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const mediaUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const handleUploadFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (files && files.length > 0 && onAddMedia) await onAddMedia(files);
+    event.target.value = '';
+  };
 
   const currentAssets = useMemo(() => {
     const projectLabel = currentProjectName || 'Current project';
@@ -535,6 +543,10 @@ const AssetLibraryWorkspace: React.FC<AssetLibraryWorkspaceProps> = ({
             <span className="lib-toolbar__count">{collection === 'stock' ? stockResults.length : collection === 'packs' ? assetPacks.length : filteredAssets.length}</span>
           </div>
           <div className="lib-toolbar__controls">
+            {onAddMedia && collection !== 'stock' && collection !== 'packs' && (<>
+              <input ref={mediaUploadInputRef} type="file" multiple accept="image/*,video/*,audio/*,.mkv,.mov,.avi,.wav,.flac,.aac,.m4a,.otio" className="hidden" onChange={(e) => void handleUploadFiles(e)} />
+              <button type="button" className="app-button app-secondary text-xs" onClick={() => mediaUploadInputRef.current?.click()}><UploadIcon className="w-3.5 h-3.5" /> Upload files</button>
+            </>)}
             {collection !== 'stock' && collection !== 'packs' && (
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="app-select app-select--compact" aria-label="Sort">
                 <option value="recent">Recent first</option>
