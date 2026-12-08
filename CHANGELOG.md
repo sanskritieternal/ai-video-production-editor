@@ -12,6 +12,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Nodes: a Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K, 4K), in place of a fixed size. Left on the model default, a saved graph makes the same pictures as before. The Project Hub poster path for Nano Banana Pro follows the page's size instead of always 1K. Create Images says plainly that Imagen sets its own size. (APP-510)
 - Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
 
+### Changed
+
+- Faster start: each page now loads the first time you open it, so the editor's first screen no longer loads the code of every page. The first load shrank from about 12 MB to about 5.4 MB (3.5 MB to 1.6 MB compressed). A page you open for the first time shows a short "Opening page…" line. (APP-540)
+
 ### Fixed
 
 - Video: Seedance 2.0, Grok Imagine, Wan 2.7, Happy Horse, FLUX.3 video, PixVerse C1, Aurora and the FAL catalog models (Kling 3.0, MiniMax H3, PixVerse 6, LTX 2.5 Pro, Wan 3.0) no longer ignore the size: they send the one you choose. (APP-506)
