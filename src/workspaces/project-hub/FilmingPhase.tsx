@@ -1,4 +1,5 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
+import RankingWeightsPanel from './RankingWeightsPanel';
 import { RANKING_MODELS, describeRankingSelection, rankingOptionValueToSelection, rankingSelectionToOptionValue, writeRankingDefault, type RankingSelection } from '../../services/rankingChoice';
 import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../../services/visionReviewChoice';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
@@ -1090,6 +1091,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 Chosen: {describeRankingSelection(rankingSelection === 'inherit' ? rankingDefault : rankingSelection)}. Picks which references go into a shot. A large library is narrowed by Gemini embeddings first when a Gemini key is set; if the model cannot answer, references are matched by name.
                                             </span>
                                         </div>
+                                        <RankingWeightsPanel />
                                         <div className="flex flex-wrap items-center gap-3 bg-card p-1.5 rounded-lg border border-line">
                                             <div className="flex items-center gap-2 pl-1">
                                                 <span className="text-xs font-bold text-fg">Review model</span>

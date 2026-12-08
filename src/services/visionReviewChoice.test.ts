@@ -50,3 +50,12 @@ test('the label names the model, or the embeddings check when nothing is set', a
   assert.equal(describeVisionReviewSelection('inherit'), 'Gemini embeddings only');
   assert.equal(describeVisionReviewSelection({ provider: 'anthropic', model: 'claude-sonnet-5-5' }), 'Claude Sonnet 5.5');
 });
+
+test('Kimi and DeepSeek vision models are offered, and GLM and Qwen are not (no documented base64 image input)', () => {
+  assert.equal(isOfferedVisionModel('moonshot', 'kimi-k3.1-pro'), true);
+  assert.equal(isOfferedVisionModel('deepseek', 'deepseek-flash'), true);
+  assert.equal(isOfferedVisionModel('deepseek', 'deepseek-chat'), false, 'the text model rejects images');
+  assert.equal(isOfferedVisionModel('zai', 'glm-4.6v'), false);
+  assert.equal(isOfferedVisionModel('dashscope', 'qwen3-vl-plus'), false);
+  assert.deepEqual(parseVisionReviewSelection({ provider: 'moonshot', model: 'kimi-k3' }), { provider: 'moonshot', model: 'kimi-k3' });
+});

@@ -4,6 +4,13 @@
  * provider's own address and is removed from any error text.
  */
 import type { VisionProviderId, VisionReviewRequest } from './visionReview.ts';
+import { getModelProvider } from './modelProviderRegistry.ts';
+
+/** Hosts that speak the OpenAI chat protocol. Their address comes from the shared provider registry (plan 49). */
+export const OPENAI_COMPATIBLE_HOSTS = ['deepseek', 'moonshot', 'zai', 'dashscope'] as const;
+export type OpenAiCompatibleHost = (typeof OPENAI_COMPATIBLE_HOSTS)[number];
+export const isOpenAiCompatibleHost = (provider: string): provider is OpenAiCompatibleHost =>
+  (OPENAI_COMPATIBLE_HOSTS as readonly string[]).includes(provider);
 
 export type VisionTransport = (url: string, init: { method: 'POST'; headers: Record<string, string>; body: string }) => Promise<{ status: number; text: () => Promise<string> }>;
 
@@ -48,6 +55,29 @@ export const buildVisionRequest = (
           ],
         }],
         generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+      }),
+    };
+  }
+  if (provider === 'moonshot' || provider === 'deepseek') {
+    // Image input as a base64 data URL in an image_url part, as each host's vision guide shows. No response_format and no
+    // temperature: not verified for these hosts, so the prompt asks for JSON and the parser strips fences.
+    const baseUrl = getModelProvider(provider)?.baseUrl;
+    if (!baseUrl) throw new Error(`No address is registered for ${provider}.`);
+    return {
+      url: `${baseUrl.replace(/\/+$/, '')}/chat/completions`,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model,
+        messages: [{
+          role: 'user',
+          content: [
+            ...images.flatMap((image) => [
+              { type: 'text', text: image.label },
+              { type: 'image_url', image_url: { url: `data:${image.mimeType};base64,${image.base64}` } },
+            ]),
+            { type: 'text', text: prompt },
+          ],
+        }],
       }),
     };
   }
@@ -164,5 +194,5 @@ export const sendVisionReview = async (
   options: VisionCallOptions,
 ): Promise<string> => {
   if (!apiKey.trim()) throw new Error(`No ${provider} key is set.`);
-  return postWithRetry(provider, apiKey, buildVisionRequest(provider, model, apiKey, request), options);
+  return postWithRetry(provider, apiKey, buildVisionRequest(provider, model, apiKey, request), options, isOpenAiCompatibleHost(provider) ? 'openai' : provider);
 };
