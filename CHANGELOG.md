@@ -8,6 +8,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - A VEO Studio video endpoint saved as "Custom JSON" now offers the clip lengths the service takes: Omni 10 makes 10 second clips only (before, the page offered 4, 6 and 8 and the service refused every one). Endpoints on other hosts keep the lengths of their own mapping.
 
+## [3.2.220] - 2026-12-08
+
+### Changed
+
+- VEO Studio online (Settings, AI providers): an OpenAI-compatible endpoint on its address now keeps its options: video quality (1080p on Veo 3.1 Lite), auto rewrite, image thinking (Nano Banana 2.1), and voice type, speed and instructions. Veo 3.1 Lite and Omni 10 modes are sent with each video. A queued job cancelled in the app is cancelled on VEO Studio too, and the Test button checks the account and, for voices, the voice list. Listing and deleting finished jobs exist as calls but have no button yet.
+- Custom endpoints (Settings, AI providers): each request for an image, clip or voice now writes one line to the Activity drawer (Recent messages) saying what it carried: the model, the video mode, whether a start frame was sent (NO when a custom JSON card has no place for a picture), the end frame, the reference count and the prompt length. Built and unit-tested; not yet seen in the app.
+
 ## [3.2.219] - 2026-12-08
 
 ### Added

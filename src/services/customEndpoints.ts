@@ -14,7 +14,7 @@ import { MODEL_CAPABILITY_RECORDS, type ModelCapabilityRecord, type ModelEntryPo
 import { listModelProviders, setExtraProviders, type ModelProviderRecord } from './modelProviderRegistry.ts';
 import { buildHostedTextRecord, hostedTextAlias } from './hostedTextModels.ts';
 import { ENDPOINT_MEDIA, mappingProblem, sanitizeMapping, type EndpointFormat, type EndpointMapping, type EndpointMedia } from './endpointMapping.ts';
-import { isVeoStudioOnline, veoStudioModels } from './veoStudioOnline.ts';
+import { cleanVeoOptions, isVeoStudioOnline, veoStudioModels, veoStudioOptionsProblem, type VeoStudioOptions } from './veoStudioOnline.ts';
 
 export const CUSTOM_ENDPOINTS_STORAGE_KEY = 'custom_endpoints_v1';
 export const CUSTOM_ENDPOINT_PREFIX = 'ep-';
@@ -35,6 +35,8 @@ export type CustomEndpoint = {
   mapping?: EndpointMapping;
   /** Voice endpoints: the voice name sent when the caller picks none. */
   voice?: string;
+  /** VEO Studio's online API only: the options sent with each request (see veoStudioOnline.ts). */
+  veo?: VeoStudioOptions;
 };
 
 export const endpointMedia = (endpoint: Pick<CustomEndpoint, 'media'>): EndpointMedia => endpoint.media || 'text';
@@ -42,11 +44,16 @@ export const endpointFormat = (endpoint: Pick<CustomEndpoint, 'format'>): Endpoi
 /** The models a picker offers: the saved ones, except for a service the editor knows (see veoStudioOnline.ts). */
 export const endpointModels = (endpoint: CustomEndpoint): CustomEndpointModel[] => (isVeoStudioOnline(endpoint) ? veoStudioModels(endpointMedia(endpoint), endpoint.models) : endpoint.models);
 
-const endpointExtras = (media: EndpointMedia, format: EndpointFormat, mapping: unknown, voice: unknown) => ({
-  ...(media !== 'text' ? { media } : {}),
-  ...(format === 'json' ? { format, mapping: sanitizeMapping(mapping, media) } : {}),
-  ...(media === 'audio' && typeof voice === 'string' && voice.trim() ? { voice: voice.trim() } : {}),
-});
+const endpointExtras = (media: EndpointMedia, format: EndpointFormat, mapping: unknown, voice: unknown, veo: unknown, baseUrl: string) => {
+  // Only a VEO Studio endpoint keeps options; an empty set is stored as none.
+  const options = media !== 'text' && format === 'openai' && isVeoStudioOnline({ baseUrl, format }) ? cleanVeoOptions(veo) : {};
+  return {
+    ...(media !== 'text' ? { media } : {}),
+    ...(format === 'json' ? { format, mapping: sanitizeMapping(mapping, media) } : {}),
+    ...(media === 'audio' && typeof voice === 'string' && voice.trim() ? { voice: voice.trim() } : {}),
+    ...(Object.keys(options).length ? { veo: options } : {}),
+  };
+};
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -115,7 +122,7 @@ export const readEndpoints = (storage: StorageLike | null = defaultStorage()): C
         ? item.models.filter((model: any) => model && typeof model.id === 'string' && model.id.trim()).map((model: any) => ({ id: String(model.id).trim(), label: String(model.label || model.id).trim() }))
         : [];
       const media: EndpointMedia = ENDPOINT_MEDIA.includes(item.media) ? item.media : 'text';
-      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models, ...endpointExtras(media, item.format === 'json' ? 'json' : 'openai', item.mapping, item.voice) });
+      result.push({ id: item.id, label: item.label, baseUrl: item.baseUrl, models, ...endpointExtras(media, item.format === 'json' ? 'json' : 'openai', item.mapping, item.voice, item.veo, item.baseUrl) });
     }
     return result;
   } catch {
@@ -303,6 +310,8 @@ export type SaveEndpointInput = {
   id?: string; label: string; baseUrl: string; models: readonly CustomEndpointModel[]; apiKey?: string;
   /** Left out when updating keeps what is saved. */
   media?: EndpointMedia; format?: EndpointFormat; mapping?: EndpointMapping; voice?: string;
+  /** VEO Studio's online API: the options kept with the endpoint. */
+  veo?: VeoStudioOptions;
   /** Forget the saved key. */
   removeKey?: boolean;
 };
@@ -327,9 +336,13 @@ export const saveEndpoint = (input: SaveEndpointInput, storage: StorageLike | nu
   const before = existing.find((item) => item.id === id);
   const media = input.media ?? (before ? endpointMedia(before) : 'text');
   const format = input.format ?? (before ? endpointFormat(before) : 'openai');
-  const extras = endpointExtras(media, format, input.mapping ?? before?.mapping, input.voice ?? before?.voice);
+  const extras = endpointExtras(media, format, input.mapping ?? before?.mapping, input.voice ?? before?.voice, input.veo ?? before?.veo, checked.baseUrl);
   if (extras.mapping) {
     const problem = mappingProblem(extras.mapping, media);
+    if (problem) return { ok: false, error: problem };
+  }
+  if (extras.veo) {
+    const problem = veoStudioOptionsProblem(extras.veo);
     if (problem) return { ok: false, error: problem };
   }
   const endpoint: CustomEndpoint = { id, label, baseUrl: checked.baseUrl, models, ...extras };

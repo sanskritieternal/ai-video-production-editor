@@ -59,7 +59,7 @@ PNG, JPG or WebP up to 8 MB): Make Image sends up to 5 reference pictures; Make 
 end frame (Veo 3.1 Lite only), or element references (up to 3 with Veo 3.1 Lite, then 8 seconds; up to 10 with Omni 10),
 not frames and references together. A frame of another shape is cut to the clip's shape from the middle. The Bulk queue
 sends a start frame. Picture uploads are only unit-tested so far.
-Not run with a real key yet. It is separate from the VEO Studio desktop app's local API Engine, described below.
+The options a saved endpoint keeps (Settings, AI providers, shown for this address) are sent only where the API takes them: quality 1080p and auto rewrite (video; 1080p is Veo 3.1 Lite only), thinking low, medium or high (Nano Banana 2.1 only), and for voices the voice type (premium, global or standard), a speed from 0.5 to 2 (global and standard), and instructions (premium, up to 400 characters). The video mode (text, start frame, frames or ingredients) is sent with each video. A job the user cancels while it is queued is also cancelled on VEO Studio (POST cancel). The Test button checks the account, and for a voice endpoint the voice list. Listing and deleting finished jobs, and the job list, are available in the editor as calls but have no button yet. Not run with a real key yet. It is separate from the VEO Studio desktop app's local API Engine, described below.
 
 Test sends no prompt (it asks for the model list, or only whether the server answers). Paths stay on the endpoint's own
 server and the key is never sent anywhere else. On the desktop an internet address must be https, and you are asked once
