@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.224] - 2026-12-08
+
 ### Fixed
 
 - Settings, AI providers: "Fetch models" for Anthropic Claude no longer ends in "HTTP 400: anthropic-version: header is required". The request now carries Anthropic's own key and version headers and asks for the whole list instead of the first 20 models. Other providers are unchanged.
