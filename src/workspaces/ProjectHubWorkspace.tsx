@@ -50,6 +50,7 @@ import {
     AnglePresetSelection,
 } from '../types';
 import { PRODUCTION_FORMATS, getProductionFormat } from '../data/productionFormats';
+import { formatSuggestionLines } from '../data/productionFormatHints';
 import { COMMERCIAL_SUBJECTS, getCommercialSubject } from '../data/commercialSubjects';
 import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
 import CinematicPresetPicker from '../components/CinematicPresetPicker';
@@ -11939,11 +11940,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                                 </ul>
                             </details>
 
-                            {getProductionFormat(storyBible.productionFormat).tips.length > 0 && (
+                            {(getProductionFormat(storyBible.productionFormat).tips.length > 0 || formatSuggestionLines(getProductionFormat(storyBible.productionFormat)).length > 0) && (
                                 <details className="project-hub__tips">
                                     <summary>Tips for {getProductionFormat(storyBible.productionFormat).label}</summary>
                                     <ul>
-                                        {getProductionFormat(storyBible.productionFormat).tips.map((tip) => <li key={tip}>{tip}</li>)}
+                                        {[...getProductionFormat(storyBible.productionFormat).tips, ...formatSuggestionLines(getProductionFormat(storyBible.productionFormat))].map((tip) => <li key={tip}>{tip}</li>)}
                                     </ul>
                                 </details>
                             )}
