@@ -17,7 +17,7 @@ import { bibleRulesForPart } from './nicheRules.ts';
 import type { Bible, BibleCharacter, BibleEnvironment, BibleProp, Niche, Research, ResearchSource, Run, Structure, WorldRow } from './types.ts';
 import { slugify } from './types.ts';
 
-const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
+const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer', 'arch-viz', 'travel', 'devotional'];
 const keyed = (keys: string[]): Record<string, string> => Object.fromEntries(keys.map((key) => [key, '']));
 
 export const emptyBible = (): Bible => ({
@@ -62,7 +62,7 @@ export const narratorCharacter = (brief: Brief): BibleCharacter => {
 };
 
 /** A new bible for a run: the title, look and format from the brief, and the narrator. */
-const LENGTH_OF_FORMAT: Record<string, string> = { explainer: 'explainer', corporate: 'explainer', documentary: 'documentary-treatment', commercial: 'commercial', microdrama: 'micro-drama', social: 'social-short', audiobook: 'audiobook', feature: 'feature', short: 'short', 'music-video': 'short', 'animated-series': 'series-pilot', 'game-trailer': 'trailer' };
+const LENGTH_OF_FORMAT: Record<string, string> = { explainer: 'explainer', corporate: 'explainer', documentary: 'documentary-treatment', commercial: 'commercial', microdrama: 'micro-drama', social: 'social-short', audiobook: 'audiobook', feature: 'feature', short: 'short', 'music-video': 'short', 'animated-series': 'series-pilot', 'game-trailer': 'trailer', 'arch-viz': 'short', travel: 'short', devotional: 'short' };
 
 export const defaultBible = (run: Pick<Run, 'name' | 'brief'>): Bible => {
   const bible = emptyBible();

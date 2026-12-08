@@ -62,7 +62,7 @@ const REFERENCE_TEXT_FIELDS = [
   'gestureNotes', 'doDontRules', 'designNotes', 'propStatePrompt', 'leaveOut', 'brandingColorNotes',
   'brandingApplicationPrompt', 'elevenLabsVoiceId', 'elevenLabsModelId', 'elevenLabsOutputFormat', 'recognitionSignature', 'scaleReferenceNote',
 ] as const;
-export const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
+export const PRODUCTION_FORMAT_IDS: NonNullable<StoryBible['productionFormat']>[] = ['feature', 'short', 'commercial', 'microdrama', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer', 'arch-viz', 'travel', 'devotional'];
 const PROJECT_TYPES: NonNullable<StoryBible['projectType']>[] = ['teaser', 'trailer', 'short', 'feature', 'commercial', 'micro-drama', 'reelshort', 'explainer', 'documentary-treatment', 'audiobook', 'series-pilot', 'social-short'];
 
 // ---------------------------------------------------------------------------
@@ -809,7 +809,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         productionGuidelines: str('Production guidelines and constraints.'),
         selectedStyle: str('Visual style description used for every generation.'),
         targetAudience: str('Target audience.'),
-        productionFormat: str('Production format: feature, short, commercial, microdrama (vertical 9:16 episodes), music-video, documentary, social, explainer, audiobook, animated-series, podcast, corporate or game-trailer. Sets the storyboard frame and look.'),
+        productionFormat: str('Production format: feature, short, commercial, microdrama (vertical 9:16 episodes), music-video, documentary, social, explainer, audiobook, animated-series, podcast, corporate, game-trailer, arch-viz (architecture walkthrough), travel or devotional. Sets the storyboard frame and look.'),
         projectType: str('Script type: teaser, trailer, short, feature, commercial, micro-drama, reelshort, explainer, documentary-treatment, audiobook, series-pilot or social-short.'),
         directorPersona: str('Name of a built-in or saved director persona (e.g. "None", "George Lucas", or a custom persona\'s saved name), or "Custom" to use directorPersonaPrompt below.'),
         directorPersonaPrompt: str('Custom director-style prompt text, used when directorPersona is "Custom".'),
