@@ -20,6 +20,7 @@ const HOME = os.homedir();
 const { findBinary, pathWithExtras } = require('./agent-binary');
 const { sessionKey, matchingSessionValues } = require('./agent-session-scope');
 const gemini = require('./agent-gemini');
+const safety = require('./agent-safety');
 const ACP_PROTOCOL_VERSION = 1;
 
 const AGENTS = {
@@ -54,6 +55,24 @@ const resolveDirectLaunch = (agent) => {
   if (!agent.direct) return null;
   return gemini.resolveGeminiLaunch({ dirs: pathWithExtras().split(path.delimiter), findExecutable: findBinary });
 };
+
+// Where agents may work, and the log of what they were allowed to do (audit F-010).
+// Approved folders: the open project folder (noted whenever a project is loaded or saved), the editor's own
+// agent workspace, and the folders the user added under Settings, Agents.
+const userDataDir = () => { try { return require('electron').app.getPath('userData'); } catch { return os.tmpdir(); } };
+let activityLogStore = null;
+let rootsStoreInstance = null;
+const activityLog = () => activityLogStore || (activityLogStore = safety.createActivityLog({ filePath: path.join(userDataDir(), 'logs', 'agent-activity.jsonl') }));
+const rootsStore = () => rootsStoreInstance || (rootsStoreInstance = safety.createRootsStore({ filePath: path.join(userDataDir(), 'agent-roots.json') }));
+let projectRoot = null;
+const noteProjectFolder = (folder) => { if (typeof folder === 'string' && path.isAbsolute(folder)) projectRoot = folder; };
+const agentWorkspace = () => path.join(userDataDir(), 'agent-workspace');
+const approvedRoots = () => [projectRoot, agentWorkspace(), ...rootsStore().list()].filter(Boolean);
+const rootsInfo = () => ({ project: projectRoot, workspace: agentWorkspace(), added: rootsStore().list() });
+const addRoot = (folder) => rootsStore().add(folder);
+const removeRoot = (folder) => rootsStore().remove(folder);
+const getActivity = ({ limit } = {}) => ({ entries: activityLog().read(limit || 200), filePath: activityLog().filePath });
+const getActivityText = () => activityLog().readText();
 
 const listeners = new Set();
 const emit = (event) => { for (const listener of listeners) { try { listener(event); } catch { /* ignore */ } } };
@@ -135,6 +154,7 @@ const list = async () => {
       login: binary ? loginStatus(id) : 'unknown',
       loginHint: agent.loginHint,
       running: [...sessions.keys()].some((key) => key.startsWith(`${id}:`)),
+      sessions: [...sessions.entries()].filter(([key]) => key.startsWith(`${id}:`)).map(([, connection]) => ({ contextId: connection.contextId, policy: connection.permissionPolicy, cwd: connection.cwd || null })),
     });
   }
   return result;
@@ -157,10 +177,35 @@ class AcpConnection {
     this.pending = new Map();
     this.buffer = '';
     this.sessionId = null;
+    // 'ask' is the default. 'allow' lasts only for this session (it ends when the agent stops) and is shown in Settings, Agents.
     this.permissionPolicy = 'ask';
+    this.cwd = null;
     this.permissionWaiters = new Map();
     this.contextId = contextId;
     this.sessionKey = sessionKey(id, contextId);
+  }
+
+  setPolicy(policy, source) {
+    const next = policy === 'allow' ? 'allow' : 'ask';
+    if (next === this.permissionPolicy) return false;
+    this.permissionPolicy = next;
+    activityLog().append({ agent: this.id, contextId: this.contextId, event: 'policy-changed', policy: next, detail: source });
+    emit({ type: 'policy', agent: this.id, contextId: this.contextId, policy: next });
+    return true;
+  }
+
+  logDecision(decision, toolCall, option) {
+    activityLog().append({
+      agent: this.id,
+      contextId: this.contextId,
+      event: 'permission',
+      policy: this.permissionPolicy,
+      decision,
+      tool: toolCall && (toolCall.title || toolCall.toolCallId),
+      toolKind: toolCall && toolCall.kind,
+      option: option && (option.name || option.optionId),
+      cwd: this.cwd,
+    });
   }
 
   start(cwd) {
@@ -246,6 +291,7 @@ class AcpConnection {
         const pick = (kinds) => options.find((option) => kinds.includes(option.kind));
         if (this.permissionPolicy === 'allow') {
           const option = pick(['allow_always', 'allow_once']) || options[0];
+          this.logDecision('auto-allowed', params.toolCall, option);
           return reply({ outcome: { outcome: 'selected', optionId: option.optionId } });
         }
         const requestId = `perm-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
@@ -254,7 +300,12 @@ class AcpConnection {
           const timer = setTimeout(() => { this.permissionWaiters.delete(requestId); resolve(null); }, 10 * 60 * 1000);
           this.permissionWaiters.set(requestId, (optionId) => { clearTimeout(timer); resolve(optionId); });
         });
-        if (!decision) return reply({ outcome: { outcome: 'cancelled' } });
+        if (!decision) {
+          this.logDecision('timed-out', params.toolCall, null);
+          return reply({ outcome: { outcome: 'cancelled' } });
+        }
+        const chosen = options.find((option) => option.optionId === decision);
+        this.logDecision(chosen && String(chosen.kind || '').startsWith('allow') ? 'allowed' : 'rejected', params.toolCall, chosen || { optionId: decision });
         return reply({ outcome: { outcome: 'selected', optionId: decision } });
       }
       case 'fs/read_text_file': {
@@ -355,7 +406,7 @@ const ensureSession = async (id, { cwd, permissionPolicy, contextId = 'default' 
   const key = sessionKey(id, contextId);
   let connection = sessions.get(key);
   if (connection && connection.proc && !connection.proc.killed) {
-    if (permissionPolicy) connection.permissionPolicy = permissionPolicy;
+    if (permissionPolicy) connection.setPolicy(permissionPolicy, 'prompt');
     return connection;
   }
   const launch = resolveDirectLaunch(agent);
@@ -363,16 +414,26 @@ const ensureSession = async (id, { cwd, permissionPolicy, contextId = 'default' 
   if (!binary) throw new Error(`${agent.label} is not installed (looked for \`${agent.binary}\` on PATH).`);
   const adapter = agent.direct ? null : resolveAdapter(agent);
   if (!agent.direct && !adapter) throw new Error(`The ACP adapter for ${agent.label} is missing (${agent.adapterPackage}).`);
+  // The agent works only inside an approved folder: the open project, the editor's agent workspace or a folder the user added.
+  let wanted = cwd || projectRoot;
+  if (!wanted) { wanted = agentWorkspace(); try { fs.mkdirSync(wanted, { recursive: true }); } catch { /* checked next */ } }
+  const allowedCwd = safety.checkCwd(wanted, approvedRoots());
+  if (!allowedCwd.ok) {
+    activityLog().append({ agent: id, contextId, event: 'cwd-refused', decision: 'refused', cwd: wanted, detail: allowedCwd.reason });
+    throw new Error(allowedCwd.reason);
+  }
   const { mcpUrl } = await studioMcp.start();
   const scopedMcpUrl = mcpUrl ? `${mcpUrl}?contextId=${encodeURIComponent(contextId)}` : null;
   connection = new AcpConnection(id, agent, adapter, binary, contextId);
   connection.launch = launch;
   if (id === 'codex') connection.codexPath = await pickCodexPath(binary, adapter);
-  if (permissionPolicy) connection.permissionPolicy = permissionPolicy;
-  connection.start(cwd || HOME);
+  connection.cwd = allowedCwd.cwd;
+  if (permissionPolicy) connection.setPolicy(permissionPolicy, 'session start');
+  activityLog().append({ agent: id, contextId, event: 'session-start', policy: connection.permissionPolicy, cwd: allowedCwd.cwd });
+  connection.start(allowedCwd.cwd);
   sessions.set(key, connection);
   try {
-    await connection.initialize(cwd || HOME, scopedMcpUrl);
+    await connection.initialize(allowedCwd.cwd, scopedMcpUrl);
   } catch (error) {
     connection.stop();
     throw error;
@@ -423,6 +484,16 @@ const answerPermission = ({ agent, contextId, requestId, optionId }) => {
   return { ok: false };
 };
 
+/** Settings, Agents: switch one running session between 'ask' and 'allow'. */
+const setPolicy = ({ agent, contextId, policy }) => {
+  if (policy !== 'ask' && policy !== 'allow') return { ok: false, error: 'Policy must be ask or allow.' };
+  let changed = 0;
+  for (const connection of matchingSessionValues(sessions, agent, contextId)) {
+    if (connection.setPolicy(policy, 'settings')) changed += 1;
+  }
+  return { ok: true, changed };
+};
+
 // Open the user's terminal with the CLI's own login command — we stay out of the auth flow.
 const openLogin = async ({ agent }) => {
   const meta = AGENTS[agent];
@@ -447,4 +518,4 @@ const broadcast = (event) => {
 };
 onEvent(broadcast);
 
-module.exports = { list, prompt, cancel, stop, answerPermission, openLogin, dispose, onEvent, parseVersion, compareVersions };
+module.exports = { list, prompt, cancel, stop, answerPermission, openLogin, dispose, onEvent, parseVersion, compareVersions, setPolicy, noteProjectFolder, rootsInfo, addRoot, removeRoot, getActivity, getActivityText };

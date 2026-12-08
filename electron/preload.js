@@ -248,6 +248,12 @@ contextBridge.exposeInMainWorld('electron', {
     stop: (payload) => ipcRenderer.invoke('localAgents:stop', payload),
     answerPermission: (payload) => ipcRenderer.invoke('localAgents:answerPermission', payload),
     openLogin: (payload) => ipcRenderer.invoke('localAgents:openLogin', payload),
+    setPolicy: (payload) => ipcRenderer.invoke('localAgents:setPolicy', payload),
+    roots: () => ipcRenderer.invoke('localAgents:roots'),
+    addRoot: () => ipcRenderer.invoke('localAgents:addRoot'),
+    removeRoot: (payload) => ipcRenderer.invoke('localAgents:removeRoot', payload),
+    activity: (payload) => ipcRenderer.invoke('localAgents:activity', payload),
+    activityText: () => ipcRenderer.invoke('localAgents:activityText'),
     onEvent: (callback) => {
       const handler = (_event, value) => callback(value);
       ipcRenderer.on('localAgents:event', handler);

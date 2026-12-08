@@ -408,11 +408,13 @@ ipcMain.handle('project:probe', async (_event, { folderPath }) => {
 });
 
 ipcMain.handle('project:init', async (_event, { folderPath }) => {
+  localAgents.noteProjectFolder(folderPath);
   await ensureProjectFolders(folderPath);
   return { ok: true };
 });
 
 ipcMain.handle('project:save', async (_event, { folderPath, project, assets }) => {
+  localAgents.noteProjectFolder(folderPath);
   await ensureProjectFolders(folderPath);
 
   if (Array.isArray(assets)) {
@@ -527,6 +529,7 @@ ipcMain.handle('project:historyRestore', async (_event, { folderPath, file }) =>
 });
 
 ipcMain.handle('project:load', async (_event, { folderPath }) => {
+  localAgents.noteProjectFolder(folderPath);
   const { project, recovery } = await loadProjectJsonWithRecovery(folderPath);
 
   const mediaItems = (project.mediaItems || []).map((item) => ({
@@ -1043,6 +1046,17 @@ ipcMain.handle('localAgents:cancel', async (_event, payload) => localAgents.canc
 ipcMain.handle('localAgents:stop', async (_event, payload) => localAgents.stop(payload));
 ipcMain.handle('localAgents:answerPermission', async (_event, payload) => localAgents.answerPermission(payload));
 ipcMain.handle('localAgents:openLogin', async (_event, payload) => localAgents.openLogin(payload));
+// Safety (audit F-010): per-session permission policy, approved folders, activity log. The folder to approve is chosen in a native dialog here, never passed in by the page.
+ipcMain.handle('localAgents:setPolicy', async (_event, payload) => localAgents.setPolicy(payload || {}));
+ipcMain.handle('localAgents:roots', async () => localAgents.rootsInfo());
+ipcMain.handle('localAgents:addRoot', async () => {
+  const result = await dialog.showOpenDialog({ title: 'Approve a folder for agents', properties: ['openDirectory'] });
+  if (result.canceled || !result.filePaths[0]) return { ok: false, canceled: true };
+  return localAgents.addRoot(result.filePaths[0]);
+});
+ipcMain.handle('localAgents:removeRoot', async (_event, payload) => localAgents.removeRoot(payload && payload.folder));
+ipcMain.handle('localAgents:activity', async (_event, payload) => localAgents.getActivity(payload || {}));
+ipcMain.handle('localAgents:activityText', async () => localAgents.getActivityText());
 // External agents (Claude Code, Codex, Claude Desktop, scripts) reach the same tools over MCP / REST.
 agentConnect.register(ipcMain);
 require('./look-library').register({ ipcMain, app });

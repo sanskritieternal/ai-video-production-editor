@@ -19,7 +19,14 @@ export type LocalAgentInfo = {
   login: 'signed-in' | 'likely' | 'unknown';
   loginHint: string;
   running: boolean;
+  /** Running sessions with the permission policy each one has right now. */
+  sessions?: LocalAgentSessionInfo[];
 };
+
+export type AgentPermissionPolicy = 'ask' | 'allow';
+export type LocalAgentSessionInfo = { contextId: string; policy: AgentPermissionPolicy; cwd: string | null };
+export type AgentActivityEntry = { time: string; agent: string; contextId?: string; event: string; policy?: string; decision?: string; tool?: string; toolKind?: string; option?: string; cwd?: string; detail?: string };
+export type AgentRootsInfo = { project: string | null; workspace: string; added: string[] };
 
 export type AcpToolCallUpdate = {
   toolCallId: string;
@@ -35,6 +42,7 @@ export type LocalAgentEvent =
   | { type: 'turn'; agent: LocalAgentId; contextId?: string; phase: 'start' | 'end' | 'error'; stopReason?: string; error?: string }
   | { type: 'session'; agent: LocalAgentId; contextId?: string; sessionId: string }
   | { type: 'models'; agent: LocalAgentId; contextId?: string; current: string | null; models: Array<{ value: string; name: string }> }
+  | { type: 'policy'; agent: LocalAgentId; contextId?: string; policy: AgentPermissionPolicy }
   | { type: 'exit'; agent: LocalAgentId; contextId?: string; code: number | null }
   | { type: 'log'; agent: LocalAgentId; contextId?: string; text: string };
 
@@ -45,6 +53,12 @@ type LocalAgentsBridge = {
   stop: (payload: { agent: LocalAgentId; contextId?: string }) => Promise<{ ok: boolean }>;
   answerPermission: (payload: { agent: LocalAgentId; contextId?: string; requestId: string; optionId: string }) => Promise<{ ok: boolean }>;
   openLogin: (payload: { agent: LocalAgentId }) => Promise<{ ok: boolean; hint?: string }>;
+  setPolicy?: (payload: { agent: LocalAgentId; contextId?: string; policy: AgentPermissionPolicy }) => Promise<{ ok: boolean; changed?: number; error?: string }>;
+  roots?: () => Promise<AgentRootsInfo>;
+  addRoot?: () => Promise<{ ok: boolean; canceled?: boolean; error?: string; roots?: string[] }>;
+  removeRoot?: (payload: { folder: string }) => Promise<{ ok: boolean; roots?: string[] }>;
+  activity?: (payload?: { limit?: number }) => Promise<{ entries: AgentActivityEntry[]; filePath: string }>;
+  activityText?: () => Promise<string>;
   onEvent: (callback: (event: LocalAgentEvent) => void) => () => void;
 };
 
@@ -76,6 +90,12 @@ export const promptLocalAgent = (payload: { agent: LocalAgentId; text: string; c
 export const cancelLocalAgent = (agent: LocalAgentId, contextId?: string) => agentsApi()?.cancel({ agent, contextId });
 export const stopLocalAgent = (agent: LocalAgentId, contextId?: string) => agentsApi()?.stop({ agent, contextId });
 export const answerLocalAgentPermission = (agent: LocalAgentId, requestId: string, optionId: string, contextId?: string) => { pendingPermissions.delete(permissionKey(agent, contextId)); pendingPermissions.delete(permissionKey(agent)); return agentsApi()?.answerPermission({ agent, contextId, requestId, optionId }); };
+export const setLocalAgentPolicy = (agent: LocalAgentId, policy: AgentPermissionPolicy, contextId?: string) => agentsApi()?.setPolicy?.({ agent, contextId, policy });
+export const getLocalAgentRoots = async (): Promise<AgentRootsInfo | null> => { try { return (await agentsApi()?.roots?.()) ?? null; } catch { return null; } };
+export const addLocalAgentRoot = () => agentsApi()?.addRoot?.();
+export const removeLocalAgentRoot = (folder: string) => agentsApi()?.removeRoot?.({ folder });
+export const getLocalAgentActivity = async (limit = 100): Promise<{ entries: AgentActivityEntry[]; filePath: string } | null> => { try { return (await agentsApi()?.activity?.({ limit })) ?? null; } catch { return null; } };
+export const getLocalAgentActivityText = async (): Promise<string> => { try { return (await agentsApi()?.activityText?.()) ?? ''; } catch { return ''; } };
 export const openLocalAgentLogin = (agent: LocalAgentId) => agentsApi()?.openLogin({ agent });
 export const onLocalAgentEvent = (callback: (event: LocalAgentEvent) => void): (() => void) => {
   trackPendingPermissions();
