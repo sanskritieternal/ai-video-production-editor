@@ -49,12 +49,15 @@ The audit was a read-through by an agent. Stage 0 re-checks the claims that deci
 8. Tests: `fitResolution` cases (exact, nearest, tie, fixed engine, unknown engine), the table has a default for every engine id in the Create Videos list, and no literal `resolution: '` remains in `VideoGenerationWorkspace.tsx`.
 9. Gate: typecheck, `npm test`, and a live look in the dev server (dark and light, 1600 and 1024 wide, `node scripts/audit-ui-pages.mjs`). Say plainly what was seen on screen and what was only unit-tested. A paid clip is not needed to prove the picker; one real clip per changed engine family is the live check, and it needs the owner's keys.
 
-## Stage 2: Veo (APP-506, APP-507)
+## Stage 2: Veo (APP-506, APP-507) - done 2026-12-08
 
-1. **Owner**: may the test below spend VEO Studio credits? (O-48. Credits were authorised for live checks on 2026-12-01; confirm again for this test.)
-2. Test whether the hosted VEO Studio endpoint accepts a `resolution` or `quality` field. If yes, send it from the table. If no, mark Veo 3.1 Lite and Omni 10 "fixed by service" and offer the Upscale hand-off.
-3. Replicate Veo 3.1 / Fast: raise 720p to 1080p where the model allows it; stop forcing 16:9 in Project Hub.
-4. Gate: one real clip per path, size read back from the file (ffprobe) and written in the report.
+Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the planned credit-spending test was not needed. The account's model list shows Veo 3.1 Lite 720p/1080p and Omni 10 720p only. Replicate's Veo 3.1 and Veo 3.1 Fast schemas take 720p or 1080p.
+
+1. Veo 3.1 Lite (VEO Studio online endpoint): per-clip quality from the Create Videos picker; the quality saved on the endpoint is the default. Omni 10 is fixed at 720p.
+2. VEO Studio API Engine (desktop, "custom-video" with the veo-studio protocol): per-clip 720/1080; the Video quality in Settings is the default.
+3. Veo 3.1 / Fast on Replicate: 720p or 1080p; default stays 720p. There is no 4K path.
+4. Left for stage 4: Project Hub still forces 16:9 for Veo and has no picker.
+5. Checked: unit tests for the table, the request body and the per-clip override; on screen with the network stubbed, Veo 3.1 at 1080p sent resolution 1080p to Replicate. Not run: a real clip, so output size was not read from a file (owner row L-26).
 
 ## Stage 3: Project default and shot override (APP-508, part 1)
 

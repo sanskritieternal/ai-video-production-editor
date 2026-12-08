@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FAL_VIDEO_CATALOG } from '../services/falVideoCatalog.ts';
-import { VIDEO_RESOLUTION_LADDER, fitResolution, getVideoResolutionSpec, providerResolutionToRung } from './videoResolutions.ts';
+import { VIDEO_RESOLUTION_LADDER, fitResolution, getVideoResolutionSpec, providerResolutionToRung, veoStudioEngineResolutionSpec, veoStudioOnlineResolutionSpec } from './videoResolutions.ts';
 
 const spec = (id: string) => {
   const found = getVideoResolutionSpec(id);
@@ -62,7 +62,7 @@ test('every catalog entry with sizes has a spec whose api strings are the catalo
 });
 
 test('every spec has its default among its options and only ladder rungs', () => {
-  for (const id of ['grok-video', 'seedance-2-fal', 'seedance-25-i2v-fal', 'minimax-h3-reference-fal', 'wan-v27-i2v-fal', 'happy-horse-i2v-fal', 'flux-3-i2v-fal', 'pixverse-c1-ref-fal', 'ltx', 'ltx-23-fast', 'ltx-audio', 'p-video', 'aurora-fal', 'grok-imagine-i2v-fal']) {
+  for (const id of ['grok-video', 'seedance-2-fal', 'seedance-25-i2v-fal', 'minimax-h3-reference-fal', 'wan-v27-i2v-fal', 'happy-horse-i2v-fal', 'flux-3-i2v-fal', 'pixverse-c1-ref-fal', 'ltx', 'ltx-23-fast', 'ltx-audio', 'p-video', 'aurora-fal', 'grok-imagine-i2v-fal', 'veo', 'veo-fast']) {
     const found = spec(id);
     assert.ok(found.options.includes(found.default), id);
     for (const rung of found.options) assert.ok((VIDEO_RESOLUTION_LADDER as readonly string[]).includes(rung), `${id} ${rung}`);
@@ -70,7 +70,7 @@ test('every spec has its default among its options and only ladder rungs', () =>
 });
 
 test('engines with a fixed size have no spec', () => {
-  for (const id of ['gemini-omni', 'veo', 'veo-fast', 'kling-26', 'seedance', 'wan-i2v', 'wan-22-5b-local', 'machgen-ltx-23-pro', 'custom-video', 'auto']) {
+  for (const id of ['gemini-omni', 'kling-26', 'seedance', 'wan-i2v', 'wan-22-5b-local', 'machgen-ltx-23-pro', 'custom-video', 'auto']) {
     assert.equal(getVideoResolutionSpec(id), null, id);
   }
 });
@@ -86,4 +86,23 @@ test('provider spellings land on the right rung', () => {
 test('Create Videos sends no hard-coded resolution literal', () => {
   const source = readFileSync(new URL('../workspaces/VideoGenerationWorkspace.tsx', import.meta.url), 'utf8');
   assert.equal(/resolution: '\d+[pP]'/.test(source), false, 'a literal resolution is back in the dispatch');
+});
+
+test('Veo 3.1 through Replicate keeps 720p as its default and offers 1080p', () => {
+  for (const id of ['veo', 'veo-fast']) {
+    assert.deepEqual([spec(id).options, spec(id).default], [['720p', '1080p'], '720p']);
+    assert.equal(fitResolution(spec(id), '2160p').resolution, '1080p');
+  }
+});
+
+test('VEO Studio online: only Veo 3.1 Lite has a choice, and the saved quality is its default', () => {
+  assert.deepEqual(veoStudioOnlineResolutionSpec('veo-3.1-lite'), { options: ['720p', '1080p'], default: '720p' });
+  assert.equal(veoStudioOnlineResolutionSpec('veo-3.1-lite', '1080p')?.default, '1080p');
+  assert.equal(veoStudioOnlineResolutionSpec('omni-10', '1080p'), null, 'Omni 10 is 720p only');
+});
+
+test('VEO Studio API Engine: 1080 unless Settings says 720', () => {
+  assert.equal(veoStudioEngineResolutionSpec().default, '1080p');
+  assert.equal(veoStudioEngineResolutionSpec('720').default, '720p');
+  assert.equal(fitResolution(veoStudioEngineResolutionSpec(), '2160p').resolution, '1080p');
 });

@@ -7,6 +7,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Added
 
 - Video: one **Resolution** choice (480p to 2160p) for every engine that lets you pick a size, in place of the separate boxes for LTX, P-Video and Seedance. An engine that cannot make the size you pick uses the nearest one it can and says so. Before you pick, each engine keeps its own default size. Engines with a fixed size say so. (APP-505)
+- Video: Veo 3.1 and Veo 3.1 Fast (Replicate), Veo 3.1 Lite on VEO Studio, and the VEO Studio API Engine can make 1080p as well as 720p, chosen for each clip. Veo keeps 720p until you pick. (APP-506, APP-507)
 
 ### Fixed
 

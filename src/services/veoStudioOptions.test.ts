@@ -138,3 +138,19 @@ test('the request line says whether a start frame went out, so a dropped frame s
   const jsonLine = requestSummary(jsonNoSlot, { prompt: 'A calm river', model: 'veo-3.1-lite', imageBase64: 'iVBORw0KGgoA' }, undefined, jsonNoSlot.mapping!, false);
   assert.match(jsonLine, /start frame NO \(this endpoint/);
 });
+
+test('a size asked for one clip wins over the quality saved on the endpoint', async () => {
+  const sentQuality = async (saved: '720p' | '1080p', asked?: '720p' | '1080p') => {
+    const calls: Array<{ url: string; method?: string; body: any }> = [];
+    const http: EndpointHttp = async (url, init = {}) => {
+      calls.push({ url, method: init.method, body: init.body });
+      if (url.endsWith('/videos')) return ok({ success: true, video: { id: 'j1', status: 'completed', download_url: 'https://api.veostudio.net/v1/files/j1.mp4' } }) as any;
+      return { ok: true, status: 200, text: '', base64: 'AAAA', contentType: 'video/mp4' } as any;
+    };
+    await runEndpointMedia(veo('video', { veo: { quality: saved } }), { prompt: 'A calm river', model: 'veo-3.1-lite', quality: asked }, { http, apiKey: 'k', preparePicture: async (item) => item });
+    return calls.find((call) => call.url.endsWith('/videos') && call.method === 'POST')!.body.quality;
+  };
+  assert.equal(await sentQuality('720p', '1080p'), '1080p');
+  assert.equal(await sentQuality('1080p', '720p'), undefined, '720p is the service default, so no field is sent');
+  assert.equal(await sentQuality('1080p'), '1080p', 'no ask keeps the saved quality');
+});

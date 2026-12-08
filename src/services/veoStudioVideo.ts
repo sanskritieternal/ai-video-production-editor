@@ -57,7 +57,7 @@ export const generateVeoStudioVideo = async (
   if (input.resumeJobId && !/^job_[A-Za-z0-9_-]+$/.test(input.resumeJobId)) throw new Error('Enter a valid VEO Studio job ID.');
   options.onProgress?.(input.resumeJobId ? 'Resuming the existing VEO Studio job…' : 'Submitting to VEO Studio…');
   let job = input.resumeJobId ? await json(`jobs/${encodeURIComponent(input.resumeJobId)}`) : await json(input.imageBase64 ? 'video/image' : 'video/text', {
-    prompt: input.prompt, aspect_ratio: aspectRatio, duration, quality: config.quality || '1080', num_videos: 1,
+    prompt: input.prompt, aspect_ratio: aspectRatio, duration, quality: input.quality || config.quality || '1080', num_videos: 1,
     ...(input.imageBase64 ? { image: `data:${input.imageMimeType};base64,${input.imageBase64}` } : {}),
   });
   const id = job.job_id || input.resumeJobId;

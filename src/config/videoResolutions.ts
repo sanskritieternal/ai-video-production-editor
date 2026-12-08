@@ -53,6 +53,9 @@ const SPECS: Record<string, VideoResolutionSpec> = {
   'flux-3-t2v-fal': { options: ['720p', '1080p', '1440p', '2160p'], default: '1080p' },
   'flux-3-i2v-fal': { options: ['720p', '1080p', '1440p', '2160p'], default: '1080p' },
   'pixverse-c1-ref-fal': { options: ['720p', '1080p'], default: '720p' },
+  // Veo 3.1 and Veo 3.1 Fast through Replicate take 720p or 1080p. The app has always asked for 720p, so that stays the default.
+  veo: { options: ['720p', '1080p'], default: '720p' },
+  'veo-fast': { options: ['720p', '1080p'], default: '720p' },
   ltx: { options: ['1080p', '1440p', '2160p'], default: '1080p', api: LTX_API },
   'ltx-23-fast': { options: ['1080p', '1440p', '2160p'], default: '1080p', api: LTX_API },
   'ltx-23-pro': { options: ['1080p', '1440p', '2160p'], default: '1080p', api: LTX_API },
@@ -119,3 +122,13 @@ export const fitResolution = (spec: VideoResolutionSpec, wanted: VideoResolution
   const rung = nearestRung(HEIGHT[wanted], spec.options);
   return { resolution: rung, api: apiFor(rung), changed: true, note: `This engine cannot make ${wanted}; it will use ${rung}.` };
 };
+
+/**
+ * VEO Studio's online API takes `quality` 720p or 1080p. Only Veo 3.1 Lite has 1080p (and only on a plan that allows it);
+ * Omni 10 is 720p only, so it has no choice. `savedQuality` is the quality kept on the endpoint: it is the default.
+ */
+export const veoStudioOnlineResolutionSpec = (model: string | undefined, savedQuality?: string): VideoResolutionSpec | null =>
+  model === 'veo-3.1-lite' ? { options: ['720p', '1080p'], default: savedQuality === '1080p' ? '1080p' : '720p' } : null;
+
+/** VEO Studio's local API Engine (the desktop app): quality 720 or 1080, kept in Settings as the default (1080 when unset). */
+export const veoStudioEngineResolutionSpec = (savedQuality?: string): VideoResolutionSpec => ({ options: ['720p', '1080p'], default: savedQuality === '720' ? '720p' : '1080p' });

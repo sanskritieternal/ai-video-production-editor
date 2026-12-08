@@ -56,7 +56,8 @@ import { pickVideoModel } from '../utils/modelAutoSelect';
 import { runLocalModel } from '../services/localModelService';
 import { MACHGEN_VIDEO_MODELS, generateVideoWithMachgen, getMachgenApiKey, type MachgenVideoModelId } from '../services/machgenService';
 import { videoSizeForAspect } from '../services/localWorkflowFill';
-import { VIDEO_RESOLUTION_LABELS, fitResolution, getVideoResolutionSpec, type VideoResolution } from '../config/videoResolutions';
+import { VIDEO_RESOLUTION_LABELS, fitResolution, getVideoResolutionSpec, veoStudioEngineResolutionSpec, veoStudioOnlineResolutionSpec, type VideoResolution, type VideoResolutionSpec } from '../config/videoResolutions';
+import { isVeoStudioOnline } from '../services/veoStudioOnline';
 import type { FalFlux3VideoResolution, FalMinimaxH3Resolution } from '../services/falAiService';
 
 /** Auto never picks a local model: it may not be downloaded. */
@@ -790,7 +791,17 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
   const normalizedDurationSeconds = durationConfig.supported
     ? closestDurationOption(durationConfig.options, Number(videoDurationSeconds) || durationConfig.fallback, durationConfig.fallback)
     : durationConfig.fallback;
-  const resolutionSpec = getVideoResolutionSpec(modelId);
+  /** The sizes an engine takes: the shared table, plus VEO Studio, whose sizes depend on the saved endpoint or connection. */
+  const specForEngine = (id: string): VideoResolutionSpec | null => {
+    const endpoint = findEndpointChoice(id, 'video');
+    if (endpoint) return isVeoStudioOnline(endpoint.endpoint) ? veoStudioOnlineResolutionSpec(endpoint.modelId, endpoint.endpoint.veo?.quality) : null;
+    if (id === 'custom-video') {
+      const connection = getCustomVideoAdapterConfig();
+      return connection.protocol === 'veo-studio' ? veoStudioEngineResolutionSpec(connection.quality) : null;
+    }
+    return getVideoResolutionSpec(id);
+  };
+  const resolutionSpec = specForEngine(modelId);
   const fittedResolution = resolutionSpec ? fitResolution(resolutionSpec, wantedResolution) : null;
   const submittedResolution = fittedResolution ? fittedResolution.resolution : getFixedVideoOutputLabel(modelId);
   const submittedFps = modelId === 'ltx-23-fast' || modelId === 'ltx-23-pro'
@@ -1332,7 +1343,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         : null;
       const resolvedModelId: VideoModelId = autoPick ? autoPick.model : modelId;
       // The size for the engine that will really run (Auto picks it just above): the table says which sizes it takes.
-      const resolvedResolutionSpec = getVideoResolutionSpec(resolvedModelId);
+      const resolvedResolutionSpec = specForEngine(resolvedModelId);
       const resolvedFit = resolvedResolutionSpec ? fitResolution(resolvedResolutionSpec, wantedResolution) : null;
       const resolutionApi = resolvedFit?.api;
       if (resolvedFit?.changed && resolvedFit.note) setStatus(resolvedFit.note);
@@ -1348,6 +1359,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
           imageMimeType: reference?.mimeType,
           endImage: supportsEndFrame ? endFrameReference : undefined,
           references: veoElementReferences.map((picture, index) => ({ ...picture, name: elementReferenceAssets[index]?.name })),
+          // Sent only for VEO Studio online, which takes a quality; any other endpoint has no spec and no value here.
+          ...(resolvedFit && resolutionApi ? { quality: resolutionApi as '720p' | '1080p' } : {}),
         }, { onProgress: setStatus });
       } else switch (resolvedModelId) {
         case 'custom-video':
@@ -1358,6 +1371,7 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             aspectRatio,
             imageBase64: reference?.base64,
             imageMimeType: reference?.mimeType,
+            ...(resolvedFit && resolutionApi ? { quality: resolutionApi === '720p' ? '720' as const : '1080' as const } : {}),
           }, { onProgress: setStatus });
           break;
         case 'gemini-omni':
@@ -1369,7 +1383,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             (message) => setStatus(message),
             availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16') : '16:9',
             veoStartReference,
-            'veo-3.1-fast-generate-preview'
+            'veo-3.1-fast-generate-preview',
+            resolutionApi as '720p' | '1080p' | undefined
           );
           break;
         case 'veo':
@@ -1378,7 +1393,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             (message) => setStatus(message),
             availableAspectRatios.includes(aspectRatio) ? (aspectRatio as '16:9' | '9:16') : '16:9',
             veoStartReference,
-            'veo-3.1-generate-preview'
+            'veo-3.1-generate-preview',
+            resolutionApi as '720p' | '1080p' | undefined
           );
           break;
         case 'grok-video': {
