@@ -343,7 +343,7 @@ box = `selectedStyle`, already covered in Project basics) plus
 - **Production format** (`productionFormat`): a dropdown — `feature |
   short | commercial | microdrama | music-video | documentary | social
   | explainer | audiobook | animated-series | podcast | corporate |
-  game-trailer`.
+  game-trailer | arch-viz | travel | devotional`.
 
 ## §7 — Director / Creative DNA (`storyBible.creativeDNA`, type `CreativeDNAProfile`, default for the whole project)
 

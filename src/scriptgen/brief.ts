@@ -7,7 +7,7 @@ import { combineLookLine } from './beatChecks.ts';
 import type { ExtraDefinition, FrameRules, Niche, Run, Structure, VisualStyle, StyleVariation } from './types.ts';
 import { DEFAULT_FRAME_RULES } from './types.ts';
 
-export const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer'];
+export const PRODUCTION_FORMATS = ['feature', 'short', 'microdrama', 'commercial', 'music-video', 'documentary', 'social', 'explainer', 'audiobook', 'animated-series', 'podcast', 'corporate', 'game-trailer', 'arch-viz', 'travel', 'devotional'];
 export const ASPECT_RATIOS = ['16:9', '9:16', '1:1', '4:5'];
 export const NARRATOR_VOICES = ['man', 'woman', 'boy', 'girl'];
 
@@ -30,7 +30,7 @@ export const BRIEF_FIELDS: BriefField[] = [
   { key: 'audience', label: 'Audience', kind: 'long', required: true, help: 'Who it is for, and what they already know.' },
   { key: 'lengthSeconds', label: 'Length (seconds)', kind: 'number', required: true, help: 'Total running time. 600 for a main video, 60 for a short.' },
   { key: 'secondsPerShot', label: 'Seconds per shot', kind: 'number', required: true, help: 'Planned length of one shot (normally 8).' },
-  { key: 'productionFormat', label: 'Format', kind: 'select', options: PRODUCTION_FORMATS, required: true, help: 'One of the app\'s thirteen production formats.' },
+  { key: 'productionFormat', label: 'Format', kind: 'select', options: PRODUCTION_FORMATS, required: true, help: 'One of the app\'s sixteen production formats.' },
   { key: 'aspectRatio', label: 'Aspect ratio', kind: 'select', options: ASPECT_RATIOS, required: true, help: '9:16 for a short or social film.' },
   { key: 'narrationLanguage', label: 'Narration language', kind: 'text', required: true, help: 'Language and script, for example Hindi in Devanagari.' },
   { key: 'onScreenText', label: 'On-screen text', kind: 'select', options: ['none', 'key terms', 'full quotes'], help: 'How much text appears in the picture.' },
@@ -129,7 +129,7 @@ export const briefIssues = (brief: Brief, library: BriefLibrary): BriefIssue[] =
   const err = (field: string, text: string) => issues.push({ level: 'error', field, text });
   const warn = (field: string | undefined, text: string) => issues.push({ level: 'warning', field, text });
   for (const field of BRIEF_FIELDS) if (field.required && !(brief[field.key] ?? '').trim()) err(field.key, `${field.label} is empty.`);
-  if (brief.productionFormat && !PRODUCTION_FORMATS.includes(brief.productionFormat)) err('productionFormat', `${brief.productionFormat} is not one of the app's thirteen formats.`);
+  if (brief.productionFormat && !PRODUCTION_FORMATS.includes(brief.productionFormat)) err('productionFormat', `${brief.productionFormat} is not one of the app's sixteen formats.`);
   if (brief.aspectRatio && !ASPECT_RATIOS.includes(brief.aspectRatio)) err('aspectRatio', `${brief.aspectRatio} is not one of ${ASPECT_RATIOS.join(', ')}.`);
   if (brief.narratorVoice && !NARRATOR_VOICES.includes(brief.narratorVoice)) err('narratorVoice', 'The narrator voice must be man, woman, boy or girl.');
   const length = parseNumber(brief.lengthSeconds ?? '');

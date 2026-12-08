@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Three new production formats in the Project hub: Architecture walkthrough, Travel and Devotional / Wellness. Each sets the look, colour and shot length and gives the Director two rules, and the Script Generator accepts them (audit C-014, APP-515).
+
 ## [3.2.225] - 2026-12-08
 
 ### Added
