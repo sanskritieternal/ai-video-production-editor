@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parseProjectPackage } from '../services/projectPackage.ts';
+import { applyProjectPackage, parseProjectPackage } from '../services/projectPackage.ts';
 import { bibleOf, withBible } from './bible.ts';
 import { checkProject } from './checker/index.ts';
 import { FIELD_GUIDES, SHOT_GUIDE, plannedFields } from './fieldGuide.ts';
 import { DIRECTOR_PERSONA_IDS } from './shotIds.ts';
-import { readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds, readVoiceSource } from './shotFields.ts';
+import { readContinuity, readDna, readFeelId, readPersona, readTransitionSeconds, readVideoResolution, readVoiceSource } from './shotFields.ts';
 import { chapterShots, emptyDraft, mergeAiShots, packageOf, shotPlan, shotsOf, shotsToText, withShots } from './shots.ts';
 import { ctx, scriptedRun } from './testRun.ts';
 import type { Run, ShotDraft } from './types.ts';
@@ -26,7 +26,7 @@ const fill = (run: Run, extra: Partial<ShotDraft> = {}): Run => {
 const ALL: Partial<ShotDraft> = {
   movement2: 'tilt-down', focus: 'shallow', stability: 'gimbal', pace: 'slow', continuity: 'on', persona: 'warm-adventure', dna: 'pacingMode: urgent, cameraBehavior: handheld',
   triggers: 'red scarf, kite string', voiceSource: 'model', transitionSeconds: '2.5',
-  composition: 'rule_of_thirds', weather: 'fog', eyeline: 'direct', screenSide: 'left', focalLength: '35', aperture: '2.8', focusDistance: '2', audioPolicy: 'no-music',
+  composition: 'rule_of_thirds', weather: 'fog', eyeline: 'direct', screenSide: 'left', focalLength: '35', aperture: '2.8', focusDistance: '2', audioPolicy: 'no-music', videoResolution: '1080p',
 };
 
 test('a shot that leaves the new choices out is written exactly as before: no new lines', () => {
@@ -151,4 +151,58 @@ test('the field guide: every field marked written is read back from a package, a
   const tracker = fs.readFileSync('tracker/APP.md', 'utf8');
   for (const { item, table, field } of plannedFields()) assert.ok(tracker.includes(`| ${item} |`), `${table}.${field} is planned for ${item}, which has no tracker row`);
   assert.ok(Object.keys(FIELD_GUIDES).length >= 12);
+});
+
+test('a shot size goes into 5_Shots.md, is read back, and a bad one is an error that names it (plan 54)', () => {
+  const run = fill(scriptedRun(), { videoResolution: '2160p' });
+  const text = shotsToText(run);
+  assert.match(text, /videoResolution: 2160p/);
+  const parsed = parseProjectPackage([{ name: '5_Shots.md', text }]);
+  assert.equal((parsed.shots.find((shot) => shot.shot === 1) as Record<string, unknown>).videoResolution, '2160p');
+  assert.equal(checkProject(packageOf(run), ctx).errors.some((e) => /videoResolution/.test(e)), false);
+  assert.ok(checkProject(packageOf(fill(scriptedRun(), { videoResolution: '8K' })), ctx).errors.some((e) => e.includes("videoResolution '8K'")));
+  assert.equal(/videoResolution/.test(shotsToText(fill(scriptedRun())).replace(/^.*optional.*$/gm, '')), false, 'a shot with no size writes no line');
+});
+
+test('reading the model\'s answer for a shot size: a size is kept, a wish for "default" is empty, anything else is left out and said', () => {
+  assert.equal(readVideoResolution('1080p'), '1080p');
+  assert.equal(readVideoResolution(' 1080P '), '1080p');
+  assert.equal(readVideoResolution(''), '');
+  assert.equal(readVideoResolution('auto'), '');
+  assert.equal(readVideoResolution('8k'), undefined);
+  const run = scriptedRun();
+  const key = chapterShots(run, 0)[0].key;
+  assert.equal(mergeAiShots(run, 0, { shots: [{ key, prompt: 'p', videoResolution: '720p' }] }).shots.drafts[key].videoResolution, '720p');
+  const bad = mergeAiShots(run, 0, { shots: [{ key, prompt: 'p', videoResolution: 'huge' }] });
+  assert.equal(bad.shots.drafts[key].videoResolution, '');
+  assert.ok(bad.ignored.some((line) => line.includes('video resolution')));
+});
+
+test('the project size is written in the bible, read back, and a bad one is said (plan 54)', () => {
+  const base = scriptedRun();
+  const bible = bibleOf(base);
+  bible.basics.videoResolution = '1440p';
+  const files = packageOf(withBible(base, bible));
+  const parsed = parseProjectPackage([{ name: '3_Production_Bible.md', text: files.bible }]);
+  assert.equal(parsed.story.videoResolution, '1440p');
+  bible.basics.videoResolution = '8k';
+  const bad = parseProjectPackage([{ name: '3_Production_Bible.md', text: packageOf(withBible(base, bible)).bible }]);
+  assert.equal(bad.story.videoResolution, undefined);
+  assert.ok(bad.warnings.some((w) => /videoResolution "8k"/.test(w)));
+});
+
+test('applying a package puts the project size on the story and each shot size on its shot (plan 54)', () => {
+  const base = scriptedRun();
+  const bible = bibleOf(base);
+  bible.basics.videoResolution = '1080p';
+  const run = fill(withBible(base, bible), { videoResolution: '720p' });
+  const files = packageOf(run);
+  const parsed = parseProjectPackage([
+    { name: '1_Brief.md', text: files.brief }, { name: '2_Research.md', text: files.research }, { name: '3_Production_Bible.md', text: files.bible },
+    { name: '4_Script.txt', text: files.script }, { name: '5_Shots.md', text: files.shots },
+  ]);
+  const result = applyProjectPackage({ storyBible: { title: '', logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as never, references: [], shotPrompts: [], sceneWall: null } as never, parsed, { now: () => 1, fromRun: 'test' });
+  const state = result.state as unknown as { storyBible: { videoResolution?: string }; shotPrompts: Array<{ shot: number; videoResolution?: string }> };
+  assert.equal(state.storyBible.videoResolution, '1080p', 'the project size reaches the story');
+  assert.equal(state.shotPrompts.find((shot) => shot.shot === 1)?.videoResolution, '720p', 'a shot size reaches its shot');
 });

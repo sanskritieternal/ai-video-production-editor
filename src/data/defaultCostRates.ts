@@ -143,6 +143,7 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'replicate-upscale-topaz', provider: 'replicate', model: 'topazlabs/image-upscale', kind: 'edit', unitCost: withMargin(0.06), unitLabel: 'image', label: 'Topaz Image Upscale' },
     { id: 'replicate-video-upscale-crystal', provider: 'replicate', model: 'philz1337x/crystal-video-upscaler', kind: 'edit', unitCost: withMargin(0.03), unitLabel: 'second', label: 'Crystal Video Upscale' },
     { id: 'replicate-video-upscale-topaz', provider: 'replicate', model: 'topazlabs/video-upscale', kind: 'edit', unitCost: withMargin(0.08), unitLabel: 'second', label: 'Topaz Video Upscale' },
+    { id: 'replicate-video-upscale-bria', provider: 'replicate', model: 'bria/video-increase-resolution', kind: 'edit', unitCost: withMargin(0.05), unitLabel: 'second', label: 'Bria Video Upscale (up to 8K)' },
     { id: 'ltx-video-to-video-hdr', provider: 'ltx', model: 'video-to-video-hdr', kind: 'edit', unitCost: withMargin(0.2), unitLabel: 'clip', label: 'LTX Color Science Upscale (ACES HDR)' },
 
     // Replicate video generation
