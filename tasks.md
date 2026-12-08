@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 33 |
 | Owner list (O-, L-) | 48 |
 | Plans in future-improvements/ | 32 of 55 |
-| Completed or closed tracker rows | 518 (listed at the end) |
+| Completed or closed tracker rows | 521 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -186,7 +186,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>518 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>521 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -663,6 +663,9 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-514 | Completed | Clips could not be upscaled to 8K: the Upscale page's video models stopped at 4K |
 | APP-515 | Completed | Audit C-014: no production format for architecture walkthroughs, travel or devotional/wellness films |
 | APP-516 | Completed | Library page had no way to upload your own video, image or audio files (only Import pack, which takes a JSON manifest) |
+| APP-520 | Completed | Camera bodies and lenses existed in several copies (camera data file, Project Hub chips, id list), kept equal by a test that read source te… |
+| APP-521 | Completed | Production formats carried fields nothing read: characterSuffix, colorPresetId, preferredImageModels, preferredVideoModels (shotDuration, n… |
+| APP-522 | Completed | No list of the files where this fork intentionally differs from upstream, so a whole-file merge could undo the security work (audit F-044) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
