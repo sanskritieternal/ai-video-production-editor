@@ -19,7 +19,7 @@ export const VISION_CRITERIA = [
 
 export type VisionCriterion = (typeof VISION_CRITERIA)[number];
 export type VisionVerdict = 'PASS' | 'DRIFT' | 'NEEDS_REVIEW';
-export type VisionProviderId = 'gemini' | 'openai' | 'anthropic';
+export type VisionProviderId = 'gemini' | 'openai' | 'anthropic' | 'moonshot' | 'deepseek';
 
 export type VisionImage = { mimeType: 'image/jpeg' | 'image/png' | 'image/webp'; base64: string };
 
