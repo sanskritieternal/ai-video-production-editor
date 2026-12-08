@@ -6,6 +6,7 @@
  *
  * The merge logic is pure (and unit-tested); `createProjectAgentTools` wires it to App state.
  */
+import { VIDEO_RESOLUTION_LADDER, isVideoResolution } from '../config/videoResolutionLadder.ts';
 import { snapshotProjectNow } from './projectService.ts';
 import { beginBatchGuard } from './batchGuard.ts';
 import { SHOT_VIDEO_PROMPT_GUIDE, buildShotVideoPromptRequest, isStructuredShotPrompt, lintShotVideoPrompt } from '../utils/shotVideoPrompt.ts';
@@ -364,6 +365,13 @@ export const upsertShots = (shots: ShotPrompt[], inputs: Array<Record<string, un
       const override = normalizeFilmLookOverride(input.filmLookOverride);
       if (!override) throw new Error('filmLookOverride needs mode "off", or mode "strength" with intensity 1 to 100, or mode "project" (or null) to follow the project film look.');
       next.filmLookOverride = override;
+    }
+    // The size this shot is filmed at (plan 54): a size of the ladder, or empty / null to follow the project. Anything else is said and left as it was.
+    if (input.videoResolution === null || input.videoResolution === '') {
+      next.videoResolution = undefined;
+    } else if (input.videoResolution !== undefined) {
+      if (isVideoResolution(input.videoResolution)) next.videoResolution = input.videoResolution;
+      else conflictWarnings.push(`Shot ${number}: videoResolution "${String(input.videoResolution).slice(0, 20)}" is not one of ${VIDEO_RESOLUTION_LADDER.join(', ')}, so it was left as it was.`);
     }
     if (input.environment === null || typeof input.environment === 'string') next.environment = (input.environment as string | null) || null;
     if (!next.description && next.prompt) next.description = next.prompt;
@@ -740,6 +748,7 @@ const SHOT_SCHEMA = {
     cameraMovementPreset: str('Camera-movement preset: its id (e.g. "dolly-in") or displayed name ("Dolly In"); stored as the id. See project_list_presets. Leave unset to rely on motionPrompt alone.'),
     cameraMovementPreset2: str('Optional second movement that follows cameraMovementPreset in the same shot ("then ..."), a preset id such as "tilt-down". Stored as written, not checked against the list.'),
     focusStyle: str('Focus style id: none, shallow, deep, soft, rack-subject, pull-between or held. The editor adds a "Focus:" line to the motion prompt only when the user picks it in the Filming card.'),
+    videoResolution: str('The size this shot is filmed at: 480p, 720p, 1080p, 1440p or 2160p. It wins over the size set for the project. Empty or null follows the project, then the size of the engine itself. An engine that cannot make it uses the nearest.'),
     cameraStability: str('Camera stability id: none, locked, gimbal, subtle-handheld, strong-handheld or found-footage.'),
     cameraPace: str('Camera pace id (how fast the camera moves, not playback speed): none, very-slow, slow, steady, brisk, fast or very-fast.'),
     voiceoverText: str('Exact spoken voiceover words for this shot, no stage directions.'),

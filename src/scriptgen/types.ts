@@ -426,6 +426,8 @@ export type ShotDraft = {
   focusDistance?: string;
   /** What sound the shot may have: automatic, narration-only, dialogue-only, no-music, silent or model-audio (services/audioPolicy); empty = follow the scene and the project. */
   audioPolicy?: string;
+  /** The size this shot is filmed at (480p, 720p, 1080p, 1440p or 2160p); empty = the project's, then the engine's own. */
+  videoResolution?: string;
 };
 
 /** Step 4, second part: the shots, written as 5_Shots.md. The shot list itself comes from the script; this keeps what is written for each shot. */

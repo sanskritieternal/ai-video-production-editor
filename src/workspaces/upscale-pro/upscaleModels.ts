@@ -10,7 +10,7 @@
 
 export type UpscaleMediaKind = 'image' | 'video';
 
-export type EnhanceModelId = 'crystal' | 'clarity' | 'topaz' | 'real-esrgan' | 'crystal-video' | 'topaz-video';
+export type EnhanceModelId = 'crystal' | 'clarity' | 'topaz' | 'real-esrgan' | 'crystal-video' | 'topaz-video' | 'bria-video';
 
 export type HdrEngineId = 'ltx' | 'runway-ruby';
 
@@ -86,6 +86,16 @@ export const ENHANCE_MODELS: readonly EnhanceModelSpec[] = [
     description: 'Topaz Labs cloud model via Replicate; temporally stable, up to 4K.',
     limits: { maxLongEdge: 3840, maxScale: 4, maxFps: 60 },
     estimatedMs: 180_000,
+  },
+  {
+    id: 'bria-video',
+    label: 'Bria Video (up to 8K)',
+    kind: 'video',
+    provider: 'replicate',
+    providerModel: 'bria/video-increase-resolution',
+    description: 'Bria cloud model via Replicate; makes a clip 2x or 4x larger, up to 8K (7680 x 4320). It enlarges and does not rebuild detail as strongly as Topaz.',
+    limits: { maxLongEdge: 7680, maxScale: 4 },
+    estimatedMs: 240_000,
   },
   {
     id: 'crystal-video',
@@ -167,6 +177,7 @@ export const UPSCALE_FALLBACK_RATES = [
   { id: 'replicate-upscale-topaz', provider: 'replicate', model: 'topazlabs/image-upscale', kind: 'edit', unitCost: 0.0612, unitLabel: 'image', label: 'Topaz Image Upscale' },
   { id: 'replicate-video-upscale-crystal', provider: 'replicate', model: 'philz1337x/crystal-video-upscaler', kind: 'edit', unitCost: 0.0306, unitLabel: 'second', label: 'Crystal Video Upscale' },
   { id: 'replicate-video-upscale-topaz', provider: 'replicate', model: 'topazlabs/video-upscale', kind: 'edit', unitCost: 0.0816, unitLabel: 'second', label: 'Topaz Video Upscale' },
+  { id: 'replicate-video-upscale-bria', provider: 'replicate', model: 'bria/video-increase-resolution', kind: 'edit', unitCost: 0.051, unitLabel: 'second', label: 'Bria Video Upscale (up to 8K)' },
   { id: 'replicate-rife', provider: 'replicate', model: 'sczhou/rife', kind: 'video', unitCost: 0.0408, unitLabel: 'clip', label: 'RIFE Frame Interpolation' },
   { id: 'ltx-video-to-video-hdr', provider: 'ltx', model: 'video-to-video-hdr', kind: 'edit', unitCost: 0.204, unitLabel: 'clip', label: 'LTX Color Science Upscale (ACES HDR)' },
   { id: 'runway-ruby', provider: 'runway', model: 'ruby', kind: 'edit', unitCost: 0.51, unitLabel: 'clip', label: 'Runway Ruby SDR to HDR' },
