@@ -114,7 +114,8 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
   const withUrl = srcRows.filter((r) => URL_RE.test(r.join(' ')));
   if (srcRows.length && !withUrl.length) W.push('2_Research.md: no source has a real URL (acceptable only for a wholly invented story)');
   for (const r of srcRows) {
-    if (!URL_RE.test(r.join(' ')) && r[0] !== 'S0') W.push(`2_Research.md: source ${r[0]} has no URL — mark it for the user to supply or replace it`);
+    // A book or manuscript cited by edition and page is accepted without a link (C-016); the marker is written only by the app, so no older file changes.
+    if (!URL_RE.test(r.join(' ')) && r[0] !== 'S0' && !r.join(' ').includes('Offline source, cited:')) W.push(`2_Research.md: source ${r[0]} has no URL — mark it for the user to supply or replace it`);
   }
   const factRows = tableRows(section(research, 'Verified facts')).filter((r) => r.length && /^F\d+$/.test(r[0]));
   if (research && !factRows.length) E.push('2_Research.md: the Verified facts table has no rows (F1, F2, …)');

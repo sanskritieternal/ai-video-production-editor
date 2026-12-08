@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { confirmAction, notify } from '../../services/appDialogs';
 import { describePipelineTextSelection, getPipelineTextAvailability } from '../../services/pipelineTextService';
 import {
-  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, addSourceFromHit, approveResearch, draftResearchWithAi, keepNotes, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
+  CONFIDENCE_LEVELS, SHOW_KINDS, SOURCE_TYPES, acceptedCitationCount, addSourcesFromHits, approveResearch, citationText, hasAcceptedCitation, sameLinkKey, draftResearchWithAi, keepNotes, nextId, reopenResearch, researchIssues, researchOf, researchToText, withResearch,
 } from '../../scriptgen/research.ts';
 import { NOTE_MAX_CHARS, describeImport, importFromProject, offerFromProject } from '../../scriptgen/researchImport.ts';
 import { fixConfidence, fixFor } from '../../scriptgen/fixes.ts';
@@ -42,6 +42,9 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
   const [searching, setSearching] = useState(false);
   const [hits, setHits] = useState<Array<{ url: string; title: string; snippet?: string; source?: string }>>([]);
   const [searchNote, setSearchNote] = useState('');
+  // Per search result (by link): whether to attach it, and whether you opened it (C-016: attach and tick in one view).
+  const [attach, setAttach] = useState<string[]>([]);
+  const [opened, setOpened] = useState<string[]>([]);
   const [importOpen, setImportOpen] = useState(false);
   const [pickedSources, setPickedSources] = useState<string[]>([]);
   const [pickedNotes, setPickedNotes] = useState<string[]>([]);
@@ -85,7 +88,7 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
   const searchWeb = async () => {
     const asked = (query || research.question || run.brief.topic || '').trim();
     if (!asked) { setSearchNote('Write what to search for, or fill in the research question first.'); return; }
-    setSearching(true); setSearchNote(''); setHits([]);
+    setSearching(true); setSearchNote(''); setHits([]); setAttach([]); setOpened([]);
     try {
       const { isBraveSearchConfigured, searchBrave } = await import('../../services/braveSearchService');
       if (!isBraveSearchConfigured()) { setSearchNote('Searching the web needs a Brave Search key: add it in Settings, API keys.'); return; }
@@ -97,10 +100,13 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
       setSearchNote(error instanceof Error ? error.message : String(error));
     } finally { setSearching(false); }
   };
-  const addHit = (hit: { url: string; title: string; snippet?: string; source?: string }) => {
-    const result = addSourceFromHit(research, hit);
-    if (!result.added) { notify('That page is already a source, or its link is not usable.', { tone: 'warning' }); return; }
-    update({ sources: result.research.sources });
+  const sourceOfHit = (url: string): ResearchSource | undefined => research.sources.find((source) => source.url.trim() && sameLinkKey(source.url) === sameLinkKey(url));
+  const attachTicked = () => {
+    const choices = hits.filter((hit) => attach.includes(hit.url) && !sourceOfHit(hit.url)).map((hit) => ({ hit, opened: opened.includes(hit.url) }));
+    const result = addSourcesFromHits(research, choices);
+    if (result.added) update({ sources: result.research.sources });
+    setAttach([]); setOpened([]);
+    setSearchNote(`${result.added} result${result.added === 1 ? '' : 's'} added as source${result.added === 1 ? '' : 's'}${choices.filter((choice) => choice.opened).length ? `, ${choices.filter((choice) => choice.opened).length} marked as opened` : ''}.${result.skipped ? ` ${result.skipped} skipped: already a source, or the link is not usable.` : ''}`);
   };
 
   const toggle = (list: string[], key: string): string[] => (list.includes(key) ? list.filter((entry) => entry !== key) : [...list, key]);
@@ -148,18 +154,35 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
             <div className="sg-editor__head"><h3>Search the web</h3>
               <button type="button" className="app-button app-secondary" disabled={locked || searching} onClick={() => { void searchWeb(); }}>{searching ? 'Searching...' : 'Search the web'}</button></div>
             <input className="sg-input" aria-label="What to search for" placeholder={research.question || run.brief.topic || 'What to search for'} disabled={locked} value={query} onChange={(event) => setQuery(event.target.value)} />
-            <p className="sg-hint">Real search results (Brave Search), so the links are real. A result becomes a source when you add it; it is never ticked for you: open the link, check that it says what the facts claim, then tick it.</p>
+            <p className="sg-hint">Real search results (Brave Search), so the links are real. Tick "Add" for the results you trust and "I opened it" for the ones you have opened and checked, then press "Add the ticked". A result is never ticked as opened for you.</p>
             {searchNote && <p className="sg-notice" role="status">{searchNote}</p>}
             {hits.length > 0 && (
               <ul className="sg-list" aria-label="Search results">
-                {hits.map((hit, index) => (
+                {hits.map((hit, index) => {
+                  const added = sourceOfHit(hit.url);
+                  const index2 = research.sources.findIndex((source) => source === added);
+                  return (
                   <li key={`${hit.url}-${index}`}>
-                    <strong>{hit.title || hit.url}</strong> <a className="sg-link" href={hit.url} target="_blank" rel="noopener noreferrer">Open</a> <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => addHit(hit)}>Add as source</button>
+                    <strong>{hit.title || hit.url}</strong> <a className="sg-link" href={hit.url} target="_blank" rel="noopener noreferrer">Open</a>{' '}
+                    {added ? (
+                      <label className="sg-chip"><span className="sg-hint">{added.id} added.</span> <input type="checkbox" aria-label={`I opened ${added.id}`} disabled={locked} checked={added.checked} onChange={(event) => setSource(index2, { checked: event.target.checked })} /> I opened it</label>
+                    ) : (
+                      <>
+                        <label className="sg-chip"><input type="checkbox" aria-label={`Add ${hit.title || hit.url}`} disabled={locked} checked={attach.includes(hit.url)} onChange={() => setAttach((list) => toggle(list, hit.url))} /> Add</label>{' '}
+                        <label className="sg-chip"><input type="checkbox" aria-label={`I opened ${hit.title || hit.url}`} disabled={locked || !attach.includes(hit.url)} checked={opened.includes(hit.url)} onChange={() => setOpened((list) => toggle(list, hit.url))} /> I opened it</label>
+                      </>
+                    )}
                     <span className="sg-hint"> {hit.url}</span>
                     {hit.snippet && <span className="sg-hint"> {hit.snippet.replace(/<[^>]+>/g, '')}</span>}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
+            )}
+            {hits.length > 0 && (
+              <div className="sg-actions">
+                <button type="button" className="app-button app-primary" disabled={locked || attach.length === 0} onClick={attachTicked}>Add the ticked ({attach.length})</button>
+              </div>
             )}
           </section>
 
@@ -230,6 +253,7 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
               <button type="button" className="app-button app-secondary" disabled={locked} onClick={() => update({ sources: [...research.sources, { id: nextId('S', allIds), url: '', title: '', type: 'reference', why: '', tags: '', checked: false }] })}>Add source</button>
             </div>
             {research.sources.length === 0 && <p className="sg-hint">No sources yet.</p>}
+            {acceptedCitationCount(research) > 0 && <p className="sg-hint">{acceptedCitationCount(research)} source{acceptedCitationCount(research) === 1 ? ' is' : 's are'} accepted by edition and page, with no link to tick. Run all does not wait on them.</p>}
             <div className="sg-table-wrap">
               <table className="sg-table sg-research">
                 <thead><tr><th>Id</th><th>Link</th><th>Title</th><th>Type</th><th>Why it is trusted</th><th>Opened</th><th aria-label="Remove" /></tr></thead>
@@ -248,7 +272,17 @@ export const ResearchStep: React.FC<Props> = ({ run, library, commit, project })
                         </select>
                       </td>
                       <td><input className="sg-input" aria-label={`${source.id} why`} disabled={locked} value={source.why} onChange={(event) => setSource(index, { why: event.target.value })} /></td>
-                      <td><label className="sg-chip"><input type="checkbox" aria-label={`I opened ${source.id}`} disabled={locked || !source.url} checked={source.checked} onChange={(event) => setSource(index, { checked: event.target.checked })} /> I opened it</label></td>
+                      <td>
+                        <label className="sg-chip"><input type="checkbox" aria-label={`I opened ${source.id}`} disabled={locked || !source.url} checked={source.checked} onChange={(event) => setSource(index, { checked: event.target.checked })} /> I opened it</label>
+                        {!source.url.trim() && source.id !== 'S0' && (
+                          <div className="sg-citation">
+                            <span className="sg-hint">No link? A book or manuscript is accepted with its edition and page.</span>
+                            <input className="sg-input" aria-label={`${source.id} edition`} placeholder="Edition (publisher, year)" disabled={locked} value={source.citation?.edition ?? ''} onChange={(event) => setSource(index, { citation: { edition: event.target.value, page: source.citation?.page ?? '' } })} />
+                            <input className="sg-input sg-num" aria-label={`${source.id} page`} placeholder="Page" disabled={locked} value={source.citation?.page ?? ''} onChange={(event) => setSource(index, { citation: { edition: source.citation?.edition ?? '', page: event.target.value } })} />
+                            {hasAcceptedCitation(source) && <span className="sg-hint" role="status">Accepted: {citationText(source)}</span>}
+                          </div>
+                        )}
+                      </td>
                       <td><button type="button" className="app-button app-secondary" aria-label={`Remove ${source.id}`} disabled={locked} onClick={() => update({ sources: research.sources.filter((_, i) => i !== index) })}>✕</button></td>
                     </tr>
                   ))}

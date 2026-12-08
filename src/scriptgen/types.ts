@@ -231,6 +231,11 @@ export type ResearchSource = {
   tags: string;
   /** True once you have opened the link and seen that it says what is claimed. */
   checked: boolean;
+  /**
+   * A source with no link that is cited by edition and page, such as a book or a manuscript (C-016, APP-535). With both parts filled in the source
+   * is accepted without a link: Run all does not wait on it. It is not written into the bible's source table, which lists links only.
+   */
+  citation?: { edition: string; page: string };
 };
 
 export type ResearchFact = {
@@ -546,6 +551,8 @@ export type ScriptGenSettings = {
   aiRoute: 'app' | 'mcp';
   /** True once the written look lines (the 900 variation lines) were added to the styles of a Library that was seeded before it had them (APP-243). Older saves have none. */
   variationLinesFilled?: boolean;
+  /** True once the cinematic-genre niches and structures (horror, thriller ... anime, C-035) were added to a Library that was seeded before them. Older saves have none. */
+  cinematicGenresAdded?: boolean;
 };
 
 export const EMPTY_SETTINGS = (): ScriptGenSettings => ({ presetAliases: {}, musicSeeded: false, frameRules: DEFAULT_FRAME_RULES, variations: [], imports: [], backupBeforeRedo: true, aiRoute: 'app' });

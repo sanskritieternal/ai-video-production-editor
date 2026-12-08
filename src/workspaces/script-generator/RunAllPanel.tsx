@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { approveStep, nextAction, parseStepId, runStepWithModel, unverifiedSourceCount } from '../../scriptgen/agentRoute.ts';
+import { approveStep, nextAction, parseStepId, runStepWithModel, unverifiedSourceCount, citedSourceCount } from '../../scriptgen/agentRoute.ts';
 import { routeFor } from '../../scriptgen/aiRoute.ts';
 import { runAll, type RunAllStopKind } from '../../scriptgen/runAll.ts';
 import { repairRefusal, tidyCheck } from '../../scriptgen/runAllRepair.ts';
@@ -38,6 +38,7 @@ export const RunAllPanel: React.FC<Props> = ({ run, library, commit, onShowStep 
         repair: (current, target) => repairRefusal(askStructuredJson, current, target, library, (done, total, note) => setProgress(`Repairing ${done} of ${total}: ${note}`)),
         tidy: (current, target) => (target === 'check' ? tidyCheck(current, library) : Promise.resolve(null)),
         unticked: unverifiedSourceCount,
+        cited: citedSourceCount,
         save: (current) => commit(current, true),
         cancelled: () => stopped.current,
         progress: setProgress,
