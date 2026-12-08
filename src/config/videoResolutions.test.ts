@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FAL_VIDEO_CATALOG } from '../services/falVideoCatalog.ts';
-import { VIDEO_RESOLUTION_LADDER, fitResolution, getVideoResolutionSpec, providerResolutionToRung, veoStudioEngineResolutionSpec, veoStudioOnlineResolutionSpec } from './videoResolutions.ts';
+import { VIDEO_RESOLUTION_LADDER, fitResolution, getVideoResolutionSpec, providerResolutionToRung, resolveWantedResolution, veoStudioEngineResolutionSpec, veoStudioOnlineResolutionSpec } from './videoResolutions.ts';
 
 const spec = (id: string) => {
   const found = getVideoResolutionSpec(id);
@@ -105,4 +105,12 @@ test('VEO Studio API Engine: 1080 unless Settings says 720', () => {
   assert.equal(veoStudioEngineResolutionSpec().default, '1080p');
   assert.equal(veoStudioEngineResolutionSpec('720').default, '720p');
   assert.equal(fitResolution(veoStudioEngineResolutionSpec(), '2160p').resolution, '1080p');
+});
+
+test('a shot own size wins over the project size, and a bad value is ignored', () => {
+  assert.equal(resolveWantedResolution({ videoResolution: '1080p' }, { videoResolution: '720p' }), '1080p');
+  assert.equal(resolveWantedResolution({}, { videoResolution: '720p' }), '720p');
+  assert.equal(resolveWantedResolution(undefined, undefined), null);
+  assert.equal(resolveWantedResolution({ videoResolution: '8K' }, { videoResolution: '720p' }), '720p', 'an unknown size falls back to the project');
+  assert.equal(resolveWantedResolution({ videoResolution: '8K' }, { videoResolution: 'big' }), null);
 });

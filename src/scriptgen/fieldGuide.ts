@@ -47,6 +47,8 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   motionPrompt: W('5_Shots.md'), cameraMovementPreset: W('5_Shots.md'), cameraMovementPreset2: W('5_Shots.md'),
   focusStyle: W('5_Shots.md'), cameraStability: W('5_Shots.md'), cameraPace: W('5_Shots.md'),
   usePreviousShotContext: W('5_Shots.md "Continuity context"'), previousShotContextReason: S('runtime'),
+  // The size of a clip is a model setting chosen on the Video and Filming screens (plan 54); a script does not carry it. The editor keeps it in the project.
+  videoResolution: S('set-in-app'),
   directorPersonaOverride: W('5_Shots.md'), creativeDNAOverride: W('5_Shots.md'), filmLookOverride: W('5_Shots.md'),
   voiceoverText: W('5_Shots.md'), voiceCharacterId: W('5_Shots.md', 'voiceCharacterName'), speakerType: W('5_Shots.md'), voiceoverDurationSeconds: W('5_Shots.md'),
   voiceChangerEnabled: W('5_Shots.md'), voiceSource: W('5_Shots.md'),
@@ -96,7 +98,7 @@ export const STORY_GUIDE: Record<keyof StoryBible, Entry> = {
   midjourneyParams: W('3_Production_Bible.md'), publishDetails: W('Extras/YouTube_Metadata.md'), extraDocuments: W('Extras/'), publishPlan: S('set-in-app'),
   plotBeats: W('3_Production_Bible.md'), targetAudience: W('1_Brief.md (audience)'), audienceAnalysis: W('3_Production_Bible.md'), projectType: W('3_Production_Bible.md'), projectGroup: W('3_Production_Bible.md'), projectSubgroup: W('3_Production_Bible.md'),
   directorPersonas: W('3_Production_Bible.md section 10'), directorPersonaPresets: W('3_Production_Bible.md section 10'), commercialSubject: W('3_Production_Bible.md'),
-  customCamera: S('set-in-app'), voiceSource: S('set-in-app'), narratorVoice: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
+  customCamera: S('set-in-app'), videoResolution: S('set-in-app'), voiceSource: S('set-in-app'), narratorVoice: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
   productionGuidelines: S('set-in-app'), brandKitId: S('app-level'), pipelineTextOverride: S('app-level'), posterUrl: S('media'),
   scriptRevisions: S('runtime'), voiceChoicePending: S('runtime'), directorStoryboardSnapshots: S('runtime'), researchReports: S('runtime'),
   characters: S('legacy'), moodboard: S('legacy'),

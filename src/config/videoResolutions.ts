@@ -132,3 +132,12 @@ export const veoStudioOnlineResolutionSpec = (model: string | undefined, savedQu
 
 /** VEO Studio's local API Engine (the desktop app): quality 720 or 1080, kept in Settings as the default (1080 when unset). */
 export const veoStudioEngineResolutionSpec = (savedQuality?: string): VideoResolutionSpec => ({ options: ['720p', '1080p'], default: savedQuality === '720' ? '720p' : '1080p' });
+
+export const isVideoResolution = (value: unknown): value is VideoResolution => typeof value === 'string' && (VIDEO_RESOLUTION_LADDER as readonly string[]).includes(value);
+
+/**
+ * The size wanted for a shot: its own choice, else the project's, else null (each engine's own default).
+ * A value in an old or hand-edited project that is not on the ladder is ignored, not passed on.
+ */
+export const resolveWantedResolution = (shot?: { videoResolution?: unknown } | null, project?: { videoResolution?: unknown } | null): VideoResolution | null =>
+  (isVideoResolution(shot?.videoResolution) ? shot!.videoResolution : null) ?? (isVideoResolution(project?.videoResolution) ? project!.videoResolution : null);

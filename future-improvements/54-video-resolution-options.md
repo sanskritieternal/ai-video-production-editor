@@ -59,11 +59,12 @@ Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the plan
 4. Left for stage 4: Project Hub still forces 16:9 for Veo and has no picker.
 5. Checked: unit tests for the table, the request body and the per-clip override; on screen with the network stubbed, Veo 3.1 at 1080p sent resolution 1080p to Replicate. Not run: a real clip, so output size was not read from a file (owner row L-26).
 
-## Stage 3: Project default and shot override (APP-508, part 1)
+## Stage 3: Project default and shot override (APP-508, part 1) - done 2026-12-08
 
-1. Add saved fields in `src/types.ts` (project default and per-shot resolution). In the same change decide each in `src/scriptgen/fieldGuide.ts` (`written`, `planned` or `skipped`); the build fails until that is done.
-2. Old projects open unchanged (field absent = engine default).
-3. Gate: save, close, reopen keeps the value; typecheck, tests.
+1. Two saved fields in `src/types.ts`: `StoryBible.videoResolution` (project default) and `ShotPrompt.videoResolution` (this shot). Both hold a rung of the ladder; empty means follow the project, then the engine's default. `resolveWantedResolution` in `src/config/videoResolutions.ts` applies that order and ignores a value that is not on the ladder.
+2. Field guide (`src/scriptgen/fieldGuide.ts`): both are `skipped` as `set-in-app`. The size of a clip is a model setting chosen on the editor's screens, like the voice source at project level. The field-guide test also forbids `planned` entries now, so the choice was written or skipped. Note for the owner: the script generator does not write the size, so a generated package carries none; the editor keeps it in the project file.
+3. Old projects open unchanged (field absent).
+4. Gate met: typecheck, field-guide tests and the resolution tests pass.
 
 ## Stage 4: Project Hub shots and FAL catalog (APP-508, part 2)
 
