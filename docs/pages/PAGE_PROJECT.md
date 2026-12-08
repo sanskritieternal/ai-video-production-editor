@@ -5,7 +5,7 @@
 This is where you build one film or series. The steps on the left follow the production order. In Simple mode the sidebar calls this page "My Project".
 
 ## What you can do here
-- Pick a "Format" for the project.
+- Pick a "Format" for the project. Open "Tips for ..." under it: besides the tips it names a colour grade to start from on the Color page and the image and video engines that suit the format. These are only suggestions; nothing is switched for you.
 - Work through Script, World, Concept, Storyboard, Filming, Review, Marketing and Publishing.
 - Fill in the Story Bible: title, logline, director persona and style.
 - Open "AI Chat" to talk about this project.

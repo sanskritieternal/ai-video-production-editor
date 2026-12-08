@@ -74,7 +74,7 @@ import type { RelightSettings } from '../utils/relight';
 import { LibraryAsset, useLibraryAssets } from '../hooks/useLibraryAssets';
 import { useLivePage } from '../mcp/livePage';
 import { LensSelection } from '../components/LensSelection';
-import { CAMERA_PRESETS, LENS_PRESETS as LENS_PRESETS_BUILT_IN } from '../data/cameraData';
+import { CAMERA_PRESETS, LENS_PRESETS as LENS_PRESETS_BUILT_IN } from '../data/cameraPictures';
 import MyLensesControl from '../components/MyLensesControl';
 import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
 import type { FilmLookSettings } from '../services/filmLook';

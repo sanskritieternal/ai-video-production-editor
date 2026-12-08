@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { CAMERA_BODIES, LENS_SPECS } from './cameraData.ts';
 import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, describeUnknownPresets, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS,
   normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS,
@@ -21,10 +22,10 @@ const block = (source: string, start: string) => {
 
 test('the id lists match the presets the editor renders', () => {
   const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  const cameraPresets = readFileSync(new URL('../workspaces/project-hub/cameraPresets.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  assert.deepEqual(CAMERA_PRESET_OPTIONS, pairs(block(cameraPresets, 'const CAMERA_PRESETS: CameraPreset[] = [')));
-  assert.deepEqual(LENS_PRESET_OPTIONS, pairs(block(cameraPresets, 'const LENS_PRESETS_BUILT_IN: LensPreset[] = [')));
-  assert.match(hub, /import \{[^}]*\bCAMERA_PRESETS\b[^}]*\bLENS_PRESETS_BUILT_IN\b[^}]*\} from '\.\/project-hub\/cameraPresets'/, 'the editor reads its camera and lens lists from that file');
+  // The camera and lens lists are read from cameraData.ts directly (B-003); the editor's own lists are built from it.
+  assert.deepEqual(CAMERA_PRESET_OPTIONS, CAMERA_BODIES.map(({ id, label }) => ({ id, label })));
+  assert.deepEqual(LENS_PRESET_OPTIONS, LENS_SPECS.map(({ id, label }) => ({ id, label })));
+  assert.match(hub, /import \{[^}]*\bCAMERA_PRESETS\b[^}]*\bLENS_PRESETS_BUILT_IN\b[^}]*\} from '\.\/project-hub\/cameraPresets'/, 'the editor reads its camera and lens lists from the adapter that builds them from cameraData');
   assert.match(hub, /import \{ CAMERA_MOVEMENT_PRESETS \} from '\.\.\/data\/shotPresetIds'/, 'the editor reads the movement list from the shared file');
   assert.deepEqual(SHOT_TYPE_PRESET_OPTIONS, pairs(readFileSync(new URL('./shotTypeData.ts', import.meta.url), 'utf8')));
   assert.deepEqual(LIGHTING_PRESET_OPTIONS, pairs(readFileSync(new URL('./lightingData.ts', import.meta.url), 'utf8')));

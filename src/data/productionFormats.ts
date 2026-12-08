@@ -1,6 +1,6 @@
 /**
  * Production formats: project-level templates that set sensible defaults for
- * every generation surface (aspect ratio, look, character styling, pacing).
+ * every generation surface (aspect ratio, look, pacing) and the hints the Project hub shows (colour grade, engines).
  * A microdrama, a commercial and a feature film want very different defaults;
  * picking the format once in the Project hub applies them everywhere.
  */
@@ -18,11 +18,9 @@ export type ProductionFormat = {
   shotDuration: number;
   /** Appended to image and video prompts so every generation shares the look. */
   lookSuffix: string;
-  /** Appended when generating characters, casting stills, or avatars. */
-  characterSuffix: string;
-  /** Default colour treatment: maps onto the Color page presets. */
+  /** Suggested colour treatment: an id of the Color page presets (src/utils/colorWheels.ts). Shown as a hint, never applied. */
   colorPresetId?: string;
-  /** Preferred engines, first available wins. */
+  /** Engines that suit the format, best first (model ids of the image and video pickers). Shown as a hint, never switched for the user. */
   preferredImageModels: string[];
   preferredVideoModels: string[];
   /** Hub phases that matter most for this format, in order. */
@@ -41,7 +39,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '21:9',
     shotDuration: 6,
     lookSuffix: 'anamorphic 2.39:1 widescreen, cinematic film look, ARRI Alexa colour science, natural skin tones, shallow depth of field',
-    characterSuffix: 'cinematic character portrait, natural skin texture, motivated lighting, ARRI Alexa look',
     colorPresetId: 'warm-film',
     preferredImageModels: ['seedream-v5-pro-fal', 'gpt-image-2-fal', 'seedream'],
     preferredVideoModels: ['seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo'],
@@ -57,7 +54,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 5,
     lookSuffix: '16:9 cinematic, filmic contrast, 35mm lens, natural skin tones',
-    characterSuffix: 'cinematic character portrait, natural skin texture, 35mm lens',
     colorPresetId: 'punchy',
     preferredImageModels: ['seedream-v5-pro-fal', 'seedream', 'gpt-image-2-fal'],
     preferredVideoModels: ['seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal', 'veo'],
@@ -73,7 +69,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '9:16',
     shotDuration: 4,
     lookSuffix: 'vertical 9:16 framing for mobile, glossy microdrama look, ARRI Alexa skin tones, soft beauty lighting, high production value, crisp modern styling',
-    characterSuffix: 'attractive lead in glossy microdrama style, flattering soft beauty lighting, polished styling, ARRI Alexa skin tones, vertical 9:16 portrait framing',
     colorPresetId: 'warm-film',
     preferredImageModels: ['seedream-v5-pro-fal', 'nano-banana-2-fal', 'gpt-image-2-fal'],
     preferredVideoModels: ['seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal', 'seedance-2-fal'],
@@ -89,7 +84,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 3,
     lookSuffix: 'polished commercial look, studio-grade product lighting, clean highlights, crisp detail',
-    characterSuffix: 'commercial casting, friendly natural expression, clean beauty lighting',
     colorPresetId: 'punchy',
     preferredImageModels: ['gpt-image-2-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal'],
     preferredVideoModels: ['veo', 'seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal'],
@@ -105,7 +99,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 3,
     lookSuffix: 'stylised music video look, bold colour, dynamic camera, high contrast',
-    characterSuffix: 'performer portrait, stylised lighting, fashion-forward styling',
     colorPresetId: 'teal-orange',
     preferredImageModels: ['krea-2-large-fal', 'seedream-v5-pro-fal'],
     preferredVideoModels: ['seedance-25-ref-fal', 'kling-o3-pro-fal'],
@@ -121,7 +114,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 8,
     lookSuffix: 'documentary realism, available light, handheld feel, natural colour',
-    characterSuffix: 'documentary portrait, natural light, candid expression',
     colorPresetId: 'lifted-matte',
     preferredImageModels: ['nano-banana-2-fal', 'seedream-v5-pro-fal'],
     preferredVideoModels: ['veo', 'wan-v27-i2v-fal'],
@@ -137,7 +129,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '9:16',
     shotDuration: 3,
     lookSuffix: 'social-first vertical framing, bright punchy look, crisp detail',
-    characterSuffix: 'social creator portrait, bright soft lighting, vertical framing',
     colorPresetId: 'punchy',
     preferredImageModels: ['nano-banana-2-fal', 'krea-2-turbo-fal'],
     preferredVideoModels: ['seedance-25-t2v-fal', 'happy-horse-i2v-fal'],
@@ -153,7 +144,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 6,
     lookSuffix: 'clean educational illustration style, bright even lighting, clear uncluttered composition, legible focal subject',
-    characterSuffix: 'friendly approachable presenter or character, warm clear lighting, simple uncluttered background',
     colorPresetId: 'punchy',
     preferredImageModels: ['nano-banana-2-fal', 'seedream-v5-pro-fal', 'gpt-image-2-fal'],
     preferredVideoModels: ['veo', 'seedance-25-i2v-fal'],
@@ -169,7 +159,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 10,
     lookSuffix: 'illustrative storybook look, atmospheric lighting, painterly detail, moody evocative mood',
-    characterSuffix: 'storybook character illustration, atmospheric lighting, expressive but understated pose',
     colorPresetId: 'lifted-matte',
     preferredImageModels: ['seedream-v5-pro-fal', 'krea-2-large-fal'],
     preferredVideoModels: ['veo', 'wan-v27-i2v-fal'],
@@ -185,7 +174,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 5,
     lookSuffix: 'stylized animated series look, consistent flat or cel-shaded rendering, clean bold linework, saturated color palette',
-    characterSuffix: 'stylized animated character design, consistent model sheet proportions, clean linework, flat or cel-shaded color',
     colorPresetId: 'punchy',
     preferredImageModels: ['seedream-v5-pro-fal', 'nano-banana-2-fal'],
     preferredVideoModels: ['seedance-25-i2v-fal', 'kling-v3-pro-i2v-fal'],
@@ -201,7 +189,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 15,
     lookSuffix: 'natural studio talk-show look, soft even lighting, simple clean set background',
-    characterSuffix: 'natural conversational portrait, soft even studio lighting, relaxed posture',
     colorPresetId: 'lifted-matte',
     preferredImageModels: ['nano-banana-2-fal', 'seedream-v5-pro-fal'],
     preferredVideoModels: ['veo', 'wan-v27-i2v-fal'],
@@ -217,7 +204,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 6,
     lookSuffix: 'clean corporate look, bright professional lighting, modern office or neutral studio setting',
-    characterSuffix: 'professional corporate portrait, bright clean lighting, approachable confident expression',
     colorPresetId: 'punchy',
     preferredImageModels: ['gpt-image-2-fal', 'nano-banana-2-fal'],
     preferredVideoModels: ['veo', 'seedance-25-i2v-fal'],
@@ -233,7 +219,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 3,
     lookSuffix: 'cinematic game-trailer look, dramatic high-contrast lighting, dynamic camera angles, stylized action rendering',
-    characterSuffix: 'cinematic hero character portrait, dramatic rim lighting, stylized epic framing',
     colorPresetId: 'teal-orange',
     preferredImageModels: ['krea-2-large-fal', 'seedream-v5-pro-fal'],
     preferredVideoModels: ['kling-o3-pro-fal', 'seedance-25-ref-fal'],
@@ -249,7 +234,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 8,
     lookSuffix: 'architectural visualisation, rectilinear wide lens, true verticals, golden hour light, clean uncluttered interiors, no people',
-    characterSuffix: 'small, natural resident figure for scale, candid, soft daylight',
     colorPresetId: 'lifted-matte',
     preferredImageModels: ['seedream-v5-pro-fal', 'gpt-image-2-fal'],
     preferredVideoModels: ['veo', 'seedance-25-i2v-fal'],
@@ -265,7 +249,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 5,
     lookSuffix: 'travel film look, vivid natural colour, golden hour and blue hour light, wide establishing views, authentic local detail',
-    characterSuffix: 'candid traveller portrait, natural light, authentic local setting',
     colorPresetId: 'warm-film',
     preferredImageModels: ['nano-banana-2-fal', 'seedream-v5-pro-fal'],
     preferredVideoModels: ['veo', 'seedance-25-i2v-fal'],
@@ -281,7 +264,6 @@ export const PRODUCTION_FORMATS: ProductionFormat[] = [
     videoAspectRatio: '16:9',
     shotDuration: 8,
     lookSuffix: 'serene devotional look, soft warm light, gentle glow, calm slow composition, respectful and reverent framing',
-    characterSuffix: 'serene devotional portrait, soft warm light, calm peaceful expression, respectful attire',
     colorPresetId: 'warm-film',
     preferredImageModels: ['seedream-v5-pro-fal', 'nano-banana-2-fal'],
     preferredVideoModels: ['veo', 'seedance-25-i2v-fal'],
@@ -295,6 +277,3 @@ export const DEFAULT_PRODUCTION_FORMAT_ID: ProductionFormatId = 'feature';
 export const getProductionFormat = (id?: string | null): ProductionFormat =>
   PRODUCTION_FORMATS.find((format) => format.id === id) || PRODUCTION_FORMATS[0];
 
-/** Picks the first preferred engine that the workspace actually offers. */
-export const pickPreferredModel = <T extends string>(preferred: string[], available: T[], fallback: T): T =>
-  (preferred.find((id) => (available as string[]).includes(id)) as T | undefined) || fallback;
