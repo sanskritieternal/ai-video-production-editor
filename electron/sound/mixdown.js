@@ -21,7 +21,8 @@ const crypto = require('crypto');
 const { fileURLToPath } = require('url');
 
 const { bounceMix } = require('../../src/workspaces/sound-pro/engine/bounce.ts');
-const { decodeWav, encodeWav } = require('../../src/workspaces/sound-pro/engine/wav.ts');
+const { decodeWav, encodeWav } = require('../../src/workspaces/sound-pro/engine/wav.ts');
+const { localOnlyInputs } = require('../ffmpeg-protocols');
 
 const resolveFfmpegPath = () => {
     try {
@@ -56,7 +57,7 @@ const decodeRange = (ffmpegPath, filePath, { sampleRate, offsetSec, durationSec,
         // mono stays mono (the engine plays it on both sides at unity, like the preview);
         // more than two channels are folded down to stereo; WAV over the pipe carries the channel count
         args.push('-vn', '-sn', '-dn', '-af', 'aformat=channel_layouts=mono|stereo', '-ar', String(sampleRate), '-c:a', 'pcm_f32le', '-f', 'wav', 'pipe:1');
-        const proc = spawn(ffmpegPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+        const proc = spawn(ffmpegPath, localOnlyInputs(args), { stdio: ['ignore', 'pipe', 'pipe'] });
         const chunks = [];
         let size = 0;
         let stderr = '';

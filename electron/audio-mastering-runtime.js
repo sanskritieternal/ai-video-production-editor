@@ -10,7 +10,8 @@ const {
   buildMasteredOutputName,
   buildProcessingPayload,
 } = require('./audio-mastering-utils');
-const { getMatcheringPythonPath } = require('./audio-remaster-utils');
+const { getMatcheringPythonPath } = require('./audio-remaster-utils');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const execFileAsync = promisify(execFile);
 const APP_ROOT = path.resolve(__dirname, '..');
@@ -181,7 +182,7 @@ const writeBase64AudioPayload = async (directoryPath, prefix, payload) => {
 };
 
 const normalizeToWav = async (inputPath, outputPath) => {
-  await runExecFile(ffmpegBinaryPath, [
+  await runExecFile(ffmpegBinaryPath, localOnlyInputs([
     '-y',
     '-i',
     inputPath,
@@ -193,7 +194,7 @@ const normalizeToWav = async (inputPath, outputPath) => {
     '-c:a',
     'pcm_s16le',
     outputPath,
-  ]);
+  ]));
 };
 
 const resolveOutputDirectory = async (projectPath) => {

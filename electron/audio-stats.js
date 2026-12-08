@@ -2,7 +2,8 @@
 // clip (peak at 0 dB), that are silent, or that carry sound where none was planned.
 
 const { spawn: nodeSpawn } = require('child_process');
-const { resolveProjectPath } = require('./projectPaths');
+const { resolveProjectPath } = require('./projectPaths');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const parseVolumeDetect = (stderr) => {
   const mean = /mean_volume:\s*(-?[\d.]+|-inf)\s*dB/.exec(stderr);
@@ -15,7 +16,7 @@ const audioStatsForProjectFile = ({ folderPath, relativePath, ffmpegPath, spawn 
   let source;
   try { source = resolveProjectPath(folderPath, relativePath); } catch (error) { reject(error); return; }
   let stderr = '';
-  const child = spawn(ffmpegPath, ['-hide_banner', '-nostats', '-i', source, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { windowsHide: true });
+  const child = spawn(ffmpegPath, localOnlyInputs(['-hide_banner', '-nostats', '-i', source, '-vn', '-af', 'volumedetect', '-f', 'null', '-']), { windowsHide: true });
   child.stderr?.on('data', (chunk) => { stderr += String(chunk); if (stderr.length > 20000) stderr = stderr.slice(-20000); });
   child.on('error', reject);
   child.on('close', () => {

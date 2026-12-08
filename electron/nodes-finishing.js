@@ -2,7 +2,8 @@ const fs = require('fs/promises');
 const fsSync = require('fs');
 const path = require('path');
 const { fileURLToPath, pathToFileURL } = require('url');
-const { spawn } = require('child_process');
+const { spawn } = require('child_process');
+const { localOnlyInputs } = require('./ffmpeg-protocols');
 
 const activeFinishes = new Map();
 const VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.mkv', '.webm', '.m4v']);
@@ -62,7 +63,7 @@ const parseProbeText = (text) => {
 
 const runProcess = (binary, args, state, onStderr) => new Promise((resolve, reject) => {
   if (state.cancelled) return reject(Object.assign(new Error('Native finishing cancelled.'), { code: 'CANCELLED' }));
-  const child = spawn(binary, args, { windowsHide: true });
+  const child = spawn(binary, localOnlyInputs(args), { windowsHide: true });
   state.child = child;
   let stderr = '';
   child.stderr.on('data', (chunk) => {
