@@ -4,6 +4,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Video: one **Resolution** choice (480p to 2160p) for every engine that lets you pick a size, in place of the separate boxes for LTX, P-Video and Seedance. An engine that cannot make the size you pick uses the nearest one it can and says so. Before you pick, each engine keeps its own default size. Engines with a fixed size say so. (APP-505)
+
+### Fixed
+
+- Video: Seedance 2.0, Grok Imagine, Wan 2.7, Happy Horse, FLUX.3 video, PixVerse C1, Aurora and the FAL catalog models (Kling 3.0, MiniMax H3, PixVerse 6, LTX 2.5 Pro, Wan 3.0) no longer ignore the size: they send the one you choose. (APP-505)
+
 ## [3.2.223] - 2026-12-08
 
 ### Changed

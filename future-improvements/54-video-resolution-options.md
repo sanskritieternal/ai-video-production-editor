@@ -1,0 +1,89 @@
+# Plan 54: resolution and output size for videos (and the image gaps)
+
+Status: planned, not started. Date: 2026-12-08.
+Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
+Tracker: APP-505 to APP-510. Owner and later rows: O-48, L-26.
+
+## Problem
+
+Create Images has an Image Size picker (1K / 2K / 4K, `IMAGE_SIZES` in `ImageGenerationWorkspace.tsx`). Create Videos has no general resolution picker. Only LTX, LTX Audio, P-Video and Seedance 2.5 have one (state at `VideoGenerationWorkspace.tsx` lines 666-676). About 30 of 43 engines have none, and many send a literal such as `resolution: '720p'` or `'1080p'` (lines about 1343-1660). The owner's screenshot shows Veo 3.1 Lite with Format and Duration but no resolution.
+
+## Owner decisions (2026-12-08)
+
+- **Owner**: list the full ladder 480p, 720p, 1080p, 1440p (QHD), 2160p (4K).
+- **Owner**: when an engine cannot do the chosen size, auto-fit to the nearest size it supports and say so on screen (and in the job note). Do not silently send something else.
+- **Owner**: 8K (4320p) is not an engine option. It is an "Upscale to 8K" step after generation, using the Upscale page, with its cost shown.
+- **Owner**: save a project default and let each shot override it.
+- **Owner**: show the cost change when a higher size costs more, as Create Images does.
+- **Owner**: Create Videos first, then the rest in later releases.
+
+## What the audit found (read-only, 2026-12-08)
+
+- Veo 3.1 / Fast go through Replicate (`replicateService.generateVideoWithVeoReplicate`) with `resolution: '720p'` and `duration: 8` hard-coded. Project Hub passes `'16:9'` only.
+- Veo 3.1 Lite and Omni 10 (VEO Studio hosted, `services/veoStudioOnline.ts`) send prompt, model, aspect_ratio, duration. No resolution field.
+- Local VEO Studio engine (`services/veoStudioVideo.ts`) sends `quality` 720 or 1080, from one global setting in `components/MainVideoConnection.tsx`.
+- `services/falVideoCatalog.ts` already lists `resolutions[]` and a default for its models (Kling 3 4K and MiniMax H3: 768P/2K/4K; Hailuo 2.3: 540p-1080p; PixVerse 6: 720p/1080p; Wan 3.0: 480p-1080p). `falAiService.generateVideoWithFalCatalog` and `higgsfieldService` accept `opts.resolution`; no workspace passes one.
+- Hard-coded 720p: Grok, Seedance 2.0, PixVerse C1, Grok Imagine I2V, Aurora. Hard-coded 1080p: Wan 2.7 and 3.0, Flux 3, Happy Horse, LTX.
+- No resolution input at all: Gemini Omni, Kling models, Seedance 1.5, Wan 2.2, MachGen, local models.
+- `src/types.ts` has no resolution field (only `aspectRatio` and model names). Size lives in component `useState`.
+- Image gaps: Node Workspace hard-codes 1K/2K; Project Hub Nano Banana Pro path hard-codes 1K; Imagen takes aspect ratio only.
+- No shared capability table. `modelCapabilityRegistry` carries no resolutions.
+
+The audit was a read-through by an agent. Stage 0 re-checks the claims that decide the design.
+
+## Stage 0: confirm the facts (no code)
+
+1. Re-read the call sites above and list, per engine id, the resolutions it really accepts (from the code, and from the provider docs where the code is silent).
+2. Check whether xAI, Kling, Seedance 2.0 and MachGen accept a resolution field the app does not send.
+3. Gate: a table engine id -> accepted resolutions -> source (code line or doc) is written into this file under "Capability table".
+
+## Stage 1: Create Videos picker (this release)
+
+1. One shared table `src/config/videoResolutions.ts`: engine id -> allowed resolutions, default, price effect. Built from stage 0. Existing per-engine lists (LTX, Seedance, P-Video, FAL catalog) are read from their current sources, not copied.
+2. A function `fitResolution(engineId, wanted)` that returns the chosen size, whether it was changed, and why. The nearest supported size wins; ties go to the lower size (cheaper) unless the owner says otherwise.
+3. A Resolution picker in the Quick Setup card of Create Videos next to Format and Duration. It shows the full ladder; sizes the engine cannot do are marked "will use 1080p". Engines with a fixed size show "fixed by service".
+4. Replace the hard-coded literals (lines about 1343-1660) with the fitted value. The old per-model boxes (LTX, Seedance, P-Video) are folded into the one picker; saved settings keep working.
+5. Show the cost change using the existing cost-rate code (`src/data/defaultCostRates.ts`).
+6. MCP: add one `videoResolution` setting to `mcp/modules/videoGenTools.ts` next to the existing `ltx*`, `pVideo*` and `seedance*` ones; keep the old names working.
+7. Docs: update `docs/pages/PAGE_<ID>.md` for Create Videos in the same change. A changelog entry and a patch version (RELEASE_PROCESS.md).
+8. Tests: `fitResolution` cases (exact, nearest, tie, fixed engine, unknown engine), the table has a default for every engine id in the Create Videos list, and no literal `resolution: '` remains in `VideoGenerationWorkspace.tsx`.
+9. Gate: typecheck, `npm test`, and a live look in the dev server (dark and light, 1600 and 1024 wide, `node scripts/audit-ui-pages.mjs`). Say plainly what was seen on screen and what was only unit-tested. A paid clip is not needed to prove the picker; one real clip per changed engine family is the live check, and it needs the owner's keys.
+
+## Stage 2: Veo (APP-506, APP-507)
+
+1. **Owner**: may the test below spend VEO Studio credits? (O-48. Credits were authorised for live checks on 2026-12-01; confirm again for this test.)
+2. Test whether the hosted VEO Studio endpoint accepts a `resolution` or `quality` field. If yes, send it from the table. If no, mark Veo 3.1 Lite and Omni 10 "fixed by service" and offer the Upscale hand-off.
+3. Replicate Veo 3.1 / Fast: raise 720p to 1080p where the model allows it; stop forcing 16:9 in Project Hub.
+4. Gate: one real clip per path, size read back from the file (ffprobe) and written in the report.
+
+## Stage 3: Project default and shot override (APP-508, part 1)
+
+1. Add saved fields in `src/types.ts` (project default and per-shot resolution). In the same change decide each in `src/scriptgen/fieldGuide.ts` (`written`, `planned` or `skipped`); the build fails until that is done.
+2. Old projects open unchanged (field absent = engine default).
+3. Gate: save, close, reopen keeps the value; typecheck, tests.
+
+## Stage 4: Project Hub shots and FAL catalog (APP-508, part 2)
+
+1. Same picker in Project Hub shot video, fed by the same table, passing `opts.resolution` to `generateCatalogVideo`.
+2. Gate: live look and one clip per catalog family (keys needed).
+
+## Stage 5: image gaps (APP-509)
+
+1. Node Workspace and the Project Hub Nano Banana Pro path read the chosen size instead of a literal. Imagen: show "aspect ratio only" instead of a size picker.
+2. Gate: tests, live look.
+
+## Stage 6: 8K by upscale (APP-510)
+
+1. After a clip or image, an "Upscale to 8K" action opens the Upscale page with the source and target set, and shows its cost estimate (`upscaleOps.ts` already estimates size and cost).
+2. Gate: estimate shown; a real 8K run only on the owner's word (cost).
+
+## Out of scope
+
+- Resolutions an engine cannot produce are never faked by stretching. Only the Upscale page makes a larger file.
+- Avatar, Reel and Compositing keep their own 480p/720p choices; the engines allow nothing higher.
+
+## Risks
+
+- A provider may change its allowed sizes. The table is the single place to fix, and a test checks every engine has an entry.
+- Higher sizes cost more and take longer. The picker shows the cost and the default stays where it is today for every engine, so nothing gets dearer without a click.
+- Other sessions edit this folder. Use a worktree for the code stages, recheck the version number against `origin/main`, and take ids for new tracker rows from `origin/main` (APP-504 and O-47 were the highest on 2026-12-08).
