@@ -4,6 +4,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.223] - 2026-12-08
+
+### Changed
+
+- The editor page now lets frames show only the World Labs viewer (before, any https page). The in-app world viewer checks the address first and, for any other host, points you to Open Viewer (New Tab). Pictures and clips from the web are unchanged, because the providers' file hosts and your own custom endpoints cannot be listed in advance (audit F-015, APP-504).
+
+## [3.2.222] - 2026-12-08
+
+### Added
+
+- Filming: a vision model can judge a filmed clip by its own frames, next to the shot's reference pictures. Choose it with "Review model" under "Continuity & context memory" (saved for the project, with "Use as default for all projects"). The list has Gemini, OpenAI, Claude, Kimi and DeepSeek models that take pictures. A clip saved in the project folder is reviewed once and an unchanged clip is reused; if the chosen model cannot be reached, the still picture is checked as before. Each review is a paid call, and Gemini embeddings stay the default. None of these models has been run with a real key yet.
+
+- Filming: "Ranking model" picks which model chooses the references that go into a shot (Gemini, OpenAI, Claude, DeepSeek, Kimi, GLM and Qwen models). It scores each reference for the shot with a reason and a confidence; your approval and priority settings add to the score; a large library is narrowed first by Gemini embeddings when a Gemini key is set; and if the model cannot answer, references are matched by name and a note says so. "Ranking weights" under it sets the weights, the lowest score kept, how many references one shot gets and the size above which the library is narrowed. The batch dialog says it is one paid call for each shot. None of these models has been run with a real key yet.
+
 ### Fixed
 
 - A VEO Studio video endpoint saved as "Custom JSON" now offers the clip lengths the service takes: Omni 10 makes 10 second clips only (before, the page offered 4, 6 and 8 and the service refused every one). Endpoints on other hosts keep the lengths of their own mapping.
@@ -13,8 +27,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Collaboration in a packaged build: if the app is built with a Supabase project or a Hocuspocus server (VITE_SUPABASE_URL, VITE_HOCUSPOCUS_URL), the editor page's security policy now allows calls to exactly those hosts and nothing else. Before, it only allowed this computer, so the connection was blocked. Builds made without those values are unchanged.
 
 - Every other place that starts ffmpeg on a clip (analysis frames and scene cuts, audio stats, the clip check before export, effect baking, finishing, stabilize, strip audio, stickman and studio renders, reel voice, mixdown, mastering and remaster) now reads its input files through local routes only, like the export already did. A media file or playlist that names a web address inside itself can no longer make the app reach out (audit F-016, APP-503).
-
-- The editor page now lets frames show only the World Labs viewer (before, any https page). The in-app world viewer checks the address first and, for any other host, points you to Open Viewer (New Tab). Pictures and clips from the web are unchanged, because the providers' file hosts and your own custom endpoints cannot be listed in advance (audit F-015, APP-504).
 
 ## [3.2.220] - 2026-12-08
 
