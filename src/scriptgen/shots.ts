@@ -11,6 +11,7 @@ import {
 } from '../data/shotPresetIds.ts';
 import { CAMERA_RULES_BLOCK } from '../data/cameraRules.ts';
 import { aliasDrafts } from './presetAliases.ts';
+import { findingLine, planFindings, type CameraRuleShot, type RuleFinding } from '../services/cameraRuleChecks.ts';
 import { formatOutfitPicks, parseOutfitPicks, parseOutfits } from '../services/characterWardrobe.ts';
 import { researchOf, researchToText } from './research.ts';
 import { SHOT_FIELDS_PROMPT, continuityText, readAudioPolicyId, readContinuity, readDna, readFeelId, readKnowledgeId, readPersona, readRangedNumber, readTransitionSeconds } from './shotFields.ts';
@@ -338,6 +339,36 @@ const BIBLE_NEWS = /shot|never used|Reference ID registry|§13|appears in|speaks
 /** A narrated shot is written once it has a picture prompt. */
 export const isWritten = (run: Run, key: string): boolean => Boolean(shotsOf(run).drafts[key]?.prompt.trim());
 
+/**
+ * The camera rules the shot data can show (data/cameraRules.ts, audit B-009), run on the written shots. Notes only: they are warnings, never errors,
+ * and the label is the shot's own (S01-02), not the project label the shared checks write.
+ */
+export const shotRuleFindings = (run: Run): RuleFinding[] => {
+  const drafts = shotsOf(run).drafts;
+  const labels = new Map<string, string>();
+  const shots: CameraRuleShot[] = [];
+  for (const s of shotPlan(run)) {
+    const draft = drafts[s.key];
+    if (s.kind !== 'narrated' || !draft?.prompt.trim()) continue;
+    labels.set(`Shot ${s.scene}.${s.number}`, s.label);
+    shots.push({
+      id: s.key, sceneNumber: s.scene, sceneShotNumber: s.number, shotNumber: s.number,
+      cameraMovementPreset: draft.movement, cameraMovementPreset2: draft.movement2, shotTypePresetId: draft.shotType,
+      screenSideId: draft.screenSide, eyelinePresetId: draft.eyeline, characters: shotCast(run, s).inFrame, cameraAngle: draft.cameraAngle,
+      lensPresetId: draft.lens, focalLength: draft.focalLength, prompt: draft.prompt, motionPrompt: draft.motionPrompt,
+    });
+  }
+  return planFindings(shots).map((finding) => {
+    let text = finding.text;
+    let shot = finding.shot;
+    for (const [project, own] of labels) {
+      text = text.replace(new RegExp(`${project.replace('.', '\\.')}(?!\\d)`, 'g'), own);
+      if (shot === project) shot = own;
+    }
+    return { ...finding, shot, text };
+  });
+};
+
 export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
   const issues: ShotIssue[] = [];
   const plan = shotPlan(run);
@@ -358,6 +389,7 @@ export const shotsIssues = (run: Run, ctx: CheckContext): ShotIssue[] => {
     if (!picked) continue;
     for (const problem of checkOutfitPicks(run, s.sceneIndex, picked, shotCodes(run, s.sceneIndex, draft)).problems) issues.push({ level: 'error', text: `${s.label}: the outfit choice ${problem}.` });
   }
+  for (const finding of shotRuleFindings(run)) issues.push({ level: 'warning', text: findingLine(finding) });
   // Replaced preset ids (Library > Shot presets > Replace) are rewritten first, so the check only sees ids the app has.
   const checked = ctx.presetAliases && Object.keys(ctx.presetAliases).length ? withShots(run, { ...shotsOf(run), drafts: aliasDrafts(shotsOf(run).drafts, ctx.presetAliases) }, run.updatedAt) : run;
   const result = checkProject(packageOf(checked), ctx);

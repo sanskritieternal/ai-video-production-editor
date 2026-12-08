@@ -4601,6 +4601,8 @@ export const generateViMaxStoryboard = async (
     - A scene normally needs 4 to 10 shots (establishing, coverage of each beat, reactions, inserts). Never return fewer than 3 shots for a chunk with action or dialogue.
     - Prefer more shots over fewer shots when uncertain.
 
+    ${DIRECTOR_CAMERA_RULES}
+
     **AUTHORIZED PRESETS (Strict Enforce):**
     [SHOT TYPES]
     - closeup, extreme_closeup, portrait, medium, full_body

@@ -10,6 +10,7 @@ import { recordUsage } from '../utils/usageTracker';
 import { prepareVideoFileDataForGemini } from './geminiService';
 import { trackTask } from './taskCenter';
 import { isPermanentPipelineTextError } from './pipelineTextService';
+import { ruleIdOfReviewFinding, type ContinuityRuleId } from '../data/cameraRules';
 
 const AUTO_CUT_MODEL_PRO = 'gemini-3.1-pro-preview';
 const AUTO_CUT_EMBEDDING_MODEL = 'gemini-embedding-001';
@@ -85,6 +86,8 @@ export interface ContinuityIssue {
     severity: 'low' | 'medium' | 'high';
     description: string;
     suggestedFix: string;
+    /** The id of the rule this finding is about, the same id the storyboard checks use before filming (data/cameraRules.ts); absent for other kinds. */
+    ruleId?: ContinuityRuleId;
 }
 
 export interface VerificationResult {
@@ -838,7 +841,8 @@ Return JSON:
         note: 'Continuity verification',
     });
 
-    return parseJsonFromText<ContinuityCheckResult>(result.text, 'ContinuityVerification');
+    const verdict = parseJsonFromText<ContinuityCheckResult>(result.text, 'ContinuityVerification');
+    return { ...verdict, issues: (verdict.issues || []).map((issue) => { const ruleId = ruleIdOfReviewFinding(issue.type); return ruleId ? { ...issue, ruleId } : issue; }) };
 };
 
 export const calculateCompositeScore = (

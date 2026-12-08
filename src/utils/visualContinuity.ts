@@ -5,6 +5,7 @@
  */
 import type { ShotContinuityIssue, ShotContinuityReview } from '../types';
 import { CAMERA_MOVEMENT_PRESETS, LENS_PRESET_OPTIONS } from '../data/shotPresetIds.ts';
+import { ruleIdOfReviewFinding } from '../data/cameraRules.ts';
 
 export const CONTINUITY_CATEGORIES = [
   'identity', 'wardrobe', 'props', 'location', 'lighting', 'screen_direction', 'eyeline', 'staging', 'text', 'framing', 'artifacts',
@@ -226,6 +227,7 @@ export const toShotContinuityReview = (verdict: VisualContinuityVerdict, options
   issues: verdict.issues.map((issue) => ({
     kind: ISSUE_KIND[issue.category] || 'context_reference',
     category: issue.category,
+    ...(ruleIdOfReviewFinding(issue.category) ? { ruleId: ruleIdOfReviewFinding(issue.category) } : {}),
     severity: issue.severity,
     message: issue.message,
     score: SEVERITY_SCORE[issue.severity],

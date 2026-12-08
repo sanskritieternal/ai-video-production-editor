@@ -197,6 +197,7 @@ import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomV
 import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
 import { applyCameraMovementToPrompt, applyCameraMovementsToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
 import { movementPairWarnings } from '../services/cameraLint';
+import { planFindings, ruleShotOf, type RuleFinding } from '../services/cameraRuleChecks';
 import { loadCustomMovements, mergedMovementPresets, resolveMovementPreset } from '../services/customMovements';
 import MyMovementsControl from '../components/MyMovementsControl';
 import CameraFeelControls from '../components/CameraFeelControls';
@@ -1495,6 +1496,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         replacedWithMedia: number;
         preservedCount: number;
         scoped: boolean;
+        /** Camera-rule notes on the proposed shots (data/cameraRules.ts); warnings only, they never stop the apply. */
+        ruleFindings: RuleFinding[];
     } | null>(null);
     const [activeDirectorSnapshotId, setActiveDirectorSnapshotId] = useState<string | null>(null);
     const [directorSnapshotName, setDirectorSnapshotName] = useState('');
@@ -10440,6 +10443,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             replacedWithMedia,
             preservedCount: preserved.preserved,
             scoped: validatedTreatment.coverage?.scope === 'scenes',
+            ruleFindings: planFindings(preserved.shots.map(ruleShotOf)),
         });
         return { shotCount: alignedShots.length, pending: true };
     };
@@ -12056,6 +12060,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             </div>
                             {pendingDirectorApply.replacedWithMedia > 0 && (
                                 <div className="pk-alert pk-alert--info mb-3">{pendingDirectorApply.replacedWithMedia} affected existing shot{pendingDirectorApply.replacedWithMedia === 1 ? '' : 's'} contain frames or videos. Matching stable scene/shot slots keep their production media; unmatched items remain unchanged outside this coverage.</div>
+                            )}
+                            {pendingDirectorApply.ruleFindings.length > 0 && (
+                                <div className="pk-alert pk-alert--info mb-3" data-automation-id="director.apply.rule-findings">
+                                    <strong>{pendingDirectorApply.ruleFindings.length} camera note{pendingDirectorApply.ruleFindings.length === 1 ? '' : 's'} on this plan.</strong> They are warnings; you can still apply.
+                                    <ul className="list-disc pl-5">{pendingDirectorApply.ruleFindings.map((finding) => <li key={`${finding.code}:${finding.text}`}>{finding.text} <span className="pk-chip">{finding.code}</span></li>)}</ul>
+                                </div>
                             )}
                             <div className="space-y-2">
                                 {pendingDirectorApply.shots.map((shot) => (

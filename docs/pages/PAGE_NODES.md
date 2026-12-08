@@ -11,6 +11,7 @@ Nodes lets you build multi-step AI workflows for images, video, text agents, com
 - Choose routing: **Local Only**, **Mixed Routing** or **Provider Allowed**.
 - Choose the run rule: **Run Immediately**, **Review Before Run** or **Locked**.
 - Tidy the layout with **Auto space**.
+- Add a **Camera** node (under Inputs) between a Prompt node and a Model or Video node. It adds a shot type, a lens and a camera movement to the prompt that comes in, with the same words the Filming step of a project and the Video page write.
 - Join saved videos under **Native finishing**.
 
 ## Steps
@@ -26,6 +27,7 @@ Nodes lets you build multi-step AI workflows for images, video, text agents, com
 - Provider nodes can use credits.
 - **Model** and **Video** nodes also list your own endpoint models from Settings, AI providers. A connected picture needs a model that takes one.
 - **Native finishing** needs the desktop app, a saved project and at least two saved videos from one run.
+- A Camera node with nothing connected in writes only the camera words. It needs at least one choice; with none it reports an error when the graph runs. It makes no pictures or clips itself, so it never uses credits.
 - **Locked** stops the graph from running.
 - **VEO jobs** shows a summary of VEO Studio jobs.
 - A Model node for Gemini 3 Pro, Nano Banana 2 (fast), Nano Banana Pro or Seedream has a **Picture size** (1K, 2K or 4K). Left on the model default it makes the same pictures as before. Seedream makes 2K or 4K, so 1K becomes 2K. Other models have no size choice.
