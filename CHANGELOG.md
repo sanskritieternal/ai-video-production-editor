@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.225] - 2026-12-08
+
 ### Added
 
 - Script Generator: an optional `videoResolution` for the project (3_Production_Bible.md, Project basics) and for each shot (5_Shots.md), with the AI shot prompt, the checker and the importer. A value that is not 480p, 720p, 1080p, 1440p or 2160p is said and left out. (APP-512)
