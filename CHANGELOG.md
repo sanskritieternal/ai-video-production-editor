@@ -8,6 +8,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - A VEO Studio video endpoint saved as "Custom JSON" now offers the clip lengths the service takes: Omni 10 makes 10 second clips only (before, the page offered 4, 6 and 8 and the service refused every one). Endpoints on other hosts keep the lengths of their own mapping.
 
+## [3.2.220] - 2026-12-08
+
+### Changed
+
+- VEO Studio online (Settings, AI providers): an OpenAI-compatible endpoint on its address now keeps its options: video quality (1080p on Veo 3.1 Lite), auto rewrite, image thinking (Nano Banana 2.1), and voice type, speed and instructions. Veo 3.1 Lite and Omni 10 modes are sent with each video. A queued job cancelled in the app is cancelled on VEO Studio too, and the Test button checks the account and, for voices, the voice list. Listing and deleting finished jobs exist as calls but have no button yet.
+- Custom endpoints (Settings, AI providers): each request for an image, clip or voice now writes one line to the Activity drawer (Recent messages) saying what it carried: the model, the video mode, whether a start frame was sent (NO when a custom JSON card has no place for a picture), the end frame, the reference count and the prompt length. Built and unit-tested; not yet seen in the app.
+
 ## [3.2.219] - 2026-12-08
 
 ### Added
@@ -24,14 +31,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Images and Video (Make Image, Make Video): the "Estimated cost" now has a price for the models added from the Project hub (Nano Banana 2.1, Grok Imagine (FAL), Qwen 2511, Qwen Multi-Angle, Kling 3.0 Standard and 4K, MiniMax H3, Hailuo 2.3, PixVerse 6, LTX 2.5 Pro, Wan 3.0 Prime); MiniMax H3 Reference still shows none, because fal.ai's pages disagree on its price. The prices are approximate (APP-460).
 - Your own voice endpoint (Settings, AI providers) can now be used for narration: Reel Maker, Explainer Videos and Promo Templates have a **Voice source** list (free Edge voices or your endpoint), the Avatar page lists it among its voice models, the Sound page offers **Your voice endpoint**, and Settings, Defaults can make it the default voice. Explainer Videos now lists a picture or clip endpoint you add without restarting. Avatar video models still cannot use your own endpoint, because they need an audio track (APP-463).
 - Project hub: the 22 models that only Make Image and Make Video had are now in the hub pickers too, with the same ids and labels: Runway Gen-4 Turbo, FLUX.3 Klein and Klein Edit, WAN 2.7 Pro Edit, Nano Banana 2 Edit, Qwen Image 2.1 Edit, GPT Image 2.5 Flare and Sunburst with their Edit versions, Z-Image Turbo Img2Img, Happy Horse 1.0 (text and image), FLUX.3 Video (text and image), Kling 2.6 and the five MachGen video models. The edit models and Z-Image Turbo Img2Img need a base or reference picture. The outfit and angle model lists use the GPT Image 2.5 Edit versions. Only the local models (ComfyUI, Wan 2.2 5B, LTX-2.5) stay on Make Image / Make Video, and Midjourney and Higgsfield stay in the hub (APP-458).
-
-## [3.2.220] - 2026-12-08
-
-### Changed
-
-- VEO Studio online (Settings, AI providers): an OpenAI-compatible endpoint on its address now keeps its options: video quality (1080p on Veo 3.1 Lite), auto rewrite, image thinking (Nano Banana 2.1), and voice type, speed and instructions. Veo 3.1 Lite and Omni 10 modes are sent with each video. A queued job cancelled in the app is cancelled on VEO Studio too, and the Test button checks the account and, for voices, the voice list. Listing and deleting finished jobs exist as calls but have no button yet.
-- Custom endpoints (Settings, AI providers): each request for an image, clip or voice now writes one line to the Activity drawer (Recent messages) saying what it carried: the model, the video mode, whether a start frame was sent (NO when a custom JSON card has no place for a picture), the end frame, the reference count and the prompt length. Built and unit-tested; not yet seen in the app.
-
 
 ## [3.2.218] - 2026-12-07
 
