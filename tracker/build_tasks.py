@@ -61,7 +61,7 @@ def plans():
                     break
         if not status:
             kind = 'No status line: read the file'
-        elif DONE.search(status) and not re.search(r'not (yet )?(built|started)', status, re.I):
+        elif re.match(r'(built|first version built|decided)\b', status, re.I) or (DONE.search(status) and not re.search(r'not (yet )?(built|started)', status, re.I)):
             kind = 'Built or merged (check the file for leftovers)'
         else:
             kind = 'Open'
