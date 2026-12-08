@@ -12,8 +12,8 @@
  */
 import { getFalVideoCatalogEntry } from '../services/falVideoCatalog.ts';
 
-export const VIDEO_RESOLUTION_LADDER = ['480p', '720p', '1080p', '1440p', '2160p'] as const;
-export type VideoResolution = (typeof VIDEO_RESOLUTION_LADDER)[number];
+import { VIDEO_RESOLUTION_LADDER, isVideoResolution, type VideoResolution } from './videoResolutionLadder.ts';
+export { VIDEO_RESOLUTION_LADDER, isVideoResolution, type VideoResolution };
 
 /** Pixel height of each rung. 1440p is QHD, 2160p is 4K UHD. */
 const HEIGHT: Record<VideoResolution, number> = { '480p': 480, '720p': 720, '1080p': 1080, '1440p': 1440, '2160p': 2160 };
@@ -133,7 +133,6 @@ export const veoStudioOnlineResolutionSpec = (model: string | undefined, savedQu
 /** VEO Studio's local API Engine (the desktop app): quality 720 or 1080, kept in Settings as the default (1080 when unset). */
 export const veoStudioEngineResolutionSpec = (savedQuality?: string): VideoResolutionSpec => ({ options: ['720p', '1080p'], default: savedQuality === '720' ? '720p' : '1080p' });
 
-export const isVideoResolution = (value: unknown): value is VideoResolution => typeof value === 'string' && (VIDEO_RESOLUTION_LADDER as readonly string[]).includes(value);
 
 /**
  * The size wanted for a shot: its own choice, else the project's, else null (each engine's own default).
