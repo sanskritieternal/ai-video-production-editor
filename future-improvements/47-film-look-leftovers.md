@@ -1,5 +1,7 @@
 # Film look: what the first version leaves out (APP-150)
 
+Status: Built and completed in 3.2.181 (APP-150), parts 1 to 7.
+
 Written 2026-12-02. Nothing here is built yet. Read with plans 32 and 45.
 
 ## What exists

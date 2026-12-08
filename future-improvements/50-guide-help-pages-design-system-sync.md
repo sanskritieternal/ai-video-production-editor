@@ -1,5 +1,7 @@
 # 50. Help pages, design system and keeping the app in sync
 
+Status: Built and completed in 3.2.211 (APP-401 to APP-403); later pages follow the sync rule in CLAUDE.md.
+
 Written 2026-12-05 against 3.2.208. Tracker: APP-401 to APP-407. Status: built 2026-12-05 on branch claude/plan50-help-design-sync (not pushed, not packaged). Open: the owner picks a style (APP-408). Report: qa-reports/ui-audit-2026-12-05.md. The phases were committed on one branch, not one each, because they share files.
 
 ## What was asked

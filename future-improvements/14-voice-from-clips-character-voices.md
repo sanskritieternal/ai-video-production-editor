@@ -1,5 +1,7 @@
 # Voice from clips: one locked voice per character
 
+Status: Open, on hold by the owner's choice (APP-065); not started.
+
 Priority: On hold by the user's choice (2026-11-20), to be done later
 Size: Large (three stages)
 

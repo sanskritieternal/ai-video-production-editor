@@ -1,5 +1,7 @@
 # Look render test: do the new looks shape a project's images?
 
+Status: Built and completed: render test run 2026-11-26, eight looks fixed in 3.2.102 (APP-051, APP-098, APP-099).
+
 Run on 2026-11-25 to answer the last open question of plans 24 and 25 ("how each new look's prompt renders in an image model inside a project"). Fixes are in 3.2.95.
 
 ## Method

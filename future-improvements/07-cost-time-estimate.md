@@ -1,5 +1,7 @@
 # Cost and time estimate before a big batch
 
+Status: Built and completed in 3.2.31 (APP-058).
+
 Priority: Useful
 Size: Small. Needs per-model prices.
 

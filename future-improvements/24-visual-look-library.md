@@ -1,5 +1,7 @@
 # More visual looks (and the list we are adding)
 
+Status: Built and completed in 3.2.90, 3.2.93 and 3.2.94 (APP-068).
+
 Priority: Useful
 Size: Medium. The writing is small (a name, a prompt and an "avoid" line per look); the bulk is one original thumbnail image per look.
 Related: [19 World templates](19-more-world-templates.md) (templates pick their looks from this library), [21 Region presets](21-region-presets.md) (same grid-with-filter pattern).

@@ -18,7 +18,7 @@ Tests fail when these fall behind; fix the source, do not weaken the test (plan 
 
 ## Working from tasks.md
 
-[tasks.md](tasks.md) is the one list of all work: open tracker rows, `OWNER_TODO.md` rows and the plans in `future-improvements/`. It is generated; do not edit it by hand. After any change to a tracker row, an owner row or a plan (or when you add a new plan file), run `python tracker/build_master.py` and `python tracker/build_tasks.py` and commit the results with it. `python tracker/build_tasks.py --check` fails when it is out of date.
+[tasks.md](tasks.md) is the one list of all work: open tracker rows, `OWNER_TODO.md` rows and the plans in `future-improvements/`. It is generated; do not edit it by hand. After any change to a tracker row, an owner row or a plan (or when you add a new plan file), run `npm run tasks` (it runs both build scripts) and commit the results with it. `npm run tasks:check`, and a test in `scripts/tasks-sync.test.mjs`, fail when `tasks.md` or `MASTER.md` is out of date.
 
 When the user says to work from `tasks.md` (or `AGENTS.md` plus `tasks.md`): ask every foreseeable question first, then work autonomously until every item that does not need the user is finished, verifying each one and updating its source row. Park items that need the user (keys, their machine, releases, pushes) with the exact question, ask again only for a new blocker, and end with one report: Done, Paused, Not started, Found during work. The full steps are at the top of `tasks.md`.
 

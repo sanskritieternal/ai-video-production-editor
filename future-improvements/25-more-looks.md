@@ -1,5 +1,7 @@
 # More visual looks: anime, paper cut-out, print, 3D and folk art
 
+Status: Built and completed with plan 24 in 3.2.90 to 3.2.95 (APP-068).
+
 Priority: Useful
 Size: Medium (50 looks and 50 pictures).
 Related: [24 Visual look library](24-visual-look-library.md) (this adds to it; same tabs, search and picture rules).

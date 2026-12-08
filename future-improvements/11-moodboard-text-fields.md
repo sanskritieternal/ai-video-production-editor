@@ -1,5 +1,7 @@
 # Text fields for the moodboard
 
+Status: Built and completed in 3.2.31 (APP-063).
+
 Priority: Gap
 Size: Medium.
 

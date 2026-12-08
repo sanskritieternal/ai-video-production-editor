@@ -1,5 +1,7 @@
 # An import report that lists what was not read
 
+Status: Built and completed in 3.2.31 (APP-055); unit-tested only.
+
 Priority: Priority 3
 Size: Small to medium.
 

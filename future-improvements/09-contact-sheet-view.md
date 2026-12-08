@@ -1,5 +1,7 @@
 # Contact-sheet view and frame-versus-video compare
 
+Status: Built and completed in 3.2.31 (APP-060).
+
 Priority: Useful
 Size: Medium.
 

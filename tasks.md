@@ -23,8 +23,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 46 |
-| Plans in future-improvements/ | 53 of 57 |
+| Owner list (O-, L-) | 45 |
+| Plans in future-improvements/ | 34 of 57 |
 | Completed or closed tracker rows | 514 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -118,7 +118,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-46 | Open | Try the 3.2.222 build (F:/ai-video-production-editor-build/release-3.2.222/win-unpacked): on the Filming page open Continuity & context memory and look at Review model, Ranking model and Ranking weig… | qa-reports/release-3.2.222-2026-12-08.md |
 | O-47 | Open | Try the 3.2.223 build (F:/ai-video-production-editor-build/release-3.2.223/win-unpacked): open a generated World Labs world with Open Viewer (In-App) (same check as O-45), and open Analysis and a mix… | qa-reports/release-3.2.223-2026-12-08.md |
 | O-48 | Open | Try the 3.2.224 build (F:/ai-video-production-editor-build/release-3.2.224/win-unpacked): save your Anthropic key under Settings, AI providers, Anthropic Claude and press Fetch models; it should list… | qa-reports/release-3.2.224-2026-12-08.md |
-| O-53 | Open | Live-check the 3.2.220 request-log line in the packaged app: start a VEO Studio video with a start frame and read the request line (start frame yes or no, mode). The unit test passes (12 of 12 in src… | Tracker: VEO Studio options (3.2.220, PR 376) |
 
 ## 3. Plans in future-improvements/
 
@@ -126,20 +125,20 @@ The status is read from each plan's own status line; open the file to see what i
 
 | Plan | State | Status line |
 |---|---|---|
-| [01-shot-card-cue-fields.md](future-improvements/01-shot-card-cue-fields.md) Music, sound-effect and transition fields on the shot card | No status line: read the file | - |
-| [02-text-cards-drawn-by-app.md](future-improvements/02-text-cards-drawn-by-app.md) Title and chapter cards drawn by the app, not the image model | No status line: read the file | - |
-| [03-single-narrator-voice.md](future-improvements/03-single-narrator-voice.md) One narrator voice across every clip | No status line: read the file | - |
-| [04-import-skipped-report.md](future-improvements/04-import-skipped-report.md) An import report that lists what was not read | No status line: read the file | - |
-| [05-post-render-auto-checks.md](future-improvements/05-post-render-auto-checks.md) Automatic checks after each render | No status line: read the file | - |
-| [06-job-page.md](future-improvements/06-job-page.md) A job page with a thumbnail per shot | No status line: read the file | - |
-| [07-cost-time-estimate.md](future-improvements/07-cost-time-estimate.md) Cost and time estimate before a big batch | No status line: read the file | - |
-| [08-disk-space-warning.md](future-improvements/08-disk-space-warning.md) Disk-space warning before long renders | No status line: read the file | - |
-| [09-contact-sheet-view.md](future-improvements/09-contact-sheet-view.md) Contact-sheet view and frame-versus-video compare | No status line: read the file | - |
-| [10-per-clip-audio-and-limiter.md](future-improvements/10-per-clip-audio-and-limiter.md) Per-clip audio switch and a loudness limiter | No status line: read the file | - |
-| [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | No status line: read the file | - |
-| [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | No status line: read the file | - |
-| [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | No status line: read the file | - |
-| [14-voice-from-clips-character-voices.md](future-improvements/14-voice-from-clips-character-voices.md) Voice from clips: one locked voice per character | No status line: read the file | - |
+| [01-shot-card-cue-fields.md](future-improvements/01-shot-card-cue-fields.md) Music, sound-effect and transition fields on the shot card | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-052). Unit-tested; see the tracker row for what was seen live. |
+| [02-text-cards-drawn-by-app.md](future-improvements/02-text-cards-drawn-by-app.md) Title and chapter cards drawn by the app, not the image model | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 to 3.2.96 (APP-053); place text cards checked live. |
+| [03-single-narrator-voice.md](future-improvements/03-single-narrator-voice.md) One narrator voice across every clip | Open | Open, blocked (key): built but waiting on a valid ElevenLabs key for the live check (APP-054, O-30). |
+| [04-import-skipped-report.md](future-improvements/04-import-skipped-report.md) An import report that lists what was not read | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-055); unit-tested only. |
+| [05-post-render-auto-checks.md](future-improvements/05-post-render-auto-checks.md) Automatic checks after each render | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-056); the frame check needs a Gemini key. |
+| [06-job-page.md](future-improvements/06-job-page.md) A job page with a thumbnail per shot | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-057). |
+| [07-cost-time-estimate.md](future-improvements/07-cost-time-estimate.md) Cost and time estimate before a big batch | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-058). |
+| [08-disk-space-warning.md](future-improvements/08-disk-space-warning.md) Disk-space warning before long renders | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-059); unit-tested only. |
+| [09-contact-sheet-view.md](future-improvements/09-contact-sheet-view.md) Contact-sheet view and frame-versus-video compare | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-060). |
+| [10-per-clip-audio-and-limiter.md](future-improvements/10-per-clip-audio-and-limiter.md) Per-clip audio switch and a loudness limiter | Built or merged (check the file for leftovers) | Built and completed in 3.2.32 (APP-061). |
+| [11-moodboard-text-fields.md](future-improvements/11-moodboard-text-fields.md) Text fields for the moodboard | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
+| [12-youtube-metadata-page.md](future-improvements/12-youtube-metadata-page.md) A page for YouTube upload details | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-063). |
+| [13-keep-awake-during-batches.md](future-improvements/13-keep-awake-during-batches.md) Keep the editor awake during batches | Built or merged (check the file for leftovers) | Built and completed in 3.2.31 (APP-064); unit-tested only. |
+| [14-voice-from-clips-character-voices.md](future-improvements/14-voice-from-clips-character-voices.md) Voice from clips: one locked voice per character | Open | Open, on hold by the owner's choice (APP-065); not started. |
 | [15-deeper-world-genre-chips.md](future-improvements/15-deeper-world-genre-chips.md) Deeper Genre chips on the World page | Open | built in 3.2.88 (grouped genre chips, search, My genres, Story blend row). Decisions: custom chips are saved for the whole app; the documentary and how-to genres stay in the genre list as their own g… |
 | [16-deeper-world-tone-chips.md](future-improvements/16-deeper-world-tone-chips.md) Deeper Tone chips on the World page | Open | built in 3.2.88 (grouped tone chips, search, My tones). "Visual mood" stays in Tone; the Look page is separate. |
 | [17-deeper-world-era-technology-chips.md](future-improvements/17-deeper-world-era-technology-chips.md) Deeper Era and Technology chips on the World page | Open | built in 3.2.88 (grouped era and technology chips, My eras and My technologies, plus the Magic row with 45 magic styles); templates write chip names so the chips light up from 3.2.89. |
@@ -149,11 +148,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [21-region-presets.md](future-improvements/21-region-presets.md) More region presets (and the list we are adding) | Open | built in 3.2.89 (78 region presets including the 10 modern ones, kind tabs, "Added" mark). |
 | [22-faction-presets.md](future-improvements/22-faction-presets.md) More faction archetypes (and the list we are adding) | Open | built in 3.2.89 (62 faction archetypes, group tabs, "Added" mark, archetype chips on the Faction page). |
 | [23-place-presets.md](future-improvements/23-place-presets.md) More place presets (and the list we are adding) | Open | built in 3.2.89 (68 place presets, group tabs, "Added" mark). Container types were not renamed. |
-| [24-look-picture-prompts.md](future-improvements/24-look-picture-prompts.md) Picture prompts for the 49 new visual looks | No status line: read the file | - |
-| [24-visual-look-library.md](future-improvements/24-visual-look-library.md) More visual looks (and the list we are adding) | Open | built in 3.2.90 and 3.2.93; extended by [plan 25](25-more-looks.md) in 3.2.94, which also replaced 36 of the 51 original thumbnails with original pictures. See the CHANGELOG. |
-| [25-look-picture-prompts.md](future-improvements/25-look-picture-prompts.md) Picture prompts for the 50 looks added in plan 25 | No status line: read the file | - |
-| [25-more-looks.md](future-improvements/25-more-looks.md) More visual looks: anime, paper cut-out, print, 3D and folk art | Open | built in 3.2.94 (see CHANGELOG). The 36 older thumbnails were also replaced there. |
-| [26-look-render-test.md](future-improvements/26-look-render-test.md) Look render test: do the new looks shape a project's images? | No status line: read the file | - |
+| [24-look-picture-prompts.md](future-improvements/24-look-picture-prompts.md) Picture prompts for the 49 new visual looks | Built or merged (check the file for leftovers) | Built and completed in 3.2.90, 3.2.93 and 3.2.94 (APP-068). |
+| [24-visual-look-library.md](future-improvements/24-visual-look-library.md) More visual looks (and the list we are adding) | Built or merged (check the file for leftovers) | Built and completed in 3.2.90, 3.2.93 and 3.2.94 (APP-068). |
+| [25-look-picture-prompts.md](future-improvements/25-look-picture-prompts.md) Picture prompts for the 50 looks added in plan 25 | Built or merged (check the file for leftovers) | Built and completed with plan 24 in 3.2.90 to 3.2.95 (APP-068). |
+| [25-more-looks.md](future-improvements/25-more-looks.md) More visual looks: anime, paper cut-out, print, 3D and folk art | Built or merged (check the file for leftovers) | Built and completed with plan 24 in 3.2.90 to 3.2.95 (APP-068). |
+| [26-look-render-test.md](future-improvements/26-look-render-test.md) Look render test: do the new looks shape a project's images? | Built or merged (check the file for leftovers) | Built and completed: render test run 2026-11-26, eight looks fixed in 3.2.102 (APP-051, APP-098, APP-099). |
 | [27-character-sheet-generate-buttons.md](future-improvements/27-character-sheet-generate-buttons.md) Generate buttons for the character sheet's Look tab | Open | built (branch feat/character-sheet-generate). Turnarounds, expressions and the scale picture are made from the base picture like Angles; swatches are made from text alone so no face leaks in. The she… |
 | [28-more-lighting-presets.md](future-improvements/28-more-lighting-presets.md) More lighting presets (about 20 new, from the 36 lighting styles list) | Open | planned, not built. Written 2026-11-27 from `F:\AI video improvement\36_lighting_styles_names_and_details.md`. |
 | [29-more-camera-movements.md](future-improvements/29-more-camera-movements.md) More camera movements (about 30 new, from the camera motion library) | Open | built (see the end of this file). Written 2026-11-27 from `F:\AI video improvement\camera_motion_names_and_details.md` (60 entries). |
@@ -174,10 +173,10 @@ The status is read from each plan's own status line; open the file to see what i
 | [44-character-details-in-prompts.md](future-improvements/44-character-details-in-prompts.md) Character details that never reach the prompts (APP-205) | Open | planned, not built. Written 2026-12-01 from the source of `main` at 3.2.148 and the reference-file report ([D-character-sheet.md](../qa-reports/reference-coverage/D-character-sheet.md)). Nothing was… |
 | [45-film-look-reach-and-locks.md](future-improvements/45-film-look-reach-and-locks.md) Film look: frozen locks, more than one effect, and reaching the standalone page… | Open | planned, not built. Written 2026-12-01 from the source of `main` at 3.2.148 and the reference-file report ([E-film-visual-styles.md](../qa-reports/reference-coverage/E-film-visual-styles.md), gaps 1… |
 | [46-caption-glow-and-rounded-looks.md](future-improvements/46-caption-glow-and-rounded-looks.md) Caption looks with glow and rounded boxes (the "canvas-only" part of APP-155) | Open | written 2026-12-01 from the source of `main` at 3.2.154. **Slice 1 (glow, three looks) is built** on branch `feat/caption-glow-looks` (decisions 1 and 2: glow first, three looks: Tube Light, Soft Hal… |
-| [47-film-look-leftovers.md](future-improvements/47-film-look-leftovers.md) Film look: what the first version leaves out (APP-150) | No status line: read the file | - |
+| [47-film-look-leftovers.md](future-improvements/47-film-look-leftovers.md) Film look: what the first version leaves out (APP-150) | Built or merged (check the file for leftovers) | Built and completed in 3.2.181 (APP-150), parts 1 to 7. |
 | [48-generator-project-work-sync.md](future-improvements/48-generator-project-work-sync.md) Keep the Script Generator in step with Project work (every text field the app s… | Built or merged (check the file for leftovers) | plan written 2026-12-03 from the source of `origin/main` (3.2.182 era). **All slices are built** (2026-12-03): slices 0 and 1 in 3.2.191 (field guide, per-shot choices), slices 2 and 3 in 3.2.192 (wa… |
 | [49-unified-model-registry.md](future-improvements/49-unified-model-registry.md) One registry for every AI model and provider, with one picker everywhere (APP-2… | Built or merged (check the file for leftovers) | plan written 2026-12-03 from `origin/main` (3.2.196). **Phases 1 to 4 are built** on branch `docs/model-registry-plan`, not released, not merged. See "What was built" at the end for what was and was… |
-| [50-guide-help-pages-design-system-sync.md](future-improvements/50-guide-help-pages-design-system-sync.md) 50. Help pages, design system and keeping the app in sync | No status line: read the file | - |
+| [50-guide-help-pages-design-system-sync.md](future-improvements/50-guide-help-pages-design-system-sync.md) 50. Help pages, design system and keeping the app in sync | Built or merged (check the file for leftovers) | Built and completed in 3.2.211 (APP-401 to APP-403); later pages follow the sync rule in CLAUDE.md. |
 | [51-filming-review-and-ranking-models.md](future-improvements/51-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-451) | Open | plan written 2026-12-07. **Not built.** Depends on plan 49 (one model registry, APP-280), which is built on `docs/model-registry-plan` but not merged. |
 | [51-social-media-publishing.md](future-improvements/51-social-media-publishing.md) 51. Social media publishing | Open | Phases 1, 2A and 2B are built on branch `feat/social-publishing` (worktree `F:\ai-video-production-editor-social`), committed, not pushed, not packaged. Phase 3 (direct posting) and Phase 4 are not b… |
 | [52-cartoon-filming-style-drift.md](future-improvements/52-cartoon-filming-style-drift.md) Plan 52: cartoon style drift in Filming | Open | planned, not started. Date: 2026-12-08. |
