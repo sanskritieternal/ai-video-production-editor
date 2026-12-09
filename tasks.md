@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 32 |
+| Tracker rows (APP, GEN) | 31 |
 | Owner list (O-, L-) | 53 |
 | Plans in future-improvements/ | 18 of 57 |
-| Completed or closed tracker rows | 538 (listed at the end) |
+| Completed or closed tracker rows | 539 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -39,7 +39,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-464 | App | Issue | A custom endpoint's models carry less information in the model registry than built-in ones | Pending |  |
-| APP-468 | App | Issue | Eight unit tests fail on main: the voice history damaged-index test and seven checker tests against the frozen Python answers | Pending | Found 2026-12-07 while testing APP-467. The same tests fail when run in the main folder, so they are not from APP-467. |
 | APP-480 | App | Issue | Offline Whisper small cannot read Gujarati: the output is wrong or repeated junk | Pending | Found 2026-12-07 by the APP-139 real-file check |
 | APP-481 | App | Issue | Speaker tools split one speaker into several labels on non-English speech | Pending | Found 2026-12-07 by the APP-137 real-file check |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
@@ -192,7 +191,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>538 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>539 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -636,6 +635,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-465 | Completed | Settings opened beside the page list of the group you were in (Project, Help, ...), so two sidebars sat next to each other |
 | APP-466 | Completed | Only the sidebar and Home were coloured; every other page was black, white and grey |
 | APP-467 | Completed | Social media publishing: a platform checklist and schedule on the Publishing step, export packages, and a Distribution page (plan 51, Phase… |
+| APP-468 | Completed | Eight unit tests fail on main: the voice history damaged-index test and seven checker tests against the frozen Python answers |
 | APP-469 | Completed | Hard-coded colours, first safe batch (from the 2026-12-07 colour report) |
 | APP-470 | Completed | ProjectHubWorkspace.tsx was one 18,557-line component (audit A-007, L-19) |
 | APP-471 | Completed | Page colour (APP-466) left the small capital section labels of many pages neutral |
