@@ -1063,6 +1063,7 @@ require('./look-library').register({ ipcMain, app });
 require('./analysis-tools').register({ ipcMain, dialog, BrowserWindow, ffmpegPath: ffmpegBinaryPath });
 require('./brand-kits').register({ ipcMain, app, dialog, BrowserWindow });
 require('./publish-files').register({ ipcMain, dialog, resolveProjectPath, assertNotSensitivePath })
+require('./publish-accounts').register({ ipcMain, app, shell, safeStorage, http: require('http') })
 require('./reel-ipc').registerReelIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./promo-ipc').registerPromoIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserWindow });
