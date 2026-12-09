@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- 360° Reframe effect and 360° viewer: a virtual camera inside equirectangular footage (yaw, pitch, roll and field of view with keyframes, fisheye, little planet, sphere rotation, stereo eye choice, horizon correction), a mouse-driven viewer, a Spherical Video V2 metadata writer, and `vr_*` agent tools. Taken from the original project (upstream 40cf0d52); the text is translated to English.
+
 ### Fixed
 
 - Importing a scanned Hindi or Gujarati book (PDF of page pictures): the app now finds the book's script from its first pages and reads every page in that one language. Before, all three languages were used together and 15 to 49 percent of the letters of a Hindi or Gujarati page came out as junk Latin or wrong-script letters; now they are all in the right script. English words inside such a book are not read as English, and the import notes say which language was used.

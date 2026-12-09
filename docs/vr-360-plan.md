@@ -1,85 +1,80 @@
-# VR-/360°-Ebene: Plan
+# VR / 360° layer: plan
 
-Stand: 5. Dezember 2026. Branch `feat/vr-360`.
+As of 5 December 2026 (upstream branch `feat/vr-360`). This is an English translation of the upstream German plan. Stage 1 is built in this app (tracker APP-563); stages 2 and 3 are proposals only.
 
-## Ziel
+## Goal
 
-360°-Material (gedreht, generiert oder aus einem World Model) soll im Editor
-wie normales Material laufen: ansehen, umschauen, auf 16:9 oder 21:9
-reframen, mit Keyframes für die Blickrichtung, und als 360°-Datei oder als
-flacher Clip exportieren.
+360° material (shot, generated, or from a world model) should work in the editor
+like normal material: view it, look around, reframe it to 16:9 or 21:9, keyframe
+the view direction, and export it as a 360° file or as a flat clip.
 
-## Was der Editor schon hat
+## What the editor already has
 
-- **World (Create › World):** World Labs Marble erzeugt aus Text, Bild,
-  360°-Panorama oder Video eine Welt. Assets: Gaussian Splats (SPZ),
-  Collider-Mesh (GLB), Panorama, Thumbnail. Das Mesh geht nach Set Design.
-- **FX-Engine (`src/fx`):** WebGL2, keyframebare Parameter, gleiche Darstellung
-  in Vorschau, Foto-Editor und Export.
-- **Set Design:** three.js-3D-Bühne mit Kamerafahrten und Frame-Capture.
+- **World (Create › World):** World Labs Marble makes a world from text, a picture,
+  a 360° panorama or a video. Assets: Gaussian splats (SPZ), collider mesh (GLB),
+  panorama, thumbnail. The mesh goes to Set Design.
+- **FX engine (`src/fx`):** WebGL2, keyframeable parameters, the same picture in
+  the preview, the Photo editor and the export.
+- **Set Design:** a three.js 3D stage with camera moves and frame capture.
 
-Es fehlt: Wiedergabe von equirektangulärem Material als Kugel, Reframe,
-360°-Metadaten im Export und ein Weg von „Welt“ zu „Clip auf der Timeline“.
+What was missing: playing equirectangular material as a sphere, reframing,
+360° metadata in the export, and a way from "world" to "clip on the timeline".
 
-## Stufe 1: Kern (wird jetzt gebaut)
+## Stage 1: core (built)
 
-1. **360°-Mathematik (`src/vr/`):** Equirekt ↔ Richtungsvektor,
-   Yaw/Pitch/Roll-Rotation, rektilineare Projektion, Little Planet, Stereo
-   (Mono, Top/Bottom, Side-by-Side; linkes oder rechtes Auge).
-2. **Effekt „360° Reframe“:** Rechnet aus einem equirektangulären Bild die
-   Ansicht einer virtuellen Kamera. Yaw, Pitch, Roll und FOV sind
-   keyframebar wie jeder FX-Parameter. Ausgabe-Seitenverhältnis wahlweise
-   Bildformat, 16:9, 1,85:1, 2,39:1, 9:16 oder 1:1 (mit Balken). Für
-   gedrehte Kugeln gibt es außerdem eine Horizont-Korrektur.
-3. **360°-Viewer:** Fenster mit Maus-Steuerung (Ziehen = Blickrichtung,
-   Mausrad = FOV, Doppelklick = zurück). „Keyframe hier setzen“ schreibt
-   die aktuelle Blickrichtung als Keyframe des Reframe-Effekts an der
-   Abspielposition.
-4. **Spherical Video V2-Metadaten:** Eigener MP4-Box-Schreiber in TypeScript
-   (`st3d` + `sv3d` im Video-Sample-Entry, Offsets in `stco`/`co64` werden
-   angepasst). Damit erkennen YouTube, Quest-Browser und VLC eine Datei als
-   360° (mono oder Top/Bottom-Stereo). Ohne Python-Hilfsprogramm.
-5. **MCP-Tools (`vr_*`):** Reframe hinzufügen, Blickrichtung setzen oder
-   als Keyframe setzen, Reframe lesen, Richtung aus Pixelposition
-   berechnen, 360°-Metadaten in eine exportierte MP4 schreiben.
+1. **360° maths (`src/vr/`):** equirectangular ↔ direction vector,
+   yaw/pitch/roll rotation, rectilinear projection, little planet, stereo
+   (mono, top/bottom, side-by-side; left or right eye).
+2. **Effect "360° Reframe":** computes the view of a virtual camera from an
+   equirectangular picture. Yaw, pitch, roll and FOV are keyframeable like any
+   FX parameter. Output aspect ratio is the frame itself, 16:9, 1.85:1, 2.39:1,
+   9:16 or 1:1 (with black bars). For tilted spheres there is also a horizon
+   correction.
+3. **360° viewer:** a window with mouse control (drag = view direction, mouse
+   wheel = FOV, double-click = back). "Set view at the playhead" writes the
+   current view direction as a keyframe of the Reframe effect at the playhead.
+4. **Spherical Video V2 metadata:** its own MP4 box writer in TypeScript
+   (`st3d` + `sv3d` in the video sample entry; offsets in `stco`/`co64` are
+   adjusted). With it YouTube, the Quest browser and VLC recognise a file as
+   360° (mono or top/bottom stereo). No Python helper needed.
+5. **MCP tools (`vr_*`):** add a reframe, set the view direction or set it as a
+   keyframe, read the reframe, work out a direction from a pixel position, and
+   write 360° metadata into an exported MP4.
 
-Der Export eines flachen Clips läuft über den normalen Export, weil der
-Reframe ein Effekt ist. Der 360°-Export ist der normale Export ohne Reframe
-plus Metadaten-Schritt.
+Exporting a flat clip uses the normal export, because the reframe is an effect.
+The 360° export is the normal export without a reframe, plus a metadata step.
 
-## Stufe 2: World Models als Generator-Knoten (Vorschlag, nicht gebaut)
+## Stage 2: world models as generator nodes (proposal, not built)
 
-Ablauf: Bild oder Prompt → 360°-Panorama oder begehbare Welt → Kamerafahrt
-rendern → Clip auf der Timeline.
+Flow: picture or prompt → 360° panorama or walkable world → render a camera
+move → clip on the timeline.
 
-| Weg | Stand (geprüft 5.12.2026) | Einbau |
+| Route | Status (checked 5 Dec 2026) | How to build it in |
 | --- | --- | --- |
-| **World Labs Marble** (schon drin) | API mit Credits: 1 $ pro 1.250 Credits, HQ-Mesh-Export 3.500 Credits (2,80 $); jede Welt liefert auch ein Panorama ([Preise](https://docs.worldlabs.ai/api/pricing)). Dritte schätzen ca. 1,20 $ pro Welt mit Marble 1.1, bis ca. 2,50 $ bei 1.1 Plus. | Panorama direkt als 360°-Clip; Splats in einem Splat-Viewer in Set Design laden und dort die Kamerafahrt rendern. |
-| **Google Genie 3 / Project Genie** | Nur Web-Prototyp für Ultra-Abonnenten in den USA, Clips bis 60 s, keine öffentliche API ([Google](https://blog.google/innovation-and-ai/models-and-research/google-deepmind/project-genie/)). | Vorerst nicht einbaubar. Höchstens Bildschirmaufnahmen importieren. |
-| **Tencent HY-World 2.0** (Open Source) | Seit April/Mai 2026 Code und Gewichte: Panorama (HY-Pano 2.0), Pfadplanung, Welt-Erweiterung, 3DGS ([GitHub](https://github.com/Tencent-Hunyuan/HY-World-2.0)). HY-Pano-2 hat ca. 80 Mrd. Parameter (braucht Cloud-GPU), es gibt eine kleine Variante mit ca. 425 Mio. Die Lizenz schließt die EU aus: vor Nutzung prüfen. HY-World 2.1 Panorama gibt es als API über OpenRouter. | Generator-Knoten „Panorama“ mit wählbarem Anbieter; lokal nur nach Lizenzprüfung. |
-| **Panorama aus Bildmodellen** | Viele Bildmodelle können equirektangulär mit passendem Prompt oder LoRA; Nähte am Rand müssen geprüft werden. | Knoten „360°-Panorama“ in Image Gen mit Naht-Check (linker und rechter Rand). |
-| **Blender** (lokal, MCP vorhanden) | Cycles rendert equirektangulär und stereo nativ. | Set-Design-Szene → Blender-Skript mit Panorama-Kamera. |
+| **World Labs Marble** (already in) | API with credits: $1 per 1,250 credits, HQ mesh export 3,500 credits ($2.80); every world also delivers a panorama ([pricing](https://docs.worldlabs.ai/api/pricing)). Third parties estimate about $1.20 per world with Marble 1.1, up to about $2.50 with 1.1 Plus. | Use the panorama directly as a 360° clip; load splats in a splat viewer in Set Design and render the camera move there. |
+| **Google Genie 3 / Project Genie** | Web prototype only for Ultra subscribers in the US, clips up to 60 s, no public API ([Google](https://blog.google/innovation-and-ai/models-and-research/google-deepmind/project-genie/)). | Cannot be built in for now. At most import screen recordings. |
+| **Tencent HY-World 2.0** (open source) | Code and weights since April/May 2026: panorama (HY-Pano 2.0), path planning, world expansion, 3DGS ([GitHub](https://github.com/Tencent-Hunyuan/HY-World-2.0)). HY-Pano-2 has about 80 billion parameters (needs a cloud GPU); there is a small variant with about 425 million. The licence excludes the EU: check before use. HY-World 2.1 panorama is available as an API through OpenRouter. | Generator node "Panorama" with a choice of provider; local only after a licence check. |
+| **Panorama from image models** | Many image models can make equirectangular pictures with a fitting prompt or LoRA; seams at the edge must be checked. | Node "360° panorama" in Image Gen with a seam check (left and right edge). |
+| **Blender** (local, MCP exists) | Cycles renders equirectangular and stereo natively. | Set Design scene → Blender script with a panorama camera. |
 
-Vorgeschlagene Reihenfolge für Stufe 2:
-1. Marble-Panorama mit einem Klick als 360°-Clip auf die Timeline
-   (keine Zusatzkosten, das Panorama ist bei jeder Welt dabei).
-2. Splat-Viewer in Set Design (SPZ laden, Kamerafahrt mit vorhandenen
-   Keyframes, Rendern als Clip).
-3. Generator-Knoten „360°-Panorama“ mit Anbieterwahl und Naht-Check.
+Suggested order for stage 2:
+1. Marble panorama as a 360° clip on the timeline with one click
+   (no extra cost; the panorama comes with every world).
+2. Splat viewer in Set Design (load SPZ, camera move with the existing
+   keyframes, render as a clip).
+3. Generator node "360° panorama" with provider choice and seam check.
 
-## Stufe 3: Headset-Vorschau (optional)
+## Stage 3: headset preview (optional)
 
-Electron hat auf dem Mac keine WebXR-Laufzeitumgebung für Headsets. Der
-praktikable Weg: Der Editor startet einen lokalen Server im WLAN, die Quest
-öffnet die Seite im Browser und spielt den 360°-Export per WebXR ab. Für die
-Vision Pro geht derselbe Weg über Safari. Das ist ein eigener Schritt nach
-Stufe 1.
+Electron on the Mac has no WebXR runtime for headsets. The practical route: the
+editor starts a local server on the Wi-Fi, the Quest opens the page in its
+browser and plays the 360° export with WebXR. For the Vision Pro the same route
+works through Safari. This is a separate step after stage 1.
 
-## Grenzen von Stufe 1
+## Limits of stage 1
 
-- Reframe von 2:1 auf ein anderes Seitenverhältnis: Der Effekt rendert in die
-  Bildgröße der Quelle. Für einen sauberen 16:9-Clip den Clip auf der
-  16:9-Timeline füllen lassen oder flach exportieren (Export rechnet in der
-  Zielgröße).
-- Die Metadaten werden in eine fertige MP4 geschrieben, nicht beim Encoden.
-- Räumlicher Ton (Ambisonics) ist nicht enthalten.
+- Reframing from 2:1 to another aspect ratio: the effect renders at the size of
+  the source picture. For a clean 16:9 clip, let the clip fill the 16:9
+  timeline or export flat (the export computes at the target size).
+- The metadata is written into a finished MP4, not while encoding.
+- Spatial audio (ambisonics) is not included.

@@ -327,17 +327,17 @@ const EffectCard: React.FC<{
           )}
           {definition.id === VR360_REFRAME_ID && (
             <div className="fxp-row">
-              <span className="fxp-label">360°-Ansicht</span>
+              <span className="fxp-label">360° view</span>
               <span className="fxp-control">
                 <button
                   type="button"
                   className="fxp-select"
                   disabled={!viewerSource}
-                  title={viewerSource ? 'Blickrichtung mit der Maus wählen' : 'Kein Bild oder Video am Clip'}
+                  title={viewerSource ? 'Choose the view direction with the mouse' : 'The clip has no picture or video'}
                   onClick={() => setViewerOpen(true)}
                   data-automation-id={`${automation}.vr360-viewer`}
                 >
-                  360°-Viewer öffnen …
+                  Open 360° viewer…
                 </button>
               </span>
               <span className="fxp-reset" />
@@ -347,7 +347,7 @@ const EffectCard: React.FC<{
             <Vr360Viewer
               source={viewerSource}
               settings={reframeSettings(Object.fromEntries(definition.params.map((param) => [param.id, valueOf(param)])))}
-              applyLabel={keyframing ? 'Ansicht an der Abspielposition setzen' : 'Ansicht übernehmen'}
+              applyLabel={keyframing ? 'Set the view at the playhead' : 'Use this view'}
               onClose={() => setViewerOpen(false)}
               onApply={(view) => {
                 const entries: Array<[string, number]> = [['yaw', view.yaw], ['pitch', view.pitch], ['roll', view.roll], ['fov', view.fov]];
