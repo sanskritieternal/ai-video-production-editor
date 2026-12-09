@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Film Emulation effect, version 3: new tone curves, colour, grain and halation, and two data-based stocks (Vision3 50D 5203 and 500T 5219 on 2383) worked out from the Kodak data sheets. Old projects keep their saved stock choices; settings you never changed may look slightly different. The look can be written as .cube files with scripts/film-emulation-luts.mts (they are not stored in the repository). Taken from the original project (upstream 243871fd to 57c26f72); the method document is in English.
+
 ## [3.2.231] - 2026-12-09
 
 ### Changed

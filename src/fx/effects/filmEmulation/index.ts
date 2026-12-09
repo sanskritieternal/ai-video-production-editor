@@ -128,7 +128,7 @@ export const FILM_EMULATION: FxDefinition = {
   version: '3.1.0',
   category: 'film',
   description:
-    'Negative/print film process for camera and AI footage (v3.1). Data core: Vision3 50D / 500T on 2383 as a 3D LUT simulated from the Kodak data sheets (spectral sensitivity, characteristic curves, dye densities), used so that 18 % grey, black and white stay put; the sliders are fine adjustment on top. Parametric looks for everything else. Plus skin protection, red-orange halation and bloom at bright edges only, three-octave grain exposed in density, dust, scratches and gate weave. The same LUTs are in luts/film-emulation as .cube for Resolve. The OFX plugin still renders v2.1.',
+    'Negative/print film process for camera and AI footage (v3.1). Data core: Vision3 50D / 500T on 2383 as a 3D LUT simulated from the Kodak data sheets (spectral sensitivity, characteristic curves, dye densities), used so that 18 % grey, black and white stay put; the sliders are fine adjustment on top. Parametric looks for everything else. Plus skin protection, red-orange halation and bloom at bright edges only, three-octave grain exposed in density, dust, scratches and gate weave. The same LUTs can be written as .cube for Resolve with scripts/film-emulation-luts.mts (see docs/film-emulation-methodik.md). The OFX plugin still renders v2.1.',
   ofxIdentifier: 'com.buckswood.film.emulation',
   groups: [
     { id: 'process', label: 'Input & Process' },
