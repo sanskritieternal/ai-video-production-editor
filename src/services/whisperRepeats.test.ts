@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readStretch } from './whisperRepeats.ts';
+import { readStretch, trimLoops, withModelFallback } from './whisperRepeats.ts';
 import { assembleTranscript, type WhisperChunk } from './whisperChunks.ts';
 
 type Said = { start: number; end: number; text: string };
@@ -55,4 +55,60 @@ test('phrases of unlike length, short ones and short pauses are not checked, and
     assert.equal(reads.length, 1);
   }
   assert.deepEqual(await readStretch({ start: 0, end: 2, runs: [{ start: 0.2, end: 1.8 }] }, async () => ({ text: '...' })), []);
+});
+
+// ---- APP-543: the model falls into a loop on real speech ---------------------------------------------------------------------------
+
+test('a word said four or more times in a row is a loop and is kept once; two or three times is speech', () => {
+  assert.deepEqual(trimLoops('मनो विज्ञान के विजदा पर पर पर पर पर पर पर'), { text: 'मनो विज्ञान के विजदा पर', looped: true });
+  assert.deepEqual(trimLoops('very very good'), { text: 'very very good', looped: false });
+  assert.deepEqual(trimLoops('no no no way'), { text: 'no no no way', looped: false });
+  assert.deepEqual(trimLoops('मद्य यूक के अंत में पर्' + 'प'.repeat(40)), { text: 'मद्य यूक के अंत में पर्प', looped: true });
+});
+
+test('a loop that swallowed nearly everything leaves nothing, not one word', () => {
+  assert.deepEqual(trimLoops(Array(40).fill('अगर').join(' ')), { text: '', looped: true });
+  assert.deepEqual(trimLoops(''), { text: '', looped: false });
+});
+
+test('a reading that loops at its end keeps its good start, and one that is all loop gives nothing', async () => {
+  const said = [{ start: 1, end: 4, text: 'x' }, { start: 5.5, end: 9, text: 'y' }];
+  const tail = async () => ({ text: `the first sentence ${Array(12).fill('पर').join(' ')}`, lang: 'en' });
+  assert.equal(assembleTranscript(await readStretch(chunkOf(said), tail)).transcript, 'the first sentence पर');
+  const allLoop = async () => ({ text: Array(30).fill('अगर').join(' '), lang: 'hi' });
+  assert.deepEqual(await readStretch(chunkOf(said), allLoop), []);
+});
+
+test('noise that is not a loop (a stock phrase, silence) is left out without a second reading', async () => {
+  const said = [{ start: 1, end: 5, text: 'a' }, { start: 6.5, end: 10.5, text: 'b' }];
+  const reads: WhisperChunk[] = [];
+  const read = async (chunk: WhisperChunk) => { reads.push(chunk); return { text: '...', lang: 'en' }; };
+  assert.deepEqual(await readStretch(chunkOf(said), read), []);
+  assert.equal(reads.length, 1);
+});
+
+test('APP-543: a stretch that looped with the chosen model is read with the other, and the other is used when it did not loop', async () => {
+  const chunk = chunkOf([{ start: 1, end: 5, text: 'x' }]);
+  const asked: string[] = [];
+  const read = async (_c: WhisperChunk, model: string) => { asked.push(model); return model === 'small' ? { text: Array(30).fill('अगर').join(' '), lang: 'hi' } : { text: 'स्कीइंग मार्ग को एक हाईकिंग मार्ग जैसा सोचें', lang: 'hi' }; };
+  const found = await readStretch(chunk, withModelFallback(read, 'small', ['turbo']));
+  assert.equal(found.map((r) => r.text).join(' '), 'स्कीइंग मार्ग को एक हाईकिंग मार्ग जैसा सोचें');
+  assert.deepEqual(asked, ['small', 'turbo']);
+});
+
+test('the other model is not asked when the first read well, nor when there is no other installed; a second loop keeps the first answer', async () => {
+  const chunk = chunkOf([{ start: 1, end: 5, text: 'x' }]);
+  const asked: string[] = [];
+  const good = async (_c: WhisperChunk, model: string) => { asked.push(model); return { text: 'a good reading of the sentence', lang: 'en' }; };
+  await withModelFallback(good, 'small', ['turbo'])(chunk);
+  assert.deepEqual(asked, ['small']);
+  const loop = async (_c: WhisperChunk, model: string) => { asked.push(model); return { text: `start of it ${Array(20).fill('पर').join(' ')}`, lang: 'hi' }; };
+  asked.length = 0;
+  const kept = await withModelFallback(loop, 'small', [])(chunk);
+  assert.deepEqual(asked, ['small']);
+  assert.match(kept.text, /^start of it/);
+  asked.length = 0;
+  const both = await withModelFallback(loop, 'small', ['turbo'])(chunk);
+  assert.deepEqual(asked, ['small', 'turbo'], 'both looped');
+  assert.match(both.text, /^start of it/, 'the first answer is kept');
 });
