@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
+| Tracker rows (APP, GEN) | 32 |
 | Owner list (O-, L-) | 53 |
 | Plans in future-improvements/ | 18 of 57 |
-| Completed or closed tracker rows | 537 (listed at the end) |
+| Completed or closed tracker rows | 538 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -42,7 +42,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-468 | App | Issue | Eight unit tests fail on main: the voice history damaged-index test and seven checker tests against the frozen Python answers | Pending | Found 2026-12-07 while testing APP-467. The same tests fail when run in the main folder, so they are not from APP-467. |
 | APP-480 | App | Issue | Offline Whisper small cannot read Gujarati: the output is wrong or repeated junk | Pending | Found 2026-12-07 by the APP-139 real-file check |
 | APP-481 | App | Issue | Speaker tools split one speaker into several labels on non-English speech | Pending | Found 2026-12-07 by the APP-137 real-file check |
-| APP-482 | App | Issue | A test editor started with its own profile still reads and writes the owner's voice-models folder | Pending | Found 2026-12-07 |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | GEN-010 | Script generator | Issue | Where the Narrator is attached to shots as a cast member | Pending | Decide |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -193,7 +192,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>537 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>538 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -640,6 +639,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-469 | Completed | Hard-coded colours, first safe batch (from the 2026-12-07 colour report) |
 | APP-470 | Completed | ProjectHubWorkspace.tsx was one 18,557-line component (audit A-007, L-19) |
 | APP-471 | Completed | Page colour (APP-466) left the small capital section labels of many pages neutral |
+| APP-482 | Completed | A test editor started with its own profile still reads and writes the owner's voice-models folder |
 | APP-483 | Completed | Audit E-019: no way to keep a named version of the project; copies were only automatic and the oldest were thrown away |
 | APP-484 | Completed | Audit A-019: a notice that faded away could not be read again |
 | APP-485 | Completed | Avatar video with your own endpoint |

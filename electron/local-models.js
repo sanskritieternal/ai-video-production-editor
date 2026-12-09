@@ -27,7 +27,9 @@ const checkFolderInput = (value) => {
 };
 
 /** Where the models go when the user has not chosen: a second drive if there is one (the system drive is often short of room), else the app's data folder. */
-const suggestFolder = ({ userDataPath, platform = process.platform, existsSync = fs.existsSync }) => {
+const suggestFolder = ({ userDataPath, platform = process.platform, existsSync = fs.existsSync, env = process.env }) => {
+  // A test editor (own profile or packaged test) keeps its models inside that profile, never on the owner's drive (APP-482).
+  if (env.STUDIO_USER_DATA_DIR || env.STUDIO_PACKAGED_TEST === '1') return path.join(userDataPath, 'voice-models');
   if (platform === 'win32' && existsSync('D:\\')) return 'D:\\ai-video-voice-models';
   return path.join(userDataPath, 'voice-models');
 };
@@ -62,7 +64,7 @@ const createModelStore = (deps) => {
   const currentFolder = async () => {
     const saved = (await readSettings()).modelsDir;
     const checked = checkFolderInput(saved);
-    return checked.ok ? { dir: checked.dir, chosen: true } : { dir: suggestFolder({ userDataPath, platform, existsSync }), chosen: false };
+    return checked.ok ? { dir: checked.dir, chosen: true } : { dir: suggestFolder({ userDataPath, platform, existsSync, env: deps.env }), chosen: false };
   };
 
   const freeBytesAt = freeBytes || (async (dir) => {
