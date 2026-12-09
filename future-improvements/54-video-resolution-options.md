@@ -1,8 +1,8 @@
 # Plan 54: resolution and output size for videos (and the image gaps)
 
-Status: planned, not started. Date: 2026-12-08.
+Status: built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-506 to APP-511. Owner and later rows: O-49, O-50, L-26.
+Tracker: APP-506 to APP-514. Owner and later rows: O-49, O-50 (closed 2026-12-09), O-51, L-26.
 
 ## Problem
 
@@ -37,7 +37,7 @@ The audit was a read-through by an agent. Stage 0 re-checks the claims that deci
 2. Check whether xAI, Kling, Seedance 2.0 and MachGen accept a resolution field the app does not send.
 3. Gate: a table engine id -> accepted resolutions -> source (code line or doc) is written into this file under "Capability table".
 
-## Stage 1: Create Videos picker (this release)
+## Stage 1: Create Videos picker (APP-506) - done 2026-12-08
 
 1. One shared table `src/config/videoResolutions.ts`: engine id -> allowed resolutions, default, price effect. Built from stage 0. Existing per-engine lists (LTX, Seedance, P-Video, FAL catalog) are read from their current sources, not copied.
 2. A function `fitResolution(engineId, wanted)` that returns the chosen size, whether it was changed, and why. The nearest supported size wins; ties go to the lower size (cheaper) unless the owner says otherwise.
@@ -66,7 +66,7 @@ Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the plan
 3. Old projects open unchanged (field absent).
 4. Gate met: typecheck, field-guide tests and the resolution tests pass.
 
-## Stage 4: Project Hub shots and FAL catalog (APP-509, part 2)
+## Stage 4: Project Hub shots and FAL catalog (APP-509, part 2) - done 2026-12-08
 
 1. Same picker in Project Hub shot video, fed by the same table, passing `opts.resolution` to `generateCatalogVideo`.
 2. Gate: live look and one clip per catalog family (keys needed).
@@ -100,3 +100,14 @@ Finding: the VEO Studio API already takes `quality` (720p or 1080p), so the plan
 - **Generator (APP-512):** the owner chose to have the Script Generator write the sizes. `videoResolution` is now an optional line per shot in 5_Shots.md and in the project basics of 3_Production_Bible.md, in the AI shot prompt, the checker, the importer and the field guide (both `written`). This reverses the stage 3 choice of "skipped".
 - **Hub Veo aspect (APP-513):** Veo is filmed 9:16 for a tall project or shot, 16:9 otherwise.
 - **8K clips (APP-514):** Bria Video (Replicate `bria/video-increase-resolution`, scale 2 or 4, up to 8K, $0.05 per second of output) was added to the Upscale page; the hand-off under a clip picks it with the 8K size. Chosen from a web search on 2026-12-08 (Topaz on Replicate lists 720p, 1080p and 4k only); the owner may swap the provider. Not run with a real key.
+
+## What was not checked with a real provider (2026-12-09)
+
+Everything below is built and unit-tested. These were not seen working against a real service:
+
+- Bria Video on a real clip (needs a Replicate key; about $0.05 per second of output). The owner may pick another 8K video provider.
+- One real clip per changed engine family (the Stage 1 and Stage 4 gates). Only Veo 3.1 Lite through the hosted VEO Studio plan tool was run: a 1080p, 4-second clip measured 1920 x 1080 from the MP4 header on 2026-12-09, and an 8-second 1080p clip was made (size not read).
+- The editor itself generating a hosted VEO Studio clip and reading the saved size.
+- Filming one Project Hub shot with a project size set.
+
+O-50 was closed as Done on the owner's word on 2026-12-09 with this list written into its row.

@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 28 |
 | Owner list (O-, L-) | 55 |
-| Plans in future-improvements/ | 17 of 56 |
+| Plans in future-improvements/ | 16 of 56 |
 | Completed or closed tracker rows | 543 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -185,7 +185,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [51-social-media-publishing.md](future-improvements/51-social-media-publishing.md) 51. Social media publishing | Open | Phases 1, 2A and 2B are built on branch `feat/social-publishing` (worktree `F:\ai-video-production-editor-social`), committed, not pushed, not packaged. Phase 3 (direct posting) and Phase 4 are not b… |
 | [52-cartoon-filming-style-drift.md](future-improvements/52-cartoon-filming-style-drift.md) Plan 52: cartoon style drift in Filming | Open | planned, not started. Date: 2026-12-08. |
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
-| [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Open | planned, not started. Date: 2026-12-08. |
+| [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 
 ## 4. Completed and closed tracker rows
 
