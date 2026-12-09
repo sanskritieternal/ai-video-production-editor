@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.226] - 2026-12-09
+
 ### Changed
 
 - Faster start: each page now loads the first time you open it, so the editor's first screen no longer loads the code of every page. The first load shrank from about 12 MB to about 5.4 MB (3.5 MB to 1.6 MB compressed). A page you open for the first time shows a short "Opening page…" line. (APP-540)
@@ -18,6 +20,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
 - Project Hub: "Tips for ..." under the Format choice now also names a colour grade to start from on the Color page and the image and video engines that suit the format. They are suggestions only; nothing is switched for you. (APP-521)
 ### Added
+
+- Library: an **Upload files** button in the toolbar adds your own pictures, video and audio to the project (the same import as the Media Bin). It is hidden on the Stock and Asset packs views. Checked in the dev server in the browser pane with an image, a WAV and a WebM; the packaged app is checked in 3.2.226. (APP-516)
 
 - Video: a **Camera: shot type, lens, movement** box under the prompt. Pick a shot type, a lens and a camera movement (and a second movement that follows); the page adds the same camera words the Filming step of a project writes, and the **Prompt for ...** box under the prompt shows them. The choice is remembered. (APP-533)
 - Nodes: a **Camera** node (under Inputs). Put it between a Prompt and a Model, Video or LLM node to add a shot type, a lens and a camera movement to the prompt, with the same words as the Video page and the Filming step. (APP-534)
