@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 23 |
-| Owner list (O-, L-) | 56 |
+| Owner list (O-, L-) | 57 |
 | Plans in future-improvements/ | 17 of 57 |
 | Completed or closed tracker rows | 555 (listed at the end) |
 
@@ -119,6 +119,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-65 | Open | Try the 3.2.227 build (F:/ai-video-production-editor-build/release-3.2.227/win-unpacked): the checks of O-64 in the package (speaker note and 0.7 for Hindi or Gujarati in Dub a clip; the Gujarati err… | qa-reports/release-3.2.227-2026-12-09.md |
 | O-66 | Open | Live checks left after the 2026-12-09 run (APP-298 to 312, 167, 293): (1) APP-300: start ComfyUI and answer the native dialog once; (2) APP-312: in the Script Generator write shots, move a scene up,… | Done in the run: APP-306, 307, 309, 310 (agent path), 311, 298 (Windows), and the six whiteboard pictures of APP-293. |
+| O-69 | Open | Try the 3.2.229 build (F:/ai-video-production-editor-build/release-3.2.229/win-unpacked): in Dub a clip with Tell the speakers apart on, say how many people speak on a recording of a minute or more a… | qa-reports/release-3.2.229-2026-12-09.md |
 
 ## 3. Plans in future-improvements/
 
