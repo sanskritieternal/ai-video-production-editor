@@ -1318,7 +1318,7 @@ export type StoryBible = {
   /** A new project asked to be asked who speaks the narration when the first clip is made. Cleared once answered. */
   voiceChoicePending?: boolean;
   /** The one voice used to record every narrated line, so the film has a single narrator. */
-  narratorVoice?: { provider: 'elevenlabs' | 'gemini' | 'minimax'; voice?: string };
+  narratorVoice?: import('./services/narratorVoice').NarratorVoice;
   directorPersona?: string;
   directorPersonaPrompt?: string;
   directorStoryboardSnapshots?: DirectorStoryboardSnapshot[];
