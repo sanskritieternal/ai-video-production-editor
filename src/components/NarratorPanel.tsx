@@ -45,11 +45,18 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
   const narratorCharacter = narrator.characterId ? characters.find((reference) => reference.id === narrator.characterId) : undefined;
   const [busy, setBusy] = useState<string | null>(null);
   const cancelRef = useRef(false);
+  // Music for the rough cut: a file from the Media Bin (not a narration), one bed that dips under the narrator.
+  const [musicOn, setMusicOn] = useState<boolean | null>(null);
+  const [musicId, setMusicId] = useState('');
 
   const clipSound: NarrationClipSound = isNarrationClipSound(storyBible.narrationClipSound) ? storyBible.narrationClipSound : DEFAULT_NARRATION_CLIP_SOUND;
   const spoken = shots.filter((shot) => shot.voiceoverText?.trim()).length;
   if (spoken === 0) return null;
   const todo = shotsToRecord(shots);
+  const narrationUrls = new Set(shots.map((shot) => shot.voiceoverUrl).filter(Boolean));
+  const musicChoices: MediaItem[] = context ? context.getState().mediaItems.filter((item) => item.type === 'audio' && !narrationUrls.has(item.url) && !/narrator|voiceover/i.test(item.name || '')) : [];
+  const musicItem = musicChoices.find((item) => item.id === musicId) || musicChoices.find((item) => /music|soundtrack|score/i.test(item.name || '')) || musicChoices[0];
+  const musicTicked = musicOn ?? (shots.some((shot) => shot.musicCue?.trim()) && musicChoices.length > 0);
   // Does each line fit the clip length? The recording's own length is used once a line is recorded.
   const recordedSecondsOf = (shot: { shot: number }) => {
     const url = shots.find((entry) => entry.shot === shot.shot)?.voiceoverUrl;
@@ -114,7 +121,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const pieces = ordered.map((shot) => ({ label: `Shot ${shot.shot}`, text: String(shot.voiceoverText || '').trim(), video: byUrl(shot.videoUrl) || shotClipMedia(shot, clipSourceUrl?.(shot)), voice: byUrl(shot.voiceoverUrl) }))
       .filter((piece) => piece.video || piece.voice);
     if (!pieces.length) { notify('No shot has a filmed clip or a recording yet.', { tone: 'info' }); return; }
-    const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5 };
+    const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5, ...(musicTicked && musicItem ? { music: musicItem, duckMusic: true } : {}) };
     const measured = await withMeasuredDurations(pieces, (url) => getVideoDuration(url));
     const plan = planRoughCut(measured, options, timelineEnd(context.getState().timelineClips));
     const result = applyRoughCut(context, plan, options, makeTransparentTextMedia);
@@ -199,6 +206,16 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
           )}
         </div>
       )}
+      <label className="text-xs text-fg-muted flex items-center gap-1" title="One music bed under the whole rough cut. It drops under each narration line and comes back between them.">
+        <input type="checkbox" aria-label="Add music and lower it under the narration" checked={Boolean(musicTicked && musicItem)} disabled={musicChoices.length === 0} onChange={(event) => setMusicOn(event.target.checked)} />
+        Add music and lower it under the narration
+      </label>
+      {musicTicked && musicItem && (
+        <select className="app-select" aria-label="Music for the rough cut" value={musicItem.id} onChange={(event) => setMusicId(event.target.value)}>
+          {musicChoices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      )}
+      {musicChoices.length === 0 && <span className="text-[11px] text-fg-subtle" style={{ flexBasis: '100%' }}>There is no music in the Media Bin yet. Add a music file, or build the soundtrack from the music cues, then tick this.</span>}
       {busy
         ? <button type="button" className="app-button app-secondary" onClick={() => { cancelRef.current = true; }}>{busy} · Stop</button>
         : (

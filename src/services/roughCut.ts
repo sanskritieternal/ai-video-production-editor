@@ -8,6 +8,7 @@
 import type { MediaItem, TimelineClip, TimelineTrack, TransitionType } from '../types';
 import { buildCues, clipWords } from './voiceTiming.ts';
 import { shownText } from './voiceScript.ts';
+import { duckKeyframes, type Window } from './voiceDuck.ts';
 
 // TransitionType.CROSS_FADE; the value is used directly so this file also runs under node's test runner.
 const CROSS_FADE = 'Cross Fade' as TransitionType;
@@ -31,8 +32,10 @@ export type RoughCutOptions = {
   pause?: number;
   /** Clip length assumed when a clip has no known duration. */
   fallbackSeconds?: number;
-  /** Music level (0–1) under the narration. */
+  /** Music level (0–1) under the narration; 0.25 for a steady bed, 0.5 between the lines when the music dips (`duckMusic`). */
   musicVolume?: number;
+  /** The music drops under each narration line (a short fade down and up, `duckKeyframes`) and is louder between them. */
+  duckMusic?: boolean;
 };
 
 export type PlannedSubtitle = { start: number; end: number; text: string };
@@ -176,7 +179,7 @@ export const shotClipMedia = (shot: { shot: number; videoUrl?: string | null; de
 
 export const timelineEnd = (clips: TimelineClip[]) => Math.max(0, ...clips.map((clip) => clip.end));
 
-export type ApplyResult = { placed: { video: number; voice: number; subtitles: number; music: number }; start: number; end: number; tracksAdded: number; warnings: string[] };
+export type ApplyResult = { placed: { video: number; voice: number; subtitles: number; music: number }; start: number; end: number; tracksAdded: number; warnings: string[]; /** The music bed has dips under the narration. */ musicDucked?: boolean };
 
 /**
  * Places a plan on the Timeline through the studio context. `makeTextMedia` creates the transparent image
@@ -211,6 +214,7 @@ export const applyRoughCut = (
   };
 
   const placed = { video: 0, voice: 0, subtitles: 0, music: 0 };
+  let musicDucked = false;
   const videoScenes = plan.scenes.filter((scene) => scene.video);
   if (videoScenes.length) {
     const track = freeTrack('video');
@@ -281,21 +285,29 @@ export const applyRoughCut = (
     const avoid = voiceTrack ? [voiceTrack.id] : [];
     const track = freeTrack('audio', avoid);
     const length = music.duration && music.duration > 0.5 ? music.duration : plan.end - plan.start;
+    // Where the narrator speaks, in Timeline seconds: the music dips there when asked to.
+    const speaking: Window[] = options.duckMusic ? plan.scenes.filter((scene) => scene.voice).map((scene) => ({ start: scene.voice!.start, end: scene.voice!.start + scene.voice!.length })) : [];
+    const base = options.musicVolume ?? (options.duckMusic ? 0.5 : 0.25);
     // Repeat the bed until the cut ends; the last piece is trimmed.
     for (let at = plan.start; at < plan.end - 0.05; at += length) {
       const piece = Math.min(length, plan.end - at);
-      created.push({
+      const clip: TimelineClip = {
         id: nextId('music'), mediaId: music.id, trackId: track.id,
         start: round(at), end: round(at + piece), duration: round(piece), speed: 1, sourceIn: 0, sourceOut: round(piece),
-        volume: options.musicVolume ?? 0.25, effect: null,
-      });
+        volume: base, effect: null,
+      };
+      if (speaking.length) {
+        const frames = duckKeyframes(speaking, clip, { base });
+        if (frames.length) { clip.keyframes = frames; musicDucked = true; }
+      }
+      created.push(clip);
       placed.music += 1;
     }
   }
 
   if (tracksAdded) ctx.actions.setTimelineTracks(tracks);
   ctx.actions.setTimelineClips([...existing, ...created]);
-  return { placed, start: plan.start, end: plan.end, tracksAdded, warnings: plan.warnings };
+  return { placed, start: plan.start, end: plan.end, tracksAdded, warnings: plan.warnings, ...(musicDucked ? { musicDucked } : {}) };
 };
 
 /** One-line summary for a notice. */
@@ -304,7 +316,7 @@ export const describeResult = (result: ApplyResult) => {
     result.placed.video && `${result.placed.video} clip${result.placed.video === 1 ? '' : 's'}`,
     result.placed.voice && `${result.placed.voice} narration line${result.placed.voice === 1 ? '' : 's'}`,
     result.placed.subtitles && `${result.placed.subtitles} subtitle${result.placed.subtitles === 1 ? '' : 's'}`,
-    result.placed.music && 'a music bed',
+    result.placed.music && (result.musicDucked ? 'a music bed that dips under the narration' : 'a music bed'),
   ].filter(Boolean);
   const minutes = Math.floor((result.end - result.start) / 60);
   const seconds = Math.round((result.end - result.start) % 60);

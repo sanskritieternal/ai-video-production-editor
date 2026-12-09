@@ -1,6 +1,6 @@
 # Plan 56: the off-screen narrator route (record once, film the clips under it)
 
-Status: stages 0-2 done (2026-12-09); stages 3-5 planned, not started. All four owner decisions made. Date: 2026-12-09.
+Status: stages 0-3 done (2026-12-09); stages 4-5 planned, not started. All four owner decisions made. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-550 to APP-553. Follows plan 55 (one voice per character), which made the narrator's voice a locked voice.
 
@@ -124,6 +124,13 @@ Not checked: a real recording's length (the sample shots used the planned length
 2. The tick option in the Narrator panel feeds the existing `options.music`; where the music comes from (a Media Bin file, or the soundtrack built from the music cues) is a small picker. Today the level is a constant 0.25 (`musicVolume`); with the tick it dips while the narrator speaks and returns between lines.
 3. Tests for the dipping and for the placement; a live look with a sample project and a stand-in music file.
 4. Gate: typecheck, `npm test`, the rough cut seen on the Timeline.
+
+### Stage 3 result (2026-12-09)
+
+Built: `duckMusic` option of the rough cut (`roughCut.ts`): the music bed is placed as before (one bed, repeated, one clip per piece) and, with the option, gets volume keyframes from the app's existing `duckKeyframes` (`voiceDuck.ts`, also used by the Reel Maker) under each narration line: base level 0.5 between lines, dipping to 0.075 (15% of the base) with a 0.15 s fade down and a 0.35 s fade up; `ApplyResult.musicDucked` and a changed notice ("a music bed that dips under the narration"). In the Narrator panel (`NarratorPanel.tsx`): the tick "Add music and lower it under the narration" (on by default when a shot has a music cue and the Media Bin has music) and a picker of the Media Bin's music files (the narration recordings are left out).
+Changed from the plan: the Timeline's `handleAutoDuck` was not touched and is not shared. It lowers every audio clip under any video clip, a different job from lowering music under the narrator; the existing `voiceDuck.ts` was the right thing to reuse. The music source is the Media Bin (a file you added, or the soundtrack built from the cues once it is there), not a separate "from the cues" mode.
+Worth knowing: the rough cut leaves 0.4 s after each line and the dip joins lines closer than 0.5 s, so in a film that is narrated all the way through the music stays low for the whole narration and comes back only after the last line or in a scene with no narration. In the app run, three lines 0.4 s apart gave one dip from 0 to 10.8 s with the music back up for the last 0.4 s.
+Checked: unit tests (the dip on a bed that loops, the level, the same behaviour as before without the option, nothing to dip when no narration is placed); typecheck; in the app (dev server) with three recorded sample lines and a music file: the tick on by default, the narration recordings left out of the list, the rough cut placing the narration and three music pieces with the dips on a third track, and the new notice. Not checked: how it sounds (no one listened), a real project's clips and music, the packaged app, the Timeline's drawing of the keyframes (the window was too small to see the music track).
 
 ## Stage 4: first narrator voice (APP-553)
 
