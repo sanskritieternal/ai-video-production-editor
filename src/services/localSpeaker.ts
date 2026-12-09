@@ -71,7 +71,7 @@ export const fingerprintClips = async (items: MediaItem[], onProgress?: (done: n
 };
 
 /** `asked` is the number of speakers the caller said (0 when it did not); `speakers` is how many were found. */
-export type DiarizeResult = { turns: Turn[]; speakers: number; asked: number; seconds: number; workMs: number };
+export type DiarizeResult = { turns: Turn[]; speakers: number; asked: number; seconds: number; workMs: number; /** The asked-for count was not reached and the search for it was stopped to stay in time. */ stoppedEarly?: boolean };
 
 /** Who speaks when in a clip (or in a range of it, in the clip's own seconds). `speakers` is how many people speak, when known: it makes the result far better. */
 export const diarizeClip = async (item: MediaItem, options: { speakers?: number; threshold?: number; from?: number; to?: number } = {}): Promise<DiarizeResult> => {
@@ -85,7 +85,7 @@ export const diarizeClip = async (item: MediaItem, options: { speakers?: number;
   if (!result.ok) throw new Error(result.error || 'The speaker analysis failed.');
   // The turns are in the range's own time; they are moved back to the clip's.
   const turns = tidyTurns((result.segments || []).map((segment) => ({ ...segment, start: segment.start + from, end: segment.end + from })), decoded.samples.length / decoded.rate);
-  return { turns, speakers: new Set(turns.map((turn) => turn.speaker)).size, asked: result.asked ?? 0, seconds: samples.length / SPEAKER_RATE, workMs: result.workMs ?? 0 };
+  return { turns, speakers: new Set(turns.map((turn) => turn.speaker)).size, asked: result.asked ?? 0, seconds: samples.length / SPEAKER_RATE, workMs: result.workMs ?? 0, ...(result.stoppedEarly ? { stoppedEarly: true } : {}) };
 };
 
 export type DriftClip = { id: string; name: string; group?: string | null; item: MediaItem };

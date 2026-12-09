@@ -119,12 +119,16 @@ const createLocalSpeaker = (deps) => {
     if (!request.ok) return request;
     return withModels(async (modelDir) => {
       const started = now();
-      // About a fifth of the recording's length on this kind of computer; the allowance is generous, and a stuck worker is stopped when it runs out.
-      const timeoutMs = Math.max(2 * 60 * 1000, Math.round(request.seconds * 600) + 60 * 1000);
-      const reply = await ensureHost().request({ type: 'diarize', modelDir, samples: request.samples, rate: request.rate, numSpeakers: request.numSpeakers, threshold: request.threshold, threads: 2 }, timeoutMs);
+      // One pass takes about half the recording's length on a laptop (a fifth on a fast one); the allowance is generous, and a stuck worker is stopped when it runs out.
+      // A count asked for may need extra passes at lower thresholds (APP-542): the allowance grows by three more passes, and the worker stops trying new
+      // ones when the next would not fit in the time (`budgetMs`, a little under the allowance), returning what it has.
+      const passMs = Math.round(request.seconds * 600);
+      const timeoutMs = Math.max(2 * 60 * 1000, passMs * (request.numSpeakers > 0 ? 4 : 1) + 60 * 1000);
+      const budgetMs = request.numSpeakers > 0 ? timeoutMs - 20 * 1000 : undefined;
+      const reply = await ensureHost().request({ type: 'diarize', modelDir, samples: request.samples, rate: request.rate, numSpeakers: request.numSpeakers, threshold: request.threshold, threads: 2, ...(budgetMs ? { budgetMs } : {}) }, timeoutMs);
       if (!reply.ok) return { ok: false, error: friendlyWorkerError(reply.error) };
       const segments = reply.segments.filter((segment) => Number.isFinite(segment.start) && Number.isFinite(segment.end) && segment.end > segment.start);
-      return { ok: true, segments, speakers: new Set(segments.map((segment) => segment.speaker)).size, asked: request.numSpeakers, seconds: request.seconds, workMs: now() - started };
+      return { ok: true, segments, speakers: new Set(segments.map((segment) => segment.speaker)).size, asked: request.numSpeakers, seconds: request.seconds, workMs: now() - started, ...(reply.stoppedEarly ? { stoppedEarly: true } : {}) };
     });
   };
 

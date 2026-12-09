@@ -105,7 +105,7 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
         const threshold = speakerThresholdFor(getLocalWhisperLanguage());
         const turns = await diarizeClip(item, count > 0 ? { speakers: count } : threshold ? { threshold } : {});
         words = labelWordsWithTurns(result.words, turns.turns).words;
-        speakerNote = ` ${turns.speakers} speaker${turns.speakers === 1 ? '' : 's'} found on this computer${count > 0 ? '' : turns.speakers === 1 ? ' (only one: if more people speak, say how many above and transcribe again)' : ' (the count is a guess: say how many people speak if you know)'}.`;
+        speakerNote = ` ${turns.speakers} speaker${turns.speakers === 1 ? '' : 's'} found on this computer${count > 0 ? '' : turns.speakers === 1 ? ' (only one: if more people speak, say how many above and transcribe again)' : ' (the count is a guess: say how many people speak if you know)'}${turns.stoppedEarly ? ` You said ${count}: it stopped looking for that many to stay in time, so this is the closest it found.` : ''}.`;
       }
       const clip = timelineClips.find((entry) => entry.mediaId === item.id);
       const scoped = scopeToClip(words, clip ? { start: clip.start, sourceIn: clip.sourceIn, sourceOut: clip.sourceOut, speed: clip.speed } : null);
