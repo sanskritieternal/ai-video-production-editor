@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 26 |
-| Owner list (O-, L-) | 59 |
-| Plans in future-improvements/ | 17 of 57 |
-| Completed or closed tracker rows | 556 (listed at the end) |
+| Tracker rows (APP, GEN) | 27 |
+| Owner list (O-, L-) | 61 |
+| Plans in future-improvements/ | 17 of 58 |
+| Completed or closed tracker rows | 560 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -43,6 +43,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-551 | App | Issue | The offline OCR reads every page with English, Hindi and Gujarati together, which puts junk Latin and wrong-script letters into a pure Hindi or Gujarati page | Pending | Found 2026-12-09 |
 | APP-552 | App | Issue | A two-column scanned page is read straight across both columns | Pending | Found 2026-12-09 |
 | APP-553 | App | Issue | The repeated-sentence check does not recover a repeated sentence in real Hindi | Pending | Found 2026-12-09 |
+| APP-558 | App | Improvement | Silent clips for video models that have no sound switch (Grok, Gemini Omni, VEO Studio hosted) are not automatic: the sound is removed only by hand with "Remov… | Pending | Plan 56 stage 1 left this open: a freshly filmed clip is held as video data and saved into the project folder later, and the sound can only be stripped from a… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -120,11 +121,13 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-63 | Open | Publishing accounts: create a developer app on each platform (Google for YouTube, TikTok, Meta for Instagram, Facebook and Threads, X, Pinterest, LinkedIn, Vimeo, Dailymotion; BotFather for Telegram)… | Tracker: APP-541. |
 | L-27 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
 | L-28 | Later | Remove four unused ElevenLabs voice-list props from the Concept page (APP-549), after we talk it over | Dead code left by the Character Sheet picker (plan 55); no visible change, low priority; best bundled with the next Con… |
+| L-29 | Later | Add "ambience-only" to the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files): its per-shot sound list and checker are their own copy of the app\s Sound polici… | The in-app Script Generator already lists it and its checker accepts it; the Python folder is outside this repository,… |
 | O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-65 | Open | Try the 3.2.227 build (F:/ai-video-production-editor-build/release-3.2.227/win-unpacked): the checks of O-64 in the package (speaker note and 0.7 for Hindi or Gujarati in Dub a clip; the Gujarati err… | qa-reports/release-3.2.227-2026-12-09.md |
 | O-66 | Open | Live checks left after the 2026-12-09 run (APP-298 to 312, 167, 293): (1) APP-300: start ComfyUI and answer the native dialog once; (2) APP-312: in the Script Generator write shots, move a scene up,… | Done in the run: APP-306, 307, 309, 310 (agent path), 311, 298 (Windows), and the six whiteboard pictures of APP-293. |
 | O-69 | Open | Try the 3.2.229 build (F:/ai-video-production-editor-build/release-3.2.229/win-unpacked): in Dub a clip with Tell the speakers apart on, say how many people speak on a recording of a minute or more a… | qa-reports/release-3.2.229-2026-12-09.md |
 | O-70 | Open | Try the 3.2.230 build (F:/ai-video-production-editor-build/release-3.2.230/win-unpacked): with the VEO Studio API Engine on, make an explainer video in the chalkboard style and check the draw-on does… | qa-reports/release-3.2.230-2026-12-09.md; tracker APP-544 |
+| O-71 | Open | Try the 3.2.231 changes with real clips and your ears (plan 56, APP-554 to APP-557): (1) film one narrated shot on Veo with Clip sound under the narration set to Ambience only and listen: is there mu… | Done: unit tests, typecheck, and on screen in the dev server with stand-ins for the providers: the clip sound choice an… |
 
 ## 3. Plans in future-improvements/
 
@@ -189,10 +192,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
+| [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>556 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>560 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -706,6 +710,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
 | APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |
 | APP-548 | Completed | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings d… |
+| APP-554 | Completed | A film narrated by one recorded voice still lets each clip make its own sound (music and ambience), because Recorded voiceover and the Soun… |
+| APP-555 | Completed | Nothing says before filming that a narrated line is longer than its clip; the rough cut warns only afterwards (estimateSpeechSeconds is unu… |
+| APP-556 | Completed | The Narrator panel's Assemble rough cut passes no music (the engine supports one music bed at a constant level) and nothing lowers it while… |
+| APP-557 | Completed | A new narrated film starts on Gemini Kore whatever the language; the narrator type and language are not used |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

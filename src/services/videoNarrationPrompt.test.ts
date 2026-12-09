@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inferVoiceType, resolveVoiceType, applyVoicePlan, buildNarrationSentence, modelSpeaksFromPrompt, NO_SPEECH_SENTENCE, planVoice, resolveVoiceSource, withNarration, withoutSpeech } from './videoNarrationPrompt.ts';
+import { inferVoiceType, resolveVoiceType, applyVoicePlan, buildNarrationSentence, modelSpeaksFromPrompt, NO_SPEECH_NO_MUSIC_SENTENCE, NO_SPEECH_SENTENCE, planVoice, resolveVoiceSource, withNarration, withoutSpeech } from './videoNarrationPrompt.ts';
 
 const MOTION = 'Dolly in slowly toward a row of glass jars on a sunlit wooden shelf. Camera movement: slow dolly in.';
 const LINE = 'Most of us meet Ayurveda as a jar on a kitchen shelf.';
@@ -107,6 +107,17 @@ test('the prompt follows the plan and is not changed twice', () => {
   assert.ok(!silent.includes(LINE));
   assert.equal(withoutSpeech(silent), silent);
   assert.equal(applyVoicePlan(MOTION, { mode: 'unchanged' }, LINE), MOTION);
+});
+
+test('a film that asks for no music is not also told "ambience and music"', () => {
+  const quiet = applyVoicePlan(MOTION, { mode: 'silent' }, LINE, undefined, { music: false });
+  assert.ok(quiet.endsWith(NO_SPEECH_NO_MUSIC_SENTENCE));
+  assert.ok(!quiet.includes('ambience and music only'));
+  assert.equal(withoutSpeech(quiet, { music: false }), quiet);
+  assert.equal(withoutSpeech(quiet), quiet, 'either sentence counts as already said');
+  assert.equal(withoutSpeech(applyVoicePlan(MOTION, { mode: 'silent' }, LINE)), applyVoicePlan(MOTION, { mode: 'silent' }, LINE));
+  assert.ok(applyVoicePlan(MOTION, { mode: 'silent' }, LINE, undefined, { music: true }).endsWith(NO_SPEECH_SENTENCE), 'music allowed keeps the old sentence');
+  assert.equal(applyVoicePlan(MOTION, { mode: 'unchanged' }, LINE, undefined, { music: false }), MOTION);
 });
 
 test('who speaks is read from what is written, and not guessed when it does not say', () => {

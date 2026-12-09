@@ -1319,6 +1319,8 @@ export type StoryBible = {
   voiceChoicePending?: boolean;
   /** The one voice used to record every narrated line, so the film has a single narrator. */
   narratorVoice?: import('./services/narratorVoice').NarratorVoice;
+  /** What the video model may still make when the narrator is recorded once and the clips are filmed under it (Ambience only, Silent or Leave as it is); empty = Ambience only. It applies only where no Sound policy is set for the shot, scene or film. */
+  narrationClipSound?: import('./services/narrationClipSound').NarrationClipSound;
   directorPersona?: string;
   directorPersonaPrompt?: string;
   directorStoryboardSnapshots?: DirectorStoryboardSnapshot[];

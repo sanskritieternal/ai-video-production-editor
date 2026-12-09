@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyAudioPolicyToPrompt, audioPolicyEffects, changeProjectAudioPolicy, changeSceneAudioPolicy, getProjectAudioPolicies, normalizeProjectAudioPolicies,
+  AUDIO_POLICIES, applyAudioPolicyToPrompt, audioPolicyEffects, changeProjectAudioPolicy, changeSceneAudioPolicy, getProjectAudioPolicies, normalizeProjectAudioPolicies,
   resolveAudioPolicy, setProjectAudioPolicies, subscribeAudioPolicies,
 } from './audioPolicy.ts';
 
@@ -21,6 +21,20 @@ test('saved values are cleaned: unknown policies are dropped', () => {
   assert.equal(project.global, 'auto');
   assert.deepEqual(project.scenes, { '1': 'silent' });
   assert.deepEqual(normalizeProjectAudioPolicies('silent', [1]).scenes, {});
+});
+
+test('Ambience only lets the model make room sound and effects, with no voice and no music', () => {
+  const fx = audioPolicyEffects('ambience-only');
+  assert.equal(fx.allowModelAudio, true);
+  assert.equal(fx.music, false);
+  assert.match(fx.promptSuffix, /no speech, no voice-over, no music/);
+  assert.ok(AUDIO_POLICIES.some((entry) => entry.id === 'ambience-only' && /may still contain some music/.test(entry.label)), 'the dropdown says it cannot be forced');
+  assert.deepEqual(normalizeProjectAudioPolicies('ambience-only', { '2': 'ambience-only', '3': 'loud' }), { global: 'ambience-only', scenes: { '2': 'ambience-only' } });
+});
+
+test('only the policies that leave music to the model say so', () => {
+  const withMusic = AUDIO_POLICIES.filter((entry) => audioPolicyEffects(entry.id).music).map((entry) => entry.id);
+  assert.deepEqual(withMusic, ['auto', 'model-audio']);
 });
 
 test('each policy says whether the model may make sound and what the prompt adds', () => {

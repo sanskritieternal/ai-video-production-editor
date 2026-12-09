@@ -4,6 +4,20 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.231] - 2026-12-09
+
+### Changed
+
+- Filming, Narrator: a new **Clip sound under the narration** choice says what the video model may still make when the narrator is recorded once and the clips are filmed under it: **Ambience only** (the default: room sound and effects, no voice, no music), **Silent**, or **Leave as it is**. It applies only where no Sound policy is set for the shot, the scene or the film, so a policy you chose always wins. Video models have no "effects but no music" switch, so Ambience only is asked for in the prompt and a clip may still have some music.
+- Sound policy (film, scene and shot lists): a new **Ambience only (may still contain some music)** entry. **Silent** now also switches off Veo's own sound on Replicate (its generate_audio switch); a model with no switch still needs "Remove clip sound" on the clip.
+- Filming, Narrator: before you film, one sentence sums up how the narrated lines fit the project's clip length, for example "34 narrated lines: 29 fit the 6 s clip, 4 would be slowed (shots 7, 15, 22, 30), 1 is too long (shot 12, about 14 s)". Only the lines that need attention are listed, each with **Edit the line**, and **Use N s clips** offers the smallest length that fits nine lines in ten, with the extra seconds. Nothing changes until you click.
+- Filming, Narrator, Assemble rough cut: a tick, **Add music and lower it under the narration**, with a choice of music from the Media Bin. The music is one bed that drops under each narration line and comes back between them. Without the tick the rough cut has no music, as before.
+- Filming, Narrator: the panel suggests a free Edge voice for the film, in the language the narrated lines are written in and of the narrator's type (needs the desktop app). A film with no narrator and no recordings yet starts with it; any other film is offered it with **Use it**.
+
+### Fixed
+
+- A film that asks for no music (No music, Dialogue only, Narration only, Silent) is no longer sent "ambience and music only" next to "no music".
+
 ## [3.2.230] - 2026-12-09
 
 ### Fixed

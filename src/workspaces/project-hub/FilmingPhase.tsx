@@ -494,6 +494,7 @@ export type FilmingPhaseProps = {
   setActivePhase: React.Dispatch<React.SetStateAction<ProductionPhase>>;
   setError: (value: string | null) => void;
   setFilmingFocusShot: React.Dispatch<React.SetStateAction<number>>;
+  setStoryboardFocusShot: React.Dispatch<React.SetStateAction<number>>;
   setFullResView: React.Dispatch<React.SetStateAction<{ url: string; title?: string; }>>;
   setIsFilmingModelDropdownOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setKlingAspectRatio: React.Dispatch<React.SetStateAction<"16:9" | "9:16" | "1:1">>;
@@ -612,6 +613,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   setActivePhase,
   setError,
   setFilmingFocusShot,
+  setStoryboardFocusShot,
   setFullResView,
   setIsFilmingModelDropdownOpen,
   setKlingAspectRatio,
@@ -689,7 +691,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                                 <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
-                                                <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
+                                                <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} clipOptions={getVideoDurationConfig(videoModel).supported ? [...getVideoDurationConfig(videoModel).options] : []} onSetClipSeconds={(seconds) => setVideoDurationSeconds(seconds)} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
                                             </>
                                         )}
                                         <button
