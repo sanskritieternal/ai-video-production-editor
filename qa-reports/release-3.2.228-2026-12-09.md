@@ -1,7 +1,7 @@
 # Release 3.2.228 - packaged build check (2026-12-09)
 
-Built from commit `9274b14f` (branch `claude/one-voice-per-character`, PR 415 open, not merged; origin/main was 3.2.227), tag `v3.2.228` (local, not pushed).
-Package: `F:/ai-video-build-220/release/win-unpacked` (unpacked, unsigned, no installer). The QA copy was not touched.
+Built from commit `9274b14f` (branch `claude/one-voice-per-character`, PR 415, merged as `fcd4ad1a`; origin/main was 3.2.227 before it), tag `v3.2.228` (pushed after the check below).
+Package: `F:/ai-video-build-220/release/win-unpacked` (unpacked, unsigned, no installer). The QA copy was not touched by the build; after the check it was updated to 3.2.228 on the owner's word (480 files equal by sha256, ProductVersion 3.2.228.0, not started afterwards).
 
 ## What is in it
 - Character Sheet: the Voice box is one picker with all eight engines, each engine's voice list (on demand), the ElevenLabs model and output format, Test voice, a line saying what an engine is missing, and Remove voice (APP-546).
