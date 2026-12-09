@@ -21,12 +21,12 @@ Package: `F:/ai-video-build-220/release/win-unpacked` (unpacked, unsigned, no in
 | exe ProductVersion | 3.2.228.0 |
 | Start on a robocopy scratch copy with its own profile (debug port) | page loaded; the desktop bridge and the Edge voice bridge present; the Filming page shows the Narrator panel with "Its own voice" and "A character's voice" |
 | Shot voiceover in the package: a character locked to Edge (hi-IN-MadhurNeural), sample shot loaded into the page | real audio made: 31,392 bytes of audio/mpeg in 3.1 s, no key and no error |
+| Character Sheet picker in the package (a later check, scratch copy of the same build, port 9229, throwaway profile) | all eight engines listed; Edge: the real list of 301 voices, Madhur picked, a real test line played (MP3); Windows: the real list (2 voices); Local: "install the offline voices first"; Gemini, MiniMax, Azure and a custom server: the right missing-key or server line; ElevenLabs: a stand-in voice list, model and output format saved in the old fields; Remove voice cleared it; a character with a locked Edge voice shows it on the sheet in light and dark; no page errors |
 
 Earlier checks on the dev server (before packaging), with stand-ins for ElevenLabs and Gemini: the Character Sheet picker (light and dark, 1600 and 1024 wide); the real Filming page Narrator panel and its dialogs; which service each sample shot's voiceover calls (Edge: none of ElevenLabs; Gemini character: Gemini; no voice or no character: default ElevenLabs voice with a note on the shot; an old ElevenLabs id: that id; with a narrator set: the narrator's voice); the Settings line. See `future-improvements/55-one-voice-per-character.md`.
 
 ## Not checked
-- Real voice lists or test lines from Azure, Windows, Local, MiniMax or a custom server, and any real ElevenLabs or Gemini recording (they need keys): owner row O-67.
+- Real voice lists or test lines from Azure, MiniMax or a custom server, and any real ElevenLabs or Gemini voice list or recording (they need keys or a server): owner row O-67.
 - An older project (saved with only an ElevenLabs voice id) opened in the package.
-- The Character Sheet picker in the package (only the Narrator panel and the shot voiceover were driven there).
 - The Generate Voiceover button itself was not pressed in the package (the handler behind it was called).
 - No installer, macOS or Linux build. CI on PR 415 showed 3 checks passing before the last commit; not read again after packaging.
