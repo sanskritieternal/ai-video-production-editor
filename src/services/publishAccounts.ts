@@ -14,6 +14,8 @@ export type PublishAccountStatus = {
   connected: boolean;
   connectedAt: string | null;
   channelTitle: string;
+  /** The redirect addresses to register in the platform's developer app. */
+  redirectUris?: string[];
 };
 
 export type AccountState = 'needs client ID' | 'needs secret' | 'needs token' | 'ready to connect' | 'connected';
