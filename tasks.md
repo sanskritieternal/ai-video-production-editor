@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 25 |
+| Tracker rows (APP, GEN) | 31 |
 | Owner list (O-, L-) | 61 |
-| Plans in future-improvements/ | 17 of 58 |
+| Plans in future-improvements/ | 18 of 59 |
 | Completed or closed tracker rows | 562 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -42,6 +42,12 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-553 | App | Issue | The repeated-sentence check does not recover a repeated sentence in real Hindi | Pending | Found 2026-12-09 |
 | APP-558 | App | Improvement | Silent clips for video models that have no sound switch (Grok, Gemini Omni, VEO Studio hosted) are not automatic: the sound is removed only by hand with "Remov… | Pending | Plan 56 stage 1 left this open: a freshly filmed clip is held as video data and saved into the project folder later, and the sound can only be stripped from a… |
+| APP-559 | App | Improvement | A speaking shot with a recording on a model that cannot use one (Veo, Kling, Gemini Omni, Grok, the text and image Seedance models) gets no warning: the model… | Pending | Plan 57 stage 1: a before-filming list of the speaking shots that will not match, with a one-click fix for each |
+| APP-560 | App | Improvement | There is no film-wide or per-shot choice of how a speaking character gets their voice, and the Storyboard's "Voice Changer" tick is misnamed (it only picks the… | Pending | Plan 57 stage 2: a "Dialogue voice" setting (Automatic by default) for the film and an override per shot; the tick is renamed |
+| APP-561 | App | Improvement | No "voice, then film" for characters who speak on screen: each shot's recording is made on its own, then filmed, and nothing checks the line against the model'… | Pending | Plan 57 stage 3: record the speaking shots with their locked voices in order, check the fit, then film with a model that takes a recording |
+| APP-562 | App | Improvement | The voice changer is not part of the Filming flow: a filmed clip has to be changed by hand on the Voice page, and only ElevenLabs voices can be the target | Pending | Plan 57 stage 4: after filming, change the clip's voice to the character's locked ElevenLabs voice, keep it as the shot's recording and take the model's sound… |
+| APP-563 | App | Improvement | Nothing groups consecutive speaking shots into a conversation, checks that every speaker has a voice, or keeps their order and framing | Pending | Plan 57 stage 5: dialogue sequences (derived, not saved) and a Dialogue panel; one speaker per shot; no two voices in one clip yet |
+| APP-564 | App | Improvement | A line the video model speaks gets a voice described in words that ignores the character's locked voice, so the voice differs from clip to clip | Pending | Plan 57 stage 6: fill the voice type and an accent or language note from the locked voice when the character's own are empty |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -191,6 +197,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
+| [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Open | planned, not started. Date: 2026-12-10. |
 
 ## 4. Completed and closed tracker rows
 
