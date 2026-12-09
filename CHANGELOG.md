@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Explainer videos, draw-on: a picture on a dark, textured ground (a chalkboard from an image model) no longer draws specks along its borders. The draw-on measures how rough the ground is and ignores chalk dust, and leaves out tiny specks. Pictures on a clean ground draw exactly as before.
+
 ## [3.2.229] - 2026-12-09
 
 ### Fixed

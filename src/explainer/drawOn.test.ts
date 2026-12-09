@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvas } from '@napi-rs/canvas';
-import { buildRevealMap, createRevealPainter, drawPen, drawRevealFrame, drawSeconds, findBackground, findInk, penAt, revealedCount, type Pixels } from './drawOn.ts';
+import { buildRevealMap, createRevealPainter, drawPen, drawRevealFrame, drawSeconds, findBackground, findInk, groundTolerance, penAt, revealedCount, type Pixels } from './drawOn.ts';
 
 /** A picture drawn on a canvas, as pixels. */
 const picture = (width: number, height: number, draw: (ctx: any) => void, ground = '#FFFFFF'): Pixels => {
@@ -171,4 +171,66 @@ test('a real-size picture is mapped in reasonable time', { timeout: 60000 }, () 
   const ms = Date.now() - t0;
   assert.ok(map.inkPixels > 50000, `ink ${map.inkPixels}`);
   assert.ok(ms < 5000, `mapping and 150 frames of painting took ${ms} ms`);
+});
+
+// ---- APP-544: a textured, vignetted dark ground (a chalkboard from an image model) --------------------------------------------------
+
+/** A chalkboard: a dark ground that is darker at the corners, with chalk dust (isolated lighter specks), and two chalk strokes. */
+const chalkboard = (width = 400, height = 300) => {
+  let seed = 12345;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+    const dx = (x - width / 2) / (width / 2); const dy = (y - height / 2) / (height / 2);
+    const vignette = Math.round(11 - 11 * Math.min(1, (dx * dx + dy * dy) / 2.2));
+    let level = vignette;
+    if (random() < 0.045) level = vignette + 30 + Math.floor(random() * 45); // dust, lighter by 30 to 75
+    const i = (y * width + x) * 4; data[i] = level; data[i + 1] = level; data[i + 2] = level; data[i + 3] = 255;
+  }
+  const stroke = (x0: number, y0: number, x1: number, y1: number, level: number) => {
+    for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) { const i = (y * width + x) * 4; data[i] = level; data[i + 1] = level; data[i + 2] = level; }
+  };
+  stroke(60, 100, 340, 105, 238); // a white chalk line, 280 by 6 pixels
+  stroke(100, 200, 104, 260, 150); // a fainter grey one, 5 by 61 pixels
+  return { image: { width, height, data } as Pixels, strokePixels: 281 * 6 + 5 * 61 };
+};
+const marginInk = (map: { width: number; height: number; time: Float32Array }) => {
+  const mx = Math.round(map.width * 0.06); const my = Math.round(map.height * 0.06);
+  let ink = 0; let total = 0;
+  for (let y = 0; y < map.height; y += 1) for (let x = 0; x < map.width; x += 1) if (x < mx || x >= map.width - mx || y < my || y >= map.height - my) { total += 1; if (map.time[y * map.width + x] >= 0) ink += 1; }
+  return ink / total;
+};
+
+test('APP-544: the ground of a chalkboard is not ink: the margin stays empty and only the chalk strokes are drawn', () => {
+  const { image, strokePixels } = chalkboard();
+  const tolerance = groundTolerance(image, findBackground(image));
+  assert.ok(tolerance > 28 && tolerance <= 100, `the tolerance is raised for the rough ground, ${tolerance}`);
+  const map = buildRevealMap(image);
+  assert.ok(marginInk(map) < 0.001, `the margin is empty, ${marginInk(map)}`);
+  assert.ok(map.pieces <= 10, `${map.pieces} pieces`);
+  assert.ok(Math.abs(map.inkPixels - strokePixels) / strokePixels < 0.03, `${map.inkPixels} ink pixels for ${strokePixels} of chalk`);
+});
+
+test('APP-544: with the old fixed tolerance the same board speckles (the problem this fixes), and a given tolerance is still used as given', () => {
+  const { image } = chalkboard();
+  const old = findInk(image, { tolerance: 28 });
+  assert.ok(old.count > 2000, `the old tolerance finds ${old.count} ink pixels`);
+  const unfiltered = buildRevealMap(image, { tolerance: 28 });
+  assert.ok(marginInk(unfiltered) < 0.05, 'the speck cleanup alone already removes most of it');
+});
+
+test('a clean ground keeps the default tolerance, so the other styles draw exactly as before', () => {
+  assert.equal(groundTolerance(SCENE(), [255, 255, 255]), 28);
+  const empty = { width: 0, height: 0, data: new Uint8ClampedArray(0) };
+  assert.equal(groundTolerance(empty, [0, 0, 0]), 28);
+});
+
+test('specks of a few pixels are not strokes, but a picture of only dots keeps its dots', () => {
+  const lineAndSpecks = picture(200, 120, (ctx) => {
+    ctx.fillStyle = '#000000'; ctx.fillRect(20, 60, 100, 4);
+    for (const [x, y] of [[5, 5], [180, 20], [150, 100], [60, 10]]) ctx.fillRect(x, y, 2, 2);
+  });
+  assert.equal(buildRevealMap(lineAndSpecks).pieces, 1, 'only the line');
+  const dots = picture(100, 60, (ctx) => { ctx.fillStyle = '#000000'; ctx.fillRect(10, 10, 2, 2); ctx.fillRect(50, 30, 2, 2); });
+  assert.equal(buildRevealMap(dots).pieces, 2, 'nothing but dots: they are kept');
 });
