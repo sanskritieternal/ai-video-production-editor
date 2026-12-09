@@ -7,7 +7,8 @@ import type { MediaItem, TimelineClip } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
 import { transcribeForDubbing, transcriptionKeyTermsNote, transcriptionProviderLabel } from '../services/voiceCaptions';
 import { keyTermsForTranscription } from '../services/voiceKeyTerms';
-import { transcriptionIsFree } from '../services/transcriptionService';
+import { getLocalWhisperLanguage, transcriptionIsFree } from '../services/transcriptionService';
+import { NON_ENGLISH_SPEAKER_NOTE, speakerThresholdFor } from '../services/speakerThreshold';
 import { buildDubScript, describeSamplePlan, languageFromCode, planSpeakerSamples, scopeToClip, segmentTranscript, speakerLabels, type DubLine, type DubSlot, type SpeakerSamplePlan } from '../services/voiceDub';
 import { findLanguage } from '../services/voiceTranslate';
 import { ORIGINAL_SOUND_LABELS, type OriginalSoundMode } from '../services/voiceDuck';
@@ -101,7 +102,8 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
         // The turns come from the sound alone, on this computer; they replace the speakers the transcription gave (or did not give).
         setWorking('Finding speakers…');
         const count = Number.parseInt(speakerCount, 10);
-        const turns = await diarizeClip(item, count > 0 ? { speakers: count } : {});
+        const threshold = speakerThresholdFor(getLocalWhisperLanguage());
+        const turns = await diarizeClip(item, count > 0 ? { speakers: count } : threshold ? { threshold } : {});
         words = labelWordsWithTurns(result.words, turns.turns).words;
         speakerNote = ` ${turns.speakers} speaker${turns.speakers === 1 ? '' : 's'} found on this computer${count > 0 ? '' : turns.speakers === 1 ? ' (only one: if more people speak, say how many above and transcribe again)' : ' (the count is a guess: say how many people speak if you know)'}.`;
       }
@@ -159,6 +161,7 @@ const VoiceDubBox: React.FC<Props> = ({ mediaItems, timelineClips, names, dub, o
                 <input type="number" min={1} max={20} className="app-input app-input--compact w-16 text-[11px]" placeholder="find it" value={speakerCount} onChange={(event) => setSpeakerCount(event.target.value)} aria-label="How many people speak" data-testid="voice-dub-speaker-count" />
               </label>
             )}
+            {localSpeakers && toolsInstalled && !!speakerThresholdFor(getLocalWhisperLanguage()) && <span className="basis-full text-fg-subtle" data-testid="voice-dub-speaker-language-note">{NON_ENGLISH_SPEAKER_NOTE}</span>}
             {!toolsInstalled && <span className="text-fg-subtle">{isSpeakerBridgeAvailable() ? '(install the Speaker tools first)' : '(needs the desktop app)'}</span>}
           </div>
           {error && <p className="rounded-lg bg-danger/10 p-2 text-xs text-danger" role="alert">{error}</p>}

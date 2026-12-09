@@ -69,6 +69,10 @@ test('the suggested folder is a second drive on Windows when there is one, else 
   assert.equal(_test.suggestFolder({ userDataPath: '/data', platform: 'win32', existsSync: () => true }), 'D:\\ai-video-voice-models');
   assert.equal(_test.suggestFolder({ userDataPath: path.join('C:', 'data'), platform: 'win32', existsSync: () => false }), path.join('C:', 'data', 'voice-models'));
   assert.equal(_test.suggestFolder({ userDataPath: '/data', platform: 'linux', existsSync: () => true }), path.join('/data', 'voice-models'));
+  // APP-482: a test editor never picks the owner's second drive.
+  assert.equal(_test.suggestFolder({ userDataPath: path.join('C:', 'p'), platform: 'win32', existsSync: () => true, env: { STUDIO_USER_DATA_DIR: 'C:\\p' } }), path.join('C:', 'p', 'voice-models'));
+  assert.equal(_test.suggestFolder({ userDataPath: path.join('C:', 'p'), platform: 'win32', existsSync: () => true, env: { STUDIO_PACKAGED_TEST: '1' } }), path.join('C:', 'p', 'voice-models'));
+  assert.equal(_test.suggestFolder({ userDataPath: '/data', platform: 'win32', existsSync: () => true, env: {} }), 'D:\\ai-video-voice-models');
 });
 
 test('a fresh install reports the suggested folder and that nothing is installed', async () => {

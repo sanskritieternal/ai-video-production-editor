@@ -69,7 +69,7 @@ test('5_Shots.md: the layout, the 28 fields, the card lines and the voice fields
   assert.match(end.fields.get('description') ?? '', /CARD: end/);
   assert.equal(end.fields.get('voiceoverText'), '');
   const first = shots[0];
-  assert.equal(first.fields.get('characters'), 'CH-MEERA');
+  assert.equal(first.fields.get('characters'), 'CH-MEERA, CH-NARRATOR'); // GEN-010: the narrator voices this shot
   assert.equal(first.fields.get('voiceCharacterName'), 'Narrator');
   assert.equal(first.fields.get('cameraMovementPreset'), 'dolly-in');
   assert.match(first.fields.get('voiceoverDurationSeconds') ?? '', /^\d+\.\d$/);

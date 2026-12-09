@@ -44,6 +44,11 @@ export const castChoices = (bible: Pick<Bible, 'characters' | 'props'>): CastCho
 /** The characters whose voice can say a line: every character of the bible, the narrator included. */
 export const voiceChoices = (bible: Pick<Bible, 'characters'>): CastChoice[] => bible.characters.map((c) => ({ code: c.id, name: c.fields.name || c.id, kind: 'character' }));
 
+/** The `characters` line of a shot with the narrator added when the narrator speaks its line (GEN-010): the narrator is part of the cast of every shot they voice,
+ * heard and never shown (the app keeps a voice-only character out of the picture prompt). Nothing changes for a shot another voice speaks, or one with no line. */
+export const withNarratorCast = (characters: string[], voice: { id: string; type: string } | null | undefined, hasLine: boolean, bible: Pick<Bible, 'characters'>): string[] =>
+  hasLine && voice?.type === 'narrator' && bible.characters.some((c) => c.id === NARRATOR_CODE) && !characters.includes(NARRATOR_CODE) ? [...characters, NARRATOR_CODE] : characters;
+
 /** The voice written for a shot: the chosen character when the bible has one with that code; null when it follows the script's speaker. */
 export const chosenVoice = (bible: Pick<Bible, 'characters'>, voice: string | undefined | null): { id: string; type: 'narrator' | 'character' } | null => {
   const code = String(voice ?? '').trim();

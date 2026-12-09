@@ -114,3 +114,9 @@ export const whisperChoiceWarning = (model: string, language: string): string =>
   if ((model === 'small' || model === 'turbo') && language === 'gu') return 'Whisper small and turbo cannot read Gujarati speech: on 10 real recorded sentences the words came out wrong, and 9 of 10 repeated one word until it ran out. Use another transcription provider for Gujarati.';
   return '';
 };
+
+/** The error when every stretch came out as noise or nothing. For a choice measured to read badly it says so, instead of blaming the recording (APP-480). */
+export const whisperNoWordsMessage = (model: string, language: string): string => {
+  const warning = whisperChoiceWarning(model, language);
+  return warning ? `The offline transcription heard no words. ${warning}` : 'The offline transcription heard no words. Check that the recording has clear speech.';
+};

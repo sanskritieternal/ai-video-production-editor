@@ -173,7 +173,9 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
       : ['text-to-video', ...(takesImage ? ['image-to-video' as const] : [])];
   return endpointModels(endpoint).map((model) => {
     const alias = hostedTextAlias(endpoint.id, model.id);
-    const entries = avatarOnly ? (['avatar-workspace'] as const) : PAGE_ENTRIES[media];
+    const entries: readonly ModelEntryPoint[] = avatarOnly ? (['avatar-workspace'] as const) : PAGE_ENTRIES[media];
+    // Like the built-in image and video models (APP-464). Nothing routes to an endpoint model by itself: the automatic choice works from a fixed list of built-in ids, so this lists the model and changes no behaviour.
+    const listed: readonly ModelEntryPoint[] = media === 'audio' || avatarOnly ? entries : [...entries, 'assistant', 'auto-routing'];
     return {
       key: `${endpoint.id}:${media}:${model.id}`,
       label: model.label,
@@ -184,8 +186,8 @@ export const buildEndpointRecords = (endpoint: CustomEndpoint): ModelCapabilityR
       status: 'integrated',
       verification: 'not-verified',
       availability,
-      entryPoints: ['settings', ...entries],
-      aliases: { settings: [alias], ...Object.fromEntries(entries.map((entry) => [entry, [alias]])) },
+      entryPoints: ['settings', ...listed],
+      aliases: { settings: [alias], ...Object.fromEntries(listed.map((entry) => [entry, [alias]])) },
       notes,
     };
   });
