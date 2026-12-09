@@ -16,14 +16,25 @@ const fs = require('fs/promises');
 const path = require('path');
 
 const CALLBACK_PATH = '/callback';
+/**
+ * Most platforms (X, Vimeo, Meta, Pinterest) take only a redirect address that was registered in the developer app, to the letter,
+ * so a random port cannot work. These platforms use one of these ports, tried in order. The owner registers all of them
+ * (http://127.0.0.1:<port>/callback) in each developer app. Google (desktop-app client) and TikTok (wildcard port) take any port.
+ */
+const FIXED_PORTS = [38201, 38202, 38203, 38204, 38205];
 const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000;
 
-const META_GRAPH = 'https://graph.facebook.com/v21.0';
+const GRAPH_VERSION = 'v25.0';
+const META_GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
 
 /**
  * What each platform needs. `clientIdParam` is the name the platform wants for the app's ID (TikTok calls it client_key).
- * `tokenMethod` 'GET' is for Meta, which takes the code in the query. Scopes and URLs are from memory and must be checked
- * against each platform's current docs before a real sign-in (see tracker O-63).
+ * `tokenMethod` 'GET' is for Facebook, which takes the code in the query. `tokenAuth` 'basic' sends the client ID and secret as an
+ * HTTP Basic header (Pinterest, Vimeo). `fixedPort` is true where the redirect address must be registered exactly (see FIXED_PORTS).
+ * `callbackPath` is the path sent as the redirect address when it is not CALLBACK_PATH. `longLivedUrl` is the second call that turns
+ * a short Instagram or Threads token into a 60-day one. `channelUrl` and `channelTitleOf` read the account name when the platform allows.
+ * Scopes and URLs were checked against each platform's developer docs on 2026-12-09 (tracker APP-541); where a page could not be read,
+ * the value is marked UNCONFIRMED here and in the tracker.
  */
 const PROVIDERS = {
   youtube: {
@@ -33,60 +44,80 @@ const PROVIDERS = {
     scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
     extraAuth: { access_type: 'offline', prompt: 'consent' },
     channelUrl: 'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',
+    channelTitleOf: (json) => (json.items && json.items[0] && json.items[0].snippet && json.items[0].snippet.title) || '',
   },
   tiktok: {
     name: 'TikTok', kind: 'oauth', pkce: true, secret: true, clientIdParam: 'client_key',
     idLabel: 'TikTok client key', idHint: 'from the TikTok developer portal',
     authUrl: 'https://www.tiktok.com/v2/auth/authorize/', tokenUrl: 'https://open.tiktokapis.com/v2/oauth/token/',
     scope: 'video.upload,video.publish',
+    // The tiktok redirect list takes a wildcard port, and its examples end in a slash: register http://127.0.0.1:*/callback/ . UNCONFIRMED: token URL and scope text (the docs would not load on 2026-12-09).
+    callbackPath: '/callback/',
   },
   instagram: {
     name: 'Instagram (Reels)', kind: 'oauth', pkce: false, secret: true, clientIdParam: 'client_id',
     idLabel: 'Meta app ID', idHint: 'from the Meta developer portal',
-    authUrl: 'https://www.facebook.com/v21.0/dialog/oauth', tokenUrl: `${META_GRAPH}/oauth/access_token`, tokenMethod: 'GET',
+    // Instagram API with Instagram Login: these scopes go with instagram.com, not the Facebook dialog.
+    authUrl: 'https://www.instagram.com/oauth/authorize', tokenUrl: 'https://api.instagram.com/oauth/access_token',
     scope: 'instagram_business_basic,instagram_business_content_publish',
+    fixedPort: true,
+    longLivedUrl: 'https://graph.instagram.com/access_token', longLivedGrant: 'ig_exchange_token',
   },
   facebook: {
     name: 'Facebook Pages', kind: 'oauth', pkce: false, secret: true, clientIdParam: 'client_id',
     idLabel: 'Meta app ID', idHint: 'from the Meta developer portal',
-    authUrl: 'https://www.facebook.com/v21.0/dialog/oauth', tokenUrl: `${META_GRAPH}/oauth/access_token`, tokenMethod: 'GET',
+    authUrl: `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`, tokenUrl: `${META_GRAPH}/oauth/access_token`, tokenMethod: 'GET',
     scope: 'pages_manage_posts,pages_read_engagement,pages_show_list',
+    fixedPort: true,
   },
   threads: {
     name: 'Threads', kind: 'oauth', pkce: false, secret: true, clientIdParam: 'client_id',
     idLabel: 'Threads app ID', idHint: 'from the Meta developer portal',
-    authUrl: 'https://threads.net/oauth/authorize', tokenUrl: 'https://graph.threads.net/oauth/access_token',
+    authUrl: 'https://threads.com/oauth/authorize', tokenUrl: 'https://graph.threads.com/oauth/access_token',
     scope: 'threads_basic,threads_content_publish',
+    fixedPort: true,
+    longLivedUrl: 'https://graph.threads.com/access_token', longLivedGrant: 'th_exchange_token',
   },
   x: {
     name: 'X (Twitter)', kind: 'oauth', pkce: true, secret: false, clientIdParam: 'client_id',
     idLabel: 'X client ID', idHint: 'from the X developer portal',
     authUrl: 'https://x.com/i/oauth2/authorize', tokenUrl: 'https://api.x.com/2/oauth2/token',
-    scope: 'tweet.write tweet.read users.read media.write offline.access',
+    scope: 'tweet.write tweet.read users.read media offline.access',
+    fixedPort: true,
   },
   pinterest: {
     name: 'Pinterest', kind: 'oauth', pkce: false, secret: true, clientIdParam: 'client_id',
     idLabel: 'Pinterest app ID', idHint: 'from the Pinterest developer portal',
     authUrl: 'https://www.pinterest.com/oauth/', tokenUrl: 'https://api.pinterest.com/v5/oauth/token',
     scope: 'boards:read,pins:read,pins:write',
+    tokenAuth: 'basic',
+    fixedPort: true,
   },
   linkedin: {
     name: 'LinkedIn', kind: 'oauth', pkce: false, secret: true, clientIdParam: 'client_id',
     idLabel: 'LinkedIn client ID', idHint: 'from the LinkedIn developer portal',
     authUrl: 'https://www.linkedin.com/oauth/v2/authorization', tokenUrl: 'https://www.linkedin.com/oauth/v2/accessToken',
-    scope: 'w_member_social r_liteprofile',
+    scope: 'w_member_social openid profile',
+    fixedPort: true,
+    channelUrl: 'https://api.linkedin.com/v2/userinfo',
+    channelTitleOf: (json) => json.name || '',
   },
   vimeo: {
     name: 'Vimeo', kind: 'oauth', pkce: false, secret: true, clientIdParam: 'client_id',
     idLabel: 'Vimeo client identifier', idHint: 'from the Vimeo developer portal',
     authUrl: 'https://api.vimeo.com/oauth/authorize', tokenUrl: 'https://api.vimeo.com/oauth/access_token',
     scope: 'upload public',
+    tokenAuth: 'basic',
+    fixedPort: true,
   },
   dailymotion: {
     name: 'Dailymotion', kind: 'oauth', pkce: false, secret: true, clientIdParam: 'client_id',
     idLabel: 'Dailymotion API key', idHint: 'from the Dailymotion developer portal',
     authUrl: 'https://www.dailymotion.com/oauth/authorize', tokenUrl: 'https://api.dailymotion.com/oauth/token',
+    // UNCONFIRMED: these are the older API's URLs and scope. The newer docs list video.upload, video.write and video.manage and show no
+    // user sign-in, so whether this flow still works must be tried with a real key (tracker APP-541).
     scope: 'manage_videos',
+    fixedPort: true,
   },
   telegram: {
     name: 'Telegram (channel)', kind: 'token', idLabel: 'Bot token', idHint: 'from @BotFather',
@@ -122,7 +153,7 @@ const authUrlFor = (platform, { clientId, redirectUri, challenge, state }) => {
 /** Reads the callback request: returns the code when the state matches, or throws with the reason. */
 const parseCallback = (requestUrl, expectedState) => {
   const url = new URL(requestUrl, 'http://127.0.0.1');
-  if (url.pathname !== CALLBACK_PATH) throw new Error('Not the sign-in page.');
+  if (url.pathname !== CALLBACK_PATH && url.pathname !== `${CALLBACK_PATH}/`) throw new Error('Not the sign-in page.');
   const error = url.searchParams.get('error');
   if (error) throw new Error(`The platform did not allow the sign-in (${error}).`);
   if (url.searchParams.get('state') !== expectedState) throw new Error('The sign-in did not match this request. Try again.');
@@ -187,6 +218,14 @@ const createStore = ({ root, encrypt, decrypt }) => {
   };
 };
 
+/** The redirect addresses the owner registers in the platform's developer app. */
+const redirectUrisFor = (platform) => {
+  const provider = PROVIDERS[platform];
+  if (!provider || provider.kind !== 'oauth') return [];
+  const path = provider.callbackPath || CALLBACK_PATH;
+  return provider.fixedPort ? FIXED_PORTS.map((port) => `http://127.0.0.1:${port}${path}`) : [`http://127.0.0.1:*${path}`];
+};
+
 /** What the screen may see about one platform: never a token or a secret. */
 const statusOf = (data, platform) => {
   const provider = PROVIDERS[platform];
@@ -201,6 +240,7 @@ const statusOf = (data, platform) => {
     kind: provider ? provider.kind : null,
     supported: Boolean(provider),
     needsSecret: Boolean(provider && provider.secret),
+    redirectUris: provider && provider.kind === 'oauth' ? redirectUrisFor(platform) : [],
     clientIdSet: provider && provider.kind === 'token' ? Boolean(account) : idSet,
     secretSet: Boolean(credentials.clientSecret),
     connected: Boolean(account),
@@ -218,37 +258,54 @@ const tokenFrom = (data) => data.refresh_token || data.access_token || (data.dat
  */
 const exchangeCode = async ({ fetchImpl, platform, clientId, clientSecret, code, verifier, redirectUri }) => {
   const provider = PROVIDERS[platform];
+  const basic = provider.tokenAuth === 'basic';
   const params = new URLSearchParams({
-    [provider.clientIdParam]: clientId,
+    ...(basic ? {} : { [provider.clientIdParam]: clientId }),
     code,
     redirect_uri: redirectUri,
     grant_type: 'authorization_code',
     ...(provider.pkce ? { code_verifier: verifier } : {}),
-    ...(provider.secret && clientSecret ? { client_secret: clientSecret } : {}),
+    ...(!basic && provider.secret && clientSecret ? { client_secret: clientSecret } : {}),
   });
-  const headers = { 'content-type': 'application/x-www-form-urlencoded' };
+  const headers = {
+    'content-type': 'application/x-www-form-urlencoded',
+    ...(basic ? { authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret || ''}`).toString('base64')}` } : {}),
+  };
   const url = provider.tokenMethod === 'GET' ? `${provider.tokenUrl}?${params.toString()}` : provider.tokenUrl;
   const init = provider.tokenMethod === 'GET' ? { method: 'GET' } : { method: 'POST', headers, body: params.toString() };
   const response = await fetchImpl(url, init);
   const data = await response.json();
   const token = tokenFrom(data);
   if (!response.ok || !token) {
-    const reason = data.error_description || data.error || (data.error && data.error.message) || 'no token came back';
+    const reason = data.error_description || (data.error && data.error.message) || data.error_message || data.error || 'no token came back';
     throw new Error(`${provider.name} did not give a sign-in to keep (${reason}). Check the client ID${provider.secret ? ' and secret' : ''} and that the sign-in was allowed.`);
   }
+  let kept = token;
+  // Instagram and Threads give a token that lasts about an hour; a second call turns it into one that lasts 60 days.
+  // If that call fails the short token is kept: the sign-in itself worked.
+  if (provider.longLivedUrl && data.access_token) {
+    try {
+      const longUrl = new URL(provider.longLivedUrl);
+      longUrl.search = new URLSearchParams({ grant_type: provider.longLivedGrant, client_secret: clientSecret || '', access_token: data.access_token }).toString();
+      const long = await fetchImpl(longUrl.toString(), { method: 'GET' });
+      if (long.ok) {
+        const longData = await long.json();
+        if (longData && longData.access_token) kept = longData.access_token;
+      }
+    } catch {
+      kept = token;
+    }
+  }
   let channelTitle = '';
-  if (platform === 'youtube' && provider.channelUrl) {
+  if (provider.channelUrl && provider.channelTitleOf && data.access_token) {
     try {
       const channel = await fetchImpl(provider.channelUrl, { headers: { authorization: `Bearer ${data.access_token}` } });
-      if (channel.ok) {
-        const json = await channel.json();
-        channelTitle = (json.items && json.items[0] && json.items[0].snippet && json.items[0].snippet.title) || '';
-      }
+      if (channel.ok) channelTitle = provider.channelTitleOf(await channel.json()) || '';
     } catch {
       channelTitle = '';
     }
   }
-  return { token, channelTitle };
+  return { token: kept, channelTitle };
 };
 
 /** Telegram: the bot token is checked with the bot's own getMe call. Returns the bot's username as the account name. */
@@ -273,10 +330,27 @@ const runSignIn = async ({ store, platform, openExternal, fetchImpl, http, timeo
   const { verifier, challenge } = makePkce();
   const state = base64url(crypto.randomBytes(16));
 
-  const server = http.createServer();
-  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const listenOn = (port) => new Promise((resolve, reject) => {
+    const candidate = http.createServer();
+    candidate.once('error', reject);
+    candidate.listen(port, '127.0.0.1', () => resolve(candidate));
+  });
+  let server = null;
+  if (provider.fixedPort) {
+    for (const candidatePort of FIXED_PORTS) {
+      try {
+        server = await listenOn(candidatePort);
+        break;
+      } catch {
+        server = null;
+      }
+    }
+    if (!server) throw new Error(`The sign-in ports ${FIXED_PORTS[0]} to ${FIXED_PORTS[FIXED_PORTS.length - 1]} are all in use on this computer. Close the program using them and try again.`);
+  } else {
+    server = await listenOn(0);
+  }
   const port = server.address().port;
-  const redirectUri = `http://127.0.0.1:${port}${CALLBACK_PATH}`;
+  const redirectUri = `http://127.0.0.1:${port}${provider.callbackPath || CALLBACK_PATH}`;
 
   try {
     const code = await new Promise((resolve, reject) => {
@@ -357,6 +431,8 @@ const register = ({ ipcMain, app, shell, safeStorage, http, fetchImpl }) => {
 
 module.exports = {
   register,
+  FIXED_PORTS,
+  redirectUrisFor,
   PROVIDERS,
   SUPPORTED,
   CALLBACK_PATH,

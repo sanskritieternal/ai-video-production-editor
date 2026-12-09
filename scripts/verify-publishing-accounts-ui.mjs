@@ -17,7 +17,7 @@ mkdirSync(screenshotDir, { recursive: true });
 
 // Runs in the page. Keeps each platform's state in memory so each action is visible on the screen.
 const stub = () => {
-  const blank = (platform, name, kind, idLabel, needsSecret) => ({ platform, name, kind, idLabel, idHint: '', supported: true, needsSecret, clientIdSet: false, secretSet: false, connected: false, connectedAt: null, channelTitle: '' });
+  const blank = (platform, name, kind, idLabel, needsSecret) => ({ platform, name, kind, idLabel, idHint: '', supported: true, needsSecret, clientIdSet: false, secretSet: false, connected: false, connectedAt: null, channelTitle: '', redirectUris: kind === 'oauth' ? ['http://127.0.0.1:*/callback'] : [] });
   const states = {
     youtube: blank('youtube', 'YouTube', 'oauth', 'Google client ID', false),
     tiktok: blank('tiktok', 'TikTok', 'oauth', 'TikTok client key', true),

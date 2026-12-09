@@ -5,7 +5,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const { PROVIDERS, SUPPORTED, makePkce, authUrlFor, parseCallback, createStore, statusOf, exchangeCode, runSignIn, saveBotToken, CALLBACK_PATH } = require('./publish-accounts');
+const { PROVIDERS, SUPPORTED, makePkce, authUrlFor, parseCallback, createStore, statusOf, exchangeCode, runSignIn, saveBotToken, CALLBACK_PATH, FIXED_PORTS, redirectUrisFor } = require('./publish-accounts');
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), 'publish-accounts-test-'));
 // A stand-in for the operating system's keychain: reversible, and the stored text is not the secret.
@@ -58,7 +58,7 @@ test('the store keeps the token and the client secret encrypted and never report
   assert.equal(await store.token('tiktok'), 'TOKEN-ABC');
   assert.equal((await store.credentials('tiktok')).clientSecret, 'SECRET-XYZ');
   const status = statusOf(await store.read(), 'tiktok');
-  assert.deepEqual(Object.keys(status).sort(), ['channelTitle', 'clientIdSet', 'connected', 'connectedAt', 'idHint', 'idLabel', 'kind', 'name', 'needsSecret', 'platform', 'secretSet', 'supported']);
+  assert.deepEqual(Object.keys(status).sort(), ['channelTitle', 'clientIdSet', 'connected', 'connectedAt', 'idHint', 'idLabel', 'kind', 'name', 'needsSecret', 'platform', 'redirectUris', 'secretSet', 'supported']);
   assert.equal(status.connected, true);
   assert.equal(status.secretSet, true);
   assert.equal(JSON.stringify(status).includes('TOKEN-ABC'), false);
@@ -172,4 +172,110 @@ test('export-only and unknown platforms are not available', async () => {
   const store = createStore({ root: scratch(), ...fakeSafe });
   await assert.rejects(runSignIn({ store, platform: 'snapchat', openExternal: async () => {}, fetchImpl: async () => ({}), http }), /not available yet/);
   assert.equal(PROVIDERS.telegram.kind, 'token');
+});
+
+test('platforms that need an exactly registered redirect use the fixed ports; Google and TikTok take any port', () => {
+  for (const id of ['x', 'vimeo', 'pinterest', 'instagram', 'facebook', 'threads', 'linkedin', 'dailymotion']) {
+    assert.equal(PROVIDERS[id].fixedPort, true, id);
+    assert.deepEqual(redirectUrisFor(id), FIXED_PORTS.map((port) => `http://127.0.0.1:${port}/callback`), id);
+  }
+  assert.deepEqual(redirectUrisFor('youtube'), ['http://127.0.0.1:*/callback']);
+  assert.deepEqual(redirectUrisFor('tiktok'), ['http://127.0.0.1:*/callback/']);
+  assert.deepEqual(redirectUrisFor('telegram'), []);
+});
+
+test('a callback with or without the trailing slash is the sign-in page', () => {
+  assert.equal(parseCallback('/callback/?code=A&state=S', 'S'), 'A');
+  assert.equal(parseCallback('/callback?code=A&state=S', 'S'), 'A');
+});
+
+test('the URLs and scopes written from the platforms\' developer docs on 2026-12-09 stay as they are', () => {
+  assert.equal(PROVIDERS.instagram.authUrl, 'https://www.instagram.com/oauth/authorize');
+  assert.equal(PROVIDERS.instagram.tokenUrl, 'https://api.instagram.com/oauth/access_token');
+  assert.equal(PROVIDERS.instagram.tokenMethod, undefined, 'Instagram takes a POST');
+  assert.equal(PROVIDERS.threads.authUrl, 'https://threads.com/oauth/authorize');
+  assert.equal(PROVIDERS.threads.tokenUrl, 'https://graph.threads.com/oauth/access_token');
+  assert.match(PROVIDERS.facebook.authUrl, /\/v25\.0\/dialog\/oauth$/);
+  assert.match(PROVIDERS.facebook.tokenUrl, /\/v25\.0\/oauth\/access_token$/);
+  assert.equal(PROVIDERS.x.scope.includes('media.write'), false);
+  assert.match(PROVIDERS.x.scope, /\bmedia\b/);
+  assert.equal(PROVIDERS.linkedin.scope.includes('r_liteprofile'), false);
+  assert.match(PROVIDERS.linkedin.scope, /openid profile/);
+});
+
+test('Pinterest and Vimeo send the client ID and secret as a Basic header, not in the body', async () => {
+  for (const platform of ['pinterest', 'vimeo']) {
+    let init;
+    const fetchImpl = async (_url, options) => { init = options; return { ok: true, json: async () => ({ access_token: 'AT', refresh_token: 'RT' }) }; };
+    const result = await exchangeCode({ fetchImpl, platform, clientId: 'ID', clientSecret: 'SEC', code: 'C', verifier: 'v', redirectUri: 'http://127.0.0.1:38201/callback' });
+    assert.equal(result.token, 'RT');
+    assert.equal(init.method, 'POST');
+    assert.equal(init.headers.authorization, `Basic ${Buffer.from('ID:SEC').toString('base64')}`);
+    assert.equal(init.body.includes('SEC'), false, platform);
+    assert.equal(init.body.includes('client_id'), false, platform);
+    assert.match(init.body, /grant_type=authorization_code/);
+  }
+});
+
+test('Instagram and Threads exchange the code by POST, then trade the short token for the long one', async () => {
+  for (const [platform, host] of [['instagram', 'graph.instagram.com'], ['threads', 'graph.threads.com']]) {
+    const calls = [];
+    const fetchImpl = async (url, options) => {
+      calls.push({ url: String(url), options });
+      if (calls.length === 1) return { ok: true, json: async () => ({ access_token: 'SHORT', user_id: 1 }) };
+      return { ok: true, json: async () => ({ access_token: 'LONG' }) };
+    };
+    const result = await exchangeCode({ fetchImpl, platform, clientId: 'APP', clientSecret: 'SEC', code: 'C', verifier: 'v', redirectUri: 'r' });
+    assert.equal(calls[0].options.method, 'POST', platform);
+    assert.match(calls[0].options.body, /client_secret=SEC/);
+    const second = new URL(calls[1].url);
+    assert.equal(second.host, host);
+    assert.match(second.searchParams.get('grant_type'), /exchange_token$/);
+    assert.equal(second.searchParams.get('access_token'), 'SHORT');
+    assert.equal(result.token, 'LONG', platform);
+  }
+});
+
+test('if the long-token call fails, the short token from the sign-in is kept', async () => {
+  let n = 0;
+  const fetchImpl = async () => { n += 1; if (n === 1) return { ok: true, json: async () => ({ access_token: 'SHORT' }) }; return { ok: false, json: async () => ({}) }; };
+  const result = await exchangeCode({ fetchImpl, platform: 'threads', clientId: 'A', clientSecret: 'S', code: 'C', verifier: 'v', redirectUri: 'r' });
+  assert.equal(result.token, 'SHORT');
+});
+
+test('LinkedIn\'s account name is read from userinfo', async () => {
+  const urls = [];
+  const fetchImpl = async (url) => {
+    urls.push(String(url));
+    if (urls.length === 1) return { ok: true, json: async () => ({ access_token: 'AT' }) };
+    return { ok: true, json: async () => ({ name: 'Film Maker' }) };
+  };
+  const result = await exchangeCode({ fetchImpl, platform: 'linkedin', clientId: 'c', clientSecret: 's', code: 'x', verifier: 'v', redirectUri: 'r' });
+  assert.equal(result.channelTitle, 'Film Maker');
+  assert.equal(urls[1], 'https://api.linkedin.com/v2/userinfo');
+});
+
+test('a fixed-port sign-in listens on a fixed port, moves to the next when one is busy, and says so when all are busy', async () => {
+  const store = createStore({ root: scratch(), ...fakeSafe });
+  await store.setCredentials('x', { clientId: 'cid' });
+  const blockers = [];
+  const block = (port) => new Promise((resolve, reject) => { const b = http.createServer(); b.once('error', reject); b.listen(port, '127.0.0.1', () => { blockers.push(b); resolve(); }); });
+  try {
+    await block(FIXED_PORTS[0]);
+    let redirectSeen = '';
+    const fetchImpl = async () => ({ ok: true, json: async () => ({ access_token: 'XAT', refresh_token: 'XRT' }) });
+    const openExternal = async (url) => {
+      const parsed = new URL(url);
+      redirectSeen = parsed.searchParams.get('redirect_uri');
+      const redirect = new URL(redirectSeen);
+      setImmediate(() => { http.get(`${redirect.origin}${redirect.pathname}?code=AUTH&state=${parsed.searchParams.get('state')}`, () => {}); });
+    };
+    const status = await runSignIn({ store, platform: 'x', openExternal, fetchImpl, http, timeoutMs: 5000 });
+    assert.equal(status.connected, true);
+    assert.equal(redirectSeen, `http://127.0.0.1:${FIXED_PORTS[1]}/callback`);
+    for (const port of FIXED_PORTS.slice(1)) await block(port).catch(() => {});
+    await assert.rejects(runSignIn({ store, platform: 'x', openExternal: async () => {}, fetchImpl, http, timeoutMs: 500 }), /are all in use/);
+  } finally {
+    for (const b of blockers) b.close();
+  }
 });
