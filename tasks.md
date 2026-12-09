@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 52 |
+| Tracker rows (APP, GEN) | 34 |
+| Owner list (O-, L-) | 53 |
 | Plans in future-improvements/ | 32 of 55 |
 | Completed or closed tracker rows | 537 (listed at the end) |
 
@@ -44,6 +44,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-481 | App | Issue | Speaker tools split one speaker into several labels on non-English speech | Pending | Found 2026-12-07 by the APP-137 real-file check |
 | APP-482 | App | Issue | A test editor started with its own profile still reads and writes the owner's voice-models folder | Pending | Found 2026-12-07 |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
+| APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | GEN-010 | Script generator | Issue | Where the Narrator is attached to shots as a cast member | Pending | Decide |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -125,6 +126,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-61 | Open | Live-check the 3.2.220 request-log line in the packaged app: start a VEO Studio video with a start frame and read the request line (start frame yes or no, mode). The unit test passes (12 of 12 in src… | Tracker: VEO Studio options (3.2.220, PR 376) |
 | O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Seen 2026-12-09 in a production build (vite build, served over http with a stubbed desktop bridge): all 26 pages tried… |
 | O-59 | Open | Python checker in `D:\` generator folder: change "the app's 13 formats" to "16 formats" in the productionFormat message (and accept arch-viz, travel, devotional), so the frozen comparison test passes… | Audit C-014, new formats |
+| O-63 | Open | Publishing accounts: create a developer app on each platform (Google for YouTube, TikTok, Meta for Instagram, Facebook and Threads, X, Pinterest, LinkedIn, Vimeo, Dailymotion; BotFather for Telegram)… | Tracker: APP-541. |
 
 ## 3. Plans in future-improvements/
 

@@ -1,7 +1,21 @@
 
 export { };
 
-
+/** One platform's publishing account as the screen may see it (never a token). */
+type PublishAccountStatus = {
+    platform: string;
+    name: string;
+    kind: 'oauth' | 'token' | null;
+    idLabel: string;
+    idHint: string;
+    supported: boolean;
+    needsSecret: boolean;
+    clientIdSet: boolean;
+    secretSet: boolean;
+    connected: boolean;
+    connectedAt: string | null;
+    channelTitle: string;
+};
 
 declare global {
     interface Window {
@@ -23,6 +37,13 @@ declare global {
                 load: () => Promise<{ kits: unknown[] }>;
                 save: (payload: { kits: unknown[] }) => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>;
                 importAsset: (payload: { kitId: string; slot: string }) => Promise<{ ok: boolean; canceled?: boolean; asset?: { path: string; url: string; name: string }; error?: string }>;
+            };
+            /** Publishing accounts (plan 51, O-40): sign-in to YouTube, kept in the main process (electron/publish-accounts.js). Status never includes a token. */
+            publishAccounts?: {
+                status: () => Promise<PublishAccountStatus[]>;
+                setCredentials: (payload: { platform: string; clientId?: string; clientSecret?: string }) => Promise<PublishAccountStatus>;
+                connect: (payload: { platform: string; token?: string }) => Promise<PublishAccountStatus>;
+                disconnect: (payload: { platform: string }) => Promise<PublishAccountStatus>;
             };
             /** The publishing plan (plan 51): pick the finished video and copy it into a project's Export folder (electron/publish-files.js). */
             publishFiles?: {

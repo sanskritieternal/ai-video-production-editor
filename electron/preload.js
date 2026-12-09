@@ -308,6 +308,12 @@ contextBridge.exposeInMainWorld('electron', {
     load: () => ipcRenderer.invoke('lookLibrary:load'),
     save: (payload) => ipcRenderer.invoke('lookLibrary:save', payload),
   },
+  publishAccounts: {
+    status: () => ipcRenderer.invoke('publishAccounts:status'),
+    setCredentials: (payload) => ipcRenderer.invoke('publishAccounts:setCredentials', payload),
+    connect: (payload) => ipcRenderer.invoke('publishAccounts:connect', payload),
+    disconnect: (payload) => ipcRenderer.invoke('publishAccounts:disconnect', payload),
+  },
   publishFiles: {
     pickVideo: () => ipcRenderer.invoke('publish:pickVideo'),
     copyIntoProject: (payload) => ipcRenderer.invoke('publish:copyIntoProject', payload),

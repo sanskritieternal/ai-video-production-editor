@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { checkApiKey, createKeyCheckTickets, keyCheckProviderForRow, type KeyCheckResult } from '../services/apiKeyCheck';
 import { LockIcon, CheckCircleIcon, KeyboardIcon, SettingsIcon, FolderIcon, SparklesIcon, InfoIcon, BrainCircuitIcon } from './icons';
+import { PublishingAccountsSection } from './PublishingAccountsSection';
 import { ShortcutAction, ShortcutMap, StudioAgentApprovalMode, StudioAgentControlMode, Workspace } from '../types';
 import { DEFAULT_SHORTCUTS, SHORTCUT_DEFINITIONS } from '../utils/shortcuts';
 import { clearCloudAuth, getCloudAuth, getCloudClientId, setCloudClientId, startCloudOAuth } from '../services/cloudAuthService';
@@ -43,7 +44,7 @@ import { getTranscriptionProvider, setTranscriptionProvider, type TranscriptionP
 
 type AiProvidersTab = SettingsTab;
 
-export type SettingsSection = 'providers' | 'local' | 'agents' | 'cloud' | 'shortcuts' | 'startup' | 'autosave';
+export type SettingsSection = 'providers' | 'local' | 'agents' | 'cloud' | 'publishing' | 'shortcuts' | 'startup' | 'autosave';
 
 type AutosaveSettings = {
     enabled: boolean;
@@ -550,6 +551,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
         { id: 'local', label: 'On this computer', hint: 'Ollama, LM Studio, ComfyUI', icon: BrainCircuitIcon },
         { id: 'agents', label: 'Agents', hint: localAgents.some((a) => a.installed) ? localAgents.filter((a) => a.installed).map((a) => a.label).join(', ') : 'Claude Code, Codex', icon: KeyboardIcon },
         { id: 'cloud', label: 'Cloud', hint: dropboxConnected || googleDriveConnected ? 'connected' : 'Dropbox, Google Drive', icon: FolderIcon },
+        { id: 'publishing', label: 'Publishing accounts', hint: 'YouTube', icon: SparklesIcon },
         { id: 'shortcuts', label: 'Shortcuts', hint: 'keyboard', icon: KeyboardIcon },
         { id: 'startup', label: 'Startup', hint: 'workspace, assistant', icon: SettingsIcon },
         { id: 'autosave', label: 'Autosave', hint: autosaveValues.enabled ? 'on' : 'off', icon: InfoIcon },
@@ -832,6 +834,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                                 {cloudError && <div className="pk-alert pk-alert--danger">{cloudError}</div>}
                             </div>
                         )}
+                        {section === 'publishing' && <PublishingAccountsSection />}
 
                         {section === 'shortcuts' && (
                             <div className="pk-stack">
