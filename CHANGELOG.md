@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Dub a clip, **Tell the speakers apart on this computer**: saying how many people speak no longer ends with "The local voice worker did not answer in time" on a recording of a minute or two. The search for that many speakers now gets more time, stops when the next try would not fit, and returns the closest result it has with a note.
+
 ## [3.2.227] - 2026-12-09
 
 ### Changed

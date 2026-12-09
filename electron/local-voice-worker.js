@@ -45,6 +45,34 @@ const loadAsrLibrary = () => {
  */
 const WHISPER_TOKENS_PER_SECOND = 30;
 
+/** The thresholds tried, from the default downward, when a count was asked for and the first answer has fewer speakers. */
+const COUNT_LADDER = [0.5, 0.45, 0.4, 0.35, 0.3, 0.25];
+
+/**
+ * A count was asked for and the first pass found fewer speakers: try the lower thresholds one by one and keep the result with the most speakers
+ * that is not more than asked for. Every pass costs about as much as the first (on a 100 s talk about 50 s), so a pass is only started when it fits
+ * in the time left (`budgetMs` from the start); otherwise the best result so far is returned with `stoppedEarly` (APP-542: the six passes after a
+ * count of 4 on a 100 s talk ran past the two minutes the worker was given and the whole answer was lost).
+ */
+const fitSpeakerCount = ({ segments, asked, runAt, firstPassMs = 0, budgetMs = Infinity, now = Date.now }) => {
+  const countOf = (list) => new Set(list.map((segment) => segment.speaker)).size;
+  let best = segments;
+  if (countOf(best) >= asked) return { segments: best, stoppedEarly: false };
+  const start = now();
+  let longestPass = firstPassMs;
+  for (const threshold of COUNT_LADDER) {
+    const spent = firstPassMs + (now() - start);
+    if (spent + longestPass * 1.15 > budgetMs) return { segments: best, stoppedEarly: true };
+    const passStart = now();
+    const again = runAt(threshold);
+    longestPass = Math.max(longestPass, now() - passStart);
+    const found = countOf(again);
+    if (found <= asked && found > countOf(best)) best = again;
+    if (found === asked) break;
+  }
+  return { segments: best, stoppedEarly: false };
+};
+
 const engineFor = (modelDir, language, threads) => {
   const key = `${modelDir}|${language}|${threads}`;
   if (loaded.has(key)) return loaded.get(key);
@@ -174,23 +202,24 @@ const handle = (message) => {
     if (type === 'diarize') {
       const threads = Number.isInteger(message.threads) && message.threads > 0 && message.threads <= 12 ? message.threads : 2;
       const clustering = { numClusters: Number.isInteger(message.numSpeakers) && message.numSpeakers > 0 ? message.numSpeakers : -1, threshold: Number.isFinite(message.threshold) ? message.threshold : 0.5 };
+      const startedAt = Date.now();
       const model = diarizerFor(String(message.modelDir), threads, clustering);
       const samples = resample(message.samples, message.rate, model.sampleRate);
       const run = () => model.process(samples).map((segment) => ({ start: segment.start, end: segment.end, speaker: segment.speaker }));
       let segments = run();
       const asked = clustering.numClusters > 0 ? clustering.numClusters : 0;
       // Asked for a count, the clustering can still come back with fewer speakers (on a real two-person recording it returned one). Then the
-      // thresholds are tried from the default downward, and the result with the most speakers that is not more than asked for is kept.
-      if (asked > 0 && new Set(segments.map((segment) => segment.speaker)).size < asked) {
-        for (const threshold of [0.5, 0.45, 0.4, 0.35, 0.3, 0.25]) {
-          model.setConfig({ clustering: { numClusters: -1, threshold } });
-          const again = run();
-          const found = new Set(again.map((segment) => segment.speaker)).size;
-          if (found <= asked && found > new Set(segments.map((segment) => segment.speaker)).size) segments = again;
-          if (found === asked) break;
-        }
+      // thresholds are tried from the default downward, as long as there is time left (APP-542), and the best result is kept.
+      let stoppedEarly = false;
+      if (asked > 0) {
+        const fitted = fitSpeakerCount({
+          segments, asked, firstPassMs: Date.now() - startedAt, budgetMs: Number.isFinite(message.budgetMs) ? message.budgetMs : Infinity,
+          runAt: (threshold) => { model.setConfig({ clustering: { numClusters: -1, threshold } }); return run(); },
+        });
+        segments = fitted.segments;
+        stoppedEarly = fitted.stoppedEarly;
       }
-      return { id, ok: true, segments, sampleRate: model.sampleRate, asked };
+      return { id, ok: true, segments, sampleRate: model.sampleRate, asked, ...(stoppedEarly ? { stoppedEarly: true } : {}) };
     }
     if (type === 'transcribe') {
       const threads = Number.isInteger(message.threads) && message.threads > 0 && message.threads <= 12 ? message.threads : 2;
@@ -220,5 +249,7 @@ module.exports = {
   handle,
   cleanTranscript,
   WHISPER_TOKENS_PER_SECOND,
+  fitSpeakerCount,
+  COUNT_LADDER,
   _test: { setRequire: (fn) => { requireLibrary = fn; sherpa = null; sherpaAsr = null; recognizer = null; recognizerKey = ''; } },
 };

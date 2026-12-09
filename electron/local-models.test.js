@@ -197,6 +197,8 @@ test('diarization returns the turns with the number of speakers, and passes the 
     assert.equal(result.speakers, 2);
     assert.equal(result.seconds, 10);
     assert.deepEqual([log.requests[0].type, log.requests[0].numSpeakers, log.requests[0].threshold], ['diarize', 2, 0.4]);
+    // APP-542: a count was asked for, so the worker is told how long it has for the extra passes (a 10 s clip: two minutes, less 20 s).
+    assert.equal(log.requests[0].budgetMs, 100000);
     speaker.stopWorker();
   } finally { cleanup(); }
 });
