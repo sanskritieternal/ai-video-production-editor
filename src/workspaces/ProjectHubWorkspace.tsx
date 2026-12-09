@@ -98,6 +98,9 @@ import {
 import { buildLoreSuggestionPrompt, parseLoreSuggestions } from '../data/loreGuide';
 import { summarizeWorld } from '../data/worldbuildingPresets';
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
+import { describeResolved, resolveVoice } from '../services/resolveVoice';
+import { currentHubVoiceEndpoint, settingsVoiceDefault, speakResolved } from '../services/speakResolved';
+import { isNarratorVoice } from '../services/narratorVoice';
 import {
     generateImageWithZTurbo,
     generateImageWithZImage,
@@ -3380,16 +3383,22 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const character = (shot.voiceChangerEnabled || shot.voiceCharacterId)
                 ? resolveShotVoiceCharacter(shot)
                 : undefined;
-            // A picked voice endpoint speaks with its own voice: the cast's ElevenLabs voice ids mean nothing to it.
-            const ownVoice = loadHubVoiceEndpoint();
-            const audioItem = ownVoice
-                ? await generateWithEndpoint(ownVoice, 'audio', { prompt: voiceText })
-                : await generateSpeechWithElevenLabs(voiceText, {
-                    voiceId: character?.elevenLabsVoiceId,
-                    modelId: character?.elevenLabsModelId,
-                    outputFormat: character?.elevenLabsOutputFormat,
-                });
-            const voiceLabel = character?.name ? `${character.name} Voiceover` : 'Voiceover';
+            // One rule picks the voice (plan 55): a picked voice endpoint, the shot's character, the narrator, then the Settings default.
+            const resolved = resolveVoice({
+                character,
+                characters: references.filter(ref => ref.type === 'character'),
+                narrator: isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : undefined,
+                hubEndpoint: currentHubVoiceEndpoint(),
+                defaults: settingsVoiceDefault(),
+            });
+            const audioItem = await speakResolved(voiceText, resolved);
+            const spokenBy = resolved.via === 'engine' ? resolved.characterName : undefined;
+            const voiceLabel = spokenBy ? `${spokenBy} Voiceover` : resolved.source === 'narrator' ? 'Narrator Voiceover' : 'Voiceover';
+            // When a choice was passed over (a character with no voice chosen, say) the shot says which voice was used instead.
+            if (resolved.notes.length > 0) {
+                const voiceNote = `Voice: ${describeResolved(resolved)}`;
+                setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
+            }
             const namedItem = { ...audioItem, name: `Shot ${shotNumber} ${voiceLabel}` };
             setMediaItems(prev => [...prev, namedItem]);
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {

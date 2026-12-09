@@ -9,6 +9,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Offline transcription (Hindi and other languages): when Whisper small or turbo falls into a loop and writes one word over and over, the loop is cut off, and that stretch is read again with the other model if it is installed. On 8 real Hindi sentences the mean word error fell from 0.70 to 0.60 for small and from 0.95 to 0.65 for turbo.
 - Dub a clip, **Tell the speakers apart on this computer**: saying how many people speak no longer ends with "The local voice worker did not answer in time" on a recording of a minute or two. The search for that many speakers now gets more time, stops when the next try would not fit, and returns the closest result it has with a note.
 
+## [3.2.228] - 2026-12-09
+
+### Changed
+
+- Character Sheet: the **Voice** box is now one picker for the character's voice. Choose any engine (Edge, Azure, Windows, Local, Gemini, ElevenLabs, MiniMax or your own server), then a voice from that engine's list; **Fetch Voices** or **Load voices** reads the list when you press it. ElevenLabs keeps its model and output format boxes. **Test voice** says a short line (a paid engine asks first). A line under the voice says when an engine needs a key or the desktop app. **Remove voice** takes it away. It is the same voice that Character voices on the Voice page locks, so the two agree.
+- Filming: **Narrator** is now a character's voice or its own voice with any engine, using the same picker. Narrators saved before this still work.
+- A shot's voiceover is spoken by the first of these that has a voice: the voice endpoint picked for the project, the voice of the shot's character, the narrator, then the Voice default in Settings, AI providers, Defaults. A shot whose character has no voice chosen says which voice was used instead.
+- Settings, AI providers, Defaults: a line says what the Voice default does.
+- Agents: the `elevenLabsVoiceId` setting of a character speaks only while the character has no voice locked by you; a locked voice always wins, and agents still cannot change it.
+
+### Fixed
+
+- A character locked to Edge, Azure, Gemini or another engine on the Voice page no longer has its shot voiceover sent to ElevenLabs with an empty voice.
+- A character that only had an ElevenLabs voice id on its sheet now has that voice locked when the project opens, so the Voice page and Filming see it. Removing a voice on the Voice page also clears that id, so it does not come back.
+
 ## [3.2.227] - 2026-12-09
 
 ### Changed

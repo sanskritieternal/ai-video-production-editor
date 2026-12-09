@@ -10,6 +10,9 @@ import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExtern
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../../services/burstReferences';
 import WindowedGrid from '../../components/WindowedGrid';
+import CharacterVoicePicker from '../../components/CharacterVoicePicker';
+import { withoutVoice } from '../../services/characterVoice';
+import { legacyPatchForPick } from '../../services/characterVoicePicker';
 import ShotLookPanel from '../../components/ShotLookPanel';
 import CoverageReviewPanel from '../../components/CoverageReviewPanel';
 import AnimaticButton from './AnimaticPlayer';
@@ -1271,52 +1274,13 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                                 rows={2}
                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
                                                             />
-                                                            <div className="grid grid-cols-1 gap-2">
-                                                                <div className="flex items-center justify-between">
-                                                                    <span className="text-[10px] uppercase tracking-wide text-fg-subtle">ElevenLabs Voice List</span>
-                                                                    <button
-                                                                        onClick={handleLoadElevenLabsVoices}
-                                                                        className="text-[10px] text-accent hover:text-accent font-semibold"
-                                                                    >
-                                                                        {voiceListStatus === 'loading' ? 'Loading…' : 'Fetch Voices'}
-                                                                    </button>
-                                                                </div>
-                                                                {voiceListError && (
-                                                                    <p className="text-[10px] text-danger">{voiceListError}</p>
-                                                                )}
-                                                                {elevenLabsVoices.length > 0 && (
-                                                                    <select
-                                                                        value={ref.elevenLabsVoiceId || ''}
-                                                                        onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsVoiceId: e.target.value } : r))}
-                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
-                                                                    >
-                                                                        <option value="">Select voice…</option>
-                                                                        {elevenLabsVoices.map(voice => (
-                                                                            <option key={voice.voice_id} value={voice.voice_id}>
-                                                                                {voice.name}
-                                                                            </option>
-                                                                        ))}
-                                                                    </select>
-                                                                )}
-                                                                <input
-                                                                    value={ref.elevenLabsVoiceId || ''}
-                                                                    onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsVoiceId: e.target.value } : r))}
-                                                                    placeholder="ElevenLabs Voice ID (e.g. JBFqnCBsd6RMkjVDRZzb)"
-                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
-                                                                />
-                                                                <input
-                                                                    value={ref.elevenLabsModelId || ''}
-                                                                    onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsModelId: e.target.value } : r))}
-                                                                    placeholder="ElevenLabs Model ID (e.g. eleven_multilingual_v2)"
-                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
-                                                                />
-                                                                <input
-                                                                    value={ref.elevenLabsOutputFormat || ''}
-                                                                    onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, elevenLabsOutputFormat: e.target.value } : r))}
-                                                                    placeholder="ElevenLabs Output Format (e.g. mp3_44100_128)"
-                                                                    className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
-                                                                />
-                                                            </div>
+                                                            <CharacterVoicePicker
+                                                                characterName={ref.name}
+                                                                profile={ref.voiceProfile}
+                                                                outputFormat={ref.elevenLabsOutputFormat}
+                                                                onChange={(next) => setReferences(prev => prev.map(r => (r.id !== ref.id ? r : next ? { ...r, voiceProfile: next, ...legacyPatchForPick(next) } : withoutVoice(r))))}
+                                                                onOutputFormat={(format) => setReferences(prev => prev.map(r => (r.id === ref.id ? { ...r, elevenLabsOutputFormat: format } : r)))}
+                                                            />
                                                             <textarea
                                                                 value={ref.backstory || ''}
                                                                 onChange={(e) => setReferences(prev => prev.map(r => r.id === ref.id ? { ...r, backstory: e.target.value } : r))}
