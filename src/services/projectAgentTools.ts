@@ -1013,7 +1013,7 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
         brandingApplicationPrompt: str('Products: how branding is applied (logo placement, label).'),
         environmentTimeOfDay: str(`Environments only: ${ENVIRONMENT_TIMES_OF_DAY.join(', ')}.`),
         environmentCoverageZones: strList('Environments only: named areas of the location that shots can use.'),
-        elevenLabsVoiceId: str('Characters: ElevenLabs voice id for their lines.'),
+        elevenLabsVoiceId: str('Characters: ElevenLabs voice id for their lines. It speaks only while the character has no voice locked by the user (Character Sheet or Voice page); a locked voice always wins, and agents cannot change it.'),
         elevenLabsModelId: str('Characters: ElevenLabs model id.'),
         elevenLabsOutputFormat: str('Characters: ElevenLabs output format.'),
         imageUrl: str('Reference image: https URL or data URL.'),

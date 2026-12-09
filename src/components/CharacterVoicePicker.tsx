@@ -21,6 +21,8 @@ type Props = {
   /** The new locked voice, or undefined when the character is set back to no voice of its own. */
   onChange: (profile: CharacterVoiceProfile | undefined) => void;
   onOutputFormat: (format: string) => void;
+  /** Whether to offer the ElevenLabs output format box. It is a setting of a character's files; the narrator has none. Default true. */
+  showOutputFormat?: boolean;
 };
 
 type Option = { value: string; label: string };
@@ -40,7 +42,7 @@ const field = 'app-input app-input--compact text-xs';
 /** Engines whose voices come from a list the app can load; the others are typed (MiniMax) or fixed (Gemini). */
 const LOADABLE: ReadonlySet<string> = new Set(['edge', 'azure', 'windows', 'local', 'elevenlabs', 'custom']);
 
-const CharacterVoicePicker: React.FC<Props> = ({ characterName, profile, outputFormat, onChange, onOutputFormat }) => {
+const CharacterVoicePicker: React.FC<Props> = ({ characterName, profile, outputFormat, onChange, onOutputFormat, showOutputFormat = true }) => {
   const [list, setList] = useState<ListState>(IDLE);
   const [loadedFor, setLoadedFor] = useState('');
   const [filter, setFilter] = useState('');
@@ -160,7 +162,7 @@ const CharacterVoicePicker: React.FC<Props> = ({ characterName, profile, outputF
           {profile.engine === 'elevenlabs' && (
             <>
               <input className={field} value={profile.model || ''} onChange={(event) => onChange(withModel(profile, event.target.value))} aria-label="ElevenLabs model id" placeholder="ElevenLabs Model ID (e.g. eleven_multilingual_v2)" />
-              <input className={field} value={outputFormat || ''} onChange={(event) => onOutputFormat(event.target.value)} aria-label="ElevenLabs output format" placeholder="ElevenLabs Output Format (e.g. mp3_44100_128)" />
+              {showOutputFormat && <input className={field} value={outputFormat || ''} onChange={(event) => onOutputFormat(event.target.value)} aria-label="ElevenLabs output format" placeholder="ElevenLabs Output Format (e.g. mp3_44100_128)" />}
             </>
           )}
 

@@ -1,6 +1,6 @@
 # Plan 55: one voice per character, the same engines on every page
 
-Status: stages 0-2 done (2026-12-09); stages 3-4 planned, not started. Date: 2026-12-09.
+Status: stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-542 to APP-545.
 
@@ -106,6 +106,14 @@ Checked: unit tests for the helpers; typecheck; in the app (dev server, light an
 5. MCP and agent tools: the voice a tool reports and sets goes through `voiceProfile`; the old `elevenLabsVoiceId` parameter keeps working.
 6. Tests: `resolveVoice` order, a locked Edge character is not sent to ElevenLabs, an unlocked character uses the default, a narrator that is a character, old `narratorVoice` values.
 7. Gate: typecheck, `npm test`, a live look at Filming with the same screens as before the change. One real clip or recording per paid engine needs the owner's keys; say plainly what was only unit-tested.
+
+### Stage 3 result (2026-12-09)
+
+Built: `src/services/resolveVoice.ts` (`resolveVoice`, `describeResolved`), `src/services/speakResolved.ts` (speaks with the answer; reads the Settings default and the picked endpoint), and in `narratorVoice.ts` the new shapes (`characterId`, `profile`) with `narratorOwnProfile` and `narratorFromProfile`. Used by `NarratorPanel.tsx` (new "Its own voice" or "A character's voice" choice, with the shared picker for the first) and by `handleGenerateShotVoiceover` in `ProjectHubWorkspace.tsx`. `VoiceSettings` gained a one-line `outputFormat` so a character's ElevenLabs file format still reaches the call.
+Order of choice, as built: the voice endpoint picked for the project, the shot's character, the narrator, the Settings default. A character with no voice, or one that cannot be used, is passed over and the shot's notes say which voice was used.
+Kept: an older saved narrator (provider and voice) still works and is shown as its own voice; the narrator panel still opens on Gemini and Kore when nothing was chosen (as before), while a shot with no character and no narrator set uses the Settings default.
+Agent tools: not changed to write a voice. `projectAgentTools.ts` says agents cannot change a locked voice, so the `elevenLabsVoiceId` parameter only speaks while the character has no locked voice; its description now says so.
+Checked: 12 unit tests for the order, the old id, the endpoint, the narrator shapes and damaged data; typecheck; the Narrator panel on a test page with sample shots (own voice, character voice, no voice, old id, confirm text; light and dark, 1024 wide). Not checked: the Filming and Storyboard pages themselves, a real shot voiceover, a real recording, the Settings hint on screen.
 
 ## Stage 4: release
 

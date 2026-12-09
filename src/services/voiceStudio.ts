@@ -68,6 +68,8 @@ export type VoiceSettings = {
   volume: number;
   /** ElevenLabs only: the speech model (empty = the default, eleven_multilingual_v2). Models differ in the languages they list. */
   model?: string;
+  /** ElevenLabs only, for one line (never saved): the audio file format a character was set up with, e.g. mp3_44100_128. Empty = the default. */
+  outputFormat?: string;
   /**
    * Set for one line only (never saved): what a mood or speed in the line asks of an ElevenLabs voice, as changes to the voice's own
    * speed, stability and style (see voiceMood.ts and elevenLabsSettings.ts).
@@ -393,7 +395,7 @@ export const synthesizeVoice = async (text: string, settings: VoiceSettings): Pr
   let item: MediaItem;
   if (settings.engine === 'gemini') item = await (await import('./geminiService')).generateSpeechWithTTS(geminiSpeechText(clean, settings.style), undefined, voice || 'Kore');
   else if (settings.engine === 'minimax') item = await (await import('./replicateService')).generateSpeechWithMinimax(clean, { voice, speed: Math.max(0.5, Math.min(2, 1 + settings.rate / 100)) });
-  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, expression: settings.expression, tuning: effectiveTuning(settings) });
+  else item = await (await import('./elevenLabsService')).generateSpeechWithElevenLabs(usesAudioTags(settings.model) ? audioTagsText(clean, settings.style) : clean, { voiceId: voice, modelId: settings.model || undefined, outputFormat: settings.outputFormat || undefined, expression: settings.expression, tuning: effectiveTuning(settings) });
   return { ...item, name: `${settings.engine}_${slug(clean)}.${item.name?.split('.').pop() || 'mp3'}`, prompt: clean, generatedBy: `${VOICE_ENGINE_LABELS[settings.engine]} ${voice || 'default'}` };
 };
 

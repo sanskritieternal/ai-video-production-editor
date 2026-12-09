@@ -1,7 +1,12 @@
 import React, { useRef, useState } from 'react';
-import type { MediaItem, ShotPrompt, StoryBible } from '../types';
+import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
-import { GEMINI_VOICE_NAMES, NARRATION_PROVIDERS, NARRATION_PROVIDER_LABELS, isNarratorVoice, modelVoiceWarning, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
+import { isNarratorVoice, modelVoiceWarning, narratorFromProfile, narratorOwnProfile, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
+import { describeResolved, resolveVoice } from '../services/resolveVoice';
+import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
+import { describeProfile, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
+import { engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
+import CharacterVoicePicker from './CharacterVoicePicker';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
 import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } from '../services/roughCut';
@@ -16,21 +21,20 @@ type Props = {
   context?: StudioToolContext;
   /** The saved file of a clip that is still held as video data (the exporter reads files, not data). */
   clipSourceUrl?: (shot: ShotPrompt) => string | undefined;
+  /** The cast, so a character's locked voice can be the narrator. */
+  references?: ReferenceItem[];
 };
 
-const record = async (text: string, narrator: NarratorVoice): Promise<MediaItem> => {
-  const voice = narrator.voice?.trim() || undefined;
-  if (narrator.provider === 'gemini') return (await import('../services/geminiService')).generateSpeechWithTTS(text, undefined, voice || 'Kore');
-  if (narrator.provider === 'minimax') return (await import('../services/replicateService')).generateSpeechWithMinimax(text, { voice });
-  return (await import('../services/elevenLabsService')).generateSpeechWithElevenLabs(text, { voiceId: voice });
-};
+const DEFAULT_NARRATOR: NarratorVoice = { provider: 'gemini', voice: 'Kore' };
 
 /**
  * One narrator for the whole film: choose a provider and voice once, record every spoken line with it,
  * film the clips silent and lay the recordings over them.
  */
-export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl }) => {
-  const narrator: NarratorVoice = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : { provider: 'gemini', voice: 'Kore' };
+export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references }) => {
+  const narrator: NarratorVoice = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : DEFAULT_NARRATOR;
+  const characters = (references || []).filter((reference) => reference.type === 'character');
+  const narratorCharacter = narrator.characterId ? characters.find((reference) => reference.id === narrator.characterId) : undefined;
   const [busy, setBusy] = useState<string | null>(null);
   const cancelRef = useRef(false);
 
@@ -39,7 +43,9 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
   const todo = shotsToRecord(shots);
   const recorded = spoken - todo.length;
   const warning = modelVoiceWarning(shots, storyBible.voiceSource);
-  const update = (patch: Partial<NarratorVoice>) => setStoryBible((previous) => ({ ...previous, narratorVoice: { ...narrator, ...patch } }));
+  const setNarrator = (next: NarratorVoice | undefined) => setStoryBible((previous) => ({ ...previous, narratorVoice: next }));
+  /** The voice that will speak every line, chosen by the one rule every page uses (no picked endpoint here: the narrator is chosen on this panel). */
+  const narratorResolved = () => resolveVoice({ characters, narrator, defaults: settingsVoiceDefault() });
 
   const recordAll = async (redo: boolean) => {
     const lines = shotsToRecord(shots, redo);
@@ -48,8 +54,10 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const doubling = alreadySpoken > 0
       ? `\n\n${alreadySpoken} narrated clip${alreadySpoken === 1 ? ' was' : 's were'} already filmed with the video model speaking. Use "Remove clip sound" first, or the model's voice will play together with the recording.`
       : '';
+    const resolved = narratorResolved();
+    const paid = resolved.via === 'endpoint' || engineIsPaid(resolved.settings.engine as VoiceEngine);
     const agreed = await confirmAction(
-      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${NARRATION_PROVIDER_LABELS[narrator.provider]}${narrator.voice ? ` (${narrator.voice})` : ''}, the same voice for every one. Each recording spends provider credits.${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so clips are filmed silent and the voice stays the same in every shot.`,
+      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${describeResolved(resolved)}, the same voice for every one.${paid ? ' Each recording spends provider credits.' : ''}${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so clips are filmed silent and the voice stays the same in every shot.`,
       { title: 'Record the narrator?', confirmLabel: `Record ${lines.length}` },
     );
     if (!agreed) return;
@@ -61,7 +69,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
       const line = lines[index];
       setBusy(`Recording line ${index + 1} of ${lines.length}`);
       try {
-        const item = await record(String(line.voiceoverText).trim(), narrator);
+        const item = await speakResolved(String(line.voiceoverText).trim(), resolved);
         const named = { ...item, name: `Shot ${line.shot} Narrator` };
         setMediaItems((previous) => [...previous, named]);
         setShotPrompts((previous) => previous.map((shot) => (shot.shot === line.shot ? { ...shot, voiceoverUrl: named.url } : shot)));
@@ -116,19 +124,33 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     <div className="batch-controls" role="group" aria-label="Narrator voice">
       {warning && !busy && <span className="batch-controls__status" role="status" style={{ flexBasis: '100%' }}>{warning}</span>}
       <label className="text-xs text-fg-muted flex items-center gap-1">Narrator
-        <select className="app-select" aria-label="Narrator voice provider" value={narrator.provider} onChange={(event) => update({ provider: event.target.value as NarratorVoice['provider'], voice: event.target.value === 'gemini' ? 'Kore' : '' })}>
-          {NARRATION_PROVIDERS.map((provider) => <option key={provider} value={provider}>{NARRATION_PROVIDER_LABELS[provider]}</option>)}
+        <select className="app-select" aria-label="Narrator voice source" value={narrator.characterId ? 'character' : 'own'}
+          onChange={(event) => {
+            if (event.target.value === 'character') setNarrator({ ...narrator, characterId: characters[0]?.id });
+            else { const { characterId: _gone, ...own } = narrator; setNarrator(isNarratorVoice(own) ? own : undefined); }
+          }}>
+          <option value="own">Its own voice</option>
+          <option value="character" disabled={characters.length === 0}>A character's voice</option>
         </select>
       </label>
-      <input
-        className="app-input"
-        aria-label="Narrator voice name or id"
-        list="narrator-voice-names"
-        value={narrator.voice || ''}
-        placeholder={narrator.provider === 'gemini' ? 'Voice name, e.g. Kore' : narrator.provider === 'elevenlabs' ? 'ElevenLabs voice id' : 'MiniMax voice id (optional)'}
-        onChange={(event) => update({ voice: event.target.value })}
-      />
-      <datalist id="narrator-voice-names">{narrator.provider === 'gemini' && GEMINI_VOICE_NAMES.map((name) => <option key={name} value={name} />)}</datalist>
+      {narrator.characterId ? (
+        <>
+          <select className="app-select" aria-label="Narrator character" value={narrator.characterId} onChange={(event) => setNarrator({ ...narrator, characterId: event.target.value })}>
+            {characters.map((reference) => <option key={reference.id} value={reference.id}>{reference.name}</option>)}
+          </select>
+          <span className="text-xs text-fg-muted" role="status">
+            {!narratorCharacter ? 'This character is not in the project any more.' : (() => {
+              const profile = sanitizeProfile(narratorCharacter.voiceProfile) || profileFromLegacyFields(narratorCharacter);
+              return profile ? describeProfile(profile) : `${narratorCharacter.name} has no voice chosen yet. Choose one on the Character Sheet, in Concept.`;
+            })()}
+          </span>
+        </>
+      ) : (
+        <div style={{ flexBasis: '100%' }}>
+          <CharacterVoicePicker characterName="the narrator" profile={narratorOwnProfile(narrator)} showOutputFormat={false}
+            onChange={(profile) => setNarrator(profile ? narratorFromProfile(profile) : undefined)} onOutputFormat={() => undefined} />
+        </div>
+      )}
       {busy
         ? <button type="button" className="app-button app-secondary" onClick={() => { cancelRef.current = true; }}>{busy} · Stop</button>
         : (
