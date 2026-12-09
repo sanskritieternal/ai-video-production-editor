@@ -15,6 +15,7 @@ type PublishAccountStatus = {
     connected: boolean;
     connectedAt: string | null;
     channelTitle: string;
+    redirectUris?: string[];
 };
 
 declare global {

@@ -4,6 +4,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.228] - 2026-12-09
+
+### Changed
+
+- Character Sheet: the **Voice** box is now one picker for the character's voice. Choose any engine (Edge, Azure, Windows, Local, Gemini, ElevenLabs, MiniMax or your own server), then a voice from that engine's list; **Fetch Voices** or **Load voices** reads the list when you press it. ElevenLabs keeps its model and output format boxes. **Test voice** says a short line (a paid engine asks first). A line under the voice says when an engine needs a key or the desktop app. **Remove voice** takes it away. It is the same voice that Character voices on the Voice page locks, so the two agree.
+- Filming: **Narrator** is now a character's voice or its own voice with any engine, using the same picker. Narrators saved before this still work.
+- A shot's voiceover is spoken by the first of these that has a voice: the voice endpoint picked for the project, the voice of the shot's character, the narrator, then the Voice default in Settings, AI providers, Defaults. A shot whose character has no voice chosen says which voice was used instead.
+- Settings, AI providers, Defaults: a line says what the Voice default does.
+- Agents: the `elevenLabsVoiceId` setting of a character speaks only while the character has no voice locked by you; a locked voice always wins, and agents still cannot change it.
+
+### Fixed
+
+- A character locked to Edge, Azure, Gemini or another engine on the Voice page no longer has its shot voiceover sent to ElevenLabs with an empty voice.
+- A character that only had an ElevenLabs voice id on its sheet now has that voice locked when the project opens, so the Voice page and Filming see it. Removing a voice on the Voice page also clears that id, so it does not come back.
+
 ## [3.2.227] - 2026-12-09
 
 ### Changed

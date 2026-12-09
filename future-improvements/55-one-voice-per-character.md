@@ -2,7 +2,7 @@
 
 Status: stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-542 to APP-545.
+Tracker: APP-545 to APP-548.
 
 ## Problem
 
@@ -67,7 +67,7 @@ There are three "default voice" settings, not one:
 
 Decision for the fallback (stage 3): `resolveVoice` uses (1) the Settings default, mapped to an engine (`elevenlabs` -> ElevenLabs, `minimax` -> MiniMax, `custom` -> its voice endpoint), and says which it used. The Voice page's last-used engine (2) is not a project default and is not used. The Settings default list has only three choices; widening it to all eight engines is a separate step, listed under "Not in this plan" until the owner asks.
 
-## Stage 1: one record, with migration (APP-542)
+## Stage 1: one record, with migration (APP-545)
 
 1. A migration `migrateCharacterVoices(references)`: a character with `elevenLabsVoiceId` and no `voiceProfile` gets a locked ElevenLabs profile (voice, model, default settings). A character that has both keeps its `voiceProfile`. The migration is idempotent and never deletes a field.
 2. Run it when a project is opened and when a package is imported (`projectService.ts`, `projectPackage.ts`).
@@ -82,7 +82,7 @@ Built: `migrateCharacterVoices`, `profileFromLegacyFields` and `legacyVoicePatch
 Checked: 7 new unit tests (id only, id with model, profile already there, empty id, other kinds of reference, second run, long id, sanitising round trip, which engines write the old id); typecheck; the full suite (4824 passed, 0 failed). Not checked: opening a real old project in the app.
 Changed from the plan: the output format has no place in `voiceProfile`, so it stays only in `elevenLabsOutputFormat` and stage 3 must read it from there. Package import was left alone: the Script Generator leaves these fields empty, so the load migration covers what a package brings in on the next open.
 
-## Stage 2: Character Sheet picker (APP-543)
+## Stage 2: Character Sheet picker (APP-546)
 
 1. Replace the three ElevenLabs boxes with the shared picker: engine dropdown with all eight engines, that engine's voice list (Fetch Voices for ElevenLabs; the Edge, Gemini and Windows lists for the others), model and output format only for ElevenLabs.
 2. Show the current voice as `describeProfile`, with Test and Lock, and "Open Character voices" for cloning and design.
@@ -97,7 +97,7 @@ Also fixed: removing a locked voice on the Voice page now clears the old ElevenL
 Choices: picking another engine starts with that engine's own voice and keeps speed, pitch, volume and the reference voice; the voice is saved as you pick (there is no separate Lock step on the sheet); Test voice asks first on a paid engine. The Voice page's own picker was not replaced: it has more (favourites, samples, tuning), so the shared component is used on the sheet only for now.
 Checked: unit tests for the helpers; typecheck; in the app (dev server, light and dark, 1600 and 1024 wide): Gemini, ElevenLabs with a stand-in voice list, Edge's desktop-only message, Remove voice, no horizontal overflow. Not checked: real voice lists and test lines from the other engines.
 
-## Stage 3: Narrator and shot voiceover (APP-544, APP-545)
+## Stage 3: Narrator and shot voiceover (APP-547, APP-548)
 
 1. Narrator panel: a choice "A character's voice" (a list of the cast) or "Its own voice" (the shared picker). `storyBible.narratorVoice` gains the choice. Saved values `{ provider, voice }` keep working and are read as "own voice".
 2. `NarratorPanel.record` and `handleGenerateShotVoiceover` call `resolveVoice` and then `synthesizeVoice`. The confirm text says which voice and engine will be used and whether it costs credits (`engineIsPaid`).

@@ -75,6 +75,12 @@ const PlatformCard: React.FC<{ status: PublishAccountStatus; onChanged: (next: P
         <span className="text-xs text-fg-subtle">{state}</span>
       </div>
 
+      {state !== 'connected' && !isToken && status.redirectUris && status.redirectUris.length > 0 && (
+        <p className="text-xs text-fg-subtle" style={{ marginTop: 8 }} data-redirect-uris={status.platform}>
+          Register {status.redirectUris.length > 1 ? 'these redirect addresses' : 'this redirect address'} in the {status.name} developer app: {status.redirectUris.join('  ')}
+        </p>
+      )}
+
       {state !== 'connected' && !isToken && (
         <div className="flex flex-wrap items-center gap-2" style={{ marginTop: 8 }}>
           <input

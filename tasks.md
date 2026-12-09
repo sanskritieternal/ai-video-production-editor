@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 32 |
-| Owner list (O-, L-) | 55 |
-| Plans in future-improvements/ | 18 of 57 |
-| Completed or closed tracker rows | 543 (listed at the end) |
+| Tracker rows (APP, GEN) | 25 |
+| Owner list (O-, L-) | 57 |
+| Plans in future-improvements/ | 17 of 57 |
+| Completed or closed tracker rows | 553 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -40,25 +40,18 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
-| APP-542 | App | Bug | Character voices live in two records: the Character Sheet writes only the old ElevenLabs fields while the Voice page locks a voiceProfile for any engine, so th… | Pending | Plan 55 stage 1 done (unreleased): a character with only an old ElevenLabs id gets a matching locked voice when a project opens (migrateCharacterVoices); one h… |
-| APP-543 | App | Bug | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines | Pending | Plan 55 stage 2 built (unreleased): the Character Sheet Voice box is a shared picker with all eight engines, each engine's voice list (loaded on demand), model… |
-| APP-544 | App | Bug | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices | Pending | Plan 55 stage 3 built (unreleased): the Narrator is a character's locked voice or its own voice with any engine (the shared picker); older saved narrators stil… |
-| APP-545 | App | Bug | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings default voice | Pending | Plan 55 stage 3 built (unreleased): resolveVoice picks the project's voice endpoint, then the shot character's voice, then the narrator, then the Settings defa… |
+| APP-542 | App | Bug | Asking the speaker tools for a number of people that the recording does not give at the default setting runs past 120 s on a 100 s talk and the worker is stopp… | Pending | Found 2026-12-09 |
+| APP-543 | App | Issue | Offline Whisper small repeats one word to the limit on about one real Hindi sentence in four; turbo fails on two of three | Pending | Found 2026-12-09 |
+| APP-544 | App | Issue | Explainer videos: the chalkboard style's real-model picture has a textured, vignetted black ground, so the draw-on counts speckle at the edges as ink | Pending | Found 2026-12-09 (APP-293 check) |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
 | GEN-006 | Script generator | Issue | ElevenLabs voice id, model and format for the Narrator | Blocked (key) | ElevenLabs key |
 | APP-167 | App | Improvement | Reel Maker, the rest (plan 33): the website ad, the catalogue, versions to test, the presenter, the 13 looks, site pictures and Synced to the voice are built a… | Needs you | Needs you, paid: (1) one real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), (2) one real Lyria 2 piece (Replic… |
 | APP-293 | App | Improvement | Explainer videos: the checks that need the VEO Studio API Engine switched on: a whiteboard picture from a real image model in each of the six styles, the tall… | Needs you | Needs you: switch on VEO Studio's API Engine (port 38108) and open the editor; then I run them (credits are authorised) |
-| APP-298 | App | Bug | API keys and cloud tokens stored in plaintext renderer localStorage (safeStorage unused) | Needs you | Done on the branch (38c0f88): keys and cloud tokens are encrypted with the OS credential store and removed from localStorage. Needs you: on Windows and macOS,… |
-| APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Done on the branch: ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start ComfyUI from the app and confirm the dialog a… |
+| APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
 | APP-302 | App | Issue | No pull-request CI: tests, typecheck and the tracker check do not gate changes | Needs you | Workflow added (.github/workflows/pr-checks.yml). Needs you: fix the GitHub Actions account issue in RELEASE_PROCESS.md; then mark the Linux job required and t… |
-| APP-306 | App | Issue | No spending limit anywhere: a batch, the bulk queue or an agent could start any number of paid generations | Needs you | Done on the branch: limits in paid items per run and per session (0 = off, the default), set on the Bulk queue page, enforced in batch runs, the bulk queue, ag… |
-| APP-307 | App | Bug | A video job that timed out or was retried was submitted to fal again, so it could be charged twice | Needs you | Done on the branch: submitted fal jobs are remembered by request; the same request again polls the running job instead of submitting; a timeout is reported as… |
-| APP-309 | App | Bug | After a restart the bulk queue ran again every row that was running when the editor closed, which could charge twice | Needs you | Done on the branch: such a row now shows an error that says it may already have been charged, and runs again only when you press Retry. Needs you: close the ed… |
-| APP-310 | App | Bug | The in-app Director Apply wrote the camera word as plain text and never set the movement dropdown, though APP-193 was closed as fixed for the agent path only | Needs you | Done on the branch: one rule (directorMovementFields) used by the agent tools and the Apply button. Needs you: run the Director on a scene with 'dolly in' and… |
-| APP-311 | App | Bug | The Video page's Auto model choice matched almost nothing: its ranking used Project Hub model ids and the page uses its own | Needs you | Done on the branch: each ranked id also lists its Video-page id. Needs you: choose Auto on the Video page for an action shot and check the status line names Se… |
-| APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Done on the branch: moving, adding, removing a scene and redrafting a chapter now move each scene's written shots with it. Needs you: write shots, move a scene… |
+| APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
@@ -105,7 +98,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-15 | Later | The rest of the audit backlog (243 findings) | P2 to P5 items not listed above. 2026-12-05: a batch fixed (APP-371 to 381); next candidates in APP-394 |
 | L-17 | Later | Node Space: link graph nodes to shots, store models as ids, make the Sampler node do something, give Tracker/Stabilize/Inpaint real processing | Bigger redesign of the node data model; typed ports, validation, resume and graph files are done; model ids and shot li… |
 | L-19 | Later | Windowed shot lists (only the visible tiles exist) and a split of `ProjectHubWorkspace.tsx` | Windowed tile grids done and seen live at 5,000 shots (APP-353). 2026-12-05: split out to `project-hub/` (APP-390). 202… |
-| L-20 | Later | Chunked shot requests for very long scripts (C-003, C-004, C-022), splitting `project.json`, memory numbers for large projects, and Release 8 differentiators (previs staging, animatic, AI rough-cut a… | Chunked shot requests built and unit-tested (APP-358). Memory measured 2026-12-05 (APP-383). Left: splitting `project.j… |
+| L-20 | Later | Chunked shot requests for very long scripts (C-003, C-004, C-022), splitting `project.json`, memory numbers for large projects, and Release 8 differentiators (previs staging, animatic, AI rough-cut a… | Chunked shot requests built and unit-tested (APP-358). Memory measured 2026-12-05 (APP-383). 2026-12-09: splitting `pro… |
 | L-22 | Later | Let more providers be the default for images and video (Runway, Higgsfield, Luma, MiniMax and the other Models-tab providers), and more engines for the Sound page's voice and music defaults | Needs the pages first: Make Image and Make Video run only Gemini, fal.ai, Replicate, xAI, MachGen, Local ComfyUI and cu… |
 | O-34 | Open | Check the FFmpeg wording in NOTICE | NOTICE now says the bundled FFmpeg is LGPL 2.1 or later and may include GPL parts, with the source link. Read it and sa… |
 | O-62 | Open | Library Upload files button | Done in an unpacked 3.2.226 build run from a scratch copy with its own profile (2026-12-09): button present, an image,… |
@@ -127,6 +120,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-27 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-65 | Open | Try the 3.2.227 build (F:/ai-video-production-editor-build/release-3.2.227/win-unpacked): the checks of O-64 in the package (speaker note and 0.7 for Hindi or Gujarati in Dub a clip; the Gujarati err… | qa-reports/release-3.2.227-2026-12-09.md |
+| O-66 | Open | Live checks left after the 2026-12-09 run (APP-298 to 312, 167, 293): (1) APP-300: start ComfyUI and answer the native dialog once; (2) APP-312: in the Script Generator write shots, move a scene up,… | Done in the run: APP-306, 307, 309, 310 (agent path), 311, 298 (Windows), and the six whiteboard pictures of APP-293. |
+| O-67 | Open | Live checks for plan 55 (one voice per character, APP-545 to APP-548), in a build with your keys: (1) Character Sheet: lock an Edge, Azure, Windows, Local, MiniMax or custom-server voice and press Te… | Done: unit tests, typecheck, the Character Sheet picker and the Narrator panel seen on screen with stand-ins. Not done:… |
 
 ## 3. Plans in future-improvements/
 
@@ -189,12 +184,12 @@ The status is read from each plan's own status line; open the file to see what i
 | [51-social-media-publishing.md](future-improvements/51-social-media-publishing.md) 51. Social media publishing | Open | Phases 1, 2A and 2B are built on branch `feat/social-publishing` (worktree `F:\ai-video-production-editor-social`), committed, not pushed, not packaged. Phase 3 (direct posting) and Phase 4 are not b… |
 | [52-cartoon-filming-style-drift.md](future-improvements/52-cartoon-filming-style-drift.md) Plan 52: cartoon style drift in Filming | Open | planned, not started. Date: 2026-12-08. |
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
-| [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Open | planned, not started. Date: 2026-12-08. |
+| [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>543 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>553 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -481,12 +476,18 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-295 | Completed | Project file: no schema version gate or migration, and the saver drops unknown top-level keys |
 | APP-296 | Completed | Project backup: only one backup generation, no restorable history |
 | APP-297 | Completed | Renaming a character, location or prop does not update the shots that use it by name |
+| APP-298 | Completed | API keys and cloud tokens stored in plaintext renderer localStorage (safeStorage unused) |
 | APP-299 | Completed | File IPC channels accept renderer-supplied absolute paths with no approved-roots check |
 | APP-301 | Completed | The local MCP/REST server has no tests for its token, Host and Origin checks |
 | APP-303 | Completed | The Linux test run fails: Windows-path assertions and missing binaries; about 94 caption assertions not root-caused |
 | APP-304 | Completed | check-public-release exits 1 with 22 findings on the current tree |
 | APP-305 | Completed | npm audit: 1 critical (cross-spawn), 3 high (Electron, tar, ws) |
+| APP-306 | Completed | No spending limit anywhere: a batch, the bulk queue or an agent could start any number of paid generations |
+| APP-307 | Completed | A video job that timed out or was retried was submitted to fal again, so it could be charged twice |
 | APP-308 | Completed | The paid-tool gate was advisory: an agent set confirm:true itself |
+| APP-309 | Completed | After a restart the bulk queue ran again every row that was running when the editor closed, which could charge twice |
+| APP-310 | Completed | The in-app Director Apply wrote the camera word as plain text and never set the movement dropdown, though APP-193 was closed as fixed for t… |
+| APP-311 | Completed | The Video page's Auto model choice matched almost nothing: its ranking used Project Hub model ids and the page uses its own |
 | APP-313 | Completed | Shots had no stable identity: a shot was a bare number that changes when shots are renumbered or moved |
 | APP-314 | Completed | Nothing told which pictures and clips no longer match their shot after the prompt, camera, cast, place or motion changed |
 | APP-315 | Completed | Edit: disable a clip (key D, context menu, agent tool) so it stays on the timeline but is not played, mixed or exported (ported from upstre… |
@@ -695,6 +696,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-538 | Completed | Script Generator: no check that narration terms are in the story bible glossary (audit C-036) |
 | APP-539 | Completed | Script Generator: a glossary entry's on-screen look (visualCue) is not offered to a shot that mentions the term (audit C-036) |
 | APP-540 | Completed | All 40 pages were bundled into the one app chunk (7.03 MB, 2.08 MB gzip), so the first screen parsed every page (audit A-023) |
+| APP-545 | Completed | Character voices live in two records: the Character Sheet writes only the old ElevenLabs fields while the Voice page locks a voiceProfile f… |
+| APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
+| APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |
+| APP-548 | Completed | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings d… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
