@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.229] - 2026-12-09
+
 ### Fixed
 
 - Offline transcription (Hindi and other languages): when Whisper small or turbo falls into a loop and writes one word over and over, the loop is cut off, and that stretch is read again with the other model if it is installed. On 8 real Hindi sentences the mean word error fell from 0.70 to 0.60 for small and from 0.95 to 0.65 for turbo.
