@@ -128,6 +128,8 @@ export const resolveVoiceSource = (shotSource: unknown, projectSource: unknown):
   (isVoiceSource(shotSource) ? shotSource : isVoiceSource(projectSource) ? projectSource : 'auto');
 
 export const NO_SPEECH_SENTENCE = 'Audio: ambience and music only. No voice-over, no dialogue, nobody speaks or moves their lips. No subtitles, no on-screen text.';
+/** The same, for a film whose Sound policy asks for no music: it must not say "and music" next to "no music". */
+export const NO_SPEECH_NO_MUSIC_SENTENCE = 'Audio: ambience and sound effects only. No voice-over, no dialogue, no music, nobody speaks or moves their lips. No subtitles, no on-screen text.';
 
 export type VoicePlan = {
   /** 'line': the model says the line. 'silent': the model is told not to speak. 'unchanged': the prompt is sent as it is. */
@@ -182,15 +184,16 @@ export const buildNarrationSentence = (line: string, speaker: NarrationSpeaker =
 };
 
 /** Tells a model that makes its own sound not to add speech. Returns the prompt unchanged when it already says so. */
-export const withoutSpeech = (prompt: string): string => {
+export const withoutSpeech = (prompt: string, options: { music?: boolean } = {}): string => {
   const body = String(prompt || '').trim();
-  if (!body || body.includes(NO_SPEECH_SENTENCE)) return body;
-  return `${body}${/[.!?"”]$/.test(body) ? '' : '.'} ${NO_SPEECH_SENTENCE}`;
+  const sentence = options.music === false ? NO_SPEECH_NO_MUSIC_SENTENCE : NO_SPEECH_SENTENCE;
+  if (!body || body.includes(NO_SPEECH_SENTENCE) || body.includes(NO_SPEECH_NO_MUSIC_SENTENCE)) return body;
+  return `${body}${/[.!?"”]$/.test(body) ? '' : '.'} ${sentence}`;
 };
 
 /** The prompt to send for a shot, following its voice plan. */
-export const applyVoicePlan = (prompt: string, plan: VoicePlan, line: string | null | undefined, speaker: NarrationSpeaker = {}): string => (
-  plan.mode === 'line' ? withNarration(prompt, line, speaker) : plan.mode === 'silent' ? withoutSpeech(prompt) : String(prompt || '').trim()
+export const applyVoicePlan = (prompt: string, plan: VoicePlan, line: string | null | undefined, speaker: NarrationSpeaker = {}, options: { music?: boolean } = {}): string => (
+  plan.mode === 'line' ? withNarration(prompt, line, speaker) : plan.mode === 'silent' ? withoutSpeech(prompt, options) : String(prompt || '').trim()
 );
 
 /**

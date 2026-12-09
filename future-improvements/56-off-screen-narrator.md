@@ -1,6 +1,6 @@
 # Plan 56: the off-screen narrator route (record once, film the clips under it)
 
-Status: stage 0 done (2026-12-09); stages 1-5 planned, not started. All four owner decisions made. Date: 2026-12-09.
+Status: stages 0-1 done (2026-12-09); stages 2-5 planned, not started. All four owner decisions made. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-550 to APP-553. Follows plan 55 (one voice per character), which made the narrator's voice a locked voice.
 
@@ -86,6 +86,19 @@ What this means for the design:
 3. The "Clip sound under the narration" choice and the rule for when it sets the project policy; shown where Record once is chosen.
 4. Update `docs/pages/PAGE_PROJECT.md`.
 5. Gate: typecheck, `npm test`, a look at the Filming page (dark and light, 1600 and 1024 wide), and say plainly which models were not run.
+
+### Stage 1 result (2026-12-09)
+
+Built: the `ambience-only` Sound policy (`audioPolicy.ts`: label "Ambience only (may still contain some music)", prompt "Only room sound and sound effects; no speech, no voice-over, no music, no score", and a new `music` flag on every policy); `narrationClipSound.ts` (the rule); `NO_SPEECH_NO_MUSIC_SENTENCE` and a `music` option on `withoutSpeech` and `applyVoicePlan` (`videoNarrationPrompt.ts`); the "Clip sound under the narration" choice in the Narrator panel; `StoryBible.narrationClipSound` (saved, `fieldGuide.ts`: set in the app); the Veo off switch (`generate_audio: false` through `generateVideoWithVeo` to `generateVideoWithVeoReplicate`).
+How it works: the choice is a rule, not a copy. When the shot, scene and film have no Sound policy set and the shot is narrated by a recording (Recorded voiceover, or Automatic with a recording), the film's choice decides the policy (Ambience only by default; Silent; or Leave as it is, which keeps Automatic). A Sound policy set on purpose always wins. So it works the same wherever Record once was chosen (project creation, first-clip question, Filming page) and nothing is overwritten.
+Also changed: a film that asks for no music (Ambience only, No music, Dialogue only, Narration only, Silent) is no longer sent "Audio: ambience and music only" next to "no music"; it gets "ambience and sound effects only ... no music".
+Checked: 49 unit tests across the four files (the order, the music flag, the sentences, the saved values); typecheck; in the app (dev server) the choice on the Filming page, the new entry in the film-level Sound policy list, and the request sent for a narrated shot on Veo 3.1 Fast (Replicate) with a stand-in provider: Ambience only sends the music-free sentence and the Ambience suffix with the sound switch left on; Silent sends `generate_audio: false` and "Silent footage, no sound"; Leave as it is sends the old request unchanged; a film-level "No music" chosen on purpose beats a Silent choice.
+Not done, on purpose (see the open list below): stripping the sound after filming for models with no switch, and the Script Generator's own copy of the policy list.
+Not checked: any real clip (whether Veo or any other model obeys "no music" is the owner listening check at the release step), other models' requests (Kling, Seedance and LTX use the same flag and were not run), the packaged app.
+
+**Left open from Stage 1**
+- **Silent for models with no switch** (Grok, Gemini Omni, VEO Studio hosted): the plan said to strip the sound after filming. A freshly filmed clip is held as video data and is saved into the project folder later; `stripClipAudio` only works on a saved file. Doing it automatically needs a hook after the save. Until then, such a clip stays with its sound and the manual "Remove clip sound" button clears it. Proposed as its own small step.
+- **The Script Generator** has its own per-shot sound list built from the same policies, so "Ambience only" appears there too and the checker accepts it. The Python generator folder (outside this repository) has its own copy and was not changed.
 
 ## Stage 2: long-line check before filming (APP-551)
 

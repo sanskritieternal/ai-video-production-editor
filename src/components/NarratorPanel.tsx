@@ -7,6 +7,7 @@ import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { describeProfile, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
 import { engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
 import CharacterVoicePicker from './CharacterVoicePicker';
+import { DEFAULT_NARRATION_CLIP_SOUND, NARRATION_CLIP_SOUNDS, isNarrationClipSound, type NarrationClipSound } from '../services/narrationClipSound';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
 import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } from '../services/roughCut';
@@ -38,6 +39,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
   const [busy, setBusy] = useState<string | null>(null);
   const cancelRef = useRef(false);
 
+  const clipSound: NarrationClipSound = isNarrationClipSound(storyBible.narrationClipSound) ? storyBible.narrationClipSound : DEFAULT_NARRATION_CLIP_SOUND;
   const spoken = shots.filter((shot) => shot.voiceoverText?.trim()).length;
   if (spoken === 0) return null;
   const todo = shotsToRecord(shots);
@@ -151,6 +153,12 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
             onChange={(profile) => setNarrator(profile ? narratorFromProfile(profile) : undefined)} onOutputFormat={() => undefined} />
         </div>
       )}
+      <label className="text-xs text-fg-muted flex items-center gap-1" title={NARRATION_CLIP_SOUNDS.find((entry) => entry.id === clipSound)?.hint}>Clip sound under the narration
+        <select className="app-select" aria-label="Clip sound under the narration" value={clipSound} onChange={(event) => { const next = event.target.value as NarrationClipSound; setStoryBible((previous) => ({ ...previous, narrationClipSound: next })); }}>
+          {NARRATION_CLIP_SOUNDS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+        </select>
+      </label>
+      <span className="text-[11px] text-fg-subtle" style={{ flexBasis: '100%' }}>{NARRATION_CLIP_SOUNDS.find((entry) => entry.id === clipSound)?.hint} A scene or shot can have its own Sound policy.</span>
       {busy
         ? <button type="button" className="app-button app-secondary" onClick={() => { cancelRef.current = true; }}>{busy} · Stop</button>
         : (
