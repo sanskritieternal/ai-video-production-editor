@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 23 |
-| Owner list (O-, L-) | 56 |
+| Tracker rows (APP, GEN) | 24 |
+| Owner list (O-, L-) | 57 |
 | Plans in future-improvements/ | 17 of 57 |
 | Completed or closed tracker rows | 555 (listed at the end) |
 
@@ -56,6 +56,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-151 | App | Issue | GitHub Actions shows no runs for the release tags (v3.2.123, v3.2.125): the only runs are from 2026-11-18 and ended in startup_failure | On hold | On hold (your choice, 2026-12-03): you will not fix the payment now. Nothing needed from you; if you fix it later, enable the two disabled workflows on the Act… |
 | APP-207 | App | Bug | electron/secure-network-proxy.test.js fails now and then with an EPERM on a temp file after a test ended | On hold | Branch fix/network-proxy-test-flake (unreleased; checked by running the test file 13 times and the whole suite, not in a packaged build) |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
+| APP-549 | App | Suggestion | The Concept page still receives four unused ElevenLabs voice-list props (elevenLabsVoices, handleLoadElevenLabsVoices, voiceListStatus, voiceListError) now tha… | On hold | Later: to be talked over with the owner first; not started |
 
 ## 2. Owner list (needs the user, or work saved for later)
 
@@ -116,6 +117,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-59 | Open | Python checker in `D:\` generator folder: change "the app's 13 formats" to "16 formats" in the productionFormat message (and accept arch-viz, travel, devotional), so the frozen comparison test passes… | Audit C-014, new formats |
 | O-63 | Open | Publishing accounts: create a developer app on each platform (Google for YouTube, TikTok, Meta for Instagram, Facebook and Threads, X, Pinterest, LinkedIn, Vimeo, Dailymotion; BotFather for Telegram)… | Tracker: APP-541. |
 | L-27 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
+| L-28 | Later | Remove four unused ElevenLabs voice-list props from the Concept page (APP-549), after we talk it over | Dead code left by the Character Sheet picker (plan 55); no visible change, low priority; best bundled with the next Con… |
 | O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-65 | Open | Try the 3.2.227 build (F:/ai-video-production-editor-build/release-3.2.227/win-unpacked): the checks of O-64 in the package (speaker note and 0.7 for Hindi or Gujarati in Dub a clip; the Gujarati err… | qa-reports/release-3.2.227-2026-12-09.md |
 | O-66 | Open | Live checks left after the 2026-12-09 run (APP-298 to 312, 167, 293): (1) APP-300: start ComfyUI and answer the native dialog once; (2) APP-312: in the Script Generator write shots, move a scene up,… | Done in the run: APP-306, 307, 309, 310 (agent path), 311, 298 (Windows), and the six whiteboard pictures of APP-293. |
