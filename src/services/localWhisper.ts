@@ -8,7 +8,7 @@ import { decodeAudioBytes } from './voiceSampleDecode';
 import { analyzeSpeechRuns } from './voiceSpeechMap';
 import { cutSamples, resampleLinear, SPEAKER_RATE } from './speakerAudio';
 import { assembleTranscript, planChunks, whisperNoWordsMessage, type ChunkReading } from './whisperChunks';
-import { readStretch } from './whisperRepeats';
+import { readStretch, withModelFallback } from './whisperRepeats';
 import { startTask } from './taskCenter';
 
 export type LocalWhisperModelInfo = {
@@ -73,19 +73,22 @@ export const transcribeLocally = async (audio: { base64: string; mimeType: strin
     const chunks = planChunks(analyzeSpeechRuns(samples, SPEAKER_RATE), duration);
     if (!chunks.length) throw new Error('No speech was found in the recording.');
     const readings: ChunkReading[] = [];
+    // Small and turbo loop on different stretches: a stretch that looped is read again with the other one when it is installed (APP-543).
+    const installed = model === 'base' ? [] : await bridge.status().then((status) => status.models.filter((entry) => entry.installed).map((entry) => entry.key)).catch(() => [] as string[]);
+    const others = (['small', 'turbo'] as const).filter((key) => key !== model && installed.includes(key));
     for (const [index, chunk] of chunks.entries()) {
       if (canceled) { task.cancel(); throw new Error('The transcription was canceled.'); }
       task.update({ progress: index / chunks.length, message: `Part ${index + 1} of ${chunks.length}…` });
       // A stretch may be read more than once: a sentence said twice can come out once (see whisperRepeats.ts).
-      readings.push(...await readStretch(chunk, async (stretch) => {
+      readings.push(...await readStretch(chunk, withModelFallback(async (stretch, which) => {
         if (canceled) { task.cancel(); throw new Error('The transcription was canceled.'); }
-        const result = await bridge.transcribe({ samples: cutSamples(samples, SPEAKER_RATE, stretch.start, stretch.end), rate: SPEAKER_RATE, model, ...(language ? { language } : {}) });
+        const result = await bridge.transcribe({ samples: cutSamples(samples, SPEAKER_RATE, stretch.start, stretch.end), rate: SPEAKER_RATE, model: which, ...(language ? { language } : {}) });
         if (!result.ok) {
           if (result.needsInstall) rememberLocalWhisperInstalled(false);
           throw new Error(result.error || 'The offline transcription failed.');
         }
         return { text: result.text || '', lang: result.lang };
-      }));
+      }, model, others)));
     }
     const assembled = assembleTranscript(readings, { language });
     if (!assembled.words.length) throw new Error(whisperNoWordsMessage(model, language));

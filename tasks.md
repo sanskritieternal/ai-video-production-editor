@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 24 |
+| Tracker rows (APP, GEN) | 23 |
 | Owner list (O-, L-) | 56 |
 | Plans in future-improvements/ | 17 of 57 |
-| Completed or closed tracker rows | 554 (listed at the end) |
+| Completed or closed tracker rows | 555 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -40,7 +40,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
-| APP-543 | App | Issue | Offline Whisper small repeats one word to the limit on about one real Hindi sentence in four; turbo fails on two of three | Pending | Found 2026-12-09 |
 | APP-544 | App | Issue | Explainer videos: the chalkboard style's real-model picture has a textured, vignetted black ground, so the draw-on counts speckle at the edges as ink | Pending | Found 2026-12-09 (APP-293 check) |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -187,7 +186,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>554 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>555 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -695,6 +694,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-539 | Completed | Script Generator: a glossary entry's on-screen look (visualCue) is not offered to a shot that mentions the term (audit C-036) |
 | APP-540 | Completed | All 40 pages were bundled into the one app chunk (7.03 MB, 2.08 MB gzip), so the first screen parsed every page (audit A-023) |
 | APP-542 | Completed | Asking the speaker tools for a number of people that the recording does not give at the default setting runs past 120 s on a 100 s talk and… |
+| APP-543 | Completed | Offline Whisper small repeats one word to the limit on about one real Hindi sentence in four; turbo fails on two of three |
 | APP-545 | Completed | Character voices live in two records: the Character Sheet writes only the old ElevenLabs fields while the Voice page locks a voiceProfile f… |
 | APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
 | APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |

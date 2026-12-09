@@ -19,7 +19,47 @@ export const REPEAT_CHECK = {
   minWords: 3,
   /** How often a stretch may be cut again (a sentence said three or four times). */
   maxDepth: 3,
+  /** A word said this many times in a row is a loop of the model, not speech. */
+  loopRun: 4,
 } as const;
+
+/**
+ * Whisper small and turbo can fall into a loop on real speech: one word, or one letter, written over and over until the limit (APP-543: about one
+ * Hindi sentence in four). A word said `loopRun` times in a row is kept once, and a letter said many times in a row is kept once. `looped` says
+ * something was cut. When a loop swallowed nearly everything, nothing is kept: one word out of forty is not a reading.
+ */
+export const trimLoops = (raw: string): { text: string; looped: boolean } => {
+  const original = String(raw || '').trim();
+  const tokens = original.split(/\s+/).filter(Boolean).map((token) => token.replace(/(.)\1{7,}/gu, '$1'));
+  const kept: string[] = [];
+  let at = 0;
+  while (at < tokens.length) {
+    let end = at + 1;
+    while (end < tokens.length && normalizeWord(tokens[end]) === normalizeWord(tokens[at])) end += 1;
+    kept.push(...tokens.slice(at, end - at >= REPEAT_CHECK.loopRun ? at + 1 : end));
+    at = end;
+  }
+  const text = kept.join(' ');
+  const looped = text !== original.split(/\s+/).join(' ');
+  if (looped && kept.length < 3) return { text: '', looped: true };
+  return { text, looped };
+};
+
+/**
+ * Whisper small and turbo fail on different stretches (8 real Hindi sentences: small looped on 2, turbo on 2 of 3, and never on the same one), so a
+ * stretch whose reading looped is read again with the other model when one is installed, and that reading is used when it did not loop (APP-543).
+ * `read(chunk, model)` is the plain reading; `model` is the one chosen and `others` the models to try after it, in order.
+ */
+export const withModelFallback = (read: (chunk: WhisperChunk, model: string) => Promise<{ text: string; lang?: string }>, model: string, others: string[]): StretchReader => async (chunk) => {
+  const first = await read(chunk, model);
+  if (!trimLoops(first.text || '').looped) return first;
+  for (const other of others) {
+    const again = await read(chunk, other);
+    const trimmed = trimLoops(again.text || '');
+    if (!trimmed.looped && trimmed.text && !looksLikeNoise(trimmed.text)) return again;
+  }
+  return first;
+};
 
 export type StretchReader = (chunk: WhisperChunk) => Promise<{ text: string; lang?: string }>;
 
@@ -80,13 +120,15 @@ const findLostRepeat = async (chunk: WhisperChunk, text: string, read: StretchRe
  */
 export const readStretch = async (chunk: WhisperChunk, read: StretchReader, depth = 0): Promise<ChunkReading[]> => {
   const result = await read(chunk);
-  const text = result.text || '';
+  // A loop at the end of a reading is cut off (APP-543); what is left may still be a good start.
+  const trimmed = trimLoops(result.text || '');
+  const text = trimmed.text;
+  const count = (readings: ChunkReading[]) => readings.reduce((sum, reading) => sum + wordsOf(reading.text).length, 0);
   // Whisper invents stock phrases on noise and music; a stretch that reads like that is left out.
-  if (looksLikeNoise(text)) return [];
+  if (looksLikeNoise(text) || !text) return [];
   const whole: ChunkReading[] = [{ chunk, text, lang: result.lang }];
   const cut = depth < REPEAT_CHECK.maxDepth ? await findLostRepeat(chunk, text, read) : null;
   if (!cut) return whole;
   const parts = [...await readStretch(cut[0], read, depth + 1), ...await readStretch(cut[1], read, depth + 1)];
-  const count = (readings: ChunkReading[]) => readings.reduce((sum, reading) => sum + wordsOf(reading.text).length, 0);
   return count(parts) > count(whole) ? parts : whole;
 };
