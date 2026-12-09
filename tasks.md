@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 31 |
-| Owner list (O-, L-) | 53 |
+| Tracker rows (APP, GEN) | 27 |
+| Owner list (O-, L-) | 55 |
 | Plans in future-improvements/ | 17 of 56 |
-| Completed or closed tracker rows | 539 (listed at the end) |
+| Completed or closed tracker rows | 543 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -38,11 +38,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-141 | App | Issue | Script import follow-ups: real books and PDFs, scans, two columns, footnotes, tables | Pending | 3.2.214 for what needs no real files |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
-| APP-464 | App | Issue | A custom endpoint's models carry less information in the model registry than built-in ones | Pending |  |
-| APP-480 | App | Issue | Offline Whisper small cannot read Gujarati: the output is wrong or repeated junk | Pending | Found 2026-12-07 by the APP-139 real-file check |
-| APP-481 | App | Issue | Speaker tools split one speaker into several labels on non-English speech | Pending | Found 2026-12-07 by the APP-137 real-file check |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
-| GEN-010 | Script generator | Issue | Where the Narrator is attached to shots as a cast member | Pending | Decide |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -124,6 +120,8 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-61 | Open | Live-check the 3.2.220 request-log line in the packaged app: start a VEO Studio video with a start frame and read the request line (start frame yes or no, mode). The unit test passes (12 of 12 in src… | Tracker: VEO Studio options (3.2.220, PR 376) |
 | O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Tracker APP-540 |
 | O-59 | Open | Python checker in `D:\` generator folder: change "the app's 13 formats" to "16 formats" in the productionFormat message (and accept arch-viz, travel, devotional), so the frozen comparison test passes… | Audit C-014, new formats |
+| L-26 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
+| O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
 
 ## 3. Plans in future-improvements/
 
@@ -190,7 +188,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>539 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>543 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -631,6 +629,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-461 | Closed | Two providers are marked integrated but have no key card and no model |
 | APP-462 | Completed | `docs/model-providers.md` does not name 9 of the 25 providers that have models |
 | APP-463 | Completed | Custom endpoint models are not offered everywhere the built-in models are |
+| APP-464 | Completed | A custom endpoint's models carry less information in the model registry than built-in ones |
 | APP-465 | Completed | Settings opened beside the page list of the group you were in (Project, Help, ...), so two sidebars sat next to each other |
 | APP-466 | Completed | Only the sidebar and Home were coloured; every other page was black, white and grey |
 | APP-467 | Completed | Social media publishing: a platform checklist and schedule on the Publishing step, export packages, and a Distribution page (plan 51, Phase… |
@@ -638,6 +637,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-469 | Completed | Hard-coded colours, first safe batch (from the 2026-12-07 colour report) |
 | APP-470 | Completed | ProjectHubWorkspace.tsx was one 18,557-line component (audit A-007, L-19) |
 | APP-471 | Completed | Page colour (APP-466) left the small capital section labels of many pages neutral |
+| APP-480 | Completed | Offline Whisper small cannot read Gujarati: the output is wrong or repeated junk |
+| APP-481 | Completed | Speaker tools split one speaker into several labels on non-English speech |
 | APP-482 | Completed | A test editor started with its own profile still reads and writes the owner's voice-models folder |
 | APP-483 | Completed | Audit E-019: no way to keep a named version of the project; copies were only automatic and the oldest were thrown away |
 | APP-484 | Completed | Audit A-019: a notice that faded away could not be read again |
@@ -696,6 +697,7 @@ The status is read from each plan's own status line; open the file to see what i
 | GEN-007 | Completed | Moodboard text fields (14) in the package |
 | GEN-008 | Completed | A "shots total" line in 5_Shots.md caused the false warning |
 | GEN-009 | Completed | Character age: baseAge versus the text |
+| GEN-010 | Completed | Where the Narrator is attached to shots as a cast member |
 | GEN-011 | Completed | Title and chapter cards say "wide, locked" but the motion prompt pushes in |
 | GEN-012 | Completed | Banner prompts printed extra words ("flame and water studio", "chapter") |
 | GEN-013 | Completed | The title shot already shows the title and Place text cards draws it again |

@@ -356,7 +356,7 @@ const parseBible = (body: string, pkg: ParsedProjectPackage, registry: Registry)
       code: text(fields.id), type: 'character' as const, name, description: text(fields.description), prompt: text(fields.prompt),
       consistencyLocks: list(fields.consistencyLocks, /;/), baseReferenceMode: text(fields.baseReferenceMode), baseAge: number(fields.baseAge),
       perspective: text(fields.characterPerspective), background: text(fields.characterBackground), tags: list(fields.tags),
-      voiceOnly: VOICE_ONLY.test(`${fields.prompt || ''} ${fields.description || ''}`) ? true : undefined,
+      voiceOnly: VOICE_ONLY.test(`${fields.prompt || ''} ${fields.description || ''}`) || /^CH-NARRATOR$/i.test(text(fields.id)) ? true : undefined, // the narrator is heard, never shown (GEN-010)
     });
     for (const field of CHARACTER_TEXT) { const value = text(fields[field]); if (value) reference[field] = value; }
     // The framing choices and the notes switch are the app's own lists: a value outside them is said, since the app would drop it silently (APP-272).

@@ -16,7 +16,7 @@ import { formatOutfitPicks, parseOutfitPicks, parseOutfits } from '../services/c
 import { researchOf, researchToText } from './research.ts';
 import { SHOT_FIELDS_PROMPT, continuityText, readAudioPolicyId, readContinuity, readDna, readFeelId, readKnowledgeId, readPersona, readRangedNumber, readTransitionSeconds, readVideoResolution } from './shotFields.ts';
 import { FOCUS_IDS, PACE_IDS, STABILITY_IDS } from './shotIds.ts';
-import { castOf, chosenVoice, readCast } from './shotCast.ts';
+import { castOf, chosenVoice, readCast, withNarratorCast } from './shotCast.ts';
 import { scriptOf, scriptToText, sceneCards, wordsPerSecond } from './script.ts';
 import { musicCueFor, musicForNiche } from './music.ts';
 import { DEFAULT_FRAME_RULES } from './types.ts';
@@ -243,7 +243,7 @@ export const shotsToText = (run: Run, aliases?: Record<string, string>): string 
     const card = s.kind !== 'narrated';
     const voice = voiceFor(run, s.speaker, card ? undefined : draft.voice);
     const codes = card ? [] : castOf(scene.characters, draft.cast);
-    const characters = codes.filter((c) => /^(CH|DV)-/.test(c));
+    const characters = withNarratorCast(codes.filter((c) => /^(CH|DV)-/.test(c)), voice, !card && Boolean(s.text), bible);
     const products = codes.filter((c) => /^PROP-/.test(c));
     const chapterTitle = (script.chapters[scene.chapter]?.title || '').toUpperCase();
     const place = placeName(run, scene.environment);

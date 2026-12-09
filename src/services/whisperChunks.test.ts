@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WHISPER_CHUNK, WHISPER_LANGUAGES, WHISPER_MODEL_KEYS, assembleTranscript, isWhisperLanguage, isWhisperModelKey, looksLikeNoise, placeChunkWords, planChunks, whisperChoiceWarning } from './whisperChunks.ts';
+import { WHISPER_CHUNK, WHISPER_LANGUAGES, WHISPER_MODEL_KEYS, assembleTranscript, isWhisperLanguage, isWhisperModelKey, looksLikeNoise, placeChunkWords, planChunks, whisperChoiceWarning, whisperNoWordsMessage } from './whisperChunks.ts';
 
 test('speech is grouped into stretches of at most 28 s, each ending at a pause, with a little quiet kept round it', () => {
   const runs = [{ start: 1, end: 6 }, { start: 7, end: 14 }, { start: 15, end: 22 }, { start: 23, end: 30 }, { start: 31, end: 36 }];
@@ -56,6 +56,8 @@ test('the transcript joins the stretches in order and takes the language most of
 
 test('the filler Whisper invents on noise is recognised', () => {
   assert.equal(looksLikeNoise(''), true);
+  // APP-480: a Gujarati loop (one token repeated) is noise
+  assert.equal(looksLikeNoise(Array(20).fill('ॐ').join(' ')), true);
   assert.equal(looksLikeNoise(' ... '), true);
   assert.equal(looksLikeNoise('♪♪'), true);
   assert.equal(looksLikeNoise('you you you you you you you you'), true);
@@ -86,4 +88,9 @@ test('a choice of model and language that was measured to read badly comes with 
   for (const [model, language] of [['small', 'hi'], ['small', ''], ['small', 'en'], ['base', 'en'], ['base', ''], ['turbo', 'en'], ['base', 'fr'], ['small', 'mr'], ['small', 'ta']]) {
     assert.equal(whisperChoiceWarning(model, language), '', `${model} with "${language}": nothing was measured to be wrong, so nothing is said`);
   }
+});
+
+test('APP-480: when nothing was read, a Gujarati choice with Whisper small says why; other choices keep the plain message', () => {
+  assert.match(whisperNoWordsMessage('small', 'gu'), /heard no words.*cannot read Gujarati/);
+  assert.match(whisperNoWordsMessage('small', 'en'), /clear speech/);
 });

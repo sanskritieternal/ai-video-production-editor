@@ -94,21 +94,27 @@ test('a leave-out on a card is not written (cards are drawn by the app)', () => 
   assert.ok(!shotsToText(withCard).includes('leaveOut:'));
 });
 
+// GEN-010: the narrator is part of the cast of every shot they voice; these checks are about who else is in the shot.
+const inFrameOf = (shot: { characters?: string[] }): string[] => (shot.characters ?? []).filter((name) => name !== 'Narrator');
+
 test('cast: the characters and products lines follow the shot\'s own choice, only on that shot', () => {
   const base = withDrafts();
   const run = withDrafts({ '1.1': { cast: 'CH-MEERA' }, '1.2': { cast: CAST_NOBODY } });
   // The scene has Meera and the kite in all three of its shots.
-  assert.deepEqual(shotOfNumber(base, '1.1').characters, ['Meera']);
+  assert.deepEqual(inFrameOf(shotOfNumber(base, '1.1')), ['Meera']);
   assert.deepEqual(shotOfNumber(base, '1.1').products, ['The Kite']);
-  assert.deepEqual(shotOfNumber(run, '1.1').characters, ['Meera']);
+  assert.deepEqual(inFrameOf(shotOfNumber(run, '1.1')), ['Meera']);
   assert.deepEqual(shotOfNumber(run, '1.1').products ?? [], [], 'the kite is out of the first shot');
-  assert.deepEqual(shotOfNumber(run, '1.2').characters ?? [], []);
+  assert.deepEqual(inFrameOf(shotOfNumber(run, '1.2')), []);
   assert.deepEqual(shotOfNumber(run, '1.2').products ?? [], []);
   // Shots of the other scenes are untouched.
-  assert.deepEqual(shotOfNumber(run, '0.1').characters, ['Meera']);
+  assert.deepEqual(inFrameOf(shotOfNumber(run, '0.1')), ['Meera']);
   // The narrator can be put in a frame too (the mockup shows [Pip] [Narrator]); it is a character of the bible.
   const withNarrator = withDrafts({ '0.1': { cast: 'CH-MEERA, CH-NARRATOR' } });
   assert.deepEqual(shotOfNumber(withNarrator, '0.1').characters, ['Meera', 'Narrator']);
+  // GEN-010: a shot the narrator voices lists the narrator with its characters, even when the shot's own cast does not; nobody-in-frame still lists the narrator who speaks.
+  assert.deepEqual(shotOfNumber(run, '0.1').characters, ['Meera', 'Narrator']);
+  assert.deepEqual(shotOfNumber(run, '1.2').characters, ['Narrator']);
 });
 
 test('the card line under a shot names the shot\'s own cast and voice', () => {
@@ -212,4 +218,15 @@ test('the upsert tool sets a shot\'s leaveOut like any text field and the import
 test('plan: the chapter of the shot decides which prompt is asked (sanity for the cast edit above)', () => {
   const run = withDrafts();
   assert.equal(chapterShots(run, 1).some((s) => s.key === '1.1'), true);
+});
+
+test('GEN-010: the narrator joins the cast of a shot they voice, once, and only then', async () => {
+  const { withNarratorCast } = await import('./shotCast.ts');
+  const bible = { characters: [{ id: 'CH-MEERA' }, { id: 'CH-NARRATOR' }] } as never;
+  const narrator = { id: 'CH-NARRATOR', type: 'narrator' };
+  assert.deepEqual(withNarratorCast(['CH-MEERA'], narrator, true, bible), ['CH-MEERA', 'CH-NARRATOR']);
+  assert.deepEqual(withNarratorCast(['CH-MEERA', 'CH-NARRATOR'], narrator, true, bible), ['CH-MEERA', 'CH-NARRATOR']);
+  assert.deepEqual(withNarratorCast(['CH-MEERA'], narrator, false, bible), ['CH-MEERA'], 'no line, no narrator');
+  assert.deepEqual(withNarratorCast(['CH-MEERA'], { id: 'CH-MEERA', type: 'character' }, true, bible), ['CH-MEERA'], 'another voice speaks it');
+  assert.deepEqual(withNarratorCast([], narrator, true, { characters: [{ id: 'CH-MEERA' }] } as never), [], 'a bible without a narrator');
 });

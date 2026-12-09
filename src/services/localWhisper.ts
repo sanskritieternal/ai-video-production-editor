@@ -7,7 +7,7 @@ import { getLocalWhisperLanguage, getLocalWhisperModel, rememberLocalWhisperInst
 import { decodeAudioBytes } from './voiceSampleDecode';
 import { analyzeSpeechRuns } from './voiceSpeechMap';
 import { cutSamples, resampleLinear, SPEAKER_RATE } from './speakerAudio';
-import { assembleTranscript, planChunks, type ChunkReading } from './whisperChunks';
+import { assembleTranscript, planChunks, whisperNoWordsMessage, type ChunkReading } from './whisperChunks';
 import { readStretch } from './whisperRepeats';
 import { startTask } from './taskCenter';
 
@@ -88,7 +88,7 @@ export const transcribeLocally = async (audio: { base64: string; mimeType: strin
       }));
     }
     const assembled = assembleTranscript(readings, { language });
-    if (!assembled.words.length) throw new Error('The offline transcription heard no words. Check that the recording has clear speech.');
+    if (!assembled.words.length) throw new Error(whisperNoWordsMessage(model, language));
     task.complete('Transcript ready');
     return { transcript: assembled.transcript, words: assembled.words, ...(assembled.languageCode ? { languageCode: assembled.languageCode } : {}), provider: 'local-whisper', modelId: localWhisperModelId(model) };
   } catch (error) {

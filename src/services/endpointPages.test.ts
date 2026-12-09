@@ -26,7 +26,10 @@ test('Project Hub and Node Space find the saved endpoint models, with their own 
   assert.deepEqual(pages.endpointOptions('image').map((option) => [option.id, option.provider]), [['ep-painter/one', 'Painter']]);
   assert.equal(findModelCapability('ep-painter/one', 'project-hub')?.media, 'image');
   assert.equal(findModelCapability('ep-mover/two', 'nodes')?.media, 'video');
-  assert.equal(findModelCapability('ep-painter/one', 'auto-routing'), undefined);
+  // APP-464: listed for the assistant and the automatic choice like the built-in models. The automatic choice still works from a fixed list of built-in ids.
+  assert.equal(findModelCapability('ep-painter/one', 'auto-routing')?.media, 'image');
+  assert.equal(findModelCapability('ep-mover/two', 'assistant')?.media, 'video');
+  assert.equal(findModelCapability('ep-speaker/v', 'auto-routing'), undefined);
   assert.deepEqual(endpointNodeModels('video').map((entry) => entry.id), ['ep-mover/two', 'ep-plain/p']);
   assert.deepEqual(endpointNodeModels('upscale'), []);
   assert.equal(resolveNodeModelInput('model', 'One (Painter)'), 'ep-painter/one');
