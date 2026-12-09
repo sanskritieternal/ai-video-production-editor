@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 28 |
+| Tracker rows (APP, GEN) | 32 |
 | Owner list (O-, L-) | 55 |
-| Plans in future-improvements/ | 17 of 56 |
+| Plans in future-improvements/ | 18 of 57 |
 | Completed or closed tracker rows | 543 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -40,6 +40,10 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
+| APP-542 | App | Bug | Character voices live in two records: the Character Sheet writes only the old ElevenLabs fields while the Voice page locks a voiceProfile for any engine, so th… | Pending | Plan 55 stage 1: make voiceProfile the one record, migrate old ElevenLabs ids when a project opens, keep the old fields in step |
+| APP-543 | App | Bug | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines | Pending | Plan 55 stage 2: shared voice picker with all eight engines and their voice lists on the sheet |
+| APP-544 | App | Bug | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices | Pending | Plan 55 stage 3: narrator is a character voice or its own engine and voice, full engine list |
+| APP-545 | App | Bug | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings default voice | Pending | Plan 55 stage 3: resolveVoice picks the shot character voice, then the narrator, then the Settings default |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -186,6 +190,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [52-cartoon-filming-style-drift.md](future-improvements/52-cartoon-filming-style-drift.md) Plan 52: cartoon style drift in Filming | Open | planned, not started. Date: 2026-12-08. |
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Open | planned, not started. Date: 2026-12-08. |
+| [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | planned, not started. Date: 2026-12-09. |
 
 ## 4. Completed and closed tracker rows
 

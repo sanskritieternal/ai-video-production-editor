@@ -1,0 +1,86 @@
+# Plan 55: one voice per character, the same engines on every page
+
+Status: planned, not started. Date: 2026-12-09.
+Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
+Tracker: APP-542 to APP-545.
+
+## Problem
+
+The owner's screenshots show a conflict. The Character Sheet (Concept page) offers only ElevenLabs boxes. The Filming Narrator picker offers ElevenLabs, Gemini and MiniMax. The Voice page and Settings list more engines. Three voice records exist and do not read each other.
+
+## What was found (read-only, 2026-12-09)
+
+- **Character Sheet** (`src/workspaces/project-hub/ConceptPhase.tsx` lines about 1274-1318): "Fetch Voices", Voice ID, Model ID and Output Format. They write `ReferenceItem.elevenLabsVoiceId`, `elevenLabsModelId`, `elevenLabsOutputFormat` (`src/types.ts` about 1445). There is no engine choice. `voiceProfile` is never shown on the sheet.
+- **`ReferenceItem.voiceProfile`** (`src/services/characterVoice.ts` line 66): engine (edge, azure, windows, local, gemini, elevenlabs, minimax, custom), voice, rate, pitch, volume, model, clone and design info, consent, reference fingerprint. Set only from Voice page -> Character voices (`CharacterVoicesDialog.tsx`). Used by `voiceForShot` and `voiceForSpeaker` in `VoiceStudioWorkspace.tsx`, `voiceCast.ts` and `voiceConvert.ts`.
+- **One-way link**: `CharacterVoicesDialog.tsx` line 100 copies the id into `elevenLabsVoiceId`, only for ElevenLabs. Editing the sheet does not change `voiceProfile`.
+- **Narrator** (`src/components/NarratorPanel.tsx`, `src/services/narratorVoice.ts`): `storyBible.narratorVoice` with provider `elevenlabs | gemini | minimax` and a free-text voice. Only Gemini has a suggestion list. It ignores locked character voices and the Settings default.
+- **Per-shot voiceover** (`ProjectHubWorkspace.tsx` lines about 3370-3391): ElevenLabs or one picked endpoint (`loadHubVoiceEndpoint`), reading the old `elevenLabs*` fields only. A character locked to Edge or Gemini on the Voice page gets an ElevenLabs call with an empty voice id.
+- **Settings default** (Settings -> AI providers -> Voice, "Default: ElevenLabs"): not read by the Character Sheet, Narrator or shot voiceover.
+- The engine list and voice lists already exist in `src/services/voiceStudio.ts` (`VOICE_ENGINES`, `VOICE_ENGINE_LABELS`, `synthesizeVoice`, `engineIsPaid`).
+- The `elevenLabs*` keys are also read or written by `projectAgentTools.ts` (lines 64, 571, 1016), `projectPackage.ts` (226), `scriptgen/fieldGuide.ts` (83), `scriptgen/bible.ts` and `bibleFields.ts`, and `mcp/modules/voiceScriptFlowTools.ts`.
+
+Stage 0 re-checks these claims against the code before any design is fixed.
+
+## Owner decisions (2026-12-09)
+
+- **Owner**: the Character Sheet offers all eight engines, matching the Voice page.
+- **Owner**: the Narrator offers both ways: use a character's locked voice, or pick an engine and voice of its own.
+- **Owner**: the Settings default voice provider is the fallback wherever a character or narrator has no locked voice.
+- **Owner**: old ElevenLabs fields are migrated automatically when a project opens. The old fields stay in place for older tools.
+
+## Design
+
+- `voiceProfile` is the single source of truth for a character's voice. The `elevenLabs*` fields become compatibility fields, written from `voiceProfile` when its engine is ElevenLabs, and read only by the migration.
+- One shared voice picker component (engine, voice list, model and format for ElevenLabs only, Test, Lock) used by the Character Sheet, the Narrator panel and, where it fits, the Voice page. A provider cannot appear in one place and not another.
+- One function `resolveVoice({ shot, characters, narrator, defaults })` in `src/services/` returns the settings to speak with, in this order: the shot's character voice, the narrator choice, the Settings default. It reports which one it used so the screen can say so. Pure code, run under node's test runner.
+
+## Stage 0: confirm the facts (no code)
+
+1. Re-read the call sites above. List every reader and writer of `elevenLabsVoiceId`, `elevenLabsModelId`, `elevenLabsOutputFormat` and `narratorVoice`.
+2. Find where the Settings default voice is stored and how to read it from the Hub.
+3. List what each engine needs for a voice list (key, desktop app, install).
+4. Gate: the list is written into this file under "Readers and writers".
+
+## Stage 1: one record, with migration (APP-542)
+
+1. A migration `migrateCharacterVoices(references)`: a character with `elevenLabsVoiceId` and no `voiceProfile` gets a locked ElevenLabs profile (voice, model, default settings). A character that has both keeps its `voiceProfile`. The migration is idempotent and never deletes a field.
+2. Run it when a project is opened and when a package is imported (`projectService.ts`, `projectPackage.ts`).
+3. Keep the old fields in step when an ElevenLabs profile is locked (the dialog already does this) and when the new picker changes an ElevenLabs voice.
+4. Decide each changed saved field in `src/scriptgen/fieldGuide.ts` (`written`, `planned` or `skipped`) in the same change; the build fails until it is done.
+5. Tests: id only, profile only, both, empty id, a second run changes nothing, import of an old package.
+6. Gate: typecheck and `npm test`.
+
+## Stage 2: Character Sheet picker (APP-543)
+
+1. Replace the three ElevenLabs boxes with the shared picker: engine dropdown with all eight engines, that engine's voice list (Fetch Voices for ElevenLabs; the Edge, Gemini and Windows lists for the others), model and output format only for ElevenLabs.
+2. Show the current voice as `describeProfile`, with Test and Lock, and "Open Character voices" for cloning and design.
+3. An engine that is not set up (no key, not installed) stays in the list with a one-line reason and the way to fix it.
+4. Update `docs/pages/PAGE_<ID>.md` for the Concept page.
+5. Gate: typecheck, `npm test`, a live look in the dev server (dark and light, 1600 and 1024 wide, `node scripts/audit-ui-pages.mjs`), with at least one non-ElevenLabs engine locked and seen on the sheet and on the Voice page.
+
+## Stage 3: Narrator and shot voiceover (APP-544, APP-545)
+
+1. Narrator panel: a choice "A character's voice" (a list of the cast) or "Its own voice" (the shared picker). `storyBible.narratorVoice` gains the choice. Saved values `{ provider, voice }` keep working and are read as "own voice".
+2. `NarratorPanel.record` and `handleGenerateShotVoiceover` call `resolveVoice` and then `synthesizeVoice`. The confirm text says which voice and engine will be used and whether it costs credits (`engineIsPaid`).
+3. Settings default: used when nothing is locked. The Settings page text says what it does.
+4. A picked hub voice endpoint (`loadHubVoiceEndpoint`) keeps its meaning and is shown as the source when it wins.
+5. MCP and agent tools: the voice a tool reports and sets goes through `voiceProfile`; the old `elevenLabsVoiceId` parameter keeps working.
+6. Tests: `resolveVoice` order, a locked Edge character is not sent to ElevenLabs, an unlocked character uses the default, a narrator that is a character, old `narratorVoice` values.
+7. Gate: typecheck, `npm test`, a live look at Filming with the same screens as before the change. One real clip or recording per paid engine needs the owner's keys; say plainly what was only unit-tested.
+
+## Stage 4: release
+
+CHANGELOG entry, the next free patch version from `origin/main`, tracker rows set to Completed with how each was checked, `npm run tasks`, and a row in `tracker/OWNER_TODO.md` for the checks that need the owner's keys. Tags stay local until the owner says to push.
+
+## Risks
+
+- Several sessions edit the main folder. Run `git status` before committing, stage only these files, and recheck the free version number and tracker ids against `origin/main`.
+- The Concept, Filming and other Project Hub phase files share large blocks of copied code (the same imports appear in each). Change the shared code once where it exists; do not patch only one copy.
+- Changing a saved field can break the Script Generator's field guide test. Stage 1 handles it.
+- Do not edit regexes through shell heredocs or msys `sed -i` (strips CRLF); use the Edit tool.
+
+## Not in this plan
+
+- Cloning and designing voices (already on the Voice page).
+- Per-line speaker casting on the Voice page.
+- New voice engines.
