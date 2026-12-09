@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 31 |
+| Tracker rows (APP, GEN) | 30 |
 | Owner list (O-, L-) | 61 |
 | Plans in future-improvements/ | 18 of 59 |
-| Completed or closed tracker rows | 562 (listed at the end) |
+| Completed or closed tracker rows | 563 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -42,7 +42,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-553 | App | Issue | The repeated-sentence check does not recover a repeated sentence in real Hindi | Pending | Found 2026-12-09 |
 | APP-558 | App | Improvement | Silent clips for video models that have no sound switch (Grok, Gemini Omni, VEO Studio hosted) are not automatic: the sound is removed only by hand with "Remov… | Pending | Plan 56 stage 1 left this open: a freshly filmed clip is held as video data and saved into the project folder later, and the sound can only be stripped from a… |
-| APP-559 | App | Improvement | A speaking shot with a recording on a model that cannot use one (Veo, Kling, Gemini Omni, Grok, the text and image Seedance models) gets no warning: the model… | Pending | Plan 57 stage 1: a before-filming list of the speaking shots that will not match, with a one-click fix for each |
 | APP-560 | App | Improvement | There is no film-wide or per-shot choice of how a speaking character gets their voice, and the Storyboard's "Voice Changer" tick is misnamed (it only picks the… | Pending | Plan 57 stage 2: a "Dialogue voice" setting (Automatic by default) for the film and an override per shot; the tick is renamed |
 | APP-561 | App | Improvement | No "voice, then film" for characters who speak on screen: each shot's recording is made on its own, then filmed, and nothing checks the line against the model'… | Pending | Plan 57 stage 3: record the speaking shots with their locked voices in order, check the fit, then film with a model that takes a recording |
 | APP-562 | App | Improvement | The voice changer is not part of the Filming flow: a filmed clip has to be changed by hand on the Voice page, and only ElevenLabs voices can be the target | Pending | Plan 57 stage 4: after filming, change the clip's voice to the character's locked ElevenLabs voice, keep it as the shot's recording and take the model's sound… |
@@ -201,7 +200,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>562 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>563 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -721,6 +720,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-555 | Completed | Nothing says before filming that a narrated line is longer than its clip; the rough cut warns only afterwards (estimateSpeechSeconds is unu… |
 | APP-556 | Completed | The Narrator panel's Assemble rough cut passes no music (the engine supports one music bed at a constant level) and nothing lowers it while… |
 | APP-557 | Completed | A new narrated film starts on Gemini Kore whatever the language; the narrator type and language are not used |
+| APP-559 | Completed | A speaking shot with a recording on a model that cannot use one (Veo, Kling, Gemini Omni, Grok, the text and image Seedance models) gets no… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
