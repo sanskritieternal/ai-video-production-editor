@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 28 |
-| Owner list (O-, L-) | 54 |
+| Owner list (O-, L-) | 55 |
 | Plans in future-improvements/ | 17 of 56 |
 | Completed or closed tracker rows | 543 (listed at the end) |
 
@@ -122,6 +122,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-63 | Open | Publishing accounts: create a developer app on each platform (Google for YouTube, TikTok, Meta for Instagram, Facebook and Threads, X, Pinterest, LinkedIn, Vimeo, Dailymotion; BotFather for Telegram)… | Tracker: APP-541. |
 | L-27 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
+| O-65 | Open | Try the 3.2.227 build (F:/ai-video-production-editor-build/release-3.2.227/win-unpacked): the checks of O-64 in the package (speaker note and 0.7 for Hindi or Gujarati in Dub a clip; the Gujarati err… | qa-reports/release-3.2.227-2026-12-09.md |
 
 ## 3. Plans in future-improvements/
 
