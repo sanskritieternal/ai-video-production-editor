@@ -223,3 +223,63 @@ test('the manifest has Tesseract, unpacks it with the packages it loads, and bui
   }
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'build-main.js'), 'utf8'), /'electron\/local-ocr-worker\.js'/);
 });
+
+// ---- APP-552: the gutter between two columns of a scan ----------------------------------------------------------------------------
+
+/** A line of words as Tesseract gives it: `texts` laid out left to right, each `width` wide, `space` apart, from `x`, `height` tall. */
+const lineOf = (y, x, texts, { height = 24, width = 40, space = 8 } = {}) => {
+  const words = texts.map((text, i) => ({ text, bbox: { x0: x + i * (width + space), y0: y, x1: x + i * (width + space) + width, y1: y + height } }));
+  const last = words[words.length - 1];
+  return { text: texts.join(' '), bbox: { x0: x, y0: y, x1: last ? last.bbox.x1 : x, y1: y + height }, words };
+};
+/** Two columns of 12 lines, 6 words each (column width 6 x 48 - 8 = 280), 14 apart: a gutter of 0.58 line heights, narrower than the 1.2 at which a line is cut. */
+const twoColumns = ({ rule = false } = {}) => Array.from({ length: 12 }, (_, i) => {
+  const y = 100 + i * 30;
+  const left = lineOf(y, 20, ['a', 'b', 'c', 'd', 'e', 'f']);
+  const right = lineOf(y, 20 + 280 + 14, ['g', 'h', 'i', 'j', 'k', 'l']);
+  const words = [...left.words, ...(rule ? [{ text: '|', bbox: { x0: 20 + 280 + 5, y0: y, x1: 20 + 280 + 8, y1: y + 24 } }] : []), ...right.words];
+  return { text: words.map((w) => w.text).join(' '), bbox: { x0: 20, y0: y, x1: right.bbox.x1, y1: y + 24 }, words };
+});
+const block = (lines) => ({ blocks: [{ paragraphs: [{ lines }] }] });
+
+test('APP-552: the gutter of a page of two columns is found, and the lines are cut there although the gap is narrow', () => {
+  const lines = twoColumns();
+  const gutter = worker.findColumnGutter(lines);
+  assert.ok(gutter > 300 && gutter < 315, `the gutter is at ${gutter}`);
+  const pieces = worker.linesOf(block(lines));
+  assert.equal(pieces.length, 24, 'every line is two pieces, one for each column');
+  assert.ok(pieces.every((piece) => piece.x1 - piece.x0 < 300), 'no piece runs across the page');
+  assert.deepEqual(pieces.slice(0, 2).map((piece) => piece.text), ['a b c d e f', 'g h i j k l']);
+});
+
+test('APP-552: the ruled line some books print between columns, read as a "|", is not part of either column and does not hide the gutter', () => {
+  const lines = twoColumns({ rule: true });
+  assert.notEqual(worker.findColumnGutter(lines), null);
+  const pieces = worker.linesOf(block(lines));
+  assert.equal(pieces.length, 24);
+  assert.ok(pieces.every((piece) => !piece.text.includes('|')), 'the rule is left out');
+});
+
+test('APP-552: a page of one column, a page with too few lines, and verse with its pause in different places have no gutter and their lines are as before', () => {
+  const prose = Array.from({ length: 14 }, (_, i) => lineOf(100 + i * 30, 20, ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l']));
+  assert.equal(worker.findColumnGutter(prose), null);
+  assert.equal(worker.linesOf(block(prose)).length, 14);
+  assert.equal(worker.findColumnGutter(twoColumns().slice(0, 5)), null, 'too few lines to believe');
+  const verse = Array.from({ length: 12 }, (_, i) => { // a wider gap (0.7 line heights) after the 3rd to 8th word, at a different place on each line
+    const at = 3 + (i % 6);
+    const words = Array.from({ length: 12 }, (_, k) => ({ text: String.fromCharCode(97 + k), bbox: { x0: 20 + k * 48 + (k >= at ? 17 : 0), y0: 100 + i * 30, x1: 20 + k * 48 + (k >= at ? 17 : 0) + 40, y1: 124 + i * 30 } }));
+    return { text: words.map((w) => w.text).join(' '), bbox: { x0: 20, y0: 100 + i * 30, x1: words[11].bbox.x1, y1: 124 + i * 30 }, words };
+  });
+  assert.equal(worker.findColumnGutter(verse), null);
+  assert.equal(worker.linesOf(block(verse)).length, 12);
+});
+
+test('APP-552: a title across both columns stays one line, and a column that ends early does not stop the others being cut', () => {
+  const lines = twoColumns();
+  lines.unshift({ ...lineOf(60, 20, ['T', 'I', 'T', 'L', 'E', 'X', 'Y', 'Z', 'A', 'B', 'C', 'D'], { width: 46, space: 4 }) });
+  lines[lines.length - 1] = lineOf(100 + 11 * 30, 20, ['a', 'b', 'c', 'd', 'e', 'f']);
+  const pieces = worker.linesOf(block(lines));
+  assert.equal(pieces[0].text.startsWith('T I T L E'), true);
+  assert.ok(pieces[0].x1 - pieces[0].x0 > 500, 'the title is whole');
+  assert.equal(pieces.length, 1 + 11 * 2 + 1);
+});

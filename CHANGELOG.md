@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Importing a scanned book with two columns (PDF of page pictures): the pages are now read one column after the other, the left column first. Before, a gutter of half a line height was not noticed and the two columns came out joined, line by line, across the page. The ruled line between columns is left out of the text.
 - Importing a scanned Hindi or Gujarati book (PDF of page pictures): the app now finds the book's script from its first pages and reads every page in that one language. Before, all three languages were used together and 15 to 49 percent of the letters of a Hindi or Gujarati page came out as junk Latin or wrong-script letters; now they are all in the right script. English words inside such a book are not read as English, and the import notes say which language was used.
 
 ## [3.2.231] - 2026-12-09

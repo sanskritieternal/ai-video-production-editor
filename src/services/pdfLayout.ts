@@ -43,8 +43,11 @@ const sideOf = (parts: PagePart[], gutter: number, minGap: number): Side => {
   return rightStart - leftEnd >= minGap ? 'both' : 'full';
 };
 
+/** A gutter is at least this many sizes of letter wide (the size of a line of OCR is its height, which is more than the em: scans pass a smaller factor, APP-552). */
+export const GUTTER_GAP_EM = 0.9;
+
 /** The x of the empty band between two columns of prose, or null when the page is not set that way. */
-export const findGutter = (rows: PageRow[]): { gutter: number; minGap: number } | null => {
+export const findGutter = (rows: PageRow[], gapFactor: number = GUTTER_GAP_EM): { gutter: number; minGap: number } | null => {
   const filled = rows.map((row) => ({ y: row.y, parts: row.parts.filter((part) => part.text.trim()) })).filter((row) => row.parts.length);
   if (filled.length < MIN_COLUMN_ROWS) return null;
   const all = filled.flatMap((row) => row.parts);
@@ -52,7 +55,7 @@ export const findGutter = (rows: PageRow[]): { gutter: number; minGap: number } 
   const end = Math.max(...all.map((part) => part.right));
   const width = end - start;
   const size = median(all.map((part) => part.size)) || 10;
-  const minGap = Math.max(6, size * 0.9);
+  const minGap = Math.max(6, size * gapFactor);
   if (!(width > size * 15)) return null;
   // The gutter is the x that the fewest lines run across; among equals, the middle of the longest stretch of them.
   const candidates: Array<{ x: number; full: number }> = [];
@@ -107,9 +110,9 @@ export const findGutter = (rows: PageRow[]): { gutter: number; minGap: number } 
  * The lines of a page in the order they are read. A page of one column comes out from the top down. On a page of two columns the left column
  * comes first, then the right one; a line that runs across both (a title, a wide caption) ends the columns above it and is read in between.
  */
-export const orderPageRows = <T extends PagePart>(rows: PageRow<T>[], build: (parts: T[], y: number) => PdfLine): PdfLine[] => {
+export const orderPageRows = <T extends PagePart>(rows: PageRow<T>[], build: (parts: T[], y: number) => PdfLine, gapFactor: number = GUTTER_GAP_EM): PdfLine[] => {
   const sorted = [...rows].sort((a, b) => b.y - a.y);
-  const found = findGutter(sorted);
+  const found = findGutter(sorted, gapFactor);
   if (!found) return sorted.map((row) => build(row.parts, row.y)).filter((line) => line.text);
   const { gutter, minGap } = found;
   const full: PdfLine[] = [];

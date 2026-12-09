@@ -15,6 +15,8 @@ export const OCR_HEADING_FACTOR = 1.3;
 export const OCR_MIN_CONFIDENCE = 25;
 /** The most pages one scan reads; a longer one is read in part, with a note. */
 export const MAX_OCR_PAGES = 600;
+/** The gutter between two columns of a scan is at least this share of the usual line height (the OCR worker cuts the lines of a page at a gutter that wide, APP-552). */
+export const OCR_GUTTER_GAP = 0.4;
 
 const median = (values: number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -53,7 +55,7 @@ export const ocrLinesToPdfLines = (lines: OcrLine[], pageHeight: number): PdfLin
     const row = rows[rows.length - 1];
     if (row && row.y - y <= usual * 0.4) row.parts.push(part); else rows.push({ y, parts: [part] });
   }
-  return orderPageRows(rows, joinParts);
+  return orderPageRows(rows, joinParts, OCR_GUTTER_GAP);
 };
 
 /** The sentence that tells a person the text came from OCR, and how sure it was: names, numbers and look-alike letters are where it goes wrong. */

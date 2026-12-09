@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_OCR_PAGES, OCR_HEADING_FACTOR, OCR_MIN_CONFIDENCE, SCANNED_PDF_MESSAGE, describeOcrRead, ocrLinesToPdfLines, OCR_ALL_LANGUAGES, chooseOcrLanguages, scriptLetterCounts } from './ocrText.ts';
+import { OCR_GUTTER_GAP, MAX_OCR_PAGES, OCR_HEADING_FACTOR, OCR_MIN_CONFIDENCE, SCANNED_PDF_MESSAGE, describeOcrRead, ocrLinesToPdfLines, OCR_ALL_LANGUAGES, chooseOcrLanguages, scriptLetterCounts } from './ocrText.ts';
 import { pdfPagesToBlocks } from './scriptImport.ts';
 
 const line = (text: string, y0: number, height = 40, x0 = 200, confidence = 95) => ({ text, x0, y0, x1: x0 + 900, y1: y0 + height, confidence });
@@ -114,4 +114,22 @@ test('an English book, a book with little text, or one that does not clearly hol
 test('a sample page with almost no letters does not count, so a blank first page does not decide the book', () => {
   assert.equal(chooseOcrLanguages(['', '', DEV]).languages, 'hin');
   assert.equal(chooseOcrLanguages(['page 1', DEV]).languages, 'hin', 'a page number is too little to count');
+});
+
+// ---- APP-552: columns whose gutter is narrow --------------------------------------------------------------------------------------------
+
+test('APP-552: two columns of a scan with a gutter of about half a line height are read one after the other, the left one first', () => {
+  const lines: Array<ReturnType<typeof line>> = [];
+  for (let i = 0; i < 12; i += 1) {
+    lines.push(line(`left column line ${i + 1} of the encyclopedia page text`, 200 + i * 60, 40, 100));
+    lines.push({ ...line(`right column line ${i + 1} of the encyclopedia page text`, 200 + i * 60, 40, 100 + 800 + 20), x1: 100 + 820 + 800 });
+  }
+  const left = lines.filter((entry) => entry.x0 === 100).map((entry) => ({ ...entry, x1: 100 + 800 }));
+  const right = lines.filter((entry) => entry.x0 !== 100);
+  const out = ocrLinesToPdfLines([...left, ...right], 2000);
+  const texts = out.map((entry) => entry.text);
+  assert.equal(texts[0], 'left column line 1 of the encyclopedia page text');
+  assert.equal(texts[11], 'left column line 12 of the encyclopedia page text', 'the whole left column first');
+  assert.equal(texts[12], 'right column line 1 of the encyclopedia page text');
+  assert.ok(OCR_GUTTER_GAP < 0.9);
 });
