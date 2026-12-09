@@ -190,6 +190,16 @@ export const profileFromLegacyFields = (fields: LegacyVoiceFields, now: string =
 };
 
 /**
+ * The character with no voice at all: the locked voice and the old ElevenLabs id and model are taken away together. Taking away only
+ * the locked voice would bring it back, because an old id alone is migrated into a locked voice when the project is opened. The
+ * output format stays: it is a setting of the files, not a voice.
+ */
+export const withoutVoice = <T extends { voiceProfile?: CharacterVoiceProfile } & LegacyVoiceFields>(reference: T): T => {
+  const { voiceProfile: _profile, elevenLabsVoiceId: _id, elevenLabsModelId: _model, ...rest } = reference;
+  return rest as unknown as T;
+};
+
+/**
  * Gives every character that has only an old ElevenLabs voice id a locked voice with the same id, so every page sees it.
  * A character that already has a locked voice is left as it is, no field is removed, and a second run changes nothing.
  * The same array comes back when nothing changed.

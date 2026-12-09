@@ -1,6 +1,6 @@
 # Plan 55: one voice per character, the same engines on every page
 
-Status: stages 0 and 1 done (2026-12-09); stages 2-4 planned, not started. Date: 2026-12-09.
+Status: stages 0-2 done (2026-12-09); stages 3-4 planned, not started. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-542 to APP-545.
 
@@ -89,6 +89,13 @@ Changed from the plan: the output format has no place in `voiceProfile`, so it s
 3. An engine that is not set up (no key, not installed) stays in the list with a one-line reason and the way to fix it.
 4. Update `docs/pages/PAGE_<ID>.md` for the Concept page.
 5. Gate: typecheck, `npm test`, a live look in the dev server (dark and light, 1600 and 1024 wide, `node scripts/audit-ui-pages.mjs`), with at least one non-ElevenLabs engine locked and seen on the sheet and on the Voice page.
+
+### Stage 2 result (2026-12-09)
+
+Built: `src/components/CharacterVoicePicker.tsx` (the picker) and `src/services/characterVoicePicker.ts` (pure helpers: `switchEngine`, `withVoice`, `withModel`, `engineProblem`, `legacyPatchForPick`), used in `ConceptPhase.tsx` in place of the three ElevenLabs boxes. The picker is self-contained: it loads its own lists, so the Concept page's old `elevenLabsVoices` and `handleLoadElevenLabsVoices` props are no longer used there (left in place for now; remove them with the other copies of the phase code).
+Also fixed: removing a locked voice on the Voice page now clears the old ElevenLabs id and model too (`withoutVoice`); without that, stage 1's migration would have given the voice back on the next open.
+Choices: picking another engine starts with that engine's own voice and keeps speed, pitch, volume and the reference voice; the voice is saved as you pick (there is no separate Lock step on the sheet); Test voice asks first on a paid engine. The Voice page's own picker was not replaced: it has more (favourites, samples, tuning), so the shared component is used on the sheet only for now.
+Checked: unit tests for the helpers; typecheck; in the app (dev server, light and dark, 1600 and 1024 wide): Gemini, ElevenLabs with a stand-in voice list, Edge's desktop-only message, Remove voice, no horizontal overflow. Not checked: real voice lists and test lines from the other engines.
 
 ## Stage 3: Narrator and shot voiceover (APP-544, APP-545)
 

@@ -28,6 +28,7 @@ This is where you build one film or series. The steps on the left follow the pro
 - A tick on a step means it has produced something. World is optional.
 - The image and video model lists also show your own endpoint models from Settings, AI providers. **Auto** never picks one. If the endpoint takes fewer pictures than the step has, only the first ones are sent.
 - With a saved voice endpoint, a shot's voiceover has a **Voice** list: ElevenLabs or your endpoint. An endpoint speaks with its own voice.
+- On a character's **Character Sheet** (Concept step), **Voice** gives that character one voice. Pick an engine (Edge, Azure, Windows, Local, Gemini, ElevenLabs, MiniMax or your own server), then a voice from its list. **Fetch Voices** or **Load voices** reads the list when you press it. **Test voice** says a short line; a paid engine asks first because it spends credits. This is the same voice that Character voices on the Voice page locks, so the two always agree. **Remove voice** takes it away. If an engine is missing a key or needs the desktop app, a line under the voice says so.
 - Saving to a folder needs the desktop app.
 - Publishing packages are written into the project's Export folder, so save the project first. Nothing is posted from the editor; you upload each package yourself.
 - Before a batch of pictures or clips starts, the line beside the button gives the time and, when the app knows the model's price, a rough cost in US dollars. A price you save yourself for that model always wins over the app's list. Your provider's bill decides.

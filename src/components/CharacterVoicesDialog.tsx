@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
 import {
-  checkConsent, describeConsent, describeProfile, keepReference, legacyVoicePatch, lockVoice, profileSettings, profileUnusableReason, withReference, type CharacterVoiceProfile, type ConsentAnswer,
+  checkConsent, describeConsent, describeProfile, keepReference, legacyVoicePatch, lockVoice, profileSettings, profileUnusableReason, withReference, withoutVoice, type CharacterVoiceProfile, type ConsentAnswer,
 } from '../services/characterVoice';
 import { REFERENCE_MIN_SECONDS, describeReference } from '../services/voiceReference';
 import {
@@ -104,7 +104,7 @@ const CharacterVoicesDialog: React.FC<Props> = ({ references, setReferences, set
   const clearVoice = async (character: ReferenceItem) => {
     if (!character.voiceProfile) return;
     if (!(await confirmAction(`Remove the locked voice of ${character.name}? Lines will use the voice chosen on the Voice page again. A voice made at ElevenLabs stays in your ElevenLabs account.`, { title: 'Remove the locked voice?', confirmLabel: 'Remove', danger: true }))) return;
-    patchCharacter(character.id, ({ voiceProfile: _removed, ...reference }) => reference as ReferenceItem);
+    patchCharacter(character.id, (reference) => withoutVoice(reference));
     setTestClip(null);
   };
   /** Keeps the voice of a Media Bin clip as the character's reference: the fingerprint is made on this computer and only it is kept. */

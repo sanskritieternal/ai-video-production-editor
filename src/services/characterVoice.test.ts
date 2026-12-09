@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CONSENT_ANSWERS, checkConsent, describeConsent, describeProfile, findCharacterForSpeaker, lockVoice, normalizeName, profileSettings, profileUnusableReason,
-  legacyVoicePatch, migrateCharacterVoices, profileFromLegacyFields, sanitizeProfile, summarizeVoices, voiceForShot, voiceForSpeaker, type CharacterVoiceProfile,
+  legacyVoicePatch, migrateCharacterVoices, profileFromLegacyFields, sanitizeProfile, summarizeVoices, voiceForShot, withoutVoice, voiceForSpeaker, type CharacterVoiceProfile,
 } from './characterVoice.ts';
 
 const NOW = '2026-11-21T10:00:00.000Z';
@@ -268,4 +268,18 @@ test('only an ElevenLabs lock writes the old voice id', () => {
   assert.deepEqual(legacyVoicePatch(lockVoice({ engine: 'elevenlabs', voice: ' abc ', rate: 0, pitch: 0, volume: 0 }, {}, NOW)), { elevenLabsVoiceId: 'abc' });
   assert.deepEqual(legacyVoicePatch(edge()), {});
   assert.deepEqual(legacyVoicePatch(lockVoice({ engine: 'elevenlabs', voice: '', rate: 0, pitch: 0, volume: 0 }, {}, NOW)), {});
+});
+
+test('removing a voice takes the old id with it, so it is not migrated back when the project is opened', () => {
+  const person = { id: 'c1', type: 'character', name: 'Ravi', elevenLabsVoiceId: 'abc', elevenLabsModelId: 'eleven_v3', elevenLabsOutputFormat: 'mp3_44100_128' };
+  const [migrated] = migrateCharacterVoices([person], NOW);
+  assert.ok(migrated.voiceProfile);
+  const cleared = withoutVoice(migrated);
+  assert.equal('voiceProfile' in cleared, false);
+  assert.equal('elevenLabsVoiceId' in cleared, false);
+  assert.equal('elevenLabsModelId' in cleared, false);
+  assert.equal(cleared.elevenLabsOutputFormat, 'mp3_44100_128');
+  assert.equal(cleared.name, 'Ravi');
+  const again = [cleared];
+  assert.equal(migrateCharacterVoices(again, NOW), again, 'a second open gives the voice back to nobody');
 });
