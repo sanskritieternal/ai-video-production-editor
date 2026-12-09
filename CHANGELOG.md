@@ -4,6 +4,16 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.227] - 2026-12-09
+
+### Changed
+
+- Dub a clip, **Tell the speakers apart on this computer**: when the offline transcription language is not English, the speaker tools start at a looser setting (0.7) and a note says the speaker model was made for English voices, because it split one person into several speakers on Gujarati. A filled-in speaker count still wins.
+- Offline transcription: when a recording comes out as noise (Whisper small cannot read Gujarati speech), the error now says so instead of blaming the recording, and the model's note says the same.
+- Script Generator: a shot whose line the narrator speaks now lists the narrator in its characters line. Importing a script package keeps the narrator voice-only (heard, never shown, no picture made).
+- Settings, Models: image and video models of your own endpoints list the same assistant and automatic-choice entry points as the built-in ones. Nothing is chosen for you from an endpoint model, and no price is added.
+- A test editor started with its own profile now keeps its voice models inside that profile and no longer reads or writes the voice-models folder on the D: drive.
+
 ## [3.2.226] - 2026-12-09
 
 ### Changed
