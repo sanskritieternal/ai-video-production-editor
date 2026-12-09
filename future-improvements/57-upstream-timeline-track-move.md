@@ -2,7 +2,7 @@
 
 Status: Stages 0, 1, 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-track-move; track move only, not released. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-554.
+Tracker: APP-559.
 
 ## Problem
 
@@ -55,7 +55,7 @@ The original project (https://github.com/LudwigKienle/ai-video-production-editor
 
 ## Not in this plan
 
-OpenEXR (needs upstream's Nuke float compositing first; 10 conflicted files, see tracker APP-555), and every other upstream feature.
+OpenEXR (needs upstream's Nuke float compositing first; 10 conflicted files, see tracker APP-560), and every other upstream feature.
 
 ## Readers and writers (Stage 0, 2026-12-10)
 
