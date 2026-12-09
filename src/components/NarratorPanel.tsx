@@ -1,11 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { isNarratorVoice, modelVoiceWarning, narratorFromProfile, narratorOwnProfile, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
 import { describeVoiceUsed, resolveVoice } from '../services/resolveVoice';
 import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
-import { describeProfile, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
-import { engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
+import { describeProfile, lockVoice, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
+import { edgeVoiceShortLabel, engineIsPaid, fetchEdgeVoices, isDesktopEngineAvailable, type VoiceEngine } from '../services/voiceStudio';
+import { describeSuggestion, detectScriptLanguage, suggestNarratorVoice, type NarratorSuggestion } from '../services/narratorSuggestion';
+import { resolveVoiceType } from '../services/videoNarrationPrompt';
 import CharacterVoicePicker from './CharacterVoicePicker';
 import { describeFit, describeLengthChange, narrationFit, suggestClipSeconds, type FitLine } from '../services/narrationFit';
 import { DEFAULT_NARRATION_CLIP_SOUND, NARRATION_CLIP_SOUNDS, isNarrationClipSound, type NarrationClipSound } from '../services/narrationClipSound';
@@ -48,11 +50,39 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
   // Music for the rough cut: a file from the Media Bin (not a narration), one bed that dips under the narrator.
   const [musicOn, setMusicOn] = useState<boolean | null>(null);
   const [musicId, setMusicId] = useState('');
+  // A starting voice from the film's language and the narrator's type (a free Edge voice; needs the desktop app).
+  const [suggested, setSuggested] = useState<{ suggestion: NarratorSuggestion; shortName: string } | null>(null);
+  const suggestionApplied = useRef(false);
+  const narratedTexts = shots.map((shot) => shot.voiceoverText || '').filter((text) => text.trim());
+  const narratedKey = narratedTexts.join('\n');
+  const narratorUnset = !isNarratorVoice(storyBible.narratorVoice);
+  const noRecordingsYet = shots.every((shot) => !shot.voiceoverUrl);
+  const narratorPerson = characters.find((reference) => reference.voiceOnly) || characters.find((reference) => /narrator/i.test(reference.name || ''));
+  const narratorType = narratorPerson ? resolveVoiceType({ voiceType: narratorPerson.voiceType, voiceNotes: narratorPerson.voiceNotes || narratorPerson.speechStyle, about: narratorPerson.description }) : null;
+  useEffect(() => {
+    if (!narratedKey || !isDesktopEngineAvailable('edge')) { setSuggested(null); return undefined; }
+    let cancelled = false;
+    fetchEdgeVoices().then((voices) => {
+      if (cancelled) return;
+      const found = suggestNarratorVoice({ language: detectScriptLanguage(narratedTexts), type: narratorType, voices });
+      setSuggested(found ? { suggestion: found, shortName: edgeVoiceShortLabel(found.name) } : null);
+      // A film that has no narrator and no recordings yet starts with it, once; a film that already has either is left alone.
+      if (found && narratorUnset && noRecordingsYet && !suggestionApplied.current) {
+        suggestionApplied.current = true;
+        setStoryBible((previous) => (isNarratorVoice(previous.narratorVoice) ? previous : { ...previous, narratorVoice: narratorFromProfile(lockVoice({ engine: 'edge', voice: found.name, rate: 0, pitch: 0, volume: 0 })) }));
+      }
+    }).catch(() => { if (!cancelled) setSuggested(null); });
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [narratedKey, narratorUnset, noRecordingsYet, narratorType]);
 
   const clipSound: NarrationClipSound = isNarrationClipSound(storyBible.narrationClipSound) ? storyBible.narrationClipSound : DEFAULT_NARRATION_CLIP_SOUND;
   const spoken = shots.filter((shot) => shot.voiceoverText?.trim()).length;
   if (spoken === 0) return null;
   const todo = shotsToRecord(shots);
+  const ownProfile = narratorOwnProfile(narrator);
+  const suggestionIsChosen = Boolean(suggested && !narrator.characterId && ownProfile?.engine === 'edge' && ownProfile.voice === suggested.suggestion.name);
+  const useSuggestion = () => { if (suggested) setNarrator(narratorFromProfile(lockVoice({ engine: 'edge', voice: suggested.suggestion.name, rate: 0, pitch: 0, volume: 0 }))); };
   const narrationUrls = new Set(shots.map((shot) => shot.voiceoverUrl).filter(Boolean));
   const musicChoices: MediaItem[] = context ? context.getState().mediaItems.filter((item) => item.type === 'audio' && !narrationUrls.has(item.url) && !/narrator|voiceover/i.test(item.name || '')) : [];
   const musicItem = musicChoices.find((item) => item.id === musicId) || musicChoices.find((item) => /music|soundtrack|score/i.test(item.name || '')) || musicChoices[0];
@@ -174,6 +204,18 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
         <div style={{ flexBasis: '100%' }}>
           <CharacterVoicePicker characterName="the narrator" profile={narratorOwnProfile(narrator)} showOutputFormat={false}
             onChange={(profile) => setNarrator(profile ? narratorFromProfile(profile) : undefined)} onOutputFormat={() => undefined} />
+          {suggested && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-muted" data-testid="narrator-suggestion">
+              {suggestionIsChosen
+                ? <span>Chosen for you from this film's language and the narrator's type: Edge · {describeSuggestion(suggested.suggestion, suggested.shortName)}. Change it above any time.</span>
+                : (
+                  <>
+                    <span>Suggested for this film: Edge · {describeSuggestion(suggested.suggestion, suggested.shortName)}. Free, no key needed.</span>
+                    <button type="button" className="app-button app-secondary text-[11px]" onClick={useSuggestion}>Use it</button>
+                  </>
+                )}
+            </p>
+          )}
         </div>
       )}
       <label className="text-xs text-fg-muted flex items-center gap-1" title={NARRATION_CLIP_SOUNDS.find((entry) => entry.id === clipSound)?.hint}>Clip sound under the narration

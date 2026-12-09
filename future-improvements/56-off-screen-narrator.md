@@ -1,6 +1,6 @@
 # Plan 56: the off-screen narrator route (record once, film the clips under it)
 
-Status: stages 0-3 done (2026-12-09); stages 4-5 planned, not started. All four owner decisions made. Date: 2026-12-09.
+Status: stages 0-4 done (2026-12-09); stage 5 (release) not started. All four owner decisions made. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-550 to APP-553. Follows plan 55 (one voice per character), which made the narrator's voice a locked voice.
 
@@ -137,6 +137,12 @@ Checked: unit tests (the dip on a bed that loops, the level, the same behaviour 
 1. `suggestNarratorVoice` with tests (Hindi man, Gujarati woman, language with no free voice, no desktop app). The language is read from the narrated lines' writing; the narrator's type from `resolveVoiceType` on the narrator character. No new saved field unless the owner asks.
 2. The Narrator panel shows "Suggested: Edge · Madhur (Hindi, man)" with a Use button; for a new narrated project with no narrator chosen, it is pre-selected and says so in one line. Without the desktop app (no Edge voices) it keeps today's default and says why.
 3. Gate: typecheck, `npm test`, seen in the packaged app (Edge works there).
+
+### Stage 4 result (2026-12-09)
+
+Built: `src/services/narratorSuggestion.ts` (`detectScriptLanguage`, `suggestNarratorVoice`, `describeSuggestion`) and, in `NarratorPanel.tsx`, the suggestion line with a "Use it" button. The language is read from the writing of the narrated lines (the script with the most letters when it holds a third of them; Latin letters mean English); the type from the narrator character (`resolveVoiceType` on its voice type, voice notes or description; a character with `voiceOnly`, else one named like a narrator). A boy or a girl gets the adult voice and the line says no free child voice exists; no type means a man's voice, said to be assumed. A film with no narrator and no recordings starts with the suggestion, once per visit to the page, saved as the narrator's own Edge voice; a film that already has a narrator or recordings is only offered it. No new saved field. Without the desktop app (no Edge list) nothing is suggested and nothing changes.
+Checked: 5 unit tests; typecheck; the real Edge voice list fetched in Node through the app's own `edge-tts.js` (315 voices): all 18 favourite voices by name exist, and the suggestion code gave sensible voices for Hindi, Gujarati, Tamil, Telugu and English (man, woman, no type, girl); in the app (dev server) with a stand-in for the desktop bridge: Hindi lines with a "man" narrator started with Madhur and said so; a film with a recording was only offered it, and "Use it" saved it; no bridge showed nothing and saved nothing.
+Not checked: the packaged app with the real bridge (the dev server used a stand-in, the voice list was real data from Node), a real recording with the suggested voice, Marathi and Nepali (Devanagari is read as Hindi), Punjabi (Edge has no voice), what happens when the narrator is removed on purpose and the page is visited again (the suggestion is applied again if there is still no narrator and no recording).
 
 ## Stage 5: release
 
