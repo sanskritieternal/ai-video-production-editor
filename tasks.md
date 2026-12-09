@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 26 |
-| Owner list (O-, L-) | 59 |
+| Owner list (O-, L-) | 60 |
 | Plans in future-improvements/ | 17 of 58 |
 | Completed or closed tracker rows | 557 (listed at the end) |
 
@@ -125,6 +125,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-66 | Open | Live checks left after the 2026-12-09 run (APP-298 to 312, 167, 293): (1) APP-300: start ComfyUI and answer the native dialog once; (2) APP-312: in the Script Generator write shots, move a scene up,… | Done in the run: APP-306, 307, 309, 310 (agent path), 311, 298 (Windows), and the six whiteboard pictures of APP-293. |
 | O-69 | Open | Try the 3.2.229 build (F:/ai-video-production-editor-build/release-3.2.229/win-unpacked): in Dub a clip with Tell the speakers apart on, say how many people speak on a recording of a minute or more a… | qa-reports/release-3.2.229-2026-12-09.md |
 | O-70 | Open | Try the 3.2.230 build (F:/ai-video-production-editor-build/release-3.2.230/win-unpacked): with the VEO Studio API Engine on, make an explainer video in the chalkboard style and check the draw-on does… | qa-reports/release-3.2.230-2026-12-09.md; tracker APP-544 |
+| O-71 | Open | Upstream track move (APP-554, branch claude/upstream-track-move, not merged): decide when to merge it and release it; in the packaged app, check dragging a clip above the top row or below the last ro… | Merge or release on your word; try the three checks on your machine. |
 
 ## 3. Plans in future-improvements/
 
