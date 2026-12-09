@@ -25,6 +25,13 @@ export type RevealMap = {
 };
 
 const DEFAULT_TOLERANCE = 28;
+/** The most the tolerance is raised for a textured ground: strokes fainter than this are still lost, but a faint stroke is less harm than a speckled border. */
+const MAX_TOLERANCE = 100;
+/** The outer share of each side that is looked at to measure how rough the ground is. */
+const MARGIN_SHARE = 0.06;
+/** A piece of ink with fewer pixels than this share of the picture is a speck of the ground's texture, not a stroke (a full stop in a 1024 by 1024 picture is about 30 pixels, this is 10). */
+const SPECK_SHARE = 0.00001;
+const SPECK_MIN_PIXELS = 6;
 
 /** The colour most of the picture's border has: the ground the drawing sits on. */
 export const findBackground = (image: Pixels): [number, number, number] => {
@@ -45,11 +52,40 @@ export const findBackground = (image: Pixels): [number, number, number] => {
   return best ? [Math.round(best.r / best.count), Math.round(best.g / best.count), Math.round(best.b / best.count)] : [255, 255, 255];
 };
 
+/**
+ * How far from the ground colour the ground itself strays (APP-544). A chalkboard from an image model has a vignette and chalk dust: on a real one 4.3
+ * percent of the outer margin was further than the default tolerance from the ground colour and became 2,633 specks. The margin of a drawing is
+ * normally empty, so the value that 99.5 percent of its pixels stay within, plus a little, is the least a pixel must differ to count as ink. A clean
+ * ground gives the default.
+ */
+export const groundTolerance = (image: Pixels, background: [number, number, number]): number => {
+  const { width, height, data } = image;
+  const mx = Math.max(1, Math.round(width * MARGIN_SHARE));
+  const my = Math.max(1, Math.round(height * MARGIN_SHARE));
+  const histogram = new Uint32Array(256);
+  let total = 0;
+  const add = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    if (data[i + 3] < 128) return;
+    histogram[Math.max(Math.abs(data[i] - background[0]), Math.abs(data[i + 1] - background[1]), Math.abs(data[i + 2] - background[2]))] += 1;
+    total += 1;
+  };
+  for (let y = 0; y < height; y += 1) {
+    const edgeRow = y < my || y >= height - my;
+    for (let x = 0; x < width; x += 1) if (edgeRow || x < mx || x >= width - mx) add(x, y);
+  }
+  if (!total) return DEFAULT_TOLERANCE;
+  let seen = 0;
+  let level = 0;
+  for (; level < 255; level += 1) { seen += histogram[level]; if (seen >= total * 0.995) break; }
+  return Math.max(DEFAULT_TOLERANCE, Math.min(MAX_TOLERANCE, Math.ceil(level * 1.15) + 1));
+};
+
 /** Which pixels are ink: those whose colour is not the ground's (or that are see-through, the other way round: see-through pixels are ground). */
 export const findInk = (image: Pixels, options: InkOptions = {}): { ink: Uint8Array; background: [number, number, number]; count: number } => {
   const { width, height, data } = image;
   const background = options.background ?? findBackground(image);
-  const tolerance = options.tolerance ?? DEFAULT_TOLERANCE;
+  const tolerance = options.tolerance ?? groundTolerance(image, background);
   const ink = new Uint8Array(width * height);
   let count = 0;
   for (let p = 0; p < width * height; p += 1) {
@@ -69,10 +105,11 @@ const NEIGHBOURS: ReadonlyArray<readonly [number, number]> = [[-1, -1], [0, -1],
  */
 export const buildRevealMap = (image: Pixels, options: InkOptions = {}): RevealMap => {
   const { width, height } = image;
-  const { ink, background, count } = findInk(image, options);
+  const found = findInk(image, options);
+  const { ink, background } = found;
+  const count = found.count;
   const time = new Float32Array(width * height).fill(-1);
-  const order = new Uint32Array(count);
-  if (count === 0) return { width, height, background, order, time, inkPixels: 0, pieces: 0 };
+  if (count === 0) return { width, height, background, order: new Uint32Array(0), time, inkPixels: 0, pieces: 0 };
 
   // 1. The pieces: flood fill, each piece listed in the order it was reached from its top-left pixel (a breadth-first search, so by distance along the ink).
   const seen = new Uint8Array(width * height);
@@ -95,6 +132,13 @@ export const buildRevealMap = (image: Pixels, options: InkOptions = {}): RevealM
     pieces.push({ start, pixels: queue.slice(0, tail) });
   }
 
+  // 1b. Specks: a piece too small to be a stroke is the ground's texture and is dropped (APP-544). Unless nothing else is left (a picture of dots).
+  const speck = Math.max(SPECK_MIN_PIXELS, Math.round(width * height * SPECK_SHARE));
+  const strokes = pieces.filter((piece) => piece.pixels.length >= speck);
+  if (strokes.length && strokes.length < pieces.length) { pieces.length = 0; pieces.push(...strokes); }
+  const kept = pieces.reduce((sum, piece) => sum + piece.pixels.length, 0);
+  const order = new Uint32Array(kept);
+
   // 2. Reading order of the pieces: bands from the top, then from the left. A piece is placed by its first pixel (its top-left one).
   const band = Math.max(8, Math.round(height / 10));
   pieces.sort((a, b) => {
@@ -105,8 +149,8 @@ export const buildRevealMap = (image: Pixels, options: InkOptions = {}): RevealM
   // 3. One list, and the time of every pixel in it.
   let at = 0;
   for (const piece of pieces) for (let k = 0; k < piece.pixels.length; k += 1) order[at++] = piece.pixels[k];
-  for (let k = 0; k < count; k += 1) time[order[k]] = (k + 1) / count;
-  return { width, height, background, order, time, inkPixels: count, pieces: pieces.length };
+  for (let k = 0; k < kept; k += 1) time[order[k]] = (k + 1) / kept;
+  return { width, height, background, order, time, inkPixels: kept, pieces: pieces.length };
 };
 
 /** How much of the ink is on screen at time u (0 to 1). */
