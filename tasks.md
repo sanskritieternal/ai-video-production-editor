@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 25 |
-| Owner list (O-, L-) | 61 |
-| Plans in future-improvements/ | 17 of 58 |
-| Completed or closed tracker rows | 562 (listed at the end) |
+| Owner list (O-, L-) | 62 |
+| Plans in future-improvements/ | 17 of 59 |
+| Completed or closed tracker rows | 563 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -126,6 +126,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-69 | Open | Try the 3.2.229 build (F:/ai-video-production-editor-build/release-3.2.229/win-unpacked): in Dub a clip with Tell the speakers apart on, say how many people speak on a recording of a minute or more a… | qa-reports/release-3.2.229-2026-12-09.md |
 | O-70 | Open | Try the 3.2.230 build (F:/ai-video-production-editor-build/release-3.2.230/win-unpacked): with the VEO Studio API Engine on, make an explainer video in the chalkboard style and check the draw-on does… | qa-reports/release-3.2.230-2026-12-09.md; tracker APP-544 |
 | O-71 | Open | Try the 3.2.231 changes with real clips and your ears (plan 56, APP-554 to APP-557): (1) film one narrated shot on Veo with Clip sound under the narration set to Ambience only and listen: is there mu… | Done: unit tests, typecheck, and on screen in the dev server with stand-ins for the providers: the clip sound choice an… |
+| O-75 | Open | Upstream export fixes (APP-564, branch claude/upstream-export-fixes, not merged): decide when to merge and release; in the desktop app import a title with transparency (ProRes 4444 or VP9 alpha), put… | Merge or release on your word; try both checks. |
 
 ## 3. Plans in future-improvements/
 
@@ -191,10 +192,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
+| [60-upstream-export-fixes.md](future-improvements/60-upstream-export-fixes.md) Plan 60: bring the two upstream export fixes into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-export-fixes; not released. Date: 2026-12-10. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>562 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>563 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -714,6 +716,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-555 | Completed | Nothing says before filming that a narrated line is longer than its clip; the rough cut warns only afterwards (estimateSpeechSeconds is unu… |
 | APP-556 | Completed | The Narrator panel's Assemble rough cut passes no music (the engine supports one music bed at a constant level) and nothing lowers it while… |
 | APP-557 | Completed | A new narrated film starts on Gemini Kore whatever the language; the narrator type and language are not used |
+| APP-564 | Completed | Export fixes from upstream: an alpha overlay title exported on an opaque black frame, and baked effect frames were reused after the film ch… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

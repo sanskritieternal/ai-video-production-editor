@@ -22,6 +22,7 @@ Use this page to turn your timeline into finished files. Simple mode calls it Do
 
 ## Good to know
 - FFmpeg rendering needs the desktop app. By default files go to the project's exports folder.
+- A title or overlay with transparency (for example a lower third) keeps its see-through background in the export. The export uses the original file you imported when it sits next to the project copy. Baked effect frames are reused only when nothing in the film has changed since the last job in the same run.
 - In a browser you can use **Fast (browser)** (WebM without audio), a PNG still or interchange files.
 - Interchange formats include FCPXML 1.10, OpenTimelineIO, Nuke and Natron. Import into other tools is not verified for all of them, and FCPXML is not for Premiere Pro.
 - Interchange files (FCPXML, EDL, OpenTimelineIO, Nuke, Natron, manifests) are saved in the project folder under **exports/interchange**, and the finished job shows the full path. If the project has no folder yet, or you are in a browser, the file is saved with Save as instead.

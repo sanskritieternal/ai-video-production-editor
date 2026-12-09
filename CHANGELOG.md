@@ -8,6 +8,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Importing a scanned book with two columns (PDF of page pictures): the pages are now read one column after the other, the left column first. Before, a gutter of half a line height was not noticed and the two columns came out joined, line by line, across the page. The ruled line between columns is left out of the text.
 - Importing a scanned Hindi or Gujarati book (PDF of page pictures): the app now finds the book's script from its first pages and reads every page in that one language. Before, all three languages were used together and 15 to 49 percent of the letters of a Hindi or Gujarati page came out as junk Latin or wrong-script letters; now they are all in the right script. English words inside such a book are not read as English, and the import notes say which language was used.
+- Export: an overlay title with transparency (a lower third imported as ProRes 4444 or VP9 with alpha) no longer exports on an opaque black frame. The export prefers the imported master next to the project copy and decodes VP9 alpha with libvpx. Taken from the original project (upstream d60890b6).
+- Export: baked effect frames were reused for every job of a run that had the same frame rate, even after the grade, clips or range changed. The reuse now depends on the whole content. Taken from the original project (upstream 96a13b70).
 
 ## [3.2.231] - 2026-12-09
 
