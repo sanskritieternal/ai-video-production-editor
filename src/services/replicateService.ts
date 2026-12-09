@@ -2728,7 +2728,9 @@ export const generateVideoWithVeoReplicate = async (
     model: string = 'veo-3.1-fast-generate-preview',
     referenceImage?: { base64: string; mimeType: string },
     onProgress?: (message: string) => void,
-    resolution: '720p' | '1080p' = '720p'
+    resolution: '720p' | '1080p' = '720p',
+    /** false = ask Veo for a silent clip (its generate_audio switch, on by default). Left out when true or unset. */
+    generateAudio?: boolean
 ): Promise<MediaItem> => {
     const normalizedRatio = normalizeAspectRatio(aspectRatio);
     const imageUri = referenceImage ? `data:${referenceImage.mimeType};base64,${referenceImage.base64}` : undefined;
@@ -2739,6 +2741,7 @@ export const generateVideoWithVeoReplicate = async (
         resolution,
         duration: 8,
     };
+    if (generateAudio === false) basePayload.generate_audio = false;
     if (imageUri) {
         basePayload.image = imageUri;
     }

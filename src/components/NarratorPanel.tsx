@@ -1,12 +1,16 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { isNarratorVoice, modelVoiceWarning, narratorFromProfile, narratorOwnProfile, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
 import { describeVoiceUsed, resolveVoice } from '../services/resolveVoice';
 import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
-import { describeProfile, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
-import { engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
+import { describeProfile, lockVoice, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
+import { edgeVoiceShortLabel, engineIsPaid, fetchEdgeVoices, isDesktopEngineAvailable, type VoiceEngine } from '../services/voiceStudio';
+import { describeSuggestion, detectScriptLanguage, suggestNarratorVoice, type NarratorSuggestion } from '../services/narratorSuggestion';
+import { resolveVoiceType } from '../services/videoNarrationPrompt';
 import CharacterVoicePicker from './CharacterVoicePicker';
+import { describeFit, describeLengthChange, narrationFit, suggestClipSeconds, type FitLine } from '../services/narrationFit';
+import { DEFAULT_NARRATION_CLIP_SOUND, NARRATION_CLIP_SOUNDS, isNarrationClipSound, type NarrationClipSound } from '../services/narrationClipSound';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
 import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } from '../services/roughCut';
@@ -23,6 +27,12 @@ type Props = {
   clipSourceUrl?: (shot: ShotPrompt) => string | undefined;
   /** The cast, so a character's locked voice can be the narrator. */
   references?: ReferenceItem[];
+  /** The clip length the film is filmed at, and the lengths the model allows (empty when it has one fixed length). */
+  clipSeconds?: number;
+  clipOptions?: number[];
+  onSetClipSeconds?: (seconds: number) => void;
+  /** Opens a shot's text (the Storyboard) so a long line can be shortened. */
+  onOpenShotText?: (shot: number) => void;
 };
 
 const DEFAULT_NARRATOR: NarratorVoice = { provider: 'gemini', voice: 'Kore' };
@@ -31,16 +41,61 @@ const DEFAULT_NARRATOR: NarratorVoice = { provider: 'gemini', voice: 'Kore' };
  * One narrator for the whole film: choose a provider and voice once, record every spoken line with it,
  * film the clips silent and lay the recordings over them.
  */
-export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references }) => {
+export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references, clipSeconds, clipOptions, onSetClipSeconds, onOpenShotText }) => {
   const narrator: NarratorVoice = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : DEFAULT_NARRATOR;
   const characters = (references || []).filter((reference) => reference.type === 'character');
   const narratorCharacter = narrator.characterId ? characters.find((reference) => reference.id === narrator.characterId) : undefined;
   const [busy, setBusy] = useState<string | null>(null);
   const cancelRef = useRef(false);
+  // Music for the rough cut: a file from the Media Bin (not a narration), one bed that dips under the narrator.
+  const [musicOn, setMusicOn] = useState<boolean | null>(null);
+  const [musicId, setMusicId] = useState('');
+  // A starting voice from the film's language and the narrator's type (a free Edge voice; needs the desktop app).
+  const [suggested, setSuggested] = useState<{ suggestion: NarratorSuggestion; shortName: string } | null>(null);
+  const suggestionApplied = useRef(false);
+  const narratedTexts = shots.map((shot) => shot.voiceoverText || '').filter((text) => text.trim());
+  const narratedKey = narratedTexts.join('\n');
+  const narratorUnset = !isNarratorVoice(storyBible.narratorVoice);
+  const noRecordingsYet = shots.every((shot) => !shot.voiceoverUrl);
+  const narratorPerson = characters.find((reference) => reference.voiceOnly) || characters.find((reference) => /narrator/i.test(reference.name || ''));
+  const narratorType = narratorPerson ? resolveVoiceType({ voiceType: narratorPerson.voiceType, voiceNotes: narratorPerson.voiceNotes || narratorPerson.speechStyle, about: narratorPerson.description }) : null;
+  useEffect(() => {
+    if (!narratedKey || !isDesktopEngineAvailable('edge')) { setSuggested(null); return undefined; }
+    let cancelled = false;
+    fetchEdgeVoices().then((voices) => {
+      if (cancelled) return;
+      const found = suggestNarratorVoice({ language: detectScriptLanguage(narratedTexts), type: narratorType, voices });
+      setSuggested(found ? { suggestion: found, shortName: edgeVoiceShortLabel(found.name) } : null);
+      // A film that has no narrator and no recordings yet starts with it, once; a film that already has either is left alone.
+      if (found && narratorUnset && noRecordingsYet && !suggestionApplied.current) {
+        suggestionApplied.current = true;
+        setStoryBible((previous) => (isNarratorVoice(previous.narratorVoice) ? previous : { ...previous, narratorVoice: narratorFromProfile(lockVoice({ engine: 'edge', voice: found.name, rate: 0, pitch: 0, volume: 0 })) }));
+      }
+    }).catch(() => { if (!cancelled) setSuggested(null); });
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [narratedKey, narratorUnset, noRecordingsYet, narratorType]);
 
+  const clipSound: NarrationClipSound = isNarrationClipSound(storyBible.narrationClipSound) ? storyBible.narrationClipSound : DEFAULT_NARRATION_CLIP_SOUND;
   const spoken = shots.filter((shot) => shot.voiceoverText?.trim()).length;
   if (spoken === 0) return null;
   const todo = shotsToRecord(shots);
+  const ownProfile = narratorOwnProfile(narrator);
+  const suggestionIsChosen = Boolean(suggested && !narrator.characterId && ownProfile?.engine === 'edge' && ownProfile.voice === suggested.suggestion.name);
+  const useSuggestion = () => { if (suggested) setNarrator(narratorFromProfile(lockVoice({ engine: 'edge', voice: suggested.suggestion.name, rate: 0, pitch: 0, volume: 0 }))); };
+  const narrationUrls = new Set(shots.map((shot) => shot.voiceoverUrl).filter(Boolean));
+  const musicChoices: MediaItem[] = context ? context.getState().mediaItems.filter((item) => item.type === 'audio' && !narrationUrls.has(item.url) && !/narrator|voiceover/i.test(item.name || '')) : [];
+  const musicItem = musicChoices.find((item) => item.id === musicId) || musicChoices.find((item) => /music|soundtrack|score/i.test(item.name || '')) || musicChoices[0];
+  const musicTicked = musicOn ?? (shots.some((shot) => shot.musicCue?.trim()) && musicChoices.length > 0);
+  // Does each line fit the clip length? The recording's own length is used once a line is recorded.
+  const recordedSecondsOf = (shot: { shot: number }) => {
+    const url = shots.find((entry) => entry.shot === shot.shot)?.voiceoverUrl;
+    return url && context ? context.getState().mediaItems.find((item) => item.url === url)?.duration : undefined;
+  };
+  const fit = clipSeconds ? narrationFit(shots, clipSeconds, recordedSecondsOf) : null;
+  const attention: FitLine[] = fit ? fit.lines.filter((line) => line.status !== 'fits') : [];
+  const suggestion = fit && clipSeconds && attention.length > 0 && clipOptions?.length ? suggestClipSeconds(shots, clipOptions, recordedSecondsOf) : null;
+  const better = suggestion && fit && clipSeconds && suggestion.seconds > clipSeconds && suggestion.counts.fits > fit.counts.fits ? suggestion : null;
   const recorded = spoken - todo.length;
   const warning = modelVoiceWarning(shots, storyBible.voiceSource);
   const setNarrator = (next: NarratorVoice | undefined) => setStoryBible((previous) => ({ ...previous, narratorVoice: next }));
@@ -96,7 +151,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const pieces = ordered.map((shot) => ({ label: `Shot ${shot.shot}`, text: String(shot.voiceoverText || '').trim(), video: byUrl(shot.videoUrl) || shotClipMedia(shot, clipSourceUrl?.(shot)), voice: byUrl(shot.voiceoverUrl) }))
       .filter((piece) => piece.video || piece.voice);
     if (!pieces.length) { notify('No shot has a filmed clip or a recording yet.', { tone: 'info' }); return; }
-    const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5 };
+    const options = { clips: true, voice: true, subtitles: true, crossFade: 0.5, ...(musicTicked && musicItem ? { music: musicItem, duckMusic: true } : {}) };
     const measured = await withMeasuredDurations(pieces, (url) => getVideoDuration(url));
     const plan = planRoughCut(measured, options, timelineEnd(context.getState().timelineClips));
     const result = applyRoughCut(context, plan, options, makeTransparentTextMedia);
@@ -149,8 +204,60 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
         <div style={{ flexBasis: '100%' }}>
           <CharacterVoicePicker characterName="the narrator" profile={narratorOwnProfile(narrator)} showOutputFormat={false}
             onChange={(profile) => setNarrator(profile ? narratorFromProfile(profile) : undefined)} onOutputFormat={() => undefined} />
+          {suggested && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-muted" data-testid="narrator-suggestion">
+              {suggestionIsChosen
+                ? <span>Chosen for you from this film's language and the narrator's type: Edge · {describeSuggestion(suggested.suggestion, suggested.shortName)}. Change it above any time.</span>
+                : (
+                  <>
+                    <span>Suggested for this film: Edge · {describeSuggestion(suggested.suggestion, suggested.shortName)}. Free, no key needed.</span>
+                    <button type="button" className="app-button app-secondary text-[11px]" onClick={useSuggestion}>Use it</button>
+                  </>
+                )}
+            </p>
+          )}
         </div>
       )}
+      <label className="text-xs text-fg-muted flex items-center gap-1" title={NARRATION_CLIP_SOUNDS.find((entry) => entry.id === clipSound)?.hint}>Clip sound under the narration
+        <select className="app-select" aria-label="Clip sound under the narration" value={clipSound} onChange={(event) => { const next = event.target.value as NarrationClipSound; setStoryBible((previous) => ({ ...previous, narrationClipSound: next })); }}>
+          {NARRATION_CLIP_SOUNDS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+        </select>
+      </label>
+      <span className="text-[11px] text-fg-subtle" style={{ flexBasis: '100%' }}>{NARRATION_CLIP_SOUNDS.find((entry) => entry.id === clipSound)?.hint} A scene or shot can have its own Sound policy.</span>
+      {fit && fit.counts.total > 0 && clipSeconds && (
+        <div className="text-xs" style={{ flexBasis: '100%' }} data-testid="narration-fit">
+          <p role="status" className={fit.counts.tooLong > 0 ? 'text-warning' : 'text-fg-muted'}>{describeFit(fit, clipSeconds)}</p>
+          {attention.length > 0 && (
+            <details>
+              <summary className="cursor-pointer text-fg-muted">Show the {attention.length} line{attention.length === 1 ? ' that needs' : 's that need'} attention</summary>
+              <ul className="mt-1 flex flex-col gap-1">
+                {attention.map((line) => (
+                  <li key={line.shot} className="flex flex-wrap items-center gap-2">
+                    <span>Shot {line.shot}: about {line.seconds} s{line.source === 'estimate' ? ' (estimated from the words)' : line.source === 'recording' ? ' (recorded)' : ''} for a {clipSeconds} s clip, {line.status === 'stretches' ? 'the clip would be slowed' : 'too long, the clip would play again'}.</span>
+                    {onOpenShotText && <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onOpenShotText(line.shot)}>Edit the line</button>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {better && onSetClipSeconds && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-fg-muted">
+              <span>A {better.seconds} s clip would fit {better.counts.fits} of {better.counts.total} lines{better.reachesTarget ? '' : ' (the most this model allows)'}. {describeLengthChange(better, clipSeconds, shots.length)}</span>
+              <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onSetClipSeconds(better.seconds)}>Use {better.seconds} s clips</button>
+            </p>
+          )}
+        </div>
+      )}
+      <label className="text-xs text-fg-muted flex items-center gap-1" title="One music bed under the whole rough cut. It drops under each narration line and comes back between them.">
+        <input type="checkbox" aria-label="Add music and lower it under the narration" checked={Boolean(musicTicked && musicItem)} disabled={musicChoices.length === 0} onChange={(event) => setMusicOn(event.target.checked)} />
+        Add music and lower it under the narration
+      </label>
+      {musicTicked && musicItem && (
+        <select className="app-select" aria-label="Music for the rough cut" value={musicItem.id} onChange={(event) => setMusicId(event.target.value)}>
+          {musicChoices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      )}
+      {musicChoices.length === 0 && <span className="text-[11px] text-fg-subtle" style={{ flexBasis: '100%' }}>There is no music in the Media Bin yet. Add a music file, or build the soundtrack from the music cues, then tick this.</span>}
       {busy
         ? <button type="button" className="app-button app-secondary" onClick={() => { cancelRef.current = true; }}>{busy} · Stop</button>
         : (

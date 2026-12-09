@@ -137,3 +137,41 @@ test('narration without a known length does not use word times for subtitles', (
   const plan = planRoughCut([{ label: 'Scene 1', text: 'Hello there.', video: media('v', 'video', 6), voice: { ...media('a', 'audio'), wordTimings: [{ text: 'Hello', start: 0, end: 0.4 }] } }], ALL);
   assert.equal(plan.scenes[0].subtitleTiming, 'text');
 });
+
+test('a music bed that dips: quiet while the narrator speaks, back up between the lines, and the same level when it is not asked for', () => {
+  const scenes: RoughCutScene[] = [
+    { label: 'Scene 1', text: 'Hello there.', video: media('v1', 'video', 8), voice: media('a1', 'audio', 3.5) },
+    { label: 'Scene 2', text: 'And the second.', video: media('v2', 'video', 8), voice: media('a2', 'audio', 2.5) },
+  ];
+  const run = (extra: Partial<RoughCutOptions>) => {
+    const { state, ctx } = context([]);
+    const options = { ...ALL, music: media('m', 'audio', 5), ...extra };
+    const plan = planRoughCut(scenes, options, 0);
+    const result = applyRoughCut(ctx, plan, options, textMedia);
+    return { result, music: state.timelineClips.filter((clip: any) => clip.id.startsWith('rough-music')) };
+  };
+
+  const dipped = run({ duckMusic: true });
+  assert.equal(dipped.result.musicDucked, true);
+  assert.match(describeResult(dipped.result), /a music bed that dips under the narration/);
+  assert.ok(dipped.music.every((clip: any) => clip.volume === 0.5), 'the level between the lines is 0.5 when the music dips');
+  const first = dipped.music[0];
+  const frames = first.keyframes as Array<{ time: number; value: number; property: string }>;
+  assert.ok(frames.length >= 3 && frames.every((frame) => frame.property === 'volume'));
+  assert.ok(frames[0].value < 0.5 / 2, 'the bed starts under the narrator: the first line begins at the start of the cut');
+  assert.ok(frames.some((frame) => frame.time > 3.5 && frame.value === 0.5), 'it comes back up after the first line, before the second begins');
+  assert.ok(frames.every((frame, index) => index === 0 || frame.time >= frames[index - 1].time), 'keyframe times only go forward');
+  assert.ok(frames.every((frame) => frame.time <= first.duration), 'and stay inside the piece');
+
+  const steady = run({});
+  assert.equal(steady.result.musicDucked, undefined);
+  assert.ok(steady.music.every((clip: any) => clip.volume === 0.25 && !clip.keyframes), 'without the option the bed is the steady 0.25 it always was');
+  assert.doesNotMatch(describeResult(steady.result), /dips/);
+
+  const chosen = run({ duckMusic: true, musicVolume: 0.3 });
+  assert.ok(chosen.music.every((clip: any) => clip.volume === 0.3), 'a level given is used');
+
+  const noVoice = run({ duckMusic: true, voice: false });
+  assert.equal(noVoice.result.musicDucked, undefined, 'with no narration placed there is nothing to dip for');
+  assert.ok(noVoice.music.every((clip: any) => !clip.keyframes));
+});

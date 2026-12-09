@@ -429,7 +429,7 @@ export type ShotDraft = {
   focalLength?: string;
   aperture?: string;
   focusDistance?: string;
-  /** What sound the shot may have: automatic, narration-only, dialogue-only, no-music, silent or model-audio (services/audioPolicy); empty = follow the scene and the project. */
+  /** What sound the shot may have: automatic, narration-only, ambience-only, dialogue-only, no-music, silent or model-audio (services/audioPolicy); empty = follow the scene and the project. */
   audioPolicy?: string;
   /** The size this shot is filmed at (480p, 720p, 1080p, 1440p or 2160p); empty = the project's, then the engine's own. */
   videoResolution?: string;

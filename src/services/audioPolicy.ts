@@ -2,11 +2,12 @@
 // Before this the sound was inferred from the prompt text of each shot. The most specific setting wins: shot, then scene, then project.
 // Pure functions plus one small store the editor fills from the saved project (the Project Hub reads it without extra props).
 
-export type AudioPolicy = 'auto' | 'narration-only' | 'dialogue-only' | 'no-music' | 'silent' | 'model-audio';
+export type AudioPolicy = 'auto' | 'narration-only' | 'ambience-only' | 'dialogue-only' | 'no-music' | 'silent' | 'model-audio';
 
 export const AUDIO_POLICIES: Array<{ id: AudioPolicy; label: string; hint: string }> = [
-  { id: 'auto', label: 'Automatic (as the shot needs)', hint: 'Keeps today\'s behaviour: the model makes sound where the model setting says so.' },
+  { id: 'auto', label: 'Automatic (as the shot needs)', hint: 'Keeps today\'s behaviour: the model makes sound where the model setting says so. With Recorded voiceover, it follows "Clip sound under the narration" on the Filming page.' },
   { id: 'narration-only', label: 'Narration only', hint: 'Only the recorded narration is heard; the video model makes no sound.' },
+  { id: 'ambience-only', label: 'Ambience only (may still contain some music)', hint: 'Room sound and effects from the video model, with no voice and no music. Video models have no "effects but no music" switch, so this rests on the prompt and a clip may still have some music.' },
   { id: 'dialogue-only', label: 'Dialogue only', hint: 'Spoken lines and natural room sound; no music.' },
   { id: 'no-music', label: 'No music', hint: 'Sound from the model is allowed but the prompt says no music or score.' },
   { id: 'silent', label: 'Silent', hint: 'No sound from the model at all.' },
@@ -17,7 +18,7 @@ const IDS = new Set<string>(AUDIO_POLICIES.map((entry) => entry.id));
 export const isAudioPolicy = (value: unknown): value is AudioPolicy => typeof value === 'string' && IDS.has(value);
 
 export type ProjectAudioPolicies = { global: AudioPolicy; scenes: Record<string, AudioPolicy> };
-export type ResolvedAudioPolicy = { policy: AudioPolicy; source: 'shot' | 'scene' | 'project' | 'default' };
+export type ResolvedAudioPolicy = { policy: AudioPolicy; source: 'shot' | 'scene' | 'project' | 'default' | 'narration' };
 
 /** Reads the saved project fields (`audioPolicy`, `sceneAudioPolicies`) into a clean value; unknown entries are dropped. */
 export const normalizeProjectAudioPolicies = (global: unknown, scenes: unknown): ProjectAudioPolicies => {
@@ -44,16 +45,19 @@ export type AudioPolicyEffects = {
   allowModelAudio: boolean;
   /** Added to the prompt of the shot; empty when nothing needs saying. */
   promptSuffix: string;
+  /** The model may add music. False where the policy asks for none, so a sentence that says "ambience and music" is not sent next to it. */
+  music: boolean;
 };
 
 export const audioPolicyEffects = (policy: AudioPolicy): AudioPolicyEffects => {
   switch (policy) {
-    case 'narration-only': return { allowModelAudio: false, promptSuffix: 'No music and no spoken dialogue in the picture; the sound comes from a separate narration.' };
-    case 'silent': return { allowModelAudio: false, promptSuffix: 'Silent footage, no sound.' };
-    case 'dialogue-only': return { allowModelAudio: true, promptSuffix: 'Only the characters\' spoken lines and natural room sound; no music, no score.' };
-    case 'no-music': return { allowModelAudio: true, promptSuffix: 'No music, no score.' };
-    case 'model-audio': return { allowModelAudio: true, promptSuffix: '' };
-    default: return { allowModelAudio: true, promptSuffix: '' };
+    case 'narration-only': return { allowModelAudio: false, music: false, promptSuffix: 'No music and no spoken dialogue in the picture; the sound comes from a separate narration.' };
+    case 'ambience-only': return { allowModelAudio: true, music: false, promptSuffix: 'Only room sound and sound effects; no speech, no voice-over, no music, no score.' };
+    case 'silent': return { allowModelAudio: false, music: false, promptSuffix: 'Silent footage, no sound.' };
+    case 'dialogue-only': return { allowModelAudio: true, music: false, promptSuffix: 'Only the characters\' spoken lines and natural room sound; no music, no score.' };
+    case 'no-music': return { allowModelAudio: true, music: false, promptSuffix: 'No music, no score.' };
+    case 'model-audio': return { allowModelAudio: true, music: true, promptSuffix: '' };
+    default: return { allowModelAudio: true, music: true, promptSuffix: '' };
   }
 };
 
