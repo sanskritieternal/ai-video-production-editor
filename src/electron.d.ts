@@ -157,7 +157,7 @@ declare global {
                 /** A fingerprint of each clip (null for a clip too short to have one). */
                 embed: (payload: { clips: Array<{ samples: Float32Array; rate: number }> }) => Promise<{ ok: boolean; embeddings?: Array<Float32Array | null>; dim?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
                 /** Who speaks when in a recording. numSpeakers 0 or left out finds the number. */
-                diarize: (payload: { samples: Float32Array; rate: number; numSpeakers?: number; threshold?: number }) => Promise<{ ok: boolean; segments?: Array<{ start: number; end: number; speaker: number }>; speakers?: number; asked?: number; seconds?: number; workMs?: number; needsInstall?: boolean; error?: string }>;
+                diarize: (payload: { samples: Float32Array; rate: number; numSpeakers?: number; threshold?: number }) => Promise<{ ok: boolean; segments?: Array<{ start: number; end: number; speaker: number }>; speakers?: number; asked?: number; seconds?: number; workMs?: number; stoppedEarly?: boolean; needsInstall?: boolean; error?: string }>;
                 stop: () => Promise<{ ok: boolean }>;
             };
             localOcr?: {
