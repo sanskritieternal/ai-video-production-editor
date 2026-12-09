@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_OCR_PAGES, OCR_HEADING_FACTOR, OCR_MIN_CONFIDENCE, SCANNED_PDF_MESSAGE, describeOcrRead, ocrLinesToPdfLines } from './ocrText.ts';
+import { MAX_OCR_PAGES, OCR_HEADING_FACTOR, OCR_MIN_CONFIDENCE, SCANNED_PDF_MESSAGE, describeOcrRead, ocrLinesToPdfLines, OCR_ALL_LANGUAGES, chooseOcrLanguages, scriptLetterCounts } from './ocrText.ts';
 import { pdfPagesToBlocks } from './scriptImport.ts';
 
 const line = (text: string, y0: number, height = 40, x0 = 200, confidence = 95) => ({ text, x0, y0, x1: x0 + 900, y1: y0 + height, confidence });
@@ -71,4 +71,47 @@ test('a line that opens a chapter is a heading in English, Hindi and Gujarati ev
   assert.equal(out.find((entry) => entry.text === 'The text goes on and on.')!.size, 40, 'ordinary lines keep the usual size');
   const blocks = pdfPagesToBlocks([out]);
   assert.deepEqual(blocks.filter((block) => block.kind === 'heading').map((block) => (block.kind === 'heading' ? block.text : '')), ['Chapter 4', 'अध्याय 2', 'પ્રકરણ 3']);
+});
+
+// ---- APP-551: the language a scan is read in ----------------------------------------------------------------------------------------
+
+const DEV = 'हिन्दी भाषा का एक वाक्य '.repeat(8);
+const GUJ = 'ગુજરાતી ભાષાનું એક વાક્ય '.repeat(8);
+const ENG = 'This is a sentence in English. '.repeat(8);
+
+test('the letters of a text are counted by script; digits, marks and punctuation are not letters', () => {
+  assert.deepEqual(scriptLetterCounts('abc 123 !'), { devanagari: 0, gujarati: 0, latin: 3 });
+  assert.equal(scriptLetterCounts('हिन्दी').gujarati, 0);
+  assert.ok(scriptLetterCounts('હિન્દી').gujarati > 0);
+  assert.deepEqual(scriptLetterCounts(''), { devanagari: 0, gujarati: 0, latin: 0 });
+});
+
+test('a book whose pages are mostly Devanagari or mostly Gujarati is read in that one language, with a note', () => {
+  const hindi = chooseOcrLanguages([DEV, DEV + ' junk Latin letters here', DEV]);
+  assert.equal(hindi.languages, 'hin');
+  assert.match(hindi.note ?? '', /Hindi only/);
+  const gujarati = chooseOcrLanguages([GUJ, GUJ + ' wrong script ' + DEV.slice(0, 20), GUJ]);
+  assert.equal(gujarati.languages, 'guj');
+  assert.match(gujarati.note ?? '', /Gujarati only/);
+});
+
+test('the proportions seen on real pages decide the same way: Hindi pages that came out 51 percent Devanagari, 36 percent Latin and 13 percent Gujarati are Hindi', () => {
+  const real = (dev: number, lat: number, guj: number) => 'क'.repeat(dev) + 'a'.repeat(lat) + 'ક'.repeat(guj);
+  assert.equal(chooseOcrLanguages([real(510, 362, 127)]).languages, 'hin', 'a Hindi lithograph');
+  assert.equal(chooseOcrLanguages([real(32, 147, 795)]).languages, 'guj', 'a Gujarati encyclopedia page');
+  assert.equal(chooseOcrLanguages([real(830, 88, 82)]).languages, 'hin', 'a Hindi verse book');
+});
+
+test('an English book, a book with little text, or one that does not clearly hold one Indic script keeps all three languages', () => {
+  assert.equal(chooseOcrLanguages([ENG, ENG, ENG]).languages, OCR_ALL_LANGUAGES);
+  assert.equal(chooseOcrLanguages([ENG + DEV.slice(0, 30), ENG]).languages, OCR_ALL_LANGUAGES, 'an English book with two Sanskrit lines');
+  assert.equal(chooseOcrLanguages([]).languages, OCR_ALL_LANGUAGES);
+  assert.equal(chooseOcrLanguages(['', '12', 'क']).languages, OCR_ALL_LANGUAGES, 'a cover, a blank and a speck say nothing');
+  assert.equal(chooseOcrLanguages([DEV + GUJ]).languages, OCR_ALL_LANGUAGES, 'half Hindi, half Gujarati');
+  assert.equal(chooseOcrLanguages([DEV + ENG + ENG]).languages, OCR_ALL_LANGUAGES, 'Hindi under a lot of English');
+});
+
+test('a sample page with almost no letters does not count, so a blank first page does not decide the book', () => {
+  assert.equal(chooseOcrLanguages(['', '', DEV]).languages, 'hin');
+  assert.equal(chooseOcrLanguages(['page 1', DEV]).languages, 'hin', 'a page number is too little to count');
 });
