@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 27 |
-| Owner list (O-, L-) | 55 |
+| Tracker rows (APP, GEN) | 28 |
+| Owner list (O-, L-) | 54 |
 | Plans in future-improvements/ | 17 of 56 |
 | Completed or closed tracker rows | 543 (listed at the end) |
 
@@ -39,6 +39,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
+| APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -94,8 +95,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-56 | Open | Script Generator audit batch C-016, C-035, C-036: try it in the app and decide the open points | (1) Wizard, Research: write an edition and a page on a source with no link (the line under its "I opened it" box) and p… |
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
-| O-50 | Open | Video resolution (plan 54): check on your own machine what could not be seen from here | Seen from the agent on 2026-12-08: a real Veo 3.1 Lite clip at quality 1080p measured 1920 x 1080 (VEO Studio plan tool… |
-| O-51 | Open | Release 3.2.225 (resolution options, generator sizes, 8K clips): merge and push the tag | Release pull request 395 is open (branch release/3.2.225). Built and tagged locally: commit 2cbda794, unpacked build in… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -105,7 +104,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-20 | Later | Chunked shot requests for very long scripts (C-003, C-004, C-022), splitting `project.json`, memory numbers for large projects, and Release 8 differentiators (previs staging, animatic, AI rough-cut a… | Chunked shot requests built and unit-tested (APP-358). Memory measured 2026-12-05 (APP-383). Left: splitting `project.j… |
 | L-22 | Later | Let more providers be the default for images and video (Runway, Higgsfield, Luma, MiniMax and the other Models-tab providers), and more engines for the Sound page's voice and music defaults | Needs the pages first: Make Image and Make Video run only Gemini, fal.ai, Replicate, xAI, MachGen, Local ComfyUI and cu… |
 | O-34 | Open | Check the FFmpeg wording in NOTICE | NOTICE now says the bundled FFmpeg is LGPL 2.1 or later and may include GPL parts, with the source link. Read it and sa… |
-| O-62 | Open | Library Upload files button | Try the button in the packaged desktop app. An image, an audio file and a video file already worked in the dev server i… |
+| O-62 | Open | Library Upload files button | Done in an unpacked 3.2.226 build run from a scratch copy with its own profile (2026-12-09): button present, an image,… |
 | O-40 | Open | Social media publishing: confirm the platform list and order, which accounts are the owner's or clients', and where OAuth tokens may be stored, before any direct-posting code | The export package (Phases 1, 2A, 2B) is on main, not pushed. Decide the questions in future-improvements/51-social-med… |
 | L-24 | Later | Direct posting from the app (plan 51, Phases 3 and 4): YouTube first, then the other platforms one at a time, each with its own approval and a live check on a test account | Needs O-40 answers and a Google Cloud project (YouTube). Plan: future-improvements/51-social-media-publishing.md. Track… |
 | L-25 | Later | Vision review for GLM and Qwen (APP-502): their docs show image URLs only, so the base64 image format and the model ids (glm-4.6v, qwen3-vl-plus) need a live check; Qwen's documented address also dif… | Needs O-44. Plan: future-improvements/53-filming-review-and-ranking-models.md |
@@ -118,9 +117,10 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-47 | Open | Try the 3.2.223 build (F:/ai-video-production-editor-build/release-3.2.223/win-unpacked): open a generated World Labs world with Open Viewer (In-App) (same check as O-45), and open Analysis and a mix… | qa-reports/release-3.2.223-2026-12-08.md |
 | O-48 | Open | Try the 3.2.224 build (F:/ai-video-production-editor-build/release-3.2.224/win-unpacked): save your Anthropic key under Settings, AI providers, Anthropic Claude and press Fetch models; it should list… | qa-reports/release-3.2.224-2026-12-08.md |
 | O-61 | Open | Live-check the 3.2.220 request-log line in the packaged app: start a VEO Studio video with a start frame and read the request line (start frame yes or no, mode). The unit test passes (12 of 12 in src… | Tracker: VEO Studio options (3.2.220, PR 376) |
-| O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Tracker APP-540 |
+| O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Seen 2026-12-09 in a production build (vite build, served over http with a stubbed desktop bridge): all 26 pages tried… |
 | O-59 | Open | Python checker in `D:\` generator folder: change "the app's 13 formats" to "16 formats" in the productionFormat message (and accept arch-viz, travel, devotional), so the frozen comparison test passes… | Audit C-014, new formats |
-| L-26 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
+| O-63 | Open | Publishing accounts: create a developer app on each platform (Google for YouTube, TikTok, Meta for Instagram, Facebook and Threads, X, Pinterest, LinkedIn, Vimeo, Dailymotion; BotFather for Telegram)… | Tracker: APP-541. |
+| L-27 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
 
 ## 3. Plans in future-improvements/

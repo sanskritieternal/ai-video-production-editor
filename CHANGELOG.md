@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.226] - 2026-12-09
+
 ### Changed
 
 - Faster start: each page now loads the first time you open it, so the editor's first screen no longer loads the code of every page. The first load shrank from about 12 MB to about 5.4 MB (3.5 MB to 1.6 MB compressed). A page you open for the first time shows a short "Opening page…" line. (APP-540)
@@ -18,6 +20,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Create Images and Create Videos: **Upscale to 8K** under a finished picture and **Upscale to 4K** under a finished clip open the Upscale page with that file and the size already set. Clips stop at 4K because the video upscalers there do. (APP-511)
 - Project Hub: "Tips for ..." under the Format choice now also names a colour grade to start from on the Color page and the image and video engines that suit the format. They are suggestions only; nothing is switched for you. (APP-521)
 ### Added
+
+- Library: an **Upload files** button in the toolbar adds your own pictures, video and audio to the project (the same import as the Media Bin). It is hidden on the Stock and Asset packs views. Checked in the dev server in the browser pane with an image, a WAV and a WebM; the packaged app is checked in 3.2.226. (APP-516)
 
 - Video: a **Camera: shot type, lens, movement** box under the prompt. Pick a shot type, a lens and a camera movement (and a second movement that follows); the page adds the same camera words the Filming step of a project writes, and the **Prompt for ...** box under the prompt shows them. The choice is remembered. (APP-533)
 - Nodes: a **Camera** node (under Inputs). Put it between a Prompt and a Model, Video or LLM node to add a shot type, a lens and a camera movement to the prompt, with the same words as the Video page and the Filming step. (APP-534)
@@ -108,6 +112,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Added
 
+- Settings → **Publishing accounts** (new tab): sign in to YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vimeo and Dailymotion with your own developer app, or to Telegram with a bot token. The sign-in opens in your browser and comes back to this computer; tokens and secrets are kept encrypted by the operating system and are never shown on screen. Not checked against any real platform account yet (APP-541).
 - Publishing: the Publishing step has a **Platforms and schedule** panel. Tick the platforms a film goes to (16 are listed, from YouTube to Rumble), set a time for each, and choose the finished video. Each platform shows a checklist and any length, size, shape or caption limit it breaks. **Export package** writes a folder per platform into the project (Export/…) with the caption, tags, a readme and the video; **Mark uploaded** records an upload you did by hand. Nothing is posted from the app (APP-467).
 - **Distribution** sidebar page: every chosen platform of your recent projects in one list, with its time, its state (not ready, ready to export, exported, uploaded, overdue) and a flag when two projects share a platform and a minute. Read only; open a project to change it (APP-467).
 ### Changed
