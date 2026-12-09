@@ -1,6 +1,6 @@
 # Plan 57: characters who speak on screen (their voice, their mouth, and dialogue between characters)
 
-Status: planned, not started. Date: 2026-12-10.
+Status: stage 0 done (2026-12-10); stages 1-7 planned, not started. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-559 to APP-564 (check the free ids again before the first row is written). Follows plan 55 (one voice per character) and plan 56 (the off-screen narrator).
 
@@ -46,11 +46,47 @@ When a character the viewer sees is speaking, three things should hold: the voic
 
 ## Stage 0: confirm the facts (no code)
 
-1. For each recording-taking model (Aurora, LTX Audio-to-Video, P-Video, Wan 2.7, Seedance 2 Omni, Seedance 2.5 Ref, LTX 2.3 Pro): the longest recording and the clip lengths it takes, whether the mouth follows the recording (provider docs and a real clip, with the owner's keys), and what it does when the recording is shorter or longer than the clip.
+1. For each recording-taking model (Aurora, LTX Audio-to-Video, P-Video, Wan 2.7, Seedance 2 Omni, Seedance 2.5 Ref, LTX 2.3 Pro): the longest recording and the clip lengths it takes, whether the mouth follows the recording (provider docs and a real clip, with the owner's keys), and what it does when the recording is shorter or longer than the clip. Done from documents and code; what only a real clip can settle is marked as a guess in the table.
 2. The voice changer: which ElevenLabs conversion model handles Hindi and Gujarati (the default is English), the cost, and what `convertClipVoice` needs to read a clip's sound from a shot's saved clip.
 3. Which models make speech from the prompt well enough to be worth converting, from the owner's experience and a few real clips.
 4. How the Director's coverage rules and the continuity fields express a conversation (shot and reverse shot, the axis).
 5. Gate: a table model -> route -> limits -> source (code line, document or real clip) is written into this file under "Model route table", with every cell that is only a guess marked as one.
+
+### Stage 0 results (2026-12-10)
+
+Gate passed, with the guesses marked. Sources: **code** = read in this repository, **doc** = a provider page found by search (not the provider's own schema unless said), **guess** = nothing found, to be settled with a real clip and the owner's keys.
+
+**Model route table**
+
+| Model (app id) | Takes a recording | What the app sends | Clip length | Mouth follows it | Route | Notes |
+|---|---|---|---|---|---|---|
+| Creatify Aurora (`aurora-fal`) | required, plus a start frame | image, recording, prompt, 480p or 720p (code, hub about 10017) | the video is as long as the recording; one source says up to 60 s (doc, sources conflict) | its strength, per Creatify, Artlist and the fal blog (doc) | recording | A talking portrait of one still image, not a scene model. |
+| LTX Audio-to-Video (`ltx-audio`) | required | recording, optional image, duration 6, 8 or 10, resolution (code, hub about 9684) | fal: the length follows the audio by default (`match_audio_length`, doc); a third party lists 2 to 20 s, the Pro 10 s (doc) | not stated; the older Replicate audio-to-video page says natural lip sync (doc) | recording | The duration the app sends may be ignored; check. |
+| LTX 2.3 Pro (`ltx-23-pro`) | optional (`audio_to_video` task) | recording, duration 6, 8 or 10 (code, hub about 9859) | the audio sets the length (Atlas Cloud, doc); Replicate's own schema was not read (guess) | described as audio-driven with lip sync (Oxen, doc) | recording | Also speaks from the prompt when no recording is given. |
+| P-Video (`p-video`) | optional | recording, duration (code, hub about 9869) | with audio the duration is ignored and the output follows the audio (Pruna, doc); flac, mp3 or wav | the audio conditions the clip (Pruna, doc); for lip sync its newer P-Video 2 says to write the dialogue in the prompt instead | recording | Its avatar and lip-sync siblings (`p-video-avatar`, `p-video-2-pro-lipsync`) are separate models the app does not use. |
+| Wan 2.7 text and image (`wan-v27-t2v-fal`, `wan-v27-i2v-fal`) | optional | recording, duration 2 to 15 (code, hub about 9691 and 9833) | recording 2 to 30 s (Magnific) or under 15 s (Segmind): the sources conflict; video 2 to 15 s (doc) | motion and lips follow it per Segmind; the fal page is tagged lip sync (doc) | recording | Keep recordings under 15 s until the schema is read. |
+| Seedance 2 Omni and Seedance 2.5 Ref (`seedance-2-omni-fal`, `seedance-25-ref-fal`) | optional, up to 3 clips, mp3 or wav | recordings in `audios` and sound switched on when a recording is given (code, hub about 9758 and 9798) | fixed duration; no per-clip audio length found | fast endpoint tagged lip sync; how to ask for dialogue is not documented (doc) | recording, to verify | **The app does not mention the recording in the prompt (`@Audio1` is how fal says reference audio is referred to; no match in the code), so the model may not use it for speech. Check with a real clip.** |
+| Veo 3.1, Veo 3.1 Fast and Lite, Gemini Omni | no | line in the prompt; no recording parameter (code) | fixed | native lip sync, voice invented | change or speaks | Veo on Replicate has a sound switch (plan 56). |
+| Seedance 2 and 2.5 (text and image), Grok video and Grok Imagine | no | line in the prompt (code, `modelSpeaksFromPrompt`) | fixed | native, voice invented | change or speaks | |
+| Kling v3 and O3 (audio on), catalogue models with an audio switch | no | line in the prompt (code) | fixed | native, voice invented | change or speaks | Kling has its own voice ids (`klingVoiceIdsText`); not used by this plan. |
+| Wan 2.2, Flux 3, Happy Horse, MachGen and the rest | no | no sound at all (code) | fixed | none | none | A speaking shot on these needs another model: the warning says so. |
+
+Which models speak well enough from the prompt to be worth converting is not known (**guess**); the owner's experience and a few real clips settle it in Stages 3 and 4.
+
+**The voice changer** (`elevenLabsConvert.ts`, `voiceConvertClip.ts`, ElevenLabs' models page via search):
+- Models: the default is English (`eleven_english_sts_v2`); the multilingual one (`eleven_multilingual_sts_v2`) lists, among 29 languages, Hindi and Tamil. **Gujarati is not listed** (doc), so for a Gujarati film the "change" route is not offered and the warning says so. The app already picks the model that lists the clip's language from the account's list and warns when none does (`chooseConversionModel`, `conversionLanguageWarning`; code).
+- Length: the current ElevenLabs page says 5 minutes per input; an older help article says 10 (doc). One shot is far below either.
+- Reading a filmed clip's sound needs **no new tool**: `decodeMediaItem` decodes the audio of any media file in the browser and `encodeWav16` (`voiceSample.ts`) makes a WAV from it (code). The WAV is sent; the model's own sound is then taken off the clip with `stripClipAudio` (desktop app only).
+- The recording leaves the computer, so the first use asks (the Voice page already does).
+
+**Conversations in the app's own terms** (code): `data/cameraRules.ts` has the rules `axis-180`, `screen-direction` and `eyeline`; `cinematicPresets.ts` has "Dialogue over the shoulder" (`ots`, 50 mm); shots carry `screenSideId`, `eyelinePresetId` and `usePreviousShotContext`. Stage 5's continuity hint is built from these: alternate over-the-shoulder framing, keep each speaker on their own side of the screen, look toward the other.
+
+**What changes in the plan because of this**
+- A model either **follows the recording's length** (Aurora, LTX, P-Video) or has a **fixed length** (Wan, Seedance): the Stage 3 fit check is per model, and for the first group the project's clip length does not apply to a speaking shot.
+- The Seedance recording is probably unused until the prompt refers to it: Stage 3 checks this first and, if needed, adds the reference to the prompt.
+- Aurora is a talking portrait of a still image: the route table says so and the warning does not offer it for a scene.
+- The "change" route is unavailable for a language ElevenLabs does not list (Gujarati): the warning says so and offers "recording" or "speaks".
+- Stage 4 needs no new desktop tool beyond `stripClipAudio`.
 
 ## Stage 1: route table and warnings (APP-559)
 
@@ -67,12 +103,13 @@ When a character the viewer sees is speaking, three things should hold: the voic
 ## Stage 3: route "recording into the model", voice then film (APP-561)
 
 1. A batch "Record the speaking shots": every speaking shot routed to `recording` is recorded with its character's locked voice, in shot order (the same code as the narrator's recording and `resolveVoice`), then filmed.
-2. A fit check against the model's recording and clip limits (reusing `narrationFit` and the limits from Stage 0), with the lines that do not fit listed before any credit is spent.
-3. Gate: typecheck, `npm test`, a real clip per recording-taking model family with the owner's keys (the owner row says plainly what was not run).
+2. A fit check per model, from the route table: for a model that follows the recording's length (Aurora, LTX, P-Video) the check is the recording's own limit; for a fixed-length model (Wan, Seedance) it is `narrationFit` against the clip length and the model's recording limit (Wan: under 15 s until the schema is read). Lines that do not fit are listed before any credit is spent.
+3. Seedance first: a real clip with the recording given and the prompt unchanged, then with the recording referred to in the prompt, to see whether it is used for speech; the prompt is changed only if that is what it takes.
+4. Gate: typecheck, `npm test`, a real clip per recording-taking model family with the owner's keys (the owner row says plainly what was not run).
 
 ## Stage 4: route "change the voice afterwards" (APP-562)
 
-1. After a `change` shot is filmed: read the clip's sound, convert it with the character's locked ElevenLabs voice (`convertClipVoice`), keep the result as the shot's recording, and take the model's sound off the clip with `stripClipAudio`. The converted voice is laid on the Timeline like any recording; no new "put audio into a clip" tool.
+1. After a `change` shot is filmed: read the clip's sound in the browser (`decodeMediaItem`, then `encodeWav16`; no new desktop tool), convert it with the character's locked ElevenLabs voice (`convertClipVoice`, which already picks the model that lists the clip's language), keep the result as the shot's recording, and take the model's sound off the clip with `stripClipAudio`. A language ElevenLabs does not list (Gujarati) is not offered this route. The converted voice is laid on the Timeline like any recording; no new "put audio into a clip" tool.
 2. The recording leaves the computer, so the first use asks (the Voice page already does); the cost and the English-model default are said before it runs; a character whose locked voice is not ElevenLabs is skipped with a note ("Aarav's voice is on Edge; the model's voice was kept").
 3. Gate: typecheck, `npm test`, a real clip converted with the owner's ElevenLabs key; whether the mouth still matches the converted voice is looked at by the owner.
 
