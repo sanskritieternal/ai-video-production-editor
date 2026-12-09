@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 24 |
+| Tracker rows (APP, GEN) | 28 |
 | Owner list (O-, L-) | 58 |
-| Plans in future-improvements/ | 17 of 57 |
+| Plans in future-improvements/ | 18 of 58 |
 | Completed or closed tracker rows | 555 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -41,6 +41,10 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-544 | App | Issue | Explainer videos: the chalkboard style's real-model picture has a textured, vignetted black ground, so the draw-on counts speckle at the edges as ink | Pending | Found 2026-12-09 (APP-293 check) |
+| APP-550 | App | Improvement | A film narrated by one recorded voice still lets each clip make its own sound (music and ambience), because Recorded voiceover and the Sound policy are separat… | Pending | Plan 56 stage 1: a new "ambience only" Sound policy and one choice, "Clip sound under the narration", that sets it when Record once is chosen |
+| APP-551 | App | Improvement | Nothing says before filming that a narrated line is longer than its clip; the rough cut warns only afterwards (estimateSpeechSeconds is unused) | Pending | Plan 56 stage 2: a list of lines that need more time than their clip, with a button to pick a longer clip length where the model allows it |
+| APP-552 | App | Improvement | Assemble rough cut does not add the music or lower it under the narration | Pending | Plan 56 stage 3: a ticked option on the rough cut, on by default when music cues exist |
+| APP-553 | App | Improvement | A new narrated film starts on Gemini Kore whatever the language; the narrator type and language are not used | Pending | Plan 56 stage 4: a suggested free Edge voice for the film's language and the narrator's type, shown and changeable |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -186,6 +190,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
+| [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Open | planned, not started. Date: 2026-12-09. |
 
 ## 4. Completed and closed tracker rows
 
