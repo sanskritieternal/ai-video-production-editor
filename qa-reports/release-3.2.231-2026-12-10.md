@@ -1,7 +1,7 @@
 # Release 3.2.231 - packaged build check (2026-12-10)
 
-Built from commit `1226f2cd` (main after PR 425; no separate release commit: the version and changelog were already in the merge), tag `v3.2.231` (local, not pushed).
-Package: `F:/ai-video-build-220/release/win-unpacked` (unpacked, unsigned, no installer). The QA copy was not touched.
+Built from commit `1226f2cd` (main after PR 425; no separate release commit: the version and changelog were already in the merge), tag `v3.2.231` (pushed after the check below).
+Package: `F:/ai-video-build-220/release/win-unpacked` (unpacked, unsigned, no installer). The QA copy was not touched by the build; after the check it was updated to 3.2.231 on the owner's word (480 files equal by sha256, ProductVersion 3.2.231.0, not started afterwards).
 
 ## What is in it (plan 56, the off-screen narrator route)
 - Filming, Narrator: **Clip sound under the narration** (Ambience only by default, Silent, Leave as it is), a rule that applies only where no Sound policy is set (APP-554). A new "Ambience only (may still contain some music)" Sound policy; Silent also switches off Veo's own sound on Replicate.
