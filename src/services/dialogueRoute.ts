@@ -1,6 +1,7 @@
 // Plan 57, stage 1: what a speaking on-screen character can get from the chosen video model, and the shots where it will not match.
 // Pure: no saved fields, no network. The route table comes from the plan's stage 0 results.
-import type { ShotPrompt } from '../types';
+import type { ReferenceItem, ShotPrompt } from '../types';
+import { profileFromLegacyFields, sanitizeProfile } from './characterVoice.ts';
 import { modelSpeaksFromPrompt, resolveVoiceSource, type SpeakingModelOptions, type VoiceSource } from './videoNarrationPrompt.ts';
 
 /**
@@ -28,17 +29,79 @@ export const dialogueCapability = (modelId: string | null | undefined, options: 
 export const isOnScreenSpeaker = (shot: Pick<ShotPrompt, 'speakerType' | 'voiceoverText'>): boolean =>
   shot.speakerType === 'character' && Boolean(shot.voiceoverText?.trim());
 
-export type DialogueWarningKind = 'recording-ignored' | 'recording-missing' | 'model-silent';
+// --- The choice and the route ------------------------------------------------------------------------------------------
+
+/** How a speaking on-screen character gets their voice. 'auto' lets the model decide (see dialogueRouteFor). */
+export type DialogueVoice = 'auto' | 'recording' | 'change' | 'speaks';
+export const DIALOGUE_VOICES: DialogueVoice[] = ['auto', 'recording', 'change', 'speaks'];
+export const DIALOGUE_VOICE_LABELS: Record<DialogueVoice, string> = {
+  auto: 'Automatic',
+  recording: 'Recorded voice into the model',
+  change: 'Change the voice afterwards',
+  speaks: 'Video model speaks',
+};
+export const DIALOGUE_VOICE_HINTS: Record<DialogueVoice, string> = {
+  auto: 'A model that takes a recording gets the character\'s recorded voice. Any other speaking model says the line and its voice is then changed to the character\'s locked ElevenLabs voice, where there is one.',
+  recording: 'The character\'s locked voice is recorded first and given to the model, which moves the mouth to it.',
+  change: 'The model speaks the line; the finished clip\'s voice is then changed to the character\'s locked ElevenLabs voice.',
+  speaks: 'The model speaks the line in a voice of its own; it can differ from clip to clip.',
+};
+
+export const isDialogueVoice = (value: unknown): value is DialogueVoice => typeof value === 'string' && (DIALOGUE_VOICES as string[]).includes(value);
+
+/** A shot's choice, else the film's, else Automatic. */
+export const resolveDialogueVoice = (shotChoice: unknown, filmChoice: unknown): DialogueVoice =>
+  isDialogueVoice(shotChoice) ? shotChoice : isDialogueVoice(filmChoice) ? filmChoice : 'auto';
+
+export type DialogueRoute = 'recording' | 'change' | 'speaks' | 'none';
+export type RouteAnswer = { route: DialogueRoute; /** Why the choice cannot work on this model, or ''. */ problem: string };
+
+/**
+ * The route one shot takes. 'none' with a problem means the choice cannot work here (the Filming page warns and offers
+ * Automatic); 'none' without one means the model makes no sound at all.
+ */
+export const dialogueRouteFor = (capability: DialogueCapability, choice: DialogueVoice, hasElevenLabsVoice: boolean): RouteAnswer => {
+  const takesRecording = capability === 'recording-required' || capability === 'recording-optional';
+  if (capability === 'silent') return { route: 'none', problem: '' };
+  if (choice === 'auto') {
+    if (takesRecording) return { route: 'recording', problem: '' };
+    return { route: hasElevenLabsVoice ? 'change' : 'speaks', problem: '' };
+  }
+  if (choice === 'recording') return takesRecording ? { route: 'recording', problem: '' } : { route: 'none', problem: 'The model cannot take a recording' };
+  if (capability === 'recording-required') return { route: 'none', problem: 'The model films only from a recording' };
+  if (choice === 'speaks') return takesRecording ? { route: 'none', problem: 'The model works from a recording here' } : { route: 'speaks', problem: '' };
+  // change
+  if (takesRecording) return { route: 'none', problem: 'The model works from a recording here' };
+  return hasElevenLabsVoice ? { route: 'change', problem: '' } : { route: 'none', problem: 'The character has no locked ElevenLabs voice' };
+};
+
+/** The character who speaks a shot, found the way the voiceover button finds them: the picked one, a name in the shot, else the first character. */
+export const shotVoiceCharacter = (shot: { voiceCharacterId?: string; characters?: string[] }, references: ReferenceItem[]): ReferenceItem | undefined => {
+  if (shot.voiceCharacterId) return references.find((ref) => ref.id === shot.voiceCharacterId);
+  const names = (shot.characters || []).map((name) => name.toLowerCase());
+  const cast = references.filter((ref) => ref.type === 'character');
+  const named = cast.find((ref) => names.some((name) => name.includes(ref.name.toLowerCase()) || ref.name.toLowerCase().includes(name)));
+  return named || cast[0];
+};
+
+/** True when the character's locked voice is an ElevenLabs voice (the only target the voice changer can use). */
+export const hasElevenLabsVoice = (character: ReferenceItem | undefined): boolean => {
+  if (!character) return false;
+  const profile = sanitizeProfile(character.voiceProfile) || profileFromLegacyFields(character);
+  return Boolean(profile && profile.engine === 'elevenlabs' && profile.voice);
+};
+
+export type DialogueWarningKind = 'recording-ignored' | 'recording-missing' | 'model-silent' | 'choice-impossible';
 
 export type DialogueWarning = {
   shot: number;
   kind: DialogueWarningKind;
   message: string;
   /** One click that makes the shot work on this model; absent when only a different model or a recording helps. */
-  fix?: { label: string; patch: Partial<Pick<ShotPrompt, 'voiceSource'>> };
+  fix?: { label: string; patch: Partial<Pick<ShotPrompt, 'voiceSource' | 'dialogueVoice'>> };
 };
 
-type ShotLike = Pick<ShotPrompt, 'shot' | 'speakerType' | 'voiceoverText' | 'voiceoverUrl' | 'voiceSource' | 'videoUrl'>;
+type ShotLike = Pick<ShotPrompt, 'shot' | 'speakerType' | 'voiceoverText' | 'voiceoverUrl' | 'voiceSource' | 'videoUrl'> & { dialogueVoice?: unknown; voiceCharacterId?: string; characters?: string[] };
 
 /**
  * The speaking shots that will not come out right on this model, before any credit is spent. Shots that are already
@@ -50,6 +113,7 @@ export const dialogueWarnings = (
   modelName: string,
   projectSource: unknown,
   options: SpeakingModelOptions = {},
+  cast: { references?: ReferenceItem[]; filmChoice?: unknown } = {},
 ): DialogueWarning[] => {
   const capability = dialogueCapability(modelId, options);
   const out: DialogueWarning[] = [];
@@ -58,6 +122,19 @@ export const dialogueWarnings = (
     const source: VoiceSource = resolveVoiceSource(shot.voiceSource, projectSource);
     if (source === 'none') continue;
     const hasRecording = Boolean(shot.voiceoverUrl);
+    const choice = resolveDialogueVoice(shot.dialogueVoice, cast.filmChoice);
+    if (choice !== 'auto' && capability !== 'silent') {
+      const answer = dialogueRouteFor(capability, choice, hasElevenLabsVoice(shotVoiceCharacter(shot, cast.references || [])));
+      if (answer.problem) {
+        out.push({
+          shot: shot.shot,
+          kind: 'choice-impossible',
+          message: `${answer.problem}: ${modelName} cannot do "${DIALOGUE_VOICE_LABELS[choice]}".`,
+          fix: { label: 'Use Automatic', patch: { dialogueVoice: 'auto' } },
+        });
+        continue;
+      }
+    }
     if (capability === 'recording-required' && !hasRecording) {
       out.push({ shot: shot.shot, kind: 'recording-missing', message: `${modelName} films only from a recorded voice, and this shot has none.` });
     } else if (capability === 'speaks' && hasRecording && source !== 'model') {

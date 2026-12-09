@@ -62,3 +62,49 @@ test('warnings group by cause with their shot numbers', () => {
   assert.deepEqual(groups[0].shots, [3, 8]);
   assert.equal(groups[0].fixable, true);
 });
+
+import { dialogueRouteFor, hasElevenLabsVoice, resolveDialogueVoice, shotVoiceCharacter } from './dialogueRoute.ts';
+
+const eleven = { id: 'c1', name: 'Aarav', type: 'character', voiceProfile: { engine: 'elevenlabs', voice: 'abc', rate: 0, pitch: 0, volume: 0 } } as never;
+const edge = { id: 'c2', name: 'Mira', type: 'character', voiceProfile: { engine: 'edge', voice: 'hi-IN-SwaraNeural', rate: 0, pitch: 0, volume: 0 } } as never;
+
+test('the shot choice beats the film choice, which beats Automatic', () => {
+  assert.equal(resolveDialogueVoice('speaks', 'recording'), 'speaks');
+  assert.equal(resolveDialogueVoice(undefined, 'change'), 'change');
+  assert.equal(resolveDialogueVoice('nonsense', undefined), 'auto');
+});
+
+test('Automatic picks the recording where a model takes one, else the voice changer where there is an ElevenLabs voice', () => {
+  assert.equal(dialogueRouteFor('recording-optional', 'auto', false).route, 'recording');
+  assert.equal(dialogueRouteFor('recording-required', 'auto', true).route, 'recording');
+  assert.equal(dialogueRouteFor('speaks', 'auto', true).route, 'change');
+  assert.equal(dialogueRouteFor('speaks', 'auto', false).route, 'speaks');
+  assert.deepEqual(dialogueRouteFor('silent', 'auto', true), { route: 'none', problem: '' });
+});
+
+test('an explicit choice that the model cannot do names the problem', () => {
+  assert.match(dialogueRouteFor('speaks', 'recording', true).problem, /cannot take a recording/);
+  assert.match(dialogueRouteFor('recording-required', 'speaks', true).problem, /only from a recording/);
+  assert.match(dialogueRouteFor('speaks', 'change', false).problem, /no locked ElevenLabs voice/);
+  assert.equal(dialogueRouteFor('speaks', 'change', true).route, 'change');
+  assert.equal(dialogueRouteFor('speaks', 'speaks', false).route, 'speaks');
+});
+
+test('the speaking character is the picked one, a named one, or the first', () => {
+  const refs = [eleven, edge];
+  assert.equal(shotVoiceCharacter({ voiceCharacterId: 'c2' }, refs)?.name, 'Mira');
+  assert.equal(shotVoiceCharacter({ characters: ['Mira walks in'] }, refs)?.name, 'Mira');
+  assert.equal(shotVoiceCharacter({}, refs)?.name, 'Aarav');
+  assert.equal(hasElevenLabsVoice(eleven), true);
+  assert.equal(hasElevenLabsVoice(edge), false);
+  assert.equal(hasElevenLabsVoice(undefined), false);
+});
+
+test('a chosen route the model cannot take is warned, with a fix back to Automatic', () => {
+  const warnings = dialogueWarnings([shot(1, { dialogueVoice: 'recording' })], 'gemini-omni', 'Gemini Omni', undefined, {}, { references: [eleven] });
+  assert.equal(warnings[0].kind, 'choice-impossible');
+  assert.deepEqual(warnings[0].fix?.patch, { dialogueVoice: 'auto' });
+  const film = dialogueWarnings([shot(1)], 'gemini-omni', 'Gemini Omni', undefined, {}, { references: [edge], filmChoice: 'change' });
+  assert.match(film[0].message, /no locked ElevenLabs voice/);
+  assert.equal(dialogueWarnings([shot(1)], 'gemini-omni', 'Gemini Omni', undefined, {}, { references: [eleven], filmChoice: 'change' }).length, 0);
+});

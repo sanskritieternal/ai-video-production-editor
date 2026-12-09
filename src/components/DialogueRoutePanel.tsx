@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ShotPrompt, StoryBible } from '../types';
+import type { ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { SpeakingModelOptions } from '../services/videoNarrationPrompt';
 import { dialogueWarnings, summarizeDialogueWarnings } from '../services/dialogueRoute';
 
@@ -9,14 +9,15 @@ type Props = {
   setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>;
   modelId: string;
   modelName: string;
+  references: ReferenceItem[];
   speakingOptions: SpeakingModelOptions;
 };
 
 const shotList = (numbers: number[]): string => `shot${numbers.length === 1 ? '' : 's'} ${numbers.join(', ')}`;
 
 /** Before filming: the speaking characters whose voice will not match on the chosen model (plan 57 stage 1). Shows nothing when all is well. */
-const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts, modelId, modelName, speakingOptions }) => {
-  const warnings = dialogueWarnings(shots, modelId, modelName, storyBible.voiceSource, speakingOptions);
+const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts, modelId, modelName, references, speakingOptions }) => {
+  const warnings = dialogueWarnings(shots, modelId, modelName, storyBible.voiceSource, speakingOptions, { references, filmChoice: storyBible.dialogueVoice });
   if (warnings.length === 0) return null;
   const groups = summarizeDialogueWarnings(warnings);
   const apply = (numbers: number[], patch: Partial<ShotPrompt>) => {

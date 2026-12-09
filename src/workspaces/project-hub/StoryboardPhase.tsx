@@ -17,6 +17,7 @@ import { checkSpend, recordSpend } from '../../services/spendGuard';
 import { isStructuredShotPrompt } from '../../utils/shotVideoPrompt';
 import { isProtected } from '../../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../../components/AudioPolicyPanel';
+import { DIALOGUE_VOICES, DIALOGUE_VOICE_HINTS, DIALOGUE_VOICE_LABELS, resolveDialogueVoice } from '../../services/dialogueRoute';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../../services/audioPolicy';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../../services/burstFrame';
 import { registerLiveCommands } from '../../mcp/liveCommands';
@@ -1661,7 +1662,7 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                                     checked={shot.voiceChangerEnabled ?? true}
                                                                                     onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, voiceChangerEnabled: e.target.checked } : s))}
                                                                                 />
-                                                                                Voice Changer
+                                                                                Use the character's voice for the generated voiceover
                                                                             </label>
                                                                         </div>
                                                                         <div className="grid grid-cols-2 gap-2">
@@ -1691,6 +1692,21 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                                     onChange={(value) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, audioPolicy: value === 'auto' ? undefined : value } : s))}
                                                                                 />
                                                                             </div>
+                                                                            {shot.speakerType === 'character' && (
+                                                                                <div className="col-span-2">
+                                                                                    <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Dialogue voice (this shot)</label>
+                                                                                    <select
+                                                                                        aria-label={`Dialogue voice for shot ${shot.shot}`}
+                                                                                        title={DIALOGUE_VOICE_HINTS[resolveDialogueVoice(shot.dialogueVoice, storyBible.dialogueVoice)]}
+                                                                                        value={shot.dialogueVoice || ''}
+                                                                                        onChange={(e) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, dialogueVoice: e.target.value === '' ? undefined : e.target.value as typeof s.dialogueVoice } : s))}
+                                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line-strong focus:border-accent"
+                                                                                    >
+                                                                                        <option value="">Like the film ({DIALOGUE_VOICE_LABELS[resolveDialogueVoice(undefined, storyBible.dialogueVoice)]})</option>
+                                                                                        {DIALOGUE_VOICES.map((choice) => <option key={choice} value={choice}>{DIALOGUE_VOICE_LABELS[choice]}</option>)}
+                                                                                    </select>
+                                                                                </div>
+                                                                            )}
                                                                             <div className="col-span-2">
                                                                                 <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Film look</label>
                                                                                 <select

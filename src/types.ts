@@ -1309,6 +1309,8 @@ export type StoryBible = {
   brandKitId?: string;
   /** Who speaks the shots' lines when filming: 'auto' (default), 'model', 'provider' or 'none'. A shot can override it. */
   voiceSource?: 'auto' | 'model' | 'provider' | 'none';
+  /** How a character who speaks on screen gets their voice (plan 57): 'auto' (default), 'recording', 'change' or 'speaks'. A shot can override it. */
+  dialogueVoice?: 'auto' | 'recording' | 'change' | 'speaks';
   /** Title, description, tags, thumbnail, pinned comment and upload settings for the finished film. */
   publishDetails?: import('./services/publishDetails').PublishDetails;
   /** The publishing plan: which platforms the film goes to, when, with which video, and what has gone out (plan 51). */
@@ -1780,6 +1782,8 @@ export type ShotPrompt = {
   voiceChangerEnabled?: boolean;
   /** This shot's own voice source; unset follows the project's. */
   voiceSource?: 'auto' | 'model' | 'provider' | 'none';
+  /** This shot's own choice of how its on-screen character gets their voice; unset follows the film's (plan 57). */
+  dialogueVoice?: 'auto' | 'recording' | 'change' | 'speaks';
   voiceoverUrl?: string;
   voiceoverIsGenerating?: boolean;
   /** Who is speaking the voiceover: a narrator with no on-screen presence, or an on-screen character. */
