@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 53 |
+| Owner list (O-, L-) | 52 |
 | Plans in future-improvements/ | 32 of 55 |
 | Completed or closed tracker rows | 537 (listed at the end) |
 
@@ -101,7 +101,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-52 | Open | Export interchange files into the project (APP-525..527): check on your own machine | (1) In the desktop app open a saved project with clips, Export, pick FCPXML, EDL and OpenTimelineIO and run each; confi… |
 | O-53 | Open | Agent permissions, approved folders and activity log (APP-528, APP-529): check in the desktop app | Start Claude Code or Codex from the Assistant. Under Settings, Agents, Permissions and folders confirm the session show… |
 | O-50 | Open | Video resolution (plan 54): check on your own machine what could not be seen from here | Seen from the agent on 2026-12-08: a real Veo 3.1 Lite clip at quality 1080p measured 1920 x 1080 (VEO Studio plan tool… |
-| O-51 | Open | Release 3.2.225 (resolution options, generator sizes, 8K clips): merge and push the tag | Release pull request 395 is open (branch release/3.2.225). Built and tagged locally: commit 2cbda794, unpacked build in… |
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
@@ -124,7 +123,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-47 | Open | Try the 3.2.223 build (F:/ai-video-production-editor-build/release-3.2.223/win-unpacked): open a generated World Labs world with Open Viewer (In-App) (same check as O-45), and open Analysis and a mix… | qa-reports/release-3.2.223-2026-12-08.md |
 | O-48 | Open | Try the 3.2.224 build (F:/ai-video-production-editor-build/release-3.2.224/win-unpacked): save your Anthropic key under Settings, AI providers, Anthropic Claude and press Fetch models; it should list… | qa-reports/release-3.2.224-2026-12-08.md |
 | O-61 | Open | Live-check the 3.2.220 request-log line in the packaged app: start a VEO Studio video with a start frame and read the request line (start frame yes or no, mode). The unit test passes (12 of 12 in src… | Tracker: VEO Studio options (3.2.220, PR 376) |
-| O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Tracker APP-540 |
+| O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Seen 2026-12-09 in a production build (vite build, served over http with a stubbed desktop bridge): all 26 pages tried… |
 | O-59 | Open | Python checker in `D:\` generator folder: change "the app's 13 formats" to "16 formats" in the productionFormat message (and accept arch-viz, travel, devotional), so the frozen comparison test passes… | Audit C-014, new formats |
 
 ## 3. Plans in future-improvements/
