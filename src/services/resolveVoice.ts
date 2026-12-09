@@ -88,12 +88,19 @@ export const resolveVoice = (input: ResolveInput): ResolvedVoice => {
   return { via: 'engine', source: 'default', notes, settings: base, label: describeProfile({ ...base, lockedAt: '' }) };
 };
 
-/** One short sentence for the screen: whose voice was used and why a choice was passed over. */
-export const describeResolved = (resolved: ResolvedVoice): string => {
+/** The voice that speaks and whose it is: "Edge · Madhur (the narrator, Ravi's voice)". */
+export const describeVoiceUsed = (resolved: ResolvedVoice): string => {
   const whose = resolved.source === 'hub-endpoint' ? 'the voice endpoint picked for this project'
     : resolved.source === 'character' ? `${resolved.via === 'engine' ? resolved.characterName : ''}'s voice`
       : resolved.source === 'narrator-character' ? `the narrator, ${resolved.via === 'engine' ? resolved.characterName : ''}'s voice`
         : resolved.source === 'narrator' ? 'the narrator voice'
           : 'the default voice from Settings';
-  return [`${resolved.label} (${whose})`, ...resolved.notes].join('. ');
+  return `${resolved.label} (${whose})`;
+};
+
+/** The voice used, then a sentence for each choice that was passed over: "Edge · Madhur (Ravi's voice). Maya has no voice chosen." */
+export const describeResolved = (resolved: ResolvedVoice): string => {
+  const used = describeVoiceUsed(resolved);
+  const notes = resolved.notes.map((note) => (note.endsWith('.') ? note.slice(0, -1) : note));
+  return notes.length ? `${used}. ${notes.join('. ')}.` : used;
 };

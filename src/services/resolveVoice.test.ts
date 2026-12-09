@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lockVoice, type CharacterVoiceProfile } from './characterVoice.ts';
 import { narratorFromProfile, narratorOwnProfile, isNarratorVoice } from './narratorVoice.ts';
-import { describeResolved, resolveVoice, type ResolveInput, type VoiceCharacter } from './resolveVoice.ts';
+import { describeResolved, describeVoiceUsed, resolveVoice, type ResolveInput, type VoiceCharacter } from './resolveVoice.ts';
 
 const NOW = '2026-12-09T10:00:00.000Z';
 const locked = (engine: string, voice: string, extra: Partial<CharacterVoiceProfile> = {}): CharacterVoiceProfile => ({ ...lockVoice({ engine, voice, rate: 0, pitch: 0, volume: 0 }, {}, NOW), ...extra });
@@ -48,6 +48,7 @@ test('a character without a voice falls to the narrator, and the note says why',
   assert.equal(got.via === 'engine' && got.settings.engine, 'gemini');
   assert.deepEqual(got.notes, ['Dev has no voice chosen.']);
   assert.match(describeResolved(got), /Dev has no voice chosen/);
+  assert.equal(describeResolved(got).includes('..'), false, 'sentences are joined with one full stop');
 });
 
 test('with no character and no narrator the Settings default speaks', () => {
@@ -111,4 +112,10 @@ test('a damaged saved narrator is not a narrator, and a damaged profile cannot r
   assert.equal(isNarratorVoice({ characterId: '' }), false);
   const bad = resolveVoice({ narrator: { profile: { engine: 'espeak', voice: 'x' } as never }, defaults });
   assert.equal(bad.source, 'default', 'a profile with an unknown engine is dropped when read');
+});
+
+test('the voice used reads on its own, without the notes about choices passed over', () => {
+  const got = resolveVoice({ character: person('c3', 'Dev'), narrator: narratorFromProfile(locked('gemini', 'Puck')), defaults });
+  assert.equal(describeVoiceUsed(got), 'Gemini · Puck (the narrator voice)');
+  assert.equal(describeResolved(got), 'Gemini · Puck (the narrator voice). Dev has no voice chosen.');
 });

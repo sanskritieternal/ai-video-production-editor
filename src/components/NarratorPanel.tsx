@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { MediaItem, ReferenceItem, ShotPrompt, StoryBible } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { isNarratorVoice, modelVoiceWarning, narratorFromProfile, narratorOwnProfile, shotsToRecord, type NarratorVoice } from '../services/narratorVoice';
-import { describeResolved, resolveVoice } from '../services/resolveVoice';
+import { describeVoiceUsed, resolveVoice } from '../services/resolveVoice';
 import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { describeProfile, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
 import { engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
@@ -57,7 +57,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const resolved = narratorResolved();
     const paid = resolved.via === 'endpoint' || engineIsPaid(resolved.settings.engine as VoiceEngine);
     const agreed = await confirmAction(
-      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${describeResolved(resolved)}, the same voice for every one.${paid ? ' Each recording spends provider credits.' : ''}${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so clips are filmed silent and the voice stays the same in every shot.`,
+      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${describeVoiceUsed(resolved)}, the same voice for every one.${resolved.notes.length ? ` ${resolved.notes.join(' ')}` : ''}${paid ? ' Each recording spends provider credits.' : ''}${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so clips are filmed silent and the voice stays the same in every shot.`,
       { title: 'Record the narrator?', confirmLabel: `Record ${lines.length}` },
     );
     if (!agreed) return;

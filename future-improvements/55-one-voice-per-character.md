@@ -115,6 +115,16 @@ Kept: an older saved narrator (provider and voice) still works and is shown as i
 Agent tools: not changed to write a voice. `projectAgentTools.ts` says agents cannot change a locked voice, so the `elevenLabsVoiceId` parameter only speaks while the character has no locked voice; its description now says so.
 Checked: 12 unit tests for the order, the old id, the endpoint, the narrator shapes and damaged data; typecheck; the Narrator panel on a test page with sample shots (own voice, character voice, no voice, old id, confirm text; light and dark, 1024 wide). Not checked: the Filming and Storyboard pages themselves, a real shot voiceover, a real recording, the Settings hint on screen.
 
+### Live check of stage 3 (2026-12-09, after the pull request was opened)
+
+On the real project page (dev server, sample characters and shots loaded into the page, stand-ins for ElevenLabs and Gemini):
+- Filming, Narrator: "A character's voice" lists the cast and shows each one's voice. The real dialog said "Edge · Madhur (the narrator, Ravi's voice)" with no credits line, "Gemini · Puck (the narrator, Gita's voice)" with the credits line, and for a character with no voice the default ElevenLabs voice plus "Maya has no voice chosen".
+- Shot voiceover, no narrator set: Ravi (Edge) made no network call, so nothing went to ElevenLabs; Maya (no voice) and a shot with no character used the default ElevenLabs voice and kept a note on the shot; Gita called Gemini; a character with only an old ElevenLabs id spoke with that id.
+- Shot voiceover, narrator = Gita: Maya and the shot with no character both called Gemini.
+- Settings, Defaults: the line under Voice reads correctly.
+Found and fixed: the dialog text read "...has no voice chosen., the same voice for every one". The notes are now their own sentence (`describeVoiceUsed`, `describeResolved`).
+Not done: the Generate Voiceover button itself was not pressed (the handler it calls was), and no real voice was spoken.
+
 ## Stage 4: release
 
 CHANGELOG entry, the next free patch version from `origin/main`, tracker rows set to Completed with how each was checked, `npm run tasks`, and a row in `tracker/OWNER_TODO.md` for the checks that need the owner's keys. Tags stay local until the owner says to push.
