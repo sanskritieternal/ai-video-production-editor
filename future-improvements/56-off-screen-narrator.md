@@ -1,8 +1,8 @@
 # Plan 56: the off-screen narrator route (record once, film the clips under it)
 
-Status: stages 0-4 done (2026-12-09); stage 5 (release) not started. All four owner decisions made. Date: 2026-12-09.
+Status: stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions made. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-550 to APP-553. Follows plan 55 (one voice per character), which made the narrator's voice a locked voice.
+Tracker: APP-554 to APP-557. Follows plan 55 (one voice per character), which made the narrator's voice a locked voice.
 
 ## Problem
 
@@ -79,7 +79,7 @@ What this means for the design:
 
 **Owner**: keep the clip length **project-wide**, with no per-shot length, because a film can have 30 clips or more and a decision per shot would not be workable. So the check works on the whole film at once (see Stage 2) and nothing new is saved on a shot.
 
-## Stage 1: clip sound under the narration (APP-550)
+## Stage 1: clip sound under the narration (APP-554)
 
 1. Add `ambience-only` to `AUDIO_POLICIES`, `audioPolicyEffects` and the policy pickers; check the saved-project reader keeps old values (`normalizeProjectAudioPolicies`). Label it as "may still contain some music" until the listening check. Make `silent` certain: send the off switch where a model has one (including `generate_audio` for Veo on Replicate) and strip the sound after filming where it has none.
 2. Fix the no-speech sentence for this policy; unit tests for the sentence and the flag per policy.
@@ -100,7 +100,7 @@ Not checked: any real clip (whether Veo or any other model obeys "no music" is t
 - **Silent for models with no switch** (Grok, Gemini Omni, VEO Studio hosted): the plan said to strip the sound after filming. A freshly filmed clip is held as video data and is saved into the project folder later; `stripClipAudio` only works on a saved file. Doing it automatically needs a hook after the save. Until then, such a clip stays with its sound and the manual "Remove clip sound" button clears it. Proposed as its own small step.
 - **The Script Generator** has its own per-shot sound list built from the same policies, so "Ambience only" appears there too and the checker accepts it. The Python generator folder (outside this repository) has its own copy and was not changed.
 
-## Stage 2: long-line check before filming (APP-551)
+## Stage 2: long-line check before filming (APP-555)
 
 How a line that is longer than the clip behaves today: the rough cut makes each scene as long as its narration plus 0.4 s. A longer clip is trimmed. A shorter clip is slowed down, never below half speed, and if that is still too short it plays again until the scene is covered (and the rough cut warns). The narration is never cut. So the project length is a quality and cost choice: too short gives slow motion or repeats, too long costs more on every clip.
 
@@ -118,7 +118,7 @@ Changed from the plan: no money figure. The Filming page's cost estimate is one 
 Checked: 17 unit tests, including one that runs the real rough cut planner on the same lines and checks the classification agrees (slowed or played again); typecheck; in the app (dev server) with 34 sample shots on a model with free lengths: the exact sentence above, the list of 5, "Use 10 s clips" changing the Seconds setting and the sentence, "Edit the line" opening the Storyboard on shot 12, light and dark at 1024 wide with no overflow.
 Not checked: a real recording's length (the sample shots used the planned length), the packaged app, a model with one fixed length (the suggestion stays hidden there by design, not run).
 
-## Stage 3: music bed that dips under the narration in "Assemble rough cut" (APP-552)
+## Stage 3: music bed that dips under the narration in "Assemble rough cut" (APP-556)
 
 1. Pure `duckUnder(voiceSpans, base, dip, fade)` giving volume points for the music clip; the Timeline's `handleAutoDuck` keeps its behaviour and shares the maths.
 2. The tick option in the Narrator panel feeds the existing `options.music`; where the music comes from (a Media Bin file, or the soundtrack built from the music cues) is a small picker. Today the level is a constant 0.25 (`musicVolume`); with the tick it dips while the narrator speaks and returns between lines.
@@ -132,7 +132,7 @@ Changed from the plan: the Timeline's `handleAutoDuck` was not touched and is no
 Worth knowing: the rough cut leaves 0.4 s after each line and the dip joins lines closer than 0.5 s, so in a film that is narrated all the way through the music stays low for the whole narration and comes back only after the last line or in a scene with no narration. In the app run, three lines 0.4 s apart gave one dip from 0 to 10.8 s with the music back up for the last 0.4 s.
 Checked: unit tests (the dip on a bed that loops, the level, the same behaviour as before without the option, nothing to dip when no narration is placed); typecheck; in the app (dev server) with three recorded sample lines and a music file: the tick on by default, the narration recordings left out of the list, the rough cut placing the narration and three music pieces with the dips on a third track, and the new notice. Not checked: how it sounds (no one listened), a real project's clips and music, the packaged app, the Timeline's drawing of the keyframes (the window was too small to see the music track).
 
-## Stage 4: first narrator voice (APP-553)
+## Stage 4: first narrator voice (APP-557)
 
 1. `suggestNarratorVoice` with tests (Hindi man, Gujarati woman, language with no free voice, no desktop app). The language is read from the narrated lines' writing; the narrator's type from `resolveVoiceType` on the narrator character. No new saved field unless the owner asks.
 2. The Narrator panel shows "Suggested: Edge · Madhur (Hindi, man)" with a Use button; for a new narrated project with no narrator chosen, it is pre-selected and says so in one line. Without the desktop app (no Edge voices) it keeps today's default and says why.
@@ -147,6 +147,11 @@ Not checked: the packaged app with the real bridge (the dev server used a stand-
 ## Stage 5: release
 
 Changelog, the next free patch version from `origin/main`, tracker rows set to Completed with how each was checked, `npm run tasks`, an owner row for the checks that need keys (a real video model with ambience only; a real narrator recording with music). Tags stay local until the owner says to push.
+
+## Stage 5 result (2026-12-09)
+
+Merged `origin/main` (3.2.230); its rows APP-551 to APP-553 clashed with this plan's, so the four rows became **APP-554 to APP-557** and this file was renumbered. Version **3.2.231** (the next free one: `origin/main` was 3.2.230, no 3.2.231 tag or branch), changelog section written, rows APP-554 to APP-557 set to Completed with how each was checked. New rows: **APP-558** (silent clips for models with no sound switch: strip the sound after the save; Pending), **L-29** (the Python Script Generator folder's own sound-policy list), **O-71** (the checks that need real clips, listening and the packaged app).
+Not done on purpose: packaging, the `v3.2.231` tag, any push or pull request. The same checks as every release (typecheck, the full suite) were run on this branch after the merge.
 
 ## Risks
 
