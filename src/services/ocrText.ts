@@ -70,3 +70,50 @@ export const describeOcrRead = (pages: number, confidences: number[], limitedTo?
 
 /** The sentence for a PDF that has no text and no OCR to read it with. */
 export const SCANNED_PDF_MESSAGE = 'No text was found in this PDF: its pages are pictures (a scan). The desktop app can read it with OCR on this computer, for English, Hindi and Gujarati.';
+
+// ---- which language to read a scan in (APP-551) ------------------------------------------------------------------------------------
+
+/** The languages the offline OCR reads every page with when it does not know the book's own (English, Hindi and Gujarati together). */
+export const OCR_ALL_LANGUAGES = 'eng+hin+guj';
+/** How many pages are read with all three languages to find the script of a book, and how many pages are tried to find that many with text. */
+export const OCR_SAMPLE_PAGES = 3;
+export const OCR_SAMPLE_TRIES = 8;
+/** A sample page with fewer letters than this is a cover, a blank or a picture: it says nothing about the book's script. */
+const SAMPLE_MIN_LETTERS = 60;
+
+export type ScriptCounts = { devanagari: number; gujarati: number; latin: number };
+
+/** How many letters of a text are Devanagari, Gujarati and Latin (other characters, digits and marks are not counted). */
+export const scriptLetterCounts = (text: string): ScriptCounts => {
+  const counts: ScriptCounts = { devanagari: 0, gujarati: 0, latin: 0 };
+  for (const char of String(text || '')) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code >= 0x0900 && code <= 0x097f) counts.devanagari += 1;
+    else if (code >= 0x0a80 && code <= 0x0aff) counts.gujarati += 1;
+    else if (code < 0x250 && /\p{L}/u.test(char)) counts.latin += 1;
+  }
+  return counts;
+};
+
+/**
+ * The language to read a whole scan in, from the text that reading a few of its pages with all three languages gave. Read with all three, a page of
+ * pure Hindi or Gujarati comes out with 15 to 49 percent junk Latin or wrong-script letters (a real Hindi page: 51 percent Devanagari, 36 percent
+ * Latin, 13 percent Gujarati) and 100 percent in the right script with the one right language. So when one Indic script clearly holds the book
+ * (at least 45 percent of the letters, and at least 75 percent of the Indic ones) the pages are read in that language alone; English words inside
+ * such a book are then not read as English. A book that is mostly English, or does not clearly hold one Indic script, keeps all three languages.
+ */
+export const chooseOcrLanguages = (sampleTexts: string[]): { languages: string; note?: string } => {
+  const total: ScriptCounts = { devanagari: 0, gujarati: 0, latin: 0 };
+  let used = 0;
+  for (const text of sampleTexts) {
+    const counts = scriptLetterCounts(text);
+    if (counts.devanagari + counts.gujarati + counts.latin < SAMPLE_MIN_LETTERS) continue;
+    total.devanagari += counts.devanagari; total.gujarati += counts.gujarati; total.latin += counts.latin; used += 1;
+  }
+  const letters = total.devanagari + total.gujarati + total.latin;
+  const indic = total.devanagari + total.gujarati;
+  if (!used || !letters || indic < letters * 0.45) return { languages: OCR_ALL_LANGUAGES };
+  if (total.devanagari >= indic * 0.75) return { languages: 'hin', note: 'The pages are mostly Devanagari, so they were read as Hindi only; English words in the book are not read as English.' };
+  if (total.gujarati >= indic * 0.75) return { languages: 'guj', note: 'The pages are mostly Gujarati, so they were read as Gujarati only; English words in the book are not read as English.' };
+  return { languages: OCR_ALL_LANGUAGES };
+};

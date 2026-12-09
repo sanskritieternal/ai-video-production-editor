@@ -34,8 +34,8 @@ export const fetchLocalOcrStatus = async (): Promise<LocalOcrStatus | null> => {
 export const installLocalOcr = async (): Promise<{ ok: boolean; error?: string; canceled?: boolean; status?: LocalOcrStatus }> => bridgeOrThrow().install();
 
 /** The lines of one page picture (a PNG), with where they sit in it. */
-export const recognizeLocalOcrPage = async (png: Uint8Array): Promise<{ lines: OcrLine[]; confidence: number }> => {
-  const result = await bridgeOrThrow().recognize({ png });
+export const recognizeLocalOcrPage = async (png: Uint8Array, languages?: string): Promise<{ lines: OcrLine[]; confidence: number }> => {
+  const result = await bridgeOrThrow().recognize({ png, ...(languages ? { languages } : {}) });
   if (!result.ok) throw new Error(result.error || 'The page could not be read.');
   return { lines: (result.lines || []) as OcrLine[], confidence: result.confidence || 0 };
 };
