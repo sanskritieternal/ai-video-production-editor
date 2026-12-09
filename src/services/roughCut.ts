@@ -51,7 +51,11 @@ export type PlannedScene = {
 
 export type RoughCutPlan = { start: number; end: number; scenes: PlannedScene[]; warnings: string[] };
 
-const MIN_SPEED = 0.5;
+/** The slowest a clip is played to cover a longer narration (half speed). */
+export const ROUGH_CUT_MIN_SPEED = 0.5;
+/** The pause kept after each narration. */
+export const ROUGH_CUT_PAUSE = 0.4;
+const MIN_SPEED = ROUGH_CUT_MIN_SPEED;
 const round = (value: number) => Math.round(value * 1000) / 1000;
 
 /** Splits narration into subtitle lines of about `maxChars`, preferring sentence and comma breaks. */
@@ -95,7 +99,7 @@ export const voiceSubtitles = (text: string, voice: MediaItem, start: number): P
 
 /** Works out where every piece goes. Pure: no Timeline changes. */
 export const planRoughCut = (scenes: RoughCutScene[], options: RoughCutOptions, timelineStart = 0): RoughCutPlan => {
-  const pause = options.pause ?? 0.4;
+  const pause = options.pause ?? ROUGH_CUT_PAUSE;
   const fallback = options.fallbackSeconds ?? 8;
   const warnings: string[] = [];
   const planned: PlannedScene[] = [];

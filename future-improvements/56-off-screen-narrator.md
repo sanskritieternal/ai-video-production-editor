@@ -1,6 +1,6 @@
 # Plan 56: the off-screen narrator route (record once, film the clips under it)
 
-Status: stages 0-1 done (2026-12-09); stages 2-5 planned, not started. All four owner decisions made. Date: 2026-12-09.
+Status: stages 0-2 done (2026-12-09); stages 3-5 planned, not started. All four owner decisions made. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-550 to APP-553. Follows plan 55 (one voice per character), which made the narrator's voice a locked voice.
 
@@ -109,6 +109,14 @@ How a line that is longer than the clip behaves today: the rough cut makes each 
 3. A suggested project length: the smallest length the model allows that makes at least 90% of the lines fit, with what the change does to the whole film (for example "8 s instead of 6 s: 2 s longer on all 34 clips, about $X more") using the cost line the Filming page already shows. A button sets the project length. Nothing changes without the owner's click.
 4. For a line that is still too long, the list links to that shot's text so it can be shortened by hand (splitting a line across two shots is not in this plan).
 5. Gate: typecheck, `npm test`, a look with 30 sample shots on the real Filming page (the list stays short and readable).
+
+### Stage 2 result (2026-12-09)
+
+Built: `src/services/narrationFit.ts` (`narrationFit`, `classifyLine`, `suggestClipSeconds`, `describeFit`, `describeLengthChange`); the summary, the list and the suggestion in the Narrator panel (`NarratorPanel.tsx`, fed by the Filming page with the project clip length, the lengths the model allows, a setter and a way to open a shot's text in the Storyboard); `ROUGH_CUT_MIN_SPEED` and `ROUGH_CUT_PAUSE` are now exported by `roughCut.ts` so the check and the rough cut share the same limits.
+Behaviour: each narrated line is fits, would be slowed (up to twice the clip) or too long; the sentence sums up the film and lists only the lines that need attention; "Edit the line" opens the Storyboard on that shot; when a longer allowed length fits at least 90% of the lines, "Use N s clips" sets the project length and says how many seconds that adds. A line's length is its recording, else the planned length (`voiceoverDurationSeconds`), else an estimate from the words. No new saved field.
+Changed from the plan: no money figure. The Filming page's cost estimate is one price per clip, not per second, so a longer clip cannot be priced from it; the text gives the extra seconds and says "longer clips usually cost more". Splitting a line across two shots is not offered.
+Checked: 17 unit tests, including one that runs the real rough cut planner on the same lines and checks the classification agrees (slowed or played again); typecheck; in the app (dev server) with 34 sample shots on a model with free lengths: the exact sentence above, the list of 5, "Use 10 s clips" changing the Seconds setting and the sentence, "Edit the line" opening the Storyboard on shot 12, light and dark at 1024 wide with no overflow.
+Not checked: a real recording's length (the sample shots used the planned length), the packaged app, a model with one fixed length (the suggestion stays hidden there by design, not run).
 
 ## Stage 3: music bed that dips under the narration in "Assemble rough cut" (APP-552)
 

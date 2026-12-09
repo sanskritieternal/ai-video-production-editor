@@ -7,6 +7,7 @@ import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { describeProfile, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
 import { engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
 import CharacterVoicePicker from './CharacterVoicePicker';
+import { describeFit, describeLengthChange, narrationFit, suggestClipSeconds, type FitLine } from '../services/narrationFit';
 import { DEFAULT_NARRATION_CLIP_SOUND, NARRATION_CLIP_SOUNDS, isNarrationClipSound, type NarrationClipSound } from '../services/narrationClipSound';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -24,6 +25,12 @@ type Props = {
   clipSourceUrl?: (shot: ShotPrompt) => string | undefined;
   /** The cast, so a character's locked voice can be the narrator. */
   references?: ReferenceItem[];
+  /** The clip length the film is filmed at, and the lengths the model allows (empty when it has one fixed length). */
+  clipSeconds?: number;
+  clipOptions?: number[];
+  onSetClipSeconds?: (seconds: number) => void;
+  /** Opens a shot's text (the Storyboard) so a long line can be shortened. */
+  onOpenShotText?: (shot: number) => void;
 };
 
 const DEFAULT_NARRATOR: NarratorVoice = { provider: 'gemini', voice: 'Kore' };
@@ -32,7 +39,7 @@ const DEFAULT_NARRATOR: NarratorVoice = { provider: 'gemini', voice: 'Kore' };
  * One narrator for the whole film: choose a provider and voice once, record every spoken line with it,
  * film the clips silent and lay the recordings over them.
  */
-export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references }) => {
+export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references, clipSeconds, clipOptions, onSetClipSeconds, onOpenShotText }) => {
   const narrator: NarratorVoice = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : DEFAULT_NARRATOR;
   const characters = (references || []).filter((reference) => reference.type === 'character');
   const narratorCharacter = narrator.characterId ? characters.find((reference) => reference.id === narrator.characterId) : undefined;
@@ -43,6 +50,15 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
   const spoken = shots.filter((shot) => shot.voiceoverText?.trim()).length;
   if (spoken === 0) return null;
   const todo = shotsToRecord(shots);
+  // Does each line fit the clip length? The recording's own length is used once a line is recorded.
+  const recordedSecondsOf = (shot: { shot: number }) => {
+    const url = shots.find((entry) => entry.shot === shot.shot)?.voiceoverUrl;
+    return url && context ? context.getState().mediaItems.find((item) => item.url === url)?.duration : undefined;
+  };
+  const fit = clipSeconds ? narrationFit(shots, clipSeconds, recordedSecondsOf) : null;
+  const attention: FitLine[] = fit ? fit.lines.filter((line) => line.status !== 'fits') : [];
+  const suggestion = fit && clipSeconds && attention.length > 0 && clipOptions?.length ? suggestClipSeconds(shots, clipOptions, recordedSecondsOf) : null;
+  const better = suggestion && fit && clipSeconds && suggestion.seconds > clipSeconds && suggestion.counts.fits > fit.counts.fits ? suggestion : null;
   const recorded = spoken - todo.length;
   const warning = modelVoiceWarning(shots, storyBible.voiceSource);
   const setNarrator = (next: NarratorVoice | undefined) => setStoryBible((previous) => ({ ...previous, narratorVoice: next }));
@@ -159,6 +175,30 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
         </select>
       </label>
       <span className="text-[11px] text-fg-subtle" style={{ flexBasis: '100%' }}>{NARRATION_CLIP_SOUNDS.find((entry) => entry.id === clipSound)?.hint} A scene or shot can have its own Sound policy.</span>
+      {fit && fit.counts.total > 0 && clipSeconds && (
+        <div className="text-xs" style={{ flexBasis: '100%' }} data-testid="narration-fit">
+          <p role="status" className={fit.counts.tooLong > 0 ? 'text-warning' : 'text-fg-muted'}>{describeFit(fit, clipSeconds)}</p>
+          {attention.length > 0 && (
+            <details>
+              <summary className="cursor-pointer text-fg-muted">Show the {attention.length} line{attention.length === 1 ? ' that needs' : 's that need'} attention</summary>
+              <ul className="mt-1 flex flex-col gap-1">
+                {attention.map((line) => (
+                  <li key={line.shot} className="flex flex-wrap items-center gap-2">
+                    <span>Shot {line.shot}: about {line.seconds} s{line.source === 'estimate' ? ' (estimated from the words)' : line.source === 'recording' ? ' (recorded)' : ''} for a {clipSeconds} s clip, {line.status === 'stretches' ? 'the clip would be slowed' : 'too long, the clip would play again'}.</span>
+                    {onOpenShotText && <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onOpenShotText(line.shot)}>Edit the line</button>}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {better && onSetClipSeconds && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-fg-muted">
+              <span>A {better.seconds} s clip would fit {better.counts.fits} of {better.counts.total} lines{better.reachesTarget ? '' : ' (the most this model allows)'}. {describeLengthChange(better, clipSeconds, shots.length)}</span>
+              <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onSetClipSeconds(better.seconds)}>Use {better.seconds} s clips</button>
+            </p>
+          )}
+        </div>
+      )}
       {busy
         ? <button type="button" className="app-button app-secondary" onClick={() => { cancelRef.current = true; }}>{busy} · Stop</button>
         : (
