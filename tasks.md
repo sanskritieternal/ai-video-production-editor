@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 25 |
-| Owner list (O-, L-) | 61 |
-| Plans in future-improvements/ | 17 of 58 |
-| Completed or closed tracker rows | 562 (listed at the end) |
+| Tracker rows (APP, GEN) | 26 |
+| Owner list (O-, L-) | 62 |
+| Plans in future-improvements/ | 17 of 59 |
+| Completed or closed tracker rows | 563 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -51,6 +51,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
 | APP-302 | App | Issue | No pull-request CI: tests, typecheck and the tracker check do not gate changes | Needs you | Workflow added (.github/workflows/pr-checks.yml). Needs you: fix the GitHub Actions account issue in RELEASE_PROCESS.md; then mark the Linux job required and t… |
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
+| APP-577 | App | Issue | The release workflow step npm audit --audit-level=low would fail today: 11 moderate advisories in the electron-builder build tools (glob, minimatch, rimraf, ap… | Needs you | Found 2026-12-10. The only npm fix is a breaking downgrade to electron-builder 25.1.0. Decision in O-76. |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
@@ -126,6 +127,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-69 | Open | Try the 3.2.229 build (F:/ai-video-production-editor-build/release-3.2.229/win-unpacked): in Dub a clip with Tell the speakers apart on, say how many people speak on a recording of a minute or more a… | qa-reports/release-3.2.229-2026-12-09.md |
 | O-70 | Open | Try the 3.2.230 build (F:/ai-video-production-editor-build/release-3.2.230/win-unpacked): with the VEO Studio API Engine on, make an explainer video in the chalkboard style and check the draw-on does… | qa-reports/release-3.2.230-2026-12-09.md; tracker APP-544 |
 | O-71 | Open | Try the 3.2.231 changes with real clips and your ears (plan 56, APP-554 to APP-557): (1) film one narrated shot on Veo with Clip sound under the narration set to Ambience only and listen: is there mu… | Done: unit tests, typecheck, and on screen in the dev server with stand-ins for the providers: the clip sound choice an… |
+| O-76 | Open | Decide what to do about the 11 moderate npm audit advisories in the electron-builder build tools (APP-577): change the release workflow step to --audit-level=high, add overrides and test a build, wai… | Pick an option for the audit step. |
 
 ## 3. Plans in future-improvements/
 
@@ -191,10 +193,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
+| [61-upstream-maintenance.md](future-improvements/61-upstream-maintenance.md) Plan 61: the two upstream maintenance commits | Built or merged (check the file for leftovers) | done 2026-12-10 on branch claude/upstream-maintenance, one commit taken, one deliberately not taken; not released. Date: 2026-12-10. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>562 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>563 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -714,6 +717,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-555 | Completed | Nothing says before filming that a narrated line is longer than its clip; the rough cut warns only afterwards (estimateSpeechSeconds is unu… |
 | APP-556 | Completed | The Narrator panel's Assemble rough cut passes no music (the engine supports one music bed at a constant level) and nothing lowers it while… |
 | APP-557 | Completed | A new narrated film starts on Gemini Kore whatever the language; the narrator type and language are not used |
+| APP-565 | Completed | Upstream maintenance: npm audit advisories fix, skip burn-in test when ffmpeg lacks drawtext |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
