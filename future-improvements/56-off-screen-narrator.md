@@ -20,7 +20,7 @@ A film with an unseen narrator should have one steady voice, one continuous musi
 
 1. **Recorded voiceover does not switch off the model's own sound.** `planVoice` only adds a sentence telling the model not to speak ("Audio: ambience and music only. No voice-over..."). With the Sound policy on `auto` the model may still make sound, so every clip can carry its own music, which fights the narration and cuts at the clip edges. The two settings are separate and nothing links them.
 2. **No check that a line fits its clip before filming.** `estimateSpeechSeconds` (`narratorVoice.ts` line 71) exists and nothing calls it. The rough cut warns only afterwards ("the narration is 9.2 s but the clip only stretches to 6 s"). Shots from the Script Generator already carry an expected speaking time (`voiceoverDurationSeconds`).
-3. **Music is not part of the narrator flow.** The rough cut places clips, recordings and subtitles, not the music bed, and does not lower music under the voice.
+3. **The narrator's rough cut has no music, and nothing lowers music under the voice.** The rough cut engine already supports a music bed (`options.music`, one clip under the whole cut at a constant level of 0.25; the Script Generator page passes one), but the Narrator panel's "Assemble rough cut" passes none, and the music never dips while the narrator speaks. (Corrected on 2026-12-09: the first version of this plan said the rough cut had no music bed.)
 4. **The narrator starts on Gemini "Kore" in any language** (`DEFAULT_NARRATOR` in `NarratorPanel.tsx`). The app has no saved project language (it lives only in the Script Generator brief); the brief's man, woman, boy or girl choice for the narrator does not reach the app either.
 
 ## Owner decisions (2026-12-09)
@@ -36,7 +36,7 @@ A film with an unseen narrator should have one steady voice, one continuous musi
 - **The prompt sentence**: `NO_SPEECH_SENTENCE` says "ambience and music only", which clashes with a no-music policy. Under `ambience-only` the sentence is "Audio: ambience and sound effects only. No voice-over, no dialogue, no music."
 - **Linking the two settings**: choosing Recorded voiceover offers one short choice "Clip sound under the narration": Ambience only (default), Silent, or Leave as it is. It sets the project's Sound policy unless the owner already set one other than Automatic. It appears in the first-clip question, the Narrator panel and the project-creation choice.
 - **Fit check**: a pure function `narrationFit(shots, clipSecondsOf)` using the recorded length when a recording exists, else `voiceoverDurationSeconds`, else `estimateSpeechSeconds`. It lists the lines that need more time than their clip, with the seconds, in the Narrator panel and above "Film remaining".
-- **Music bed**: the rough cut's tick option places the music cues and lowers them under the narration. The lowering maths is taken out of `handleAutoDuck` into a pure function so both the Timeline and the rough cut use it.
+- **Music bed**: the Narrator panel's rough cut gets a tick option "Add music and lower it under the narration" that feeds the existing `options.music` with the music chosen (the Media Bin, or the soundtrack built from the cues). The one constant level becomes a level that dips while the narrator speaks and comes back between lines; the dipping maths is a pure function, shared with the Timeline's auto mix (`handleAutoDuck`).
 - **Voice suggestion**: a pure function `suggestNarratorVoice({ language, narratorType, voices })`; the language is read from the script's own writing (Devanagari is Hindi or Marathi, Gujarati script is Gujarati, and so on), because there is no saved project language.
 
 ## Stage 0: confirm the facts (no code)
@@ -73,11 +73,11 @@ What this means for the design:
 
 **Narration language and narrator type.** `narrationLanguage` exists only in the Script Generator (`brief.ts`) and is not read into the app: nothing in `types.ts`, `projectService.ts` or `projectPackage.ts`. The package importer does not read `voiceType` either. So the app has no project language. Two ways: read the language from the writing of the narrated lines (Devanagari, Gujarati script and so on), or save a new field (`StoryBible.narrationLanguage`, which needs a decision in `fieldGuide.ts` and an importer change). The narrator's type can be read without a new field: `resolveVoiceType` in `videoNarrationPrompt.ts` already infers man, woman, boy or girl from the narrator character's voice notes and description.
 
-**Clip length is project-wide, not per shot.** One "Seconds" setting (`videoDurationSeconds`) applies to every shot; `getVideoDurationConfig(model)` (`ProjectHubWorkspace.tsx` about 9234, passed to the Filming page) gives each model's allowed lengths, and `resolveVideoDurationSeconds` picks the nearest. `ShotPrompt` has only `voiceoverDurationSeconds` (the planned speaking time). So a "longer clip for this line" button has nothing per-shot to change. **Decision needed** (Question 2 below).
+**Clip length is project-wide, not per shot.** One "Seconds" setting (`videoDurationSeconds`) applies to every shot; `getVideoDurationConfig(model)` (`ProjectHubWorkspace.tsx` about 9234, passed to the Filming page) gives each model's allowed lengths, and `resolveVideoDurationSeconds` picks the nearest. `ShotPrompt` has only `voiceoverDurationSeconds` (the planned speaking time). So a "longer clip for this line" button has nothing per-shot to change. Decided: project-wide (see "Owner decision on clip length").
 
-## Question 2 (open)
+## Owner decision on clip length (2026-12-09)
 
-Stage 2's "use a longer clip" button needs a place to save the length. Either **(a)** a new per-shot clip length (saved with the shot, read when filming; the generator's field guide needs a decision) so each narrated line gets the clip it needs, or **(b)** only the project-wide length (the button would change it for all shots, and the list would say which lines still do not fit). Proposed: (a).
+**Owner**: keep the clip length **project-wide**, with no per-shot length, because a film can have 30 clips or more and a decision per shot would not be workable. So the check works on the whole film at once (see Stage 2) and nothing new is saved on a shot.
 
 ## Stage 1: clip sound under the narration (APP-550)
 
@@ -89,15 +89,19 @@ Stage 2's "use a longer clip" button needs a place to save the length. Either **
 
 ## Stage 2: long-line check before filming (APP-551)
 
-1. `narrationFit` with tests (recorded length wins, expected seconds next, estimate last, clip length unknown).
-2. The list in the Narrator panel and above "Film remaining", and the "Use N s" button for each shot where the model allows it (the per-shot length of Question 2, or the project-wide one).
-3. Gate: typecheck, `npm test`, a look with sample shots on the real Filming page.
+How a line that is longer than the clip behaves today: the rough cut makes each scene as long as its narration plus 0.4 s. A longer clip is trimmed. A shorter clip is slowed down, never below half speed, and if that is still too short it plays again until the scene is covered (and the rough cut warns). The narration is never cut. So the project length is a quality and cost choice: too short gives slow motion or repeats, too long costs more on every clip.
 
-## Stage 3: music bed and lowering in "Assemble rough cut" (APP-552)
+1. `narrationFit(shots, clipSeconds)` with tests. Each narrated line is one of: **fits** (the clip is long enough), **stretches** (the line is up to twice the clip: the rough cut slows the clip, which looks slower but works) or **too long** (more than twice the clip: the clip would repeat). The length of a line is the recorded length when there is a recording, else `voiceoverDurationSeconds`, else `estimateSpeechSeconds`.
+2. A one-line summary above "Film remaining", sized for 30 clips or more: "34 lines: 29 fit a 6 s clip, 4 would be slowed (shots 7, 15, 22, 30), 1 is too long (shot 12, about 14 s)". "Show the lines that need attention" opens only the 5, with the seconds each needs. Nothing is listed for lines that fit.
+3. A suggested project length: the smallest length the model allows that makes at least 90% of the lines fit, with what the change does to the whole film (for example "8 s instead of 6 s: 2 s longer on all 34 clips, about $X more") using the cost line the Filming page already shows. A button sets the project length. Nothing changes without the owner's click.
+4. For a line that is still too long, the list links to that shot's text so it can be shortened by hand (splitting a line across two shots is not in this plan).
+5. Gate: typecheck, `npm test`, a look with 30 sample shots on the real Filming page (the list stays short and readable).
 
-1. Pure `duckUnder(voiceSpans, musicClip)` taken from `handleAutoDuck`; the Timeline keeps using it.
-2. The tick option; the music cues are placed through the existing cue timeline code.
-3. Tests for the lowering and the placement; a live look with a sample project and a stand-in music file.
+## Stage 3: music bed that dips under the narration in "Assemble rough cut" (APP-552)
+
+1. Pure `duckUnder(voiceSpans, base, dip, fade)` giving volume points for the music clip; the Timeline's `handleAutoDuck` keeps its behaviour and shares the maths.
+2. The tick option in the Narrator panel feeds the existing `options.music`; where the music comes from (a Media Bin file, or the soundtrack built from the music cues) is a small picker. Today the level is a constant 0.25 (`musicVolume`); with the tick it dips while the narrator speaks and returns between lines.
+3. Tests for the dipping and for the placement; a live look with a sample project and a stand-in music file.
 4. Gate: typecheck, `npm test`, the rough cut seen on the Timeline.
 
 ## Stage 4: first narrator voice (APP-553)
