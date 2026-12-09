@@ -1,6 +1,6 @@
 # Plan 55: one voice per character, the same engines on every page
 
-Status: stage 0 done (2026-12-09); stages 1-4 planned, not started. Date: 2026-12-09.
+Status: stages 0 and 1 done (2026-12-09); stages 2-4 planned, not started. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-542 to APP-545.
 
@@ -75,6 +75,12 @@ Decision for the fallback (stage 3): `resolveVoice` uses (1) the Settings defaul
 4. Decide each changed saved field in `src/scriptgen/fieldGuide.ts` (`written`, `planned` or `skipped`) in the same change; the build fails until it is done.
 5. Tests: id only, profile only, both, empty id, a second run changes nothing, import of an old package.
 6. Gate: typecheck and `npm test`.
+
+### Stage 1 result (2026-12-09)
+
+Built: `migrateCharacterVoices`, `profileFromLegacyFields` and `legacyVoicePatch` in `src/services/characterVoice.ts`. The migration runs when a project is loaded (`projectService.ts`, after the voice profile is sanitised). `CharacterVoicesDialog.tsx` uses `legacyVoicePatch` for its two lock and import writes. No new saved field, so `fieldGuide.ts` is unchanged.
+Checked: 7 new unit tests (id only, id with model, profile already there, empty id, other kinds of reference, second run, long id, sanitising round trip, which engines write the old id); typecheck; the full suite (4824 passed, 0 failed). Not checked: opening a real old project in the app.
+Changed from the plan: the output format has no place in `voiceProfile`, so it stays only in `elevenLabsOutputFormat` and stage 3 must read it from there. Package import was left alone: the Script Generator leaves these fields empty, so the load migration covers what a package brings in on the next open.
 
 ## Stage 2: Character Sheet picker (APP-543)
 

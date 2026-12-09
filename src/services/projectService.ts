@@ -4,7 +4,7 @@ import { persistMarketingImages } from './marketingAssetPersistence.ts';
 import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
 import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
-import { sanitizeProfile } from './characterVoice.ts';
+import { migrateCharacterVoices, sanitizeProfile } from './characterVoice.ts';
 import { baselineForSavedPaths, type ShotTracking } from './shotIdentity.ts';
 import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPassthrough, readFileVersion, recalledPassthrough, rememberPassthrough, runMigrations, type SchemaStatus } from './projectSchema.ts';
 import type {
@@ -1559,7 +1559,8 @@ export const loadProjectFromFolder = async (folderPath: string) => {
   });
   const mediaById = new Map(mediaItems.map((item) => [item.id, item]));
 
-  const references = (project.references || []).map((ref) => {
+  // A character with only an old ElevenLabs voice id gets the matching locked voice, so every page sees one voice record (plan 55).
+  const references = migrateCharacterVoices((project.references || []).map((ref) => {
     const imageVersions = (ref.imageVersionPaths || [])
       .map((path) => resolveAssetUrl(path) || null)
       .filter((value): value is string => Boolean(value));
@@ -1618,7 +1619,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
       ...(ref.materialSwatches ? { materialSwatches: ref.materialSwatches.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
       ...(ref.scaleReferenceUrl ? { scaleReferenceUrl: resolveAssetUrl(ref.scaleReferenceUrl) || undefined } : {}),
     };
-  });
+  }));
 
   const avatars = (project.avatars || []).map((avatar) => ({
     ...avatar,

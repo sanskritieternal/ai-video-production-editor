@@ -172,6 +172,40 @@ export const sanitizeProfile = (value: unknown): CharacterVoiceProfile | undefin
   return profile;
 };
 
+// ---------------------------------------------------------------- the old ElevenLabs fields (plan 55)
+
+/** The fields the Character Sheet wrote before voices were locked per engine. They stay saved so older tools keep working. */
+export type LegacyVoiceFields = { elevenLabsVoiceId?: string; elevenLabsModelId?: string; elevenLabsOutputFormat?: string };
+
+/** What a locked voice writes into the old fields: the ElevenLabs voice id, and nothing for any other engine. */
+export const legacyVoicePatch = (profile: CharacterVoiceProfile): Pick<LegacyVoiceFields, 'elevenLabsVoiceId'> =>
+  (profile.engine === 'elevenlabs' && profile.voice.trim() ? { elevenLabsVoiceId: profile.voice.trim() } : {});
+
+/** The locked voice an old ElevenLabs id means, or undefined when the character has no id. Speed, pitch and volume stay neutral. */
+export const profileFromLegacyFields = (fields: LegacyVoiceFields, now: string = new Date().toISOString()): CharacterVoiceProfile | undefined => {
+  const voice = String(fields.elevenLabsVoiceId || '').trim();
+  if (!voice) return undefined;
+  const model = String(fields.elevenLabsModelId || '').trim();
+  return lockVoice({ engine: 'elevenlabs', voice: voice.slice(0, 200), rate: 0, pitch: 0, volume: 0, ...(model ? { model: model.slice(0, 100) } : {}) }, {}, now);
+};
+
+/**
+ * Gives every character that has only an old ElevenLabs voice id a locked voice with the same id, so every page sees it.
+ * A character that already has a locked voice is left as it is, no field is removed, and a second run changes nothing.
+ * The same array comes back when nothing changed.
+ */
+export const migrateCharacterVoices = <T extends { type?: string; voiceProfile?: CharacterVoiceProfile } & LegacyVoiceFields>(references: T[], now: string = new Date().toISOString()): T[] => {
+  let changed = false;
+  const next = references.map((reference) => {
+    if (reference.type !== 'character' || reference.voiceProfile) return reference;
+    const profile = profileFromLegacyFields(reference, now);
+    if (!profile) return reference;
+    changed = true;
+    return { ...reference, voiceProfile: profile };
+  });
+  return changed ? next : references;
+};
+
 // ---------------------------------------------------------------- finding a character
 
 export type CharacterLike = { id: string; name: string; type?: string; voiceProfile?: CharacterVoiceProfile };

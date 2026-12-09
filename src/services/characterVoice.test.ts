@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CONSENT_ANSWERS, checkConsent, describeConsent, describeProfile, findCharacterForSpeaker, lockVoice, normalizeName, profileSettings, profileUnusableReason,
-  sanitizeProfile, summarizeVoices, voiceForShot, voiceForSpeaker, type CharacterVoiceProfile,
+  legacyVoicePatch, migrateCharacterVoices, profileFromLegacyFields, sanitizeProfile, summarizeVoices, voiceForShot, voiceForSpeaker, type CharacterVoiceProfile,
 } from './characterVoice.ts';
 
 const NOW = '2026-11-21T10:00:00.000Z';
@@ -213,4 +213,59 @@ test('the reference voices for the groups of a drift check are those of the char
   assert.equal(found.Meera.name, 'Meera');
   assert.deepEqual(found.Ravi.embedding, made.reference.embedding);
   assert.deepEqual(referenceVoicesForGroups([], characters), {});
+});
+
+// ---- plan 55: the old ElevenLabs fields and locked voices
+
+test('an old ElevenLabs id becomes a locked voice, with its model, and nothing is removed', () => {
+  const people = [{ id: 'c1', type: 'character', name: 'Ravi', elevenLabsVoiceId: ' JBFqnCBsd6RMkjVDRZzb ', elevenLabsModelId: 'eleven_multilingual_v2', elevenLabsOutputFormat: 'mp3_44100_128' }];
+  const [moved] = migrateCharacterVoices(people, NOW);
+  assert.equal(moved.voiceProfile?.engine, 'elevenlabs');
+  assert.equal(moved.voiceProfile?.voice, 'JBFqnCBsd6RMkjVDRZzb');
+  assert.equal(moved.voiceProfile?.model, 'eleven_multilingual_v2');
+  assert.equal(moved.voiceProfile?.lockedAt, NOW);
+  assert.deepEqual([moved.voiceProfile?.rate, moved.voiceProfile?.pitch, moved.voiceProfile?.volume], [0, 0, 0]);
+  assert.equal(moved.elevenLabsVoiceId, ' JBFqnCBsd6RMkjVDRZzb ', 'the old fields stay as they were');
+  assert.equal(moved.elevenLabsOutputFormat, 'mp3_44100_128');
+});
+
+test('a character that already has a locked voice keeps it, whatever the old id says', () => {
+  const locked = edge();
+  const people = [{ id: 'c1', type: 'character', name: 'Maya', voiceProfile: locked, elevenLabsVoiceId: 'stale-id' }];
+  const result = migrateCharacterVoices(people, NOW);
+  assert.equal(result, people, 'nothing changed, so the same array comes back');
+  assert.equal(result[0].voiceProfile, locked);
+});
+
+test('empty ids, other kinds of reference and characters without a voice are left alone', () => {
+  const people = [
+    { id: 'a', type: 'character', name: 'A', elevenLabsVoiceId: '   ' },
+    { id: 'b', type: 'character', name: 'B' },
+    { id: 'c', type: 'location', name: 'C', elevenLabsVoiceId: 'xyz' },
+  ];
+  assert.equal(migrateCharacterVoices(people, NOW), people);
+});
+
+test('a second run changes nothing', () => {
+  const once = migrateCharacterVoices([{ id: 'c1', type: 'character', name: 'Ravi', elevenLabsVoiceId: 'abc' }], NOW);
+  assert.equal(migrateCharacterVoices(once, '2027-01-01T00:00:00.000Z'), once);
+  assert.equal(once[0].voiceProfile?.lockedAt, NOW);
+});
+
+test('a model without an id gives no voice, and a long id is cut to what the profile accepts', () => {
+  assert.equal(profileFromLegacyFields({ elevenLabsModelId: 'eleven_multilingual_v2' }), undefined);
+  assert.equal(profileFromLegacyFields({ elevenLabsVoiceId: 'x'.repeat(500) }, NOW)?.voice.length, 200);
+  assert.equal(profileFromLegacyFields({ elevenLabsVoiceId: 'abc' }, NOW)?.model, undefined, 'no model means the default model');
+});
+
+test('a migrated voice survives sanitising, as it does when a project is opened', () => {
+  const profile = profileFromLegacyFields({ elevenLabsVoiceId: 'abc', elevenLabsModelId: 'eleven_v3' }, NOW)!;
+  assert.deepEqual(sanitizeProfile(profile), profile);
+  assert.equal(profileUnusableReason(profile), null);
+});
+
+test('only an ElevenLabs lock writes the old voice id', () => {
+  assert.deepEqual(legacyVoicePatch(lockVoice({ engine: 'elevenlabs', voice: ' abc ', rate: 0, pitch: 0, volume: 0 }, {}, NOW)), { elevenLabsVoiceId: 'abc' });
+  assert.deepEqual(legacyVoicePatch(edge()), {});
+  assert.deepEqual(legacyVoicePatch(lockVoice({ engine: 'elevenlabs', voice: '', rate: 0, pitch: 0, volume: 0 }, {}, NOW)), {});
 });
