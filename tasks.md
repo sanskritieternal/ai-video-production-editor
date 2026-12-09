@@ -124,7 +124,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-47 | Open | Try the 3.2.223 build (F:/ai-video-production-editor-build/release-3.2.223/win-unpacked): open a generated World Labs world with Open Viewer (In-App) (same check as O-45), and open Analysis and a mix… | qa-reports/release-3.2.223-2026-12-08.md |
 | O-48 | Open | Try the 3.2.224 build (F:/ai-video-production-editor-build/release-3.2.224/win-unpacked): save your Anthropic key under Settings, AI providers, Anthropic Claude and press Fetch models; it should list… | qa-reports/release-3.2.224-2026-12-08.md |
 | O-61 | Open | Live-check the 3.2.220 request-log line in the packaged app: start a VEO Studio video with a start frame and read the request line (start frame yes or no, mode). The unit test passes (12 of 12 in src… | Tracker: VEO Studio options (3.2.220, PR 376) |
-| O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Tracker APP-540 |
+| O-57 | Open | Packaged-build check of lazy page loading (APP-540): in a packaged copy open Dashboard, Project Hub, Nodes, Sound and Export once each; every page should open (a short "Opening page…" line may show f… | Seen 2026-12-09 in a production build (vite build, served over http with a stubbed desktop bridge): all 26 pages tried… |
 | O-59 | Open | Python checker in `D:\` generator folder: change "the app's 13 formats" to "16 formats" in the productionFormat message (and accept arch-viz, travel, devotional), so the frozen comparison test passes… | Audit C-014, new formats |
 
 ## 3. Plans in future-improvements/
