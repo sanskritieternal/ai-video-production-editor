@@ -1,6 +1,6 @@
 # Plan 56: the off-screen narrator route (record once, film the clips under it)
 
-Status: planned, not started. Date: 2026-12-09.
+Status: planned, not started; all four owner decisions made (2026-12-09). Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-550 to APP-553. Follows plan 55 (one voice per character), which made the narrator's voice a locked voice.
 
@@ -25,14 +25,10 @@ A film with an unseen narrator should have one steady voice, one continuous musi
 
 ## Owner decisions (2026-12-09)
 
-- **Owner**: clip sound under a recorded narrator should be a **hybrid**, not all or nothing. Read as: the model may keep room sound and effects (but no voice and no music) by default, and a scene or shot can be switched to fully silent clips where the model's sound clashes. Exact default to confirm (see Question 1 below).
+- **Owner**: clip sound under a recorded narrator is a **hybrid**, not all or nothing: by default the model keeps room sound and effects (no voice, no music) and any scene or shot can be switched to fully silent clips where the model's sound clashes. The narration and one music bed sit on top in both cases.
 - **Owner**: the rough cut gets a ticked option "Add the music and lower it under the narration", on by default when music cues exist.
 - **Owner**: a line longer than its clip is **warned about before filming**, with a button to pick a longer clip length where the model allows it. Nothing is changed without the owner's click.
 - **Owner**: a new narrated film starts with a **suggested free Edge voice** in the film's language and the narrator's type; it is shown and can be changed.
-
-## Question 1 (open)
-
-Default clip sound once "Record once" is chosen: **Ambience only** (the model keeps room sound and effects; no voice, no music) or **Silent** (the model makes no sound)? Proposed: Ambience only for the film, Silent switchable per scene or shot. The recorded narration and the music bed sit on top in both cases.
 
 ## Design
 
