@@ -190,7 +190,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [52-cartoon-filming-style-drift.md](future-improvements/52-cartoon-filming-style-drift.md) Plan 52: cartoon style drift in Filming | Open | planned, not started. Date: 2026-12-08. |
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Open | planned, not started. Date: 2026-12-08. |
-| [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | planned, not started. Date: 2026-12-09. |
+| [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stage 0 done (2026-12-09); stages 1-4 planned, not started. Date: 2026-12-09. |
 
 ## 4. Completed and closed tracker rows
 

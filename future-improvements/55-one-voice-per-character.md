@@ -1,6 +1,6 @@
 # Plan 55: one voice per character, the same engines on every page
 
-Status: planned, not started. Date: 2026-12-09.
+Status: stage 0 done (2026-12-09); stages 1-4 planned, not started. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-542 to APP-545.
 
@@ -40,6 +40,32 @@ Stage 0 re-checks these claims against the code before any design is fixed.
 2. Find where the Settings default voice is stored and how to read it from the Hub.
 3. List what each engine needs for a voice list (key, desktop app, install).
 4. Gate: the list is written into this file under "Readers and writers".
+
+### Readers and writers (Stage 0 result, 2026-12-09)
+
+Gate passed. The `elevenLabs*` keys (voice id, model id, output format) are touched in these places:
+
+| Place | Reads or writes | What it means for the work |
+|---|---|---|
+| `types.ts` 1445-1447 | the fields | stay; become compatibility fields |
+| `ConceptPhase.tsx` 1289-1315 | writes all three, reads id and model | replaced by the shared picker (stage 2) |
+| `CharacterVoicesDialog.tsx` 100, 183, 222, 295 | writes the id after lock, import, clone and design | already one-way sync from `voiceProfile`; keep, move into one helper |
+| `ProjectHubWorkspace.tsx` 3388-3390 | reads all three for per-shot voiceover | switch to `resolveVoice` (stage 3) |
+| `projectAgentTools.ts` 64, 571-573, 1016-1018 | reads and writes through the project tools | keep the parameters; also report and set `voiceProfile` |
+| `projectPackage.ts` 226 | copies them as character text on export and import | add the migration on import; also check `voiceProfile` survives export |
+| `projectService.ts` 1601 | already sanitises `voiceProfile` on load | the right place to run the migration |
+| `mcp/modules/voiceScriptFlowTools.ts` 819-843 | an `elevenLabsVoiceId` argument for a backup try | unrelated to the character field; leave |
+| `scriptgen/bible.ts` 345, 495, 607; `bibleFields.ts` 172-174; `fieldGuide.ts` 83-84 | the generator leaves them empty and marks them `set-in-app` | no generator change; `voiceProfile` is already `set-in-app` |
+
+`narratorVoice` has two meanings. `StoryBible.narratorVoice` (`types.ts` 1321, `NarratorPanel.tsx`) is the provider and voice for Filming. The Script Generator's `brief.narratorVoice` (`scriptgen/brief.ts`, `bible.ts`, checker files) is a different thing: man, woman, boy or girl. Do not touch the generator one, and name the new field so the two are not confused.
+
+There are three "default voice" settings, not one:
+
+1. Settings -> AI providers -> Defaults -> Voice (`aiProviderDefaults.ts`, key `ai_provider_defaults_v1`): `'elevenlabs' | 'minimax' | 'custom'`, plus a model (`ai_model_defaults_v1`). Read only by the Settings page and `getDefaultVoiceModel()`. No Filming or Character Sheet code routes by it.
+2. The Voice page's last-used settings (`voice_studio_settings_v1`, `loadVoiceSettings()` in `voiceStudio.ts`): any of the eight engines, default Edge.
+3. The Hub voice endpoint (`project_hub_voice_endpoint_v1`, `loadHubVoiceEndpoint()`): one endpoint, or ElevenLabs when empty.
+
+Decision for the fallback (stage 3): `resolveVoice` uses (1) the Settings default, mapped to an engine (`elevenlabs` -> ElevenLabs, `minimax` -> MiniMax, `custom` -> its voice endpoint), and says which it used. The Voice page's last-used engine (2) is not a project default and is not used. The Settings default list has only three choices; widening it to all eight engines is a separate step, listed under "Not in this plan" until the owner asks.
 
 ## Stage 1: one record, with migration (APP-542)
 
@@ -84,3 +110,4 @@ CHANGELOG entry, the next free patch version from `origin/main`, tracker rows se
 - Cloning and designing voices (already on the Voice page).
 - Per-line speaker casting on the Voice page.
 - New voice engines.
+- Widening the Settings default voice list (now ElevenLabs, MiniMax, custom) to all eight engines. Ask the owner first.
