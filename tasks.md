@@ -24,8 +24,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 26 |
 | Owner list (O-, L-) | 59 |
-| Plans in future-improvements/ | 17 of 57 |
-| Completed or closed tracker rows | 556 (listed at the end) |
+| Plans in future-improvements/ | 17 of 58 |
+| Completed or closed tracker rows | 557 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -189,10 +189,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
+| [57-upstream-timeline-track-move.md](future-improvements/57-upstream-timeline-track-move.md) Plan 57: bring the upstream timeline track move into this app | Built or merged (check the file for leftovers) | Stages 0, 1, 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-track-move; track move only, not released. Date: 2026-12-09. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>556 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>557 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -706,6 +707,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
 | APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |
 | APP-548 | Completed | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings d… |
+| APP-554 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

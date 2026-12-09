@@ -25,6 +25,7 @@ Use this page to build the main edit: load media, mark the parts you want and pl
 - The keyboard shortcuts button (or the ? key) lists all shortcuts.
 - Insert is also on the comma key and Overwrite on the period key.
 - Insert and Overwrite use the active track when it fits. If the active track is the wrong kind (for example an audio track and your source is a video) or is locked, they use the targeted track, or the first unlocked one of the right kind.
+- To move a clip to the next track, select it and press **Alt+Up** or **Alt+Down** (or use the clip menu). The clip keeps its time, and locked tracks are skipped. At the top video track, **Alt+Up** makes a new track. You can also drag a clip above the top row or below the last row to put it on a new track.
 - Drag a divider to resize panels; double-click it to reset. **Reset** is at the top right.
 - AI features may need an API key and can use paid credits. Basic cutting does not.
 - **Follow a point** (Inspector, Transform tab) makes a title, picture or sticker move with a spot in the video under it. Put the clip over a video clip, press **Follow a point…**, click a sharp detail in the picture, press **Track**, and then **Make the clip follow**. It writes position keyframes you can change in the Keyframes tab. It follows well-lit, sharp details that stay in view; it stops where the spot is lost or hidden, and the rest of the clip keeps its last place. It assumes the video fills the frame.
