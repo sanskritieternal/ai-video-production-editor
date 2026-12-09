@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 55 |
+| Tracker rows (APP, GEN) | 25 |
+| Owner list (O-, L-) | 56 |
 | Plans in future-improvements/ | 16 of 56 |
-| Completed or closed tracker rows | 543 (listed at the end) |
+| Completed or closed tracker rows | 549 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -42,20 +42,15 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-542 | App | Bug | Asking the speaker tools for a number of people that the recording does not give at the default setting runs past 120 s on a 100 s talk and the worker is stopp… | Pending | Found 2026-12-09 |
 | APP-543 | App | Issue | Offline Whisper small repeats one word to the limit on about one real Hindi sentence in four; turbo fails on two of three | Pending | Found 2026-12-09 |
+| APP-544 | App | Issue | Explainer videos: the chalkboard style's real-model picture has a textured, vignetted black ground, so the draw-on counts speckle at the edges as ink | Pending | Found 2026-12-09 (APP-293 check) |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
 | GEN-006 | Script generator | Issue | ElevenLabs voice id, model and format for the Narrator | Blocked (key) | ElevenLabs key |
 | APP-167 | App | Improvement | Reel Maker, the rest (plan 33): the website ad, the catalogue, versions to test, the presenter, the 13 looks, site pictures and Synced to the voice are built a… | Needs you | Needs you, paid: (1) one real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), (2) one real Lyria 2 piece (Replic… |
 | APP-293 | App | Improvement | Explainer videos: the checks that need the VEO Studio API Engine switched on: a whiteboard picture from a real image model in each of the six styles, the tall… | Needs you | Needs you: switch on VEO Studio's API Engine (port 38108) and open the editor; then I run them (credits are authorised) |
-| APP-298 | App | Bug | API keys and cloud tokens stored in plaintext renderer localStorage (safeStorage unused) | Needs you | Merged to main (2026-12-09 check: the code is in origin/main) (38c0f88): keys and cloud tokens are encrypted with the OS credential store and removed from loca… |
 | APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
 | APP-302 | App | Issue | No pull-request CI: tests, typecheck and the tracker check do not gate changes | Needs you | Workflow added (.github/workflows/pr-checks.yml). Needs you: fix the GitHub Actions account issue in RELEASE_PROCESS.md; then mark the Linux job required and t… |
-| APP-306 | App | Issue | No spending limit anywhere: a batch, the bulk queue or an agent could start any number of paid generations | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): limits in paid items per run and per session (0 = off, the default), set on the Bulk queue page,… |
-| APP-307 | App | Bug | A video job that timed out or was retried was submitted to fal again, so it could be charged twice | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): submitted fal jobs are remembered by request; the same request again polls the running job inste… |
-| APP-309 | App | Bug | After a restart the bulk queue ran again every row that was running when the editor closed, which could charge twice | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): such a row now shows an error that says it may already have been charged, and runs again only wh… |
-| APP-310 | App | Bug | The in-app Director Apply wrote the camera word as plain text and never set the movement dropdown, though APP-193 was closed as fixed for the agent path only | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): one rule (directorMovementFields) used by the agent tools and the Apply button. Needs you: run t… |
-| APP-311 | App | Bug | The Video page's Auto model choice matched almost nothing: its ranking used Project Hub model ids and the page uses its own | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): each ranked id also lists its Video-page id. Needs you: choose Auto on the Video page for an act… |
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
@@ -125,6 +120,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-27 | Later | Teach the Python script generator folder (D:\AI Video Production Editor Script Generator Main Files) to write the narrator in the characters line of a narrated shot, as the app's own generator now do… | tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-64 | Open | Try on your own machine what was only unit-tested on 2026-12-09: (1) Dub a clip with a Hindi or Gujarati recording and Tell the speakers apart on: the note shows and fewer labels appear; (2) transcri… | tracker/APP.md APP-480, APP-481, APP-464; tracker/SCRIPT_GENERATOR.md GEN-010 |
 | O-65 | Open | Try the 3.2.227 build (F:/ai-video-production-editor-build/release-3.2.227/win-unpacked): the checks of O-64 in the package (speaker note and 0.7 for Hindi or Gujarati in Dub a clip; the Gujarati err… | qa-reports/release-3.2.227-2026-12-09.md |
+| O-66 | Open | Live checks left after the 2026-12-09 run (APP-298 to 312, 167, 293): (1) APP-300: start ComfyUI and answer the native dialog once; (2) APP-312: in the Script Generator write shots, move a scene up,… | Done in the run: APP-306, 307, 309, 310 (agent path), 311, 298 (Windows), and the six whiteboard pictures of APP-293. |
 
 ## 3. Plans in future-improvements/
 
@@ -191,7 +187,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>543 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>549 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -478,12 +474,18 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-295 | Completed | Project file: no schema version gate or migration, and the saver drops unknown top-level keys |
 | APP-296 | Completed | Project backup: only one backup generation, no restorable history |
 | APP-297 | Completed | Renaming a character, location or prop does not update the shots that use it by name |
+| APP-298 | Completed | API keys and cloud tokens stored in plaintext renderer localStorage (safeStorage unused) |
 | APP-299 | Completed | File IPC channels accept renderer-supplied absolute paths with no approved-roots check |
 | APP-301 | Completed | The local MCP/REST server has no tests for its token, Host and Origin checks |
 | APP-303 | Completed | The Linux test run fails: Windows-path assertions and missing binaries; about 94 caption assertions not root-caused |
 | APP-304 | Completed | check-public-release exits 1 with 22 findings on the current tree |
 | APP-305 | Completed | npm audit: 1 critical (cross-spawn), 3 high (Electron, tar, ws) |
+| APP-306 | Completed | No spending limit anywhere: a batch, the bulk queue or an agent could start any number of paid generations |
+| APP-307 | Completed | A video job that timed out or was retried was submitted to fal again, so it could be charged twice |
 | APP-308 | Completed | The paid-tool gate was advisory: an agent set confirm:true itself |
+| APP-309 | Completed | After a restart the bulk queue ran again every row that was running when the editor closed, which could charge twice |
+| APP-310 | Completed | The in-app Director Apply wrote the camera word as plain text and never set the movement dropdown, though APP-193 was closed as fixed for t… |
+| APP-311 | Completed | The Video page's Auto model choice matched almost nothing: its ranking used Project Hub model ids and the page uses its own |
 | APP-313 | Completed | Shots had no stable identity: a shot was a bare number that changes when shots are renumbered or moved |
 | APP-314 | Completed | Nothing told which pictures and clips no longer match their shot after the prompt, camera, cast, place or motion changed |
 | APP-315 | Completed | Edit: disable a clip (key D, context menu, agent tool) so it stays on the timeline but is not played, mixed or exported (ported from upstre… |
