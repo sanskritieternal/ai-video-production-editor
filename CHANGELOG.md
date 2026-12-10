@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- **3D Previs**, a new page: builds your storyboard scenes in 3D with figures and a camera per shot, plays them as an animatic, sends frames back to the storyboard and records the animatic. MCP `previs_*` tools.
+- Set Design: free 3D libraries under **Assets** (Poly Haven, ambientCG, Sketchfab, Smithsonian) for models and HDRI lighting, with licences saved on the object. MCP `library_*` tools.
+
 ### Changed
 
 - Filming: where the sound setting allows no sound from the video model (**Silent**, **Narration only**), a clip that has sound anyway is now cleared after filming, whichever model made it. Before, models with no sound switch (such as Grok, Gemini Omni and the hosted VEO Studio) kept their sound until you used "Remove clip sound". The clip with sound stays as the version before it, and a note on the shot says what happened. Desktop app only.
