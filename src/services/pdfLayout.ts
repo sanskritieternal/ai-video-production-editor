@@ -5,8 +5,9 @@
  * One line of a PDF page: its text, where it starts (x, from the left) and sits (y, from the bottom) and the size of its letters.
  * On a page read in columns a line also carries the run it belongs to (`flow`, a new one at every change of column) and the left edge of
  * its column (`margin`). A row of a table on a scan is marked `table`: it stays a line of its own.
+ * `small` says whether a scanned line is set small beside the other lines of its own page; a line without it is judged by its size.
  */
-export type PdfLine = { text: string; x: number; y: number; size: number; flow?: number; margin?: number; table?: boolean };
+export type PdfLine = { text: string; x: number; y: number; size: number; flow?: number; margin?: number; table?: boolean; small?: boolean };
 
 /** A text item as pdf.js gives it. */
 export type PdfItem = { str: string; transform: number[]; width?: number; height?: number };
@@ -191,9 +192,6 @@ const FOOTNOTE_SIZE = 0.85;
 /** How a footnote starts: its number or sign before the words, or alone on its line (a raised mark). */
 const FOOTNOTE_MARK = /^(?:\d{1,3}[.)\]]?\s*(?=[\p{L}"“‘'(\[])|[*†‡§¶]{1,3}\s*(?=\S)|(?:\d{1,3}|[*†‡§¶])$)/u;
 
-/** A raised footnote number is small enough for the OCR of a scan to read it as a mark that is not one of the signs. */
-const MISREAD_MARK = /^[?°®^!|]{1,2}\s*(?=\p{L})/u;
-
 const joinLines = (a: string, b: string) => (/[A-Za-z]-$/.test(a) && /^[a-z]/.test(b) ? a.slice(0, -1) + b : `${a} ${b}`);
 
 /**
@@ -205,7 +203,8 @@ export const takeFootnotes = (pages: PdfLine[][], isFurniture: (text: string) =>
   const body = median(pages.flat().map((line) => line.size).filter((size) => size > 0));
   const footnotes: string[] = [];
   if (!body) return { pages, footnotes };
-  const small = (line: PdfLine) => !line.table && line.size > 0 && line.size <= body * FOOTNOTE_SIZE;
+  // A scanned line says itself whether it is small for its page: pages of one scan are not all measured alike, so one figure for the whole book fails.
+  const small = (line: PdfLine) => !line.table && (line.small ?? (line.size > 0 && line.size <= body * FOOTNOTE_SIZE));
   const cleaned = pages.map((page) => {
     const taken = new Set<PdfLine>();
     let from = 0;
@@ -222,8 +221,8 @@ export const takeFootnotes = (pages: PdfLine[][], isFurniture: (text: string) =>
       while (begin > 0 && small(run[begin - 1])) begin -= 1;
       while (begin < end && !FOOTNOTE_MARK.test(run[begin].text)) begin += 1;
       if (begin >= end) continue;
-      // The note above the first one with a clear number, when its own number was misread: only with a later note to show these are notes.
-      for (let above = begin - 1; above >= 0 && small(run[above]); above -= 1) if (MISREAD_MARK.test(run[above].text)) { begin = above; break; }
+      // On a scan a raised number is often misread, so once one note shows its number the whole block of small lines above it is notes too.
+      if (run[begin].small) while (begin > 0 && small(run[begin - 1])) begin -= 1;
       const notes = run.slice(begin, end);
       if (!page.some((line) => !small(line) && line.y > notes[0].y)) continue;
       let note = '';

@@ -8,7 +8,8 @@ const { createStore, register, MAX_CLIP_BYTES } = require('./voice-history');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'voice-history-test-'));
 const entry = (id, over = {}) => ({ id, createdAt: Date.now(), text: `line ${id}`, engine: 'edge', voice: 'en-US-AriaNeural', name: `${id}.mp3`, mime: 'audio/mpeg', size: 1, ...over });
 const bytes = (...values) => new Uint8Array(values);
-const files = (dir) => fs.readdirSync(dir).filter((name) => name !== 'index.json').sort();
+// Only files that are really there: right after a rename Windows can list a name for a moment that does not exist (APP-565 saw INDEX.JSON.tmp).
+const files = (dir) => fs.readdirSync(dir).filter((name) => name !== 'index.json' && fs.existsSync(path.join(dir, name))).sort();
 
 test('a clip is kept with its audio, listed newest first, and read back byte for byte', () => {
   const dir = tmp();
