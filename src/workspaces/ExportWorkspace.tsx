@@ -403,15 +403,15 @@ const ExportWorkspace: React.FC<ExportWorkspaceProps> = ({ mediaItems, timelineC
                     const bakeAbort = new AbortController();
                     bakeAbortRef.current = bakeAbort;
                     try {
-                    exportProject = await bakeFxForExport(exportProject, {
-                        folderPath: projectPath,
-                        fps: Math.max(1, normalizedSettings.fps || 24),
-                        signal: bakeAbort.signal,
-                        onProgress: ({ clipIndex, clipCount, frame, frameCount, note }) => {
-                            setProgress(Math.round(((clipIndex + frame / Math.max(1, frameCount)) / clipCount) * 100));
-                            setRenderDetail(`${note} · Clip ${clipIndex + 1}/${clipCount} · Frame ${frame}/${frameCount}`);
-                        },
-                    });
+                        exportProject = await bakeFxForExport(exportProject, {
+                            folderPath: projectPath,
+                            fps: Math.max(1, normalizedSettings.fps || 24),
+                            signal: bakeAbort.signal,
+                            onProgress: ({ clipIndex, clipCount, frame, frameCount, note }) => {
+                                setProgress(Math.round(((clipIndex + frame / Math.max(1, frameCount)) / clipCount) * 100));
+                                setRenderDetail(`${note} · Clip ${clipIndex + 1}/${clipCount} · Frame ${frame}/${frameCount}`);
+                            },
+                        });
                     } catch (error) {
                         if (bakeAbort.signal.aborted) throw new Error(CANCELLED);
                         throw error;

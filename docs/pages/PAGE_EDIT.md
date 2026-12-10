@@ -22,6 +22,7 @@ Use this page to build the main edit: load media, mark the parts you want and pl
 6. Go to **Export** to render the video.
 
 ## Good to know
+- The **ACES Transform** effect grades in ACEScct: put an **Input** one first in a clip's effects, your grade next, and an **Output** one after it. The first use of an Input takes a few seconds to prepare.
 - The keyboard shortcuts button (or the ? key) lists all shortcuts.
 - Insert is also on the comma key and Overwrite on the period key.
 - Insert and Overwrite use the active track when it fits. If the active track is the wrong kind (for example an audio track and your source is a video) or is locked, they use the targeted track, or the first unlocked one of the right kind.
