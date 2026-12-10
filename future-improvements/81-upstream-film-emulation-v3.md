@@ -1,8 +1,8 @@
-# Plan 58: bring upstream Film Emulation v3 / v3.1 into this app
+# Plan 81: bring upstream Film Emulation v3 / v3.1 into this app
 
 Status: Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-film-emulation; not released. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-561.
+Tracker: APP-703.
 
 ## Problem
 
@@ -60,11 +60,11 @@ The original project (remote `upstream`, 3.4.0) rebuilt the Film Emulation effec
 ## Stage 4: guide and release
 
 1. Update the page guide in `docs/pages/` that covers Effects, in simple English; add the English method document to `docs/`.
-2. Version, `CHANGELOG.md`, tracker row APP-561 to Completed with what was seen live, `npm run tasks`, tag per `RELEASE_PROCESS.md`. Push and pull request only on the owner's word.
+2. Version, `CHANGELOG.md`, tracker row APP-703 to Completed with what was seen live, `npm run tasks`, tag per `RELEASE_PROCESS.md`. Push and pull request only on the owner's word.
 
 ## Not in this plan
 
-All other upstream groups (tracker APP-559 to APP-576), and the upstream VR/360 effect, which touches the same effect registry (APP-563).
+All other upstream groups (tracker APP-701 to APP-718), and the upstream VR/360 effect, which touches the same effect registry (APP-705).
 
 ## Readers and writers (Stage 0, 2026-12-10)
 
