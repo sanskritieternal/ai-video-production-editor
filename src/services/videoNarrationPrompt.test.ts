@@ -170,6 +170,20 @@ test('every clip carries the same fixed voice profile for the narrator', () => {
   assert.ok(buildNarrationSentence('Hello.', { ...speaker, voiceType: 'woman' }).includes('a middle-aged woman, mid-register alto'));
 });
 
+test('the profile does not argue with a named accent or give a seen character an age (APP-571)', () => {
+  const seen = buildNarrationSentence('Hello.', { type: 'character', name: 'Meera', voiceType: 'woman', voiceNotes: 'English as spoken in India' });
+  assert.ok(seen.includes('Voice: English as spoken in India.'));
+  assert.ok(!seen.includes('neutral accent'), seen);
+  assert.ok(!seen.includes('middle-aged'), seen);
+  assert.ok(seen.includes('identical in every clip: an adult woman, mid-register alto, warm even timbre, unhurried'), seen);
+  const labelled = buildNarrationSentence('Hello.', { type: 'narrator', voiceType: 'man', voiceNotes: 'british accent' });
+  assert.ok(!labelled.includes('neutral accent'), 'a narrator with an accent too');
+  assert.ok(labelled.includes('a middle-aged man'), 'the narrator keeps the age');
+  const plain = buildNarrationSentence('Hello.', { type: 'character', voiceType: 'man', voiceNotes: 'calm and slow' });
+  assert.ok(plain.includes('neutral accent'), 'with no accent named it is still asked for');
+  assert.ok(!buildNarrationSentence('Hi.', { type: 'character', voiceType: 'girl', voiceNotes: 'indian accent' }).includes('neutral accent'));
+});
+
 test('the narrator question is skipped once a voice was chosen on the Filming page', async () => {
   const { shouldAskWhoSpeaks } = await import('./videoNarrationPrompt.ts');
   assert.equal(shouldAskWhoSpeaks({ voiceChoicePending: true }, true), true);
