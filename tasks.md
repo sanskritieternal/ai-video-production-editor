@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 34 |
 | Owner list (O-, L-) | 76 |
-| Plans in future-improvements/ | 20 of 71 |
+| Plans in future-improvements/ | 20 of 72 |
 | Completed or closed tracker rows | 582 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -48,7 +48,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-714 | App | Suggestion | Upstream MCP additions: screenshots of any page, UI element list, window routing, photo_paint and photo_f* tools, playback tools | Pending | Dry run: 4 commits, 6 conflicted files (studio-mcp-server.js 3, PhotoWorkspace.tsx 2, photoTools.ts, mcpModel.ts). Not planned or built. |
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): layer masks, non-destructive fill, the result goes to the document it started in. Mask… |
-| APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Dry run: 3 commits, 20 conflicted files across set-pro and setdesign. Hardest group. Not planned or built. |
+| APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Compare report written 2026-12-10 (plan 92): 29 conflict places in 20 files, mostly new code. Waiting for the owner to choose. |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -228,6 +228,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [89-edit-render-cache.md](future-improvements/89-edit-render-cache.md) Plan 89: render cache for the Edit page | Open | planned 2026-12-10, not started, waiting for the owner's go. Tracker: APP-712. |
 | [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
 | [91-upstream-sound-compare.md](future-improvements/91-upstream-sound-compare.md) Plan 91: upstream Sound, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-717. |
+| [92-upstream-3d-compare.md](future-improvements/92-upstream-3d-compare.md) Plan 92: upstream 3D and Set Design, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-718. |
 
 ## 4. Completed and closed tracker rows
 
