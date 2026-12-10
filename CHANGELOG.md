@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Filming, **Voice**: the hints for **Automatic** and **Recorded voiceover** now say that a character who speaks on screen moves their mouth to the recording on a model that takes one. Before, they said such a clip is filmed without speech, which is only true for other shots.
+
 ## [3.2.236] - 2026-12-10
 
 ### Changed

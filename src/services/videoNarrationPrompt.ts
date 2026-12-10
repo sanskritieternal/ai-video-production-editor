@@ -116,9 +116,9 @@ export const VOICE_SOURCE_LABELS: Record<VoiceSource, string> = {
   none: 'No voice',
 };
 export const VOICE_SOURCE_HINTS: Record<VoiceSource, string> = {
-  auto: 'A shot with a recorded voiceover is filmed without speech; any other shot has its line spoken by the video model.',
+  auto: 'A shot with a recorded voiceover uses the recording (a character on screen moves their mouth to it on a model that takes a recording); any other shot has its line spoken by the video model.',
   model: 'The video model speaks each shot\'s line. The voice is described in words and can differ from clip to clip.',
-  provider: 'Clips are filmed without speech. The voice is the recorded voiceover, the same in every shot.',
+  provider: 'The voice is the recorded voiceover, the same in every shot. Clips are filmed without speech, except that a character on screen moves their mouth to the recording on a model that takes one.',
   none: 'Clips are filmed with ambience and music only.',
 };
 export const isVoiceSource = (value: unknown): value is VoiceSource => VOICE_SOURCES.includes(value as VoiceSource);
