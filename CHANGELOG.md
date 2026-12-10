@@ -10,6 +10,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Importing a PDF that has its own text, with tables: each row is now one line with "; " between the cells, instead of the whole table running into one paragraph.
 - Importing a book that has no chapter headings and only numbers its parts (I, II, III or 1, 2, 3): it is now cut into chapters at those numbers.
 
+## [3.2.241] - 2026-12-10
+
+### Removed
+
+- Custom endpoints: the OpenAI voice Quick add button. OpenAI’s speech guide says the models it filled in shut down on January 6, 2027. An endpoint you already saved from it stays.
+
 ## [3.2.240] - 2026-12-10
 
 ### Added

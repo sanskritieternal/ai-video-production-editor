@@ -73,11 +73,6 @@ export const ENDPOINT_PRESETS: readonly EndpointPreset[] = [
     hint: 'Paste your Together AI key. It takes a prompt only (no reference pictures). Not run against the real service yet.',
   },
   {
-    id: 'openai-voice', buttonLabel: 'OpenAI voice', label: 'OpenAI voice', baseUrl: 'https://api.openai.com/v1', media: 'audio', format: 'openai',
-    modelsText: 'gpt-4o-mini-tts | GPT-4o mini TTS\ntts-1 | TTS-1\ntts-1-hd | TTS-1 HD', voice: 'alloy',
-    hint: 'Paste your OpenAI key. OpenAI’s guide says these three speech models shut down on January 6, 2027. Not run against the real service yet.',
-  },
-  {
     id: 'kokoro-voice', buttonLabel: 'Local Kokoro voice', label: 'Local Kokoro voice', baseUrl: 'http://127.0.0.1:8880/v1', media: 'audio', format: 'openai',
     modelsText: 'kokoro | Kokoro', voice: 'af_heart',
     hint: 'For Kokoro-FastAPI running on this computer on port 8880. No key needed. Not run against a real server yet.',
