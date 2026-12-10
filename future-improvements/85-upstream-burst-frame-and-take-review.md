@@ -1,8 +1,8 @@
-# Plan 62: upstream Burst Frame profiles, storyboard scene fill and Gemini take review
+# Plan 85: upstream Burst Frame profiles, storyboard scene fill and Gemini take review
 
 Status: built 2026-12-10 on branch claude/upstream-burst-frame (three upstream commits ported by hand); not merged, not released, not checked live. Date: 2026-12-10.
 Owner decisions are marked **Owner**.
-Tracker: APP-567.
+Tracker: APP-709.
 
 ## Problem
 
@@ -33,7 +33,7 @@ The original project added three things on top of the Burst Frame we already hav
 
 ## Owner decisions
 
-- **Owner (open, O-77)**: try it with real keys: a MiniMax burst, "Fill scene with Burst Frame", and "Review all takes" on two filmed takes; then merge when you like.
+- **Owner (open, O-206)**: try it with real keys: a MiniMax burst, "Fill scene with Burst Frame", and "Review all takes" on two filmed takes; then merge when you like.
 
 ## Not in this plan
 
