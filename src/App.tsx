@@ -122,6 +122,7 @@ import type { AnalysisExtra } from './mcp/projectExtras';
 // published to the "ai-video-studio" MCP server next to the assistant tools.
 import.meta.glob('./mcp/modules/*Tools.ts', { eager: true });
 import { makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
+import type { PrevisState } from './previs/types.ts';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
@@ -286,6 +287,7 @@ const SceneMapWorkspace = lazy(() => import('./workspaces/SceneMapWorkspace'));
 const WorldGenerationWorkspace = lazy(() => import('./workspaces/WorldGenerationWorkspace'));
 const UpscaleWorkspace = lazy(() => import('./workspaces/UpscaleWorkspace'));
 const PhotoWorkspace = lazy(() => import('./workspaces/PhotoWorkspace'));
+const PrevisWorkspace = lazy(() => import('./workspaces/PrevisWorkspace'));
 const SoundWorkspace = lazy(() => import('./workspaces/SoundWorkspace'));
 const TrimWorkspace = lazy(() => import('./workspaces/TrimWorkspace'));
 const PostWorkspace = lazy(() => import('./workspaces/GradingWorkspace'));
@@ -831,6 +833,12 @@ function App() {
         setShowSettings(true);
     }, []);
     useEffect(() => { if (!showSettings) setSettingsSection(undefined); }, [showSettings]);
+    // The 3D library panel (Set Design) links to its key fields in Settings.
+    useEffect(() => {
+        const open = () => openSettingsAt('libraries3d');
+        window.addEventListener('avpe:open-settings', open);
+        return () => window.removeEventListener('avpe:open-settings', open);
+    }, [openSettingsAt]);
     const [showPricing, setShowPricing] = useState(false);
     const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
 
@@ -989,6 +997,7 @@ function App() {
     const [designCanvasState, setDesignCanvasState] = useState<DesignCanvasState | null>(null);
     const [setDesignState, setSetDesignState] = useState<SetDesignState | null>(null);
     const [sceneMapState, setSceneMapState] = useState<SceneMapState | null>(null);
+    const [previsState, setPrevisState] = useState<PrevisState | null>(null);
     const [sceneWallState, setSceneWallState] = useState<SceneWallState | null>(null);
     const [worldGenState, setWorldGenState] = useState<WorldGenerationState | null>(null);
     const [analysisVideoFile, setAnalysisVideoFile] = useState<File | null>(null);
@@ -3415,6 +3424,7 @@ ${recoveredPath}`, {
             setDesignCanvasState(project.designCanvas ? normalizeDesignState(project.designCanvas) : null);
             setSetDesignState(project.setDesign || null);
             setSceneMapState(project.sceneMap || null);
+            setPrevisState(project.previs || null);
             setSceneWallState(project.sceneWall ? normalizeSceneWallState(project.sceneWall) : null);
             setWorldGenState(project.worldGen || null);
             setVideoGenSeed(null);
@@ -3507,6 +3517,7 @@ ${recoveredPath}`, {
             setNodeGraph(null);
             setSetDesignState(null);
             setSceneMapState(null);
+            setPrevisState(null);
             setSceneWallState(null);
             setWorldGenState(null);
             setVideoGenSeed(null);
@@ -3804,6 +3815,7 @@ It may have been moved or deleted.`);
                     designCanvas: designCanvasState,
                     setDesign: setDesignState,
                     sceneMap: sceneMapState,
+                    previs: previsState,
                     sceneWall: sceneWallState,
                     worldGen: worldGenState,
                     reviewData,
@@ -3934,6 +3946,7 @@ It may have been moved or deleted.`);
         setDesignCanvasState(null);
         setSetDesignState(null);
         setSceneMapState(null);
+        setPrevisState(null);
         setSceneWallState(null);
         setWorldGenState(null);
         setVideoGenSeed(null);
@@ -3992,6 +4005,7 @@ It may have been moved or deleted.`);
                     designCanvas: designCanvasState,
                     setDesign: setDesignState,
                     sceneMap: sceneMapState,
+                    previs: previsState,
                     sceneWall: sceneWallState,
                     worldGen: worldGenState,
                     reviewData,
@@ -4068,6 +4082,7 @@ It may have been moved or deleted.`);
         designCanvasState,
         setDesignState,
         sceneMapState,
+        previsState,
         sceneWallState,
         worldGenState,
         projectName,
@@ -4129,6 +4144,7 @@ It may have been moved or deleted.`);
         designCanvasState,
         setDesignState,
         sceneMapState,
+        previsState,
         sceneWallState,
         worldGenState,
         autosaveSettings.enabled,
@@ -9876,6 +9892,16 @@ Or add the new clips after the last one?`,
                     currentProjectName={projectName || storyBible.title}
                     currentProjectPath={projectPath}
                     onApplySnapshotToShot={handleApplySetDesignSnapshotToShot}
+                />
+            );
+            case 'PREVIS': return (
+                <PrevisWorkspace
+                    previs={previsState}
+                    onChange={setPrevisState}
+                    shotPrompts={shotPrompts}
+                    references={references}
+                    setShotPrompts={setShotPrompts}
+                    onAddMedia={(item) => setMediaItems((prev) => [...prev, item])}
                 />
             );
             case 'SCENE_MAP': return (

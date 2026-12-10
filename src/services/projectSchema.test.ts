@@ -28,16 +28,16 @@ test('a file newer than this build is flagged, equal and older are fine', () => 
 });
 
 test('unknown top-level keys are carried through, known ones are not', () => {
-  const file = { version: 2, name: 'x', storyBible: {}, previs: { scenes: [1, 2] }, futureThing: 'kept', recovery: null };
-  assert.deepEqual(extractPassthrough(file), { previs: { scenes: [1, 2] }, futureThing: 'kept' });
+  const file = { version: 2, name: 'x', storyBible: {}, laterFeature: { scenes: [1, 2] }, futureThing: 'kept', recovery: null };
+  assert.deepEqual(extractPassthrough(file), { laterFeature: { scenes: [1, 2] }, futureThing: 'kept' });
   assert.deepEqual(extractPassthrough(null), {});
 });
 
 test('load then save keeps an unknown key byte-equal', () => {
-  const file = { version: 2, name: 'x', previs: { scenes: [{ id: 'a', camera: [1, 2, 3] }] } };
+  const file = { version: 2, name: 'x', laterFeature: { scenes: [{ id: 'a', camera: [1, 2, 3] }] } };
   const bag = extractPassthrough(file);
   const saved = applyPassthrough({ version: 2, name: 'x' }, bag);
-  assert.equal(JSON.stringify(saved.previs), JSON.stringify(file.previs));
+  assert.equal(JSON.stringify(saved.laterFeature), JSON.stringify(file.laterFeature));
 });
 
 test('a key the saver knows always beats a passthrough key of the same name', () => {
@@ -75,8 +75,8 @@ test('the shipped migration list is a no-op for a version 2 file', () => {
 
 test('passthrough is remembered per folder and cleared when empty', () => {
   forgetPassthroughForTests();
-  rememberPassthrough('/p/one', { previs: 1 });
-  assert.deepEqual(recalledPassthrough('/p/one'), { previs: 1 });
+  rememberPassthrough('/p/one', { laterFeature: 1 });
+  assert.deepEqual(recalledPassthrough('/p/one'), { laterFeature: 1 });
   assert.equal(recalledPassthrough('/p/two'), undefined);
   rememberPassthrough('/p/one', {});
   assert.equal(recalledPassthrough('/p/one'), undefined);

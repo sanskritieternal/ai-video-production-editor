@@ -28,6 +28,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Filming, **Voice**: the hints for **Automatic** and **Recorded voiceover** now say that a character who speaks on screen moves their mouth to the recording on a model that takes one. Before, they said such a clip is filmed without speech, which is only true for other shots.
 
 ## [3.2.236] - 2026-12-10
+- **3D Previs**, a new page: builds your storyboard scenes in 3D with figures and a camera per shot, plays them as an animatic, sends frames back to the storyboard and records the animatic. MCP `previs_*` tools.
+- Set Design: free 3D libraries under **Assets** (Poly Haven, ambientCG, Sketchfab, Smithsonian) for models and HDRI lighting, with licences saved on the object. MCP `library_*` tools.
 
 ### Changed
 

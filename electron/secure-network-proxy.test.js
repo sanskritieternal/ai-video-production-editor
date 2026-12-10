@@ -281,3 +281,12 @@ test('managed keys: the bridge swaps the placeholder for the key on the provider
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('the Set Design 3D libraries are allowed, look-alike hosts are not', () => {
+  for (const host of ['api.polyhaven.com', 'dl.polyhaven.org', 'cdn.polyhaven.com', 'ambientcg.com', 'acg-download.struffelproductions.com', 'api.si.edu', '3d-api.si.edu']) {
+    assert.equal(isAllowedHost(host), true, host);
+  }
+  for (const host of ['api.polyhaven.com.evil.test', 'evilambientcg.com', 'struffelproductions.com', 'si.edu.evil.test']) {
+    assert.equal(isAllowedHost(host), false, host);
+  }
+});

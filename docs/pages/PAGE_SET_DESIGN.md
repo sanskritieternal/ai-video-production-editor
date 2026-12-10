@@ -10,6 +10,7 @@ Set Design is a 3D space for planning a set. Place objects, cameras and lights, 
 - Import GLB, glTF, OBJ or FBX models from a file, or add a model by web address.
 - Move, rotate and scale objects with G, R and S.
 - Manage objects in the **Outliner**.
+- Under **Assets**, **3D libraries** finds free models and sky lighting (HDRI) from Poly Haven, ambientCG, Sketchfab and the Smithsonian. Each one shows its licence, and the licence is saved with the object. Sketchfab needs a token to download, and the Smithsonian needs a free key.
 - Pick the picture size under **Format**.
 - Export the set as a Blender script from the **View** menu.
 
