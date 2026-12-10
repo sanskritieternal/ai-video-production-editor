@@ -7,7 +7,7 @@ import {
   type ImportedScript, type PdfLine,
 } from './scriptImport';
 import { pdfItemsToLines, type PdfItem } from './pdfLayout';
-import { removeSpecks } from './scanCleanup';
+import { flattenPaper, removeRules, removeSpecks } from './scanCleanup';
 import { MAX_OCR_PAGES, OCR_ALL_LANGUAGES, OCR_DPI, OCR_SAMPLE_PAGES, OCR_SAMPLE_TRIES, SCANNED_PDF_MESSAGE, chooseOcrLanguages, describeOcrRead, ocrLinesToPdfLines, type OcrLine } from './ocrText';
 
 /** A PDF with no text at all: its pages are pictures (a scan). The caller can offer OCR (scriptOcrFlow.ts) and read the file again with an OCR engine. */
@@ -56,8 +56,10 @@ const pageToPng = async (page: PdfPageLike): Promise<{ png: Uint8Array; height: 
   context.fillRect(0, 0, canvas.width, canvas.height);
   await page.render({ canvasContext: context, viewport }).promise;
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  const flattened = flattenPaper(pixels);
   const cleaned = removeSpecks(pixels) > 0;
-  if (cleaned) context.putImageData(pixels, 0, 0);
+  const ruled = removeRules(pixels) > 0;
+  if (flattened || cleaned || ruled) context.putImageData(pixels, 0, 0);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('The page could not be turned into a picture.');
   const height = canvas.height;
@@ -72,6 +74,7 @@ const readPdfByOcr = async (file: File, pdf: { numPages: number; getPage: (numbe
   const pages: PdfLine[][] = [];
   const confidences: number[] = [];
   let speckled = 0;
+  let empty = 0;
   // The language of the book (APP-551): the first pages with text are read with all three languages, and the script of what comes out decides whether
   // the whole book is read in one language alone (a page of Hindi or Gujarati read with all three has junk Latin and wrong-script letters in it).
   const sampled = new Map<number, { result: { lines: OcrLine[]; confidence: number }; height: number; cleaned: boolean }>();
@@ -99,12 +102,14 @@ const readPdfByOcr = async (file: File, pdf: { numPages: number; getPage: (numbe
     }
     pages.push(ocrLinesToPdfLines(result.lines, height));
     confidences.push(result.confidence);
+    if (!result.lines.length) empty += 1;
     if (cleaned) speckled += 1;
     ocr.onProgress?.(number, total);
   }
   const notes = describeOcrRead(total, confidences, pdf.numPages > total ? total : undefined);
   if (choice.note) notes.push(choice.note);
   if (speckled) notes.push(`Specks of dirt were removed from ${speckled} page${speckled === 1 ? '' : 's'} before reading.`);
+  if (empty && empty < total) notes.push(`No text was found on ${empty} page${empty === 1 ? '' : 's'} (blank, only a picture, or too hard to read).`);
   const script = importedFromPdfPages(file.name, pages, notes);
   if (!script.words) throw new Error('The OCR found no text on these pages. A very faint, crooked or crowded page, or a language other than English, Hindi and Gujarati, cannot be read.');
   return script;

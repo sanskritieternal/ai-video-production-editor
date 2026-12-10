@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OCR_GUTTER_GAP, MAX_OCR_PAGES, OCR_HEADING_FACTOR, OCR_MIN_CONFIDENCE, SCANNED_PDF_MESSAGE, describeOcrRead, ocrLinesToPdfLines, OCR_ALL_LANGUAGES, chooseOcrLanguages, scriptLetterCounts } from './ocrText.ts';
-import { pdfPagesToBlocks } from './scriptImport.ts';
+import { importedFromPdfPages, pdfPagesToBlocks } from './scriptImport.ts';
 
 const line = (text: string, y0: number, height = 40, x0 = 200, confidence = 95) => ({ text, x0, y0, x1: x0 + 900, y1: y0 + height, confidence });
 
@@ -132,4 +132,46 @@ test('APP-552: two columns of a scan with a gutter of about half a line height a
   assert.equal(texts[11], 'left column line 12 of the encyclopedia page text', 'the whole left column first');
   assert.equal(texts[12], 'right column line 1 of the encyclopedia page text');
   assert.ok(OCR_GUTTER_GAP < 0.9);
+});
+
+// ---- footnotes and tables on scans (APP-141) ---------------------------------------------------------------------------------------
+
+const sized = (text: string, y0: number, letter: number, x0 = 200, width = 900, height = Math.round(letter)) => ({ text, x0, y0, x1: x0 + width, y1: y0 + height, confidence: 90, letter });
+const bodyLines = (from: number, count: number) => Array.from({ length: count }, (_, i) => sized(`Body line ${i + 1} of the page runs from one margin to the other.`, from + i * 42, 27));
+
+test('small letters at the foot of a scanned page are footnotes, and a number the OCR misread does not leave the first one behind', () => {
+  const page = ocrLinesToPdfLines([
+    ...bodyLines(300, 8),
+    sized('? Survey of the river mouth, folio 14.', 1900, 22),
+    sized('2 See the minute book for June.', 1935, 22),
+    sized('»', 2150, 28, 800, 20),
+  ], 2339);
+  const script = importedFromPdfPages('scan.pdf', [page]);
+  assert.equal(script.chapters[script.chapters.length - 1].title, 'Footnotes');
+  assert.match(script.chapters[script.chapters.length - 1].text, /Survey of the river mouth[\s\S]*minute book/);
+  assert.doesNotMatch(script.chapters[0].text, /Survey|minute book|»/);
+});
+
+test('footnotes set side by side at the foot are read left column first', () => {
+  const left = ['18 Chapter four, verse sixty one.', '19 Chapter eight, verse twenty two.', '20 The snowy mountains of the north.'];
+  const right = ['the south, as the mountain does on the', 'north, the legislator must have had an', 'indistinct idea of the eastern end.'];
+  const page = ocrLinesToPdfLines([
+    ...bodyLines(300, 8),
+    ...left.map((text, i) => sized(text, 1900 + i * 35, 22, 200, 400)),
+    ...right.map((text, i) => sized(text, 1900 + i * 35, 22, 700, 400)),
+  ], 2339);
+  assert.deepEqual(page.slice(-6).map((line) => line.text), [...left, ...right]);
+});
+
+test('the rows of a table on a scan stay lines of their own, with their cells apart; a tall box with small letters is not a heading', () => {
+  const row = (cells: string[], y0: number, height = 27) => cells.map((text, i) => sized(text, y0, 27, 200 + i * 300, 100, height));
+  const page = ocrLinesToPdfLines([
+    ...bodyLines(300, 4),
+    ...row(['Office', 'Holder', 'Appointed'], 500, 36),
+    ...row(['Pilot', 'Henry', 'April 1826'], 550),
+    ...row(['Clerk', 'William', 'July 1831'], 600),
+    ...bodyLines(700, 4),
+  ], 2339);
+  const texts = pdfPagesToBlocks([page]).map((block) => [block.kind, block.text]);
+  assert.deepEqual(texts.slice(1, 4), [['paragraph', 'Office; Holder; Appointed'], ['paragraph', 'Pilot; Henry; April 1826'], ['paragraph', 'Clerk; William; July 1831']]);
 });

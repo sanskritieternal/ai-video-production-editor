@@ -135,7 +135,11 @@ const linesOf = (data) => {
         for (const piece of piecesOf(line, gutter)) {
           const text = String(piece.text || '').replace(/\s+/g, ' ').trim();
           if (!text) continue;
-          lines.push({ text, x0: piece.x0, y0: line.bbox.y0, x1: piece.x1, y1: line.bbox.y1, confidence: Math.round(Number(piece.confidence) || 0) });
+          const out = { text, x0: piece.x0, y0: line.bbox.y0, x1: piece.x1, y1: line.bbox.y1, confidence: Math.round(Number(piece.confidence) || 0) };
+          // The size of the line's letters as Tesseract measures it: steadier than the box, which is lower on a line with no tails or tall letters (APP-141).
+          const letter = Number(line.rowAttributes && line.rowAttributes.rowHeight);
+          if (letter > 0) out.letter = Math.round(letter * 10) / 10;
+          lines.push(out);
         }
       }
     }

@@ -289,6 +289,12 @@ export const pdfPagesToBlocks = (pages: PdfLine[][]): ScriptBlock[] => {
       const previous = index > 0 && page[index - 1].flow === line.flow ? page[index - 1] : null;
       const bigGap = previous ? previous.y - line.y > usual * 1.45 : false;
       const indented = line.x - (line.margin ?? margin) > body * 0.8 && SENTENCE_END.test(paragraph.trim());
+      // A row of a table is not joined to the lines around it.
+      if (line.table) {
+        push();
+        blocks.push({ kind: 'paragraph', text: line.text });
+        return;
+      }
       const heading = line.size > body * 1.25 && line.text.length < 90;
       if (heading) {
         push();

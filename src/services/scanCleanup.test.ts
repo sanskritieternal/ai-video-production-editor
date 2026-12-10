@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { removeSpecks, type PagePixels } from './scanCleanup.ts';
+import { removeSpecks, type PagePixels, flattenPaper, removeRules } from './scanCleanup.ts';
 
 const blank = (width: number, height: number): PagePixels => ({ data: new Uint8ClampedArray(width * height * 4).fill(255), width, height });
 const fill = (page: PagePixels, x: number, y: number, w: number, h: number) => {
@@ -58,4 +58,43 @@ test('an OCR line that runs across a wide gap comes as two pieces of the same he
     { text: 'right side', x0: 600, x1: 750, y0: 10, y1: 40, confidence: 75 },
     { text: 'one line', x0: 100, x1: 230, y0: 10, y1: 40, confidence: 88 },
   ]);
+});
+
+// ---- ruled lines and dark paper (APP-141) ------------------------------------------------------------------------------------------
+
+const paint = (page: ReturnType<typeof blank>, x0: number, y0: number, w: number, h: number, level = 0) => {
+  for (let y = y0; y < y0 + h; y += 1) for (let x = x0; x < x0 + w; x += 1) { const i = (y * page.width + x) * 4; page.data[i] = level; page.data[i + 1] = level; page.data[i + 2] = level; }
+};
+const at = (page: ReturnType<typeof blank>, x: number, y: number) => page.data[(y * page.width + x) * 4];
+
+test('the lines of a ruled grid are painted out and what is written between them stays', () => {
+  const page = blank(600, 600);
+  for (const y of [100, 200, 300]) paint(page, 50, y, 500, 2);
+  for (const x of [50, 300, 548]) paint(page, x, 100, 2, 200);
+  paint(page, 100, 140, 12, 20);
+  assert.ok(removeRules(page) >= 6);
+  assert.equal(at(page, 200, 200), 255);
+  assert.equal(at(page, 300, 250), 255);
+  assert.equal(at(page, 105, 150), 0, 'a letter is untouched');
+});
+
+test('a page with rules in one direction only, or with a wide dark block, is left as it is', () => {
+  const page = blank(600, 600);
+  for (const y of [100, 200, 300]) paint(page, 50, y, 500, 2);
+  paint(page, 50, 350, 500, 100);
+  const before = Array.from(page.data);
+  assert.equal(removeRules(page), 0);
+  assert.deepEqual(Array.from(page.data), before);
+});
+
+test('a brown page inside a white margin gets white paper and keeps its marks; an ordinary page is not touched', () => {
+  const page = blank(600, 600);
+  paint(page, 40, 40, 520, 520, 110);
+  paint(page, 200, 200, 4, 30, 30);
+  assert.equal(flattenPaper(page), true);
+  assert.equal(at(page, 300, 300), 255);
+  assert.ok(at(page, 201, 215) < 60);
+  const plain = blank(100, 100);
+  paint(plain, 10, 10, 4, 20);
+  assert.equal(flattenPaper(plain), false);
 });
