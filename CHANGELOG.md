@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- 360° Reframe effect and 360° viewer: a virtual camera inside equirectangular footage (yaw, pitch, roll and field of view with keyframes, fisheye, little planet, sphere rotation, stereo eye choice, horizon correction), a mouse-driven viewer, a Spherical Video V2 metadata writer, and `vr_*` agent tools. Taken from the original project (upstream 40cf0d52); the text is translated to English.
+
 ### Fixed
 
 - Importing a book or script: a chapter title written all in capitals now keeps its Roman numerals ("BOOK XIV" shows as "Book XIV", not "Book Xiv"), and words with an apostrophe are written normally ("I'm", not "I'M").
