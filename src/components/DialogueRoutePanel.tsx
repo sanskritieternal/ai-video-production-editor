@@ -78,7 +78,7 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
       if (resolved.via === 'endpoint' || engineIsPaid(resolved.settings.engine as VoiceEngine)) paid = true;
     }
     const who = [...byCharacter.entries()].map(([label, count]) => `${count} with ${label}`).join(', ');
-    const missing = now.noOwnVoice.length > 0 ? `\n\n${[...new Set(now.noOwnVoice.map((entry) => entry.character))].join(', ')} ${now.noOwnVoice.length === 1 ? 'has' : 'have'} no voice chosen yet (Character Sheet, in Concept), so the default voice speaks for them.` : '';
+    const missing = now.noOwnVoice.length > 0 ? `\n\n${[...new Set(now.noOwnVoice.map((entry) => entry.character))].join(', ')} ${now.noOwnVoice.length === 1 ? 'has' : 'have'} no voice chosen yet (Character Sheet, in Concept), so the voice named above speaks for them.` : '';
     const long = describeRecordingFit(now.fit, limits, clipSeconds);
     const lengthNote = long.length > 0 ? `\n\n${long.length} line${long.length === 1 ? ' is' : 's are'} probably too long for ${modelName}: ${long.slice(0, 3).join(' ')}` : '';
     const agreed = await confirmAction(

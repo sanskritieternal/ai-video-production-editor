@@ -4,6 +4,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.234] - 2026-12-10
+
+### Fixed
+
+- Filming: a shot written for two speakers (for example "Meera: ... / Aarav: ...") is refused by name, and is now also left out of **Record the speaking shots** and **Change the voices**. Before, it was still counted, so one voice would have read both lines.
+- Filming, Record the speaking shots: the question now says that the voice it names speaks for characters who have no voice chosen (it can be the narrator's voice, not the default one).
+
 ## [3.2.233] - 2026-12-10
 
 ### Added

@@ -5,6 +5,7 @@ import type { ReferenceItem, ShotPrompt } from '../types';
 import { profileFromLegacyFields, sanitizeProfile } from './characterVoice.ts';
 import { dialogueCapability, hasElevenLabsVoice, isOnScreenSpeaker, resolveDialogueVoice, shotVoiceCharacter } from './dialogueRoute.ts';
 import { resolveVoiceSource, type SpeakingModelOptions } from './videoNarrationPrompt.ts';
+import { speechTurnsOf } from './dialogueSequences.ts';
 
 /**
  * The languages ElevenLabs' multilingual voice changer model lists (its models page, read in stage 0). Gujarati, Bengali, Telugu,
@@ -47,6 +48,8 @@ export const planVoiceChange = (input: VoiceChangeInput): VoiceChangePlan => {
   for (const shot of [...input.shots].sort((a, b) => a.shot - b.shot)) {
     if (!isOnScreenSpeaker(shot) || !shot.videoUrl) continue;
     if (resolveVoiceSource(shot.voiceSource, input.projectSource) === 'none') continue;
+    // Two speakers in one clip cannot be changed into one character's voice; the page names the shot.
+    if (speechTurnsOf(shot, input.references).problem) continue;
     // Only a clip the model spoke itself is changed: a shot that was recorded, or that was told to speak or to take a recording, is left as it is.
     const choice = resolveDialogueVoice(shot.dialogueVoice, input.filmChoice);
     if (capability !== 'speaks' || (choice !== 'auto' && choice !== 'change')) continue;

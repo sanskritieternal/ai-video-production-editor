@@ -5,6 +5,7 @@ import { profileFromLegacyFields, sanitizeProfile } from './characterVoice.ts';
 import { dialogueCapability, dialogueRouteFor, hasElevenLabsVoice, isOnScreenSpeaker, resolveDialogueVoice, shotVoiceCharacter } from './dialogueRoute.ts';
 import { estimateSpeechSeconds } from './narratorVoice.ts';
 import { resolveVoiceSource, type SpeakingModelOptions } from './videoNarrationPrompt.ts';
+import { speechTurnsOf } from './dialogueSequences.ts';
 
 /** What a model does with the length of a recording. 'follows': the clip is as long as the recording. 'fixed': the clip has the film's length. */
 export type RecordingLimits = { length: 'follows' | 'fixed'; /** The longest recording the model is known to take, in seconds (a documented figure, or the most cautious of the sources found). */ maxSeconds?: number; note: string };
@@ -74,6 +75,8 @@ export type RecordingPlanInput = {
 export const takesRecordingRoute = (shot: RecordingShot, input: Pick<RecordingPlanInput, 'modelId' | 'options' | 'projectSource' | 'filmChoice' | 'references'>): boolean => {
   if (!isOnScreenSpeaker(shot) || shot.videoUrl) return false;
   if (resolveVoiceSource(shot.voiceSource, input.projectSource) === 'none') return false;
+  // A shot written for two speakers is refused (one voice would read both lines); the page names it.
+  if (speechTurnsOf(shot, input.references).problem) return false;
   const capability = dialogueCapability(input.modelId, input.options);
   const choice = resolveDialogueVoice(shot.dialogueVoice, input.filmChoice);
   const character = shotVoiceCharacter(shot, input.references || []);

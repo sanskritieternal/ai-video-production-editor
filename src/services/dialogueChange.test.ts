@@ -14,6 +14,12 @@ test('a filmed speaking shot on a model that speaks is changed to the character\
   assert.deepEqual(plan.skipped, []);
 });
 
+test('a filmed shot written for two speakers is not changed into one voice', () => {
+  const two = filmed(1, { voiceoverText: 'Aarav: Which way?\nMeera: Left.' });
+  const plan = planVoiceChange({ shots: [two], modelId: 'veo-3.1-generate-preview', references: [aarav, meera] });
+  assert.deepEqual(plan, { jobs: [], skipped: [] });
+});
+
 test('a character whose voice is on another engine keeps the model\'s voice, with the reason', () => {
   const plan = planVoiceChange({ shots: [filmed(1, { characters: ['Meera'] })], modelId: 'veo-3.1-generate-preview', references: [aarav, meera] });
   assert.equal(plan.jobs.length, 0);
