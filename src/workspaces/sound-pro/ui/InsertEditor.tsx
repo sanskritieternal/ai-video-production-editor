@@ -100,7 +100,7 @@ export const InsertEditor: React.FC<{ mix: SoundMix; target: InsertTarget; run: 
             <span>Preset</span>
             <select className="snd-select" value={slot.params.preset} data-automation-id={`${id}-preset`}
               onChange={(e) => { if (e.target.value !== 'custom') set({ ...dialoguePresetParams(e.target.value as DialoguePresetId) }); }}>
-              {slot.params.preset === 'custom' && <option value="custom">Eigene Einstellung</option>}
+              {slot.params.preset === 'custom' && <option value="custom">Custom</option>}
               {DIALOGUE_PRESET_IDS.map((pid) => <option key={pid} value={pid}>{DIALOGUE_PRESETS[pid].label}</option>)}
             </select>
             <output />
@@ -109,10 +109,10 @@ export const InsertEditor: React.FC<{ mix: SoundMix; target: InsertTarget; run: 
             ['denoiseDb', 'Rauschminderung', 0, 30, 0.5, ' dB'],
             ['dereverb', 'Enthallung', 0, 1, 0.01, ''],
             ['hpfHz', 'Low Cut', 20, 300, 1, ' Hz'],
-            ['warmthDb', 'Wärme 160 Hz', -12, 12, 0.5, ' dB'],
-            ['mudDb', 'Mulm 320 Hz', -12, 12, 0.5, ' dB'],
-            ['presenceDb', 'Präsenz 3,8 kHz', -12, 12, 0.5, ' dB'],
-            ['airDb', 'Luft 11 kHz', -12, 12, 0.5, ' dB'],
+            ['warmthDb', 'Warmth 160 Hz', -12, 12, 0.5, ' dB'],
+            ['mudDb', 'Mud 320 Hz', -12, 12, 0.5, ' dB'],
+            ['presenceDb', 'Presence 3.8 kHz', -12, 12, 0.5, ' dB'],
+            ['airDb', 'Air 11 kHz', -12, 12, 0.5, ' dB'],
             ['deessDb', 'De-Esser', 0, 18, 0.5, ' dB'],
             ['deessFreq', 'S-Frequenz', 3000, 12000, 50, ' Hz'],
             ['levelerDb', 'Leveler ±', 0, 18, 0.5, ' dB'],

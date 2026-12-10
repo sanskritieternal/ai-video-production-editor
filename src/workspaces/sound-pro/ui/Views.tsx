@@ -7,7 +7,7 @@
 import React, { useMemo, useState } from 'react';
 import type { MediaItem, TimelineClip, TimelineTrack, WaveformCache } from '../../../types';
 import { formatLufs } from '../engine/loudness.ts';
-import { DIALOGUE_PRESET_IDS, DIALOGUE_PRESETS, formatDb, LOUDNESS_TARGETS, MIN_DB, STEM_BUS_IDS, STEM_LABELS, STEM_ROLES, trackMixOf, type AutomationMode, type DialoguePresetId, type EditMode, type EditTool, type SoundMix, type StemRole } from '../model.ts';
+import { DIALOGUE_PRESET_IDS, DIALOGUE_PRESETS, formatDb, MIN_DB, STEM_BUS_IDS, STEM_LABELS, STEM_ROLES, trackMixOf, type AutomationMode, type DialoguePresetId, type EditMode, type EditTool, type SoundMix, type StemRole } from '../model.ts';
 import type { LiveMeters } from '../useSoundPlayback.ts';
 import { BusStrip, MasterStrip, TrackStrip, type InsertTarget, type RunCommand } from './ChannelStrip.tsx';
 import { InsertEditor } from './InsertEditor.tsx';
@@ -204,12 +204,9 @@ export const DialoguePanel: React.FC<{ mix: SoundMix; run: RunCommand }> = ({ mi
   const current = slots[0] && slots[0].kind === 'dialogue' ? slots[0].params.preset : 'cinema';
   const [preset, setPreset] = useState<DialoguePresetId>(current === 'custom' ? 'cinema' : current);
   const bypassed = slots.length > 0 && slots.every((x) => x.bypass);
-  const m = mix.master;
-  const targetKey = `${m.targetLufs}|${m.truePeakLimitDb}`;
-  const known = LOUDNESS_TARGETS.some((t) => `${t.lufs}|${t.truePeakDb}` === targetKey);
   return (
     <div className="snd-panel" data-automation-id="sound-dialogue">
-      <div className="snd-panel__head">Dialog veredeln</div>
+      <div className="snd-panel__head">Polish dialogue</div>
       <div className="snd-check">
         <select className="snd-select" value={preset} data-automation-id="sound-dialogue-preset" onChange={(e) => setPreset(e.target.value as DialoguePresetId)}>
           {DIALOGUE_PRESET_IDS.map((id) => <option key={id} value={id}>{DIALOGUE_PRESETS[id].label}</option>)}
@@ -217,34 +214,19 @@ export const DialoguePanel: React.FC<{ mix: SoundMix; run: RunCommand }> = ({ mi
         <span className="snd-hint" style={{ whiteSpace: 'normal' }}>{DIALOGUE_PRESETS[preset].hint}</span>
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <button type="button" className="snd-btn snd-btn--primary" data-automation-id="sound-dialogue-apply" onClick={() => run('dialogue.apply', { preset })}>
-            {slots.length ? 'Preset übernehmen' : 'Auf Dialogspuren legen'}
+            {slots.length ? 'Use this preset' : 'Put on dialogue tracks'}
           </button>
           {slots.length > 0 && (
-            <button type="button" className={`snd-btn ${bypassed ? '' : 'snd-btn--on'}`} data-automation-id="sound-dialogue-ab" title="Vorher/Nachher vergleichen, das Timing bleibt gleich" onClick={() => run('dialogue.bypass')}>
-              {bypassed ? 'A: Original' : 'B: Veredelt'}
+            <button type="button" className={`snd-btn ${bypassed ? '' : 'snd-btn--on'}`} data-automation-id="sound-dialogue-ab" title="Compare before and after; the timing stays the same" onClick={() => run('dialogue.bypass')}>
+              {bypassed ? 'A: Original' : 'B: Polished'}
             </button>
           )}
         </div>
         <span className="snd-hint" style={{ whiteSpace: 'normal' }}>
           {slots.length
-            ? `Dialog Pro läuft auf ${slots.length} Spur${slots.length === 1 ? '' : 'en'}: Rauschminderung, Enthallung, EQ, Leveler, De-Esser, Kompressor. Feinschliff im Insert (Mix-Fenster).`
-            : 'Wirkt auf Spuren mit der Rolle Dialog (sonst auf erkannte Dialogspuren).'}
+            ? `Dialog Pro is on ${slots.length} track${slots.length === 1 ? '' : 's'}: noise reduction, de-reverb, EQ, leveler, de-esser, compressor. Fine-tune it in the insert (Mix window).`
+            : 'Works on tracks with the Dialog role (otherwise on tracks recognised as dialogue).'}
         </span>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <span>Ziel-Loudness</span>
-          <select className="snd-select" value={known ? targetKey : ''} data-automation-id="sound-dialogue-target"
-            onChange={(e) => {
-              const t = LOUDNESS_TARGETS.find((x) => `${x.lufs}|${x.truePeakDb}` === e.target.value);
-              if (t) run('master.set', { targetLufs: t.lufs, truePeakLimitDb: t.truePeakDb });
-            }}>
-            {!known && <option value="">{m.targetLufs} LUFS · TP {m.truePeakLimitDb} dBTP</option>}
-            {LOUDNESS_TARGETS.map((t) => <option key={t.label} value={`${t.lufs}|${t.truePeakDb}`}>{t.label} · TP {t.truePeakDb}</option>)}
-          </select>
-        </label>
-        <label>
-          <input type="checkbox" checked={m.normalizeOnExport} data-automation-id="sound-dialogue-normalize-export" onChange={(e) => run('master.set', { normalizeOnExport: e.target.checked })} />
-          {' '}Video-Export auf {m.targetLufs} LUFS normalisieren (True Peak ≤ {m.truePeakLimitDb} dBTP)
-        </label>
       </div>
     </div>
   );

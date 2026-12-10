@@ -560,8 +560,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     description: 'Set master level, limiter, loudness target (LUFS), and true-peak limit.',
     params: schema({
       gainDb: s('number', 'optional'), limiterEnabled: s('boolean', 'optional'), ceilingDb: s('number', 'optional'),
-      targetLufs: s('number', 'optional, z. B. −24 (ATSC), −23 (EBU R128), −16, −14'), truePeakLimitDb: s('number', 'optional'),
-      normalizeOnExport: s('boolean', 'optional: Video-Export auf targetLufs normalisieren (True-Peak-begrenzt)'),
+      targetLufs: s('number', 'optional, for example −24 (ATSC), −23 (EBU R128), −16, −14'), truePeakLimitDb: s('number', 'optional'),
     }),
     run: (st, p) => {
       const m = st.mix.master;
@@ -573,7 +572,6 @@ export const SOUND_COMMANDS: SoundCommand[] = [
             limiter: { enabled: bool(p, 'limiterEnabled', m.limiter.enabled), ceilingDb: optNum(p, 'ceilingDb', -24, 0) ?? m.limiter.ceilingDb },
             targetLufs: optNum(p, 'targetLufs', -40, -5) ?? m.targetLufs,
             truePeakLimitDb: optNum(p, 'truePeakLimitDb', -12, 0) ?? m.truePeakLimitDb,
-            normalizeOnExport: bool(p, 'normalizeOnExport', m.normalizeOnExport),
           },
         },
       };
@@ -997,14 +995,14 @@ export const SOUND_COMMANDS: SoundCommand[] = [
     },
   },
   {
-    id: 'dialogue.apply', label: 'Dialog veredeln', group: 'Studio',
+    id: 'dialogue.apply', label: 'Polish dialogue', group: 'Studio',
     description:
-      'Legt „Dialog Pro“ (Rauschminderung, Enthallung, De-Esser, EQ, Leveler, Kompressor) mit einem Preset auf Dialogspuren, '
-      + 'oder setzt das Preset eines vorhandenen Dialog-Pro-Inserts. Ohne trackIds: alle Spuren mit der Rolle Dialog '
-      + '(oder, wenn keine Rolle vergeben ist, die als Dialog erkannten). Presets: ' + DIALOGUE_PRESET_IDS.join(', ') + '.',
+      'Puts "Dialog Pro" (noise reduction, de-reverb, de-esser, EQ, leveler, compressor) with a preset on dialogue tracks, '
+      + 'or changes the preset of an existing Dialog Pro insert. Without trackIds: every track with the Dialog role '
+      + '(or, if no role is set, the tracks recognised as dialogue). Presets: ' + DIALOGUE_PRESET_IDS.join(', ') + '.',
     params: schema({
       preset: s('string', DIALOGUE_PRESET_IDS.join(' | ')),
-      trackIds: s('array', 'optional: Spur-IDs', { items: { type: 'string' } }),
+      trackIds: s('array', 'optional: track IDs', { items: { type: 'string' } }),
     }, ['preset']),
     run: (st, p) => {
       const preset = pick(p, 'preset', DIALOGUE_PRESET_IDS);
@@ -1016,7 +1014,7 @@ export const SOUND_COMMANDS: SoundCommand[] = [
         const withAudio = st.tracks.filter((t) => st.clips.some((c) => c.trackId === t.id && st.media.some((m) => m.id === c.mediaId && (m.type === 'audio' || m.type === 'video'))));
         targets = withAudio.filter((t) => st.mix.tracks[t.id]?.role === 'dialog').map((t) => t.id);
         if (!targets.length) targets = withAudio.filter((t) => !st.mix.tracks[t.id]?.role && guessRole(t, st.clips, st.media) === 'dialog').map((t) => t.id);
-        if (!targets.length) fail('Keine Dialogspur gefunden. Rolle „Dialog“ vergeben (oder „Stems zuordnen“) oder trackIds angeben.');
+        if (!targets.length) fail('No dialogue track found. Give a track the Dialog role (or use Assign Stems), or pass trackIds.');
       }
       assertUnlocked(st, targets);
       let mix = st.mix;
@@ -1039,17 +1037,17 @@ export const SOUND_COMMANDS: SoundCommand[] = [
         // first in the chain: clean-up belongs before any creative processing
         mix = withTrack(mix, trackId, (t) => ({ ...t, inserts: [slot, ...t.inserts] }));
       }
-      if (!Object.keys(inserts).length) fail('Alle Insert-Plätze der Dialogspuren sind belegt.');
+      if (!Object.keys(inserts).length) fail('Every insert slot of the dialogue tracks is taken.');
       return { mix, result: { preset, inserts, skipped } };
     },
   },
   {
-    id: 'dialogue.bypass', label: 'Dialog Pro vergleichen (A/B)', group: 'Studio',
-    description: 'Schaltet alle Dialog-Pro-Inserts auf Bypass oder wieder aktiv (Vorher/Nachher-Vergleich, Timing bleibt gleich).',
-    params: schema({ bypass: s('boolean', 'optional: true = Bypass; ohne Wert umschalten') }),
+    id: 'dialogue.bypass', label: 'Compare Dialog Pro (A/B)', group: 'Studio',
+    description: 'Bypasses every Dialog Pro insert or switches them back on (before and after comparison; timing stays the same).',
+    params: schema({ bypass: s('boolean', 'optional: true = bypass; omit to toggle') }),
     run: (st, p) => {
       const all = Object.values(st.mix.tracks).flatMap((t) => t.inserts).filter((x) => x.kind === 'dialogue');
-      if (!all.length) fail('Es gibt noch kein Dialog-Pro-Insert. Erst „Dialog veredeln“ ausführen.');
+      if (!all.length) fail('There is no Dialog Pro insert yet. Run Polish dialogue first.');
       const bypass = bool(p, 'bypass', !all.every((x) => x.bypass));
       const tracks: SoundMix['tracks'] = {};
       for (const [id, t] of Object.entries(st.mix.tracks)) {

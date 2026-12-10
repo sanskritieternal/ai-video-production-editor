@@ -267,7 +267,7 @@ test('bounce normalises dialogue to the delivery target with true-peak limiting'
   }
 });
 
-test('model: dialogue params and normalizeOnExport are clamped and survive normalisation', () => {
+test('model: dialogue params are clamped and survive normalisation', () => {
   const p = normalizeDialogueParams({ preset: 'rescue', denoiseDb: 99, mix: -1, deessFreq: 2 });
   assert.equal(p.preset, 'rescue');
   assert.equal(p.denoiseDb, 30);
@@ -275,12 +275,9 @@ test('model: dialogue params and normalizeOnExport are clamped and survive norma
   assert.equal(p.deessFreq, 3000);
   assert.equal(normalizeDialogueParams({ preset: 'nonsense' }).preset, 'cinema');
   const mix = normalizeSoundMix({
-    master: { normalizeOnExport: true, targetLufs: -24 },
     tracks: { t: { inserts: [{ id: 'x', kind: 'dialogue', params: { preset: 'broadcast' } }] } },
   });
-  assert.equal(mix.master.normalizeOnExport, true);
   const slot = mix.tracks.t.inserts[0];
   assert.equal(slot.kind, 'dialogue');
   if (slot.kind === 'dialogue') assert.deepEqual(slot.params, dialoguePresetParams('broadcast'));
-  assert.equal(normalizeSoundMix({}).master.normalizeOnExport, false);
 });

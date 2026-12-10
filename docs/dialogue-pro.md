@@ -8,37 +8,35 @@ is what gets exported.
 ## Use it
 
 1. Open **Sound → Studio**.
-2. In **Dialog veredeln** pick a preset and click **Auf Dialogspuren legen**.
+2. In **Polish dialogue** pick a preset and click **Put on dialogue tracks**.
    It goes on every track with the role *Dialog*; without roles it uses the
    tracks the app recognises as dialogue (name, voice media). It is placed first
    in the insert chain.
-3. **A: Original / B: Veredelt** switches all Dialog Pro inserts between bypass
+3. **A: Original / B: Polished** switches all Dialog Pro inserts between bypass
    and active. Timing stays identical, so the comparison is honest.
-4. Pick the **Ziel-Loudness** and tick **Video-Export auf … normalisieren**.
-   The export then lands on the integrated loudness target with a true-peak
-   limit (look-ahead limiter on a 4× oversampled peak estimate).
+4. For a loudness target on the finished video, use the loudness setting of the
+   export. The Sound page's loudness target applies to its WAV mixdown.
 5. Fine-tune per track in **Pro Tools → Mix**: click the *Dialog* insert.
 
 Agents can do the same through MCP: `sound_dialogue_apply`,
-`sound_dialogue_bypass`, `sound_master_set { normalizeOnExport, targetLufs,
-truePeakLimitDb }`, and `sound_mixer_set_insert_params` for single values.
+`sound_dialogue_bypass`, `sound_master_set { targetLufs, truePeakLimitDb }`, and `sound_mixer_set_insert_params` for single values.
 
 ## Presets
 
 | Preset | For |
 | --- | --- |
-| Natürlich | Clean takes, light touch |
-| Kino (Hollywood) | Film dialogue: clean, present, warm, even |
+| Natural | Clean takes, light touch |
+| Cinema | Film dialogue: clean, present, warm, even |
 | Broadcast / Interview | Dense and forward, TV interview style |
-| Podcast nah | Close, full voice-over for −16/−14 LUFS |
-| Rettung (laute Location) | Noisy or roomy location sound |
-| Telefon / Funk (Effekt) | Creative band-limited phone/radio sound |
+| Podcast, close | Close, full voice-over for −16/−14 LUFS |
+| Rescue (noisy location) | Noisy or roomy location sound |
+| Telephone / radio (effect) | Creative band-limited phone/radio sound |
 
 ## Loudness targets
 
 | Target | True peak | Use |
 | --- | --- | --- |
-| −24 LKFS | −2 dBTP | Film/TV USA (ATSC A/85) |
+| −24 LKFS | −2 dBTP | Film/TV US (ATSC A/85) |
 | −23 LUFS | −1 dBTP | Broadcast EU (EBU R128) |
 | −27 LUFS | −2 dBTP | Netflix dialogue target (measured here as programme loudness, not dialogue-gated) |
 | −16 LUFS | −1 dBTP | Podcast |
@@ -78,8 +76,8 @@ never jumps. Sends to an aux bus are not compensated.
 
 `electron/sound/mixdown.js` bounces with the same engine. Before the real pass it
 renders up to 8 s once and discards it, so the noise reduction starts with a
-learned profile from the first frame. With **normalizeOnExport** the bounce
-measures BS.1770 integrated loudness, applies gain, runs the true-peak limiter
+learned profile from the first frame. When the WAV mixdown is normalised, the
+bounce measures BS.1770 integrated loudness, applies gain, runs the true-peak limiter
 and corrects until the target is met within ±0.2 LU.
 
 ## Cloud alternative

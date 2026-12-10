@@ -141,8 +141,8 @@ const CASES: Record<string, { prepare?: (env: Env) => Promise<Record<string, unk
   sound_bus_remove: { args: () => ({ busId: 'sub-effects' }), check: (e) => assert.ok(!e.mix().buses.some((b) => b.id === 'sub-effects')) },
   sound_bus_set: { args: () => ({ busId: 'sub-music', gainDb: -3, mute: true }), check: (e) => assert.ok(e.mix().buses.some((b) => b.id === 'sub-music' && b.gainDb === -3 && b.mute)) },
   sound_master_set: {
-    args: () => ({ targetLufs: -14, ceilingDb: -2, normalizeOnExport: true }),
-    check: (e) => assert.deepEqual([e.mix().master.targetLufs, e.mix().master.limiter.ceilingDb, e.mix().master.normalizeOnExport], [-14, -2, true]),
+    args: () => ({ targetLufs: -14, ceilingDb: -2 }),
+    check: (e) => assert.deepEqual([e.mix().master.targetLufs, e.mix().master.limiter.ceilingDb], [-14, -2]),
   },
   sound_clip_set_gain: { args: () => ({ clipIds: ['c1'], db: -6.0206 }), check: (e) => assert.ok(Math.abs((e.state.timelineClips[0].volume ?? 1) - 0.5) < 1e-4) },
   sound_clip_nudge_gain: { args: () => ({ clipIds: 'c2', deltaDb: 6.0206 }), check: (e) => assert.ok(Math.abs((e.state.timelineClips[2].volume ?? 1) - 2) < 1e-3) },
