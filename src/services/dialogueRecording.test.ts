@@ -53,6 +53,15 @@ test('a character with no voice chosen is named, so the default voice is not a s
   assert.deepEqual(plan.noOwnVoice, [{ shot: 1, character: 'Meera' }]);
 });
 
+test('a shot written for two speakers is neither recorded nor counted', () => {
+  const two = speaker(2, { characters: ['Meera', 'Aarav'], voiceoverText: 'Meera: Which way?\nAarav: Left.' });
+  const plan = planDialogueRecording({ shots: [speaker(1), two], modelId: 'ltx-23-pro', references: [aarav, nobody] });
+  assert.deepEqual(plan.toRecord.map((shot) => shot.shot), [1]);
+  assert.deepEqual(plan.fit.map((line) => line.shot), [1]);
+  assert.deepEqual(plan.noOwnVoice, []);
+  assert.deepEqual(planDialogueRecording({ shots: [two], modelId: 'ltx-23-pro', references: [aarav, nobody], redo: true }).toRecord, []);
+});
+
 test('describeRecordingFit names each line that is too long and why', () => {
   const plan = planDialogueRecording({ shots: [speaker(5, { voiceoverDurationSeconds: 12 })], modelId: 'seedance-2-omni-fal', references: [aarav], clipSeconds: 8 });
   const lines = describeRecordingFit(plan.fit, recordingLimits('seedance-2-omni-fal'), 8);

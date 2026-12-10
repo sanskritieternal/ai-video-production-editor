@@ -10,6 +10,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Importing a scanned PDF with tables: a table with ruled borders was left out completely, with no message. It is now read, one row to a line with "; " between the cells. A dense table of small print can still have wrong figures: check it.
 - Importing a scanned PDF of yellowed paper with a white scanner margin: such a page gave no text at all and is now read. The import also says on how many pages no text was found.
 
+## [3.2.234] - 2026-12-10
+
+### Fixed
+
+- Filming: a shot written for two speakers (for example "Meera: ... / Aarav: ...") is refused by name, and is now also left out of **Record the speaking shots** and **Change the voices**. Before, it was still counted, so one voice would have read both lines.
+- Filming, Record the speaking shots: the question now says that the voice it names speaks for characters who have no voice chosen (it can be the narrator's voice, not the default one).
+
 ## [3.2.233] - 2026-12-10
 
 ### Added
