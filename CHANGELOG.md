@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Starting the app: if the editor page fails to load, it is now tried again (up to three more times) instead of leaving the window blank, and the diagnostics log records how long loading took and when a start is slow.
+
 ### Fixed
 
 - Filming: when a video model speaks a line and the voice notes name an accent (for example one taken from the character's locked voice), the prompt no longer also asks for a "neutral accent". A character who is seen is described as an adult rather than middle-aged.
