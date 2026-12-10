@@ -1,6 +1,6 @@
 # Release 3.2.234, 2026-12-10
 
-Content: APP-565 on top of 3.2.233 (plan 57, characters who speak on screen).
+Content: APP-566 on top of 3.2.233 (plan 57, characters who speak on screen).
 
 ## Package
 - Built from `a912d7e1` in `F:/ai-video-build-220` with `npm run build && npx electron-builder --dir` (06:47 to 06:53 UTC, EXIT=0).
@@ -14,7 +14,7 @@ Content: APP-565 on top of 3.2.233 (plan 57, characters who speak on screen).
 - Confirmed with the free Edge voice: the panel then read "3 recorded, 0 to go".
 
 ## Seen once, not explained
-- APP-566: the first start of the freshly copied app stayed on a blank window for more than three minutes with no tools. After closing it, a second start with a new profile was normal in under 15 seconds.
+- APP-567: the first start of the freshly copied app stayed on a blank window for more than three minutes with no tools. After closing it, a second start with a new profile was normal in under 15 seconds.
 
 ## Not checked
 - Listening to the recordings, filming, changing a voice (owner row O-73).

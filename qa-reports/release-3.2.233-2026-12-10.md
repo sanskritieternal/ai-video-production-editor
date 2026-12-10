@@ -14,7 +14,7 @@ Content: plan 57, characters who speak on screen (APP-559 to APP-564), merged as
 - With LTX 2.3 Pro: speakers with no voice are marked, the **Record the speaking shots** button appears and its question names the voice (Edge, the narrator voice) and the characters with no voice. Cancelled; nothing recorded.
 
 ## Found
-- **APP-565:** the shot written for two speakers is still counted by **Record the speaking shots** (4 lines instead of 3), so confirming would record both lines in one voice.
+- **APP-566:** the shot written for two speakers is still counted by **Record the speaking shots** (4 lines instead of 3), so confirming would record both lines in one voice.
 
 ## Not checked
 - No recording, no filming, no voice change, no listening (owner row O-73).

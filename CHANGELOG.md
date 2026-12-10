@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Importing a scanned PDF: footnotes at the foot of a page are now taken out of the text into the "Footnotes" chapter, as for a PDF with real text. Before, they stayed in the middle of the story.
+- Importing a scanned PDF with tables: a table with ruled borders was left out completely, with no message. It is now read, one row to a line with "; " between the cells. A dense table of small print can still have wrong figures: check it.
+- Importing a scanned PDF of yellowed paper with a white scanner margin: such a page gave no text at all and is now read. The import also says on how many pages no text was found.
+
 ## [3.2.234] - 2026-12-10
 
 ### Fixed
