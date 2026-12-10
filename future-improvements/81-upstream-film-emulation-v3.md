@@ -1,6 +1,7 @@
 # Plan 81: bring upstream Film Emulation v3 / v3.1 into this app
 
 Status: Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-film-emulation; not released. Date: 2026-12-10.
+Status: not started. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-703.
 
@@ -27,6 +28,8 @@ The original project (remote `upstream`, 3.4.0) rebuilt the Film Emulation effec
 
 - **Owner (default taken 2026-12-10)**: the 44 MB of LUTs: option (b) was applied, the `.cube` files are not in git and `luts/film-emulation/` is ignored. Original question: the 44 MB of LUTs. Options: (a) commit them as they are; (b) do not commit them and generate them on demand with `scripts/film-emulation-luts.mts` (the effect itself computes the look, the LUTs are for export to other tools); (c) keep them out of git (Git LFS or a download). Default if you do not choose: (b), if Stage 0 shows the app does not need the files at run time.
 - **Owner (default taken 2026-12-10, yes)**: translate `docs/film-emulation-methodik.md` into English (default yes; the project rule is English).
+- **Owner (pending)**: the 44 MB of LUTs. Options: (a) commit them as they are; (b) do not commit them and generate them on demand with `scripts/film-emulation-luts.mts` (the effect itself computes the look, the LUTs are for export to other tools); (c) keep them out of git (Git LFS or a download). Default if you do not choose: (b), if Stage 0 shows the app does not need the files at run time.
+- **Owner (pending)**: translate `docs/film-emulation-methodik.md` into English (default yes; the project rule is English).
 
 ## Stage 0: confirm the facts (no code)
 
@@ -83,3 +86,8 @@ All other upstream groups (tracker APP-701 to APP-718), and the upstream VR/360 
 | 2 Old projects and presets | Checked in code only: same parameter ids, appended choices. Not checked: opening a real saved project made with the old effect |
 | 3 Seen in the app | Done in the browser dev build (Edit page, a generated colour-chart clip): Film Emulation added from Effects, new data stocks listed (indexes 16 and 17), the preview renders with both data stocks and the colours move as expected, preset list is English. Not checked: export with the effect on, every preset, old project, the packaged Electron app, dark/light and 1024 wide |
 | 4 Guide and release | Edit page guide line, `CHANGELOG.md` (Unreleased) and the English method document written. No version bump or tag yet |
+| 0 Confirm the facts | Pending |
+| 1 Bring the code over | Pending |
+| 2 Old projects and presets | Pending |
+| 3 Seen in the app | Pending |
+| 4 Guide and release | Pending |

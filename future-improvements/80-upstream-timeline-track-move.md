@@ -1,6 +1,7 @@
 # Plan 80: bring the upstream timeline track move into this app
 
 Status: Stages 0, 1, 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-track-move; track move only, not released. Date: 2026-12-09.
+Status: not started. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-701.
 
@@ -21,6 +22,7 @@ The original project (https://github.com/LudwigKienle/ai-video-production-editor
 ## Owner decisions
 
 - **Owner**: take only the track move (`5da7fcbf`), the plan default; multi-select and undo batches (`36dba7b2`, Stage 2) are not taken for now. Multi-select can be added later (4 conflicted files in the dry run).
+- **Owner**: pending. Question for Stage 0: take only the track move (`5da7fcbf`), or the track move plus multi-select and undo batches (`36dba7b2`)? Default: track move only.
 
 ## Stage 0: confirm the facts (no code)
 
@@ -73,3 +75,8 @@ OpenEXR (needs upstream's Nuke float compositing first; 10 conflicted files, see
 | 2 Multi-select and undo | Not taken (owner default); can be added later |
 | 3 Seen in the app | Done in the browser (Vite dev server, Edit page, two generated test clips): Alt+Up on V1 made Video 2 and moved the clip there; Alt+Down moved it back; Alt+Down on V1 did nothing (does not go into audio); Ctrl+Z undid the move; clip menu shows both entries with shortcuts. Not checked: dragging a clip past the top or bottom row, locked-track skipping, dark/light and 1024 wide, the packaged Electron app |
 | 4 Guide and release | Edit page guide, shortcut list and `CHANGELOG.md` (Unreleased) written. No version bump or tag yet; the owner decides when to release |
+| 0 Confirm the facts | Pending |
+| 1 Track move | Pending |
+| 2 Multi-select and undo | Pending (owner choice) |
+| 3 Seen in the app | Pending |
+| 4 Guide and release | Pending |
