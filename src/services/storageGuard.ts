@@ -1,4 +1,4 @@
-// APP-569: a full browser storage must never take the editor down, and picture histories must not be what fills it.
+// APP-570: a full browser storage must never take the editor down, and picture histories must not be what fills it.
 // The Make Image page keeps a history list per project folder, with the pictures themselves inside, so a few projects could fill the
 // whole store; then the next write of any setting threw, and one throw while the app started left a blank window.
 // Pure apart from the storage passed in, so it runs under node's test runner.

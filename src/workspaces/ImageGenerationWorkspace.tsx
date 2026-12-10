@@ -1479,7 +1479,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       return;
     }
     try {
-      // The list carries the pictures themselves, so it is held to a size, and so are all the lists together (APP-569).
+      // The list carries the pictures themselves, so it is held to a size, and so are all the lists together (APP-570).
       const stored = JSON.stringify(fitPictureHistory(generationHistory));
       enforceHistoryBudget(window.localStorage, historyStorageKey, stored.length);
       window.localStorage.setItem(historyStorageKey, stored);

@@ -91,7 +91,7 @@ if (!rootElement) {
     // API keys and cloud tokens move to the OS credential store before anything reads them; with none available this does nothing.
     .then(() => installSecretStorage(Storage.prototype as never, window.localStorage, window.electron?.secrets))
     .then((result) => { if (result.state === 'failed') console.warn('[secrets] secure storage failed to start:', result.error); })
-    // A full browser storage must not take the app down (APP-569). Installed after the secret store so it wraps that too; the user is told once.
+    // A full browser storage must not take the app down (APP-570). Installed after the secret store so it wraps that too; the user is told once.
     .then(() => {
       let told = false;
       installStorageGuard(Storage.prototype, window.localStorage, (info) => {
