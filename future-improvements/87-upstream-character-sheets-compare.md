@@ -1,6 +1,6 @@
-# Plan 64: upstream character sheet and creature workshop, compare report (not built)
+# Plan 87: upstream character sheet and creature workshop, compare report (not built)
 
-Status: owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-568, owner O-79.
+Status: owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-710, owner O-208.
 Upstream commits: `a52a664e` (the feature) and `21412e96` (a one-word fix).
 
 ## What is in the upstream commit
@@ -34,7 +34,7 @@ A trial pick on today's `main` conflicts in 5 files, 19 places.
 ## Hidden dependencies (important)
 
 1. **Saved fields and types come from an earlier upstream commit** (`612ded7d`, "Seedream 5.5, BytePlus, Soul 2, ElevenLabs v4"), not from this one: `CreatureWorkshop`, `CreatureMaterial`, `ReferenceItem.characterSheetUrl`, `characterSheetVersions`, `creature`. We have none of them, so we add the types ourselves.
-2. **Seedream 5.5 is not in this app.** Upstream's default models are Seedream 5.5 (text and edit); we have Seedream 5.0 Pro (FAL). Either use 5.0 Pro (no new provider), or bring in Seedream 5.5 first (that is the models group, APP-569).
+2. **Seedream 5.5 is not in this app.** Upstream's default models are Seedream 5.5 (text and edit); we have Seedream 5.0 Pro (FAL). Either use 5.0 Pro (no new provider), or bring in Seedream 5.5 first (that is the models group, APP-711).
 3. **Soul 2** (face and material swatches) needs a Higgsfield key; without one upstream falls back to Seedream.
 4. **fieldGuide.ts**: each new saved field needs a decision. Proposed: `characterSheetUrl` and `characterSheetVersions` skipped (media), `creature` skipped (set in the app).
 

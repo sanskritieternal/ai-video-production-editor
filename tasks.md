@@ -126,7 +126,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-70 | Open | Try the 3.2.230 build (F:/ai-video-production-editor-build/release-3.2.230/win-unpacked): with the VEO Studio API Engine on, make an explainer video in the chalkboard style and check the draw-on does… | qa-reports/release-3.2.230-2026-12-09.md; tracker APP-544 |
 | O-71 | Open | Try the 3.2.231 changes with real clips and your ears (plan 56, APP-554 to APP-557): (1) film one narrated shot on Veo with Clip sound under the narration set to Ambience only and listen: is there mu… | Done: unit tests, typecheck, and on screen in the dev server with stand-ins for the providers: the clip sound choice an… |
 | O-72 | Try the 3.2.232 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): (1) import a scanned Hindi or Gujarati book PDF and check the notes name one language and the text is in the right script; (2) import a scanned book with two columns and check the left column is read first; (3) transcribe a Hindi recording in which a sentence is said twice in a row with Whisper small and check both copies are written | Open | Done: unit tests, typecheck and the full suite (4905 pass), and the measurements on real files in plain node (APP-551 t… |
-| O-79 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
+| O-208 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
 
 ## 3. Plans in future-improvements/
 
@@ -192,7 +192,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
-| [64-upstream-character-sheets-compare.md](future-improvements/64-upstream-character-sheets-compare.md) Plan 64: upstream character sheet and creature workshop, compare report (not bu… | Built or merged (check the file for leftovers) | owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-568, owner O-79. |
+| [87-upstream-character-sheets-compare.md](future-improvements/87-upstream-character-sheets-compare.md) Plan 87: upstream character sheet and creature workshop, compare report (not bu… | Built or merged (check the file for leftovers) | owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-710, owner O-208. |
 
 ## 4. Completed and closed tracker rows
 
@@ -717,7 +717,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-555 | Completed | Nothing says before filming that a narrated line is longer than its clip; the rough cut warns only afterwards (estimateSpeechSeconds is unu… |
 | APP-556 | Completed | The Narrator panel's Assemble rough cut passes no music (the engine supports one music bed at a constant level) and nothing lowers it while… |
 | APP-557 | Completed | A new narrated film starts on Gemini Kore whatever the language; the narrator type and language are not used |
-| APP-568 | Completed | Upstream character sheet and creature workshop |
+| APP-710 | Completed | Upstream character sheet and creature workshop |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
