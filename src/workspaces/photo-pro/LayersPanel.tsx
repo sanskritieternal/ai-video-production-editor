@@ -27,7 +27,7 @@ export const LayerThumb: React.FC<{ store: PixelStore; pixelKey: string; size?: 
   return <canvas ref={ref} />;
 };
 
-/** Masken-Miniatur: Schwarz = verborgen, Weiß = sichtbar. */
+/** Mask thumbnail: black is hidden, white shows. */
 export const MaskThumb: React.FC<{ store: PixelStore; pixelKey: string; size?: number }> = ({ store, pixelKey, size = 32 }) => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -50,9 +50,9 @@ type Props = {
   onMergeDown: () => void;
   onAdjustmentMenu: (anchor: HTMLElement) => void;
   onOpenFx: (layerId: string) => void;
-  /** Ebene, deren Maske gerade Malziel ist (null = Ebenenpixel). */
+  /** Layer whose mask is being painted (null: layer pixels). */
   maskEditId?: string | null;
-  /** Klick auf Ebenen- oder Masken-Miniatur: Malziel wählen. */
+  /** Click on the layer or mask thumbnail: choose what to paint. */
   onPaintTarget?: (layerId: string, target: 'layer' | 'mask') => void;
   onMaskAction?: (action: LayerMaskAction, layerId: string) => void;
 };
@@ -181,7 +181,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
                 <div
                   className={`psx-layer__thumb ${layer.kind !== 'raster' ? 'psx-layer__thumb--icon' : ''}`}
                   data-paint-target={layer.kind === 'raster' && layer.mask && selected && maskEditId !== layer.id ? 'true' : undefined}
-                  title={layer.kind === 'raster' && layer.mask ? 'Ebenenpixel bearbeiten' : undefined}
+                  title={layer.kind === 'raster' && layer.mask ? 'Edit the layer pixels' : undefined}
                   onClick={layer.kind === 'raster' && layer.mask ? (e) => { e.stopPropagation(); onSelect(layer.id); onPaintTarget?.(layer.id, 'layer'); } : undefined}
                 >
                   {layer.kind === 'raster' && <LayerThumb store={store} pixelKey={layer.pixelKey} />}
@@ -193,7 +193,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
                     className="psx-layer__thumb psx-layer__mask"
                     data-paint-target={selected && maskEditId === layer.id ? 'true' : undefined}
                     data-disabled={layer.mask.enabled ? undefined : 'true'}
-                    title={`Ebenenmaske${layer.mask.enabled ? '' : ' (deaktiviert)'} – Klick: Maske bemalen (weiß einblenden, schwarz ausblenden), Umschalt+Klick: ein/aus`}
+                    title={`Layer mask${layer.mask.enabled ? '' : ' (disabled)'}. Click to paint it (white shows, black hides); Shift+click turns it on or off.`}
                     data-automation-id={`photo.layer.${layer.id}.mask`}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -228,13 +228,13 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
               </div>
               {selected && layer.kind === 'raster' && layer.mask && (
                 <div className="psx-sublayer psx-sublayer--mask" aria-selected={selected} data-automation-id={`photo.layer.${layer.id}.mask-actions`}>
-                  <span style={{ opacity: 0.7 }}>{maskEditId === layer.id ? 'Maske wird bemalt' : 'Ebenenmaske'}</span>
-                  <button type="button" title="Ebenenmaske aktivieren/deaktivieren (Umschalt+Klick auf die Miniatur)" onClick={() => onMaskAction?.('toggle', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-toggle`}>
+                  <span style={{ opacity: 0.7 }}>{maskEditId === layer.id ? 'Painting mask' : 'Layer mask'}</span>
+                  <button type="button" title="Turn the layer mask on or off (Shift+click on its thumbnail)" onClick={() => onMaskAction?.('toggle', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-toggle`}>
                     {layer.mask.enabled ? <Eye size={11} /> : <EyeOff size={11} style={{ opacity: 0.4 }} />}
                   </button>
-                  <button type="button" title="Ebenenmaske umkehren" onClick={() => onMaskAction?.('invert', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-invert`}>Umkehren</button>
-                  <button type="button" title="Ebenenmaske anwenden (in die Pixel übernehmen)" onClick={() => onMaskAction?.('apply', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-apply`}><Check size={11} /></button>
-                  <button type="button" title="Ebenenmaske löschen (ganze Ebene wieder sichtbar)" onClick={() => onMaskAction?.('delete', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-delete`}><Trash2 size={11} /></button>
+                  <button type="button" title="Invert the layer mask" onClick={() => onMaskAction?.('invert', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-invert`}>Umkehren</button>
+                  <button type="button" title="Apply the layer mask into the pixels" onClick={() => onMaskAction?.('apply', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-apply`}><Check size={11} /></button>
+                  <button type="button" title="Delete the layer mask (the whole layer shows again)" onClick={() => onMaskAction?.('delete', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-delete`}><Trash2 size={11} /></button>
                 </div>
               )}
               {fxRows && layer.kind === 'raster' && (
@@ -272,7 +272,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
         <button
           type="button"
           className="psx-icon-btn"
-          title="Ebenenmaske hinzufügen (aus der Auswahl, sonst alles eingeblendet)"
+          title="Add a layer mask (from the selection, or showing everything)"
           disabled={active?.kind !== 'raster' || Boolean(active.kind === 'raster' && active.mask) || active.locked}
           onClick={() => active && onMaskAction?.('add', active.id)}
           data-automation-id="photo.layers.mask-add"

@@ -113,7 +113,7 @@ test('docPixelKeys keeps mask canvases alive (GC), duplicate shares the mask', (
   assert.ok(layers.docPixelKeys(doc).has('px-mask'), 'still referenced by the copy');
   assert.equal(layers.hasActiveMask(layers.getLayer(doc, 'L2')), true);
   assert.equal(layers.hasActiveMask(layers.getLayer(doc, 'L1')), false);
-  assert.equal(layers.layerKindLabel(copy), 'Pixelebene und Ebenenmaske');
+  assert.equal(layers.layerKindLabel(copy), 'Pixel Layer and Layer Mask');
 });
 
 /** A red background with a full green "generated" layer on top, masked to its left half. */

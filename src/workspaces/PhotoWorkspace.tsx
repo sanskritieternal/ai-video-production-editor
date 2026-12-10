@@ -168,7 +168,7 @@ const sc = (keys: string) => keys.replace('Mod+', MOD).replace('Shift+', '⇧').
 
 type PaintStroke = {
   tool: ToolId;
-  /** layer = Ebenenpixel, mask = Auswahl (Maskierungsmodus), layerMask = Ebenenmaske der Ebene `layerId`. */
+  /** layer = layer pixels, mask = selection (quick mask), layerMask = the layer mask of layer `layerId`. */
   target: 'layer' | 'mask' | 'layerMask';
   mode: 'add' | 'erase' | 'dodge';
   layerId: string | null;
@@ -237,7 +237,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const [crop, setCrop] = useState<Rect | null>(null);
   const [autoSelect, setAutoSelect] = useState(false);
   const [quickMask, setQuickMask] = useState(false);
-  /** Ebene, deren Ebenenmaske das Malziel ist (Klick auf die Masken-Miniatur); null = Ebenenpixel. */
+  /** Layer whose mask is being painted (click on its thumbnail); null: the layer pixels. */
   const [maskEditId, setMaskEditId] = useState<string | null>(null);
   const [textStyle, setTextStyle] = useState<TextStyle>({ fontFamily: 'Inter, Helvetica, Arial, sans-serif', fontSize: 72, color: '#ffffff', bold: false, italic: false, align: 'left' });
   const [textEdit, setTextEdit] = useState<{ layerId: string; isNew: boolean; draft: string; x: number; y: number; style: TextStyle } | null>(null);
@@ -597,7 +597,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const tintCanvasRef = useRef<HTMLCanvasElement | null>(null);
   quickMaskRef.current = quickMask;
 
-  const tintMode = quickMask || tool === 'spot-heal';
+  const tintMode = quickMask || tool === 'spot-heal' || tool === 'select-brush';
 
   const drawOverlay = useCallback(() => {
     const canvas = overlayRef.current;
@@ -617,7 +617,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const toS = (p: Point) => docToScreen(v, p);
     const stroke = strokeRef.current;
-    const tint = quickMaskRef.current || toolRef.current === 'spot-heal';
+    const tint = quickMaskRef.current || toolRef.current === 'spot-heal' || toolRef.current === 'select-brush';
     const maskCanvas = stroke?.target === 'mask' ? stroke.working : store.get(d.selection?.pixelKey);
 
     // Layer mask being painted: hidden parts of the layer in translucent red.
@@ -1048,23 +1048,23 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   }, [dispatch, rasterizeLayers, say]);
 
   /**
-   * Ebenenmaske bearbeiten (Ebenen-Bedienfeld, Menü, MCP photo_layer_mask). Nicht
-   * destruktiv bis auf "apply". Wirft mit deutscher Meldung, wenn es nicht geht.
+   * Edits a layer mask (Layers panel, menu, MCP photo_layer_mask). Non-destructive
+   * except "apply". Throws with a message when it cannot be done.
    */
   const layerMaskAction = useCallback((action: LayerMaskAction, opts: { layerId?: string | null; amount?: number; feather?: number; select?: boolean } = {}) => {
     const d = docRef.current;
-    if (!d) throw new Error('Kein Dokument geöffnet.');
+    if (!d) throw new Error('No document is open.');
     const target = opts.layerId ? getLayer(d, opts.layerId) : getActiveLayer(d);
-    if (!target) throw new Error('Keine Ebene ausgewählt.');
-    if (target.kind !== 'raster') throw new Error('Ebenenmasken gibt es nur auf Pixelebenen.');
-    if (target.locked && action !== 'describe') throw new Error('Die Ebene ist fixiert.');
+    if (!target) throw new Error('No layer is selected.');
+    if (target.kind !== 'raster') throw new Error('Only pixel layers can have a layer mask.');
+    if (target.locked && action !== 'describe') throw new Error('The layer is locked.');
     const layer = target;
     const label = layerMaskLabel(action, opts.amount ?? 0);
     const current = layer.mask ? store.get(layer.mask.pixelKey) : undefined;
     const selection = store.get(d.selection?.pixelKey);
     const feather = Math.max(0, Number(opts.feather ?? 0));
     const needMask = () => {
-      if (!layer.mask || !current) throw new Error(`${label}: Die Ebene „${layer.name}“ hat keine Ebenenmaske.`);
+      if (!layer.mask || !current) throw new Error(`${label}: the layer "${layer.name}" has no layer mask.`);
       return current;
     };
     const setMask = (canvas: HTMLCanvasElement, enabled = layer.mask?.enabled ?? true) => {
@@ -1076,7 +1076,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       // Read-only diagnosis: does revealing more of this layer change anything?
       const mask = needMask();
       const pixels = store.get(layer.pixelKey);
-      if (!pixels) throw new Error('Die Ebenenpixel sind nicht mehr verfügbar.');
+      if (!pixels) throw new Error('The layer pixels are no longer available.');
       const index = d.layers.findIndex((l) => l.id === layer.id);
       const below = index > 0 ? compositeDoc(makeCanvas(d.width, d.height), d, exportEnv, 1, { layers: d.layers.slice(0, index) }) : null;
       const stats = maskStats(pixels, below, layer, mask);
@@ -1085,12 +1085,12 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     let result: HTMLCanvasElement | null = null;
     const combine = selectionCombineFor(action);
     if (combine) {
-      if (!selection || !d.selection) throw new Error(`${label}: Zuerst eine Auswahl erstellen.`);
+      if (!selection || !d.selection) throw new Error(`${label}: make a selection first.`);
       result = setMask(combineLayerMask(current, selection, layer, combine, feather));
     } else {
       switch (action) {
         case 'add':
-          if (layer.mask) throw new Error(`Die Ebene „${layer.name}“ hat schon eine Ebenenmaske.`);
+          if (layer.mask) throw new Error(`The layer "${layer.name}" already has a layer mask.`);
           result = setMask(combineLayerMask(null, selection, layer, 'replace', feather), true);
           break;
         case 'reveal_all': result = setMask(revealAllMask(layer.width, layer.height)); break;
@@ -1098,7 +1098,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         case 'invert': result = setMask(invertLayerMask(needMask())); break;
         case 'grow': {
           const amount = Number(opts.amount ?? 0);
-          if (!amount) throw new Error('amount fehlt (px, > 0 erweitert, < 0 verkleinert).');
+          if (!amount) throw new Error('amount is missing (px; above 0 grows, below 0 shrinks).');
           let grown = growLayerMask(needMask(), amount);
           if (feather > 0) grown = featherLayerMask(grown, feather);
           result = setMask(grown);
@@ -1106,7 +1106,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         }
         case 'feather': {
           const radius = Number(opts.amount ?? opts.feather ?? 0);
-          if (!(radius > 0)) throw new Error('feather fehlt (Radius in px).');
+          if (!(radius > 0)) throw new Error('feather is missing (radius in px).');
           result = setMask(featherLayerMask(needMask(), radius));
           break;
         }
@@ -1115,13 +1115,13 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         case 'toggle': {
           needMask();
           const enabled = action === 'toggle' ? !layer.mask!.enabled : action === 'enable';
-          dispatch({ type: 'update', id: layer.id, patch: { mask: { ...layer.mask!, enabled } } }, enabled ? 'Ebenenmaske aktivieren' : 'Ebenenmaske deaktivieren');
+          dispatch({ type: 'update', id: layer.id, patch: { mask: { ...layer.mask!, enabled } } }, enabled ? 'Enable layer mask' : 'Disable layer mask');
           break;
         }
         case 'apply': {
           const mask = needMask();
           const pixels = store.get(layer.pixelKey);
-          if (!pixels) throw new Error('Die Ebenenpixel sind nicht mehr verfügbar.');
+          if (!pixels) throw new Error('The layer pixels are no longer available.');
           const key = store.put(layer.mask!.enabled ? applyMaskToPixels(pixels, mask) : cloneCanvas(pixels));
           dispatch({ type: 'update', id: layer.id, patch: { pixelKey: key, mask: undefined } }, label);
           break;
@@ -1131,7 +1131,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
           dispatch({ type: 'update', id: layer.id, patch: { mask: undefined } }, label);
           break;
         default:
-          throw new Error(`Unbekannter Masken-Befehl ${String(action)}.`);
+          throw new Error(`Unknown mask command ${String(action)}.`);
       }
     }
     if (action === 'apply' || action === 'delete') { if (maskEditRef.current === layer.id) setMaskEditId(null); }
@@ -1736,25 +1736,25 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     if (!d) return false;
     const t = toolRef.current;
     const b = brushRef.current;
-    const maskTarget = quickMaskRef.current || t === 'spot-heal';
+    const maskTarget = quickMaskRef.current || t === 'spot-heal' || t === 'select-brush';
     let st: PaintStroke;
     if (maskTarget) {
-      if (!['brush', 'eraser', 'spot-heal'].includes(t)) { say('In mask mode, the Brush and Eraser paint the selection.'); return false; }
+      if (!['brush', 'eraser', 'spot-heal', 'select-brush'].includes(t)) { say('In mask mode, the Brush and Eraser paint the selection.'); return false; }
       const prevKey = d.selection?.pixelKey;
       const base = store.get(prevKey);
       const { key, canvas } = base ? store.copy(prevKey!, 'sel') : store.create(d.width, d.height, 'sel');
       st = {
-        tool: t, target: 'mask', mode: t === 'eraser' ? 'erase' : 'add', layerId: null, key, base, working: canvas,
+        tool: t, target: 'mask', mode: t === 'eraser' || (t === 'select-brush' && e.altKey) ? 'erase' : 'add', layerId: null, key, base, working: canvas,
         buffer: makeCanvas(canvas.width, canvas.height), offset: { x: 0, y: 0 }, dab: makeDab(b.size, b.hardness, '#ffffff'),
-        size: b.size, flow: t === 'spot-heal' ? 1 : b.flow, opacity: t === 'spot-heal' ? 1 : b.opacity, clip: undefined, last: p, carry: 0, cloneOffset: null, sample: null, bounds: d.selection?.bounds ?? null,
+        size: b.size, flow: t === 'spot-heal' || t === 'select-brush' ? 1 : b.flow, opacity: t === 'spot-heal' || t === 'select-brush' ? 1 : b.opacity, clip: undefined, last: p, carry: 0, cloneOffset: null, sample: null, bounds: d.selection?.bounds ?? null,
       };
     } else if (maskEditRef.current && getActiveLayer(d)?.id === maskEditRef.current && (getActiveLayer(d) as RasterLayer | null)?.mask) {
       // Painting the layer mask: light colour reveals, dark hides (eraser the other way round).
-      if (t !== 'brush' && t !== 'eraser') { say('Auf der Ebenenmaske malen Pinsel (Vordergrundfarbe weiß = einblenden, schwarz = ausblenden) und Radiergummi.'); return false; }
-      const layer = requireRaster('Ebenenmaske malen');
+      if (t !== 'brush' && t !== 'eraser') { say('On a layer mask only the Brush (white shows, black hides) and the Eraser paint.'); return false; }
+      const layer = requireRaster('Paint layer mask');
       if (!layer?.mask) return false;
       const base = store.get(layer.mask.pixelKey);
-      if (!base) { say('Die Ebenenmaske ist nicht mehr verfügbar.'); return false; }
+      if (!base) { say('The layer mask is no longer available.'); return false; }
       const { key, canvas: working } = store.copy(layer.mask.pixelKey, 'msk');
       st = {
         tool: t, target: 'layerMask', mode: maskPaintMode(fg, t === 'eraser'), layerId: layer.id, key, base, working,
@@ -1817,12 +1817,12 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     } else if (st.target === 'layerMask' && st.layerId) {
       const layer = docRef.current ? getLayer(docRef.current, st.layerId) : null;
       if (layer?.kind === 'raster') {
-        dispatch({ type: 'update', id: st.layerId, patch: { mask: { pixelKey: st.key, enabled: layer.mask?.enabled ?? true } } }, st.mode === 'erase' ? 'Ebenenmaske: ausblenden' : 'Ebenenmaske: einblenden');
+        dispatch({ type: 'update', id: st.layerId, patch: { mask: { pixelKey: st.key, enabled: layer.mask?.enabled ?? true } } }, st.mode === 'erase' ? 'Layer mask: hide' : 'Layer mask: show');
       }
     } else {
       const bounds = st.mode === 'erase' ? scanMaskBounds(st.working) : clampRect(st.bounds ?? { x: 0, y: 0, width: 0, height: 0 }, st.working.width, st.working.height);
       if (!bounds) dispatch({ type: 'selection', selection: null }, 'Masking Mode');
-      else dispatch({ type: 'selection', selection: { pixelKey: st.key, bounds } }, st.tool === 'spot-heal' ? 'Spot Healing Brush' : 'Masking Mode');
+      else dispatch({ type: 'selection', selection: { pixelKey: st.key, bounds } }, st.tool === 'spot-heal' ? 'Spot Healing Brush' : st.tool === 'select-brush' ? 'Selection Brush' : 'Masking Mode');
     }
     window.setTimeout(() => photoEditor.pinned.delete(st.key), 0);
   };
@@ -2478,7 +2478,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       await settle();
       return { selection: describeDoc(requireDoc()).selection };
     },
-    /** Ebenenmaske bearbeiten (ohne neue Generierung). */
+    /** Edit a layer mask (no new generation). */
     [PHOTO_LIVE.layerMask]: async (args) => {
       requireDoc();
       const parsed = parseLayerMaskArgs(args);
@@ -2577,7 +2577,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     runInpaint, handleHeal, expandCanvas, expandAndFill, applyNeuralPreset, resizeImage, exportFlattened,
   });
 
-  // Shot-Matcher (Bild › Shot-Matcher …, MCP photo_shot_match). A plain object,
+  // Shot-Matcher (Image > Shot-Matcher, MCP photo_shot_match). A plain object,
   // not a hook: the panel keeps its own state and reads the latest host per call.
   const shotMatchHost: ShotMatchHost = {
     doc,
@@ -2677,23 +2677,23 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         sep,
         item('adjustment', 'New Adjustment Layer', undefined, { disabled: !hasDoc, submenu: adjustmentSubmenu }),
         sep,
-        item('layer-mask', 'Ebenenmaske', undefined, {
+        item('layer-mask', 'Layer Mask', undefined, {
           disabled: !isRaster,
           submenu: [
-            item('mask-reveal-selection', 'Auswahl einblenden (neue Maske)', () => runLayerMask(activeMask ? 'from_selection' : 'add'), { disabled: !hasSel }),
-            item('mask-reveal-all', 'Alles einblenden', () => runLayerMask(activeMask ? 'reveal_all' : 'add'), { disabled: !isRaster || (!activeMask && hasSel) }),
-            item('mask-hide-all', 'Alles ausblenden', () => runLayerMask('hide_all'), { disabled: !isRaster }),
+            item('mask-reveal-selection', 'Show selection (new mask)', () => runLayerMask(activeMask ? 'from_selection' : 'add'), { disabled: !hasSel }),
+            item('mask-reveal-all', 'Show all', () => runLayerMask(activeMask ? 'reveal_all' : 'add'), { disabled: !isRaster || (!activeMask && hasSel) }),
+            item('mask-hide-all', 'Hide all', () => runLayerMask('hide_all'), { disabled: !isRaster }),
             sep,
-            item('mask-add-selection', 'Auswahl zur Maske hinzufügen', () => runLayerMask('add_selection'), { disabled: !hasSel }),
-            item('mask-subtract-selection', 'Auswahl von Maske abziehen', () => runLayerMask('subtract_selection'), { disabled: !hasSel || !activeMask }),
-            item('mask-intersect-selection', 'Schnittmenge mit Auswahl', () => runLayerMask('intersect_selection'), { disabled: !hasSel || !activeMask }),
+            item('mask-add-selection', 'Add selection to mask', () => runLayerMask('add_selection'), { disabled: !hasSel }),
+            item('mask-subtract-selection', 'Subtract selection from mask', () => runLayerMask('subtract_selection'), { disabled: !hasSel || !activeMask }),
+            item('mask-intersect-selection', 'Intersect with selection', () => runLayerMask('intersect_selection'), { disabled: !hasSel || !activeMask }),
             sep,
-            item('mask-invert', 'Maske umkehren', () => runLayerMask('invert'), { disabled: !activeMask }),
-            item('mask-toggle', activeMask?.enabled === false ? 'Maske aktivieren' : 'Maske deaktivieren', () => runLayerMask('toggle'), { disabled: !activeMask }),
-            item('mask-edit', 'Maske bemalen', () => { if (activeLayer) { setMaskEditId((cur) => (cur === activeLayer.id ? null : activeLayer.id)); if (tool !== 'brush' && tool !== 'eraser') setTool('brush'); } }, { disabled: !activeMask, checked: Boolean(activeLayer && maskEditId === activeLayer.id) }),
+            item('mask-invert', 'Invert mask', () => runLayerMask('invert'), { disabled: !activeMask }),
+            item('mask-toggle', activeMask?.enabled === false ? 'Enable mask' : 'Disable mask', () => runLayerMask('toggle'), { disabled: !activeMask }),
+            item('mask-edit', 'Paint mask', () => { if (activeLayer) { setMaskEditId((cur) => (cur === activeLayer.id ? null : activeLayer.id)); if (tool !== 'brush' && tool !== 'eraser') setTool('brush'); } }, { disabled: !activeMask, checked: Boolean(activeLayer && maskEditId === activeLayer.id) }),
             sep,
-            item('mask-apply', 'Anwenden', () => runLayerMask('apply'), { disabled: !activeMask }),
-            item('mask-delete', 'Löschen', () => runLayerMask('delete'), { disabled: !activeMask }),
+            item('mask-apply', 'Apply', () => runLayerMask('apply'), { disabled: !activeMask }),
+            item('mask-delete', 'Delete', () => runLayerMask('delete'), { disabled: !activeMask }),
           ],
         }),
         item('smart-filter', 'Smart Filter (Lens & Film FX) …', () => openFxPanel(), { disabled: activeLayer?.kind !== 'raster' }),
@@ -3178,7 +3178,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
                       if (target === 'mask') {
                         if (quickMask) setQuickMask(false);
                         if (tool !== 'brush' && tool !== 'eraser') setTool('brush');
-                        say('Ebenenmaske wird bemalt: Vordergrundfarbe weiß blendet ein, schwarz blendet aus (X tauscht die Farben).');
+                        say('Painting the layer mask: white shows, black hides (X swaps the colours).');
                       }
                     }}
                     onMaskAction={(action, id) => runLayerMask(action, id)}

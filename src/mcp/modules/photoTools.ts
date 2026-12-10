@@ -344,7 +344,7 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_shot_match',
-      description: 'Shot-Matcher: grade the active document like a reference frame (another shot). Matches black/white point and the luminance curve (quantile histogram match), the colour cast in shadows/midtones/highlights and the saturation, and adds three editable adjustment layers on top: "Shot-Match: Kurve" (curves), "Shot-Match: Farbbalance" (colorBalance) and "Shot-Match: Sättigung" (hueSaturation). Running it again replaces those layers. Letterbox bars are ignored. Runs locally, free. Reference: referenceMediaId (Media Bin image), referenceUrl (https/data/file URL or absolute path), imagePath (local file) or referenceDocumentId (another open photo document, id from photo_state). strength 0…1 (default 1) scales every value. Check the result with photo_view.',
+      description: 'Shot-Matcher: grade the active document like a reference frame (another shot). Matches black/white point and the luminance curve (quantile histogram match), the colour cast in shadows/midtones/highlights and the saturation, and adds three editable adjustment layers on top: "Shot-Match: Curve" (curves), "Shot-Match: Colour Balance" (colorBalance) and "Shot-Match: Saturation" (hueSaturation). Running it again replaces those layers. Letterbox bars are ignored. Runs locally, free. Reference: referenceMediaId (Media Bin image), referenceUrl (https/data/file URL or absolute path), imagePath (local file) or referenceDocumentId (another open photo document, id from photo_state). strength 0…1 (default 1) scales every value. Check the result with photo_view.',
       writes: true,
       parameters: {
         type: 'object',

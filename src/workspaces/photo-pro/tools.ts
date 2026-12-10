@@ -7,7 +7,7 @@ export type ToolId =
   | 'move'
   | 'marquee-rect' | 'marquee-ellipse'
   | 'lasso' | 'lasso-poly'
-  | 'object-select' | 'magic-wand'
+  | 'object-select' | 'magic-wand' | 'select-brush'
   | 'crop'
   | 'eyedropper'
   | 'spot-heal'
@@ -29,6 +29,7 @@ export const TOOL_INFO: Record<ToolId, ToolInfo> = {
   lasso: { id: 'lasso', label: 'Lasso tool', hint: 'Draw freehand around an area.', cursor: 'crosshair' },
   'lasso-poly': { id: 'lasso-poly', label: 'Polygonal Lasso tool', hint: 'Place points; double-click or press Enter to close the selection.', cursor: 'crosshair' },
   'object-select': { id: 'object-select', label: 'Object Selection tool (AI)', hint: 'Select the subject with AI background removal (Replicate).', cursor: 'crosshair' },
+  'select-brush': { id: 'select-brush', label: 'Selection Brush tool', hint: 'Paint the selection over the picture; Alt paints it away. Then describe the change and press Generate: only the painted area changes.', cursor: 'crosshair' },
   'magic-wand': { id: 'magic-wand', label: 'Magic Wand tool', hint: 'Click selects similar colors. Shift adds, Alt subtracts.', cursor: 'crosshair' },
   crop: { id: 'crop', label: 'Crop tool', hint: 'Drag handles, press Enter to apply, or Esc to cancel.', cursor: 'crosshair' },
   eyedropper: { id: 'eyedropper', label: 'Eyedropper tool', hint: 'Click picks up the foreground color; Alt+click picks up the background color.', cursor: 'crosshair' },
@@ -51,7 +52,7 @@ export const TOOL_GROUPS: Array<ToolGroup & { gap?: boolean }> = [
   { id: 'move', key: 'V', tools: ['move'] },
   { id: 'marquee', key: 'M', tools: ['marquee-rect', 'marquee-ellipse'] },
   { id: 'lasso', key: 'L', tools: ['lasso', 'lasso-poly'] },
-  { id: 'select', key: 'W', tools: ['object-select', 'magic-wand'] },
+  { id: 'select', key: 'W', tools: ['object-select', 'magic-wand', 'select-brush'] },
   { id: 'crop', key: 'C', tools: ['crop'] },
   { id: 'eyedropper', key: 'I', tools: ['eyedropper'], gap: true },
   { id: 'heal', key: 'J', tools: ['spot-heal'] },
@@ -89,7 +90,7 @@ export function toolForShortcut(
   return remembered && group.tools.includes(remembered) ? remembered : group.tools[0];
 }
 
-export const PAINT_TOOLS: ToolId[] = ['brush', 'eraser', 'clone-stamp', 'dodge', 'burn', 'spot-heal'];
+export const PAINT_TOOLS: ToolId[] = ['brush', 'eraser', 'clone-stamp', 'dodge', 'burn', 'spot-heal', 'select-brush'];
 export const SELECTION_TOOLS: ToolId[] = ['marquee-rect', 'marquee-ellipse', 'lasso', 'lasso-poly', 'object-select', 'magic-wand'];
 export const isPaintTool = (tool: ToolId) => PAINT_TOOLS.includes(tool);
 export const isSelectionTool = (tool: ToolId) => SELECTION_TOOLS.includes(tool);

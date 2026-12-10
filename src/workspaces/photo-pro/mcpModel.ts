@@ -56,7 +56,7 @@ export function describeLayer(layer: Layer, index: number) {
       x: layer.x, y: layer.y, width: layer.width, height: layer.height,
       smartFilters: layer.fx.map((fx) => ({ id: fx.id, effectId: fx.effectId, enabled: fx.enabled, mix: fx.mix ?? 1 })),
       smartFiltersEnabled: layer.fxEnabled,
-      /** Ebenenmaske (null = keine); Pixel über photo_layer_mask bearbeiten. */
+      /** Layer mask (null: none); edit its pixels with photo_layer_mask. */
       mask: layer.mask ? { enabled: layer.mask.enabled } : null,
     };
   }

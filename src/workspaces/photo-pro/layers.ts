@@ -52,21 +52,20 @@ type LayerBase = {
 };
 
 /**
- * Ebenenmaske einer Pixelebene: ein Canvas im pixelStore in Ebenengröße
- * (ebenenlokal, wandert mit der Ebene), weiß auf transparent wie die Auswahl:
- * Alpha = Sichtbarkeit (255 zeigt, 0 verbirgt). Nicht destruktiv: die Pixel der
- * Ebene bleiben vollständig erhalten.
+ * The layer mask of a pixel layer: a canvas in the pixel store, the size of the layer
+ * and moving with it, white on transparent like the selection (255 shows, 0 hides).
+ * Non-destructive: the layer keeps all its pixels.
  */
 export type LayerMask = {
   pixelKey: string;
-  /** Aus = Maske wird ignoriert (Umschalt+Klick auf die Masken-Miniatur). */
+  /** Off: the mask is ignored (Shift+click on its thumbnail). */
   enabled: boolean;
 };
 
 export type RasterLayer = LayerBase & {
   kind: 'raster';
   pixelKey: string;
-  /** Optionale Ebenenmaske (siehe LayerMask). */
+  /** Optional layer mask (see LayerMask). */
   mask?: LayerMask;
   /** Position of the layer canvas in document pixels (Move tool, crop). */
   x: number;
@@ -109,7 +108,7 @@ export type PhotoDoc = {
   layers: Layer[];
   activeLayerId: string | null;
   selection: SelectionRef | null;
-  /** For "Erneut auswählen". */
+  /** For "Reselect". */
   lastSelection: SelectionRef | null;
 };
 

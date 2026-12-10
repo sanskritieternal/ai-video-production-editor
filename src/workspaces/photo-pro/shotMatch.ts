@@ -220,7 +220,7 @@ export function computeShotMatch(target: Pixels, reference: Pixels, strength = 1
   const trim = opts.trimBars !== false;
   const tgt = samplePixels(target, trim);
   const ref = samplePixels(reference, trim);
-  if (tgt.length < 64 || ref.length < 64) throw new Error('Bild zu klein oder ganz transparent.');
+  if (tgt.length < 64 || ref.length < 64) throw new Error('The picture is too small or fully transparent.');
   const targetStats = measure(tgt);
   const referenceStats = measure(ref);
 
@@ -252,9 +252,9 @@ export function computeShotMatch(target: Pixels, reference: Pixels, strength = 1
 
 /** Layer names used for the result (re-running replaces layers with these names). */
 export const SHOT_MATCH_LAYER_NAMES = {
-  curves: `${SHOT_MATCH_PREFIX}: Kurve`,
-  colorBalance: `${SHOT_MATCH_PREFIX}: Farbbalance`,
-  hueSaturation: `${SHOT_MATCH_PREFIX}: Sättigung`,
+  curves: `${SHOT_MATCH_PREFIX}: Curve`,
+  colorBalance: `${SHOT_MATCH_PREFIX}: Colour Balance`,
+  hueSaturation: `${SHOT_MATCH_PREFIX}: Saturation`,
 } as const;
 
 export const isShotMatchLayerName = (name: string) => name.startsWith(`${SHOT_MATCH_PREFIX}:`);
