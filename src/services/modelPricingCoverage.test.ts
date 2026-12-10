@@ -13,6 +13,9 @@ const NO_PRICE: Record<string, string> = {
   'veo-studio-image': "runs on the user's own VEO Studio connection",
   'custom-video': "runs on the user's own server",
   'minimax-h3-reference-fal': 'fal.ai pages disagree on the price per second at 768p ($0.06 or $0.16), so none is listed until it is confirmed',
+  'soul-2-hf': 'Higgsfield publishes no API price for Soul (checked 2026-12-10), so none is listed until the owner confirms one',
+  'soul-standard-hf': 'Higgsfield publishes no API price for Soul (checked 2026-12-10), so none is listed until the owner confirms one',
+  'soul-cinema-hf': 'Higgsfield publishes no API price for Soul (checked 2026-12-10), so none is listed until the owner confirms one',
 };
 const isLocal = (id: string): boolean => id.endsWith('-local') || id === 'comfyui' || id === 'draw-things';
 

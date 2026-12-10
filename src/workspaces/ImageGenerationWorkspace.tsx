@@ -67,6 +67,7 @@ import {
   toFlux3Options,
   generateImageWithFalWanV27Pro
 } from '../services/falAiService';
+import { generateImageWithHiggsfield } from '../services/higgsfieldService';
 import { generateImageWithGrok } from '../services/xaiService';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { RELIGHT_DIRECTIONS, RELIGHT_PRESETS, buildRelightPrompt } from '../utils/relight';
@@ -164,6 +165,8 @@ type ImageModelId =
   | 'seedream-v5-lite-fal'
   | 'seedream-v5-pro-fal'
   | 'seedream-v5-pro-fal-edit'
+  | 'seedream-v55-fal'
+  | 'seedream-v55-fal-edit'
   | 'krea-2-large-fal'
   | 'krea-2-turbo-fal'
   | 'ideogram-v4-fal'
@@ -196,6 +199,13 @@ type ImageModelId =
   | 'gpt-image-25-flare-fal-edit'
   | 'gpt-image-25-sunburst-fal'
   | 'gpt-image-25-sunburst-fal-edit'
+  | 'gpt-image-26-flare-fal'
+  | 'gpt-image-26-flare-fal-edit'
+  | 'gpt-image-26-sunburst-fal'
+  | 'gpt-image-26-sunburst-fal-edit'
+  | 'soul-2-hf'
+  | 'soul-standard-hf'
+  | 'soul-cinema-hf'
   | 'gpt-image-1-5'
   | 'z-image'
   | 'z-turbo'
@@ -225,6 +235,8 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'seedream-v5-lite-fal', label: 'Seedream v5 Lite (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Fast cinematic realism and detailed environments' },
   { id: 'seedream-v5-pro-fal', label: 'Seedream 5.0 Pro (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Flagship ByteDance realism, dense layouts, and native text in 14 languages' },
   { id: 'seedream-v5-pro-fal-edit', label: 'Seedream 5.0 Pro Edit (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Region-precise edits that keep the rest of the frame intact (up to 10 refs)' },
+  { id: 'seedream-v55-fal', label: 'Seedream 5.5 (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Newest ByteDance image model: hard anatomy, creatures and transparent backgrounds' },
+  { id: 'seedream-v55-fal-edit', label: 'Seedream 5.5 Edit (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Combines up to 10 references and keeps the rest of the picture' },
   { id: 'krea-2-large-fal', label: 'Krea 2 Large (FAL)', provider: 'FAL', goodFor: 'Painterly, aesthetic-first generation with optional style references' },
   { id: 'krea-2-turbo-fal', label: 'Krea 2 Turbo (FAL)', provider: 'FAL', goodFor: 'Fast Krea look for quick exploration and variations' },
   { id: 'ideogram-v4-fal', label: 'Ideogram 4 (FAL)', provider: 'FAL', goodFor: 'Typography, posters, and design-heavy frames with clean text rendering' },
@@ -257,6 +269,13 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'gpt-image-25-flare-fal-edit', label: 'GPT Image 2.5 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fast multi-reference edits (up to 16 images) with optional mask' },
   { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Intricate detail and precision for hero frames and key art' },
   { id: 'gpt-image-25-sunburst-fal-edit', label: 'GPT Image 2.5 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Precise, detail-preserving edits with references and mask' },
+  { id: 'gpt-image-26-flare-fal', label: 'GPT Image 2.6 Flare (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'OpenAI default: plans before drawing, sharp type, natural light, transparent backgrounds' },
+  { id: 'gpt-image-26-flare-fal-edit', label: 'GPT Image 2.6 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Changes only what you ask; up to 16 references' },
+  { id: 'gpt-image-26-sunburst-fal', label: 'GPT Image 2.6 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Most detail for hero frames and key art; slower than Flare' },
+  { id: 'gpt-image-26-sunburst-fal-edit', label: 'GPT Image 2.6 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Tightest edit control over several rounds of changes' },
+  { id: 'soul-2-hf', label: 'Soul 2 (Higgsfield)', provider: 'Higgsfield', goodFor: 'Fashion and editorial realism: skin, faces and materials. Text only' },
+  { id: 'soul-standard-hf', label: 'Soul (Higgsfield)', provider: 'Higgsfield', goodFor: 'The first Soul look with a strong style. Text only' },
+  { id: 'soul-cinema-hf', label: 'Soul Cinema (Higgsfield)', provider: 'Higgsfield', goodFor: 'Film-still look for locations and storyboard frames. Text only' },
   { id: 'gpt-image-1-5', label: 'GPT Image 1.5', provider: 'Replicate', icon: logoOpenai, goodFor: 'Versatile, highly detailed and creative artistic styles' },
   { id: 'z-image', label: 'Z-Image', provider: 'Replicate', goodFor: 'Extreme speed and general-purpose cost-effectiveness' },
   { id: 'z-turbo', label: 'Z-Image Turbo', provider: 'Replicate', goodFor: 'Maximum speed lightweight generation' },
@@ -303,6 +322,8 @@ const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
   'seedream-v5-lite-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'seedream-v5-pro-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'seedream-v5-pro-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'seedream-v55-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'seedream-v55-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'krea-2-large-fal': ['16:9', '9:16', '1:1', '4:3', '235:100'],
   'krea-2-turbo-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'ideogram-v4-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
@@ -335,6 +356,13 @@ const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
   'gpt-image-25-flare-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'gpt-image-25-sunburst-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'gpt-image-25-sunburst-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'gpt-image-26-flare-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'gpt-image-26-flare-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'gpt-image-26-sunburst-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'gpt-image-26-sunburst-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'soul-2-hf': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'soul-standard-hf': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'soul-cinema-hf': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'gpt-image-1-5': [...ASPECT_RATIOS],
   'z-image': [...ASPECT_RATIOS],
   'z-turbo': [...ASPECT_RATIOS],
@@ -365,6 +393,8 @@ const MODEL_REFERENCE_LIMITS: Record<ImageModelId, number> = {
   'seedream-v5-lite-fal': 0,
   'seedream-v5-pro-fal': 0,
   'seedream-v5-pro-fal-edit': 10,
+  'seedream-v55-fal': 0,
+  'seedream-v55-fal-edit': 10,
   'krea-2-large-fal': 3,
   'krea-2-turbo-fal': 0,
   'ideogram-v4-fal': 0,
@@ -397,6 +427,13 @@ const MODEL_REFERENCE_LIMITS: Record<ImageModelId, number> = {
   'gpt-image-25-flare-fal-edit': 16,
   'gpt-image-25-sunburst-fal': 0,
   'gpt-image-25-sunburst-fal-edit': 16,
+  'gpt-image-26-flare-fal': 0,
+  'gpt-image-26-flare-fal-edit': 16,
+  'gpt-image-26-sunburst-fal': 0,
+  'gpt-image-26-sunburst-fal-edit': 16,
+  'soul-2-hf': 0,
+  'soul-standard-hf': 0,
+  'soul-cinema-hf': 0,
   'gpt-image-1-5': 6,
   'z-image': 0,
   'z-turbo': 0,
@@ -431,6 +468,8 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'seedream-v5-lite-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/bytedance/seedream/v5/lite/text-to-image' },
   'seedream-v5-pro-fal': { provider: 'fal', kind: 'image', model: 'bytedance/seedream/v5/pro/text-to-image' },
   'seedream-v5-pro-fal-edit': { provider: 'fal', kind: 'edit', model: 'bytedance/seedream/v5/pro/edit' },
+  'seedream-v55-fal': { provider: 'fal', kind: 'image', model: 'bytedance/seedream/v5.5/text-to-image' },
+  'seedream-v55-fal-edit': { provider: 'fal', kind: 'edit', model: 'bytedance/seedream/v5.5/edit' },
   'krea-2-large-fal': { provider: 'fal', kind: 'image', model: 'krea/v2/large/text-to-image' },
   'krea-2-turbo-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/krea-2/turbo' },
   'ideogram-v4-fal': { provider: 'fal', kind: 'image', model: 'ideogram/v4' },
@@ -464,6 +503,10 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'gpt-image-25-flare-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.5/flare/edit' },
   'gpt-image-25-sunburst-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.5/sunburst/text-to-image' },
   'gpt-image-25-sunburst-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.5/sunburst/edit' },
+  'gpt-image-26-flare-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.6/flare/text-to-image' },
+  'gpt-image-26-flare-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.6/flare/edit' },
+  'gpt-image-26-sunburst-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.6/sunburst/text-to-image' },
+  'gpt-image-26-sunburst-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.6/sunburst/edit' },
   'gpt-image-1-5': { provider: 'replicate', kind: 'image', model: 'openai/gpt-image-1.5' },
   'z-image': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image' },
   'z-turbo': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image-turbo' },
@@ -2611,18 +2654,22 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           item = await generateImageWithFalSeedreamV5Lite(shapedPrompt, { aspectRatio: qwenMaxAspectRatio });
           break;
         case 'seedream-v5-pro-fal':
+        case 'seedream-v55-fal':
           item = await generateImageWithFalSeedreamV5Pro(shapedPrompt, {
+            version: resolvedModelId === 'seedream-v55-fal' ? '5.5' : '5.0-pro',
             aspectRatio: qwenMaxAspectRatio,
             resolution: imageSize === '1K' ? '1K' : '2K',
             outputFormat: 'png',
           });
           break;
         case 'seedream-v5-pro-fal-edit':
+        case 'seedream-v55-fal-edit':
           if (referenceImages.length === 0) {
-            throw new Error('Seedream 5.0 Pro Edit (FAL) requires at least one reference image.');
+            throw new Error(`Seedream ${resolvedModelId === 'seedream-v55-fal-edit' ? '5.5' : '5.0 Pro'} Edit (FAL) requires at least one reference image.`);
           }
           {
             const edited = await editImageWithFalSeedreamV5Pro(shapedPrompt, referenceImages.slice(0, 10), {
+              version: resolvedModelId === 'seedream-v55-fal-edit' ? '5.5' : '5.0-pro',
               aspectRatio: qwenMaxAspectRatio,
               numOutputs: 1,
               outputFormat: 'png',
@@ -2857,8 +2904,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           break;
         case 'gpt-image-25-flare-fal':
         case 'gpt-image-25-sunburst-fal':
+        case 'gpt-image-26-flare-fal':
+        case 'gpt-image-26-sunburst-fal':
           item = await generateImageWithFalGptImage25(shapedPrompt, {
-            variant: modelId === 'gpt-image-25-sunburst-fal' ? 'sunburst' : 'flare',
+            variant: resolvedModelId.includes('sunburst') ? 'sunburst' : 'flare',
+            version: resolvedModelId.startsWith('gpt-image-26-') ? '2.6' : '2.5',
             aspectRatio: qwenMaxAspectRatio,
             numOutputs: 1,
             quality: 'high',
@@ -2867,22 +2917,30 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           break;
         case 'gpt-image-25-flare-fal-edit':
         case 'gpt-image-25-sunburst-fal-edit':
+        case 'gpt-image-26-flare-fal-edit':
+        case 'gpt-image-26-sunburst-fal-edit':
           if (referenceImages.length === 0) {
-            throw new Error('GPT Image 2.5 Edit (FAL) requires at least one reference image.');
+            throw new Error('GPT Image Edit (FAL) requires at least one reference image.');
           }
           {
             const edited = await editImageWithFalGptImage25(shapedPrompt, referenceImages, {
-              variant: modelId === 'gpt-image-25-sunburst-fal-edit' ? 'sunburst' : 'flare',
+              variant: resolvedModelId.includes('sunburst') ? 'sunburst' : 'flare',
+              version: resolvedModelId.startsWith('gpt-image-26-') ? '2.6' : '2.5',
               aspectRatio: qwenMaxAspectRatio,
               numOutputs: 1,
               quality: 'high',
               outputFormat: 'png',
             });
             if (!edited.length) {
-              throw new Error('GPT Image 2.5 Edit (FAL) returned no images.');
+              throw new Error('GPT Image Edit (FAL) returned no images.');
             }
             item = edited[0];
           }
+          break;
+        case 'soul-2-hf':
+        case 'soul-standard-hf':
+        case 'soul-cinema-hf':
+          item = await generateImageWithHiggsfield(resolvedModelId, shapedPrompt, { aspectRatio: effectiveAspectRatio });
           break;
         case 'gpt-image-1-5':
           item = await generateImageWithGptImage15(shapedPrompt, effectiveAspectRatio as any, referenceImages);

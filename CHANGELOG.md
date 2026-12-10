@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- New image engines on fal: **GPT Image 2.6** (Flare and Sunburst, make and edit) and **Seedream 5.5** (make and edit), on the Images page and in Project work. Auto and your default model are unchanged.
+- Images: **Soul**, **Soul 2** and **Soul Cinema** (Higgsfield key), which Project work already had.
+
 ### Changed
 
 - Filming, **Voice**: the hints for **Automatic** and **Recorded voiceover** now say that a character who speaks on screen moves their mouth to the recording on a model that takes one. Before, they said such a clip is filmed without speech, which is only true for other shots.
