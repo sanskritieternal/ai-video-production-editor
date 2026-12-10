@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 23 |
+| Tracker rows (APP, GEN) | 22 |
 | Owner list (O-, L-) | 67 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 578 (listed at the end) |
+| Completed or closed tracker rows | 579 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,7 +35,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
-| APP-141 | App | Issue | Script import follow-ups: real books and PDFs, scans, two columns, footnotes, tables | Pending | 3.2.214 for what needs no real files |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
@@ -199,7 +198,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>578 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>579 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -336,6 +335,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-136 | Completed | Speaker tools: "does this voice still sound like itself?" (B4) and "who speaks when?" (D8), offline |
 | APP-138 | Completed | Offline transcription: Whisper base on this computer as a third transcription provider (research E2) |
 | APP-140 | Completed | Script import from a Word, PDF or EPUB file into ScriptFlow and the Voice page, with chapters (research F4) |
+| APP-141 | Completed | Script import follow-ups: real books and PDFs, scans, two columns, footnotes, tables |
 | APP-142 | Completed | Rough edges left from the Agni test: the AI Tools widget covers a button, the first click is slow, the sound check flags almost half of the… |
 | APP-143 | Completed | Offline backup for the free Edge voices: the local voices as a backup engine |
 | APP-144 | Completed | Whisper small and turbo, a language choice, and the Hindi fix: the transcription reads on sherpa-onnx 2.x |

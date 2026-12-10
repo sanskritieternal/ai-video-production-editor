@@ -204,6 +204,31 @@ const titleCase = (text: string): string => {
   });
 };
 
+/** The fewest numbered parts that are taken for chapters, and the fewest words each of them holds (a numbered list holds less). */
+const NUMBERED_MIN = 3;
+const NUMBERED_MIN_WORDS = 50;
+const ROMAN_VALUE: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 };
+const romanValue = (text: string): number => [...text].reduce((sum, letter, i) => sum + (ROMAN_VALUE[letter] < (ROMAN_VALUE[text[i + 1]] || 0) ? -ROMAN_VALUE[letter] : ROMAN_VALUE[letter]), 0);
+
+/**
+ * Where a book that only numbers its parts begins them: lines that are a number alone ("I", "II." or "1", "2"), counting up from one in one style,
+ * with a part's worth of text under each. Returns the positions in `texts`, or none when the numbers do not do that.
+ */
+export const numberedStarts = (texts: string[]): number[] => {
+  for (const pattern of [/^[IVXL]+\.?$/, /^\d{1,3}\.?$/]) {
+    const starts: number[] = [];
+    texts.forEach((raw, index) => {
+      const text = raw.trim();
+      if (!pattern.test(text)) return;
+      const bare = text.replace(/\.$/, '');
+      if ((/^\d/.test(bare) ? Number(bare) : romanValue(bare)) === starts.length + 1) starts.push(index);
+    });
+    const long = starts.every((start, i) => countWords(texts.slice(start + 1, i + 1 < starts.length ? starts[i + 1] : texts.length).join(' ')) >= NUMBERED_MIN_WORDS);
+    if (starts.length >= NUMBERED_MIN && long) return starts;
+  }
+  return [];
+};
+
 /** Text paragraphs of a plain document, with a short line that opens a chapter as a heading. */
 export const textToBlocks = (text: string): ScriptBlock[] => {
   const paragraphs = String(text || '').replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).map((part) => part.trim()).filter(Boolean);
@@ -225,6 +250,11 @@ export const blocksToChapters = (blocks: ScriptBlock[], options: { fallbackTitle
   const asHeading = (block: ScriptBlock): ScriptBlock => ({ kind: 'heading', level: 1, text: block.text.replace(/\s*\n\s*/g, ' ') });
   let usable = blocks;
   if (!blocks.some((block) => block.kind === 'heading')) usable = blocks.map((block) => (block.kind === 'paragraph' && isChapterLine(block.text) ? asHeading(block) : block));
+  // No headings and no "Chapter" lines: a book may still number its parts.
+  if (!usable.some((block) => block.kind === 'heading')) {
+    const starts = new Set(numberedStarts(usable.map((block) => block.text)));
+    if (starts.size) usable = usable.map((block, index) => (starts.has(index) ? asHeading(block) : block));
+  }
   const levels = usable.filter((block) => block.kind === 'heading').map((block) => block.level ?? 1);
   const counts = new Map<number, number>();
   for (const level of levels) counts.set(level, (counts.get(level) || 0) + 1);
@@ -308,7 +338,8 @@ export const importedFromHtml = (name: string, kind: ScriptFileKind, html: strin
 export const importedFromPlainText = (name: string, text: string): ImportedScript => {
   const clean = String(text || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim();
   const lines = clean.split('\n');
-  const starts = lines.map((line, index) => (isChapterLine(line) ? index : -1)).filter((index) => index >= 0);
+  let starts = lines.map((line, index) => (isChapterLine(line) ? index : -1)).filter((index) => index >= 0);
+  if (!starts.length) starts = numberedStarts(lines);
   if (starts.length < 2) {
     return { name, kind: 'text', chapters: clean ? [{ title: 'Text', text: clean, words: countWords(clean) }] : [], words: countWords(clean), notes: [] };
   }
@@ -378,7 +409,10 @@ const preparePages = (pages: PdfLine[][]) => {
       if (pagesLike.size >= needed) repeated.add(candidate.key);
     }
   }
-  return { clean, isFurniture: (text: string) => repeated.has(shape(text)) || PAGE_NUMBER.test(text) };
+  // Capital Roman numerals counting up from I head the parts of a book; they are not page numbers.
+  const numerals = new Set(clean.flatMap((page) => page.map((line) => line.text)).filter((text) => /^[IVXL]+\.?$/.test(text)).map((text) => text.replace(/\.$/, '')));
+  const parts = ['I', 'II', 'III'].every((numeral) => numerals.has(numeral));
+  return { clean, isFurniture: (text: string) => !(parts && /^[IVXL]+\.?$/.test(text)) && (repeated.has(shape(text)) || PAGE_NUMBER.test(text)) };
 };
 
 /**
