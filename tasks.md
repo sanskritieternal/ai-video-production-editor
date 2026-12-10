@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 22 |
 | Owner list (O-, L-) | 69 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 583 (listed at the end) |
+| Completed or closed tracker rows | 584 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -200,7 +200,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>583 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>584 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -740,6 +740,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-572 | Completed | The OCR test "a worker failure reaches the caller as a sentence" fails now and then in the full suite on Windows |
 | APP-573 | Completed | A new film with narrated lines did not start with the suggested free Edge narrator voice: the panel showed the suggestion with "Use it" whi… |
 | APP-590 | Completed | Import a custom endpoint from JSON (paste, file or link) and copy a prompt that makes another AI write that JSON |
+| APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for a video frame signal that is never sent for a hidd… |
 | APP-722 | Completed | Export of a video clip with any Lens & Film FX shifted colours (pure red 255,0,0 came out 255,24,0), even with a grade that changes nothing |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |

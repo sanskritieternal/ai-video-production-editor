@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.245] - 2026-12-11
+
+### Fixed
+
+- Export: a video clip with a Lens & Film FX could stay at "Rendering Lens & Film FX" for ever. It now goes on, gives up on a video that does not load in 30 seconds, and **Cancel** stops the effect rendering.
+
 ## [3.2.244] - 2026-12-10
 
 ### Added
