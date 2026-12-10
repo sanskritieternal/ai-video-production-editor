@@ -1,6 +1,6 @@
 # VR / 360° layer: plan
 
-As of 5 December 2026 (upstream branch `feat/vr-360`). This is an English translation of the upstream German plan. Stage 1 is built in this app (tracker APP-563); stages 2 and 3 are proposals only.
+As of 5 December 2026 (upstream branch `feat/vr-360`). This is an English translation of the upstream German plan. Stage 1 is built in this app (tracker APP-705); stages 2 and 3 are proposals only.
 
 ## Goal
 

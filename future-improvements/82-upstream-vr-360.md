@@ -1,8 +1,8 @@
-# Plan 59: bring the upstream VR / 360° layer into this app
+# Plan 82: bring the upstream VR / 360° layer into this app
 
 Status: Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-563.
+Tracker: APP-705.
 
 ## Problem
 
@@ -31,7 +31,7 @@ The original project (remote `upstream`) added a 360° layer: an effect "360° R
 ## Stage 2: not in this plan
 
 - Not built upstream either (proposals only, kept in `docs/vr-360-plan.md`): world models as generator nodes, a splat viewer in Set Design, headset preview over WebXR.
-- The metadata step has not been run on a real exported MP4 in this app (needs the desktop app). Listed in O-74.
+- The metadata step has not been run on a real exported MP4 in this app (needs the desktop app). Listed in O-203.
 
 ## Stage 3: look at it in the app (done in the browser)
 
