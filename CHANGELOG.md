@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Make Image: the Creative Engine list is searchable and grouped, and shows which models take reference images. Reference pictures are now under the prompt (drop, paste, upload or pick from the project or library). A text-only model switches to its edit version when you add a picture. A format a model does not support maps to the closest one, with a note. A failed job keeps the provider's error text. MCP: `image_gen_add_reference` takes a `mediaId`, and there is a new `image_gen_switch_to_edit_variant`.
+
 ### Fixed
 
 - Offline transcription (Hindi and other languages Whisper reads poorly): a sentence said twice in a row that Whisper wrote only once is now found again and written twice, with the words after it back in place. Before, it was found only when the two readings of it agreed in four words out of five, which real Hindi never does. On real Hindi sentences said twice, 4 of 6 lost repeats are recovered, and sentences that are not repeats are unchanged.
