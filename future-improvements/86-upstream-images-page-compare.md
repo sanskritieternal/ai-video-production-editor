@@ -1,6 +1,6 @@
-# Plan 63: upstream Images page redesign, compare report (not built)
+# Plan 86: upstream Images page redesign, compare report (not built)
 
-Status: owner chose "new parts only" on 2026-12-10; built on branch claude/upstream-images-parts (not merged, not released). Tracker: APP-566, owner O-78.
+Status: owner chose "new parts only" on 2026-12-10; built on branch claude/upstream-images-parts (not merged, not released). Tracker: APP-708, owner O-207.
 Upstream commits: `beb67257` (one-screen flow) and `69ec1157` (mini tiles). The second needs the first.
 
 ## What is new upstream
