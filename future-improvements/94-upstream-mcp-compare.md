@@ -1,6 +1,6 @@
 # 94. Upstream MCP (agent tools): compare report
 
-Status: report only, nothing built. Date: 2026-12-10. Tracker: APP-714.
+Status: option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714.
 Compared: your `origin/main` (d9a6fffd) with `upstream/main` (d18345d9). The tool lists were read
 by loading each app's tool modules, not by searching text.
 
@@ -22,6 +22,10 @@ the right window.
 | `photo_fill`, `photo_paint` | Fill a selection with a colour; paint, erase, lighten, darken and clone on a layer, visibly | Small to medium |
 | `photo_selection_polygon`, `photo_selection_color`, `photo_selection_modify`, `photo_selection_paint` | Select by outline, by colour (magic wand), grow, shrink, soften and invert, or brush a selection | Medium |
 | `cut_speed_ramp` | Set a speed ramp on a clip | Small, but written anew: your speed ramp (start speed to end speed) is simpler than theirs (many points) |
+
+Correction found while building: `photo_selection_set` already did magic wand, colour range, grow,
+shrink and invert. `photo_selection_color` and `photo_selection_modify` mostly repeat it; the new
+part is softening (feathering) a selection that already exists.
 
 ## Cannot be added yet (50)
 
