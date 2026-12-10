@@ -102,6 +102,7 @@ import { describeResolved, resolveVoice } from '../services/resolveVoice';
 import { effectiveAudioPolicy } from '../services/narrationClipSound';
 import { currentHubVoiceEndpoint, settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { isNarratorVoice } from '../services/narratorVoice';
+import { dialogueCapability, isOnScreenSpeaker } from '../services/dialogueRoute';
 import {
     generateImageWithZTurbo,
     generateImageWithZImage,
@@ -9543,7 +9544,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const endFramePayload = shot.endFrameUrl ? await getBase64FromUrl(shot.endFrameUrl) : undefined;
             const voiceoverPayload = !burstPrompt && shot.voiceoverUrl ? await getBase64FromUrl(shot.voiceoverUrl) : undefined;
             // A narrator recorded once and laid over the clip: with no Sound policy set anywhere, the film's "Clip sound under the narration" decides what the model may still make (plan 56).
-            audioFx = audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording: Boolean(voiceoverPayload), choice: storyBible.narrationClipSound }).policy);
+            // A character who speaks on screen to a model that takes the recording moves their mouth to it, so the clip is not told to be voiceless (plan 57).
+            const recordedOnScreenSpeaker = Boolean(voiceoverPayload) && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(videoModel)));
+            audioFx = audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording: Boolean(voiceoverPayload), choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy);
             const contextReferenceImages = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal') || videoModel === 'pixverse-c1-ref-fal' || videoModel === 'minimax-h3-reference-fal'
                 ? Array.from(
                     new Map(
@@ -9629,7 +9632,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const voicePlan = burstPrompt
                     ? { mode: 'unchanged' as const }
                     : planVoice({
-                        source: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
+                        // "Recorded voiceover" would tell the model nobody speaks; a recorded on-screen speaker is the opposite (plan 57), so it is filmed as Automatic.
+                        source: recordedOnScreenSpeaker && resolveVoiceSource(shot.voiceSource, storyBible.voiceSource) !== 'none' ? 'auto' : resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
                         modelSpeaks,
                         hasLine: Boolean(shot.voiceoverText?.trim()),
                         hasRecording: Boolean(voiceoverPayload),

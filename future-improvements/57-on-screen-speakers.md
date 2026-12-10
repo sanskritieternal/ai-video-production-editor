@@ -1,6 +1,6 @@
 # Plan 57: characters who speak on screen (their voice, their mouth, and dialogue between characters)
 
-Status: stage 0 done (2026-12-10); stages 1-7 planned, not started. Date: 2026-12-10.
+Status: stages 0 to 3 done (2026-12-10), checked by unit tests only; stages 4-7 planned, not started. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-559 to APP-564 (check the free ids again before the first row is written). Follows plan 55 (one voice per character) and plan 56 (the off-screen narrator).
 
@@ -145,3 +145,10 @@ What stays the same: `speechTurnsOf(shot)` is the one place that reads a shot's 
 - The Avatar page's talking avatars (a separate tool, not wired to the project's shots).
 - Checking that a filmed clip really says the line (the Voice page has speech checks; wiring one into "Check sound" is a later row).
 - Cloning or designing voices (already on the Voice page).
+
+### Stage 3 results (2026-12-10)
+
+- `dialogueRecording.ts` decides which speaking shots go the recording route (by model, film choice, shot choice, "No voice" and already-filmed shots) and the per-model fit: Aurora, LTX Audio-to-Video, LTX 2.3 Pro and P-Video follow the recording's length (LTX 2.3 Pro up to 10 s, LTX Audio 20 s, Aurora 60 s); Wan 2.7 (15 s) and Seedance take the film's clip length.
+- The Filming page's speaking-characters panel has **Record the speaking shots**: it asks first (voices used, credits, characters with no voice chosen, lines that are too long), records in shot order with the character's own voice (the picked voice endpoint does not override a character's voice), and can be stopped.
+- Found on the way: a recorded on-screen speaker was filmed under the narrator's "ambience only, nobody speaks or moves their lips" rule (the Recorded voiceover source and the film's Clip sound policy). That would fight the lip sync, so such a shot is now filmed as Automatic with the model's sound policy left alone. Narrator shots are unchanged.
+- Not done, needs real clips: the Seedance recording is given with the prompt unchanged; whether it is used for speech is unknown, and the prompt is not changed until a real clip says it must be.
