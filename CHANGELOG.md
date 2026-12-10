@@ -44,6 +44,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [3.2.235] - 2026-12-10
 - Edit: sequence shapes 1.85:1 and 2.39:1, and a custom shape typed as a ratio. **P** (or your own key) shows the program monitor full screen. Videos added from the library or by path (.mov, .mxf and similar) get an editing copy, which keeps transparency; the export still uses the original. Audio from any source gets a waveform, with more detail for long files.
+- Agent (MCP) tools: `photo_view`, `photo_fill`, `photo_paint`, `photo_selection_polygon`, `photo_selection_color`, `photo_selection_modify` and `photo_selection_paint` for the Photo page, and `cut_speed_ramp` for the timeline.
 - Photo: layer masks (a generative fill now keeps the whole picture and shows the selection through a mask you can paint), a **Selection Brush**, and **Image > Shot-Matcher**, which grades a picture like a reference (local and free). MCP `photo_layer_mask` and `photo_shot_match`. A fill result now goes to the picture it was started in, even if you switch tabs.
 
 ### Fixed
