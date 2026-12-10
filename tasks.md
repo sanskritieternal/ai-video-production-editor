@@ -55,6 +55,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Owner list (O-, L-) | 64 |
 | Plans in future-improvements/ | 17 of 60 |
 | Completed or closed tracker rows | 570 (listed at the end) |
+| Owner list (O-, L-) | 65 |
+| Plans in future-improvements/ | 17 of 60 |
+| Completed or closed tracker rows | 572 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -177,6 +180,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-208 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
 | O-210 | Open | Try the small Edit items in the desktop app: add a ProRes .mov with transparency from the library onto a track above a video (the video should show through), add a song from the library and look for… | Check on your machine. |
 | O-211 | Open | Try the Photo changes with an image key: select an area, run Generative Fill, then paint the mask to show more or less of it; start a fill and switch to another picture tab before it finishes (the re… | Check on your machine with a key. |
+| O-212 | Open | Listen to Dialog Pro on a real recording: Sound, Studio view, give the speech track the Dialogue role, Polish dialogue with Cinema and with Rescue, compare with A/B, then export a short video and che… | Listen on your machine. |
 
 ## 3. Plans in future-improvements/
 
@@ -266,6 +270,11 @@ The status is read from each plan's own status line; open the file to see what i
 ## 4. Completed and closed tracker rows
 
 <details><summary>564 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+| [91-upstream-sound-compare.md](future-improvements/91-upstream-sound-compare.md) Plan 91: upstream Sound, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-717. |
+
+## 4. Completed and closed tracker rows
+
+<details><summary>572 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -807,6 +816,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-709 | Completed | Upstream Burst Frame profiles (MiniMax), storyboard scene fill, Gemini video take review |
 | APP-708 | Completed | Images page from upstream: model picker, reference tray, ratio mapping, error text, MCP changes (new parts only) |
 | APP-710 | Completed | Upstream character sheet and creature workshop |
+| APP-717 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

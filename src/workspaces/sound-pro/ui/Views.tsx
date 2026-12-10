@@ -7,7 +7,7 @@
 import React, { useMemo, useState } from 'react';
 import type { MediaItem, TimelineClip, TimelineTrack, WaveformCache } from '../../../types';
 import { formatLufs } from '../engine/loudness.ts';
-import { formatDb, MIN_DB, STEM_BUS_IDS, STEM_LABELS, STEM_ROLES, trackMixOf, type AutomationMode, type EditMode, type EditTool, type SoundMix, type StemRole } from '../model.ts';
+import { DIALOGUE_PRESET_IDS, DIALOGUE_PRESETS, formatDb, MIN_DB, STEM_BUS_IDS, STEM_LABELS, STEM_ROLES, trackMixOf, type AutomationMode, type DialoguePresetId, type EditMode, type EditTool, type SoundMix, type StemRole } from '../model.ts';
 import type { LiveMeters } from '../useSoundPlayback.ts';
 import { BusStrip, MasterStrip, TrackStrip, type InsertTarget, type RunCommand } from './ChannelStrip.tsx';
 import { InsertEditor } from './InsertEditor.tsx';
@@ -197,6 +197,41 @@ export const ProToolsView: React.FC<ViewProps> = (p) => {
   );
 };
 
+/* ─── Dialog Pro panel (Studio) ─── */
+
+export const DialoguePanel: React.FC<{ mix: SoundMix; run: RunCommand }> = ({ mix, run }) => {
+  const slots = Object.values(mix.tracks).flatMap((t) => t.inserts).filter((x) => x.kind === 'dialogue');
+  const current = slots[0] && slots[0].kind === 'dialogue' ? slots[0].params.preset : 'cinema';
+  const [preset, setPreset] = useState<DialoguePresetId>(current === 'custom' ? 'cinema' : current);
+  const bypassed = slots.length > 0 && slots.every((x) => x.bypass);
+  return (
+    <div className="snd-panel" data-automation-id="sound-dialogue">
+      <div className="snd-panel__head">Polish dialogue</div>
+      <div className="snd-check">
+        <select className="snd-select" value={preset} data-automation-id="sound-dialogue-preset" onChange={(e) => setPreset(e.target.value as DialoguePresetId)}>
+          {DIALOGUE_PRESET_IDS.map((id) => <option key={id} value={id}>{DIALOGUE_PRESETS[id].label}</option>)}
+        </select>
+        <span className="snd-hint" style={{ whiteSpace: 'normal' }}>{DIALOGUE_PRESETS[preset].hint}</span>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          <button type="button" className="snd-btn snd-btn--primary" data-automation-id="sound-dialogue-apply" onClick={() => run('dialogue.apply', { preset })}>
+            {slots.length ? 'Use this preset' : 'Put on dialogue tracks'}
+          </button>
+          {slots.length > 0 && (
+            <button type="button" className={`snd-btn ${bypassed ? '' : 'snd-btn--on'}`} data-automation-id="sound-dialogue-ab" title="Compare before and after; the timing stays the same" onClick={() => run('dialogue.bypass')}>
+              {bypassed ? 'A: Original' : 'B: Polished'}
+            </button>
+          )}
+        </div>
+        <span className="snd-hint" style={{ whiteSpace: 'normal' }}>
+          {slots.length
+            ? `Dialog Pro is on ${slots.length} track${slots.length === 1 ? '' : 's'}: noise reduction, de-reverb, EQ, leveler, de-esser, compressor. Fine-tune it in the insert (Mix window).`
+            : 'Works on tracks with the Dialog role (otherwise on tracks recognised as dialogue).'}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 /* ─── Studio (own layout, ArtCraft way) ─── */
 
 type CheckItem = { level: 'ok' | 'warn' | 'bad'; text: string };
@@ -291,6 +326,7 @@ export const StudioView: React.FC<ViewProps> = (p) => {
       </div>
       <div className="snd-col" style={{ width: 300, flex: 'none', borderLeft: '1px solid var(--snd-line)', padding: 6, gap: 6, overflow: 'auto' }}>
         <LoudnessPanel meters={p.meters} mix={p.mix} run={p.run} compact />
+        <DialoguePanel mix={p.mix} run={p.run} />
         <div className="snd-panel" data-automation-id="sound-studio-check">
           <div className="snd-panel__head">Mix Check</div>
           <div className="snd-check">
