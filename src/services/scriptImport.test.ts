@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import {
-  ASK_ABOVE_WORDS, blocksToChapters, chaptersToText, countWords, decodeEntities, describeImport, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPlainText,
-  isChapterLine, limitScriptText, listZipEntries, pdfPagesToBlocks, readEpub, readZipEntry, resolveZipPath, textToBlocks, type PdfLine,
-} from './scriptImport.ts';
+import { ASK_ABOVE_WORDS, blocksToChapters, chaptersToText, countWords, decodeEntities, describeImport, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPlainText, isChapterLine, limitScriptText, listZipEntries, pdfPagesToBlocks, readEpub, readZipEntry, resolveZipPath, textToBlocks, type PdfLine, separateNotes, importedFromHtml } from './scriptImport.ts';
 
 // ---- a ZIP and an EPUB made for the tests -----------------------------------------------------------------------------------
 
@@ -67,7 +64,7 @@ test('HTML becomes paragraphs and headings, without scripts, styles, the head or
   ]);
   assert.deepEqual(htmlToBlocks(''), []);
   assert.deepEqual(htmlToBlocks('<p>a < b</p>'), [{ kind: 'paragraph', text: 'a < b' }]);
-  assert.deepEqual(htmlToBlocks('<ul><li>one</li><li>two</li></ul><table><tr><td>a</td><td>b</td></tr></table>').map((b) => b.text), ['one', 'two', 'a b']);
+  assert.deepEqual(htmlToBlocks('<ul><li>one</li><li>two</li></ul><table><tr><td>a</td><td>b</td></tr></table>').map((b) => b.text), ['one', 'two', 'a; b']);
 });
 
 // ---- chapters ------------------------------------------------------------------------------------------------------------------
@@ -272,4 +269,42 @@ test('a short book with few pages does not lose lines that merely look alike', (
   const pages: PdfLine[][] = [0, 1, 2].map((i) => [{ text: `Chapter ${['One', 'Two', 'Three'][i]} begins here`, x: 72, y: 760, size: 9 }, ...lines([`Body text number ${i} of the story goes on.`], 700)]);
   const text = pdfPagesToBlocks(pages).map((b) => b.text).join(' ');
   assert.ok(text.includes('Chapter One begins here') && text.includes('Chapter Three begins here'));
+});
+
+// ---- notes, verse, tables and what is not the book (APP-141) -----------------------------------------------------------------------
+
+test('the cells of a table row make one line, whatever they hold', () => {
+  const blocks = htmlToBlocks('<table><tr><th><p>Year</p></th><th><p>Ships</p></th></tr><tr><td>1820</td><td><p>412</p><p>sail</p></td></tr></table><p>After.</p>');
+  assert.deepEqual(blocks.map((block) => block.text), ['Year; Ships', '1820; 412 sail', 'After.']);
+});
+
+test('verse keeps its lines together and a blank line between stanzas', () => {
+  const boxed = htmlToBlocks('<div class="stanza"><div class="line">The tide goes out,</div><div class="line">And leaves the boats;</div></div><div class="stanza"><div class="line">The pilot waits.</div></div>');
+  assert.deepEqual(boxed.map((block) => block.text), ['The tide goes out,\nAnd leaves the boats;', 'The pilot waits.']);
+  const broken = htmlToBlocks('<div>First line,<br/>\n<br/>     Second stanza,<br/> its next line.</div>');
+  assert.deepEqual(broken.map((block) => block.text), ['First line,\n\nSecond stanza,\nits next line.']);
+});
+
+test('footnotes leave the text with their numbers, and links that are not note numbers stay', () => {
+  const { html, notes } = separateNotes('<p>Measured.<a epub:type="noteref" href="#n1"><sup>1</sup></a> Found.<sup><a href="#footnote-2" id="footnote-ref-2">[2]</a></sup> See <a href="#c2">chapter two</a> and page <a href="#p12">12</a>.</p>'
+    + '<aside epub:type="footnote" id="n1"><p>The survey.</p></aside><ol><li id="footnote-2"><p>The minute book. <a href="#footnote-ref-2">↑</a></p></li></ol>');
+  assert.deepEqual(notes, ['The survey.', 'The minute book.']);
+  assert.deepEqual(htmlToBlocks(html).map((block) => block.text), ['Measured. Found. See chapter two and page 12.']);
+});
+
+test('notes a book already keeps under their own heading stay there with their numbers, also in the files that follow', () => {
+  const first = separateNotes('<h2>Footnotes</h2><p class="footnote"><a id="fn1"/> <a href="c1.html#fnref1">[1]</a> What, says he.</p><p>A second paragraph of it.</p>');
+  assert.equal(first.ownNotes, true);
+  assert.deepEqual(first.notes, []);
+  const next = separateNotes('<p class="footnote"><a href="c1.html#fnref2">[2]</a> The next one.</p>', first.ownNotes);
+  assert.deepEqual(next.notes, []);
+  assert.deepEqual(htmlToBlocks(next.html).map((block) => block.text), ['[2] The next one.']);
+});
+
+test('a Word import puts the notes last and leaves out a contents page and Gutenberg pages', () => {
+  const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ');
+  const script = importedFromHtml('a.docx', 'docx', `<div class="pg-boilerplate pgheader"><div><p>The Project Gutenberg licence.</p></div></div><h1>Contents</h1><p>Chapter 1</p><h1>Chapter 1</h1><p>${words(8)}<sup><a href="#footnote-1">[1]</a></sup></p><h1>Chapter 2</h1><p>${words(5)}</p><ol><li id="footnote-1"><p>The note.</p></li></ol>`);
+  assert.deepEqual(script.chapters.map((chapter) => chapter.title), ['Chapter 1', 'Chapter 2', 'Footnotes']);
+  assert.doesNotMatch(script.chapters.map((chapter) => chapter.text).join(' '), /Gutenberg|\[1\]/);
+  assert.match(script.notes.join(' '), /Left out as not part of the text: "Contents"\..*1 footnote was taken out/);
 });

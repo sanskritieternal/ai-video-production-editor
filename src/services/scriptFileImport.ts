@@ -3,7 +3,7 @@
 import mammoth from 'mammoth/mammoth.browser';
 import { getPdfJsLib } from './pdfParsingService';
 import {
-  IMPORT_LIMITS, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPdfPages, importedFromPlainText, readEpub,
+  IMPORT_LIMITS, importedFromHtml, importedFromEpub, importedFromPdfPages, importedFromPlainText, readEpub,
   type ImportedScript, type PdfLine,
 } from './scriptImport';
 import { pdfItemsToLines, type PdfItem } from './pdfLayout';
@@ -136,7 +136,7 @@ const readPdf = async (file: File, options: ReadOptions = {}): Promise<ImportedS
 
 const readDocx = async (file: File): Promise<ImportedScript> => {
   const result = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
-  const script = importedFromBlocks(file.name, 'docx', htmlToBlocks(result.value || ''));
+  const script = importedFromHtml(file.name, 'docx', result.value || '');
   if (!script.words) throw new Error('No text was found in this Word file.');
   return script;
 };

@@ -42,18 +42,87 @@ const DROP_ELEMENTS = ['script', 'style', 'head', 'svg', 'nav', 'math', 'templat
 const BREAK = '\u0001';
 const tidyInline = (text: string): string => decodeEntities(text)
   .replace(/[\s ]+/g, (run) => (run.includes(BREAK) ? run : ' '))
-  .replace(/ ?\u0001[ \u0001]*/g, '\n')
+  // One break is a new line; two or more are the gap between two stanzas.
+  .replace(/ ?\u0001[ \u0001]*/g, (run) => (run.indexOf('\u0001') === run.lastIndexOf('\u0001') ? '\n' : '\n\n'))
   .replace(/ +/g, ' ')
   .trim();
+
+/** A line of verse set as a box of its own: the lines of one stanza stay together. */
+const VERSE_LINE = /<(div|p)\b[^>]*\bclass\s*=\s*"(?:[^"]*\s)?(line|verse-line|verse|i\d{1,2})(?:\s[^"]*)?"[^>]*>((?:(?!<\1\b|<br\b)[\s\S])*?)<\/\1>/gi;
+
+// ---- notes and what is not part of the book --------------------------------------------------------------------------------------
+
+/** Takes whole elements out of a document: every one whose opening tag `wanted` accepts, with what it holds. */
+const takeElements = (html: string, wanted: (tag: string, name: string) => boolean): { html: string; taken: string[] } => {
+  const open = /<([a-zA-Z][a-zA-Z0-9:-]*)\b[^>]*>/g;
+  const taken: string[] = [];
+  let kept = '';
+  let from = 0;
+  let match: RegExpExecArray | null;
+  while ((match = open.exec(html)) !== null) {
+    if (match[0].endsWith('/>') || !wanted(match[0], match[1].toLowerCase())) continue;
+    // The matching end: elements of the same name inside it are counted.
+    const pair = new RegExp(`<(/?)${match[1]}\\b[^>]*>`, 'gi');
+    pair.lastIndex = open.lastIndex;
+    let depth = 1;
+    let end: RegExpExecArray | null = null;
+    while (depth && (end = pair.exec(html)) !== null) { if (end[1]) depth -= 1; else if (!end[0].endsWith('/>')) depth += 1; }
+    if (depth || !end) continue;
+    kept += html.slice(from, match.index);
+    taken.push(html.slice(open.lastIndex, end.index));
+    from = pair.lastIndex;
+    open.lastIndex = pair.lastIndex;
+  }
+  return { html: kept + html.slice(from), taken };
+};
+
+/** A footnote or endnote, as EPUB, Project Gutenberg and the Word converter mark them. */
+const isNote = (tag: string, name: string): boolean => ['aside', 'div', 'p', 'li', 'section', 'dd'].includes(name) && (
+  /\b(?:epub:type|role)\s*=\s*"(?:[^"]*\s)?(?:doc-)?(?:footnote|endnote|rearnote)(?:\s[^"]*)?"/i.test(tag)
+  || /\bclass\s*=\s*"(?:[^"]*\s)?footnote(?:\s[^"]*)?"/i.test(tag)
+  || /\bid\s*=\s*"(?:footnote|endnote)-\d+"/i.test(tag));
+/** Project Gutenberg's own header and licence, which are not the book. */
+const isBoilerplate = (tag: string): boolean => /\bclass\s*=\s*"[^"]*\bpg-?(?:boilerplate|header|footer)\b/i.test(tag);
+
+/** A link that is only a footnote's number or sign. */
+const noteReference = /(<sup\b[^>]*>\s*)?<a\b([^>]*?)(?<!\/)>((?:(?!<\/?a\b)[\s\S]){0,80})<\/a>(\s*<\/sup>)?/gi;
+const withoutNoteMarks = (html: string): string => html.replace(noteReference, (whole: string, sup: string | undefined, attributes: string, inside: string) => {
+  const mark = inside.replace(/<[^>]*>/g, '').trim();
+  if (!/\bhref\s*=\s*["'][^"']*#/i.test(attributes) || !/^(?:\[\s*(?:\d{1,4}|[a-z]|[*†‡§])\s*\]|\d{1,4}|[*†‡§]{1,3})$/i.test(mark)) return whole;
+  const marked = mark.startsWith('[') || Boolean(sup) || /<sup\b/i.test(inside) || /noteref|footnote|endnote|#(?:fn|ftn|note)/i.test(attributes);
+  return marked ? '' : whole;
+});
+
+/**
+ * A book's HTML without Gutenberg's pages and note numbers, and the notes taken out of it as lines of their own. `inNotes` says that this file goes
+ * on with a notes section begun in the file before; `ownNotes` in the answer says that such a section is open at the end of this one.
+ */
+export const separateNotes = (html: string, inNotes = false): { html: string; notes: string[]; ownNotes: boolean } => {
+  let book = takeElements(String(html || ''), isBoilerplate).html;
+  // A book that has its notes under a heading of their own already keeps them there, whole: a long note runs over paragraphs that carry no mark.
+  // A file with no heading of its own after such a section goes on with it.
+  const own = inNotes && !/<h[1-6]\b/i.test(book) ? 0 : book.search(/<h[1-6]\b[^>]*>(?:\s|<[^>]*>)*(?:foot|end)notes?\b/i);
+  const ownNotes = own >= 0 ? book.slice(own) : '';
+  if (ownNotes) book = book.slice(0, own);
+  const separated = takeElements(book, isNote);
+  const notes = separated.taken
+    // The arrow that leads back to the text is not part of the note.
+    .map((inner) => htmlToBlocks(inner.replace(/<a\b[^>]*>\s*(?:↑|↩︎?|&#8593;|&#x2191;)\s*<\/a>/gi, '')).map((block) => block.text).join(' ').trim())
+    .filter(Boolean);
+  return { html: withoutNoteMarks(separated.html) + ownNotes, notes, ownNotes: own >= 0 };
+};
 
 /** The paragraphs and headings of an HTML or XHTML document, in order. Scripts, styles, the head and navigation are left out; a line break inside a paragraph is kept. */
 export const htmlToBlocks = (html: string): ScriptBlock[] => {
   // Comments, CDATA, the XML declaration and the document type are not text.
   let source = String(html || '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, ' ').replace(/<\?[\s\S]*?\?>/g, ' ').replace(/<!DOCTYPE[^>]*>/gi, ' ');
   for (const tag of DROP_ELEMENTS) source = source.replace(new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?</${tag}\\s*>`, 'gi'), ' ');
+  source = source.replace(VERSE_LINE, '$3<br/>');
   const blocks: ScriptBlock[] = [];
   let buffer = '';
   let heading = 0;
+  // Inside a table row the paragraphs of a cell do not end the line: the row is one line, its cells apart.
+  let cells: string[] | null = null;
   const flush = () => {
     const text = tidyInline(buffer);
     buffer = '';
@@ -69,6 +138,20 @@ export const htmlToBlocks = (html: string): ScriptBlock[] => {
     const name = match[1].toLowerCase().replace(/^[a-z]+:/, '');
     const closing = whole.startsWith('</');
     const level = /^h([1-6])$/.exec(name);
+    if (name === 'tr') {
+      if (!closing) { flush(); cells = []; continue; }
+      if (cells) {
+        const row = [...cells, tidyInline(buffer)].map((cell) => cell.replace(/\s*\n\s*/g, ' ')).filter(Boolean).join('; ');
+        buffer = '';
+        cells = null;
+        if (row) blocks.push({ kind: 'paragraph', text: row });
+        continue;
+      }
+    }
+    if (cells) {
+      if (name === 'td' || name === 'th') { if (closing) { cells.push(tidyInline(buffer)); buffer = ''; } continue; }
+      if (name === 'br' || BLOCK_TAGS.has(name) || level) { buffer += ' '; continue; }
+    }
     if (level) {
       flush();
       heading = closing ? 0 : Number(level[1]);
@@ -76,8 +159,6 @@ export const htmlToBlocks = (html: string): ScriptBlock[] => {
       buffer += BREAK;
     } else if (BLOCK_TAGS.has(name)) {
       flush();
-    } else if (name === 'td' || name === 'th') {
-      buffer += closing ? ' ' : '';
     }
   }
   flush();
@@ -184,6 +265,32 @@ export const limitScriptText = (text: string, limit: number = IMPORT_LIMITS.text
 export const importedFromBlocks = (name: string, kind: ScriptFileKind, blocks: ScriptBlock[], extra: { title?: string; author?: string; notes?: string[] } = {}): ImportedScript => {
   const chapters = blocksToChapters(blocks, { fallbackTitle: extra.title });
   return { name, kind, ...(extra.title ? { title: extra.title } : {}), ...(extra.author ? { author: extra.author } : {}), chapters, words: chapters.reduce((sum, chapter) => sum + chapter.words, 0), notes: extra.notes || [] };
+};
+
+/** The notes as a last chapter of their own (nothing is thrown away), with a sentence that says so. */
+const withFootnotes = (script: ImportedScript, footnotes: string[]): ImportedScript => {
+  if (!footnotes.length || !script.words) return script;
+  const text = footnotes.join('\n\n');
+  const words = countWords(text);
+  script.chapters = [...script.chapters, { title: 'Footnotes', text: `Footnotes\n\n${text}`, words }];
+  script.words += words;
+  script.notes.push(`${footnotes.length} footnote${footnotes.length === 1 ? ' was' : 's were'} taken out of the text into a last chapter, "Footnotes": leave it out if you do not want ${footnotes.length === 1 ? 'it' : 'them'} read.`);
+  return script;
+};
+
+/** A contents page or a list of pictures is not something to read aloud. */
+const LISTING = /^(?:table of contents|contents|(?:list of )?illustrations)\.?$/i;
+const withoutListings = (script: ImportedScript): ImportedScript => {
+  const kept = script.chapters.filter((chapter) => !LISTING.test(chapter.title.trim()));
+  if (!kept.length || kept.length === script.chapters.length) return script;
+  const left = script.chapters.filter((chapter) => !kept.includes(chapter));
+  return { ...script, chapters: kept, words: kept.reduce((sum, chapter) => sum + chapter.words, 0), notes: [...script.notes, `Left out as not part of the text: ${left.map((chapter) => `"${chapter.title}"`).join(', ')}.`] };
+};
+
+/** A Word file, as the HTML the converter makes of it. */
+export const importedFromHtml = (name: string, kind: ScriptFileKind, html: string): ImportedScript => {
+  const { html: body, notes } = separateNotes(html);
+  return withFootnotes(withoutListings(importedFromBlocks(name, kind, htmlToBlocks(body))), notes);
 };
 
 /** A plain text file: unchanged unless it has chapter lines, in which case it is cut at them (its own line breaks are kept: a script is not reflowed). */
@@ -320,14 +427,7 @@ export const importedFromPdfPages = (name: string, pages: PdfLine[][], notes: st
   const columns = pages.filter((page) => page.some((line) => line.margin !== undefined)).length;
   const script = importedFromBlocks(name, 'pdf', pdfPagesToBlocks(body), { notes: [...notes] });
   if (columns) script.notes.push(`${columns} page${columns === 1 ? ' was' : 's were'} read as two columns, the left one first: check the order of the text.`);
-  if (footnotes.length && script.words) {
-    const text = footnotes.join('\n\n');
-    const words = countWords(text);
-    script.chapters = [...script.chapters, { title: 'Footnotes', text: `Footnotes\n\n${text}`, words }];
-    script.words += words;
-    script.notes.push(`${footnotes.length} footnote${footnotes.length === 1 ? ' was' : 's were'} taken out of the text into a last chapter, "Footnotes": leave it out if you do not want ${footnotes.length === 1 ? 'it' : 'them'} read.`);
-  }
-  return script;
+  return withFootnotes(script, footnotes);
 };
 
 // ---- ZIP and EPUB --------------------------------------------------------------------------------------------------------------
@@ -400,7 +500,7 @@ export const resolveZipPath = (base: string, href: string): string => {
   return out.join('/');
 };
 
-export type EpubSection = { path: string; blocks: ScriptBlock[] };
+export type EpubSection = { path: string; blocks: ScriptBlock[]; notes?: string[] };
 
 /** The book of an EPUB: its title and author, and the text of its reading order (navigation files and sections marked not linear are left out). */
 export const readEpub = async (bytes: Uint8Array): Promise<{ title?: string; author?: string; sections: EpubSection[] }> => {
@@ -418,13 +518,16 @@ export const readEpub = async (bytes: Uint8Array): Promise<{ title?: string; aut
   const title = decodeEntities((/<dc:title\b[^>]*>([\s\S]*?)<\/dc:title>/i.exec(opf)?.[1] || '').replace(/<[^>]+>/g, '')).trim();
   const author = decodeEntities((/<dc:creator\b[^>]*>([\s\S]*?)<\/dc:creator>/i.exec(opf)?.[1] || '').replace(/<[^>]+>/g, '')).trim();
   const sections: EpubSection[] = [];
+  let inNotes = false;
   for (const item of spine) {
     const found = manifest.get(item.id);
     if (!found || item.linear.toLowerCase() === 'no' || /\bnav\b/.test(found.properties) || !/x?html/i.test(found.type)) continue;
     const path = resolveZipPath(opfPath, found.href);
     if (!byName.has(path)) continue;
-    const blocks = htmlToBlocks(await read(path));
-    if (blocks.length) sections.push({ path, blocks });
+    const { html, notes, ownNotes } = separateNotes(await read(path), inNotes);
+    inNotes = ownNotes;
+    const blocks = htmlToBlocks(html);
+    if (blocks.length || notes.length) sections.push({ path, blocks, notes });
   }
   if (!sections.length) throw new Error('No text was found in this EPUB (its pages may be pictures).');
   return { ...(title ? { title } : {}), ...(author ? { author } : {}), sections };
@@ -433,10 +536,11 @@ export const readEpub = async (bytes: Uint8Array): Promise<{ title?: string; aut
 /** The chapters of an EPUB: from its headings; a book whose sections carry no headings gets one chapter for each section. */
 export const importedFromEpub = (name: string, book: { title?: string; author?: string; sections: EpubSection[] }): ImportedScript => {
   const all = book.sections.flatMap((section) => section.blocks);
+  const footnotes = book.sections.flatMap((section) => section.notes || []);
   const hasHeadings = all.some((block) => block.kind === 'heading');
-  if (hasHeadings || book.sections.length < 2) return importedFromBlocks(name, 'epub', all, book);
+  if (hasHeadings || book.sections.length < 2) return withFootnotes(withoutListings(importedFromBlocks(name, 'epub', all, { title: book.title, author: book.author })), footnotes);
   const chapters = book.sections.map((section, index): ScriptChapter => chapterOf(`Section ${index + 1}`, section.blocks)).filter((chapter) => chapter.words >= 10);
-  return { name, kind: 'epub', ...(book.title ? { title: book.title } : {}), ...(book.author ? { author: book.author } : {}), chapters, words: chapters.reduce((sum, chapter) => sum + chapter.words, 0), notes: ['The book has no chapter headings, so each section of the file is a chapter.'] };
+  return withFootnotes({ name, kind: 'epub', ...(book.title ? { title: book.title } : {}), ...(book.author ? { author: book.author } : {}), chapters, words: chapters.reduce((sum, chapter) => sum + chapter.words, 0), notes: ['The book has no chapter headings, so each section of the file is a chapter.'] }, footnotes);
 };
 
 /** A sentence for what the import found. */
