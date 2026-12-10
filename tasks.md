@@ -26,6 +26,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Owner list (O-, L-) | 66 |
 | Plans in future-improvements/ | 17 of 59 |
 | Completed or closed tracker rows | 576 (listed at the end) |
+| Tracker rows (APP, GEN) | 26 |
+| Owner list (O-, L-) | 60 |
+| Plans in future-improvements/ | 17 of 58 |
+| Completed or closed tracker rows | 557 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -130,6 +134,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-74 | Try the 3.2.235 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): import one or two of your own scanned books or script PDFs that have footnotes or tables (ScriptFlow or the Voice page) and check the Footnotes chapter holds the notes and the table rows read correctly | Open | Done: full suite (4957 pass), and in the packaged app a 5-page generated scan gave all 6 footnotes in the Footnotes cha… |
 | O-75 | Try the 3.2.236 build (it is the QA copy now): set a shot's Sound policy to Silent, film it on a model with no sound switch (for example Grok or the hosted VEO Studio) and check the clip is silent, the shot has a "Clip sound removed" note and the version before it still has sound | Open | Done: unit tests with the real ffmpeg, full suite (4961 pass), and in the packaged app the removal turned a test clip w… |
 | O-76 | Try the 3.2.237 build (it is the QA copy now): import one of your own EPUB or Word files that has footnotes, a table or poetry (ScriptFlow or the Voice page) and check the notes are in the Footnotes chapter, table rows read as lines and stanzas stay together | Open | Done: generated EPUB and Word files and Project Gutenberg's Iliad imported in the packaged app; full suite 4954 pass, 1… |
+| O-201 | Open | Upstream track move (APP-701, branch claude/upstream-track-move, not merged): decide when to merge it and release it; in the packaged app, check dragging a clip above the top row or below the last ro… | Merge or release on your word; try the three checks on your machine. |
 
 ## 3. Plans in future-improvements/
 
@@ -200,6 +205,11 @@ The status is read from each plan's own status line; open the file to see what i
 ## 4. Completed and closed tracker rows
 
 <details><summary>576 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+| [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Built or merged (check the file for leftovers) | Stages 0, 1, 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-track-move; track move only, not released. Date: 2026-12-09. |
+
+## 4. Completed and closed tracker rows
+
+<details><summary>557 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -733,6 +743,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-568 | Completed | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on… |
 | APP-569 | Completed | Imported chapter titles with Roman numerals are shown as "Book Ii.", "Book Iv." |
 | APP-570 | Completed | When the app's browser storage is full, the editor opens to a blank window and stays blank: an unhandled QuotaExceededError on saving studi… |
+| APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
