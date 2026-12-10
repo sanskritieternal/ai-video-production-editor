@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 34 |
 | Owner list (O-, L-) | 77 |
-| Plans in future-improvements/ | 20 of 72 |
+| Plans in future-improvements/ | 21 of 73 |
 | Completed or closed tracker rows | 582 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -42,7 +42,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | Watch for it at the next package checks; if it comes back, read the main-process log before closing |
 | APP-568 | App | Improvement | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on screen to a model t… | Pending | Say in the Automatic hint that an on-screen character's mouth follows the recording on such a model |
-| APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4 | Pending | Dry run: 2 commits, 12 conflicted files; ApiKeyModal.tsx 5, VideoGenerationWorkspace.tsx 5. Overlaps our model registry (plan 49), so likely redo as registry e… |
+| APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Compare report written 2026-12-10 (plan 93). Most upstream models are already here; missing: GPT Image 2.6, Seedream 5.5, MAGI-2, ElevenLabs v4 outside the Voi… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (unreleased, branch claude/upstream-edit-small, not merged): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Dry run: 4 commits with EXR, 14 conflicted files; NukeView.tsx 4, package-lock. APP-702 depends on this group. Not planned or built. |
 | APP-714 | App | Suggestion | Upstream MCP additions: screenshots of any page, UI element list, window routing, photo_paint and photo_f* tools, playback tools | Pending | Dry run: 4 commits, 6 conflicted files (studio-mcp-server.js 3, PhotoWorkspace.tsx 2, photoTools.ts, mcpModel.ts). Not planned or built. |
@@ -230,6 +230,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
 | [91-upstream-sound-compare.md](future-improvements/91-upstream-sound-compare.md) Plan 91: upstream Sound, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-717. |
 | [92-upstream-3d-compare.md](future-improvements/92-upstream-3d-compare.md) Plan 92: upstream 3D and Set Design, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-718. |
+| [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | report only, nothing built. Date: 2026-12-10. Tracker: APP-711. |
 
 ## 4. Completed and closed tracker rows
 
