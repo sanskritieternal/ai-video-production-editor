@@ -7,7 +7,14 @@ import { describeRecordingFit, planDialogueRecording, recordingLimits } from '..
 import { describeVoiceUsed, resolveVoice } from '../services/resolveVoice';
 import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { isNarratorVoice } from '../services/narratorVoice';
-import { engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
+import { bytesToUrl, engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
+import { planVoiceChange } from '../services/dialogueChange';
+import { detectScriptLanguage } from '../services/narratorSuggestion';
+import { convertClipVoice } from '../services/voiceConvertClip';
+import { decodeMediaItem } from '../services/voiceSampleDecode';
+import { encodeWav16 } from '../services/voiceSample';
+import { stripClipAudio } from '../services/stripClipAudio';
+import { ELEVENLABS_KEY_STORAGE } from '../services/elevenLabsClone';
 import { confirmAction, notify } from '../services/appDialogs';
 
 type Props = {
@@ -24,6 +31,8 @@ type Props = {
   clipSeconds?: number;
   /** Opens a shot's text (the Storyboard) so a long line can be shortened. */
   onOpenShotText?: (shot: number) => void;
+  /** The project folder, so the model's own sound can be taken off a clip whose voice was changed (desktop app). */
+  projectPath?: string | null;
 };
 
 const shotList = (numbers: number[]): string => `shot${numbers.length === 1 ? '' : 's'} ${numbers.join(', ')}`;
@@ -33,7 +42,7 @@ const shotList = (numbers: number[]): string => `shot${numbers.length === 1 ? ''
  * takes a recording the one button that records every speaking shot with its character's locked voice (stage 3).
  * Shows nothing when all is well and no shot goes the recording route.
  */
-const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts, setMediaItems, context, modelId, modelName, references, speakingOptions, clipSeconds, onOpenShotText }) => {
+const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts, setMediaItems, context, modelId, modelName, references, speakingOptions, clipSeconds, onOpenShotText, projectPath }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const cancelRef = useRef(false);
   const warnings = dialogueWarnings(shots, modelId, modelName, storyBible.voiceSource, speakingOptions, { references, filmChoice: storyBible.dialogueVoice });
@@ -42,7 +51,9 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
   const plan = planDialogueRecording({ shots, modelId, options: speakingOptions, projectSource: storyBible.voiceSource, filmChoice: storyBible.dialogueVoice, references, clipSeconds, recordedSecondsOf });
   const limits = recordingLimits(modelId);
   const tooLong = describeRecordingFit(plan.fit, limits, clipSeconds);
-  if (warnings.length === 0 && plan.fit.length === 0) return null;
+  const language = detectScriptLanguage(shots.map((shot) => shot.voiceoverText || '').filter((text) => text.trim()));
+  const change = planVoiceChange({ shots, modelId, options: speakingOptions, projectSource: storyBible.voiceSource, filmChoice: storyBible.dialogueVoice, references, language: language?.code });
+  if (warnings.length === 0 && plan.fit.length === 0 && change.jobs.length === 0 && change.skipped.length === 0) return null;
   const groups = summarizeDialogueWarnings(warnings);
   const apply = (numbers: number[], patch: Partial<ShotPrompt>) => {
     const wanted = new Set(numbers);
@@ -103,6 +114,58 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
     { tone: lastError ? 'warning' : 'success' });
   };
 
+  /**
+   * The model spoke these clips in a voice of its own. Each clip's sound is read in the browser, changed into the character's locked
+   * ElevenLabs voice (words, timing and delivery stay), kept as the shot's recording, and the model's sound is taken off the clip.
+   */
+  const changeVoices = async () => {
+    if (!setMediaItems || change.jobs.length === 0) return;
+    let hasKey = false;
+    try { hasKey = Boolean(window.localStorage.getItem(ELEVENLABS_KEY_STORAGE)); } catch { /* storage blocked */ }
+    if (!hasKey) { notify('Add your ElevenLabs key in Settings first: the voice changer is an ElevenLabs service.', { tone: 'warning' }); return; }
+    const names = [...new Set(change.jobs.map((job) => job.characterName))].join(', ');
+    const canStrip = typeof window !== 'undefined' && Boolean(window.electron?.media) && Boolean(projectPath);
+    const english = !language || language.code === 'en' ? '' : ` The film is in ${language.label}; the voice changer model that lists it is chosen from your ElevenLabs account, and ElevenLabs' default is English only.`;
+    const agreed = await confirmAction(
+      `The sound of ${change.jobs.length} filmed clip${change.jobs.length === 1 ? ' is' : 's are'} sent to ElevenLabs' voice changer, one request each, and changed into ${names}'s locked voice. The words, timing and delivery stay; the voice changes. This uses ElevenLabs credits.${english}\n\n${canStrip ? "The model's own sound is then taken off each clip (the original is kept next to it)." : "The model's own sound stays on the clips until you remove it: that needs the desktop app and a saved project."}${change.skipped.length ? `\n\n${change.skipped.length} shot${change.skipped.length === 1 ? ' keeps' : 's keep'} the model's voice.` : ''}`,
+      { title: 'Change the voices?', confirmLabel: `Change ${change.jobs.length}` },
+    );
+    if (!agreed) return;
+    cancelRef.current = false;
+    let made = 0;
+    let left = 0;
+    let lastError = '';
+    const warningsSeen = new Set<string>();
+    for (let index = 0; index < change.jobs.length; index += 1) {
+      if (cancelRef.current) break;
+      const job = change.jobs[index];
+      const shot = shots.find((entry) => entry.shot === job.shot);
+      if (!shot?.videoUrl) continue;
+      setBusy(`Changing the voice of shot ${job.shot} (${index + 1} of ${change.jobs.length})`);
+      try {
+        const sound = await decodeMediaItem({ id: `clip-${job.shot}`, name: `Shot ${job.shot}`, type: 'video', url: shot.videoUrl } as MediaItem);
+        const wav = encodeWav16(sound.samples, sound.rate);
+        const audio = { id: `clip-sound-${job.shot}`, name: `Shot ${job.shot} model voice`, type: 'audio', url: bytesToUrl(wav, 'audio/wav'), source: 'generated', duration: sound.samples.length / sound.rate } as MediaItem;
+        const result = await convertClipVoice(audio, { voiceId: job.voiceId, label: job.label }, { language: language?.code });
+        if (result.warning) warningsSeen.add(result.warning);
+        const named = { ...result.item, name: `Shot ${job.shot} ${job.characterName} Voiceover` };
+        setMediaItems((previous) => [...previous, named]);
+        const stripped = canStrip ? await stripClipAudio(projectPath, shot.videoUrl) : { ok: false, error: '' };
+        if (!stripped.ok) left += 1;
+        setShotPrompts((previous) => previous.map((entry) => (entry.shot === job.shot ? { ...entry, voiceoverUrl: named.url, ...(stripped.ok ? { audioRemoved: true } : {}) } : entry)));
+        made += 1;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : String(error);
+        break;
+      }
+    }
+    setBusy(null);
+    const notes = [...warningsSeen].join(' ');
+    notify(made
+      ? `${made} of ${change.jobs.length} clip${change.jobs.length === 1 ? '' : 's'} changed into the character's voice.${left ? ` The model's own sound is still on ${left}: remove it (Storyboard, Remove sound from this clip) once the project is saved, or both voices will play.` : ''}${lastError ? ` It stopped: ${lastError}` : ''}${notes ? ` ${notes}` : ''} Listen to a clip before you use them all.`
+      : lastError || 'Nothing was changed.', { tone: lastError || left || notes ? 'warning' : 'success' });
+  };
+
   const recorded = plan.fit.length - plan.toRecord.length;
   return (
     <div className="batch-controls" role="group" aria-label="Speaking characters">
@@ -117,6 +180,18 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
           </span>
         );
       })}
+      {(change.jobs.length > 0 || change.skipped.length > 0) && (
+        <div className="text-xs text-fg-muted" style={{ flexBasis: '100%' }} role="status" data-testid="dialogue-change-status">
+          {change.jobs.length > 0 && <p>{change.jobs.length} filmed clip{change.jobs.length === 1 ? ' has' : 's have'} the model's own voice. {change.jobs.length === 1 ? 'It can' : 'They can'} be changed into {[...new Set(change.jobs.map((job) => job.characterName))].join(', ')}'s locked ElevenLabs voice (shot{change.jobs.length === 1 ? '' : 's'} {change.jobs.map((job) => job.shot).join(', ')}).</p>}
+          {change.skipped.length > 0 && (
+            <ul className="mt-1 flex flex-col gap-1">
+              {change.skipped.map((entry) => <li key={entry.shot}>Shot {entry.shot}: {entry.reason}</li>)}
+            </ul>
+          )}
+          {setMediaItems && change.jobs.length > 0 && !busy && <button type="button" className="app-button app-primary mt-1" onClick={() => { void changeVoices(); }} title="Change the voice of each filmed clip to its character's locked ElevenLabs voice">Change the voices ({change.jobs.length})</button>}
+          {busy && change.jobs.length > 0 && <button type="button" className="app-button app-secondary mt-1" onClick={() => { cancelRef.current = true; }}>{busy} · Stop</button>}
+        </div>
+      )}
       {plan.fit.length > 0 && (
         <>
           <span className="batch-controls__status" role="status" style={{ flexBasis: '100%' }} data-testid="dialogue-recording-status">

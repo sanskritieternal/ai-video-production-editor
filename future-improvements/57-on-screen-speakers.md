@@ -1,6 +1,6 @@
 # Plan 57: characters who speak on screen (their voice, their mouth, and dialogue between characters)
 
-Status: stages 0 to 3 done (2026-12-10), checked by unit tests only; stages 4-7 planned, not started. Date: 2026-12-10.
+Status: stages 0 to 4 done (2026-12-10), checked by unit tests only; stages 5-7 planned, not started. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-559 to APP-564 (check the free ids again before the first row is written). Follows plan 55 (one voice per character) and plan 56 (the off-screen narrator).
 
@@ -152,3 +152,9 @@ What stays the same: `speechTurnsOf(shot)` is the one place that reads a shot's 
 - The Filming page's speaking-characters panel has **Record the speaking shots**: it asks first (voices used, credits, characters with no voice chosen, lines that are too long), records in shot order with the character's own voice (the picked voice endpoint does not override a character's voice), and can be stopped.
 - Found on the way: a recorded on-screen speaker was filmed under the narrator's "ambience only, nobody speaks or moves their lips" rule (the Recorded voiceover source and the film's Clip sound policy). That would fight the lip sync, so such a shot is now filmed as Automatic with the model's sound policy left alone. Narrator shots are unchanged.
 - Not done, needs real clips: the Seedance recording is given with the prompt unchanged; whether it is used for speech is unknown, and the prompt is not changed until a real clip says it must be.
+
+### Stage 4 results (2026-12-10)
+
+- `dialogueChange.ts` picks the filmed clips the model spoke itself (a model that speaks, shot choice Automatic or "Change the voice afterwards", no recording yet, sound not yet removed) and names the ones that keep the model's voice: a character with no ElevenLabs voice (the reason names their engine) or a language the multilingual voice changer does not list (Gujarati, Bengali, Telugu, Kannada, Malayalam, Punjabi).
+- The **Change the voices** button reads each clip's sound with `decodeMediaItem`, makes a WAV with `encodeWav16`, converts it with `convertClipVoice` (which picks the model that lists the film's language), keeps the result as the shot's recording and takes the model's sound off the clip with `stripClipAudio`. When the strip cannot run (web app, unsaved clip), the result is still kept and the message says to remove the model's sound before using both.
+- Not checked: a real clip. Whether the browser decodes a model's mp4 sound, how well the converted voice matches the mouth, and the strip step are for the owner.
