@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Settings → AI providers → Custom endpoints has Quick add buttons, grouped by type: Groq, Together AI, Fireworks AI and Cerebras for text; OpenAI, Together AI and Gull Auto Boot for images; Gull Auto Boot for video; OpenAI and a local Kokoro server for voice. Each fills in the address and format, so you add the key. None was run with a real key yet.
+- Custom JSON endpoints can use {{width}} and {{height}} in the request body.
+
 ### Fixed
 
 - Filming: when a video model speaks a line and the voice notes name an accent (for example one taken from the character's locked voice), the prompt no longer also asks for a "neutral accent". A character who is seen is described as an adult rather than middle-aged.

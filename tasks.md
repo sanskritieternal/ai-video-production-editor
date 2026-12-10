@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 24 |
 | Owner list (O-, L-) | 67 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 577 (listed at the end) |
+| Completed or closed tracker rows | 578 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -200,7 +200,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>577 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>578 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -715,6 +715,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
 | APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |
 | APP-548 | Completed | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings d… |
+| APP-550 | Completed | More ready-made Quick add buttons on Custom endpoints, including Gull Auto Boot |
 | APP-551 | Completed | The offline OCR reads every page with English, Hindi and Gujarati together, which puts junk Latin and wrong-script letters into a pure Hind… |
 | APP-552 | Completed | A two-column scanned page is read straight across both columns |
 | APP-553 | Completed | The repeated-sentence check does not recover a repeated sentence in real Hindi |
