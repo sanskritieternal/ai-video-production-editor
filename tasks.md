@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 26 |
-| Owner list (O-, L-) | 63 |
+| Owner list (O-, L-) | 64 |
 | Plans in future-improvements/ | 17 of 59 |
 | Completed or closed tracker rows | 571 (listed at the end) |
 
@@ -129,6 +129,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-71 | Open | Try the 3.2.231 changes with real clips and your ears (plan 56, APP-554 to APP-557): (1) film one narrated shot on Veo with Clip sound under the narration set to Ambience only and listen: is there mu… | Done: unit tests, typecheck, and on screen in the dev server with stand-ins for the providers: the clip sound choice an… |
 | O-72 | Try the 3.2.232 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): (1) import a scanned Hindi or Gujarati book PDF and check the notes name one language and the text is in the right script; (2) import a scanned book with two columns and check the left column is read first; (3) transcribe a Hindi recording in which a sentence is said twice in a row with Whisper small and check both copies are written | Open | Done: unit tests, typecheck and the full suite (4905 pass), and the measurements on real files in plain node (APP-551 t… |
 | O-73 | Try plan 57 (speaking characters, 3.2.233) with real clips and your keys, in this order: (1) Seedance 2 Omni or 2.5 Ref: record one line, film with the recording and the prompt unchanged, and say whether the character speaks it; if not, say so and the prompt will be changed to refer to the recording; (2) Aurora or LTX 2.3 Pro: does the mouth follow the recorded voice, and how long can a line be before the model refuses or cuts it (the limits in the app, 10 s for LTX 2.3 Pro, 15 s for Wan and 60 s for Aurora, are from search results, not the providers' schemas); (3) a clip from a model that speaks (Veo, Seedance 2): **Change the voices** with an ElevenLabs voice, then listen: does the mouth still match, and is the model's sound gone from the clip; (4) a conversation of two characters over three or four shots: does the framing from **Set up the framing** read as one scene; (5) a Hindi film: does the voice changer pick the multilingual model | Open | Done: unit tests for each stage (route table, warnings, recording plan and fit, voice change plan, conversations, voice… |
+| O-74 | Try the 3.2.235 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): import one or two of your own scanned books or script PDFs that have footnotes or tables (ScriptFlow or the Voice page) and check the Footnotes chapter holds the notes and the table rows read correctly | Open | Done: full suite (4957 pass), and in the packaged app a 5-page generated scan gave all 6 footnotes in the Footnotes cha… |
 
 ## 3. Plans in future-improvements/
 
