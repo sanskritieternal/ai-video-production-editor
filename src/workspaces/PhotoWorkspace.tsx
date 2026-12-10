@@ -1424,6 +1424,10 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     if (!d.selection || !mask) { say('Create a selection first, or paint in mask mode.'); return false; }
     const model = opts.model ?? inpaintModel;
     const res: Resolution = opts.model ? (opts.model === 'flux-2-pro' ? 'match_input_image' : '2K') : resolution;
+    // The result goes to the document the fill was started in, even if another tab is active
+    // or the page was left meanwhile. Another project in between drops it.
+    const targetDocId = activeIdRef.current;
+    const startedIn = photoEditor.getSnapshot().epoch;
     setBusy(`${opts.label} …`);
     try {
       await ensureSmartFilters(d);
@@ -1457,7 +1461,18 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       // becomes its layer mask, so more of it can be shown or hidden later without generating again.
       const maskKey = store.put(featherMask(mask, 1.5), 'msk');
       const layer: RasterLayer = { ...makeRasterLayer(uid('L'), opts.layerName, key, d.width, d.height), mask: { pixelKey: maskKey, enabled: true } };
-      dispatch({ type: 'add', layer }, opts.label);
+      if (photoEditor.getSnapshot().epoch !== startedIn) return false;
+      if (!targetDocId || !photoEditor.getSnapshot().sessions.some((session) => session.id === targetDocId)) {
+        say(`${opts.label}: the document was closed before the result arrived.`);
+        return false;
+      }
+      if (targetDocId === activeIdRef.current) setLiveDoc(null);
+      setSessions((prev) => prev.map((session) => {
+        if (session.id !== targetDocId) return session;
+        const current = currentState(session.history);
+        const next = docReducer(current, { type: 'add', layer });
+        return next === current ? session : { ...session, history: commit(session.history, next, opts.label) };
+      }));
       say(`${opts.label} complete: inserted as a new layer with a layer mask. Click the mask thumbnail and paint white or black to change it.`);
       return true;
     } catch (e) {
@@ -1741,11 +1756,11 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       if (!base) { say('Die Ebenenmaske ist nicht mehr verfügbar.'); return false; }
       const { key, canvas: working } = store.copy(layer.mask.pixelKey, 'msk');
       st = {
-        tool: t, target: 'layerMask', mode: maskPaintMode(paintColorRef.current || fg, t === 'eraser'), layerId: layer.id, key, base, working,
+        tool: t, target: 'layerMask', mode: maskPaintMode(fg, t === 'eraser'), layerId: layer.id, key, base, working,
         buffer: makeCanvas(working.width, working.height), offset: { x: layer.x, y: layer.y }, dab: makeDab(b.size, b.hardness, '#ffffff'),
         // No selection clip: after a generative fill the selection usually still equals the
         // revealed area, so clipping made "einblenden" a no-op outside it (only hiding worked).
-        size: b.size, flow: b.flow, opacity: b.opacity, clip: undefined, last: p, carry: 0, cloneOffset: null, bounds: null,
+        size: b.size, flow: b.flow, opacity: b.opacity, clip: undefined, last: p, carry: 0, cloneOffset: null, sample: null, bounds: null,
       };
     } else {
       const layer = requireRaster(TOOL_INFO[t].label);
