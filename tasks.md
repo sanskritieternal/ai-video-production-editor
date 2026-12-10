@@ -22,58 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 24 |
-| Owner list (O-, L-) | 66 |
-| Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 576 (listed at the end) |
-| Tracker rows (APP, GEN) | 26 |
-| Owner list (O-, L-) | 60 |
-| Plans in future-improvements/ | 17 of 58 |
-| Completed or closed tracker rows | 557 (listed at the end) |
-| Tracker rows (APP, GEN) | 27 |
-| Owner list (O-, L-) | 62 |
-| Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 561 (listed at the end) |
-| Owner list (O-, L-) | 62 |
-| Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 562 (listed at the end) |
-| Tracker rows (APP, GEN) | 25 |
-| Tracker rows (APP, GEN) | 26 |
-| Tracker rows (APP, GEN) | 25 |
-| Owner list (O-, L-) | 62 |
-| Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 563 (listed at the end) |
-| Owner list (O-, L-) | 62 |
-| Owner list (O-, L-) | 63 |
-| Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 564 (listed at the end) |
-| Tracker rows (APP, GEN) | 26 |
-| Owner list (O-, L-) | 64 |
-| Plans in future-improvements/ | 18 of 61 |
-| Completed or closed tracker rows | 569 (listed at the end) |
-| Tracker rows (APP, GEN) | 29 |
-| Owner list (O-, L-) | 64 |
-| Plans in future-improvements/ | 17 of 60 |
-| Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 65 |
-| Plans in future-improvements/ | 17 of 61 |
-| Completed or closed tracker rows | 570 (listed at the end) |
-| Tracker rows (APP, GEN) | 26 |
-| Owner list (O-, L-) | 65 |
-| Plans in future-improvements/ | 17 of 60 |
-| Completed or closed tracker rows | 572 (listed at the end) |
-| Tracker rows (APP, GEN) | 25 |
-| Owner list (O-, L-) | 66 |
-| Plans in future-improvements/ | 18 of 60 |
-| Completed or closed tracker rows | 574 (listed at the end) |
-| Tracker rows (APP, GEN) | 26 |
-| Owner list (O-, L-) | 67 |
-| Plans in future-improvements/ | 18 of 60 |
-| Completed or closed tracker rows | 576 (listed at the end) |
-| Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 80 |
+| Tracker rows (APP, GEN) | 34 |
+| Owner list (O-, L-) | 82 |
 | Plans in future-improvements/ | 22 of 75 |
-| Completed or closed tracker rows | 583 (listed at the end) |
+| Completed or closed tracker rows | 587 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -90,11 +42,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | Watch for it at the next package checks; if it comes back, read the main-process log before closing |
 | APP-571 | App | Bug | A model-spoken line whose accent is filled from the locked voice also says "neutral accent" in the fixed voice profile that follows (and "a middle-aged woman"… | Pending | Leave the accent words out of VOICE_PROFILE when an accent is already given, and do not state an age the character does not have |
-| APP-558 | App | Improvement | Silent clips for video models that have no sound switch (Grok, Gemini Omni, VEO Studio hosted) are not automatic: the sound is removed only by hand with "Remov… | Pending | Plan 56 stage 1 left this open: a freshly filmed clip is held as video data and saved into the project folder later, and the sound can only be stripped from a… |
-| APP-565 | App | Bug | The voice history test for a damaged index fails now and then on Windows: an INDEX.JSON.tmp file is left beside the list | Pending |  |
-| APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (unreleased, branch claude/upstream-edit-small, not merged): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library… |
-| APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | Watch for it at the next package checks; if it comes back, read the main-process log before closing |
-| APP-568 | App | Improvement | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on screen to a model t… | Pending | Say in the Automatic hint that an on-screen character's mouth follows the recording on such a model |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-models, not merged): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul mode… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (unreleased, branch claude/upstream-edit-small, not merged): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-aces, not merged): ACES Transform effect and the export fix (APP-721). Colours checked in a dev se… |
@@ -102,9 +49,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): layer masks, non-destructive fill, the result goes to the document it started in. Mask… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-3d, not merged): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own re… |
-| APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-models, not merged): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul mode… |
-| APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
-| APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-aces, not merged): ACES Transform effect and the export fix (APP-721). Colours checked in a dev se… |
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -202,8 +146,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-204 | Open | Upstream export fixes (APP-706, branch claude/upstream-export-fixes, not merged): decide when to merge and release; in the desktop app import a title with transparency (ProRes 4444 or VP9 alpha), put… | Merge or release on your word; try both checks. |
 | O-205 | Open | Decide what to do about the 11 moderate npm audit advisories in the electron-builder build tools (APP-719): change the release workflow step to --audit-level=high, add overrides and test a build, wai… | Pick an option for the audit step. |
 | O-206 | Open | Try the upstream Burst Frame work with real keys: a MiniMax burst (prompt fits 2,000 characters), Storyboard "Fill scene with Burst Frame", and Filming "Review all takes" on a shot with two takes. Th… | Check on your machine with a Gemini key and a video key. |
-| O-207 | Open | Try the Images page parts with a key: pick a model in the new search list, add a reference picture (drop, paste, project) to a text-only model like seedream-v55-fal and check it switches to the edit… | Check on your machine with an image key. |
-| O-208 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
 | O-207 | Open | Try the Images page parts with a key: pick a model in the new search list, add a reference picture to a text-only model such as Seedream 5.0 Pro and check it switches to the Edit model, pick a format… | Check on your machine with an image key. |
 | O-208 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
 | O-209 | Open | Before the render cache is built: play your heaviest timeline in the Edit page with the dropped-frame meter and say whether frames drop. Also answer the four questions at the end of plan 89 (cache si… | Check on your machine and answer. |
@@ -280,18 +222,6 @@ The status is read from each plan's own status line; open the file to see what i
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
-| [88-upstream-edit-pipeline-compare.md](future-improvements/88-upstream-edit-pipeline-compare.md) Plan 88: upstream Edit pipeline, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-712. |
-| [89-edit-render-cache.md](future-improvements/89-edit-render-cache.md) Plan 89: render cache for the Edit page | Open | planned 2026-12-10, not started, waiting for the owner's go. Tracker: APP-712. |
-
-## 4. Completed and closed tracker rows
-
-<details><summary>576 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
-| [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Built or merged (check the file for leftovers) | Stages 0, 1, 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-track-move; track move only, not released. Date: 2026-12-09. |
-
-## 4. Completed and closed tracker rows
-
-<details><summary>557 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
-| [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-film-emulation; not released. Date: 2026-12-10. |
 | [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Open | not started. Date: 2026-12-09. |
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Open | not started. Date: 2026-12-10. |
 | [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |
@@ -300,24 +230,6 @@ The status is read from each plan's own status line; open the file to see what i
 | [85-upstream-burst-frame-and-take-review.md](future-improvements/85-upstream-burst-frame-and-take-review.md) Plan 85: upstream Burst Frame profiles, storyboard scene fill and Gemini take r… | Built or merged (check the file for leftovers) | built 2026-12-10 on branch claude/upstream-burst-frame (three upstream commits ported by hand); not merged, not released, not checked live. Date: 2026-12-10. |
 | [86-upstream-images-page-compare.md](future-improvements/86-upstream-images-page-compare.md) Plan 86: upstream Images page redesign, compare report (not built) | Built or merged (check the file for leftovers) | owner chose "new parts only" on 2026-12-10; built on branch claude/upstream-images-parts (not merged, not released). Tracker: APP-708, owner O-207. |
 | [87-upstream-character-sheets-compare.md](future-improvements/87-upstream-character-sheets-compare.md) Plan 87: upstream character sheet and creature workshop, compare report (not bu… | Built or merged (check the file for leftovers) | owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-710, owner O-208. |
-| [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
-| [94-upstream-mcp-compare.md](future-improvements/94-upstream-mcp-compare.md) 94. Upstream MCP (agent tools): compare report | Built or merged (check the file for leftovers) | option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714. |
-
-## 4. Completed and closed tracker rows
-
-<details><summary>564 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
-| [91-upstream-sound-compare.md](future-improvements/91-upstream-sound-compare.md) Plan 91: upstream Sound, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-717. |
-| [92-upstream-3d-compare.md](future-improvements/92-upstream-3d-compare.md) Plan 92: upstream 3D and Set Design, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-718. |
-| [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | option A built 2026-12-10 on branch claude/upstream-models (not merged). Options B and C not built. Tracker: APP-711. |
-
-## 4. Completed and closed tracker rows
-
-<details><summary>572 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
-| [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | option A built 2026-12-10 on branch claude/upstream-aces (not merged). Items 2 to 4 not built. Tracker: APP-713, APP-702, APP-721. |
-
-## 4. Completed and closed tracker rows
-
-<details><summary>576 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 | [88-upstream-edit-pipeline-compare.md](future-improvements/88-upstream-edit-pipeline-compare.md) Plan 88: upstream Edit pipeline, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-712. |
 | [89-edit-render-cache.md](future-improvements/89-edit-render-cache.md) Plan 89: render cache for the Edit page | Open | planned 2026-12-10, not started, waiting for the owner's go. Tracker: APP-712. |
 | [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
@@ -329,7 +241,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>583 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>587 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -863,13 +775,6 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-568 | Completed | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on… |
 | APP-569 | Completed | Imported chapter titles with Roman numerals are shown as "Book Ii.", "Book Iv." |
 | APP-570 | Completed | When the app's browser storage is full, the editor opens to a blank window and stays blank: an unhandled QuotaExceededError on saving studi… |
-| APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
-| APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
-| APP-705 | Completed | VR/360 from upstream: reframe effect, 360 viewer, spherical video V2 metadata, vr_* MCP tools |
-| APP-706 | Completed | Export fixes from upstream: an alpha overlay title exported on an opaque black frame, and baked effect frames were reused after the film ch… |
-| APP-707 | Completed | Upstream maintenance: npm audit advisories fix, skip burn-in test when ffmpeg lacks drawtext |
-| APP-709 | Completed | Upstream Burst Frame profiles (MiniMax), storyboard scene fill, Gemini video take review |
-| APP-708 | Completed | Images page from upstream: model picker, reference tray, ratio mapping, error text, MCP changes (new parts only) |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |

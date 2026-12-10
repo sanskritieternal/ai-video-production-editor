@@ -47,6 +47,5 @@ Our copy of the page changed in 26 commits since upstream branched; upstream rew
 ## What was built (new parts only)
 
 - Taken: ratio mapping with a note, failed-job error text, the searchable grouped model picker (fed from our model list, so endpoint models, show/hide and the status badges stay), the reference tray (moved under the prompt out of the advanced section, with pick-from-project/library and the edit-variant switch), MCP `mediaId` and `switch_to_edit_variant`, and `get_state` fields for the note and edit variant.
-- Not taken: the one-screen layout, the model list as a fixed list, the old camera data, and the mini tiles (`PresetMiniTiles`); the cost already sits next to Create Image.
 - Not taken: the one-screen layout, the fixed model list, the old camera data, and the mini tiles; the cost already sits next to Create Image.
 - Colours in the new components were changed to our tokens.
