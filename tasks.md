@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 79 |
-| Plans in future-improvements/ | 21 of 74 |
+| Plans in future-improvements/ | 22 of 75 |
 | Completed or closed tracker rows | 582 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -44,12 +44,13 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-568 | App | Improvement | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on screen to a model t… | Pending | Say in the Automatic hint that an on-screen character's mouth follows the recording on such a model |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-models, not merged): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul mode… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (unreleased, branch claude/upstream-edit-small, not merged): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library… |
-| APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Dry run: 4 commits with EXR, 14 conflicted files; NukeView.tsx 4, package-lock. APP-702 depends on this group. Not planned or built. |
+| APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Compare report written 2026-12-10 (plan 95). ACES merges with no conflicts and stands alone; float nodes, 3D/depth and OpenEXR conflict in 16 files together; 3… |
 | APP-714 | App | Suggestion | Upstream MCP additions: photo painting and selection tools, speed ramp, playback, 3D building and animation, Fusion tools | Pending | Option B done 2026-12-10 (unreleased, branch claude/upstream-mcp on claude/upstream-photo, not merged): 7 Photo tools and cut_speed_ramp. Photo tools run in a… |
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): layer masks, non-destructive fill, the result goes to the document it started in. Mask… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-3d, not merged): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own re… |
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
+| APP-721 | App | Bug | Export of video clips with Lens & Film FX can stay at 0% for ever: the bake waits for requestVideoFrameCallback, which some engines never call for a hidden vid… | Pending | Seen by reading code 2026-12-10, not reproduced here. src/fx/bake.ts has the old seek: the 15 s timeout is cleared before the frame signal is awaited. Upstream… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -67,7 +68,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-207 | App | Bug | electron/secure-network-proxy.test.js fails now and then with an EPERM on a temp file after a test ended | On hold | Branch fix/network-proxy-test-flake (unreleased; checked by running the test file 13 times and the whole suite, not in a packaged build) |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
 | APP-549 | App | Suggestion | The Concept page still receives four unused ElevenLabs voice-list props (elevenLabsVoices, handleLoadElevenLabsVoices, voiceListStatus, voiceListError) now tha… | On hold | Later: to be talked over with the owner first; not started |
-| APP-702 | App | Suggestion | Bring upstream OpenEXR support into this app (decoder, layers in the comp, Write EXR) | On hold | Dry run 2026-12-09: 10 conflicted files; needs upstream float compositing (f41bfdfe) first. No plan yet. |
+| APP-702 | App | Suggestion | Bring upstream OpenEXR support into this app (decoder, layers in the comp, Write EXR) | On hold | See plan 95 (2026-12-10): needs the float compositing nodes first. 5 conflicted files after the others. Not built. |
 
 ## 2. Owner list (needs the user, or work saved for later)
 
@@ -235,6 +236,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [92-upstream-3d-compare.md](future-improvements/92-upstream-3d-compare.md) Plan 92: upstream 3D and Set Design, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-718. |
 | [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | option A built 2026-12-10 on branch claude/upstream-models (not merged). Options B and C not built. Tracker: APP-711. |
 | [94-upstream-mcp-compare.md](future-improvements/94-upstream-mcp-compare.md) 94. Upstream MCP (agent tools): compare report | Built or merged (check the file for leftovers) | option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714. |
+| [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | report only, nothing built. Date: 2026-12-10. Tracker: APP-713, APP-702, APP-721. |
 
 ## 4. Completed and closed tracker rows
 
