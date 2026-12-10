@@ -9,6 +9,7 @@ import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { isNarratorVoice } from '../services/narratorVoice';
 import { bytesToUrl, engineIsPaid, type VoiceEngine } from '../services/voiceStudio';
 import { planVoiceChange } from '../services/dialogueChange';
+import { dialogueSequences } from '../services/dialogueSequences';
 import { detectScriptLanguage } from '../services/narratorSuggestion';
 import { convertClipVoice } from '../services/voiceConvertClip';
 import { decodeMediaItem } from '../services/voiceSampleDecode';
@@ -53,17 +54,18 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
   const tooLong = describeRecordingFit(plan.fit, limits, clipSeconds);
   const language = detectScriptLanguage(shots.map((shot) => shot.voiceoverText || '').filter((text) => text.trim()));
   const change = planVoiceChange({ shots, modelId, options: speakingOptions, projectSource: storyBible.voiceSource, filmChoice: storyBible.dialogueVoice, references, language: language?.code });
-  if (warnings.length === 0 && plan.fit.length === 0 && change.jobs.length === 0 && change.skipped.length === 0) return null;
+  const conversations = dialogueSequences({ shots: shots as never, references, modelId, options: speakingOptions, projectSource: storyBible.voiceSource, filmChoice: storyBible.dialogueVoice });
+  if (warnings.length === 0 && plan.fit.length === 0 && change.jobs.length === 0 && change.skipped.length === 0 && conversations.sequences.length === 0 && conversations.refused.length === 0) return null;
   const groups = summarizeDialogueWarnings(warnings);
   const apply = (numbers: number[], patch: Partial<ShotPrompt>) => {
     const wanted = new Set(numbers);
     setShotPrompts((previous) => previous.map((shot) => (wanted.has(shot.shot) ? { ...shot, ...patch } : shot)));
   };
 
-  const record = async (redo: boolean) => {
+  const record = async (redo: boolean, only?: number[]) => {
     if (!setMediaItems) return;
     const now = planDialogueRecording({ shots, modelId, options: speakingOptions, projectSource: storyBible.voiceSource, filmChoice: storyBible.dialogueVoice, references, clipSeconds, recordedSecondsOf, redo });
-    const lines = now.toRecord;
+    const lines = only ? now.toRecord.filter((line) => only.includes(line.shot)) : now.toRecord;
     if (lines.length === 0) { notify('Every speaking shot already has a recording.', { tone: 'info' }); return; }
     const narrator = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : undefined;
     const resolveFor = (shot: ShotPrompt) => resolveVoice({ character: shotVoiceCharacter(shot, references), characters, narrator, defaults: settingsVoiceDefault() });
@@ -118,17 +120,18 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
    * The model spoke these clips in a voice of its own. Each clip's sound is read in the browser, changed into the character's locked
    * ElevenLabs voice (words, timing and delivery stay), kept as the shot's recording, and the model's sound is taken off the clip.
    */
-  const changeVoices = async () => {
-    if (!setMediaItems || change.jobs.length === 0) return;
+  const changeVoices = async (only?: number[]) => {
+    const jobs = only ? change.jobs.filter((job) => only.includes(job.shot)) : change.jobs;
+    if (!setMediaItems || jobs.length === 0) return;
     let hasKey = false;
     try { hasKey = Boolean(window.localStorage.getItem(ELEVENLABS_KEY_STORAGE)); } catch { /* storage blocked */ }
     if (!hasKey) { notify('Add your ElevenLabs key in Settings first: the voice changer is an ElevenLabs service.', { tone: 'warning' }); return; }
-    const names = [...new Set(change.jobs.map((job) => job.characterName))].join(', ');
+    const names = [...new Set(jobs.map((job) => job.characterName))].join(', ');
     const canStrip = typeof window !== 'undefined' && Boolean(window.electron?.media) && Boolean(projectPath);
     const english = !language || language.code === 'en' ? '' : ` The film is in ${language.label}; the voice changer model that lists it is chosen from your ElevenLabs account, and ElevenLabs' default is English only.`;
     const agreed = await confirmAction(
-      `The sound of ${change.jobs.length} filmed clip${change.jobs.length === 1 ? ' is' : 's are'} sent to ElevenLabs' voice changer, one request each, and changed into ${names}'s locked voice. The words, timing and delivery stay; the voice changes. This uses ElevenLabs credits.${english}\n\n${canStrip ? "The model's own sound is then taken off each clip (the original is kept next to it)." : "The model's own sound stays on the clips until you remove it: that needs the desktop app and a saved project."}${change.skipped.length ? `\n\n${change.skipped.length} shot${change.skipped.length === 1 ? ' keeps' : 's keep'} the model's voice.` : ''}`,
-      { title: 'Change the voices?', confirmLabel: `Change ${change.jobs.length}` },
+      `The sound of ${jobs.length} filmed clip${jobs.length === 1 ? ' is' : 's are'} sent to ElevenLabs' voice changer, one request each, and changed into ${names}'s locked voice. The words, timing and delivery stay; the voice changes. This uses ElevenLabs credits.${english}\n\n${canStrip ? "The model's own sound is then taken off each clip (the original is kept next to it)." : "The model's own sound stays on the clips until you remove it: that needs the desktop app and a saved project."}${change.skipped.length ? `\n\n${change.skipped.length} shot${change.skipped.length === 1 ? ' keeps' : 's keep'} the model's voice.` : ''}`,
+      { title: 'Change the voices?', confirmLabel: `Change ${jobs.length}` },
     );
     if (!agreed) return;
     cancelRef.current = false;
@@ -136,12 +139,12 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
     let left = 0;
     let lastError = '';
     const warningsSeen = new Set<string>();
-    for (let index = 0; index < change.jobs.length; index += 1) {
+    for (let index = 0; index < jobs.length; index += 1) {
       if (cancelRef.current) break;
-      const job = change.jobs[index];
+      const job = jobs[index];
       const shot = shots.find((entry) => entry.shot === job.shot);
       if (!shot?.videoUrl) continue;
-      setBusy(`Changing the voice of shot ${job.shot} (${index + 1} of ${change.jobs.length})`);
+      setBusy(`Changing the voice of shot ${job.shot} (${index + 1} of ${jobs.length})`);
       try {
         const sound = await decodeMediaItem({ id: `clip-${job.shot}`, name: `Shot ${job.shot}`, type: 'video', url: shot.videoUrl } as MediaItem);
         const wav = encodeWav16(sound.samples, sound.rate);
@@ -162,7 +165,7 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
     setBusy(null);
     const notes = [...warningsSeen].join(' ');
     notify(made
-      ? `${made} of ${change.jobs.length} clip${change.jobs.length === 1 ? '' : 's'} changed into the character's voice.${left ? ` The model's own sound is still on ${left}: remove it (Storyboard, Remove sound from this clip) once the project is saved, or both voices will play.` : ''}${lastError ? ` It stopped: ${lastError}` : ''}${notes ? ` ${notes}` : ''} Listen to a clip before you use them all.`
+      ? `${made} of ${jobs.length} clip${jobs.length === 1 ? '' : 's'} changed into the character's voice.${left ? ` The model's own sound is still on ${left}: remove it (Storyboard, Remove sound from this clip) once the project is saved, or both voices will play.` : ''}${lastError ? ` It stopped: ${lastError}` : ''}${notes ? ` ${notes}` : ''} Listen to a clip before you use them all.`
       : lastError || 'Nothing was changed.', { tone: lastError || left || notes ? 'warning' : 'success' });
   };
 
@@ -178,6 +181,35 @@ const DialogueRoutePanel: React.FC<Props> = ({ shots, storyBible, setShotPrompts
             {!fix && group.kind === 'recording-missing' && 'Record the voice first, or choose a model that speaks.'}
             {!fix && group.kind === 'model-silent' && 'Choose a model that makes sound (or switch its sound on).'}
           </span>
+        );
+      })}
+      {conversations.refused.map((entry) => (
+        <span key={`refused-${entry.shot}`} className="batch-controls__status" role="status" style={{ flexBasis: '100%' }}>Shot {entry.shot}: {entry.message}{onOpenShotText && <> <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onOpenShotText(entry.shot)}>Edit the shot</button></>}</span>
+      ))}
+      {conversations.sequences.map((sequence) => {
+        const numbers = sequence.shots.map((entry) => entry.shot);
+        const blocked = sequence.speakers.filter((speaker) => !speaker.usable);
+        const toRecord = plan.toRecord.filter((entry) => numbers.includes(entry.shot)).length;
+        const toChange = change.jobs.filter((entry) => numbers.includes(entry.shot)).length;
+        const hints = sequence.shots.filter((entry) => Object.keys(entry.patch).length > 0);
+        return (
+          <div key={`conversation-${sequence.scene ?? 'x'}-${numbers[0]}`} className="text-xs" style={{ flexBasis: '100%' }} role="group" aria-label="Conversation" data-testid="dialogue-sequence">
+            <p className="text-fg-muted">Conversation{sequence.scene !== null ? ` in scene ${sequence.scene}` : ''}: {sequence.speakers.map((speaker) => speaker.name).join(', ')} (shots {numbers.join(', ')}). One speaker in each shot.</p>
+            <ol className="mt-1 flex flex-col gap-1">
+              {sequence.shots.map((entry) => (
+                <li key={entry.shot}>
+                  <span className={entry.problem ? 'text-warning' : undefined}>Shot {entry.shot} · {entry.speakerName}: “{entry.text.length > 80 ? `${entry.text.slice(0, 80)}…` : entry.text}”{entry.problem ? ` — ${entry.problem}` : ''}</span>
+                  <span className="block text-fg-subtle">{entry.hint}</span>
+                </li>
+              ))}
+            </ol>
+            {blocked.length > 0 && <p className="mt-1 text-warning">{blocked.map((speaker) => `${speaker.name}: ${speaker.reason}`).join(' ')}</p>}
+            <p className="mt-1 flex flex-wrap items-center gap-2">
+              {hints.length > 0 && <button type="button" className="app-button app-secondary text-[11px]" title="Fills only the screen side, the look and the previous-shot context that are still empty" onClick={() => setShotPrompts((previous) => previous.map((shot) => { const hint = hints.find((entry) => entry.shot === shot.shot); return hint ? { ...shot, ...hint.patch } : shot; }))}>Set up the framing for {hints.length} shot{hints.length === 1 ? '' : 's'}</button>}
+              {setMediaItems && toRecord > 0 && blocked.length === 0 && !busy && <button type="button" className="app-button app-primary text-[11px]" onClick={() => { void record(false, numbers); }}>Record this conversation ({toRecord})</button>}
+              {setMediaItems && toChange > 0 && blocked.length === 0 && !busy && <button type="button" className="app-button app-primary text-[11px]" onClick={() => { void changeVoices(numbers); }}>Change the voices of this conversation ({toChange})</button>}
+            </p>
+          </div>
         );
       })}
       {(change.jobs.length > 0 || change.skipped.length > 0) && (

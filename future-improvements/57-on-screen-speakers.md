@@ -1,6 +1,6 @@
 # Plan 57: characters who speak on screen (their voice, their mouth, and dialogue between characters)
 
-Status: stages 0 to 4 done (2026-12-10), checked by unit tests only; stages 5-7 planned, not started. Date: 2026-12-10.
+Status: stages 0 to 5 done (2026-12-10), checked by unit tests only; stages 6-7 planned, not started. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-559 to APP-564 (check the free ids again before the first row is written). Follows plan 55 (one voice per character) and plan 56 (the off-screen narrator).
 
@@ -158,3 +158,10 @@ What stays the same: `speechTurnsOf(shot)` is the one place that reads a shot's 
 - `dialogueChange.ts` picks the filmed clips the model spoke itself (a model that speaks, shot choice Automatic or "Change the voice afterwards", no recording yet, sound not yet removed) and names the ones that keep the model's voice: a character with no ElevenLabs voice (the reason names their engine) or a language the multilingual voice changer does not list (Gujarati, Bengali, Telugu, Kannada, Malayalam, Punjabi).
 - The **Change the voices** button reads each clip's sound with `decodeMediaItem`, makes a WAV with `encodeWav16`, converts it with `convertClipVoice` (which picks the model that lists the film's language), keeps the result as the shot's recording and takes the model's sound off the clip with `stripClipAudio`. When the strip cannot run (web app, unsaved clip), the result is still kept and the message says to remove the model's sound before using both.
 - Not checked: a real clip. Whether the browser decodes a model's mp4 sound, how well the converted voice matches the mouth, and the strip step are for the owner.
+
+### Stage 5 results (2026-12-10)
+
+- `dialogueSequences.ts`: `speechTurnsOf(shot, references)` is the one place that reads a shot's speech (one turn today; a line written as a script with two names is refused with a message). `dialogueSequences` finds runs of speaking shots in one scene with two or more speakers; a narrator line or a shot with no line inside the run does not break it, a shot of another scene does. Nothing is saved.
+- Per shot: the speaker, the line, what is wrong with the voice on this model (no voice chosen, not ElevenLabs for the change route, model silent), and a continuity hint built from the app's own fields: for two speakers, screen side left and right, eyeline off right and off left, previous-shot context on from the second shot. The patch fills only empty fields.
+- The over-the-shoulder shot type is named in the hint but not set: the shot-size preset id was not worth guessing, and the owner chooses the framing.
+- Not checked: a real conversation filmed on a model.
