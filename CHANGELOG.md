@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.232] - 2026-12-10
+
 ### Fixed
 
 - Offline transcription (Hindi and other languages Whisper reads poorly): a sentence said twice in a row that Whisper wrote only once is now found again and written twice, with the words after it back in place. Before, it was found only when the two readings of it agreed in four words out of five, which real Hindi never does. On real Hindi sentences said twice, 4 of 6 lost repeats are recovered, and sentences that are not repeats are unchanged.
