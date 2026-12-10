@@ -1,6 +1,6 @@
 # Plan 57: characters who speak on screen (their voice, their mouth, and dialogue between characters)
 
-Status: stages 0 to 6 done (2026-12-10), checked by unit tests only; stage 7 planned, not started. Date: 2026-12-10.
+Status: all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-559 to APP-564 (check the free ids again before the first row is written). Follows plan 55 (one voice per character) and plan 56 (the off-screen narrator).
 

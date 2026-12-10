@@ -4,6 +4,25 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.233] - 2026-12-10
+
+### Added
+
+- Filming, characters who speak on screen: a new **Characters on screen** choice (and a **Dialogue voice** choice on each shot of a character) says how a character the viewer sees gets their voice. **Automatic** gives a model that takes a recording the character's recorded voice, and has any other speaking model say the line and change its voice afterwards. The other choices are **Recorded voice into the model**, **Change the voice afterwards** and **Video model speaks**.
+- Filming: before you film, the page lists the speaking characters whose voice will not match the chosen model (a recording the model ignores, a model that films only from a recording, a model that makes no sound, a choice the model cannot do), each with a one-click fix where there is one. Nothing changes until you click.
+- Filming: **Record the speaking shots** records every speaking shot with its character's own locked voice, in shot order, after asking about credits and any character with no voice chosen. Before any credit is spent it lists the lines that are too long for the model (a model that follows the recording makes a clip as long as the line; Wan allows 15 s; a model with a fixed length needs the line to fit the clip).
+- Filming: **Change the voices** sends the sound of each clip the video model spoke itself to ElevenLabs' voice changer and turns it into the character's locked ElevenLabs voice, keeps it as the shot's recording and takes the model's sound off the clip (desktop app, saved project). It asks first, because the sound leaves your computer and uses ElevenLabs credits. A character whose voice is on another engine, or a film in a language ElevenLabs does not list (such as Gujarati), keeps the model's voice, and the panel says why.
+- Filming: conversations. Consecutive speaking shots of one scene with different speakers are listed in order, with a mark on any speaker who has no usable voice on this model and a framing hint per shot (two speakers: one on each side of the frame, looking at each other, camera on one side of the line). **Set up the framing** fills only what is still empty, and **Record this conversation** and **Change the voices of this conversation** do the work for those shots in order. A shot written for two speakers is refused with a message: make one shot for each speaker.
+- Filming: when the video model speaks a character's line from the prompt, the voice description is filled in from the character's locked voice where the character's own notes are empty (an Edge voice gives gender and country, an ElevenLabs voice gives gender and accent). What you wrote is never replaced.
+
+### Changed
+
+- Storyboard: the tick named **Voice Changer** is now **Use the character's voice for the generated voiceover**. It only ever chose the character for the generated voiceover; it did not change a voice.
+
+### Fixed
+
+- A character who speaks on screen to a model that takes a recording (Aurora, LTX, P-Video, Wan, Seedance Omni) was filmed under the narrator's "ambience only, nobody speaks or moves their lips" instruction, which fights the lip sync. Such a shot is now filmed as Automatic, with the model's sound setting left alone. Narrator shots are unchanged.
+
 ## [3.2.232] - 2026-12-10
 
 ### Fixed
