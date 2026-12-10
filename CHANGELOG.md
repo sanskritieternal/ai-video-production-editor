@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.242] - 2026-12-10
+
 ### Fixed
 
 - Importing a PDF that has its own text, with tables: each row is now one line with "; " between the cells, instead of the whole table running into one paragraph.
