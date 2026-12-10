@@ -1,7 +1,7 @@
-# Plan 66: render cache for the Edit page
+# Plan 89: render cache for the Edit page
 
-Status: planned 2026-12-10, not started, waiting for the owner's go. Tracker: APP-570.
-Background and the choice between parts: [plan 65](65-upstream-edit-pipeline-compare.md). Upstream source: commit `c3555d9a`.
+Status: planned 2026-12-10, not started, waiting for the owner's go. Tracker: APP-712.
+Background and the choice between parts: [plan 88](88-upstream-edit-pipeline-compare.md). Upstream source: commit `c3555d9a`.
 
 ## Goal
 
@@ -56,4 +56,4 @@ Large. Roughly 2,000 lines of new code plus the extraction. Stage 1 alone is a s
 1. Run stage 0 first? (Recommended: yes.)
 2. Cache size limit: 10 GB by default?
 3. Should it render by itself when the app is idle (upstream's background render), or only when you ask? (Recommended: only when you ask, at first.)
-4. Do the small items of plan 65 first? (Recommended: yes. They are separate and low risk.)
+4. Do the small items of plan 88 first? (Recommended: yes. They are separate and low risk.)

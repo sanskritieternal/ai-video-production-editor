@@ -1,6 +1,6 @@
-# Plan 65: upstream Edit pipeline, compare report (not built)
+# Plan 88: upstream Edit pipeline, compare report (not built)
 
-Status: report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-570.
+Status: report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-712.
 Upstream commits: `01832df6`, `c3555d9a`, `cfd15035`, `574ec3ac`, `6c76675c` (all 2026-12-02).
 
 ## What upstream has, and what we already have
