@@ -153,3 +153,22 @@ test('a running header split over two columns is still dropped', async () => {
   const text = pdfPagesToBlocks(lines).map((block) => block.text).join(' ');
   assert.ok(!text.includes('Harbour Review') && !text.includes('Page 2'), text.slice(0, 200));
 });
+
+// ---- tables in a PDF that has its text (APP-141) -----------------------------------------------------------------------------------
+
+const cell = (str: string, x: number, y: number) => ({ str, transform: [11, 0, 0, 11, x, y], width: str.length * 5.5, height: 11 });
+
+test('the rows of a table keep their cells apart; words a space apart stay one cell', () => {
+  const rows = [['Office', 'Holder'], ['Harbour master', 'John Ashdown'], ['Town clerk', 'William Pettit']];
+  const items = rows.flatMap((row, r) => [cell(row[0], 80, 700 - r * 18), cell(row[1], 300, 700 - r * 18)]);
+  items.push(cell('The pilots', 72, 600), cell('told him.', 133, 600));
+  const lines = pdfItemsToLines(items);
+  assert.deepEqual(lines.map((line) => [line.text, Boolean(line.table)]), [['Office; Holder', true], ['Harbour master; John Ashdown', true], ['Town clerk; William Pettit', true], ['The pilots told him.', false]]);
+});
+
+test('a numbered list with its numbers set apart from long text is not a table, nor are two rows alone', () => {
+  const list = [1, 2, 3, 4].flatMap((n) => [cell(`${n}.`, 80, 700 - n * 18), cell('A sentence of the list that is much longer than any cell of a table would be.', 130, 700 - n * 18)]);
+  assert.ok(pdfItemsToLines(list).every((line) => !line.table && !line.text.includes('; ')));
+  const two = pdfItemsToLines([cell('Left', 80, 700), cell('Right', 300, 700), cell('Left', 80, 682), cell('Right', 300, 682)]);
+  assert.ok(two.every((line) => !line.table));
+});
