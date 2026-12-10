@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readStretch, trimLoops, withModelFallback } from './whisperRepeats.ts';
+import { letterLikeness, readStretch, trimLoops, withModelFallback } from './whisperRepeats.ts';
 import { assembleTranscript, type WhisperChunk } from './whisperChunks.ts';
 
 type Said = { start: number; end: number; text: string };
@@ -73,7 +73,7 @@ test('a loop that swallowed nearly everything leaves nothing, not one word', () 
 
 test('a reading that loops at its end keeps its good start, and one that is all loop gives nothing', async () => {
   const said = [{ start: 1, end: 4, text: 'x' }, { start: 5.5, end: 9, text: 'y' }];
-  const tail = async () => ({ text: `the first sentence ${Array(12).fill('पर').join(' ')}`, lang: 'en' });
+  const tail = async (chunk: WhisperChunk) => ({ text: chunk.runs.length > 1 ? `the first sentence ${Array(12).fill('पर').join(' ')}` : '', lang: 'en' });
   assert.equal(assembleTranscript(await readStretch(chunkOf(said), tail)).transcript, 'the first sentence पर');
   const allLoop = async () => ({ text: Array(30).fill('अगर').join(' '), lang: 'hi' });
   assert.deepEqual(await readStretch(chunkOf(said), allLoop), []);
@@ -111,4 +111,55 @@ test('the other model is not asked when the first read well, nor when there is n
   const both = await withModelFallback(loop, 'small', ['turbo'])(chunk);
   assert.deepEqual(asked, ['small', 'turbo'], 'both looped');
   assert.match(both.text, /^start of it/, 'the first answer is kept');
+});
+
+// ---- APP-553: a repeated sentence in a language Whisper reads poorly --------------------------------------------------------------------
+
+const words = (text: string) => text.split(/\s+/).filter(Boolean);
+
+test('letter likeness: the same sentence read twice with half its words different is alike, different sentences are not', () => {
+  // Real Hindi readings of one sentence by two speakers (Whisper small): few words alike, most letters alike.
+  const a = words('अदिकान्श छोटे द्वीप स्वतन्त्र राष्टर हैं या फ्रान्च थे समबन्दित हैं');
+  const b = words('अधिकांश छोटे दीप स्वतंत्र राष्ट्र हैं या फ्रांस से संबंधित हैं');
+  const other = words('मनोविग्यान सहित विग्यान के सबी मामलों पर अरस्टूस्त के विचारो को');
+  assert.ok(letterLikeness(a, b) >= 0.55, `the same sentence, ${letterLikeness(a, b)}`);
+  assert.ok(letterLikeness(a, other) < 0.3, `different sentences, ${letterLikeness(a, other)}`);
+  assert.equal(letterLikeness(a, a), 1);
+  assert.equal(letterLikeness([], []), 0);
+});
+
+/**
+ * A reader like Whisper on a language it reads poorly: each phrase alone is read with its own mistakes, and the whole stretch, which has the same
+ * sentence twice, is written once (the lost repeat), with yet other mistakes, so that no word of the phrase alone is found as it is in the whole.
+ */
+const poorReader = (once: string, secondSpeaker: string, whole: string) => async (chunk: WhisperChunk) => {
+  const long = chunk.runs.length > 1;
+  if (long) return { text: whole, lang: 'hi' };
+  return { text: chunk.runs[0].start < 5 ? once : secondSpeaker, lang: 'hi' };
+};
+
+test('APP-553: a sentence said twice and written once is found again when the readings of it differ in more than a fifth of their words', async () => {
+  const said = [{ start: 0.5, end: 6, text: 'x' }, { start: 7, end: 12.5, text: 'x' }];
+  const one = 'अदिकान्श छोटे द्वीप स्वतन्त्र राष्टर हैं या फ्रान्च थे समबन्दित हैं';
+  const two = 'अधिकांश छोटे दीप स्वतंत्र राष्ट्र हैं या फ्रांस से संबंधित हैं';
+  const wholeOnce = 'अदिकान्श छोटे द्वीप स्वतन्त्र राष्ट्र हैं या फ्रान्स थे सम्बन्धित हैं';
+  const chunk = chunkOf(said);
+  const found = await readStretch(chunk, poorReader(one, two, wholeOnce));
+  assert.equal(found.length, 2, 'the two phrases are read on their own');
+  assert.deepEqual(found.map((reading) => reading.text), [one, two]);
+});
+
+test('APP-553: two different sentences of the same length are not taken for a repeat, and a whole reading that has both is left as it is', async () => {
+  const said = [{ start: 0.5, end: 6, text: 'x' }, { start: 7, end: 12.5, text: 'x' }];
+  const chunk = chunkOf(said);
+  const sentenceA = 'अदिकान्श छोटे द्वीप स्वतन्त्र राष्टर हैं या फ्रान्च थे समबन्दित हैं';
+  const sentenceB = 'मनोविग्यान सहित विग्यान के सबी मामलों पर अरस्टूस्त के विचारो को';
+  const reads: WhisperChunk[] = [];
+  const read = async (c: WhisperChunk) => { reads.push(c); return c.runs.length > 1 ? { text: `${sentenceA} ${sentenceB}`, lang: 'hi' } : { text: c.runs[0].start < 5 ? sentenceA : sentenceB, lang: 'hi' }; };
+  const found = await readStretch(chunk, read);
+  assert.equal(found.length, 1, 'one reading, nothing cut');
+  assert.equal(reads.length, 3, 'the whole and the two phrases once each, as before (the phrases differ, so nothing more is read)');
+  // The same sentence twice, both written: nothing is lost.
+  const both = async (c: WhisperChunk) => (c.runs.length > 1 ? { text: `${sentenceA} ${sentenceA}`, lang: 'hi' } : { text: sentenceA, lang: 'hi' });
+  assert.equal((await readStretch(chunk, both)).length, 1);
 });
