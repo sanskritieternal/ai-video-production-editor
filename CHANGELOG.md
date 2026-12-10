@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Installing the offline voice, speech or OCR models on Windows: if a virus scanner holds a downloaded file for a moment, the install now waits and tries again instead of failing.
 - Filming: when a video model speaks a line and the voice notes name an accent (for example one taken from the character's locked voice), the prompt no longer also asks for a "neutral accent". A character who is seen is described as an adult rather than middle-aged.
 
 ## [3.2.238] - 2026-12-10
