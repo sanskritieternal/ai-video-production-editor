@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Burst Frame now fits the prompt to the video model: MiniMax models get a prompt of at most 2,000 characters with `#01` numbering and a `[Static shot]` command, and a model that cannot render 5 seconds gets the nearest clip length.
+- Storyboard: **Fill scene with Burst Frame** turns one frame of a scene into 20 continuity-locked stills. You pick which ones fill the scene's shots. The same is available to the MCP tools.
+- Filming: **Review all takes** (and a **Take review** panel under each filmed shot) lets Gemini watch the takes with sound, score them, and pick the best take of a shot. New MCP tool `project_review_videos`.
+
 ### Fixed
 
 - Importing a scanned book with two columns (PDF of page pictures): the pages are now read one column after the other, the left column first. Before, a gutter of half a line height was not noticed and the two columns came out joined, line by line, across the page. The ruled line between columns is left out of the text.
