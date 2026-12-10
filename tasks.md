@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 26 |
-| Owner list (O-, L-) | 64 |
-| Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 571 (listed at the end) |
+| Owner list (O-, L-) | 65 |
+| Plans in future-improvements/ | 17 of 60 |
+| Completed or closed tracker rows | 572 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -130,6 +130,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-72 | Try the 3.2.232 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): (1) import a scanned Hindi or Gujarati book PDF and check the notes name one language and the text is in the right script; (2) import a scanned book with two columns and check the left column is read first; (3) transcribe a Hindi recording in which a sentence is said twice in a row with Whisper small and check both copies are written | Open | Done: unit tests, typecheck and the full suite (4905 pass), and the measurements on real files in plain node (APP-551 t… |
 | O-73 | Try plan 57 (speaking characters, 3.2.233) with real clips and your keys, in this order: (1) Seedance 2 Omni or 2.5 Ref: record one line, film with the recording and the prompt unchanged, and say whether the character speaks it; if not, say so and the prompt will be changed to refer to the recording; (2) Aurora or LTX 2.3 Pro: does the mouth follow the recorded voice, and how long can a line be before the model refuses or cuts it (the limits in the app, 10 s for LTX 2.3 Pro, 15 s for Wan and 60 s for Aurora, are from search results, not the providers' schemas); (3) a clip from a model that speaks (Veo, Seedance 2): **Change the voices** with an ElevenLabs voice, then listen: does the mouth still match, and is the model's sound gone from the clip; (4) a conversation of two characters over three or four shots: does the framing from **Set up the framing** read as one scene; (5) a Hindi film: does the voice changer pick the multilingual model | Open | Done: unit tests for each stage (route table, warnings, recording plan and fit, voice change plan, conversations, voice… |
 | O-74 | Try the 3.2.235 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): import one or two of your own scanned books or script PDFs that have footnotes or tables (ScriptFlow or the Voice page) and check the Footnotes chapter holds the notes and the table rows read correctly | Open | Done: full suite (4957 pass), and in the packaged app a 5-page generated scan gave all 6 footnotes in the Footnotes cha… |
+| O-83 | Open | Listen to Dialog Pro on a real recording: Sound, Studio view, give the speech track the Dialogue role, Polish dialogue with Cinema and with Rescue, compare with A/B, then export a short video and che… | Listen on your machine. |
 
 ## 3. Plans in future-improvements/
 
@@ -196,10 +197,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
+| [68-upstream-sound-compare.md](future-improvements/68-upstream-sound-compare.md) Plan 68: upstream Sound, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-575. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>571 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>572 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -728,6 +730,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-564 | Completed | A line the video model speaks gets a voice described in words that ignores the character's locked voice, so the voice differs from clip to… |
 | APP-565 | Completed | The voice history test for a damaged index fails now and then on Windows: an INDEX.JSON.tmp file is left beside the list |
 | APP-566 | Completed | A shot written for two speakers is refused in the conversation list but still counted by Record the speaking shots (and can be picked by Ch… |
+| APP-575 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

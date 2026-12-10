@@ -4,6 +4,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Sound: **Dialog Pro**, a free local effect that cleans up speech (noise, room echo, harsh "s" sounds, uneven volume), with presets and an A/B switch in the Studio view (**Polish dialogue**). MCP `sound_dialogue_apply` and `sound_dialogue_bypass`.
+
+### Fixed
+
+- Sound mixdown: a clip whose file is known by the project or source path is no longer silent when the app holds only a temporary address for it.
+
 ## [3.2.235] - 2026-12-10
 
 ### Fixed
