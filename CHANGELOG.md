@@ -4,8 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.232] - 2026-12-10
+
 ### Fixed
 
+- Offline transcription (Hindi and other languages Whisper reads poorly): a sentence said twice in a row that Whisper wrote only once is now found again and written twice, with the words after it back in place. Before, it was found only when the two readings of it agreed in four words out of five, which real Hindi never does. On real Hindi sentences said twice, 4 of 6 lost repeats are recovered, and sentences that are not repeats are unchanged.
 - Importing a scanned book with two columns (PDF of page pictures): the pages are now read one column after the other, the left column first. Before, a gutter of half a line height was not noticed and the two columns came out joined, line by line, across the page. The ruled line between columns is left out of the text.
 - Importing a scanned Hindi or Gujarati book (PDF of page pictures): the app now finds the book's script from its first pages and reads every page in that one language. Before, all three languages were used together and 15 to 49 percent of the letters of a Hindi or Gujarati page came out as junk Latin or wrong-script letters; now they are all in the right script. English words inside such a book are not read as English, and the import notes say which language was used.
 
