@@ -308,3 +308,10 @@ test('a Word import puts the notes last and leaves out a contents page and Guten
   assert.doesNotMatch(script.chapters.map((chapter) => chapter.text).join(' '), /Gutenberg|\[1\]/);
   assert.match(script.notes.join(' '), /Left out as not part of the text: "Contents"\..*1 footnote was taken out/);
 });
+
+test('a heading in capitals keeps its Roman numerals in capitals and leaves words that only look like one', () => {
+  const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(' ');
+  const titles = ['BOOK II.', 'BOOK XIV', 'CHAPTER C', 'XII. THE RETURN', 'THE MIX OF ALL', "I'M HERE AT LAST"];
+  const script = importedFromHtml('a.docx', 'docx', titles.map((title) => `<h1>${title}</h1><p>${words(5)}</p>`).join(''));
+  assert.deepEqual(script.chapters.map((chapter) => chapter.title), ['Book II.', 'Book XIV', 'Chapter C', 'XII. The Return', 'The Mix Of All', "I'm Here At Last"]);
+});
