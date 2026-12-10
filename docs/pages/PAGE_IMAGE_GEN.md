@@ -17,6 +17,8 @@ Use the Images page to make stills and reference pictures with AI models. Result
 1. Open the **Generate** tab.
 2. Write in **What should the image show?** and, if needed, **What should it avoid?**
 3. Pick the **Creative Engine**, **Format** and **Output Size**. **Apply Route** can suggest a setup from a goal.
+4. The **Creative Engine** list can be searched and is grouped by maker. Each model shows whether it takes reference images. Under the prompt, drop, paste, upload or pick reference pictures from your project or library. If the model only makes pictures from text and has an edit version, the page switches to the edit version when you add a picture.
+5. If the Format you chose is not available for a model, the page uses the closest one and tells you. A failed job shows the error text from the provider.
 4. For more control, open **Creative Direction & Advanced Options**.
 5. Check the estimated cost, then press **Create Image**.
 6. Find the result under **Latest results**.
