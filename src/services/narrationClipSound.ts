@@ -10,7 +10,7 @@ export type NarrationClipSound = 'ambience-only' | 'silent' | 'as-is';
 
 export const NARRATION_CLIP_SOUNDS: Array<{ id: NarrationClipSound; label: string; hint: string }> = [
   { id: 'ambience-only', label: 'Ambience only', hint: 'The video model keeps room sound and effects but no voice and no music. It cannot be forced to make no music, so some clips may still have some.' },
-  { id: 'silent', label: 'Silent', hint: 'The video model makes no sound where it can be switched off; a clip that still has sound can be cleared with "Remove clip sound".' },
+  { id: 'silent', label: 'Silent', hint: 'No sound in the clip: the sound of the model is switched off where it can be, and removed from the clip after filming where it cannot (desktop app).' },
   { id: 'as-is', label: 'Leave as it is', hint: 'The Sound policy stays Automatic: the model makes sound as its own setting says.' },
 ];
 

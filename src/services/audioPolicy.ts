@@ -6,11 +6,11 @@ export type AudioPolicy = 'auto' | 'narration-only' | 'ambience-only' | 'dialogu
 
 export const AUDIO_POLICIES: Array<{ id: AudioPolicy; label: string; hint: string }> = [
   { id: 'auto', label: 'Automatic (as the shot needs)', hint: 'Keeps today\'s behaviour: the model makes sound where the model setting says so. With Recorded voiceover, it follows "Clip sound under the narration" on the Filming page.' },
-  { id: 'narration-only', label: 'Narration only', hint: 'Only the recorded narration is heard; the video model makes no sound.' },
+  { id: 'narration-only', label: 'Narration only', hint: 'Only the recorded narration is heard; the video model makes no sound, and a clip that has some anyway is cleared after filming (desktop app).' },
   { id: 'ambience-only', label: 'Ambience only (may still contain some music)', hint: 'Room sound and effects from the video model, with no voice and no music. Video models have no "effects but no music" switch, so this rests on the prompt and a clip may still have some music.' },
   { id: 'dialogue-only', label: 'Dialogue only', hint: 'Spoken lines and natural room sound; no music.' },
   { id: 'no-music', label: 'No music', hint: 'Sound from the model is allowed but the prompt says no music or score.' },
-  { id: 'silent', label: 'Silent', hint: 'No sound from the model at all.' },
+  { id: 'silent', label: 'Silent', hint: 'No sound from the model at all: a clip that has some anyway is cleared after filming (desktop app).' },
   { id: 'model-audio', label: 'Model sound on', hint: 'The video model makes the sound it is able to.' },
 ];
 
