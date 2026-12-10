@@ -51,3 +51,12 @@ test('the film-level default works through the same lookup the filming uses (sho
   const sceneSilent = resolveAudioPolicy({ sceneNumber: 3 }, { global: 'auto', scenes: { '3': 'silent' } });
   assert.equal(effectiveAudioPolicy(sceneSilent, { voiceSource: 'provider', hasRecording: true }).policy, 'silent', 'a scene switched to silent stays silent');
 });
+
+test('a character who speaks on screen with a recording is not told the clip has no voice (plan 57)', () => {
+  assert.equal(effectiveAudioPolicy(none, { voiceSource: 'auto', hasRecording: true, onScreenSpeaker: true }), none);
+  assert.equal(effectiveAudioPolicy(none, { voiceSource: 'provider', hasRecording: true, onScreenSpeaker: true }), none);
+  // Without a recording nothing changes: the narrator rule still applies.
+  assert.deepEqual(effectiveAudioPolicy(none, { voiceSource: 'provider', hasRecording: false, onScreenSpeaker: true }), { policy: 'ambience-only', source: 'narration' });
+  const set: ResolvedAudioPolicy = { policy: 'silent', source: 'shot' };
+  assert.equal(effectiveAudioPolicy(set, { voiceSource: 'provider', hasRecording: true, onScreenSpeaker: true }), set);
+});

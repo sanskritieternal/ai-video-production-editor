@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 24 |
-| Owner list (O-, L-) | 62 |
-| Plans in future-improvements/ | 17 of 58 |
-| Completed or closed tracker rows | 563 (listed at the end) |
+| Tracker rows (APP, GEN) | 25 |
+| Owner list (O-, L-) | 63 |
+| Plans in future-improvements/ | 17 of 59 |
+| Completed or closed tracker rows | 569 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -41,6 +41,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-558 | App | Improvement | Silent clips for video models that have no sound switch (Grok, Gemini Omni, VEO Studio hosted) are not automatic: the sound is removed only by hand with "Remov… | Pending | Plan 56 stage 1 left this open: a freshly filmed clip is held as video data and saved into the project folder later, and the sound can only be stripped from a… |
+| APP-565 | App | Bug | The voice history test for a damaged index fails now and then on Windows: an INDEX.JSON.tmp file is left beside the list | Pending |  |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -126,6 +127,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-70 | Open | Try the 3.2.230 build (F:/ai-video-production-editor-build/release-3.2.230/win-unpacked): with the VEO Studio API Engine on, make an explainer video in the chalkboard style and check the draw-on does… | qa-reports/release-3.2.230-2026-12-09.md; tracker APP-544 |
 | O-71 | Open | Try the 3.2.231 changes with real clips and your ears (plan 56, APP-554 to APP-557): (1) film one narrated shot on Veo with Clip sound under the narration set to Ambience only and listen: is there mu… | Done: unit tests, typecheck, and on screen in the dev server with stand-ins for the providers: the clip sound choice an… |
 | O-72 | Try the 3.2.232 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): (1) import a scanned Hindi or Gujarati book PDF and check the notes name one language and the text is in the right script; (2) import a scanned book with two columns and check the left column is read first; (3) transcribe a Hindi recording in which a sentence is said twice in a row with Whisper small and check both copies are written | Open | Done: unit tests, typecheck and the full suite (4905 pass), and the measurements on real files in plain node (APP-551 t… |
+| O-73 | Try plan 57 (speaking characters, 3.2.233) with real clips and your keys, in this order: (1) Seedance 2 Omni or 2.5 Ref: record one line, film with the recording and the prompt unchanged, and say whether the character speaks it; if not, say so and the prompt will be changed to refer to the recording; (2) Aurora or LTX 2.3 Pro: does the mouth follow the recorded voice, and how long can a line be before the model refuses or cuts it (the limits in the app, 10 s for LTX 2.3 Pro, 15 s for Wan and 60 s for Aurora, are from search results, not the providers' schemas); (3) a clip from a model that speaks (Veo, Seedance 2): **Change the voices** with an ElevenLabs voice, then listen: does the mouth still match, and is the model's sound gone from the clip; (4) a conversation of two characters over three or four shots: does the framing from **Set up the framing** read as one scene; (5) a Hindi film: does the voice changer pick the multilingual model | Open | Done: unit tests for each stage (route table, warnings, recording plan and fit, voice change plan, conversations, voice… |
 
 ## 3. Plans in future-improvements/
 
@@ -191,10 +193,11 @@ The status is read from each plan's own status line; open the file to see what i
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
+| [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>563 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>569 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -715,6 +718,12 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-555 | Completed | Nothing says before filming that a narrated line is longer than its clip; the rough cut warns only afterwards (estimateSpeechSeconds is unu… |
 | APP-556 | Completed | The Narrator panel's Assemble rough cut passes no music (the engine supports one music bed at a constant level) and nothing lowers it while… |
 | APP-557 | Completed | A new narrated film starts on Gemini Kore whatever the language; the narrator type and language are not used |
+| APP-559 | Completed | A speaking shot with a recording on a model that cannot use one (Veo, Kling, Gemini Omni, Grok, the text and image Seedance models) gets no… |
+| APP-560 | Completed | There is no film-wide or per-shot choice of how a speaking character gets their voice, and the Storyboard's "Voice Changer" tick is misname… |
+| APP-561 | Completed | No "voice, then film" for characters who speak on screen: each shot's recording is made on its own, then filmed, and nothing checks the lin… |
+| APP-562 | Completed | The voice changer is not part of the Filming flow: a filmed clip has to be changed by hand on the Voice page, and only ElevenLabs voices ca… |
+| APP-563 | Completed | Nothing groups consecutive speaking shots into a conversation, checks that every speaker has a voice, or keeps their order and framing |
+| APP-564 | Completed | A line the video model speaks gets a voice described in words that ignores the character's locked voice, so the voice differs from clip to… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

@@ -35,9 +35,10 @@ export const isNarratedByRecording = (voiceSource: VoiceSource, hasRecording: bo
  */
 export const effectiveAudioPolicy = (
   resolved: ResolvedAudioPolicy,
-  narration: { voiceSource: VoiceSource; hasRecording: boolean; choice?: unknown },
+  narration: { voiceSource: VoiceSource; hasRecording: boolean; choice?: unknown; /** A character the viewer sees speaks the line (plan 57): their mouth follows the recording, so the clip is not told to be voiceless. */ onScreenSpeaker?: boolean },
 ): ResolvedAudioPolicy => {
   if (resolved.source !== 'default') return resolved;
+  if (narration.onScreenSpeaker && narration.hasRecording) return resolved;
   if (!isNarratedByRecording(narration.voiceSource, narration.hasRecording)) return resolved;
   const policy = narrationClipPolicy(narration.choice);
   return policy === 'auto' ? resolved : { policy, source: 'narration' };
