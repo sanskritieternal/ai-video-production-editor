@@ -175,3 +175,19 @@ test('the rows of a table on a scan stay lines of their own, with their cells ap
   const texts = pdfPagesToBlocks([page]).map((block) => [block.kind, block.text]);
   assert.deepEqual(texts.slice(1, 4), [['paragraph', 'Office; Holder; Appointed'], ['paragraph', 'Pilot; Henry; April 1826'], ['paragraph', 'Clerk; William; July 1831']]);
 });
+
+test('footnotes are found on every page of a scan whose other pages have slightly smaller text', () => {
+  const notes = ocrLinesToPdfLines([...bodyLines(300, 6), sized('1. Survey of the river mouth, folio 14.', 1900, 22)], 2339);
+  // Pages of the same book measured a little smaller, and more of them: one figure for the whole book would drop below the notes.
+  const other = () => ocrLinesToPdfLines(Array.from({ length: 20 }, (_, i) => sized(`Another page line ${i + 1} that runs to the margin.`, 300 + i * 42, 25.5)), 2339);
+  const script = importedFromPdfPages('scan.pdf', [notes, other(), other()]);
+  assert.equal(script.chapters[script.chapters.length - 1].title, 'Footnotes');
+  assert.match(script.chapters[script.chapters.length - 1].text, /Survey of the river mouth/);
+});
+
+test('a lone Hindi or Gujarati character on an English page is a misread speck; a Hindi page keeps every one', () => {
+  const english = ocrLinesToPdfLines([...bodyLines(300, 4), sized('ક 4 It was the instruction of the emperor.', 1900, 22), sized('ન', 1900, 28, 1156, 20)], 2339);
+  assert.equal(english[english.length - 1].text, '4 It was the instruction of the emperor.');
+  const hindi = ocrLinesToPdfLines([line('यह घर बहुत पुराना है', 300), line('व उसका आँगन बड़ा है', 400)], 2339);
+  assert.deepEqual(hindi.map((entry) => entry.text), ['यह घर बहुत पुराना है', 'व उसका आँगन बड़ा है']);
+});

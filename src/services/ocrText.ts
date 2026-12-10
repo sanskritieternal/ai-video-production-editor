@@ -31,11 +31,12 @@ const median = (values: number[]): number => {
 };
 
 /** The pieces of one row (in one column) as one line, left to right. */
-const joinParts = (parts: Array<PagePart & { cell?: boolean }>, y: number): PdfLine => {
+const joinParts = (parts: Array<PagePart & { cell?: boolean; small?: boolean }>, y: number): PdfLine => {
   const sorted = [...parts].sort((a, b) => a.x - b.x);
   // The cells of a table row are told apart by "; ", so that "412" and "38,600" are not read as one number.
   const table = sorted.length > 1 && sorted.every((part) => part.cell);
   const line: PdfLine = { text: sorted.map((part) => part.text).join(table ? '; ' : ' '), x: sorted[0].x, y, size: Math.max(...sorted.map((part) => part.size)) };
+  if (sorted.every((part) => part.small !== undefined)) line.small = sorted.every((part) => part.small);
   return table ? { ...line, table: true } : line;
 };
 
@@ -70,13 +71,22 @@ const splitRuns = (rows: PageRow<PagePart & { cell?: boolean }>[]): ColumnBlock[
   return blocks;
 };
 
+/** Single Hindi or Gujarati characters (with their vowel signs) standing before a line that has none, or alone on its line: what the three languages together make of a speck or a raised number. */
+const strayIndic = (text: string): string => {
+  const rest = text.trim().replace(/^(?:(?=\p{L})[ऀ-ॿ઀-૿]\p{M}*(?:\s+|$))+/u, '');
+  return /[ऀ-ॿ઀-૿]/u.test(rest) ? text : rest;
+};
+
 /**
  * The lines of one page as the PDF reader wants them: y counted up from the bottom, the size of the letters, and in reading order (from the top
  * down; on a page of two columns the left one first).
  */
 export const ocrLinesToPdfLines = (lines: OcrLine[], pageHeight: number): PdfLine[] => {
-  const usable = (Array.isArray(lines) ? lines : []).filter((line) => line
-    && typeof line.text === 'string' && line.text.trim()
+  // A page that is mostly Latin has no use for a lone Indic character; a page of Hindi or Gujarati keeps every one of them.
+  const all = (Array.isArray(lines) ? lines : []).filter((line) => line && typeof line.text === 'string');
+  const letters = scriptLetterCounts(all.map((line) => line.text).join(' '));
+  const latin = letters.latin > (letters.devanagari + letters.gujarati) * 4;
+  const usable = all.map((line) => (latin ? { ...line, text: strayIndic(line.text) } : line)).filter((line) => line.text.trim()
     && [line.x0, line.y0, line.x1, line.y1].every((value) => Number.isFinite(value)) && line.y1 > line.y0
     && (!Number.isFinite(line.confidence) || line.confidence >= OCR_MIN_CONFIDENCE)
     // One or two marks with no letter or digit are specks or scraps of a rule, and under the footnotes they would hide them ("* * *" is kept).
@@ -93,7 +103,8 @@ export const ocrLinesToPdfLines = (lines: OcrLine[], pageHeight: number): PdfLin
       let size = usual || height;
       if (heading) size = Math.max(height, usual * (OCR_HEADING_FACTOR + 0.05));
       else if (share && share <= OCR_SMALL_LETTERS) size = size * share;
-      return { text, x: line.x0, right: line.x1, y: pageHeight - line.y1, size };
+      const small = share ? !heading && share <= OCR_SMALL_LETTERS : undefined;
+      return { text, x: line.x0, right: line.x1, y: pageHeight - line.y1, size, small };
     })
     .sort((a, b) => b.y - a.y);
   // Lines at about the same height are one row of the page: two columns put two there.
