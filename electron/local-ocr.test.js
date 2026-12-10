@@ -46,11 +46,12 @@ const make = async (replier) => {
   const log = { requests: [] };
   const store = createModelStore({ userDataPath: userData, get: fakeGet, freeBytes: async () => 10 ** 12, platform: 'linux', existsSync: () => false });
   const ocr = createLocalOcr({ store, forkWorker: fakeWorker(log, replier || reply), workerFile: 'w.js', pack: PACK });
-  return { ocr, store, userData, log, cleanup: () => fs.rmSync(userData, { recursive: true, force: true }) };
+  return { ocr, store, userData, log, cleanup: () => fs.rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }) };
 };
 const installed = async (made) => {
   await made.store.setFolder({ dir: path.join(made.userData, 'models') });
-  assert.equal((await made.ocr.startInstall()).ok, true);
+  const result = await made.ocr.startInstall();
+  assert.equal(result.ok, true, `the install failed: ${result.error}`);
 };
 
 test('the language pack is three files pinned to a commit, on hosts the installer accepts, with checksums and sizes', () => {
@@ -142,8 +143,10 @@ test('a worker failure reaches the caller as a sentence, and reading while insta
     await second.store.setFolder({ dir: path.join(second.userData, 'models') });
     const running = second.ocr.startInstall();
     await new Promise((resolve) => setImmediate(resolve));
-    assert.match((await second.ocr.recognize({ png: PNG })).error, /still being installed/);
-    await running;
+    const refused = await second.ocr.recognize({ png: PNG });
+    assert.match(refused.error, /still being installed/);
+    const done = await running;
+    assert.equal(done.ok, true, `the install failed: ${done.error}`);
   } finally { second.cleanup(); }
 });
 
@@ -282,4 +285,22 @@ test('APP-552: a title across both columns stays one line, and a column that end
   assert.equal(pieces[0].text.startsWith('T I T L E'), true);
   assert.ok(pieces[0].x1 - pieces[0].x0 > 500, 'the title is whole');
   assert.equal(pieces.length, 1 + 11 * 2 + 1);
+});
+
+// ---- a rename the virus scanner holds for a moment (APP-572) ---------------------------------------------------------------------------
+
+const { renameWithRetry } = require('./local-models');
+
+const refusing = (code, times) => { const calls = []; return { calls, rename: async (from, to) => { calls.push([from, to]); if (calls.length <= times) throw Object.assign(new Error(code), { code }); } }; };
+
+test('a rename Windows refuses for a moment is tried again; a refusal that stays and other errors are passed on', async () => {
+  const held = refusing('EPERM', 2);
+  await renameWithRetry('a', 'b', held.rename, [1, 1, 1]);
+  assert.equal(held.calls.length, 3);
+  const stuck = refusing('EBUSY', 99);
+  await assert.rejects(() => renameWithRetry('a', 'b', stuck.rename, [1, 1]), /EBUSY/);
+  assert.equal(stuck.calls.length, 3);
+  const gone = refusing('ENOENT', 99);
+  await assert.rejects(() => renameWithRetry('a', 'b', gone.rename, [1, 1]), /ENOENT/);
+  assert.equal(gone.calls.length, 1);
 });
