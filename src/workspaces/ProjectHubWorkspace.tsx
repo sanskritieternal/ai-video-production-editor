@@ -100,6 +100,7 @@ import { summarizeWorld } from '../data/worldbuildingPresets';
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
 import { describeResolved, resolveVoice } from '../services/resolveVoice';
 import { effectiveAudioPolicy } from '../services/narrationClipSound';
+import { SOUND_NOTE_PREFIX, silenceClip, silenceNote } from '../services/silentClip';
 import { currentHubVoiceEndpoint, settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { isNarratorVoice } from '../services/narratorVoice';
 import { dialogueCapability, isOnScreenSpeaker } from '../services/dialogueRoute';
@@ -10165,6 +10166,11 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
             const bestAttempt = attemptResults[Math.max(0, bestAttemptIndex)];
             const attemptedUrls = attemptResults.map((entry) => entry.video.url);
+            // The sound policy allows no model sound, and not every model has a switch for it: a clip that still has some is cleared (APP-558).
+            const silenced = audioFx.allowModelAudio ? null : await silenceClip(bestAttempt.video.url, getBase64FromUrl, window.electron?.media?.stripAudioData);
+            const chosenUrl = silenced ? silenced.url : bestAttempt.video.url;
+            if (silenced?.removed) attemptedUrls.push(silenced.url);
+            const soundNote = silenced ? silenceNote(silenced) : '';
             const refinementSummary = bestAttempt.review
                 ? `Filming Continuity Auto-Refine: ${bestAttempt.review.status} ${bestAttempt.review.score}% after ${attemptResults.length} pass${attemptResults.length === 1 ? '' : 'es'}. ${bestAttempt.refinementSummary || bestAttempt.review.summary}`
                 : attemptResults.length > 1
@@ -10183,17 +10189,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     const cleanedNotes = (entry.analysisNotes || []).filter((item) => !item.startsWith('Filming Continuity Auto-Refine'));
                     return {
                         ...entry,
-                        videoUrl: bestAttempt.video.url,
+                        videoUrl: chosenUrl,
                         videoVersions: nextVersions,
-                        selectedVideoIndex: nextVersions.indexOf(bestAttempt.video.url),
+                        selectedVideoIndex: nextVersions.indexOf(chosenUrl),
+                        // A new clip: what was removed from an earlier one says nothing about this one.
+                        audioRemoved: silenced?.removed || undefined,
                         motionPrompt: bestAttempt.promptText,
                         isFilming: false,
                         filmingContinuityRefinedPrompt: bestAttempt.promptText !== originalMotionPrompt ? bestAttempt.promptText : undefined,
                         filmingContinuityRefinementSummary: refinementSummary || undefined,
                         filmingContinuityRefinementPasses: attemptResults.length,
-                        analysisNotes: refinementSummary
-                            ? upsertFilmingContinuityAutoRefineNote(cleanedNotes, refinementSummary)
-                            : cleanedNotes,
+                        analysisNotes: [
+                            ...(refinementSummary ? upsertFilmingContinuityAutoRefineNote(cleanedNotes, refinementSummary) : cleanedNotes).filter((item) => !item.startsWith(SOUND_NOTE_PREFIX)),
+                            ...(soundNote ? [soundNote] : []),
+                        ],
                     };
                 });
                 return applyGeminiContinuityReviewToShots(

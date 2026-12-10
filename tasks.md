@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 25 |
+| Tracker rows (APP, GEN) | 24 |
 | Owner list (O-, L-) | 64 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 572 (listed at the end) |
+| Completed or closed tracker rows | 573 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -40,7 +40,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
-| APP-558 | App | Improvement | Silent clips for video models that have no sound switch (Grok, Gemini Omni, VEO Studio hosted) are not automatic: the sound is removed only by hand with "Remov… | Pending | Plan 56 stage 1 left this open: a freshly filmed clip is held as video data and saved into the project folder later, and the sound can only be stripped from a… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | Watch for it at the next package checks; if it comes back, read the main-process log before closing |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
@@ -198,7 +197,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>572 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>573 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -719,6 +718,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-555 | Completed | Nothing says before filming that a narrated line is longer than its clip; the rough cut warns only afterwards (estimateSpeechSeconds is unu… |
 | APP-556 | Completed | The Narrator panel's Assemble rough cut passes no music (the engine supports one music bed at a constant level) and nothing lowers it while… |
 | APP-557 | Completed | A new narrated film starts on Gemini Kore whatever the language; the narrator type and language are not used |
+| APP-558 | Completed | Silent clips for video models that have no sound switch (Grok, Gemini Omni, VEO Studio hosted) are not automatic: the sound is removed only… |
 | APP-559 | Completed | A speaking shot with a recording on a model that cannot use one (Veo, Kling, Gemini Omni, Grok, the text and image Seedance models) gets no… |
 | APP-560 | Completed | There is no film-wide or per-shot choice of how a speaking character gets their voice, and the Storyboard's "Voice Changer" tick is misname… |
 | APP-561 | Completed | No "voice, then film" for characters who speak on screen: each shot's recording is made on its own, then filmed, and nothing checks the lin… |

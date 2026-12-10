@@ -793,7 +793,11 @@ ipcMain.handle('project:prepareVideoForEditing', async (_event, { filePath, file
 });
 
 const batchGuard = require('./batch-guard').createBatchGuard({ powerSaveBlocker });
-const { stripAudioFromProjectFile } = require('./strip-audio');
+const { stripAudioFromProjectFile, stripAudioFromData } = require('./strip-audio');
+ipcMain.handle('media:stripAudioData', async (_event, { data, mimeType } = {}) => {
+  try { return await stripAudioFromData({ data, mimeType, ffmpegPath: ffmpegBinaryPath }); }
+  catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
+});
 ipcMain.handle('media:stripAudio', async (_event, { folderPath, relativePath } = {}) => {
   try { return await stripAudioFromProjectFile({ folderPath, relativePath, ffmpegPath: ffmpegBinaryPath }); }
   catch (error) { return { ok: false, error: error instanceof Error ? error.message : String(error) }; }
