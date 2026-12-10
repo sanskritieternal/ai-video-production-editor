@@ -1,8 +1,8 @@
-# Plan 60: bring the two upstream export fixes into this app
+# Plan 83: bring the two upstream export fixes into this app
 
 Status: Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-export-fixes; not released. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
-Tracker: APP-564.
+Tracker: APP-706.
 
 ## Problem
 
@@ -37,7 +37,7 @@ Two bugs the original project fixed in the export, both of which can silently gi
 
 ## Stage 3: look at it in the app
 
-Not done in the browser: both fixes live in the desktop export (FFmpeg) and the bake cache runs in the desktop Export page. Listed in O-75 for a check in the desktop app.
+Not done in the browser: both fixes live in the desktop export (FFmpeg) and the bake cache runs in the desktop Export page. Listed in O-204 for a check in the desktop app.
 
 ## Stage 4: guide and release
 
@@ -51,5 +51,5 @@ Not done in the browser: both fixes live in the desktop export (FFmpeg) and the 
 | 0 Confirm the facts | Done 2026-12-10 |
 | 1 Bring the code over | Done: 2 commits on branch `claude/upstream-export-fixes`; `tsc` passes; 10 focused tests pass |
 | 2 Real render | Done by the real-FFmpeg alpha test (passes). The bake key has unit tests only |
-| 3 Seen in the app | Not done (desktop only), see O-75 |
+| 3 Seen in the app | Not done (desktop only), see O-204 |
 | 4 Guide and release | Written; no version bump or tag yet |
