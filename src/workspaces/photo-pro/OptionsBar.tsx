@@ -147,6 +147,13 @@ const OptionsBar: React.FC<Props> = (p) => {
         </>
       )}
       {(t === 'dodge' || t === 'burn') && <BrushOptions brush={p.brush} onBrush={p.onBrush} opacityLabel="Exposure:" hideFlow />}
+      {t === 'select-brush' && (
+        <>
+          <Num id="size" label="Size:" value={Math.round(p.brush.size)} min={1} max={2500} unit="px" onChange={(size) => p.onBrush({ size })} title="Brush size ( [ / ] )" />
+          <Num id="hardness" label="Hardness:" value={Math.round(p.brush.hardness * 100)} min={0} max={100} unit="%" onChange={(v) => p.onBrush({ hardness: v / 100 })} />
+          <span className="psx-hint">Paint over the area, Alt paints it away. Then describe the change and press Generate.</span>
+        </>
+      )}
       {t === 'spot-heal' && (
         <>
           <Num id="size" label="Size:" value={Math.round(p.brush.size)} min={1} max={2500} unit="px" onChange={(size) => p.onBrush({ size })} />

@@ -51,6 +51,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Owner list (O-, L-) | 64 |
 | Plans in future-improvements/ | 18 of 61 |
 | Completed or closed tracker rows | 569 (listed at the end) |
+| Tracker rows (APP, GEN) | 29 |
+| Owner list (O-, L-) | 64 |
+| Plans in future-improvements/ | 17 of 60 |
+| Completed or closed tracker rows | 570 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -70,6 +74,10 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-558 | App | Improvement | Silent clips for video models that have no sound switch (Grok, Gemini Omni, VEO Studio hosted) are not automatic: the sound is removed only by hand with "Remov… | Pending | Plan 56 stage 1 left this open: a freshly filmed clip is held as video data and saved into the project folder later, and the sound can only be stripped from a… |
 | APP-565 | App | Bug | The voice history test for a damaged index fails now and then on Windows: an INDEX.JSON.tmp file is left beside the list | Pending |  |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (unreleased, branch claude/upstream-edit-small, not merged): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library… |
+| APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | Watch for it at the next package checks; if it comes back, read the main-process log before closing |
+| APP-568 | App | Improvement | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on screen to a model t… | Pending | Say in the Automatic hint that an on-screen character's mouth follows the recording on such a model |
+| APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and… |
+| APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): layer masks, non-destructive fill, the result goes to the document it started in. Mask… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -168,6 +176,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-207 | Open | Try the Images page parts with a key: pick a model in the new search list, add a reference picture (drop, paste, project) to a text-only model like seedream-v55-fal and check it switches to the edit… | Check on your machine with an image key. |
 | O-208 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
 | O-210 | Open | Try the small Edit items in the desktop app: add a ProRes .mov with transparency from the library onto a track above a video (the video should show through), add a song from the library and look for… | Check on your machine. |
+| O-211 | Open | Try the Photo changes with an image key: select an area, run Generative Fill, then paint the mask to show more or less of it; start a fill and switch to another picture tab before it finishes (the re… | Check on your machine with a key. |
 
 ## 3. Plans in future-improvements/
 
@@ -252,6 +261,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [85-upstream-burst-frame-and-take-review.md](future-improvements/85-upstream-burst-frame-and-take-review.md) Plan 85: upstream Burst Frame profiles, storyboard scene fill and Gemini take r… | Built or merged (check the file for leftovers) | built 2026-12-10 on branch claude/upstream-burst-frame (three upstream commits ported by hand); not merged, not released, not checked live. Date: 2026-12-10. |
 | [86-upstream-images-page-compare.md](future-improvements/86-upstream-images-page-compare.md) Plan 86: upstream Images page redesign, compare report (not built) | Built or merged (check the file for leftovers) | owner chose "new parts only" on 2026-12-10; built on branch claude/upstream-images-parts (not merged, not released). Tracker: APP-708, owner O-207. |
 | [87-upstream-character-sheets-compare.md](future-improvements/87-upstream-character-sheets-compare.md) Plan 87: upstream character sheet and creature workshop, compare report (not bu… | Built or merged (check the file for leftovers) | owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-710, owner O-208. |
+| [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
 
 ## 4. Completed and closed tracker rows
 
