@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 22 |
-| Owner list (O-, L-) | 68 |
+| Owner list (O-, L-) | 69 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 580 (listed at the end) |
+| Completed or closed tracker rows | 581 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -130,6 +130,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-76 | Try the 3.2.237 build (it is the QA copy now): import one of your own EPUB or Word files that has footnotes, a table or poetry (ScriptFlow or the Voice page) and check the notes are in the Footnotes chapter, table rows read as lines and stanzas stay together | Open | Done: generated EPUB and Word files and Project Gutenberg's Iliad imported in the packaged app; full suite 4954 pass, 1… |
 | O-77 | With the 3.2.238 build (it is the QA copy now): if the window ever stays blank at start, before closing it open diagnostics.log in the app's data folder (normally under AppData/Roaming/ai-video-production-editor) and keep the lines that begin with page | Open | Done: the page load was logged in the packaged check and Roman numeral chapter titles are right there; full suite 4978… |
 | O-78 | Try the 3.2.240 build (it is the QA copy now): Settings, AI providers, Custom endpoints, use the Quick add buttons for the services you have keys for, press Test (Fetch models for the text ones), then make one real result; look at the buttons in the dark theme too (3.2.240 still shows the OpenAI voice button; you asked to remove it on 2026-12-10 and it is gone from 3.2.241, which is the QA copy) | Open | Done: full suite 4983 pass, and the packaged app showed all ten buttons in a separate profile; no preset was run agains… |
+| O-79 | After the next build: Settings, AI providers, Custom endpoints, Import, copy the prompt, give it to ChatGPT or Claude with the documentation of one API you use, paste the JSON back, add the key, Test, Save and make one real result. Also try From a link with a real https file (the desktop asks you to allow the host) | Open | Done: unit tests and a browser preview check; the prompt has not been tried with any AI and no link was read in the des… |
 
 ## 3. Plans in future-improvements/
 
@@ -199,7 +200,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>580 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>581 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -737,6 +738,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-570 | Completed | When the app's browser storage is full, the editor opens to a blank window and stays blank: an unhandled QuotaExceededError on saving studi… |
 | APP-571 | Completed | A model-spoken line whose accent is filled from the locked voice also says "neutral accent" in the fixed voice profile that follows (and "a… |
 | APP-572 | Completed | The OCR test "a worker failure reaches the caller as a sentence" fails now and then in the full suite on Windows |
+| APP-590 | Completed | Import a custom endpoint from JSON (paste, file or link) and copy a prompt that makes another AI write that JSON |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

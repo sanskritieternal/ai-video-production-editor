@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Custom endpoints: Import fills the form from endpoint settings in JSON, pasted, from a file or from a link. The file holds no key and runs no code, and nothing is saved until you press Save endpoint.
+- Custom endpoints: Copy prompt for another AI. Give it to ChatGPT, Claude or another assistant with your API’s documentation and paste the JSON it writes into Import.
+
 ### Fixed
 
 - Importing a PDF that has its own text, with tables: each row is now one line with "; " between the cells, instead of the whole table running into one paragraph.
