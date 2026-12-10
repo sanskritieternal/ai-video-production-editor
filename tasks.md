@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 24 |
+| Tracker rows (APP, GEN) | 23 |
 | Owner list (O-, L-) | 67 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 577 (listed at the end) |
+| Completed or closed tracker rows | 578 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -41,7 +41,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
-| APP-572 | App | Bug | The OCR test "a worker failure reaches the caller as a sentence" fails now and then in the full suite on Windows | Pending |  |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -200,7 +199,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>577 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>578 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -735,6 +734,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-569 | Completed | Imported chapter titles with Roman numerals are shown as "Book Ii.", "Book Iv." |
 | APP-570 | Completed | When the app's browser storage is full, the editor opens to a blank window and stays blank: an unhandled QuotaExceededError on saving studi… |
 | APP-571 | Completed | A model-spoken line whose accent is filled from the locked voice also says "neutral accent" in the fixed voice profile that follows (and "a… |
+| APP-572 | Completed | The OCR test "a worker failure reaches the caller as a sentence" fails now and then in the full suite on Windows |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
