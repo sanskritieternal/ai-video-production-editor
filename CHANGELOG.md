@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.
+- Make Image: the picture history is now held to a size (about 6 million characters for one project and 20 million for all of them, the newest picture always kept), so it cannot fill the storage.
+
 ### Changed
 
 - Filming, **Voice**: the hints for **Automatic** and **Recorded voiceover** now say that a character who speaks on screen moves their mouth to the recording on a model that takes one. Before, they said such a clip is filmed without speech, which is only true for other shots.

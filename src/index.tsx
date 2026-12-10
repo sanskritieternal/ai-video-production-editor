@@ -5,6 +5,7 @@ import { installDesktopNetworkProxy } from './desktopNetworkProxy';
 import { installInPageUrlFetch } from './utils/blobRegistry';
 import { registerCustomEndpoints } from './services/customEndpoints';
 import { installSecretStorage } from './services/secretStorage';
+import { describeStorageFull, installStorageGuard } from './services/storageGuard';
 import { decideFatalErrorAction, describeError, isIgnorableWindowError, markAppMounted } from './services/fatalErrorPolicy';
 import { confirmAction, notify } from './services/appDialogs';
 import { setPaidToolApprover } from './mcp/paidApproval';
@@ -90,6 +91,15 @@ if (!rootElement) {
     // API keys and cloud tokens move to the OS credential store before anything reads them; with none available this does nothing.
     .then(() => installSecretStorage(Storage.prototype as never, window.localStorage, window.electron?.secrets))
     .then((result) => { if (result.state === 'failed') console.warn('[secrets] secure storage failed to start:', result.error); })
+    // A full browser storage must not take the app down (APP-569). Installed after the secret store so it wraps that too; the user is told once.
+    .then(() => {
+      let told = false;
+      installStorageGuard(Storage.prototype, window.localStorage, (info) => {
+        if (told) return;
+        told = true;
+        notify(describeStorageFull(info), { tone: 'warning' });
+      });
+    })
     .then(() => registerCustomEndpoints())
     // A person, not the agent, allows paid tools: the dialog is in the editor and an agent cannot answer it.
     .then(() => setPaidToolApprover(({ tool, limitsOn }) => confirmAction(
