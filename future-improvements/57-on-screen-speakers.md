@@ -1,6 +1,6 @@
 # Plan 57: characters who speak on screen (their voice, their mouth, and dialogue between characters)
 
-Status: stages 0 to 5 done (2026-12-10), checked by unit tests only; stages 6-7 planned, not started. Date: 2026-12-10.
+Status: stages 0 to 6 done (2026-12-10), checked by unit tests only; stage 7 planned, not started. Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-559 to APP-564 (check the free ids again before the first row is written). Follows plan 55 (one voice per character) and plan 56 (the off-screen narrator).
 
@@ -165,3 +165,10 @@ What stays the same: `speechTurnsOf(shot)` is the one place that reads a shot's 
 - Per shot: the speaker, the line, what is wrong with the voice on this model (no voice chosen, not ElevenLabs for the change route, model silent), and a continuity hint built from the app's own fields: for two speakers, screen side left and right, eyeline off right and off left, previous-shot context on from the second shot. The patch fills only empty fields.
 - The over-the-shoulder shot type is named in the hint but not set: the shot-size preset id was not worth guessing, and the owner chooses the framing.
 - Not checked: a real conversation filmed on a model.
+
+### Stage 6 results (2026-12-10)
+
+- `voiceTraits.ts` fills the speaker's voice type and voice notes from the locked voice only where the character's own words are silent. Edge: gender from the voice list and country from the locale ("English as spoken in India"). ElevenLabs: gender and accent from the voice's labels. Other engines add nothing.
+- Only man or woman is ever filled in: no engine says "child", so a boy or girl voice type stays whatever the owner wrote.
+- It is used when a clip is filmed with the model speaking, so the saved prompts do not change and a failed voice-list read just leaves the prompt as it was.
+- Not checked: whether a model follows the fuller description more closely.

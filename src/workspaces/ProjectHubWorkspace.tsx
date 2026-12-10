@@ -103,6 +103,8 @@ import { effectiveAudioPolicy } from '../services/narrationClipSound';
 import { currentHubVoiceEndpoint, settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { isNarratorVoice } from '../services/narratorVoice';
 import { dialogueCapability, isOnScreenSpeaker } from '../services/dialogueRoute';
+import { completeSpeakerFromVoice } from '../services/voiceTraits';
+import { lockedVoiceFacts } from '../services/lockedVoiceFacts';
 import {
     generateImageWithZTurbo,
     generateImageWithZImage,
@@ -9639,14 +9641,19 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         hasRecording: Boolean(voiceoverPayload),
                     });
                 const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
-                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(burstPrompt || isStructuredShotPrompt(baseMotionPrompt) ? baseMotionPrompt : appendShotKnowledge(baseMotionPrompt, shot), voicePlan, shot.voiceoverText, {
+                const speakerWords = {
                     type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
                     name: narrationSpeaker?.name,
                     voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
                     voiceType: narrationSpeaker?.voiceType,
                     about: narrationSpeaker?.description,
                     voiceOnly: narrationSpeaker?.voiceOnly,
-                }, { music: audioFx.music }), burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx);
+                } as const;
+                // A character the model voices from the prompt: what their own notes leave out (man or woman, accent) is read from the voice locked for them (plan 57).
+                const promptSpeaker = narrationSpeaker && !narrationSpeaker.voiceOnly && speakerWords.type === 'character'
+                    ? completeSpeakerFromVoice({ ...speakerWords }, await lockedVoiceFacts(narrationSpeaker))
+                    : speakerWords;
+                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(burstPrompt || isStructuredShotPrompt(baseMotionPrompt) ? baseMotionPrompt : appendShotKnowledge(baseMotionPrompt, shot), voicePlan, shot.voiceoverText, promptSpeaker, { music: audioFx.music }), burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx);
                 if (voicePlan.note) {
                     const voiceNote = `Voice: ${voicePlan.note}`;
                     setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
