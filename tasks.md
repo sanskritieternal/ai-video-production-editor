@@ -125,7 +125,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-66 | Open | Live checks left after the 2026-12-09 run (APP-298 to 312, 167, 293): (1) APP-300: start ComfyUI and answer the native dialog once; (2) APP-312: in the Script Generator write shots, move a scene up,… | Done in the run: APP-306, 307, 309, 310 (agent path), 311, 298 (Windows), and the six whiteboard pictures of APP-293. |
 | O-69 | Open | Try the 3.2.229 build (F:/ai-video-production-editor-build/release-3.2.229/win-unpacked): in Dub a clip with Tell the speakers apart on, say how many people speak on a recording of a minute or more a… | qa-reports/release-3.2.229-2026-12-09.md |
 | O-70 | Open | Try the 3.2.230 build (F:/ai-video-production-editor-build/release-3.2.230/win-unpacked): with the VEO Studio API Engine on, make an explainer video in the chalkboard style and check the draw-on does… | qa-reports/release-3.2.230-2026-12-09.md; tracker APP-544 |
-| O-72 | Open | Upstream track move (APP-559, branch claude/upstream-track-move, not merged): decide when to merge it and release it; in the packaged app, check dragging a clip above the top row or below the last ro… | Merge or release on your word; try the three checks on your machine. |
+| O-201 | Open | Upstream track move (APP-701, branch claude/upstream-track-move, not merged): decide when to merge it and release it; in the packaged app, check dragging a clip above the top row or below the last ro… | Merge or release on your word; try the three checks on your machine. |
 
 ## 3. Plans in future-improvements/
 
@@ -190,7 +190,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [53-filming-review-and-ranking-models.md](future-improvements/53-filming-review-and-ranking-models.md) Choose the model for filming review and reference ranking (APP-502) | Built or merged (check the file for leftovers) | plan written 2026-12-07. Phase 1 merged (PR 372, 2026-12-07). Phases 2 and 3 built in PR 378 (open). Unit-tested only; no provider was called. Plan 49 (one model registry, APP-280) is on main and is… |
 | [54-video-resolution-options.md](future-improvements/54-video-resolution-options.md) Plan 54: resolution and output size for videos (and the image gaps) | Built or merged (check the file for leftovers) | built (all six stages and the follow-ups merged and released in 3.2.225); checks with real providers still open (see the end). Date: 2026-12-08, status updated 2026-12-09. |
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
-| [57-upstream-timeline-track-move.md](future-improvements/57-upstream-timeline-track-move.md) Plan 57: bring the upstream timeline track move into this app | Built or merged (check the file for leftovers) | Stages 0, 1, 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-track-move; track move only, not released. Date: 2026-12-09. |
+| [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Built or merged (check the file for leftovers) | Stages 0, 1, 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-track-move; track move only, not released. Date: 2026-12-09. |
 
 ## 4. Completed and closed tracker rows
 
@@ -708,7 +708,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
 | APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |
 | APP-548 | Completed | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings d… |
-| APP-559 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
+| APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
