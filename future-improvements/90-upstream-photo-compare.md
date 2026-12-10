@@ -1,6 +1,6 @@
-# Plan 67: upstream Photo editor, compare report (not built)
+# Plan 90: upstream Photo editor, compare report (not built)
 
-Status: report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-573 (core) and APP-574 (generative fill).
+Status: report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill).
 Upstream commits, in order: core `40169034 3b8db7b8 fdcbd6c3 a29f2691 622c46d7 dd358601 8cac85eb`; fill `c2a82ee3 a37d20a7 6b9349cc ae3ba84c dddbadf2`.
 
 ## What upstream has, and what we already have
