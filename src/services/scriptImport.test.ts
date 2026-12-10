@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { ASK_ABOVE_WORDS, blocksToChapters, chaptersToText, countWords, decodeEntities, describeImport, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPlainText, isChapterLine, limitScriptText, listZipEntries, pdfPagesToBlocks, readEpub, readZipEntry, resolveZipPath, textToBlocks, type PdfLine, separateNotes, importedFromHtml } from './scriptImport.ts';
+import { ASK_ABOVE_WORDS, blocksToChapters, chaptersToText, countWords, decodeEntities, describeImport, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPlainText, isChapterLine, limitScriptText, listZipEntries, pdfPagesToBlocks, readEpub, readZipEntry, resolveZipPath, textToBlocks, type PdfLine, separateNotes, importedFromHtml, numberedStarts, importedFromPdfPages } from './scriptImport.ts';
 
 // ---- a ZIP and an EPUB made for the tests -----------------------------------------------------------------------------------
 
@@ -314,4 +314,17 @@ test('a heading in capitals keeps its Roman numerals in capitals and leaves word
   const titles = ['BOOK II.', 'BOOK XIV', 'CHAPTER C', 'XII. THE RETURN', 'THE MIX OF ALL', "I'M HERE AT LAST"];
   const script = importedFromHtml('a.docx', 'docx', titles.map((title) => `<h1>${title}</h1><p>${words(5)}</p>`).join(''));
   assert.deepEqual(script.chapters.map((chapter) => chapter.title), ['Book II.', 'Book XIV', 'Chapter C', 'XII. The Return', 'The Mix Of All', "I'm Here At Last"]);
+});
+
+test('a book that only numbers its parts is cut at the numbers; a numbered list and stray numbers are not', () => {
+  const part = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ');
+  const book = importedFromPlainText('a.txt', ['I.', part, 'II.', part, 'III.', part].join('\n\n'));
+  assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['I.', 'II.', 'III.']);
+  assert.deepEqual(numberedStarts(['1', 'eggs', '2', 'milk', '3', 'bread']), [], 'a list holds too little under each number');
+  assert.deepEqual(numberedStarts(['II', part, 'III', part, 'IV', part]), [], 'the count must start at one');
+  const pages = ['I', 'II', 'III'].map((numeral) => [
+    { text: numeral, x: 290, y: 780, size: 11 },
+    ...Array.from({ length: 8 }, (_, i) => ({ text: 'The harbour of the old town had been silting for a generation.', x: 72, y: 740 - i * 16, size: 11 })),
+  ]);
+  assert.deepEqual(importedFromPdfPages('a.pdf', pages).chapters.map((chapter) => chapter.title), ['I', 'II', 'III']);
 });
