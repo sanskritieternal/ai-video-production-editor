@@ -99,3 +99,6 @@ export type PrevisState = {
 };
 
 export const emptyPrevisState = (): PrevisState => ({ version: 1, scenes: [] });
+
+/** Plain grey of an imported prop in the 3D view (scene data, not an interface colour). */
+export const PREVIS_PROP_COLOUR = '#888888';

@@ -6,7 +6,7 @@ import { PrevisEngine } from '../previs/PrevisEngine.ts';
 import { applyMove, buildPrevisFromStoryboard, cameraForShot, detectMove, sceneDuration, shotAtTime, type CameraMove } from '../previs/staging.ts';
 import { createMannequin } from '../previs/mannequin.ts';
 import { loadRig, retargetOntoMannequin } from '../previs/retarget.ts';
-import { PREVIS_ACTIONS, emptyPrevisState, type PrevisAction, type PrevisScene, type PrevisShot, type PrevisShotSize, type PrevisState } from '../previs/types.ts';
+import { PREVIS_ACTIONS, PREVIS_PROP_COLOUR, emptyPrevisState, type PrevisAction, type PrevisScene, type PrevisShot, type PrevisShotSize, type PrevisState } from '../previs/types.ts';
 import { generate3dWithFalTrellis2 } from '../services/falAiService';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { PREVIS_LIVE, describePrevis, describeScene } from '../previs/mcpModel.ts';
@@ -28,11 +28,11 @@ type Props = {
 };
 
 const SIZES: PrevisShotSize[] = ['ECU', 'CU', 'MCU', 'MS', 'MLS', 'WS', 'EWS'];
-const SIZE_LABEL: Record<PrevisShotSize, string> = { ECU: 'Detail', CU: 'Groß', MCU: 'Nah', MS: 'Halbnah', MLS: 'Amerikanisch', WS: 'Totale', EWS: 'Weite Totale' };
-const ACTION_LABEL: Record<PrevisAction, string> = { idle: 'Steht', walk: 'Geht', run: 'Rennt', talk: 'Spricht', sit: 'Setzt sich', point: 'Zeigt', punch: 'Schlägt', fall: 'Fällt', wave: 'Winkt', look: 'Schaut sich um' };
+const SIZE_LABEL: Record<PrevisShotSize, string> = { ECU: 'Extreme close-up', CU: 'Close-up', MCU: 'Medium close-up', MS: 'Medium shot', MLS: 'Medium long shot', WS: 'Wide shot', EWS: 'Extreme wide shot' };
+const ACTION_LABEL: Record<PrevisAction, string> = { idle: 'Stands', walk: 'Walks', run: 'Runs', talk: 'Talks', sit: 'Sits down', point: 'Points', punch: 'Punches', fall: 'Falls', wave: 'Waves', look: 'Looks around' };
 const MOVES: Array<{ id: CameraMove; label: string }> = [
-  { id: 'static', label: 'Statisch' }, { id: 'push', label: 'Ranfahrt' }, { id: 'pull', label: 'Rückfahrt' },
-  { id: 'truck', label: 'Seitwärts' }, { id: 'crane', label: 'Kran hoch' }, { id: 'orbit', label: 'Kreisfahrt' },
+  { id: 'static', label: 'Static' }, { id: 'push', label: 'Push in' }, { id: 'pull', label: 'Pull out' },
+  { id: 'truck', label: 'Truck' }, { id: 'crane', label: 'Crane up' }, { id: 'orbit', label: 'Orbit' },
 ];
 
 const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -140,13 +140,13 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
   }, [playing, scene?.id, total]);
 
   const buildFromStoryboard = (skipConfirm = false) => {
-    if (!shotPrompts.length) { setStatus('Das Storyboard hat noch keine Shots. Lege Shots im Project Space an.'); return null; }
-    if (!skipConfirm && state.scenes.length && !window.confirm('Den Previs aus dem Storyboard neu bauen? Bisherige Previs-Szenen werden ersetzt.')) return null;
+    if (!shotPrompts.length) { setStatus('The storyboard has no shots yet. Add shots in Project work.'); return null; }
+    if (!skipConfirm && state.scenes.length && !window.confirm('Rebuild the previs from the storyboard? The current previs scenes are replaced.')) return null;
     const built = buildPrevisFromStoryboard(shotPrompts, references, uid);
     update({ ...built, clips: state.clips });
     setTime(0);
     setSelectedShotId(null);
-    setStatus(`${built.scenes.length} Szenen mit ${built.scenes.reduce((n, s) => n + s.shots.length, 0)} Shots gebaut.`);
+    setStatus(`Built ${built.scenes.length} scene(s) with ${built.scenes.reduce((n, s) => n + s.shots.length, 0)} shot(s).`);
     return built;
   };
 
@@ -169,7 +169,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
   const framesToStoryboard = async () => {
     const engine = engineRef.current;
     if (!engine || !scene) return;
-    setBusy('Frames werden gerendert …');
+    setBusy('Rendering frames …');
     try {
       const frames = scene.shots.map((shot, index) => ({ shot, url: engine.captureShot(index, 0.5) }));
       updateScene((s) => ({ ...s, shots: s.shots.map((shot) => ({ ...shot, frameUrl: frames.find((f) => f.shot.id === shot.id)?.url })) }));
@@ -177,7 +177,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
         const frame = frames.find((f) => f.shot.shotNumber === sp.shot);
         return frame ? { ...sp, sketchUrl: frame.url, analysisNotes: [...(sp.analysisNotes || []).filter((n) => !n.startsWith('Previs:')), `Previs: ${frame.shot.size} ${SIZE_LABEL[frame.shot.size]}, ${frame.shot.durationS}s`] } : sp;
       }));
-      setStatus(`${frames.length} Previs-Frames als Skizzen ins Storyboard gelegt.`);
+      setStatus(`${frames.length} previs frame(s) added to the storyboard as sketches.`);
     } finally {
       setBusy(null);
       engine.evaluate(time);
@@ -190,33 +190,33 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
     if (!engine || !scene) return;
     setPlaying(false);
     recordSignal.current = { cancelled: false };
-    setBusy('Animatic wird aufgenommen (Echtzeit) …');
+    setBusy('Recording the animatic (in real time) …');
     try {
       const blob = await engine.recordAnimatic((t, all) => setTime(Math.min(t, all)), recordSignal.current);
       const url = URL.createObjectURL(blob);
       onAddMedia({ id: uid('previs'), name: `previs_${scene.slugline.replace(/[^a-z0-9]+/gi, '_').slice(0, 30)}.webm`, type: 'video', url, source: 'generated', generatedBy: '3D Previs', duration: total });
-      setStatus('Animatic liegt in den Medien.');
+      setStatus('The animatic is in your media.');
     } catch (error) {
-      setStatus(`Aufnahme fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`);
+      setStatus(`Recording failed: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setBusy(null);
     }
   };
 
   const importClip = async (file: File) => {
-    setBusy(`${file.name} wird übertragen …`);
+    setBusy(`Transferring ${file.name} …`);
     try {
       const base64 = await fileToBase64(file);
       const ext = file.name.split('.').pop()?.toLowerCase() || 'fbx';
       const url = `data:${ext === 'fbx' ? 'application/octet-stream' : 'model/gltf-binary'};base64,${base64}`;
       const rig = await loadRig(url, ext);
       const clips = retargetOntoMannequin(createMannequin('#888'), rig);
-      if (!clips.length) throw new Error('Keine Animation in der Datei.');
+      if (!clips.length) throw new Error('The file has no animation.');
       const entry = { id: uid('clip'), name: file.name.replace(/\.[^.]+$/, ''), url, source: (ext === 'fbx' ? 'mixamo' : 'glb') as 'mixamo' | 'glb' };
       update({ ...state, clips: [...(state.clips || []), entry] });
-      setStatus(`„${entry.name}“ auf die Puppe übertragen — jetzt in jeder Aktion wählbar.`);
+      setStatus(`"${entry.name}" is on the mannequin and can now be chosen as an action.`);
     } catch (error) {
-      setStatus(`Import fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`);
+      setStatus(`Import failed: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setBusy(null);
     }
@@ -224,15 +224,15 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
 
   const propFromImage = async (file: File) => {
     if (!scene) return;
-    setBusy('Trellis 2 baut das 3D-Modell …');
+    setBusy('Trellis 2 is building the 3D model …');
     try {
       const base64 = await fileToBase64(file);
       const result = await generate3dWithFalTrellis2({ base64, mimeType: file.type || 'image/png' }, { name: file.name });
-      updateScene((s) => ({ ...s, props: [...s.props, { id: uid('prop'), name: file.name.replace(/\.[^.]+$/, ''), kind: 'model', modelUrl: result.meshUrl, position: [0, 0, -1.5], yaw: 0, size: [1, 1, 1], color: '#888888' }] }));
+      updateScene((s) => ({ ...s, props: [...s.props, { id: uid('prop'), name: file.name.replace(/\.[^.]+$/, ''), kind: 'model', modelUrl: result.meshUrl, position: [0, 0, -1.5], yaw: 0, size: [1, 1, 1], color: PREVIS_PROP_COLOUR }] }));
       onAddMedia(result);
-      setStatus('3D-Prop aus Trellis 2 steht im Set.');
+      setStatus('The Trellis 2 prop is on the set.');
     } catch (error) {
-      setStatus(`Trellis fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`);
+      setStatus(`Trellis failed: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setBusy(null);
     }
@@ -246,26 +246,26 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
   const pickShotIndex = (sc: PrevisScene, args: Record<string, any>) => {
     const byNumber = args.shotNumber !== undefined ? sc.shots.findIndex((s) => s.shotNumber === Number(args.shotNumber)) : -1;
     const index = byNumber >= 0 ? byNumber : args.index !== undefined ? Number(args.index) : args.shotId ? sc.shots.findIndex((s) => s.id === args.shotId) : -1;
-    if (!(index >= 0 && index < sc.shots.length)) throw new Error('Shot nicht gefunden (shotNumber, index oder shotId).');
+    if (!(index >= 0 && index < sc.shots.length)) throw new Error('Shot not found (shotNumber, index or shotId).');
     return index;
   };
   const requireScene = () => {
     const sc = latest.current.scene;
-    if (!sc) throw new Error('Noch kein Previs. Erst previs_build_from_storyboard.');
+    if (!sc) throw new Error('No previs yet. Run previs_build_from_storyboard first.');
     return sc;
   };
   liveRef.current = {
     [PREVIS_LIVE.state]: () => describePrevis(latest.current.state),
     [PREVIS_LIVE.build]: async () => {
       const built = buildFromStoryboard(true);
-      if (!built) throw new Error('Das Storyboard hat noch keine Shots.');
+      if (!built) throw new Error('The storyboard has no shots yet.');
       await settle();
       return describePrevis(built);
     },
     [PREVIS_LIVE.selectScene]: async (args) => {
       const st = latest.current.state;
       const target = st.scenes.find((s) => s.id === args.sceneId) || st.scenes[Number(args.index)];
-      if (!target) throw new Error('Szene nicht gefunden.');
+      if (!target) throw new Error('Scene not found.');
       update({ ...st, activeSceneId: target.id });
       setTime(0);
       await settle();
@@ -307,7 +307,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
     [PREVIS_LIVE.view]: async (args) => {
       const sc = requireScene();
       const engine = engineRef.current;
-      if (!engine) throw new Error('3D-Ansicht nicht bereit.');
+      if (!engine) throw new Error('The 3D view is not ready.');
       engine.updateShots(sc);
       const index = pickShotIndex(sc, args);
       const at = args.at !== undefined ? Math.max(0, Math.min(1, Number(args.at))) : 0.5;
@@ -337,32 +337,32 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
   const actionOptions = [...PREVIS_ACTIONS.map((a) => ({ id: a, label: ACTION_LABEL[a] })), ...(state.clips || []).map((c) => ({ id: `clip:${c.id}`, label: `Mixamo · ${c.name}` }))];
 
   return (
-    <div className="flex h-full min-h-0 bg-[#141417] text-gray-100" data-automation-id="previs.workspace">
-      <aside className="w-60 shrink-0 border-r border-white/5 p-3 space-y-3 overflow-y-auto">
+    <div className="flex h-full min-h-0 bg-surface text-fg" data-automation-id="previs.workspace">
+      <aside className="w-60 shrink-0 border-r border-line p-3 space-y-3 overflow-y-auto">
         <div className="flex items-center gap-2 text-sm font-semibold"><Clapperboard size={16} /> 3D Previs</div>
-        <button type="button" className="w-full rounded-lg bg-violet-600 hover:bg-violet-500 px-3 py-2 text-xs font-semibold flex items-center justify-center gap-2" onClick={() => buildFromStoryboard()} data-automation-id="previs.build">
-          <Wand2 size={14} /> Aus Storyboard bauen
+        <button type="button" className="app-button app-primary w-full text-xs justify-center" onClick={() => buildFromStoryboard()} data-automation-id="previs.build">
+          <Wand2 size={14} /> Build from storyboard
         </button>
-        <p className="text-[11px] text-gray-500 leading-snug">Baut jede Szene in 3D: Raum aus der Slugline, Figuren aus dem Cast, pro Shot eine Kamera (Einstellungsgröße, Winkel, Fahrt) und die Aktionen aus der Beschreibung.</p>
-        <div className="text-[10px] uppercase tracking-wide text-gray-500 pt-2">Szenen</div>
-        {state.scenes.length === 0 && <div className="text-xs text-gray-500">Noch keine Szene.</div>}
+        <p className="text-[11px] text-fg-subtle leading-snug">Builds each scene in 3D: the room from the slugline, a figure per cast member, a camera per shot (size, angle, move) and the actions from the description.</p>
+        <div className="text-[10px] uppercase tracking-wide text-fg-subtle pt-2">Scenes</div>
+        {state.scenes.length === 0 && <div className="text-xs text-fg-subtle">No scene yet.</div>}
         {state.scenes.map((s) => (
           <button key={s.id} type="button" onClick={() => { update({ ...state, activeSceneId: s.id }); setTime(0); setSelectedShotId(null); }}
-            className={`w-full text-left rounded-lg px-3 py-2 text-xs ${s.id === scene?.id ? 'bg-white/10' : 'hover:bg-white/5'}`}>
+            className={`w-full text-left rounded-lg px-3 py-2 text-xs ${s.id === scene?.id ? 'bg-card' : 'hover:bg-inset'}`}>
             <div className="font-medium truncate">{s.slugline}</div>
-            <div className="text-gray-500">{s.shots.length} Shots · {formatTime(sceneDuration(s))}</div>
+            <div className="text-fg-subtle">{s.shots.length} Shots · {formatTime(sceneDuration(s))}</div>
           </button>
         ))}
-        <div className="text-[10px] uppercase tracking-wide text-gray-500 pt-2">Animationen</div>
-        <label className="w-full rounded-lg bg-white/5 hover:bg-white/10 px-3 py-2 text-xs flex items-center gap-2 cursor-pointer">
-          <Upload size={13} /> Mixamo-FBX / GLB importieren
+        <div className="text-[10px] uppercase tracking-wide text-fg-subtle pt-2">Animations</div>
+        <label className="w-full rounded-lg bg-inset hover:bg-card px-3 py-2 text-xs flex items-center gap-2 cursor-pointer">
+          <Upload size={13} /> Import Mixamo FBX / GLB
           <input type="file" accept=".fbx,.glb,.gltf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importClip(f); }} />
         </label>
-        {(state.clips || []).map((c) => <div key={c.id} className="text-[11px] text-gray-400 truncate">• {c.name}</div>)}
-        <p className="text-[10px] text-gray-600 leading-snug">Eingebaut: Stehen, Gehen, Rennen, Sprechen, Sitzen, Zeigen, Schlagen, Fallen, Winken, Umschauen. Eigene Mixamo-Clips werden auf die Puppe übertragen (Retargeting).</p>
-        <div className="text-[10px] uppercase tracking-wide text-gray-500 pt-2">Set</div>
-        <label className={`w-full rounded-lg bg-white/5 hover:bg-white/10 px-3 py-2 text-xs flex items-center gap-2 ${scene ? 'cursor-pointer' : 'opacity-40 pointer-events-none'}`}>
-          <Box size={13} /> Prop aus Bild (Trellis 2)
+        {(state.clips || []).map((c) => <div key={c.id} className="text-[11px] text-fg-muted truncate">• {c.name}</div>)}
+        <p className="text-[10px] text-fg-subtle leading-snug">Built in: stand, walk, run, talk, sit, point, punch, fall, wave, look around. Your own Mixamo clips are retargeted onto the mannequin.</p>
+        <div className="text-[10px] uppercase tracking-wide text-fg-subtle pt-2">Set</div>
+        <label className={`w-full rounded-lg bg-inset hover:bg-card px-3 py-2 text-xs flex items-center gap-2 ${scene ? 'cursor-pointer' : 'opacity-40 pointer-events-none'}`}>
+          <Box size={13} /> Prop from a picture (Trellis 2, paid)
           <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void propFromImage(f); }} />
         </label>
       </aside>
@@ -371,73 +371,73 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
         <div ref={hostRef} className="relative w-full rounded-xl overflow-hidden bg-black" style={{ aspectRatio: '16 / 9', maxHeight: 'calc(100vh - 260px)' }}>
           <canvas ref={canvasRef} className="w-full h-full block" />
           {!scene && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-sm text-gray-400 gap-2 p-6">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-sm text-fg-muted gap-2 p-6">
               <Clapperboard size={28} />
-              Baue den Previs aus dem Storyboard. Jede Szene wird in 3D aufgebaut und Shot für Shot als Animatic abgespielt.
+              Build the previs from your storyboard. Each scene is set up in 3D and played shot by shot as an animatic.
             </div>
           )}
           {scene && current && (
-            <div className="absolute left-3 top-3 rounded-md bg-black/60 px-2 py-1 text-[11px] font-medium">
+            <div className="absolute left-3 top-3 rounded-md bg-black/60 text-white px-2 py-1 text-[11px] font-medium">
               {scene.shots[current.index].label} · {SIZE_LABEL[scene.shots[current.index].size]} · {formatTime(time)} / {formatTime(total)}
             </div>
           )}
-          {busy && <div className="absolute inset-x-0 bottom-0 bg-black/70 px-3 py-2 text-xs flex items-center gap-2"><span className="psx-spinner" /> {busy}</div>}
+          {busy && <div className="absolute inset-x-0 bottom-0 bg-black/70 text-white px-3 py-2 text-xs flex items-center gap-2"><span className="psx-spinner" /> {busy}</div>}
         </div>
 
         {scene && (
           <>
             <div className="flex items-center gap-3">
-              <button type="button" className="rounded-full bg-white text-black w-9 h-9 grid place-items-center" onClick={() => setPlaying((p) => !p)} disabled={Boolean(busy)} data-automation-id="previs.play">
+              <button type="button" className="app-button app-primary w-9 h-9 !p-0 justify-center" onClick={() => setPlaying((p) => !p)} disabled={Boolean(busy)} data-automation-id="previs.play">
                 {playing ? <Pause size={16} /> : <Play size={16} />}
               </button>
               <input type="range" min={0} max={Math.max(0.01, total)} step={0.01} value={time} onChange={(e) => { setPlaying(false); setTime(Number(e.target.value)); }} className="flex-1" />
-              <button type="button" className="rounded-lg bg-white/10 hover:bg-white/15 px-3 py-2 text-xs flex items-center gap-2" onClick={() => void framesToStoryboard()} disabled={Boolean(busy)} data-automation-id="previs.frames">
+              <button type="button" className="app-button app-secondary text-xs" onClick={() => void framesToStoryboard()} disabled={Boolean(busy)} data-automation-id="previs.frames">
                 <Sparkles size={13} /> Frames → Storyboard
               </button>
-              <button type="button" className="rounded-lg bg-white/10 hover:bg-white/15 px-3 py-2 text-xs flex items-center gap-2" onClick={() => void recordAnimatic()} disabled={Boolean(busy)} data-automation-id="previs.record">
-                <Film size={13} /> Animatic aufnehmen
+              <button type="button" className="app-button app-secondary text-xs" onClick={() => void recordAnimatic()} disabled={Boolean(busy)} data-automation-id="previs.record">
+                <Film size={13} /> Record animatic
               </button>
             </div>
-            <div className="flex w-full h-12 rounded-lg overflow-hidden gap-px bg-white/5">
+            <div className="flex w-full h-12 rounded-lg overflow-hidden gap-px bg-inset">
               {shotStrip.map(({ shot, index, width }) => (
                 <button key={shot.id} type="button" onClick={() => jumpToShot(index)} style={{ width: `${width}%` }}
-                  className={`relative h-full px-1 text-left overflow-hidden ${current?.index === index ? 'bg-violet-600/70' : 'bg-white/5 hover:bg-white/10'}`} title={shot.description}>
+                  className={`relative h-full px-1 text-left overflow-hidden ${current?.index === index ? 'bg-accent/30' : 'bg-inset hover:bg-card'}`} title={shot.description}>
                   {shot.frameUrl && <img src={shot.frameUrl} alt="" className="absolute inset-0 w-full h-full object-cover opacity-40" />}
                   <span className="relative text-[10px] font-semibold">{shot.label}</span>
-                  <span className="relative block text-[9px] text-gray-300">{shot.size} · {shot.durationS}s</span>
+                  <span className="relative block text-[9px] text-fg-muted">{shot.size} · {shot.durationS}s</span>
                 </button>
               ))}
             </div>
           </>
         )}
-        {status && <div className="text-xs text-gray-400">{status}</div>}
+        {status && <div className="text-xs text-fg-muted">{status}</div>}
       </main>
 
-      <aside className="w-72 shrink-0 border-l border-white/5 p-3 space-y-3 overflow-y-auto">
+      <aside className="w-72 shrink-0 border-l border-line p-3 space-y-3 overflow-y-auto">
         {selectedShot && scene ? (
           <>
-            <div className="text-[10px] uppercase tracking-wide text-gray-500">Shot {selectedShot.label}</div>
-            <p className="text-xs text-gray-300 leading-snug">{selectedShot.description || '—'}</p>
-            {selectedShot.dialogue && <p className="text-xs text-violet-300">„{selectedShot.dialogue}“</p>}
-            <label className="block text-[11px] text-gray-400">Dauer (s)
-              <input type="number" min={0.5} max={30} step={0.1} value={selectedShot.durationS} onChange={(e) => updateShot(selectedShot.id, (s) => ({ ...s, durationS: Math.max(0.5, Number(e.target.value) || 1) }))} className="mt-1 w-full rounded-md bg-black/30 border border-white/10 px-2 py-1 text-xs" />
+            <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Shot {selectedShot.label}</div>
+            <p className="text-xs text-fg-muted leading-snug">{selectedShot.description || '—'}</p>
+            {selectedShot.dialogue && <p className="text-xs text-accent">“{selectedShot.dialogue}”</p>}
+            <label className="block text-[11px] text-fg-muted">Length (s)
+              <input type="number" min={0.5} max={30} step={0.1} value={selectedShot.durationS} onChange={(e) => updateShot(selectedShot.id, (s) => ({ ...s, durationS: Math.max(0.5, Number(e.target.value) || 1) }))} className="mt-1 w-full rounded-md bg-inset border border-line px-2 py-1 text-xs" />
             </label>
-            <label className="block text-[11px] text-gray-400">Einstellungsgröße
-              <select value={selectedShot.size} onChange={(e) => recomputeCamera(selectedShot, { size: e.target.value as PrevisShotSize })} className="mt-1 w-full rounded-md bg-black/30 border border-white/10 px-2 py-1 text-xs">
+            <label className="block text-[11px] text-fg-muted">Shot size
+              <select value={selectedShot.size} onChange={(e) => recomputeCamera(selectedShot, { size: e.target.value as PrevisShotSize })} className="mt-1 w-full rounded-md bg-inset border border-line px-2 py-1 text-xs">
                 {SIZES.map((s) => <option key={s} value={s}>{s} · {SIZE_LABEL[s]}</option>)}
               </select>
             </label>
-            <label className="block text-[11px] text-gray-400">Kamerawinkel
-              <select value={selectedShot.angle} onChange={(e) => recomputeCamera(selectedShot, { angle: e.target.value as PrevisShot['angle'] })} className="mt-1 w-full rounded-md bg-black/30 border border-white/10 px-2 py-1 text-xs">
-                <option value="eye">Augenhöhe</option><option value="low">Untersicht</option><option value="high">Aufsicht</option><option value="overhead">Top-down</option>
+            <label className="block text-[11px] text-fg-muted">Camera angle
+              <select value={selectedShot.angle} onChange={(e) => recomputeCamera(selectedShot, { angle: e.target.value as PrevisShot['angle'] })} className="mt-1 w-full rounded-md bg-inset border border-line px-2 py-1 text-xs">
+                <option value="eye">Eye level</option><option value="low">Low angle</option><option value="high">High angle</option><option value="overhead">Top-down</option>
               </select>
             </label>
-            <label className="block text-[11px] text-gray-400">Kamerafahrt
-              <select defaultValue={detectMove(selectedShot.description)} onChange={(e) => recomputeCamera(selectedShot, {}, e.target.value as CameraMove)} className="mt-1 w-full rounded-md bg-black/30 border border-white/10 px-2 py-1 text-xs">
+            <label className="block text-[11px] text-fg-muted">Camera move
+              <select defaultValue={detectMove(selectedShot.description)} onChange={(e) => recomputeCamera(selectedShot, {}, e.target.value as CameraMove)} className="mt-1 w-full rounded-md bg-inset border border-line px-2 py-1 text-xs">
                 {MOVES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
             </label>
-            <div className="text-[10px] uppercase tracking-wide text-gray-500 pt-2">Im Bild</div>
+            <div className="text-[10px] uppercase tracking-wide text-fg-subtle pt-2">In the shot</div>
             {scene.actors.map((actor) => {
               const beat = selectedShot.beats.find((b) => b.actorId === actor.id);
               const value = beat?.clipId ? `clip:${beat.clipId}` : beat?.action || 'idle';
@@ -450,7 +450,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
                   <select value={value} onChange={(e) => {
                     const v = e.target.value;
                     updateShot(selectedShot.id, (s) => ({ ...s, beats: s.beats.map((b) => (b.actorId === actor.id ? (v.startsWith('clip:') ? { ...b, action: 'idle', clipId: v.slice(5) } : { ...b, action: v as PrevisAction, clipId: undefined }) : b)) }));
-                  }} className="w-full rounded-md bg-black/30 border border-white/10 px-2 py-1 text-xs">
+                  }} className="w-full rounded-md bg-inset border border-line px-2 py-1 text-xs">
                     {actionOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
                   </select>
                 </div>
@@ -458,7 +458,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
             })}
           </>
         ) : (
-          <div className="text-xs text-gray-500">Wähle einen Shot in der Leiste unter dem Bild.</div>
+          <div className="text-xs text-fg-subtle">Pick a shot in the strip under the picture.</div>
         )}
       </aside>
     </div>
