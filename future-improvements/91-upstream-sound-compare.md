@@ -1,6 +1,6 @@
-# Plan 68: upstream Sound, compare report (not built)
+# Plan 91: upstream Sound, compare report (not built)
 
-Status: report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-575.
+Status: report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-717.
 Upstream commits: `da24596b`, `cee20d56`, `f6a65ddc`, `6c8645c8`.
 
 ## What upstream has, and what we already have
