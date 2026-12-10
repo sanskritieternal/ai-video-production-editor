@@ -10,7 +10,8 @@ const read = (path: string): string => readFileSync(new URL(`../../${path}`, imp
 const catalogs = read('workspaces/project-hub/modelCatalogs.ts');
 
 const ADDED_IMAGE = ['gen4-turbo', 'flux-3-klein-fal', 'flux-3-klein-fal-edit', 'wan-v27-pro-edit-fal', 'nano-banana-2-fal-edit', 'qwen-21-fal-edit',
-  'gpt-image-25-flare-fal', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal', 'gpt-image-25-sunburst-fal-edit', 'z-turbo-img2img'];
+  'gpt-image-25-flare-fal', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal', 'gpt-image-25-sunburst-fal-edit', 'z-turbo-img2img',
+  'seedream-v55-fal', 'seedream-v55-fal-edit', 'gpt-image-26-flare-fal', 'gpt-image-26-flare-fal-edit', 'gpt-image-26-sunburst-fal', 'gpt-image-26-sunburst-fal-edit'];
 const ADDED_VIDEO = ['happy-horse-t2v-fal', 'happy-horse-i2v-fal', 'flux-3-t2v-fal', 'flux-3-i2v-fal', 'kling-26',
   'machgen-minimax-h3-turbo', 'machgen-minimax-h3', 'machgen-ltx-23-pro', 'machgen-vidu-q3-turbo', 'machgen-wan22-a14b'];
 

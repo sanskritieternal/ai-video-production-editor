@@ -6558,6 +6558,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return firstEdit(await editImageWithFalGptImage2(prompt, refs.slice(0, 8), { aspectRatio: modelAspectRatio, numOutputs: 1 }), 'FAL GPT Image 2 Edit');
             case 'gpt-image-25-flare-fal-edit':
             case 'gpt-image-25-sunburst-fal-edit':
+            case 'seedream-v55-fal-edit':
+            case 'gpt-image-26-flare-fal-edit':
+            case 'gpt-image-26-sunburst-fal-edit':
             case 'flux-3-klein-fal-edit':
             case 'wan-v27-pro-edit-fal':
             case 'nano-banana-2-fal-edit':
@@ -6637,6 +6640,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return items[0];
         };
         const gptVariant = model.includes('sunburst') ? 'sunburst' as const : 'flare' as const;
+        const gptVersion = model.startsWith('gpt-image-26-') ? '2.6' as const : '2.5' as const;
         switch (model) {
             case 'gen4-turbo':
                 return generateImageWithRunwayGen4Turbo(prompt, modelAspectRatio);
@@ -6652,10 +6656,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return firstOf(await editImageWithFalQwenImage21(prompt, refs.slice(0, 10), { aspectRatio: modelAspectRatio, imageSize: imageSize === '1K' ? '1K' : '2K', numOutputs: 1 }));
             case 'gpt-image-25-flare-fal':
             case 'gpt-image-25-sunburst-fal':
-                return generateImageWithFalGptImage25(prompt, { variant: gptVariant, aspectRatio: modelAspectRatio, numOutputs: 1, quality: 'high', outputFormat: 'png' });
+            case 'gpt-image-26-flare-fal':
+            case 'gpt-image-26-sunburst-fal':
+                return generateImageWithFalGptImage25(prompt, { version: gptVersion, variant: gptVariant, aspectRatio: modelAspectRatio, numOutputs: 1, quality: 'high', outputFormat: 'png' });
             case 'gpt-image-25-flare-fal-edit':
             case 'gpt-image-25-sunburst-fal-edit':
-                return firstOf(await editImageWithFalGptImage25(prompt, refs.slice(0, 16), { variant: gptVariant, aspectRatio: modelAspectRatio, numOutputs: 1, quality: 'high', outputFormat: 'png' }));
+            case 'gpt-image-26-flare-fal-edit':
+            case 'gpt-image-26-sunburst-fal-edit':
+                return firstOf(await editImageWithFalGptImage25(prompt, refs.slice(0, 16), { version: gptVersion, variant: gptVariant, aspectRatio: modelAspectRatio, numOutputs: 1, quality: 'high', outputFormat: 'png' }));
+            case 'seedream-v55-fal':
+                return generateImageWithFalSeedreamV5Pro(prompt, { version: '5.5', aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png' });
+            case 'seedream-v55-fal-edit':
+                return firstOf(await editImageWithFalSeedreamV5Pro(prompt, refs.slice(0, 10), { version: '5.5', aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' }));
             case 'z-turbo-img2img':
                 return generateImageWithZTurboImg2Img(prompt, modelAspectRatio, refs[0], loraOptions);
             default:
