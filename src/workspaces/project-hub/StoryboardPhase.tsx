@@ -7,6 +7,8 @@ import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextC
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../../services/referenceTextMatch';
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
+import BurstScenePanel from '../../components/BurstScenePanel';
+import type { listBurstScenes } from '../../services/burstStoryboard';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../../services/burstReferences';
 import WindowedGrid from '../../components/WindowedGrid';
@@ -436,6 +438,12 @@ export type StoryboardPhaseProps = {
   batchSceneScope: string;
   buildShotVersionList: (shot: ShotPrompt) => string[];
   burstShotNumber: number;
+  /** Scene whose "Fill scene with Burst Frame" panel is open. */
+  burstSceneNumber: number | null;
+  setBurstSceneNumber: React.Dispatch<React.SetStateAction<number | null>>;
+  burstScenes: ReturnType<typeof listBurstScenes>;
+  scriptSceneBlocks: Array<{ sceneNumber: number; text?: string }>;
+  setMediaItems: React.Dispatch<React.SetStateAction<MediaItem[]>>;
   cameraPresetId: string;
   canGenerateFilming: boolean;
   canGenerateStoryboard: boolean;
@@ -547,6 +555,11 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
   batchSceneScope,
   buildShotVersionList,
   burstShotNumber,
+  burstSceneNumber,
+  setBurstSceneNumber,
+  burstScenes,
+  scriptSceneBlocks,
+  setMediaItems,
   cameraPresetId,
   canGenerateFilming,
   canGenerateStoryboard,
@@ -647,6 +660,21 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
   videoModel,
 }) => (
 <div className="space-y-6">
+                                {burstSceneNumber !== null && (
+                                    <BurstScenePanel
+                                        sceneNumber={burstSceneNumber}
+                                        scenes={burstScenes}
+                                        onChangeScene={setBurstSceneNumber}
+                                        sceneText={scriptSceneBlocks.find((block) => block.sceneNumber === burstSceneNumber)?.text}
+                                        shotPrompts={shotPrompts}
+                                        setShotPrompts={setShotPrompts}
+                                        references={references}
+                                        addMedia={(items) => setMediaItems((prev) => [...prev, ...items.filter((item) => !prev.some((entry) => entry.id === item.id))])}
+                                        analysisReady={apiKeyReady}
+                                        formatShotLabel={formatShotLabel}
+                                        onClose={() => setBurstSceneNumber(null)}
+                                    />
+                                )}
                                 {burstShotNumber !== null && (
                                     <BurstFrameShotModal
                                         shots={shotPrompts}
@@ -727,6 +755,17 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                 data-automation-id="storyboard.burst-frame"
                                             >
                                                 <ClapperboardIcon className="w-4 h-4" /> Burst Frame{focusedStoryboardShot?.burstFrame ? ' ✓' : ''}
+                                            </button>
+                                        )}
+                                        {shotPrompts.length > 0 && canGenerateStoryboard && burstScenes.length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setBurstSceneNumber(effectiveSceneNumber !== null && burstScenes.some((scene) => scene.sceneNumber === effectiveSceneNumber) ? effectiveSceneNumber : burstScenes[0].sceneNumber)}
+                                                className="app-button app-secondary"
+                                                title="One frame of the scene becomes 20 continuity-locked stills (hard cuts); you pick which fill the scene's shots"
+                                                data-automation-id="storyboard.burst-scene"
+                                            >
+                                                <FilmIcon className="w-4 h-4" /> {effectiveSceneNumber !== null ? `Fill scene ${effectiveSceneNumber} with Burst Frame` : 'Fill scene with Burst Frame'}
                                             </button>
                                         )}
                                         {canUseSceneWall && allowedPhaseIds.includes('scene_wall') && (

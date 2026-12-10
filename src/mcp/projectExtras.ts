@@ -54,6 +54,7 @@ export type ProjectExtraKey = keyof ProjectExtras;
 export const WRITABLE_PROJECT_EXTRAS: ProjectExtraKey[] = [
   'references',
   'storyBible',
+  'shotPrompts',
   'reviewData',
   'namingTemplates',
   'sceneMap',

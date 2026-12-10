@@ -10,6 +10,8 @@ import type {
     ReferenceItem,
     ShotPrompt,
     ShotContinuityReview,
+    ShotVideoReview,
+    ShotVideoTakeComparison,
     ScriptLength,
     RecentProject,
     SceneWallState,
@@ -73,6 +75,8 @@ export type ProjectHubStudioAutomationBindings = {
     setFilmingOptions: (payload: { autoRefine?: boolean }) => void;
     /** Visual continuity review of rendered frames (screen-order neighbours + references); stores the review on each shot. */
     reviewContinuity: (payload: { shots: number[] }) => Promise<Array<{ shot: number; review?: ShotContinuityReview; error?: string }>>;
+    /** Gemini watches the filmed takes (with sound), scores them and, with compareVersions, picks the best take; stored on each shot. */
+    reviewVideos: (payload: { shots: number[]; compareVersions?: boolean; selectBest?: boolean; force?: boolean; isCancelled?: () => boolean }) => Promise<Array<{ shot: number; error?: string; takes?: string[]; reviews?: ShotVideoReview[]; comparison?: ShotVideoTakeComparison | null; selectedVideoUrl?: string }>>;
     /** One new view of a reference from a camera yaw (180 = reverse side), stored with its angles. */
     generateReferenceAngle: (payload: { referenceId: string; yaw: number; note?: string }) => Promise<{ url: string }>;
 };

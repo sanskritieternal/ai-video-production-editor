@@ -56,6 +56,9 @@ import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
 import CinematicPresetPicker from '../components/CinematicPresetPicker';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
 import { buildVisualContinuityPrompt, cameraNoteForShot, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
+import { buildTakeComparisonPrompt, buildVideoReviewPrompt, extractDialogueLine, isPopulatedShot, mergeVideoReviews, pickBestTake, shotTakes, videoReviewFor, VIDEO_REVIEW_DIMENSIONS, VIDEO_REVIEW_DIMENSION_LABELS, type VideoReviewShotInput } from '../utils/videoReview';
+import { reviewShotVideoWithGemini, compareShotVideoTakesWithGemini } from '../services/geminiService';
+import type { ShotVideoReview, ShotVideoTakeComparison } from '../types';
 import {
     reviewShotVisualContinuity,
     generateProductionGuidelines,
@@ -306,6 +309,8 @@ import ProjectWorldbuildingPanel from '../components/ProjectWorldbuildingPanel';
 import { buildExtraAssetPrompt } from '../data/extraAssetTypes';
 import SceneWallWorkspace from './SceneWallWorkspace';
 import { buildSceneWallFromProjectContext, type SceneWallContextEntry, parseSluglinesFromScript } from '../data/sceneWallTypes';
+import BurstScenePanel from '../components/BurstScenePanel';
+import { listBurstScenes } from '../services/burstStoryboard';
 import { isGeminiEmbedding2Configured, reviewGeminiContinuityForRenderedShots, suggestGeminiContextForShot, suggestGeminiFilmingContextForShot } from '../services/geminiEmbeddingService';
 import { getLocalLlmConfig } from '../services/localLlmService';
 import { planStoryboardPdfDetailPages } from '../services/storyboardPdfLayout';
@@ -593,6 +598,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [storyboardFocusShot, setStoryboardFocusShot] = useState<number | null>(null);
     /** Shot shown in the Burst Frame dialog (Storyboard → "Burst Frame"). */
     const [burstShotNumber, setBurstShotNumber] = useState<number | null>(null);
+    /** Scene whose "Fill scene with Burst Frame" panel is open. */
+    const [burstSceneNumber, setBurstSceneNumber] = useState<number | null>(null);
     const [hubSceneNumber, setHubSceneNumber] = useState<number | null>(() => (typeof storedUiPrefs.selectedSceneNumber === 'number' ? storedUiPrefs.selectedSceneNumber : null));
     const phaseScrollRef = useRef<HTMLDivElement>(null);
     const [styleRefsOpen, setStyleRefsOpen] = useState(false);
@@ -702,6 +709,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [geminiContextShotId, setGeminiContextShotId] = useState<number | null>(null);
     const [geminiFilmingContextShotId, setGeminiFilmingContextShotId] = useState<number | null>(null);
     const [geminiContinuityReviewRunning, setGeminiContinuityReviewRunning] = useState(false);
+    const [videoReviewRunningShots, setVideoReviewRunningShots] = useState<number[]>([]);
     const [visualStyle, setVisualStyle] = useState(storyBible.selectedStyle || '');
     const [directorPersona, setDirectorPersona] = useState(storyBible.directorPersona || 'none');
     const [directorPersonaPromptOverride, setDirectorPersonaPromptOverride] = useState(storyBible.directorPersonaPrompt || '');
@@ -919,6 +927,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [activePhase, activeShotActivity, onActivityChange]);
 
     const scriptSceneBlocks = useMemo(() => splitScriptIntoSceneBlocks(storyBible.script || ''), [storyBible.script]);
+    const burstScenes = useMemo(() => listBurstScenes(shotPrompts, scriptSceneBlocks).filter((scene) => scene.shotCount > 0), [shotPrompts, scriptSceneBlocks]);
     const detectedScriptSceneCount = scriptSceneBlocks.length;
     const directorSceneSelectionEnabled = detectedScriptSceneCount > 1;
     const directorSceneScope = useMemo(() => {
@@ -10844,8 +10853,136 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     storyboardOptionsRef.current = { autoRefine: useStoryboardContinuityAutoRefine };
     const filmingOptionsRef = useRef({ autoRefine: useFilmingContinuityAutoRefine });
     filmingOptionsRef.current = { autoRefine: useFilmingContinuityAutoRefine };
+    /**
+     * Gemini watches a shot's takes (video + sound) and reviews them against the concept references and
+     * the dialogue line; with compareVersions every take (up to the last six) is reviewed and compared
+     * side by side. Reviews are stored per take on the shot; already reviewed takes are reused unless forced.
+     */
+    const reviewShotVideoTakes = async (
+        shotNumber: number,
+        options: { compareVersions?: boolean; selectBest?: boolean; force?: boolean; isCancelled?: () => boolean } = {},
+    ): Promise<{ shot: number; error?: string; takes: string[]; reviews: ShotVideoReview[]; comparison: ShotVideoTakeComparison | null; selectedVideoUrl?: string }> => {
+        const shot = shotPrompts.find((entry) => entry.shot === shotNumber);
+        if (!shot) throw new Error(`No shot ${shotNumber}.`);
+        const takes = shotTakes(shot);
+        if (!takes.length) throw new Error(`Shot ${shotNumber} has no video yet; film it first.`);
+        const targets = options.compareVersions ? takes.slice(-6) : [shot.videoUrl || takes[takes.length - 1]];
+        const aligned = alignShotToConcept(shot, references);
+        const referenceSources = resolveShotReferenceImages(shot, aligned, shot.outfitSelections)
+            .filter((item) => item.kind === 'character' || item.kind === 'outfit')
+            .slice(0, 4);
+        const referenceImages = (await Promise.all(referenceSources.map(async (item) => {
+            try {
+                const image = await getBase64FromUrl(item.url);
+                return { base64: image.base64, mimeType: image.mimeType, label: `${item.kind} reference — ${item.label}` };
+            } catch {
+                return null;
+            }
+        }))).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+        const input: VideoReviewShotInput = {
+            label: formatShotLabel(shot),
+            description: shot.description,
+            videoPrompt: shot.filmingContinuityRefinedPrompt || shot.motionPrompt || shot.prompt,
+            cameraMove: shot.cameraMovementPreset,
+            characters: aligned.characters || shot.characters || [],
+            environment: aligned.environment ?? shot.environment,
+            dialogue: extractDialogueLine(shot),
+            populated: isPopulatedShot(shot),
+            aspectRatio: resolveShotEffectiveAspectRatio(shot),
+        };
+        const referenceLabels = referenceImages.map(({ label }) => ({ label }));
+        const prompt = buildVideoReviewPrompt(input, referenceLabels);
+        const version = (url: string) => takes.indexOf(url) + 1;
+        setVideoReviewRunningShots((prev) => (prev.includes(shotNumber) ? prev : [...prev, shotNumber]));
+        try {
+            const reviews: ShotVideoReview[] = [];
+            const errors: string[] = [];
+            for (const url of targets) {
+                if (options.isCancelled?.()) break;
+                const existing = options.force ? null : videoReviewFor(shot, url);
+                if (existing) { reviews.push(existing); continue; }
+                try {
+                    reviews.push(await reviewShotVideoWithGemini({ video: url, videoUrl: url, prompt, references: referenceImages }));
+                } catch (reviewError) {
+                    errors.push(`v${version(url)}: ${reviewError instanceof Error ? reviewError.message : String(reviewError)}`);
+                }
+            }
+            let comparison: ShotVideoTakeComparison | null = null;
+            const reviewed = targets.filter((url) => reviews.some((review) => review.videoUrl === url));
+            if (options.compareVersions && reviewed.length > 1 && !options.isCancelled?.()) {
+                let parsed: Awaited<ReturnType<typeof compareShotVideoTakesWithGemini>> | null = null;
+                try {
+                    parsed = await compareShotVideoTakesWithGemini({
+                        takes: reviewed,
+                        prompt: buildTakeComparisonPrompt(input, reviewed.map((url) => `take v${version(url)}${url === shot.videoUrl ? ' (currently selected)' : ''}`), referenceLabels),
+                        references: referenceImages,
+                    });
+                } catch (compareError) {
+                    errors.push(`comparison: ${compareError instanceof Error ? compareError.message : String(compareError)}`);
+                }
+                // A failed comparison call keeps an earlier side-by-side verdict over the same takes.
+                const earlier = shot.videoTakeComparison;
+                comparison = !parsed && earlier?.decidedBy === 'comparison' && earlier.ranking.every((entry) => reviewed.includes(entry.videoUrl)) && earlier.ranking.length === reviewed.length
+                    ? earlier
+                    : pickBestTake(reviewed, reviews, parsed?.comparison ?? null, { model: parsed?.model });
+            }
+            if (!reviews.length) throw new Error(errors.join(' · ') || 'No take was reviewed.');
+            const selectBest = Boolean(options.selectBest && comparison);
+            setShotPrompts((prev) => prev.map((entry) => {
+                if (entry.shot !== shotNumber) return entry;
+                const entryTakes = shotTakes(entry);
+                const next: ShotPrompt = { ...entry, videoReviews: mergeVideoReviews(entry.videoReviews, reviews, entryTakes) };
+                if (comparison) next.videoTakeComparison = comparison;
+                if (selectBest && comparison && entryTakes.includes(comparison.bestVideoUrl)) {
+                    const index = (entry.videoVersions || []).indexOf(comparison.bestVideoUrl);
+                    next.videoUrl = comparison.bestVideoUrl;
+                    if (index >= 0) next.selectedVideoIndex = index;
+                }
+                return next;
+            }));
+            return { shot: shotNumber, takes, reviews, comparison, selectedVideoUrl: selectBest && comparison ? comparison.bestVideoUrl : shot.videoUrl, error: errors.length ? errors.join(' · ') : undefined };
+        } finally {
+            setVideoReviewRunningShots((prev) => prev.filter((entry) => entry !== shotNumber));
+        }
+    };
+
+    /** Filming UI: review takes of one or more shots, errors go to the error banner. */
+    const handleReviewShotVideos = async (shotNumbers: number[], options: { compareVersions?: boolean; force?: boolean } = {}) => {
+        setError(null);
+        const failures: string[] = [];
+        for (const shotNumber of shotNumbers) {
+            const entry = shotPrompts.find((item) => item.shot === shotNumber);
+            try {
+                const result = await videoReviewAgentRef.current.reviewShotVideoTakes(shotNumber, {
+                    compareVersions: options.compareVersions ?? (entry ? shotTakes(entry).length > 1 : false),
+                    force: options.force,
+                });
+                if (result.error) failures.push(`Shot ${shotNumber} — ${result.error}`);
+            } catch (reviewError) {
+                failures.push(`Shot ${shotNumber} — ${reviewError instanceof Error ? reviewError.message : String(reviewError)}`);
+            }
+        }
+        if (failures.length) setError(`Take review: ${failures.join(' · ')}`);
+    };
+
+    const selectShotTake = (shotNumber: number, videoUrl: string) => setShotPrompts((prev) => prev.map((entry) => {
+        if (entry.shot !== shotNumber) return entry;
+        const index = (entry.videoVersions || []).indexOf(videoUrl);
+        return { ...entry, videoUrl, ...(index >= 0 ? { selectedVideoIndex: index } : {}) };
+    }));
+
+    const appendToMotionPrompt = (shotNumber: number, fix: string) => setShotPrompts((prev) => prev.map((entry) => {
+        if (entry.shot !== shotNumber) return entry;
+        const base = (entry.motionPrompt || '').trim();
+        if (base.includes(fix.trim())) return entry;
+        // The must-have leads: models tend to ignore sentences appended at the end of a prompt.
+        return { ...entry, motionPrompt: base ? `${fix.trim()} ${base}` : fix.trim(), filmingContinuityRefinedPrompt: undefined };
+    }));
+
     const continuityAgentRef = useRef({ reviewShotFrameVisually, generateReferenceAngleForYaw, references });
     continuityAgentRef.current = { reviewShotFrameVisually, generateReferenceAngleForYaw, references };
+    const videoReviewAgentRef = useRef({ reviewShotVideoTakes });
+    videoReviewAgentRef.current = { reviewShotVideoTakes };
     const agentHandlersRef = useRef({ handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, referenceImageModel, videoModel, referenceAspectRatio, outfitImageModel, resolveOutfitModel, references, generateOutfitImage, buildOutfitRenderPrompt, updateCharacterOutfit, handleGenerateCharacterOutfits, logline: storyBible.logline });
     agentHandlersRef.current = { handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, referenceImageModel, videoModel, referenceAspectRatio, outfitImageModel, resolveOutfitModel, references, generateOutfitImage, buildOutfitRenderPrompt, updateCharacterOutfit, handleGenerateCharacterOutfits, logline: storyBible.logline };
 
@@ -10903,6 +11040,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             generateShotVideo: async ({ shot }) => {
                 await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotVideo(shot));
                 return { detail: `Shot ${shot} filmed with ${filmingModelOptions().find((option) => option.id === agentHandlersRef.current.videoModel)?.label || agentHandlersRef.current.videoModel}.` };
+            },
+            reviewVideos: async ({ shots, compareVersions, selectBest, force, isCancelled }) => {
+                const results: Array<{ shot: number; error?: string; takes?: string[]; reviews?: ShotVideoReview[]; comparison?: ShotVideoTakeComparison | null; selectedVideoUrl?: string }> = [];
+                for (const shotNumber of shots) {
+                    if (isCancelled?.()) break;
+                    try {
+                        results.push(await videoReviewAgentRef.current.reviewShotVideoTakes(shotNumber, { compareVersions, selectBest, force, isCancelled }));
+                    } catch (reviewError) {
+                        results.push({ shot: shotNumber, error: reviewError instanceof Error ? reviewError.message : String(reviewError) });
+                    }
+                    // Let React commit the stored review before the next shot reads shotPrompts.
+                    await new Promise((resolve) => setTimeout(resolve, 0));
+                }
+                return results;
             },
             reviewContinuity: async ({ shots }) => {
                 const results: Array<{ shot: number; review?: ShotContinuityReview; error?: string }> = [];
@@ -12054,12 +12205,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Storyboard Phase */}
                         {activePhase === 'storyboard' && (
-                            <StoryboardPhase {...{ activeAngleShotId, addReferenceSuggestions, alignShotToConcept, allowedPhaseIds, apiKeyReady, applyCameraLensToAllShots, applyShotVersion, batchSceneScope, buildShotVersionList, burstShotNumber, cameraPresetId, canGenerateFilming, canGenerateStoryboard, canRunDirector, canUseSceneWall, collaborativeLocks, directingScene, directorPersona, directorPersonaMeta, directorPersonas, directorSceneScope, effectiveSceneNumber, extraShotIdea, extraShotInsertAfter, extraShotSuggestions, focusedStoryboardShot, formatShotLabel, geminiContextShotId, getContinuitySuggestion, getOutfitLabelsForShot, getShotVoiceMatches, getWardrobeCandidatesForShot, handleAddConceptReferenceToShot, handleDirectScene, handleExportStoryboardPdf, handleGenerateExtraShot, handleGenerateOpenPose, handleGenerateShotImage, handleGenerateShotVideo, handleGenerateShotVoiceover, handleGenerateStoryboard, handleRegenerateShotAngle, handleSuggestGeminiContextForShot, handleSyncContextWithConceptAI, hubVoiceEndpoint, imageSize, isGeneratingExtraShot, isStoryboardModelDropdownOpen, isTextOnlyVideoModel, LENS_PRESETS, lensPresetId, openLibraryPicker, openRelightForShot, openShotCompare, previewStoryboardPrompt, previousShotMap, projectPath, pushUiStatus, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, references, removeShotClipSound, renderPosePreset, renderSceneStrip, resolveOutfitSelectionsForShot, resolveShotEffectiveAspectRatio, resolveShotReferenceImages, resolveShotVoiceCharacter, saveShotBurstFrame, selectedLensPreset, setActiveAngleShotId, setActiveInpaintShotId, setActivePhase, setBurstShotNumber, setCameraPresetId, setCustomLensList, setError, setExtraShotIdea, setExtraShotInsertAfter, setFullResView, setHubVoiceEndpoint, setImageSize, setIsStoryboardModelDropdownOpen, setLensPresetId, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setShotPersonaFilter, setShotPrompts, setStoryboardFocusShot, setUseGeminiContextMemory, setUseStoryboardContinuityAutoRefine, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, storyboardBatch, storyboardBatchItems, storyboardSceneHasNoLinkedShots, storyboardVisibleShots, styleRefsButton, updateShotWardrobeSelection, useGeminiContextMemory, useStoryboardContinuityAutoRefine, videoModel }} />
+                            <StoryboardPhase {...{ activeAngleShotId, addReferenceSuggestions, alignShotToConcept, allowedPhaseIds, apiKeyReady, applyCameraLensToAllShots, applyShotVersion, batchSceneScope, buildShotVersionList, burstSceneNumber, burstScenes, burstShotNumber, cameraPresetId, canGenerateFilming, canGenerateStoryboard, canRunDirector, canUseSceneWall, collaborativeLocks, directingScene, directorPersona, directorPersonaMeta, directorPersonas, directorSceneScope, effectiveSceneNumber, extraShotIdea, extraShotInsertAfter, extraShotSuggestions, focusedStoryboardShot, formatShotLabel, geminiContextShotId, getContinuitySuggestion, getOutfitLabelsForShot, getShotVoiceMatches, getWardrobeCandidatesForShot, handleAddConceptReferenceToShot, handleDirectScene, handleExportStoryboardPdf, handleGenerateExtraShot, handleGenerateOpenPose, handleGenerateShotImage, handleGenerateShotVideo, handleGenerateShotVoiceover, handleGenerateStoryboard, handleRegenerateShotAngle, handleSuggestGeminiContextForShot, handleSyncContextWithConceptAI, hubVoiceEndpoint, imageSize, isGeneratingExtraShot, isStoryboardModelDropdownOpen, isTextOnlyVideoModel, LENS_PRESETS, lensPresetId, openLibraryPicker, openRelightForShot, openShotCompare, previewStoryboardPrompt, previousShotMap, projectPath, pushUiStatus, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, references, removeShotClipSound, renderPosePreset, renderSceneStrip, resolveOutfitSelectionsForShot, resolveShotEffectiveAspectRatio, resolveShotReferenceImages, resolveShotVoiceCharacter, saveShotBurstFrame, scriptSceneBlocks, selectedLensPreset, setActiveAngleShotId, setActiveInpaintShotId, setActivePhase, setBurstSceneNumber, setBurstShotNumber, setCameraPresetId, setCustomLensList, setError, setExtraShotIdea, setExtraShotInsertAfter, setFullResView, setHubVoiceEndpoint, setImageSize, setIsStoryboardModelDropdownOpen, setLensPresetId, setMediaItems, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setShotPersonaFilter, setShotPrompts, setStoryboardFocusShot, setUseGeminiContextMemory, setUseStoryboardContinuityAutoRefine, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, storyboardBatch, storyboardBatchItems, storyboardSceneHasNoLinkedShots, storyboardVisibleShots, styleRefsButton, updateShotWardrobeSelection, useGeminiContextMemory, useStoryboardContinuityAutoRefine, videoModel }} />
                         )}
 
                         {/* Filming Phase */}
                         {activePhase === 'filming' && (
-                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
+                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, videoReviewRunningShots, handleReviewShotVideos, selectShotTake, appendToMotionPrompt, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
                         )}
 
 

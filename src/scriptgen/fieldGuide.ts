@@ -65,6 +65,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   qa: S('runtime'), cardPlate: S('runtime'), audioRemoved: S('runtime'), continuityRefinedPrompt: S('runtime'), continuityRefinementSummary: S('runtime'),
   continuityRefinementPasses: S('runtime'), filmingContinuityRefinedPrompt: S('runtime'), filmingContinuityRefinementSummary: S('runtime'),
   filmingContinuityRefinementPasses: S('runtime'), continuityReview: S('runtime'),
+  videoReviews: S('runtime'), videoTakeComparison: S('runtime'),
 };
 
 export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {

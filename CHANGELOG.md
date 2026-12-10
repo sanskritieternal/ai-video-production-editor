@@ -68,6 +68,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - A character who speaks on screen to a model that takes a recording (Aurora, LTX, P-Video, Wan, Seedance Omni) was filmed under the narrator's "ambience only, nobody speaks or moves their lips" instruction, which fights the lip sync. Such a shot is now filmed as Automatic, with the model's sound setting left alone. Narrator shots are unchanged.
 
 ## [3.2.232] - 2026-12-10
+- Burst Frame now fits the prompt to the video model: MiniMax models get a prompt of at most 2,000 characters with `#01` numbering and a `[Static shot]` command, and a model that cannot render 5 seconds gets the nearest clip length.
+- Storyboard: **Fill scene with Burst Frame** turns one frame of a scene into 20 continuity-locked stills. You pick which ones fill the scene's shots. The same is available to the MCP tools.
+- Filming: **Review all takes** (and a **Take review** panel under each filmed shot) lets Gemini watch the takes with sound, score them, and pick the best take of a shot. New MCP tool `project_review_videos`.
 
 ### Fixed
 

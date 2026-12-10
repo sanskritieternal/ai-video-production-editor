@@ -81,6 +81,7 @@ import BurstFramePanel from '../components/BurstFramePanel';
 import { useLivePage } from '../mcp/livePage';
 import { analyzeImage } from '../services/geminiService';
 import { BURST_ANALYSIS_INSTRUCTION, buildBurstFramePrompt, checkBurstFramePrompt, parseBurstAnalysis, type BurstLighting, type BurstSubjectKind } from '../services/burstFrame';
+import { buildBurstPromptForModel, getBurstModel, nearestBurstDuration } from '../services/burstModels';
 
 interface VideoGenerationWorkspaceProps {
   /** Opens the Upscale page with this clip, the 8K size and the video model that reaches it. */
@@ -132,6 +133,8 @@ type VideoModelId =
   | 'flux-3-i2v-fal'
   | 'machgen-minimax-h3-turbo'
   | 'machgen-minimax-h3'
+  | 'minimax-h3-fal'
+  | 'hailuo-2.3-fal'
   | 'machgen-ltx-23-pro'
   | 'machgen-vidu-q3-turbo'
   | 'machgen-wan22-a14b'
@@ -155,8 +158,6 @@ type VideoModelId =
   | 'ltx-audio'
   | 'kling-v3-std-fal'
   | 'kling-v3-4k-fal'
-  | 'minimax-h3-fal'
-  | 'hailuo-2.3-fal'
   | 'pixverse-v6-fal'
   | 'ltx-2.5-pro-fal'
   | 'wan-3.0-prime-fal'
@@ -203,6 +204,8 @@ const MODEL_OPTIONS: ModelOption[] = defineModelCatalog(['video-workspace', 'aut
   { id: 'flux-3-i2v-fal', label: 'FLUX.3 Video (Image-to-Video)', provider: 'FAL', supportsImage: true, requiresImage: true },
   { id: 'machgen-minimax-h3-turbo', label: 'MiniMax H3 Turbo (MachGen, fast, audio)', provider: 'MachGen', supportsImage: true, supportsEndFrame: true },
   { id: 'machgen-minimax-h3', label: 'MiniMax H3 (MachGen, audio)', provider: 'MachGen', supportsImage: true, supportsEndFrame: true },
+  { id: 'minimax-h3-fal', label: 'MiniMax H3 (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
+  { id: 'hailuo-2.3-fal', label: 'MiniMax Hailuo 2.3 (FAL)', provider: 'FAL', supportsImage: true },
   { id: 'machgen-ltx-23-pro', label: 'LTX-2.3 Pro 1080p (MachGen, audio)', provider: 'MachGen', supportsImage: true, supportsEndFrame: true },
   { id: 'machgen-vidu-q3-turbo', label: 'Vidu Q3 Turbo (MachGen, audio)', provider: 'MachGen', supportsImage: true, supportsEndFrame: true },
   { id: 'machgen-wan22-a14b', label: 'Wan 2.2 A14B (MachGen)', provider: 'MachGen', supportsImage: true },
@@ -227,8 +230,6 @@ const MODEL_OPTIONS: ModelOption[] = defineModelCatalog(['video-workspace', 'aut
   { id: 'p-video', label: 'P-Video', provider: 'Replicate', supportsImage: true, supportsAudio: true },
   { id: 'kling-v3-std-fal', label: 'Kling 3.0 Standard (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
   { id: 'kling-v3-4k-fal', label: 'Kling 3.0 4K (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
-  { id: 'minimax-h3-fal', label: 'MiniMax H3 (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
-  { id: 'hailuo-2.3-fal', label: 'MiniMax Hailuo 2.3 (FAL)', provider: 'FAL', supportsImage: true },
   { id: 'pixverse-v6-fal', label: 'PixVerse 6 (FAL)', provider: 'FAL', supportsImage: true },
   { id: 'ltx-2.5-pro-fal', label: 'LTX 2.5 Pro (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
   { id: 'wan-3.0-prime-fal', label: 'Wan 3.0 Prime (FAL)', provider: 'FAL', supportsImage: true, supportsEndFrame: true },
@@ -891,6 +892,11 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     if (modelId === 'wan-22-5b-local' || modelId === 'ltx-23-local' || modelId === 'ltx-25-local') {
       return 'Runs on your GPU through ComfyUI (download it in Local AI first). Add a start frame for image-to-video, leave it empty for text-to-video. The first run loads the model and takes a while.';
     }
+    if (modelId === 'minimax-h3-fal' || modelId === 'hailuo-2.3-fal') {
+      return modelId === 'hailuo-2.3-fal'
+        ? 'MiniMax Hailuo 2.3 on fal.ai: 6 or 10 s at 768p from a start frame. Prompts up to 2000 characters; camera commands go in square brackets, e.g. [Static shot].'
+        : 'MiniMax H3 (Hailuo 3) on fal.ai: 4–10 s up to 4K, start + optional end frame. Prompts up to 2000 characters; camera commands go in square brackets, e.g. [Static shot].';
+    }
     if (MACHGEN_VIDEO_IDS[modelId]) {
       const keyHint = getMachgenApiKey() ? '' : ' Add your MachGen key in Settings → AI providers first.';
       if (modelId === 'machgen-minimax-h3-turbo') {
@@ -1223,6 +1229,12 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       return;
     }
 
+    const burstLimit = burstMode ? getBurstModel(modelId)?.promptLimit : undefined;
+    if (burstLimit && prompt.trim().length > burstLimit) {
+      setStatus(`Burst Frame prompt has ${prompt.trim().length} characters; ${modelOption?.label || modelId} allows ${burstLimit}. Apply the Burst prompt again to fit it.`);
+      return;
+    }
+
     setGenerationError(null);
     setIsGenerating(true);
     setStatus('Starting video generation...');
@@ -1548,6 +1560,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
             aspectRatio,
             startImage: reference || undefined,
             endImage: reference && supportsEndFrame ? endFrameReference || undefined : undefined,
+            // Burst Frame: silent, and the 20-shot list must reach the model unchanged.
+            ...(burstMode ? { audio: false, enhancePrompt: false } : {}),
           });
           break;
         }
@@ -1784,10 +1798,10 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
     });
   }, [libraryAssets, librarySearch]);
 
-  /** Burst Frame "Apply": prompt verbatim, 5 s, audio off, matching aspect. */
-  const applyBurstPrompt = ({ prompt: burstPrompt, aspectRatio: burstAspect }: { prompt: string; aspectRatio?: string }) => {
+  /** Burst Frame "Apply": prompt verbatim, 5 s (or the model's nearest length), audio off, matching aspect. */
+  const applyBurstPrompt = ({ prompt: burstPrompt, aspectRatio: burstAspect, durationSeconds = 5 }: { prompt: string; aspectRatio?: string; durationSeconds?: number }) => {
     setPrompt(burstPrompt);
-    setVideoDurationSeconds(5);
+    setVideoDurationSeconds(durationSeconds);
     setSeedanceGenerateAudio(false);
     setSeedanceOmniGenerateAudio(false);
     setKlingGenerateAudio(false);
@@ -1901,17 +1915,23 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
         return parsed;
       },
       burst_apply: (args) => {
-        const burstPrompt = buildBurstFramePrompt({
+        const base = {
           continuity: String(args.continuity ?? ''),
           style: String(args.style ?? ''),
           shots: Array.isArray(args.shots) ? (args.shots as string[]) : undefined,
           subjectKind: (args.subjectKind as BurstSubjectKind) || 'person',
           lighting: (args.lighting as BurstLighting) || 'continuous',
           compact: args.compact === true,
-        });
+        };
+        const requestedAspect = typeof args.aspectRatio === 'string' ? args.aspectRatio : undefined;
+        // MiniMax and other limited models: their clip length, numbering and prompt limit.
+        const profile = getBurstModel(modelId);
+        const fitted = profile ? buildBurstPromptForModel(profile.id, base, { aspectRatio: requestedAspect }) : null;
+        const durationSeconds = fitted ? fitted.params.durationSeconds : durationConfig.supported ? nearestBurstDuration(durationConfig.options) : 5;
+        const burstPrompt = fitted ? fitted.prompt : buildBurstFramePrompt({ ...base, durationSeconds });
         setBurstMode(true);
-        applyBurstPrompt({ prompt: burstPrompt, aspectRatio: typeof args.aspectRatio === 'string' ? args.aspectRatio : undefined });
-        return { prompt: burstPrompt, check: checkBurstFramePrompt(burstPrompt) };
+        applyBurstPrompt({ prompt: burstPrompt, aspectRatio: requestedAspect, durationSeconds });
+        return { prompt: burstPrompt, durationSeconds, promptFormat: fitted?.format ?? (base.compact ? 'compact' : 'full'), promptLimit: profile?.promptLimit ?? null, check: checkBurstFramePrompt(burstPrompt, { maxChars: profile?.promptLimit }) };
       },
     },
   });
@@ -1984,6 +2004,8 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     prompt={prompt}
                     aspectOptions={availableAspectRatios as string[]}
                     modelLabel={modelOption?.label}
+                    modelId={modelId}
+                    durationOptions={durationConfig.supported ? durationConfig.options : undefined}
                     modelSupportsImage={modelId === 'auto' || Boolean(modelOption?.supportsImage)}
                     analysisReady={readyForGeneration}
                     onPickImageModel={() => setModelId('seedance-25-i2v-fal')}

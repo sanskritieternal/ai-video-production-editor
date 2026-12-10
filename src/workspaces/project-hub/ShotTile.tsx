@@ -3,6 +3,8 @@ import type { ShotPrompt } from '../../types';
 import { shotStaleness } from '../../services/shotIdentity';
 import { useBatchFailure } from '../../services/batchFailures';
 import { FilmIcon } from '../../components/icons';
+import { videoReviewFor } from '../../utils/videoReview';
+import { TAKE_VERDICT_CHIP } from './ShotTakeReviewPanel';
 
 /** Compact shot tile for the Storyboard / Filming boards. Details live in the inspector beside the grid. */
 export const ShotTile: React.FC<{
@@ -19,6 +21,7 @@ export const ShotTile: React.FC<{
         ? Boolean(shot.isFilming)
         : Boolean(shot.isGenerating || shot.isEditing || shot.isSketching || shot.isAngleGenerating);
     const hasVideo = Boolean(shot.videoUrl);
+    const takeReview = videoReviewFor(shot, shot.videoUrl);
     // Set when this shot failed in the last batch on this page.
     const failure = useBatchFailure(mode, shot.shot);
     const stale = shotStaleness(shot);
@@ -39,7 +42,9 @@ export const ShotTile: React.FC<{
                 <span className="shot-tile__status">
                     {busy && <span className="pk-chip pk-chip--accent">{mode === 'filming' ? 'Filming…' : 'Generating…'}</span>}
                     {!busy && failure && <span className="pk-chip pk-chip--warn" title={`Failed in the last batch: ${failure}`}>Failed</span>}
-                    {!busy && hasVideo && <span className="pk-chip pk-chip--ok">Video</span>}
+                    {!busy && hasVideo && (takeReview
+                        ? <span className={`pk-chip ${TAKE_VERDICT_CHIP[takeReview.verdict]}`} title="Take review (Gemini)">{takeReview.score.toFixed(1)}</span>
+                        : <span className="pk-chip pk-chip--ok">Video</span>)}
                     {!busy && !hasVideo && image && mode === 'filming' && <span className="pk-chip">Frame ready</span>}
                     {!busy && !hasVideo && !image && mode === 'filming' && <span className="pk-chip pk-chip--warn">No frame</span>}
                     {!busy && mode === 'storyboard' && score !== null && <span className="pk-chip" title="Cinematography score">{score}%</span>}
