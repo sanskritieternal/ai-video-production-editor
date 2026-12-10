@@ -4,10 +4,24 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.244] - 2026-12-10
+
 ### Added
 
 - Custom endpoints: Import fills the form from endpoint settings in JSON, pasted, from a file or from a link. The file holds no key and runs no code, and nothing is saved until you press Save endpoint.
 - Custom endpoints: Copy prompt for another AI. Give it to ChatGPT, Claude or another assistant with your API’s documentation and paste the JSON it writes into Import.
+
+### Fixed
+
+- Filming, Narrator: the suggested free Edge voice is now chosen for every new narrated film. Before, only the first film opened in a session got it; later ones stayed on the Gemini voice, so **Record narrator** would have used a paid voice.
+
+## [3.2.243] - 2026-12-10
+
+### Fixed
+
+- Export: a video clip with any Lens & Film FX came out with shifted colours (pure red picked up green, green lost about 15%), even when the effect changed nothing.
+
+## [3.2.242] - 2026-12-10
 
 ### Fixed
 
