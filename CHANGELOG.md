@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Importing a book or script: a chapter title written all in capitals now keeps its Roman numerals ("BOOK XIV" shows as "Book XIV", not "Book Xiv"), and words with an apostrophe are written normally ("I'm", not "I'M").
+
 ## [3.2.237] - 2026-12-10
 
 ### Fixed
