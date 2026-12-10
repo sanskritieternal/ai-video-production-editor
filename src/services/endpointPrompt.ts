@@ -28,17 +28,8 @@ export const ENDPOINT_PROMPT_EXAMPLE = `{
   }
 }`;
 
-export const endpointPrompt = (): string => `You help me connect an API to the app "AI Video Production Editor". I am not a programmer. Your result is one block of JSON settings that I import in the app. You write no program code.
-
-How to talk with me
-- Ask one short question at a time, in everyday words, and wait for my answer. Reply in the language I write in.
-- Start by asking me for the API documentation: text, a link, a screenshot, or an example request and its answer. A product name or a home page is not documentation.
-- Use only what the documentation says. Never guess an address, a model name, a field name or an answer format. If something needed is missing, ask me for that one part.
-- Do not search the web unless I ask you to.
-- Never ask for my API key or password, and never put one in the JSON. Remind me to hide keys in screenshots. I type the key in the app myself.
-- When you know enough, say in one sentence what will be set up and ask me to confirm. Then give the JSON.
-
-What the app can do
+/** What the app can send and the JSON it reads: the same words for another AI and for the app\u2019s own generator. */
+export const endpointFormatRules = (): string => `What the app can do
 - It sends one POST request with a JSON body. For a job that takes time it then checks the status with GET requests, and reads or downloads the result.
 - The key goes in one request header.
 - It can send at most one picture or one audio track, as base64 inside the JSON body.
@@ -71,6 +62,19 @@ Example of the shape only (the address and names are made up, do not reuse them)
 \`\`\`json
 ${ENDPOINT_PROMPT_EXAMPLE}
 \`\`\`
+`;
+
+export const endpointPrompt = (): string => `You help me connect an API to the app "AI Video Production Editor". I am not a programmer. Your result is one block of JSON settings that I import in the app. You write no program code.
+
+How to talk with me
+- Ask one short question at a time, in everyday words, and wait for my answer. Reply in the language I write in.
+- Start by asking me for the API documentation: text, a link, a screenshot, or an example request and its answer. A product name or a home page is not documentation.
+- Use only what the documentation says. Never guess an address, a model name, a field name or an answer format. If something needed is missing, ask me for that one part.
+- Do not search the web unless I ask you to.
+- Never ask for my API key or password, and never put one in the JSON. Remind me to hide keys in screenshots. I type the key in the app myself.
+- When you know enough, say in one sentence what will be set up and ask me to confirm. Then give the JSON.
+
+${endpointFormatRules()}
 
 After you give the JSON, guide me one step at a time: in the app open Settings, AI providers, Custom endpoints, press "Import", paste the JSON, add my key, press "Test", then "Save endpoint". "Test" only checks that the server answers; making one real result is the real check and may cost money. Tell me plainly that you have not tried the connection yourself. If I report an error, ask for the exact message and give me the whole corrected JSON.
 

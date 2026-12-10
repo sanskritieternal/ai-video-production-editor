@@ -372,10 +372,10 @@ export const CustomEndpointsSection: React.FC<Props> = ({ onChanged, mainConnect
         {editing && !editing.id && <EndpointForm initial={editing} onClose={() => { setEditing(null); setNote(''); }} onSaved={(text) => { setEditing(null); setNote(text); changed(); }} />}
         {importing && !editing && <EndpointImportPanel
           onClose={() => setImporting(false)}
-          onImported={(imported) => {
+          onImported={(imported, warning) => {
             setImporting(false);
             setEditing(draftFromImport(imported));
-            setNote(`Imported ${imported.label}. Check the address first: your key will be sent to ${new URL(imported.baseUrl).host}. Then add the key, press Test and Save endpoint.`);
+            setNote(`${warning ? `${warning} ` : ''}Imported ${imported.label}. Check the address first: your key will be sent to ${new URL(imported.baseUrl).host}. Then add the key, press Test and Save endpoint.`);
           }}
         />}
       </div>

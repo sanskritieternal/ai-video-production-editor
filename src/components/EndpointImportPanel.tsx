@@ -4,13 +4,14 @@ import { ensureEndpointHostAllowed } from '../services/customEndpoints';
 import { ENDPOINT_IMPORT_MAX_CHARS, checkImportLink, importFromLink, parseEndpointImport, type EndpointImportResult, type ImportedEndpoint } from '../services/endpointImport';
 import { endpointPrompt } from '../services/endpointPrompt';
 import { endpointFetch } from '../services/endpointTransport';
+import EndpointGeneratorBox from './EndpointGeneratorBox';
 
 type Method = 'paste' | 'file' | 'link';
 const METHODS: Array<[Method, string]> = [['paste', 'Paste JSON'], ['file', 'From a file'], ['link', 'From a link']];
 
 type Props = {
   /** The settings were read; the caller shows them in the endpoint form. Nothing is saved yet. */
-  onImported: (endpoint: ImportedEndpoint) => void;
+  onImported: (endpoint: ImportedEndpoint, warning?: string) => void;
   onClose: () => void;
 };
 
@@ -21,6 +22,7 @@ export const EndpointImportPanel: React.FC<Props> = ({ onImported, onClose }) =>
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
+  const [generating, setGenerating] = useState(false);
 
   const take = (result: EndpointImportResult) => {
     if (result.ok === false) { setError(result.error); return; }
@@ -75,11 +77,13 @@ export const EndpointImportPanel: React.FC<Props> = ({ onImported, onClose }) =>
         <button type="button" className="edit-text-btn" onClick={onClose}>Cancel</button>
         {error && <span className="settings-provider__test-result settings-provider__test-result--rejected" role="alert">{error}</span>}
       </div>
-      <p className="pk-hint">No endpoint file yet? Give this prompt to ChatGPT, Claude or another AI, with your API’s documentation. It asks you questions and writes the JSON to paste here.</p>
+      <p className="pk-hint">No endpoint file yet? Let your AI read the API’s documentation here, or copy the prompt for ChatGPT, Claude or another AI and paste its JSON above.</p>
       <div className="settings-provider__test">
+        <button type="button" className={`edit-text-btn ${generating ? 'edit-text-btn--primary' : 'edit-text-btn--outline'}`} aria-expanded={generating} onClick={() => setGenerating((value) => !value)} data-automation-id="settings.endpoint.import.generator">AI provider generator</button>
         <button type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { void copyPrompt(); }} data-automation-id="settings.endpoint.import.copyPrompt">Copy prompt for another AI</button>
         {copied && <span className="pk-hint" role="status">{copied}</span>}
       </div>
+      {generating && <EndpointGeneratorBox onImported={onImported} />}
       <details className="settings-endpoint-details">
         <summary>View the prompt</summary>
         <label className="pk-field"><span>Prompt</span><textarea rows={12} readOnly value={endpointPrompt()} /></label>
