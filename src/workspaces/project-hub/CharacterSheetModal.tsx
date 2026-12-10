@@ -1,3 +1,6 @@
+import { CreatureWorkshopTab, ReferenceSheetTab, type CreatureStep } from '../../components/CharacterSheetTabs';
+import { isCreatureReference } from '../../utils/characterSheet';
+import { hasHiggsfieldApiKey } from '../../services/higgsfieldService';
 import React, { useState, useEffect } from 'react';
 import type { ReferenceItem, CharacterOutfit } from '../../types';
 import { EXPRESSION_CHOICES, EXPRESSION_CHOICES_MORE, materialsFromText, POSE_CHOICES, TURNAROUND_VIEWS, type TurnaroundView } from '../../services/characterSheetPrompts';
@@ -10,6 +13,21 @@ import { OutfitModelSelect, AngleModelSelect } from './ModelSelects';
 import { type AnglePreset, CHARACTER_ANGLE_PRESETS, DEFAULT_CHARACTER_ANGLE_IDS, getReferenceAngleMeta, getCameraViewLabel, formatCameraAngleHintFromAngles } from './anglePresets';
 import { CHARACTER_BACKGROUND_OPTIONS, CHARACTER_PERSPECTIVE_OPTIONS } from './referenceOptions';
 import { CameraAngleControl } from './CameraAngleControl';
+
+export const DEFAULT_SHEET_MODEL = 'seedream-v5-pro-fal-edit';
+export const DEFAULT_CLAY_MODEL = 'seedream-v5-pro-fal';
+
+const SHEET_MODEL_OPTIONS = [
+    { id: DEFAULT_SHEET_MODEL, label: 'Seedream 5.0 Pro Edit (keeps the base image)' },
+    { id: 'nano-banana-2-fal-edit', label: 'Nano Banana 2 Edit (keeps the base image)' },
+    { id: 'gpt-image-2-fal-edit', label: 'GPT Image 2 Edit (keeps the base image)' },
+    { id: 'project', label: 'Project reference model' },
+];
+const CLAY_MODEL_OPTIONS = [
+    { id: DEFAULT_CLAY_MODEL, label: 'Seedream 5.0 Pro (anatomy, giants)' },
+    { id: 'soul-2-hf', label: 'Soul 2 (when the face matters)' },
+    { id: 'project', label: 'Project reference model' },
+];
 
 export type SheetPictureSpec =
     | { kind: 'turnaround'; view: TurnaroundView }
@@ -37,6 +55,12 @@ export const CharacterSheetModal: React.FC<{
     angleModel: AngleImageModel;
     onAngleModelChange: (model: AngleImageModel) => void;
     angleSameLabel: string;
+    sheetModel: string;
+    onSheetModelChange: (model: string) => void;
+    onGenerateSheet: (characterId: string) => void;
+    clayModel: string;
+    onClayModelChange: (model: string) => void;
+    onCreatureStep: (characterId: string, step: CreatureStep, opts?: { materialId?: string }) => void;
     /** Names of the other characters of the project, offered when writing a relationship. */
     otherCharacterNames: string[];
 }> = ({
@@ -58,9 +82,17 @@ export const CharacterSheetModal: React.FC<{
     angleModel,
     onAngleModelChange,
     angleSameLabel,
+    sheetModel,
+    onSheetModelChange,
+    onGenerateSheet,
+    clayModel,
+    onClayModelChange,
+    onCreatureStep,
     otherCharacterNames,
 }) => {
-        const [activeTab, setActiveTab] = useState<'bio' | 'look' | 'wardrobe' | 'angles' | 'versions'>('bio');
+        const [activeTab, setActiveTab] = useState<'bio' | 'look' | 'sheet' | 'creature' | 'wardrobe' | 'angles' | 'versions'>('bio');
+        // The creature workshop is offered to cast entries that read as creatures, or already have one.
+        const showCreatureTab = isCreatureReference(character) || Boolean(character.creature);
         const [outfitCount, setOutfitCount] = useState(4);
         const [lockInput, setLockInput] = useState('');
         const history = character.changeHistory || [];
@@ -401,7 +433,7 @@ export const CharacterSheetModal: React.FC<{
                         </div>
                         <div className="flex-1 flex flex-col overflow-hidden">
                             <div className="flex border-b border-line bg-panel/60">
-                                {(['bio', 'look', 'wardrobe', 'angles', 'versions'] as const).map(tab => (
+                                {(['bio', 'look', 'sheet', 'creature', 'wardrobe', 'angles', 'versions'] as const).filter((tab) => tab !== 'creature' || showCreatureTab).map(tab => (
                                     <button
                                         key={tab}
                                         onClick={() => setActiveTab(tab)}
@@ -409,6 +441,8 @@ export const CharacterSheetModal: React.FC<{
                                     >
                                         {tab === 'bio' && 'Bio'}
                                         {tab === 'look' && 'Look'}
+                                        {tab === 'sheet' && 'Sheet'}
+                                        {tab === 'creature' && 'Creature'}
                                         {tab === 'wardrobe' && 'Wardrobe'}
                                         {tab === 'angles' && 'Angles'}
                                         {tab === 'versions' && 'Versions'}
@@ -1106,6 +1140,32 @@ export const CharacterSheetModal: React.FC<{
                                             </div>
                                         </div>
                                     </div>
+                                )}
+                                {activeTab === 'sheet' && (
+                                    <ReferenceSheetTab
+                                        character={character}
+                                        model={sheetModel}
+                                        modelOptions={SHEET_MODEL_OPTIONS}
+                                        onModelChange={onSheetModelChange}
+                                        onGenerate={() => onGenerateSheet(character.id)}
+                                        onUpdate={(updates) => onUpdate(character.id, updates)}
+                                        onViewFull={onViewFull}
+                                    />
+                                )}
+                                {activeTab === 'creature' && (
+                                    <CreatureWorkshopTab
+                                        character={character}
+                                        clayModel={clayModel}
+                                        clayModelOptions={CLAY_MODEL_OPTIONS}
+                                        onClayModelChange={onClayModelChange}
+                                        hasHiggsfield={hasHiggsfieldApiKey()}
+                                        onRunStep={(step, opts) => onCreatureStep(character.id, step, opts)}
+                                        onUpdateCreature={(updates) => onUpdate(character.id, { creature: { ...(character.creature || {}), ...updates } })}
+                                        onUseResult={(url, asSheet) => onUpdate(character.id, asSheet
+                                            ? { characterSheetUrl: url, characterSheetVersions: [...(character.characterSheetVersions || []), url] }
+                                            : { imageUrl: url, imageVersions: [...(character.imageVersions || []).filter((v) => v !== url), url], selectedVersionIndex: undefined })}
+                                        onViewFull={onViewFull}
+                                    />
                                 )}
                                 {activeTab === 'wardrobe' && (
                                     <div className="space-y-4">

@@ -66,6 +66,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - A character who speaks on screen to a model that takes a recording (Aurora, LTX, P-Video, Wan, Seedance Omni) was filmed under the narrator's "ambience only, nobody speaks or moves their lips" instruction, which fights the lip sync. Such a shot is now filmed as Automatic, with the model's sound setting left alone. Narrator shots are unchanged.
+- Character Sheet: a new **Sheet** tab makes (or takes your upload of) one picture with a front, back and close-up view, which storyboard frames then use as the character's reference. Creature characters get a **Creature** tab (clay shape, real face, materials, combined photo). New MCP tools `project_generate_character_sheet` and `project_creature_workshop`.
 
 ## [3.2.232] - 2026-12-10
 - Burst Frame now fits the prompt to the video model: MiniMax models get a prompt of at most 2,000 characters with `#01` numbering and a `[Static shot]` command, and a model that cannot render 5 seconds gets the nearest clip length.

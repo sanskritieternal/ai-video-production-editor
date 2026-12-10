@@ -14,7 +14,7 @@ import { findContinuityDefects, getContinuityOverrides, withoutOverrides } from 
 import { findingLine, planFindings, ruleShotOf } from './cameraRuleChecks.ts';
 import { KNOWLEDGE_KINDS, knowledgeConflicts, knowledgeSummary, listKnowledge, type KnowledgeKind, type KnowledgeSelection } from '../knowledge/registry.ts';
 import { isShotStale, shotStaleness, staleShots } from './shotIdentity.ts';
-import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, ShotVideoReview, ShotVideoTakeComparison, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState } from '../types';
+import type { CharacterOutfit, CreativeDNAProfile, ExtraAsset, ReferenceItem, ResearchSourceLink, SceneWallReel, SceneWallState, ScriptRevision, ShotPrompt, ShotVideoReview, ShotVideoTakeComparison, StoryBible, WorldbuildingCustomLook, WorldbuildingEnvironment, WorldbuildingFaction, WorldbuildingGlossaryEntry, WorldbuildingMapRegion, WorldbuildingState, CreatureWorkshop } from '../types';
 import { formatVideoReviewIssues, shotTakes, videoReviewFor } from '../utils/videoReview.ts';
 import { createDefaultWorldbuildingState } from '../data/worldbuildingTypes.ts';
 import { CUSTOM_LOOK_PREFIX, normalizeLoreCategory } from '../data/loreGuide.ts';
@@ -539,6 +539,7 @@ export const summarizeReference = (ref: ReferenceItem, full = false) => clean({
   tags: ref.tags?.length ? ref.tags : undefined,
   imageUrl: describeMediaUrl(ref.imageUrl),
   imageVersions: full && ref.imageVersions?.length ? ref.imageVersions.length : undefined,
+  characterSheetUrl: ref.characterSheetUrl ? describeMediaUrl(ref.characterSheetUrl) : undefined,
   voiceOnly: ref.voiceOnly || undefined,
   useNotesInPrompts: ref.useNotesInPrompts || undefined,
   // The locked voice in words ("Edge · Swara"); never a voice id. Agents cannot change it: only the user locks or clones a voice.
@@ -699,6 +700,8 @@ const AGENT_TOOL_LABELS: Record<string, string> = {
   project_review_continuity: 'Reviewing continuity',
   project_review_videos: 'Watching the takes',
   project_generate_reference_angle: 'Rendering a reverse angle',
+  project_generate_character_sheet: 'Rendering a character sheet',
+  project_creature_workshop: 'Building a creature',
   project_job_status: 'Checking a job',
   project_generate_shot_videos: 'Filming shots',
   project_generate_reference_image: 'Rendering a reference image',
@@ -1271,6 +1274,31 @@ export const PROJECT_AGENT_TOOL_DECLARATIONS = [
     parameters: { type: 'object', properties: { referenceName: str('Reference name.'), referenceId: str('Reference id.'), yaw: num('Camera yaw in degrees, -180..180 (180 = reverse).'), note: str('What the new view must show.') }, required: ['yaw'] },
   },
   {
+    name: 'project_generate_character_sheet',
+    description: 'Render a three-view reference sheet for a cast member: full-body front with the face hidden, full-body back, and a front close-up, on seamless grey. Uses the base image as identity when there is one. Storyboard frames then use the sheet as this character\'s reference.',
+    parameters: { type: 'object', properties: { referenceName: str('Character name.'), referenceId: str('Character id.'), model: str('Optional: seedream-v5-pro-fal-edit (default), nano-banana-2-fal-edit, gpt-image-2-fal-edit, or "project" for the project reference model.') } },
+  },
+  {
+    name: 'project_creature_workshop',
+    description: 'Build a creature the way a creature shop does: (1) sculpt it in grey clay (shape only), (2) photograph a real face to borrow (an animal or person), (3) shoot a macro swatch of a real material for each body part, (4) combine clay + face + swatches in Seedream 5.0 Pro as a plain flash makeup-test photo. Fields you pass are saved on the character first; then the steps run in order. Each step is a paid picture.',
+    parameters: {
+      type: 'object',
+      properties: {
+        referenceName: str('Character name.'),
+        referenceId: str('Character id.'),
+        concept: str('One line, e.g. "demon king, half bear half wolf, boar tusks, topknot, draped in trophies".'),
+        shapeDetails: str('Sculpted features to lock by name, e.g. "heavy brow, boar tusks, braided beard, prayer beads".'),
+        faceSource: str('Real face to borrow, e.g. "an American black bear" or "a weathered old fisherman".'),
+        bodyCovering: str('Body covering in words, e.g. "grey-brown grizzly fur".'),
+        extraParts: str('Pieces that were never sculpted (armour, props), described.'),
+        photoStyle: { type: 'string', enum: ['makeup-test', 'phone-flash'], description: 'makeup-test (flash on grey paper, default) or phone-flash (snapshot in a dim room).' },
+        materials: { type: 'array', items: { type: 'object', properties: { part: str('Body part, e.g. "shoulder skulls".'), material: str('Real material, e.g. "weathered cattle skull bone".') }, required: ['part', 'material'] }, description: 'One real material per part; replaces the list.' },
+        steps: { type: 'array', items: { type: 'string', enum: ['clay', 'claySheet', 'face', 'materials', 'combine'] }, description: 'Steps to run, in order. Default: claySheet, face, materials, combine.' },
+        useAs: { type: 'string', enum: ['sheet', 'main', 'none'], description: 'Where the combined photo goes: sheet (default when the clay is a turnaround), main reference image, or none.' },
+      },
+    },
+  },
+  {
     name: 'project_cancel_job',
     description: 'Stop a background job (or all running jobs without jobId) after the shot it is working on; frames already made stay.',
     parameters: { type: 'object', properties: { jobId: str('Job id; omit to stop every running job.') } },
@@ -1373,6 +1401,8 @@ export type ProjectAgentAutomation = {
   reviewContinuity: (payload: { shots: number[] }) => Promise<Array<{ shot: number; error?: string; review?: { score: number; status: string; summary: string; issues: Array<{ category?: string; severity: string; message: string }>; promptFix?: string; reverseAngle?: { yaw: number; reason?: string }; comparedShot?: number } }>>;
   generateReferenceAngle: (payload: { referenceId: string; yaw: number; note?: string }) => Promise<{ url: string }>;
   reviewVideos: (payload: { shots: number[]; compareVersions?: boolean; selectBest?: boolean; force?: boolean; isCancelled?: () => boolean }) => Promise<Array<{ shot: number; error?: string; takes?: string[]; reviews?: ShotVideoReview[]; comparison?: ShotVideoTakeComparison | null; selectedVideoUrl?: string }>>;
+  generateCharacterSheet: (payload: { referenceId: string; model?: string }) => Promise<{ url: string }>;
+  runCreatureStep: (payload: { referenceId: string; creature: CreatureWorkshop; step: 'clay' | 'claySheet' | 'face' | 'material' | 'combine'; materialId?: string }) => Promise<Partial<CreatureWorkshop>>;
 };
 
 export type ProjectAgentContext = {
@@ -2371,6 +2401,71 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
       if (yaw === undefined) throw new Error('Pass yaw.');
       const { url } = await (await ctx.automation('concept')).generateReferenceAngle({ referenceId: ref.id, yaw: Math.max(-180, Math.min(180, yaw)), note: asString(args.note) });
       return { ok: true, reference: ref.name, yaw, imageUrl: describeMediaUrl(url) };
+    },
+
+    project_generate_character_sheet: async (args: Record<string, unknown>) => {
+      const ref = findReference(state().references, { id: asString(args.referenceId), name: asString(args.referenceName), type: 'character' });
+      if (!ref) throw new Error('No character with that id or name.');
+      const { url } = await (await ctx.automation('concept')).generateCharacterSheet({ referenceId: ref.id, model: asString(args.model) });
+      return { ok: true, reference: ref.name, sheetUrl: describeMediaUrl(url), note: 'Storyboard frames now use this sheet for the character.' };
+    },
+
+    project_creature_workshop: async (args: Record<string, unknown>) => {
+      const ref = findReference(state().references, { id: asString(args.referenceId), name: asString(args.referenceName), type: 'character' });
+      if (!ref) throw new Error('No character with that id or name.');
+      let creature: CreatureWorkshop = { ...(ref.creature || {}) };
+      for (const key of ['concept', 'shapeDetails', 'faceSource', 'bodyCovering', 'extraParts'] as const) {
+        const value = asString(args[key]);
+        if (value !== undefined) creature[key] = value;
+      }
+      if (args.photoStyle === 'makeup-test' || args.photoStyle === 'phone-flash') creature.photoStyle = args.photoStyle;
+      if (Array.isArray(args.materials)) {
+        creature.materials = (args.materials as Array<Record<string, unknown>>).map((item, index) => {
+          const part = asString(item.part) || '';
+          const material = asString(item.material) || '';
+          const previous = creature.materials?.find((m) => m.part === part && m.material === material);
+          return previous || { id: `mat-${Date.now().toString(36)}-${index}`, part, material };
+        });
+      }
+      const save = () => ctx.setReferences((prev) => prev.map((entry) => (entry.id === ref.id ? { ...entry, creature: { ...creature } } : entry)));
+      save();
+      const steps = Array.isArray(args.steps) && args.steps.length ? (args.steps as string[]) : ['claySheet', 'face', 'materials', 'combine'];
+      const automation = await ctx.automation('concept');
+      const done: string[] = [];
+      for (const step of steps) {
+        if (step === 'materials') {
+          for (const material of creature.materials || []) {
+            const updates = await automation.runCreatureStep({ referenceId: ref.id, creature, step: 'material', materialId: material.id });
+            creature = { ...creature, ...updates };
+            save();
+          }
+          done.push(`materials (${(creature.materials || []).length})`);
+          continue;
+        }
+        if (!['clay', 'claySheet', 'face', 'combine'].includes(step)) continue;
+        const updates = await automation.runCreatureStep({ referenceId: ref.id, creature, step: step as 'clay' | 'claySheet' | 'face' | 'combine' });
+        creature = { ...creature, ...updates };
+        save();
+        done.push(step);
+      }
+      const useAs = args.useAs === 'main' || args.useAs === 'none' || args.useAs === 'sheet' ? args.useAs : creature.claySheetUrl ? 'sheet' : 'main';
+      if (creature.finalUrl && useAs !== 'none') {
+        const finalUrl = creature.finalUrl;
+        ctx.setReferences((prev) => prev.map((entry) => (entry.id !== ref.id ? entry : useAs === 'sheet'
+          ? { ...entry, characterSheetUrl: finalUrl, characterSheetVersions: [...(entry.characterSheetVersions || []), finalUrl] }
+          : { ...entry, imageUrl: finalUrl, imageVersions: [...(entry.imageVersions || []).filter((v) => v !== finalUrl), finalUrl], selectedVersionIndex: undefined })));
+      }
+      const shown = (url?: string) => (url ? describeMediaUrl(url) : undefined);
+      return {
+        ok: true,
+        reference: ref.name,
+        steps: done,
+        clay: shown(creature.claySheetUrl || creature.clayUrl),
+        face: shown(creature.faceUrl),
+        materials: (creature.materials || []).map((m) => ({ part: m.part, material: m.material, url: shown(m.url) })),
+        result: shown(creature.finalUrl),
+        usedAs: creature.finalUrl ? useAs : undefined,
+      };
     },
 
     project_renumber_shots: async () => {

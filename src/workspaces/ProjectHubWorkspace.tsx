@@ -444,7 +444,10 @@ import { ReferenceCard } from './project-hub/ReferenceCard';
 import { AspectRatioPicker } from './project-hub/AspectRatioPicker';
 import { FullResModal } from './project-hub/FullResModal';
 import { LibraryPickerModal } from './project-hub/LibraryPickerModal';
-import { type SheetPictureSpec, CharacterSheetModal } from './project-hub/CharacterSheetModal';
+import { type SheetPictureSpec, CharacterSheetModal, DEFAULT_CLAY_MODEL, DEFAULT_SHEET_MODEL } from './project-hub/CharacterSheetModal';
+import type { CreatureStep } from '../components/CharacterSheetTabs';
+import { buildCharacterSheetPrompt, buildClaySculptPrompt, buildClaySheetPrompt, buildCreatureCombinePrompt, buildCreatureFacePrompt, buildMaterialSwatchPrompt } from '../utils/characterSheet';
+import { hasHiggsfieldApiKey } from '../services/higgsfieldService';
 import { ShotInpaintModal } from './project-hub/ShotInpaintModal';
 import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './project-hub/RelightModal';
 import { ShotTile } from './project-hub/ShotTile';
@@ -2994,7 +2997,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         (alignedShot.characters || []).forEach((name) => {
             const ref = references.find((r) => r.type === 'character' && r.imageUrl && matchesRefName(r.name, name));
             if (!ref) return;
-            add(ref.imageUrl, ref.name, 'character');
+            add(ref.characterSheetUrl || ref.imageUrl, ref.characterSheetUrl ? `${ref.name} reference sheet` : ref.name, 'character');
             const outfit = ref.outfits?.find((item) => item.id === outfitSelections?.[ref.id]);
             if (outfit?.imageUrl) add(outfit.imageUrl, `${ref.name} · ${outfit.name}`, 'outfit');
         });
@@ -7001,6 +7004,134 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return { finalImage, angleUrls, angleMeta };
     };
 
+    const [sheetImageModel, setSheetImageModel] = useState<string>(() => localStorage.getItem('character_sheet_model_v1') || DEFAULT_SHEET_MODEL);
+    const [clayImageModel, setClayImageModel] = useState<string>(() => localStorage.getItem('creature_clay_model_v1') || DEFAULT_CLAY_MODEL);
+    useEffect(() => { try { localStorage.setItem('character_sheet_model_v1', sheetImageModel); } catch { /* ignore */ } }, [sheetImageModel]);
+    useEffect(() => { try { localStorage.setItem('creature_clay_model_v1', clayImageModel); } catch { /* ignore */ } }, [clayImageModel]);
+
+    const patchReference = (id: string, updates: Partial<ReferenceItem> | ((ref: ReferenceItem) => Partial<ReferenceItem>)) =>
+        setReferences((prev) => prev.map((ref) => (ref.id === id ? { ...ref, ...(typeof updates === 'function' ? updates(ref) : updates) } : ref)));
+
+    /** A paid picture of the sheet or the creature workshop is held to the same spending limits as every other render. */
+    const gateSheetSpend = (provider: string) => {
+        const gate = checkSpend({ provider });
+        if (!gate.ok) throw new Error(gate.reason || 'The spending limit stops this render.');
+        recordSpend({ provider });
+    };
+
+    /** Three-view sheet: full-body front (face hidden), full-body back, front close-up. Returns the stored URL. */
+    const renderCharacterSheet = async (reference: ReferenceItem, modelChoice: string = sheetImageModel): Promise<string> => {
+        const firstOutfit = reference.outfits?.[0];
+        const prompt = buildCharacterSheetPrompt({
+            name: reference.name,
+            identity: [reference.prompt || reference.description, reference.consistencyNotes].filter(Boolean).join('. '),
+            outfit: resolveBaseReferenceMode(reference) === 'outfit' ? (firstOutfit?.description || firstOutfit?.prompt || '') : '',
+            locks: reference.consistencyLocks,
+            hasBaseImage: Boolean(reference.imageUrl),
+        });
+        const chosen = modelChoice === 'project' ? referenceImageModel : modelChoice;
+        // An edit model needs a picture to edit; without a base image the sheet is drawn from the description.
+        const model = (!reference.imageUrl && chosen === DEFAULT_SHEET_MODEL ? DEFAULT_CLAY_MODEL : chosen) as ReferenceImageModel;
+        gateSheetSpend(model);
+        const image = await generateReferenceImage(prompt, '16:9', reference.imageUrl || undefined, model, { keepBaseAsIdentity: true });
+        return stabilizeReferenceImageUrl(reference, image.url);
+    };
+
+    const handleGenerateCharacterSheet = async (characterId: string) => {
+        const reference = references.find((ref) => ref.id === characterId);
+        if (!reference) return;
+        patchReference(characterId, { isGeneratingSheet: true });
+        try {
+            const url = await renderCharacterSheet(reference);
+            patchReference(characterId, (ref) => ({ isGeneratingSheet: false, characterSheetUrl: url, characterSheetVersions: [...(ref.characterSheetVersions || []), url] }));
+        } catch (error) {
+            patchReference(characterId, { isGeneratingSheet: false });
+            handleError(error);
+        }
+    };
+
+    /**
+     * One creature-workshop step on an explicit creature state (so an agent can chain
+     * steps without waiting for React state). Returns the fields that changed.
+     */
+    const runCreatureStep = async (
+        reference: ReferenceItem,
+        creature: NonNullable<ReferenceItem['creature']>,
+        step: CreatureStep,
+        opts?: { materialId?: string },
+    ): Promise<Partial<NonNullable<ReferenceItem['creature']>>> => {
+        const concept = (creature.concept || reference.prompt || reference.description || reference.name).trim();
+        // Soul 2 is the real-photo model; without a Higgsfield key Seedream 5.0 Pro stands in.
+        const photoModel = (hasHiggsfieldApiKey() ? 'soul-2-hf' : DEFAULT_CLAY_MODEL) as ReferenceImageModel;
+        const clayModel = (clayImageModel === 'project'
+            ? referenceImageModel
+            : clayImageModel === 'soul-2-hf' && !hasHiggsfieldApiKey() ? DEFAULT_CLAY_MODEL : clayImageModel) as ReferenceImageModel;
+        if (step === 'clay' || step === 'claySheet') {
+            const prompt = step === 'clay' ? buildClaySculptPrompt(concept, creature.shapeDetails) : buildClaySheetPrompt(concept, creature.shapeDetails);
+            gateSheetSpend(clayModel);
+            const image = await generateReferenceImage(prompt, step === 'clay' ? '3:4' : '16:9', undefined, clayModel);
+            const url = await stabilizeReferenceImageUrl(reference, image.url);
+            return step === 'clay' ? { clayUrl: url } : { claySheetUrl: url };
+        }
+        if (step === 'face') {
+            const prompt = buildCreatureFacePrompt(creature.faceSource || `a real animal whose face suits ${concept}`, concept);
+            gateSheetSpend(photoModel);
+            const image = await generateReferenceImage(prompt, '1:1', undefined, photoModel);
+            return { faceUrl: await stabilizeReferenceImageUrl(reference, image.url) };
+        }
+        if (step === 'material') {
+            const material = (creature.materials || []).find((item) => item.id === opts?.materialId);
+            if (!material) throw new Error('No such material on this creature.');
+            gateSheetSpend(photoModel);
+            const image = await generateReferenceImage(buildMaterialSwatchPrompt(material.material || material.part), '1:1', undefined, photoModel);
+            const url = await stabilizeReferenceImageUrl(reference, image.url);
+            return { materials: (creature.materials || []).map((item) => (item.id === material.id ? { ...item, url } : item)) };
+        }
+        const shapeUrl = creature.claySheetUrl || creature.clayUrl;
+        if (!shapeUrl) throw new Error(`Sculpt or upload the clay for ${reference.name} first.`);
+        const hasFace = Boolean(creature.faceUrl);
+        // Seedream takes at most 10 images: clay, face, then as many swatches as fit.
+        const materials = (creature.materials || []).filter((item) => item.url).slice(0, hasFace ? 8 : 9);
+        const urls = [shapeUrl, ...(hasFace ? [creature.faceUrl!] : []), ...materials.map((item) => item.url!)];
+        const refs = await Promise.all(urls.map((url) => getBase64FromUrl(url)));
+        const prompt = buildCreatureCombinePrompt({
+            concept,
+            shapeDetails: creature.shapeDetails,
+            claySheet: Boolean(creature.claySheetUrl),
+            hasFace,
+            faceSource: creature.faceSource,
+            bodyCovering: creature.bodyCovering,
+            materials,
+            extraParts: creature.extraParts,
+            photoStyle: creature.photoStyle,
+        });
+        gateSheetSpend('seedream-v5-pro-fal-edit');
+        const [image] = await editImageWithFalSeedreamV5Pro(prompt, refs, { aspectRatio: creature.claySheetUrl ? '16:9' : '3:4', numOutputs: 1, outputFormat: 'png' });
+        if (!image) throw new Error('Seedream 5.0 Pro returned no image.');
+        return { finalUrl: await stabilizeReferenceImageUrl(reference, image.url) };
+    };
+
+    const handleCreatureStep = async (characterId: string, step: CreatureStep, opts?: { materialId?: string }) => {
+        const reference = references.find((ref) => ref.id === characterId);
+        if (!reference) return;
+        patchReference(characterId, { creatureBusyStep: step === 'material' ? `material:${opts?.materialId}` : step });
+        try {
+            const updates = await runCreatureStep(reference, reference.creature || {}, step, opts);
+            patchReference(characterId, (ref) => ({
+                creature: {
+                    ...(ref.creature || {}),
+                    ...updates,
+                    // Keep text edits made while the step ran; take only the new swatch URL.
+                    ...(updates.materials ? { materials: (ref.creature?.materials || []).map((item) => ({ ...item, url: updates.materials!.find((m) => m.id === item.id)?.url ?? item.url })) } : {}),
+                },
+            }));
+        } catch (error) {
+            handleError(error);
+        } finally {
+            patchReference(characterId, { creatureBusyStep: null });
+        }
+    };
+
     const handleGenerateCharacterAngles = async (
         characterId: string,
         options?: { angles?: AnglePreset[]; replaceAngleIds?: string[] }
@@ -10980,6 +11111,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }));
 
     const continuityAgentRef = useRef({ reviewShotFrameVisually, generateReferenceAngleForYaw, references });
+    const sheetAgentRef = useRef({ references, renderCharacterSheet, runCreatureStep });
+    sheetAgentRef.current = { references, renderCharacterSheet, runCreatureStep };
     continuityAgentRef.current = { reviewShotFrameVisually, generateReferenceAngleForYaw, references };
     const videoReviewAgentRef = useRef({ reviewShotVideoTakes });
     videoReviewAgentRef.current = { reviewShotVideoTakes };
@@ -11069,6 +11202,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     setShotPrompts((prev) => prev.map((entry) => (entry.shot === shotNumber ? { ...entry, continuityReview: review } : entry)));
                 }
                 return results;
+            },
+            generateCharacterSheet: async ({ referenceId, model }) => {
+                const reference = sheetAgentRef.current.references.find((ref) => ref.id === referenceId);
+                if (!reference) throw new Error('Unknown reference.');
+                const url = await sheetAgentRef.current.renderCharacterSheet(reference, model);
+                setReferences((prev) => prev.map((ref) => (ref.id === referenceId
+                    ? { ...ref, characterSheetUrl: url, characterSheetVersions: [...(ref.characterSheetVersions || []), url] }
+                    : ref)));
+                return { url };
+            },
+            runCreatureStep: async ({ referenceId, creature, step, materialId }) => {
+                const reference = sheetAgentRef.current.references.find((ref) => ref.id === referenceId);
+                if (!reference) throw new Error('Unknown reference.');
+                return sheetAgentRef.current.runCreatureStep(reference, creature, step, { materialId });
             },
             generateReferenceAngle: async ({ referenceId, yaw, note }) => {
                 const reference = continuityAgentRef.current.references.find((ref) => ref.id === referenceId);
@@ -12455,6 +12602,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     angleModel={angleImageModel}
                     onAngleModelChange={setAngleImageModel}
                     angleSameLabel={angleSameLabel}
+                    sheetModel={sheetImageModel}
+                    onSheetModelChange={setSheetImageModel}
+                    onGenerateSheet={handleGenerateCharacterSheet}
+                    clayModel={clayImageModel}
+                    onClayModelChange={setClayImageModel}
+                    onCreatureStep={handleCreatureStep}
                     otherCharacterNames={references.filter((ref) => ref.type === 'character' && ref.id !== activeCharacter.id && ref.name.trim()).map((ref) => ref.name)}
                 />
             )}

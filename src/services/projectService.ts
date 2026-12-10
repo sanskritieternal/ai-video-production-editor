@@ -943,6 +943,35 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       if (buffer) assets.push({ relativePath: path, data: buffer });
       return path;
     };
+    // The reference sheet and the creature workshop pictures are written to files too.
+    const sheetUrl = reference.characterSheetUrl ? await persistSheetPicture(reference.characterSheetUrl, 'sheet') : undefined;
+    let sheetUrlVersions: string[] | undefined;
+    if (reference.characterSheetVersions) {
+      sheetUrlVersions = [];
+      for (let v = 0; v < reference.characterSheetVersions.length; v++) {
+        const saved = reference.characterSheetVersions[v] === reference.characterSheetUrl
+          ? sheetUrl
+          : await persistSheetPicture(reference.characterSheetVersions[v], `sheet_v${v + 1}`);
+        if (saved) sheetUrlVersions.push(saved);
+      }
+    }
+    let creaturePictures: ReferenceItem['creature'] = undefined;
+    if (reference.creature) {
+      const creature = reference.creature;
+      creaturePictures = {
+        ...creature,
+        clayUrl: await persistSheetPicture(creature.clayUrl, 'creature_clay'),
+        claySheetUrl: await persistSheetPicture(creature.claySheetUrl, 'creature_clay_sheet'),
+        faceUrl: await persistSheetPicture(creature.faceUrl, 'creature_face'),
+        finalUrl: await persistSheetPicture(creature.finalUrl, 'creature_final'),
+      };
+      if (creature.materials) {
+        creaturePictures.materials = [];
+        for (const material of creature.materials) {
+          creaturePictures.materials.push({ ...material, url: await persistSheetPicture(material.url, `creature_material_${material.id}`) });
+        }
+      }
+    }
     let sheetTurnarounds: ReferenceItem['turnaroundUrls'] = undefined;
     if (reference.turnaroundUrls) {
       sheetTurnarounds = {};
@@ -1112,6 +1141,11 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       isGenerating: false,
       isGeneratingAngles: false,
       isGeneratingOutfits: false,
+      isGeneratingSheet: false,
+      creatureBusyStep: null,
+      ...(sheetUrl ? { characterSheetUrl: sheetUrl } : {}),
+      ...(sheetUrlVersions ? { characterSheetVersions: sheetUrlVersions } : {}),
+      ...(creaturePictures ? { creature: creaturePictures } : {}),
       ...(rest.ageVariants ? { ageVariants: await persistCharacterAgeVariants(rest.ageVariants) } : {}),
       imagePath,
       imageVersionPaths,
@@ -1618,6 +1652,18 @@ export const loadProjectFromFolder = async (folderPath: string) => {
       ...(ref.poseSet ? { poseSet: ref.poseSet.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
       ...(ref.materialSwatches ? { materialSwatches: ref.materialSwatches.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
       ...(ref.scaleReferenceUrl ? { scaleReferenceUrl: resolveAssetUrl(ref.scaleReferenceUrl) || undefined } : {}),
+      ...(ref.characterSheetUrl ? { characterSheetUrl: resolveAssetUrl(ref.characterSheetUrl) || undefined } : {}),
+      ...(ref.characterSheetVersions ? { characterSheetVersions: ref.characterSheetVersions.map((url) => resolveAssetUrl(url) || '').filter(Boolean) } : {}),
+      ...(ref.creature ? {
+        creature: {
+          ...ref.creature,
+          clayUrl: resolveAssetUrl(ref.creature.clayUrl || null) || undefined,
+          claySheetUrl: resolveAssetUrl(ref.creature.claySheetUrl || null) || undefined,
+          faceUrl: resolveAssetUrl(ref.creature.faceUrl || null) || undefined,
+          finalUrl: resolveAssetUrl(ref.creature.finalUrl || null) || undefined,
+          materials: ref.creature.materials?.map((item) => ({ ...item, url: resolveAssetUrl(item.url || null) || undefined })),
+        },
+      } : {}),
     };
   }));
 

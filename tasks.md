@@ -44,6 +44,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Plans in future-improvements/ | 17 of 59 |
 | Completed or closed tracker rows | 563 (listed at the end) |
 | Owner list (O-, L-) | 62 |
+| Owner list (O-, L-) | 63 |
 | Plans in future-improvements/ | 17 of 59 |
 | Completed or closed tracker rows | 564 (listed at the end) |
 
@@ -158,6 +159,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-205 | Open | Decide what to do about the 11 moderate npm audit advisories in the electron-builder build tools (APP-719): change the release workflow step to --audit-level=high, add overrides and test a build, wai… | Pick an option for the audit step. |
 | O-206 | Open | Try the upstream Burst Frame work with real keys: a MiniMax burst (prompt fits 2,000 characters), Storyboard "Fill scene with Burst Frame", and Filming "Review all takes" on a shot with two takes. Th… | Check on your machine with a Gemini key and a video key. |
 | O-207 | Open | Try the Images page parts with a key: pick a model in the new search list, add a reference picture (drop, paste, project) to a text-only model like seedream-v55-fal and check it switches to the edit… | Check on your machine with an image key. |
+| O-208 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
 
 ## 3. Plans in future-improvements/
 
@@ -239,6 +241,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [84-upstream-maintenance.md](future-improvements/84-upstream-maintenance.md) Plan 84: the two upstream maintenance commits | Built or merged (check the file for leftovers) | done 2026-12-10 on branch claude/upstream-maintenance, one commit taken, one deliberately not taken; not released. Date: 2026-12-10. |
 | [85-upstream-burst-frame-and-take-review.md](future-improvements/85-upstream-burst-frame-and-take-review.md) Plan 85: upstream Burst Frame profiles, storyboard scene fill and Gemini take r… | Built or merged (check the file for leftovers) | built 2026-12-10 on branch claude/upstream-burst-frame (three upstream commits ported by hand); not merged, not released, not checked live. Date: 2026-12-10. |
 | [86-upstream-images-page-compare.md](future-improvements/86-upstream-images-page-compare.md) Plan 86: upstream Images page redesign, compare report (not built) | Built or merged (check the file for leftovers) | owner chose "new parts only" on 2026-12-10; built on branch claude/upstream-images-parts (not merged, not released). Tracker: APP-708, owner O-207. |
+| [87-upstream-character-sheets-compare.md](future-improvements/87-upstream-character-sheets-compare.md) Plan 87: upstream character sheet and creature workshop, compare report (not bu… | Built or merged (check the file for leftovers) | owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-710, owner O-208. |
 
 ## 4. Completed and closed tracker rows
 
@@ -783,6 +786,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-707 | Completed | Upstream maintenance: npm audit advisories fix, skip burn-in test when ffmpeg lacks drawtext |
 | APP-709 | Completed | Upstream Burst Frame profiles (MiniMax), storyboard scene fill, Gemini video take review |
 | APP-708 | Completed | Images page from upstream: model picker, reference tray, ratio mapping, error text, MCP changes (new parts only) |
+| APP-710 | Completed | Upstream character sheet and creature workshop |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

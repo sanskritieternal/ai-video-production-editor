@@ -12,6 +12,7 @@ import type {
     ShotContinuityReview,
     ShotVideoReview,
     ShotVideoTakeComparison,
+    CreatureWorkshop,
     ScriptLength,
     RecentProject,
     SceneWallState,
@@ -79,6 +80,8 @@ export type ProjectHubStudioAutomationBindings = {
     reviewVideos: (payload: { shots: number[]; compareVersions?: boolean; selectBest?: boolean; force?: boolean; isCancelled?: () => boolean }) => Promise<Array<{ shot: number; error?: string; takes?: string[]; reviews?: ShotVideoReview[]; comparison?: ShotVideoTakeComparison | null; selectedVideoUrl?: string }>>;
     /** One new view of a reference from a camera yaw (180 = reverse side), stored with its angles. */
     generateReferenceAngle: (payload: { referenceId: string; yaw: number; note?: string }) => Promise<{ url: string }>;
+    generateCharacterSheet: (payload: { referenceId: string; model?: string }) => Promise<{ url: string }>;
+    runCreatureStep: (payload: { referenceId: string; creature: CreatureWorkshop; step: 'clay' | 'claySheet' | 'face' | 'material' | 'combine'; materialId?: string }) => Promise<Partial<CreatureWorkshop>>;
 };
 
 export type ProjectHubModelOption = { id: string; label: string; provider: string; goodFor?: string; tasks?: readonly string[]; availability?: string; verification?: string };

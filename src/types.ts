@@ -1400,6 +1400,34 @@ export type ProjectMediaReport = {
   reclaimableDuplicateBytes: number;
 };
 
+export type CreatureMaterial = {
+  id: string;
+  /** Body part or costume piece, e.g. "shoulder skulls". */
+  part: string;
+  /** Real material to copy, e.g. "weathered cattle skull bone". */
+  material: string;
+  url?: string;
+};
+
+export type CreatureWorkshop = {
+  /** One-line concept, e.g. "demon king, half bear half wolf, boar tusks, draped in trophies". */
+  concept?: string;
+  /** Sculpted features to lock by name. */
+  shapeDetails?: string;
+  clayUrl?: string;
+  claySheetUrl?: string;
+  /** Real face to borrow, e.g. "an American black bear". */
+  faceSource?: string;
+  faceUrl?: string;
+  materials?: CreatureMaterial[];
+  /** Body covering described in words only, e.g. "grey-brown grizzly fur". */
+  bodyCovering?: string;
+  /** Pieces that were never sculpted (armour, props). */
+  extraParts?: string;
+  photoStyle?: 'makeup-test' | 'phone-flash';
+  finalUrl?: string;
+};
+
 export type ReferenceItem = {
   id: string;
   /** Sign-off of the reference picture: draft, approved or locked (a locked one is not regenerated). See services/referenceApproval. */
@@ -1482,6 +1510,15 @@ export type ReferenceItem = {
   relationships?: import('./services/characterRelationships').CharacterRelationship[];
   designNotes?: string;
   turnaroundUrls?: { front?: string; side?: string; back?: string };
+  /** One picture with a front (face hidden), back and close-up view; storyboard frames use it as this character's reference. */
+  characterSheetUrl?: string;
+  characterSheetVersions?: string[];
+  /** Running state of the sheet render; not kept. */
+  isGeneratingSheet?: boolean;
+  /** Creature workshop: clay, face, materials and the combined photo. */
+  creature?: CreatureWorkshop;
+  /** Running creature step; not kept. */
+  creatureBusyStep?: string | null;
   expressionSet?: Array<{ id: string; label: string; url: string }>;
   /** Whole-body poses made from the base picture (neutral standing, sitting, walking, ...). */
   poseSet?: Array<{ id: string; label: string; url: string }>;
