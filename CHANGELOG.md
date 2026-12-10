@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Photo: layer masks (a generative fill now keeps the whole picture and shows the selection through a mask you can paint), a **Selection Brush**, and **Image > Shot-Matcher**, which grades a picture like a reference (local and free). MCP `photo_layer_mask` and `photo_shot_match`. A fill result now goes to the picture it was started in, even if you switch tabs.
+
 ### Fixed
 
 - Importing a scanned PDF: footnotes at the foot of a page are now taken out of the text into the "Footnotes" chapter, as for a PDF with real text. Before, they stayed in the middle of the story.
