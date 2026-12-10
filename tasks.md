@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 29 |
-| Owner list (O-, L-) | 64 |
-| Plans in future-improvements/ | 17 of 60 |
+| Tracker rows (APP, GEN) | 30 |
+| Owner list (O-, L-) | 65 |
+| Plans in future-improvements/ | 17 of 61 |
 | Completed or closed tracker rows | 570 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -44,6 +44,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-565 | App | Bug | The voice history test for a damaged index fails now and then on Windows: an INDEX.JSON.tmp file is left beside the list | Pending |  |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | Watch for it at the next package checks; if it comes back, read the main-process log before closing |
 | APP-568 | App | Improvement | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on screen to a model t… | Pending | Say in the Automatic hint that an on-screen character's mouth follows the recording on such a model |
+| APP-714 | App | Suggestion | Upstream MCP additions: photo painting and selection tools, speed ramp, playback, 3D building and animation, Fusion tools | Pending | Option B done 2026-12-10 (unreleased, branch claude/upstream-mcp on claude/upstream-photo, not merged): 7 Photo tools and cut_speed_ramp. Photo tools run in a… |
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): layer masks, non-destructive fill, the result goes to the document it started in. Mask… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -133,6 +134,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-72 | Try the 3.2.232 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): (1) import a scanned Hindi or Gujarati book PDF and check the notes name one language and the text is in the right script; (2) import a scanned book with two columns and check the left column is read first; (3) transcribe a Hindi recording in which a sentence is said twice in a row with Whisper small and check both copies are written | Open | Done: unit tests, typecheck and the full suite (4905 pass), and the measurements on real files in plain node (APP-551 t… |
 | O-73 | Try plan 57 (speaking characters, 3.2.233) with real clips and your keys, in this order: (1) Seedance 2 Omni or 2.5 Ref: record one line, film with the recording and the prompt unchanged, and say whether the character speaks it; if not, say so and the prompt will be changed to refer to the recording; (2) Aurora or LTX 2.3 Pro: does the mouth follow the recorded voice, and how long can a line be before the model refuses or cuts it (the limits in the app, 10 s for LTX 2.3 Pro, 15 s for Wan and 60 s for Aurora, are from search results, not the providers' schemas); (3) a clip from a model that speaks (Veo, Seedance 2): **Change the voices** with an ElevenLabs voice, then listen: does the mouth still match, and is the model's sound gone from the clip; (4) a conversation of two characters over three or four shots: does the framing from **Set up the framing** read as one scene; (5) a Hindi film: does the voice changer pick the multilingual model | Open | Done: unit tests for each stage (route table, warnings, recording plan and fit, voice change plan, conversations, voice… |
 | O-211 | Open | Try the Photo changes with an image key: select an area, run Generative Fill, then paint the mask to show more or less of it; start a fill and switch to another picture tab before it finishes (the re… | Check on your machine with a key. |
+| O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
 
 ## 3. Plans in future-improvements/
 
@@ -200,6 +202,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
 | [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
+| [94-upstream-mcp-compare.md](future-improvements/94-upstream-mcp-compare.md) 94. Upstream MCP (agent tools): compare report | Built or merged (check the file for leftovers) | option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714. |
 
 ## 4. Completed and closed tracker rows
 

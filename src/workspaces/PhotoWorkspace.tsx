@@ -81,6 +81,7 @@ import type { LayerMaskAction } from './photo-pro/layerMask.ts';
 import { recomposeStroke } from './photo-pro/paintCompose.ts';
 import { PHOTO_LIVE, describeDoc, describeLayer, describeLayers, layerPatchFromArgs, parseLayerMaskArgs, resolveLayer } from './photo-pro/mcpModel.ts';
 import { registerLiveCommands } from '../mcp/liveCommands';
+import { MAX_ANIMATED_POINTS, VIEW_BACKGROUND, brushPixels, parseColour, parsePaintTool, parsePoint, parsePoints, parseStrokes, strokeSteps, type AgentStroke } from './photo-pro/agentPaint';
 
 interface PhotoWorkspaceProps {
   onAddGeneratedMedia?: (item: MediaItem) => void;
@@ -290,6 +291,9 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
   const compScaleRef = useRef(1);
   const prefixCacheRef = useRef(createPrefixCache());
   const strokeRef = useRef<PaintStroke | null>(null);
+  /** Brush colour of agent strokes (photo_paint), so the user's foreground colour is left alone. */
+  const agentColorRef = useRef<string | null>(null);
+  const agentPaintingRef = useRef(false);
   const interRef = useRef<Interaction | null>(null);
   const polyRef = useRef<Point[] | null>(null);
   const pointerRef = useRef<Point | null>(null);
@@ -1779,7 +1783,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       }
       const base = store.get(layer.pixelKey);
       const { key, canvas } = store.copy(layer.pixelKey);
-      const color = t === 'brush' ? fg : t === 'burn' ? '#000000' : '#ffffff';
+      const color = t === 'brush' ? (agentColorRef.current || fg) : t === 'burn' ? '#000000' : '#ffffff';
       st = {
         tool: t, target: 'layer', mode: t === 'eraser' ? 'erase' : t === 'dodge' || t === 'burn' ? 'dodge' : 'add', layerId: layer.id, key, base, working: canvas,
         buffer: makeCanvas(canvas.width, canvas.height), offset: { x: layer.x, y: layer.y }, dab: makeDab(b.size, b.hardness, color),
@@ -2332,6 +2336,53 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     return layer;
   };
 
+  /** Paints strokes the way the user's brush does (one history step each), visibly when there are few points. */
+  const paintAgentStrokes = async (toolId: ToolId, strokes: AgentStroke[], options: { erase?: boolean; animate: boolean }) => {
+    if (agentPaintingRef.current || strokeRef.current) throw new Error('Painting is already in progress. Try again when it has finished.');
+    requireDoc();
+    const startDoc = activeIdRef.current;
+    const userTool = toolRef.current;
+    const userBrush = brushRef.current;
+    const animate = options.animate && strokes.reduce((n, s) => n + s.points.length, 0) <= MAX_ANIMATED_POINTS;
+    agentPaintingRef.current = true;
+    let painted = 0;
+    try {
+      setTool(toolId);
+      for (const stroke of strokes) {
+        if (activeIdRef.current !== startDoc) throw new Error(`Another document was opened; stopped after ${painted} stroke(s).`);
+        toolRef.current = toolId;
+        brushRef.current = { ...userBrush, size: stroke.size, hardness: stroke.hardness, opacity: stroke.opacity, flow: stroke.flow };
+        agentColorRef.current = stroke.color;
+        const [first, ...rest] = stroke.points;
+        if (!beginPaint(first, { altKey: options.erase === true, shiftKey: false } as React.PointerEvent)) fail('Painting could not start (is a raster layer active?).');
+        let last = first;
+        if (!rest.length) paintTo({ x: first.x + 0.01, y: first.y });
+        for (const point of rest) {
+          for (const step of strokeSteps(last, point, stroke.size)) {
+            paintTo(step);
+            if (animate) await new Promise<void>((resolve) => window.setTimeout(resolve, 12));
+          }
+          last = point;
+        }
+        endPaint();
+        painted += 1;
+        await settle();
+      }
+    } finally {
+      if (strokeRef.current) endPaint();
+      brushRef.current = userBrush;
+      agentColorRef.current = null;
+      agentPaintingRef.current = false;
+      setTool(userTool);
+    }
+    return painted;
+  };
+  const combineOf = (value: unknown) => (['new', 'add', 'subtract', 'intersect'].includes(String(value)) ? String(value) : 'new') as SelectionMode;
+  const selectionResult = async () => {
+    await settle();
+    return { selection: describeDoc(requireDoc()).selection };
+  };
+
   const liveRef = useRef<Record<string, (args: Record<string, any>) => unknown>>({});
   liveRef.current = {
     [PHOTO_LIVE.state]: () => {
@@ -2478,6 +2529,86 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       }
       await settle();
       return { selection: describeDoc(requireDoc()).selection };
+    },
+    [PHOTO_LIVE.view]: async (args) => {
+      const d = requireDoc();
+      const max = Math.max(256, Math.min(2048, Number(args.maxSize) || 1024));
+      const { canvas } = await flattenedPayload(d, max);
+      const flat = makeCanvas(canvas.width, canvas.height);
+      const c = ctx2d(flat);
+      c.fillStyle = VIEW_BACKGROUND;
+      c.fillRect(0, 0, flat.width, flat.height);
+      c.drawImage(canvas, 0, 0);
+      const jpeg = canvasPayload(flat, 'image/jpeg');
+      if (!jpeg) fail('The preview could not be made.');
+      return { base64: jpeg!.base64, mimeType: jpeg!.mimeType, width: d.width, height: d.height, previewWidth: flat.width, previewHeight: flat.height };
+    },
+    [PHOTO_LIVE.fill]: async (args) => {
+      requireDoc();
+      const color = parseColour(args.color) || fg;
+      const layer = await selectFor(args.layerId);
+      if (layer.kind !== 'raster' || layer.locked) throw new Error(`"${layer.name}" cannot be filled: it is ${layer.locked ? 'locked' : 'not a raster layer'}.`);
+      fillSelection(color);
+      await settle();
+      return layersResult();
+    },
+    [PHOTO_LIVE.paint]: async (args) => {
+      const toolId = parsePaintTool(args.tool);
+      if (quickMaskRef.current) throw new Error('Quick mask is on; turn it off first (photo_selection_paint paints a selection).');
+      if (maskEditRef.current) throw new Error('A layer mask is being edited; finish that first.');
+      const strokes = parseStrokes(args, requireDoc(), toolId);
+      if (toolId === 'clone-stamp') {
+        const source = parsePoint(args.source, requireDoc(), args.units === 'pixels');
+        if (!source) throw new Error('clone-stamp needs source: [x, y].');
+        cloneSourceRef.current = source;
+        cloneKeptRef.current = null;
+      }
+      if (args.newLayer === true) {
+        await liveRef.current[PHOTO_LIVE.layerAdd]({ kind: 'raster', name: typeof args.layerName === 'string' && args.layerName ? args.layerName : 'Painted' });
+        await settle();
+      } else if (args.layerId !== undefined) {
+        await selectFor(args.layerId);
+      }
+      const painted = await paintAgentStrokes(toolId, strokes, { animate: args.animate !== false });
+      return { painted, tool: toolId, ...layersResult() };
+    },
+    [PHOTO_LIVE.selectionPolygon]: async (args) => {
+      const d = requireDoc();
+      const points = parsePoints(args.points, d, args.units === 'pixels', 3);
+      applyShape({ kind: 'poly', points }, combineOf(args.combine), 'Polygon lasso', Math.max(0, Number(args.feather ?? 1) || 0));
+      return selectionResult();
+    },
+    [PHOTO_LIVE.selectionColor]: async (args) => {
+      const d = requireDoc();
+      const point = parsePoint(args.point, d, args.units === 'pixels');
+      if (!point) throw new Error('point is required: [x, y].');
+      const options = { tolerance: Math.max(0, Math.min(255, Number(args.tolerance ?? 32) || 0)), contiguous: args.contiguous !== false, sampleAll: true };
+      if (!(await magicWandAt(point, combineOf(args.combine), options))) fail('Selecting by colour failed.');
+      return selectionResult();
+    },
+    [PHOTO_LIVE.selectionModify]: async (args) => {
+      if (!requireDoc().selection) throw new Error('There is no selection to change.');
+      const px = Math.round(Number(args.grow ?? 0) || 0);
+      const feather = Math.max(0, Number(args.feather ?? 0) || 0);
+      if (!px && !feather && args.invert !== true) throw new Error('Give grow (px, negative shrinks), feather (px) or invert: true.');
+      if (px) {
+        if (!resizeSelection(px > 0 ? 'grow' : 'shrink', Math.min(500, Math.abs(px)))) fail('The selection could not be changed.');
+        await settle();
+      }
+      if (feather) {
+        featherSelection(Math.min(500, feather));
+        await settle();
+      }
+      if (args.invert === true) inverseSelection();
+      return selectionResult();
+    },
+    [PHOTO_LIVE.selectionPaint]: async (args) => {
+      const d = requireDoc();
+      const pixels = args.units === 'pixels';
+      const raw = Array.isArray(args.strokes) ? args.strokes : [];
+      const strokes = parseStrokes({ ...args, color: undefined, strokes: raw.map((points) => ({ points })), size: brushPixels(args.size, d, pixels, 0.05), hardness: args.hardness ?? 0.8, units: args.units }, d, 'select-brush');
+      const painted = await paintAgentStrokes('select-brush', strokes, { erase: args.erase === true, animate: args.animate !== false });
+      return { painted, ...(await selectionResult()) };
     },
     /** Edit a layer mask (no new generation). */
     [PHOTO_LIVE.layerMask]: async (args) => {

@@ -13,6 +13,7 @@ import type { FxParamValues } from '../../fx/types.ts';
 import { SHOT_MATCH_LIVE } from '../../workspaces/photo-pro/shotMatch.ts';
 import { ADJUSTMENT_TYPES, BLEND_MODE_IDS, PHOTO_LIVE, adjustmentFromArgs, parseBlendMode, parseLayerMaskArgs, parseOpacity } from '../../workspaces/photo-pro/mcpModel.ts';
 import { LAYER_MASK_ACTIONS } from '../../workspaces/photo-pro/layerMask.ts';
+import { AGENT_PAINT_TOOLS, MAX_AGENT_POINTS, MAX_AGENT_STROKES } from '../../workspaces/photo-pro/agentPaint.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { numArg, registerStudioToolModule, str, type JsonSchema, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 
@@ -281,6 +282,92 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
         const local = mode === 'magic-wand' || mode === 'color-range' || mode === 'grow' || mode === 'shrink';
         return live(ctx, PHOTO_LIVE.selectionSet, args, mode === 'subject' ? 120000 : local ? 60000 : 5000);
       },
+    },
+    {
+      name: 'photo_view',
+      description: 'Look at the current picture: a JPEG of all visible layers on white (longest side maxSize px, default 1024) with the document size. Coordinates of the painting and selection tools are fractions 0..1 of this picture.',
+      parameters: { type: 'object', properties: { maxSize: { type: 'integer', minimum: 256, maximum: 2048 } } },
+      handler: async (args, ctx) => {
+        const view = await live(ctx, PHOTO_LIVE.view, args, 30000);
+        return {
+          __mcpContent: [
+            { type: 'text', text: `Document ${view.width}×${view.height} px (preview ${view.previewWidth}×${view.previewHeight}).` },
+            { type: 'image', data: String(view.base64), mimeType: String(view.mimeType) },
+          ],
+        };
+      },
+    },
+    {
+      name: 'photo_fill',
+      description: 'Fill the current selection (the whole layer without one) with a colour on the active raster layer or layerId. One history step.',
+      writes: true,
+      parameters: { type: 'object', properties: { color: { type: 'string', description: '#rrggbb (default: the foreground colour).' }, layerId } },
+      handler: (args, ctx) => live(ctx, PHOTO_LIVE.fill, args, 30000),
+    },
+    {
+      name: 'photo_paint',
+      description: `Paint on the picture, visibly: brush, eraser, dodge (lighten), burn (darken) or clone-stamp (needs source). Points are fractions 0..1 unless units is "pixels". Each stroke is one history step (photo_history_jump goes back). A selection limits where paint lands. At most ${MAX_AGENT_STROKES} strokes and ${MAX_AGENT_POINTS} points per call.`,
+      writes: true,
+      parameters: {
+        type: 'object',
+        properties: {
+          tool: { type: 'string', enum: [...AGENT_PAINT_TOOLS] },
+          strokes: { type: 'array', items: { type: 'object', properties: { points: { type: 'array', items: { type: 'array', items: { type: 'number' } } }, size: { type: 'number' }, color: { type: 'string' }, opacity: { type: 'number' }, hardness: { type: 'number' }, flow: { type: 'number' } }, required: ['points'] } },
+          color: { type: 'string', description: '#rrggbb for brush strokes (default: the foreground colour).' },
+          size: { type: 'number', description: 'Brush diameter: 0..1 of the long side, or pixels when above 1.' },
+          opacity: { type: 'number' },
+          hardness: { type: 'number' },
+          flow: { type: 'number' },
+          units: { type: 'string', enum: ['normalized', 'pixels'] },
+          source: { type: 'array', items: { type: 'number' }, description: 'clone-stamp: [x, y] to copy from.' },
+          newLayer: { type: 'boolean', description: 'Paint on a new layer (safest).' },
+          layerName: { type: 'string' },
+          layerId,
+          animate: { type: 'boolean', description: 'Draw stroke by stroke on screen (default true).' },
+        },
+        required: ['strokes'],
+      },
+      handler: (args, ctx) => live(ctx, PHOTO_LIVE.paint, args, 120000),
+    },
+    {
+      name: 'photo_selection_polygon',
+      description: 'Select the area inside an outline of at least 3 points (fractions 0..1 unless units is "pixels").',
+      writes: true,
+      parameters: {
+        type: 'object',
+        properties: { points: { type: 'array', items: { type: 'array', items: { type: 'number' } } }, units: { type: 'string', enum: ['normalized', 'pixels'] }, combine: { type: 'string', enum: ['new', 'add', 'subtract', 'intersect'] }, feather: { type: 'number', minimum: 0 } },
+        required: ['points'],
+      },
+      handler: (args, ctx) => live(ctx, PHOTO_LIVE.selectionPolygon, args, 30000),
+    },
+    {
+      name: 'photo_selection_color',
+      description: 'Magic wand on the visible picture: select what is close in colour to the point (tolerance 0..255, default 32). contiguous false selects every matching area.',
+      writes: true,
+      parameters: {
+        type: 'object',
+        properties: { point: { type: 'array', items: { type: 'number' } }, units: { type: 'string', enum: ['normalized', 'pixels'] }, tolerance: { type: 'number', minimum: 0, maximum: 255 }, contiguous: { type: 'boolean' }, combine: { type: 'string', enum: ['new', 'add', 'subtract', 'intersect'] } },
+        required: ['point'],
+      },
+      handler: (args, ctx) => live(ctx, PHOTO_LIVE.selectionColor, args, 60000),
+    },
+    {
+      name: 'photo_selection_modify',
+      description: 'Change the current selection: grow (px; negative shrinks), feather (soft edge, px) and/or invert, applied in that order.',
+      writes: true,
+      parameters: { type: 'object', properties: { grow: { type: 'number', minimum: -500, maximum: 500 }, feather: { type: 'number', minimum: 0, maximum: 500 }, invert: { type: 'boolean' } } },
+      handler: (args, ctx) => live(ctx, PHOTO_LIVE.selectionModify, args, 60000),
+    },
+    {
+      name: 'photo_selection_paint',
+      description: 'Brush a selection, visibly: strokes is a list of point lists (fractions 0..1 unless units is "pixels"). Adds to the selection; erase true takes away.',
+      writes: true,
+      parameters: {
+        type: 'object',
+        properties: { strokes: { type: 'array', items: { type: 'array', items: { type: 'array', items: { type: 'number' } } } }, size: { type: 'number', description: 'Brush diameter: 0..1 of the long side, or pixels when above 1 (default 0.05).' }, hardness: { type: 'number' }, erase: { type: 'boolean' }, units: { type: 'string', enum: ['normalized', 'pixels'] }, animate: { type: 'boolean' } },
+        required: ['strokes'],
+      },
+      handler: (args, ctx) => live(ctx, PHOTO_LIVE.selectionPaint, args, 120000),
     },
     {
       name: 'photo_generative_fill',

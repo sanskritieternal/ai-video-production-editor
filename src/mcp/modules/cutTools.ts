@@ -13,6 +13,7 @@ import {
 } from '../../workspaces/cut-pro/editOps.ts';
 import { editSourceFor } from '../../workspaces/cut-pro/cutState.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
+import { planSpeedRamp } from '../../utils/speedRampClip.ts';
 import { numArg, registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 import type { MediaItem, TimelineClip, TimelineTrack } from '../../types';
 
@@ -287,6 +288,33 @@ export const CUT_TOOL_MODULE: StudioToolModule = {
                 },
             },
             handler: async (args, ctx) => ({ state: await invokeLiveCommand('cut.state.set', args, VIEWER_COMMAND_OPTIONS(ctx)) }),
+        },
+        {
+            name: 'cut_speed_ramp',
+            description: 'Speed ramp on a video clip: the speed changes from "from" to "to" across the clip (0.1 to 8), shaped by ease. The clip length is set to match when there is room (fit: false keeps it). A clip with a speed ramp is muted. remove: true takes the ramp away.',
+            writes: true,
+            parameters: {
+                type: 'object',
+                properties: {
+                    clipId: { type: 'string', description: 'Default: the selected clip.' },
+                    from: { type: 'number', minimum: 0.1, maximum: 8 },
+                    to: { type: 'number', minimum: 0.1, maximum: 8 },
+                    ease: { type: 'string', enum: ['linear', 'ease-in', 'ease-out'] },
+                    fit: { type: 'boolean', description: 'Set the clip length to the time the ramp takes (default true).' },
+                    remove: { type: 'boolean' },
+                },
+            },
+            handler: (args, ctx) => {
+                const state = ctx.getState();
+                const clipId = typeof args.clipId === 'string' && args.clipId ? args.clipId : state.selectedClipId;
+                const clip = state.timelineClips.find((entry) => entry.id === clipId);
+                if (!clip) throw new Error(clipId ? `Clip ${clipId} not found (see timeline_list_clips).` : 'No clip is selected; pass clipId.');
+                if (state.mediaItems.find((entry) => entry.id === clip.mediaId)?.type !== 'video') throw new Error('Speed ramps need a video clip.');
+                if (state.timelineTracks.find((track) => track.id === clip.trackId)?.isLocked) throw new Error('The track of this clip is locked.');
+                const result = planSpeedRamp(clip, state.timelineClips, args);
+                ctx.actions.setTimelineClips(state.timelineClips.map((entry) => (entry.id === clip.id ? result.clip : entry)));
+                return { clipId: clip.id, ramp: result.ramp, start: result.clip.start, end: result.clip.end, sourceSeconds: result.sourceSeconds, playsInSeconds: result.playsInSeconds, ...(result.note ? { note: result.note } : {}) };
+            },
         },
     ],
 };
