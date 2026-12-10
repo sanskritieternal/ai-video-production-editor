@@ -1,6 +1,6 @@
 # 93. Upstream models and providers: compare report
 
-Status: report only, nothing built. Date: 2026-12-10. Tracker: APP-711.
+Status: option A built 2026-12-10 on branch claude/upstream-models (not merged). Options B and C not built. Tracker: APP-711.
 Compared: your `origin/main` (bcd9c947) with `upstream/main` (78e976a6).
 
 ## Short answer

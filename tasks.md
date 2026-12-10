@@ -22,8 +22,8 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
-| Owner list (O-, L-) | 77 |
+| Tracker rows (APP, GEN) | 35 |
+| Owner list (O-, L-) | 78 |
 | Plans in future-improvements/ | 21 of 73 |
 | Completed or closed tracker rows | 582 (listed at the end) |
 
@@ -42,13 +42,14 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | Watch for it at the next package checks; if it comes back, read the main-process log before closing |
 | APP-568 | App | Improvement | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on screen to a model t… | Pending | Say in the Automatic hint that an on-screen character's mouth follows the recording on such a model |
-| APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Compare report written 2026-12-10 (plan 93). Most upstream models are already here; missing: GPT Image 2.6, Seedream 5.5, MAGI-2, ElevenLabs v4 outside the Voi… |
+| APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-models, not merged): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul mode… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (unreleased, branch claude/upstream-edit-small, not merged): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Dry run: 4 commits with EXR, 14 conflicted files; NukeView.tsx 4, package-lock. APP-702 depends on this group. Not planned or built. |
 | APP-714 | App | Suggestion | Upstream MCP additions: screenshots of any page, UI element list, window routing, photo_paint and photo_f* tools, playback tools | Pending | Dry run: 4 commits, 6 conflicted files (studio-mcp-server.js 3, PhotoWorkspace.tsx 2, photoTools.ts, mcpModel.ts). Not planned or built. |
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): layer masks, non-destructive fill, the result goes to the document it started in. Mask… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-3d, not merged): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own re… |
+| APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -151,6 +152,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-211 | Open | Try the Photo changes with an image key: select an area, run Generative Fill, then paint the mask to show more or less of it; start a fill and switch to another picture tab before it finishes (the re… | Check on your machine with a key. |
 | O-212 | Open | Listen to Dialog Pro on a real recording: Sound, Studio view, give the speech track the Dialogue role, Polish dialogue with Cinema and with Rescue, compare with A/B, then export a short video and che… | Listen on your machine. |
 | O-213 | Open | Try 3D in the desktop app: Set Design, Assets, 3D libraries: import a Poly Haven model and an HDRI into a saved project, close and reopen it. Then 3D Previs: Build from storyboard, play, Frames to st… | Check on your machine. |
+| O-214 | Open | Try the new image engines with your keys (this costs money): one picture each with GPT Image 2.6 Flare, Seedream 5.5 and its Edit, and Soul 2. If Higgsfield shows you a Soul price, tell me and I add… | Check on your machine. |
 
 ## 3. Plans in future-improvements/
 
@@ -230,7 +232,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
 | [91-upstream-sound-compare.md](future-improvements/91-upstream-sound-compare.md) Plan 91: upstream Sound, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-717. |
 | [92-upstream-3d-compare.md](future-improvements/92-upstream-3d-compare.md) Plan 92: upstream 3D and Set Design, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-718. |
-| [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | report only, nothing built. Date: 2026-12-10. Tracker: APP-711. |
+| [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | option A built 2026-12-10 on branch claude/upstream-models (not merged). Options B and C not built. Tracker: APP-711. |
 
 ## 4. Completed and closed tracker rows
 
