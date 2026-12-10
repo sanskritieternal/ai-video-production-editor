@@ -10,6 +10,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Importing a book that has no chapter headings and only numbers its parts (I, II, III or 1, 2, 3): it is now cut into chapters at those numbers.
 - Filming, Narrator: the suggested free Edge voice is now chosen for every new narrated film. Before, only the first film opened in a session got it; later ones stayed on the Gemini voice, so **Record narrator** would have used a paid voice.
 
+## [3.2.241] - 2026-12-10
+
+### Removed
+
+- Custom endpoints: the OpenAI voice Quick add button. OpenAI’s speech guide says the models it filled in shut down on January 6, 2027. An endpoint you already saved from it stays.
+
 ## [3.2.240] - 2026-12-10
 
 ### Added
