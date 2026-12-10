@@ -191,7 +191,18 @@ export const isChapterLine = (line: string): boolean => {
   return CHAPTER_NAME.test(text) || CHAPTER_HINDI.test(text);
 };
 
-const titleCase = (text: string): string => (text === text.toUpperCase() && /[A-Z]{3,}/.test(text) ? text.toLowerCase().replace(/(^|[\s'"“‘(-])([a-z])/g, (_all, lead: string, letter: string) => lead + letter.toUpperCase()) : text);
+/** A heading all in capitals, in capitals only at the start of each word; a Roman numeral keeps them all ("BOOK XIV" is "Book XIV", not "Book Xiv"). */
+const titleCase = (text: string): string => {
+  if (text !== text.toUpperCase() || !/[A-Z]{3,}/.test(text)) return text;
+  const titled = text.toLowerCase().replace(/(^|[\s"“‘(-]|(?<![a-z])')([a-z])/g, (_all, lead: string, letter: string) => lead + letter.toUpperCase());
+  return titled.replace(/(?<![\p{L}'’])[A-Za-z]+(?![\p{L}'’])/gu, (word: string, at: number) => {
+    const upper = word.toUpperCase();
+    if (!ROMAN.test(upper)) return word;
+    // Letters that only a numeral is made of, or any numeral after "Book", "Chapter" and the like ("Mix" on its own is a word).
+    const before = (titled.slice(0, at).trim().split(/\s+/).pop() || '').toLowerCase();
+    return /^[IVX]+$/.test(upper) || KEYWORDS.has(before) ? upper : word;
+  });
+};
 
 /** Text paragraphs of a plain document, with a short line that opens a chapter as a heading. */
 export const textToBlocks = (text: string): ScriptBlock[] => {
