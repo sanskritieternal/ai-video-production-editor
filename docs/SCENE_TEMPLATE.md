@@ -54,7 +54,7 @@ app fills in itself during generation and aren't listed here).
 | `cameraMovementPreset` | string (preset id) | Filming → shot panel → Camera Movement Preset dropdown (default "No Movement"; open the dropdown in-app for the current full list) | ✅ | Preset id (`dolly-in`) or its name in the editor (`Dolly In`), or leave unset; ids are listed in PRODUCTION_BIBLE_FORMAT.md §16 |
 | `voiceoverText` | string | Filming → shot panel → Voiceover (ElevenLabs) box | ✅ | Exact spoken words only, no stage directions |
 | `voiceCharacterId` | string (reference ID) | Filming → shot panel → Voice Character dropdown | ✅ | Must match an existing character's id. In a script package the line is `voiceCharacterName` (the character's name); the import turns it into the id |
-| `voiceChangerEnabled` | boolean | Filming → shot panel → Voice Changer checkbox | ✅ | |
+| `voiceChangerEnabled` | boolean | Storyboard → shot panel → "Use the character's voice" checkbox | ✅ | |
 | `speakerType` | `'narrator' \| 'character'` | Filming → shot panel → Speaker Type dropdown | ✅ | Lowercase, no other values |
 | `voiceoverDurationSeconds` | number | Filming → shot panel → Voiceover Duration box | ✅ | Planning value only — `TimelineClip.duration` takes over once timelined |
 | `textCardMode` | `'app' \| 'model'` | Set from the `CARD:` line's `drawn:` value on import | ✅ | `app`: the app draws the card's words (Place text cards); `model`: the picture has them |

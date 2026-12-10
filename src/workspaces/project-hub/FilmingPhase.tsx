@@ -209,6 +209,8 @@ import {
 import type { BatchItem } from '../../services/batchRun';
 import { CuePlanPanel } from '../../components/CuePlanPanel';
 import { NarratorPanel } from '../../components/NarratorPanel';
+import DialogueRoutePanel from '../../components/DialogueRoutePanel';
+import { DIALOGUE_VOICES, DIALOGUE_VOICE_HINTS, DIALOGUE_VOICE_LABELS, resolveDialogueVoice } from '../../services/dialogueRoute';
 import { QaPanel } from '../../components/QaPanel';
 import { PublishPanel } from '../../components/PublishPanel';
 import { PublishingView } from '../../components/PublishingView';
@@ -691,6 +693,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                                 <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
+                                                <DialogueRoutePanel shots={shotPrompts} storyBible={storyBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} projectPath={projectPath} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} modelId={endpointSpeakingModel(videoModel)} modelName={filmingModelOptions().find((option) => option.id === videoModel)?.label || videoModel} references={references} speakingOptions={{ customProtocol: videoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined, klingAudio: klingGenerateAudio, ltxAudio: ltxGenerateAudio, catalogAudio: Boolean(getFalVideoCatalogEntry(videoModel)?.audioField) }} />
                                                 <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} clipOptions={getVideoDurationConfig(videoModel).supported ? [...getVideoDurationConfig(videoModel).options] : []} onSetClipSeconds={(seconds) => setVideoDurationSeconds(seconds)} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
                                             </>
                                         )}
@@ -803,6 +806,17 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
                                             >
                                                 {VOICE_SOURCES.map((source) => <option key={source} value={source}>{VOICE_SOURCE_LABELS[source]}</option>)}
+                                            </select>
+                                        </div>
+                                        <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={DIALOGUE_VOICE_HINTS[resolveDialogueVoice(undefined, storyBible.dialogueVoice)]}>
+                                            <span className="text-xs font-bold text-fg-muted px-2">Characters on screen:</span>
+                                            <select
+                                                aria-label="Dialogue voice for this project"
+                                                value={resolveDialogueVoice(undefined, storyBible.dialogueVoice)}
+                                                onChange={(e) => updateBible({ dialogueVoice: e.target.value as typeof storyBible.dialogueVoice })}
+                                                className="bg-raised text-fg text-xs font-bold py-1 px-2 rounded focus:outline-none"
+                                            >
+                                                {DIALOGUE_VOICES.map((choice) => <option key={choice} value={choice}>{DIALOGUE_VOICE_LABELS[choice]}</option>)}
                                             </select>
                                         </div>
                                     </div>
