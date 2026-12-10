@@ -1,3 +1,4 @@
+import { PICTURE_HISTORY_PREFIX, enforceHistoryBudget, fitPictureHistory } from '../services/storageGuard';
 import { upscaleOfferFor } from '../config/upscaleHandoff';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useModelPrefs } from '../components/ModelPicker';
@@ -660,7 +661,7 @@ Return a concise Markdown report with:
 - Red flags (AI artifacts, texture issues, anatomy)
 - Fix suggestions (prompt or post tweaks)
 Keep it short and practical.`;
-const HISTORY_STORAGE_PREFIX = 'image_generation_history_v1';
+const HISTORY_STORAGE_PREFIX = PICTURE_HISTORY_PREFIX;
 const IMAGE_WORKSPACE_UI_PREFS_KEY = 'image_workspace_ui_prefs_v1';
 const COMFY_STORAGE_KEY = 'comfyui_config_v1';
 const COMFY_PRESETS_KEY = 'comfyui_presets_v1';
@@ -1478,7 +1479,10 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       return;
     }
     try {
-      window.localStorage.setItem(historyStorageKey, JSON.stringify(generationHistory));
+      // The list carries the pictures themselves, so it is held to a size, and so are all the lists together (APP-570).
+      const stored = JSON.stringify(fitPictureHistory(generationHistory));
+      enforceHistoryBudget(window.localStorage, historyStorageKey, stored.length);
+      window.localStorage.setItem(historyStorageKey, stored);
     } catch {
       // Ignore localStorage errors (quota/private mode).
     }
