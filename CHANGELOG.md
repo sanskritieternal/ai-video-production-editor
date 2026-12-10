@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.238] - 2026-12-10
+
 ### Changed
 
 - Starting the app: if the editor page fails to load, it is now tried again (up to three more times) instead of leaving the window blank, and the diagnostics log records how long loading took and when a start is slow.
