@@ -10,6 +10,9 @@ Use this page to build the main edit: load media, mark the parts you want and pl
 - Use the **Project**, **Effects**, **Markers**, **History** and **Info** tabs.
 - Switch the Media Bin between **Project** and **Library**.
 - Change the sequence aspect ratio, program guides and aspect mask.
+- Besides the usual shapes there are 1.85:1 and 2.39:1 (Scope). With **Custom**, you can type a shape such as 2.39:1 or 16:9, and the height is worked out from the width.
+- Press **P** (or F11) to see the program monitor full screen, and press it again to leave. You can choose another key in the shortcuts list.
+- In the desktop app, a ProRes, MXF or similar video that you add from the library gets a lighter copy for editing. A see-through title stays see-through. The export always uses your original file.
 - Pick editing tools such as Selection, Ripple Edit and Razor beside the timeline.
 - Open **AI Tools** for the assistant.
 

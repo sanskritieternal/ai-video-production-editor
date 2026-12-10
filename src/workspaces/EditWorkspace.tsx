@@ -99,6 +99,7 @@ import { extractRange, liftRange, rangeEditTracks } from './edit-pro/editOps';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import FrameRateSelect from '../components/FrameRateSelect';
 import { EDIT_LIVE } from '../mcp/modules/timelineTools';
+import { fullscreenKeyLabel, isFullscreenKeyEvent, loadFullscreenKey, normalizeFullscreenKey, saveFullscreenKey } from './edit-pro/fullscreenShortcut';
 import { EDIT_SHORTCUT_DOCS, formatShuttleRate, nextShuttleRate, resolveEditShortcut, shuttleStepFrames } from './edit-pro/editShortcuts';
 
 interface EditWorkspaceProps {
@@ -467,7 +468,7 @@ const SHORTCUT_SECTIONS: Array<{ title: string; shortcuts: Array<{ keys: string;
     {
         title: 'Monitors',
         shortcuts: [
-            { keys: 'F11', desc: 'Fullscreen program monitor' },
+            { keys: 'P / F11', desc: 'Full screen program monitor (change the key below)' },
             { keys: 'Esc', desc: 'Exit fullscreen / close' },
             { keys: 'Ctrl+Wheel', desc: 'Zoom timeline around cursor' },
         ],
@@ -497,7 +498,7 @@ const SHORTCUT_SECTIONS: Array<{ title: string; shortcuts: Array<{ keys: string;
     },
 ];
 
-const ShortcutsOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+const ShortcutsOverlay: React.FC<{ onClose: () => void; fullscreenKey: string; onFullscreenKeyChange: (key: string) => void }> = ({ onClose, fullscreenKey, onFullscreenKeyChange }) => {
     useEffect(() => {
         const handler = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); onClose(); } };
         window.addEventListener('keydown', handler);
@@ -526,7 +527,26 @@ const ShortcutsOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                         </div>
                     ))}
                 </div>
-                <div className="mt-5 pt-3 border-t text-center text-xs" style={{ borderColor: 'var(--edit-hairline)', color: 'var(--app-muted)' }}>
+                <div className="mt-5 flex items-center gap-2 text-xs" style={{ color: 'var(--app-muted)' }}>
+                    <span>Full screen key:</span>
+                    <input
+                        type="text"
+                        className="edit-input w-14 text-center"
+                        value={fullscreenKeyLabel(fullscreenKey)}
+                        onKeyDown={(e) => {
+                            e.stopPropagation();
+                            if (e.key === 'Tab' || e.key === 'Escape') return;
+                            e.preventDefault();
+                            const next = normalizeFullscreenKey(e.key);
+                            if (next) onFullscreenKeyChange(next);
+                        }}
+                        onChange={() => undefined}
+                        title="Click the box and press a new key (a letter or F1 to F24). F11 always works."
+                        data-automation-id="pp.shortcuts.fullscreen-key"
+                    />
+                    <span>(F11 always works)</span>
+                </div>
+                <div className="mt-3 pt-3 border-t text-center text-xs" style={{ borderColor: 'var(--edit-hairline)', color: 'var(--app-muted)' }}>
                     Press <kbd className="edit-kbd">?</kbd> to toggle this sheet
                 </div>
             </div>
@@ -539,10 +559,12 @@ const ShortcutsOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 const FullscreenMonitor: React.FC<{
     children: React.ReactNode;
     onClose: () => void;
-}> = ({ children, onClose }) => {
+    fullscreenKey: string;
+}> = ({ children, onClose, fullscreenKey }) => {
     useEffect(() => {
+        // The fullscreen key itself (P / F11) is handled by the page's global handler, which toggles.
         const handler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' || e.key === 'F11') { e.preventDefault(); onClose(); }
+            if (e.key === 'Escape') { e.preventDefault(); onClose(); }
         };
         window.addEventListener('keydown', handler);
         return () => window.removeEventListener('keydown', handler);
@@ -554,7 +576,7 @@ const FullscreenMonitor: React.FC<{
                 {children}
             </div>
             <div className="flex-shrink-0 flex items-center justify-center gap-1 py-2 text-xs" style={{ color: 'rgb(255 255 255 / 0.55)' }}>
-                Double-click or press <kbd className="edit-kbd">Esc</kbd> to exit fullscreen
+                Double-click, <kbd className="edit-kbd">{fullscreenKeyLabel(fullscreenKey)}</kbd> or <kbd className="edit-kbd">Esc</kbd> leaves full screen
             </div>
         </div>
     );
@@ -597,17 +619,31 @@ const PREVIEW_PRESETS = [
     { id: '1:1', label: '1:1', width: 1080, height: 1080 },
     { id: '4:3', label: '4:3', width: 1280, height: 960 },
     { id: '3:4', label: '3:4', width: 960, height: 1280 },
+    { id: '1.85:1', label: '1.85:1', width: 1280, height: 692 },
     { id: '2.35:1', label: '2.35:1', width: 1280, height: 545 },
+    { id: '2.39:1', label: '2.39:1 (Scope)', width: 1280, height: 536 },
     { id: 'custom', label: 'Custom', width: 1280, height: 720 },
 ];
 
 const parseRatio = (value: string) => {
-    const cleaned = value.trim().toLowerCase().replace(/\s+/g, '');
+    // "2,39:1" (German decimal comma) means 2.39:1.
+    const cleaned = value.trim().toLowerCase().replace(/\s+/g, '').replace(/,/g, '.');
     if (!cleaned) return null;
     const parts = cleaned.split(/[:x/]/).filter(Boolean);
     if (parts.length === 1) { const r = Number.parseFloat(parts[0]); return Number.isFinite(r) && r > 0 ? r : null; }
     if (parts.length >= 2) { const l = Number.parseFloat(parts[0]); const r = Number.parseFloat(parts[1]); return Number.isFinite(l) && Number.isFinite(r) && r !== 0 ? l / r : null; }
     return null;
+};
+
+/** Width/height as a ratio label: common ratios stay "16:9", everything else becomes "2.39:1". */
+const formatRatio = (width: number, height: number) => {
+    if (!(width > 0) || !(height > 0)) return '';
+    const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+    const g = gcd(Math.round(width), Math.round(height));
+    const w = Math.round(width) / g;
+    const h = Math.round(height) / g;
+    if (w <= 32 && h <= 32) return `${w}:${h}`;
+    return `${Number((width / height).toFixed(2))}:1`;
 };
 
 
@@ -740,6 +776,10 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     useEffect(() => { window.localStorage?.setItem(MASK_KEY, JSON.stringify(mask)); }, [mask]);
 
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [fullscreenKey, setFullscreenKey] = useState(() => loadFullscreenKey());
+    const fullscreenKeyRef = useRef(fullscreenKey);
+    fullscreenKeyRef.current = fullscreenKey;
+    const changeFullscreenKey = useCallback((key: string) => { setFullscreenKey(key); saveFullscreenKey(key); }, []);
 
     /* ─── Pro layout state (workspaces, docked panels, tool) ─── */
     const [pro, dispatchPro] = useReducer(proLayoutReducer, undefined, () => loadProLayoutState(safeStorage()));
@@ -792,7 +832,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             const tag = (e.target as HTMLElement)?.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
             if (e.key === '?' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); setShowShortcuts(prev => !prev); }
-            if (e.key === 'F11') { e.preventDefault(); setIsFullscreen(prev => !prev); }
+            if (!e.repeat && isFullscreenKeyEvent(e, fullscreenKeyRef.current)) { e.preventDefault(); setIsFullscreen(prev => !prev); return; }
             if (e.key === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey && !isProRef.current) { e.preventDefault(); toggleFocus(); }
             if (e.ctrlKey || e.metaKey || e.altKey) return;
             const frame = 1 / timelineFps();
@@ -1385,14 +1425,16 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
 
     const handlePresetChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const id = e.target.value;
-        if (id === 'custom') { setPreview(p => ({ ...p, presetId: 'custom' })); return; }
+        if (id === 'custom') { setPreview(p => ({ ...p, presetId: 'custom' })); setCustomRatio(formatRatio(preview.width, preview.height)); return; }
         const pr = PREVIEW_PRESETS.find(i => i.id === id);
         if (pr) setPreview({ presetId: pr.id, width: pr.width, height: pr.height });
     };
 
     const handleDimChange = (f: 'width' | 'height', v: number) => {
         if (!Number.isFinite(v) || v <= 0) return;
-        setPreview(p => ({ ...p, presetId: 'custom', [f]: Math.max(1, Math.round(v)) }));
+        const next = { ...preview, presetId: 'custom', [f]: Math.max(1, Math.round(v)) };
+        setPreview(next);
+        setCustomRatio(formatRatio(next.width, next.height));
     };
 
     const handleRatioChange = (v: string) => {
@@ -1721,6 +1763,8 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         // (C = razor tool, T = type tool, Cmd/Ctrl+K, I/O) don't also trigger their classic meaning.
         const handler = (event: KeyboardEvent) => {
             if (event.defaultPrevented || isTypingTarget(event.target)) return;
+            // The fullscreen key (default P, DaVinci-style) wins over tool keys such as the planned pen tool.
+            if (isFullscreenKeyEvent(event, fullscreenKeyRef.current)) return;
             const current = proKeyRef.current;
             const edit = resolveEditShortcut(event, current.focusedPanel);
             // Zoom and track heights are handled by the Timeline itself.
@@ -1909,7 +1953,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                         {MASK_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
                     </select>
                     <span className="edit-toolbar__hint hidden md:inline">{preview.width} × {preview.height}</span>
-                    <button onClick={() => setIsFullscreen(true)} className="edit-icon-btn" title="Fullscreen (F11)">
+                    <button onClick={() => setIsFullscreen(true)} className="edit-icon-btn" title={`Fullscreen (${fullscreenKeyLabel(fullscreenKey)} / F11)`}>
                         <MaximizeIcon className="w-4 h-4" />
                     </button>
                 </div>
@@ -2121,7 +2165,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 <FrameRateSelect automationId="pp.program.frameRate" compact />
                 <span className="ppx-monitor__spacer" />
                 <span className="ppx-monitor__name">{props.projectName || 'Untitled Sequence'}</span>
-                <button type="button" className="ppx-icon" onClick={() => setIsFullscreen(true)} title="Full screen (F11)" data-automation-id="pp.program.fullscreen">
+                <button type="button" className="ppx-icon" onClick={() => setIsFullscreen(true)} title={`Full screen (${fullscreenKeyLabel(fullscreenKey)} / F11)`} data-automation-id="pp.program.fullscreen">
                     <Maximize size={13} />
                 </button>
                 <span className="ppx-monitor__dur" title="Sequence duration">{formatTimecode(sequenceDuration)}</span>
@@ -2320,6 +2364,8 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             </select>
             {preview.presetId === 'custom' && (
                 <>
+                    <input type="text" value={customRatio} onChange={e => handleRatioChange(e.target.value)} placeholder="2.39:1" className="edit-input w-[4.4rem]" title="Aspect ratio (for example 2.39:1, 16:9 or 1.85); the height is worked out from the width" data-automation-id="pp.sequence.ratio" />
+                    <span className="edit-toolbar__hint">or</span>
                     <input type="number" min="1" value={preview.width} onChange={e => handleDimChange('width', Number(e.target.value))} className="edit-input w-[4.4rem]" title="Width" data-automation-id="pp.sequence.width" />
                     <span className="edit-toolbar__hint">×</span>
                     <input type="number" min="1" value={preview.height} onChange={e => handleDimChange('height', Number(e.target.value))} className="edit-input w-[4.4rem]" title="Height" data-automation-id="pp.sequence.height" />
@@ -2481,11 +2527,11 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             {proNotice && <div className="ppx-toast" role="status" aria-live="polite" data-automation-id="pp.notice">{proNotice}</div>}
 
             {/* Keyboard shortcuts overlay */}
-            {showShortcuts && <ShortcutsOverlay onClose={() => setShowShortcuts(false)} />}
+            {showShortcuts && <ShortcutsOverlay onClose={() => setShowShortcuts(false)} fullscreenKey={fullscreenKey} onFullscreenKeyChange={changeFullscreenKey} />}
 
             {/* Fullscreen monitor overlay */}
             {isFullscreen && (
-                <FullscreenMonitor onClose={() => setIsFullscreen(false)}>
+                <FullscreenMonitor onClose={() => setIsFullscreen(false)} fullscreenKey={fullscreenKey}>
                     <PlaybackResolutionContext.Provider value={playbackResValue}>
                         <PreviewPlayer
                             timelineClips={programClips} timelineTracks={timelineTracks} mediaItems={mediaItems}

@@ -34,6 +34,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 - Filming: where the sound setting allows no sound from the video model (**Silent**, **Narration only**), a clip that has sound anyway is now cleared after filming, whichever model made it. Before, models with no sound switch (such as Grok, Gemini Omni and the hosted VEO Studio) kept their sound until you used "Remove clip sound". The clip with sound stays as the version before it, and a note on the shot says what happened. Desktop app only.
 
 ## [3.2.235] - 2026-12-10
+- Edit: sequence shapes 1.85:1 and 2.39:1, and a custom shape typed as a ratio. **P** (or your own key) shows the program monitor full screen. Videos added from the library or by path (.mov, .mxf and similar) get an editing copy, which keeps transparency; the export still uses the original. Audio from any source gets a waveform, with more detail for long files.
 
 ### Fixed
 
