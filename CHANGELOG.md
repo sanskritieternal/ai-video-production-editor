@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.235] - 2026-12-10
+
 ### Fixed
 
 - Importing a scanned PDF: footnotes at the foot of a page are now taken out of the text into the "Footnotes" chapter, as for a PDF with real text. Before, they stayed in the middle of the story.
