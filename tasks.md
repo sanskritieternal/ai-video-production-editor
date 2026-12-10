@@ -66,6 +66,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Owner list (O-, L-) | 66 |
 | Plans in future-improvements/ | 18 of 60 |
 | Completed or closed tracker rows | 574 (listed at the end) |
+| Tracker rows (APP, GEN) | 26 |
+| Owner list (O-, L-) | 67 |
+| Plans in future-improvements/ | 18 of 60 |
+| Completed or closed tracker rows | 576 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -93,6 +97,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-3d, not merged): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own re… |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-models, not merged): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul mode… |
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
+| APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-aces, not merged): ACES Transform effect and the export fix (APP-721). Colours checked in a dev se… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -196,6 +201,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-213 | Open | Try 3D in the desktop app: Set Design, Assets, 3D libraries: import a Poly Haven model and an HDRI into a saved project, close and reopen it. Then 3D Previs: Build from storyboard, play, Frames to st… | Check on your machine. |
 | O-214 | Open | Try the new image engines with your keys (this costs money): one picture each with GPT Image 2.6 Flare, Seedream 5.5 and its Edit, and Soul 2. If Higgsfield shows you a Soul price, tell me and I add… | Check on your machine. |
 | O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
+| O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
 
 ## 3. Plans in future-improvements/
 
@@ -293,6 +299,11 @@ The status is read from each plan's own status line; open the file to see what i
 ## 4. Completed and closed tracker rows
 
 <details><summary>572 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+| [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | option A built 2026-12-10 on branch claude/upstream-aces (not merged). Items 2 to 4 not built. Tracker: APP-713, APP-702, APP-721. |
+
+## 4. Completed and closed tracker rows
+
+<details><summary>576 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -835,6 +846,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-708 | Completed | Images page from upstream: model picker, reference tray, ratio mapping, error text, MCP changes (new parts only) |
 | APP-710 | Completed | Upstream character sheet and creature workshop |
 | APP-717 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
+| APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for requestVideoFrameCallback, which some engines neve… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
