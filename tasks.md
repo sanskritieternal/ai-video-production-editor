@@ -30,6 +30,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Owner list (O-, L-) | 60 |
 | Plans in future-improvements/ | 17 of 58 |
 | Completed or closed tracker rows | 557 (listed at the end) |
+| Tracker rows (APP, GEN) | 27 |
+| Owner list (O-, L-) | 62 |
+| Plans in future-improvements/ | 17 of 59 |
+| Completed or closed tracker rows | 561 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -135,6 +139,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-75 | Try the 3.2.236 build (it is the QA copy now): set a shot's Sound policy to Silent, film it on a model with no sound switch (for example Grok or the hosted VEO Studio) and check the clip is silent, the shot has a "Clip sound removed" note and the version before it still has sound | Open | Done: unit tests with the real ffmpeg, full suite (4961 pass), and in the packaged app the removal turned a test clip w… |
 | O-76 | Try the 3.2.237 build (it is the QA copy now): import one of your own EPUB or Word files that has footnotes, a table or poetry (ScriptFlow or the Voice page) and check the notes are in the Footnotes chapter, table rows read as lines and stanzas stay together | Open | Done: generated EPUB and Word files and Project Gutenberg's Iliad imported in the packaged app; full suite 4954 pass, 1… |
 | O-201 | Open | Upstream track move (APP-701, branch claude/upstream-track-move, not merged): decide when to merge it and release it; in the packaged app, check dragging a clip above the top row or below the last ro… | Merge or release on your word; try the three checks on your machine. |
+| O-202 | Open | Upstream Film Emulation (APP-703, branch claude/upstream-film-emulation, not merged): decide when to merge and release; on your machine open a project saved with the old effect and check it still loo… | Merge or release on your word; try the checks. |
 
 ## 3. Plans in future-improvements/
 
@@ -210,6 +215,11 @@ The status is read from each plan's own status line; open the file to see what i
 ## 4. Completed and closed tracker rows
 
 <details><summary>557 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+| [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-film-emulation; not released. Date: 2026-12-10. |
+
+## 4. Completed and closed tracker rows
+
+<details><summary>561 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -744,6 +754,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-569 | Completed | Imported chapter titles with Roman numerals are shown as "Book Ii.", "Book Iv." |
 | APP-570 | Completed | When the app's browser storage is full, the editor opens to a blank window and stays blank: an unhandled QuotaExceededError on saving studi… |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
+| APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
