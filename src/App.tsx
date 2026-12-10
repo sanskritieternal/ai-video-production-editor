@@ -831,6 +831,12 @@ function App() {
         setShowSettings(true);
     }, []);
     useEffect(() => { if (!showSettings) setSettingsSection(undefined); }, [showSettings]);
+    // The 3D library panel (Set Design) links to its key fields in Settings.
+    useEffect(() => {
+        const open = () => openSettingsAt('libraries3d');
+        window.addEventListener('avpe:open-settings', open);
+        return () => window.removeEventListener('avpe:open-settings', open);
+    }, [openSettingsAt]);
     const [showPricing, setShowPricing] = useState(false);
     const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
 
