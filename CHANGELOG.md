@@ -14,6 +14,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Importing a PDF that has its own text, with tables: each row is now one line with "; " between the cells, instead of the whole table running into one paragraph.
 - Importing a book that has no chapter headings and only numbers its parts (I, II, III or 1, 2, 3): it is now cut into chapters at those numbers.
+- Filming, Narrator: the suggested free Edge voice is now chosen for every new narrated film. Before, only the first film opened in a session got it; later ones stayed on the Gemini voice, so **Record narrator** would have used a paid voice.
 
 ## [3.2.241] - 2026-12-10
 
