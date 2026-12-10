@@ -4,6 +4,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Importing an EPUB or Word file: footnote numbers no longer stay in the sentences, and the notes go to a last chapter, "Footnotes" (a book that already has its own notes section keeps it as it is).
+- Importing an EPUB or Word file with tables: each row is now one line with "; " between the cells. Before, a row could break into one line for every cell.
+- Importing an EPUB with poetry: the lines of a stanza stay together and stanzas are separated by a blank line.
+- Importing an EPUB or Word file: a contents page and a list of illustrations are left out, and so are Project Gutenberg's header and licence pages. The import says which chapters were left out.
+
 ### Changed
 
 - Filming, **Voice**: the hints for **Automatic** and **Recorded voiceover** now say that a character who speaks on screen moves their mouth to the recording on a model that takes one. Before, they said such a clip is filmed without speech, which is only true for other shots.
