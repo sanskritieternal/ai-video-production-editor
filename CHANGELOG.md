@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.237] - 2026-12-10
+
 ### Fixed
 
 - Importing an EPUB or Word file: footnote numbers no longer stay in the sentences, and the notes go to a last chapter, "Footnotes" (a book that already has its own notes section keeps it as it is).
