@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 24 |
-| Owner list (O-, L-) | 64 |
+| Tracker rows (APP, GEN) | 23 |
+| Owner list (O-, L-) | 65 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 573 (listed at the end) |
+| Completed or closed tracker rows | 574 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -48,7 +48,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-167 | App | Improvement | Reel Maker, the rest (plan 33): the website ad, the catalogue, versions to test, the presenter, the 13 looks, site pictures and Synced to the voice are built a… | Needs you | Needs you, paid: (1) one real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), (2) one real Lyria 2 piece (Replic… |
 | APP-293 | App | Improvement | Explainer videos: the checks that need the VEO Studio API Engine switched on: a whiteboard picture from a real image model in each of the six styles, the tall… | Needs you | Needs you: switch on VEO Studio's API Engine (port 38108) and open the editor; then I run them (credits are authorised) |
 | APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
-| APP-302 | App | Issue | No pull-request CI: tests, typecheck and the tracker check do not gate changes | Needs you | Workflow added (.github/workflows/pr-checks.yml). Needs you: fix the GitHub Actions account issue in RELEASE_PROCESS.md; then mark the Linux job required and t… |
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
@@ -128,6 +127,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-72 | Try the 3.2.232 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): (1) import a scanned Hindi or Gujarati book PDF and check the notes name one language and the text is in the right script; (2) import a scanned book with two columns and check the left column is read first; (3) transcribe a Hindi recording in which a sentence is said twice in a row with Whisper small and check both copies are written | Open | Done: unit tests, typecheck and the full suite (4905 pass), and the measurements on real files in plain node (APP-551 t… |
 | O-73 | Try plan 57 (speaking characters, 3.2.233) with real clips and your keys, in this order: (1) Seedance 2 Omni or 2.5 Ref: record one line, film with the recording and the prompt unchanged, and say whether the character speaks it; if not, say so and the prompt will be changed to refer to the recording; (2) Aurora or LTX 2.3 Pro: does the mouth follow the recorded voice, and how long can a line be before the model refuses or cuts it (the limits in the app, 10 s for LTX 2.3 Pro, 15 s for Wan and 60 s for Aurora, are from search results, not the providers' schemas); (3) a clip from a model that speaks (Veo, Seedance 2): **Change the voices** with an ElevenLabs voice, then listen: does the mouth still match, and is the model's sound gone from the clip; (4) a conversation of two characters over three or four shots: does the framing from **Set up the framing** read as one scene; (5) a Hindi film: does the voice changer pick the multilingual model | Open | Done: unit tests for each stage (route table, warnings, recording plan and fit, voice change plan, conversations, voice… |
 | O-74 | Try the 3.2.235 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): import one or two of your own scanned books or script PDFs that have footnotes or tables (ScriptFlow or the Voice page) and check the Footnotes chapter holds the notes and the table rows read correctly | Open | Done: full suite (4957 pass), and in the packaged app a 5-page generated scan gave all 6 footnotes in the Footnotes cha… |
+| O-75 | Try the 3.2.236 build (it is the QA copy now): set a shot's Sound policy to Silent, film it on a model with no sound switch (for example Grok or the hosted VEO Studio) and check the clip is silent, the shot has a "Clip sound removed" note and the version before it still has sound | Open | Done: unit tests with the real ffmpeg, full suite (4961 pass), and in the packaged app the removal turned a test clip w… |
 
 ## 3. Plans in future-improvements/
 
@@ -197,7 +197,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>573 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>574 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -487,6 +487,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-298 | Completed | API keys and cloud tokens stored in plaintext renderer localStorage (safeStorage unused) |
 | APP-299 | Completed | File IPC channels accept renderer-supplied absolute paths with no approved-roots check |
 | APP-301 | Completed | The local MCP/REST server has no tests for its token, Host and Origin checks |
+| APP-302 | Completed | No pull-request CI: tests, typecheck and the tracker check do not gate changes |
 | APP-303 | Completed | The Linux test run fails: Windows-path assertions and missing binaries; about 94 caption assertions not root-caused |
 | APP-304 | Completed | check-public-release exits 1 with 22 findings on the current tree |
 | APP-305 | Completed | npm audit: 1 critical (cross-spawn), 3 high (Electron, tar, ws) |

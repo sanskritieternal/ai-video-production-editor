@@ -6,8 +6,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Changed
 
-- Filming: where the sound setting allows no sound from the video model (**Silent**, **Narration only**), a clip that has sound anyway is now cleared after filming, whichever model made it. Before, models with no sound switch (such as Grok, Gemini Omni and the hosted VEO Studio) kept their sound until you used "Remove clip sound". The clip with sound stays as the version before it, and a note on the shot says what happened. Desktop app only.
 - Filming, **Voice**: the hints for **Automatic** and **Recorded voiceover** now say that a character who speaks on screen moves their mouth to the recording on a model that takes one. Before, they said such a clip is filmed without speech, which is only true for other shots.
+
+## [3.2.236] - 2026-12-10
+
+### Changed
+
+- Filming: where the sound setting allows no sound from the video model (**Silent**, **Narration only**), a clip that has sound anyway is now cleared after filming, whichever model made it. Before, models with no sound switch (such as Grok, Gemini Omni and the hosted VEO Studio) kept their sound until you used "Remove clip sound". The clip with sound stays as the version before it, and a note on the shot says what happened. Desktop app only.
 
 ## [3.2.235] - 2026-12-10
 
