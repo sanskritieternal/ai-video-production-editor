@@ -17,6 +17,9 @@ export const LAYER_MASK_ACTIONS = [
 ] as const;
 export type LayerMaskAction = typeof LAYER_MASK_ACTIONS[number];
 
+/** The colour mask pixels are painted in: masks are white on transparent, and only the alpha counts. */
+export const MASK_PAINT = '#ffffff';
+
 /** History label of a mask command. */
 export function layerMaskLabel(action: LayerMaskAction, amount = 0) {
   switch (action) {

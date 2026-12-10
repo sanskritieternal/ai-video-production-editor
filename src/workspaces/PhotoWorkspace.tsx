@@ -75,6 +75,7 @@ import type { CompositeEnv } from './photo-pro/compositor.ts';
 import {
   applyMaskToPixels, cloneSized, combineLayerMask, featherLayerMask, growLayerMask, hideAllMask, invertLayerMask, layerMaskLabel,
   maskCoverage, maskPaintMode, maskStats, revealAllMask, selectionCombineFor,
+  MASK_PAINT,
 } from './photo-pro/layerMask.ts';
 import type { LayerMaskAction } from './photo-pro/layerMask.ts';
 import { recomposeStroke } from './photo-pro/paintCompose.ts';
@@ -1758,7 +1759,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
       const { key, canvas: working } = store.copy(layer.mask.pixelKey, 'msk');
       st = {
         tool: t, target: 'layerMask', mode: maskPaintMode(fg, t === 'eraser'), layerId: layer.id, key, base, working,
-        buffer: makeCanvas(working.width, working.height), offset: { x: layer.x, y: layer.y }, dab: makeDab(b.size, b.hardness, '#ffffff'),
+        buffer: makeCanvas(working.width, working.height), offset: { x: layer.x, y: layer.y }, dab: makeDab(b.size, b.hardness, MASK_PAINT),
         // No selection clip: after a generative fill the selection usually still equals the
         // revealed area, so clipping made showing more a no-op outside it (only hiding worked).
         size: b.size, flow: b.flow, opacity: b.opacity, clip: undefined, last: p, carry: 0, cloneOffset: null, sample: null, bounds: null,
