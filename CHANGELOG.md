@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Export: a video clip with any Lens & Film FX came out with shifted colours (pure red picked up green, green lost about 15%), even when the effect changed nothing.
+
 ## [3.2.240] - 2026-12-10
 
 ### Added
