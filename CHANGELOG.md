@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Filming, Narrator: the suggested free Edge voice is now chosen for every new narrated film. Before, only the first film opened in a session got it; later ones stayed on the Gemini voice, so **Record narrator** would have used a paid voice.
+
 ## [3.2.240] - 2026-12-10
 
 ### Added
