@@ -6,6 +6,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Importing an EPUB or Word file: footnote numbers no longer stay in the sentences, and the notes go to a last chapter, "Footnotes" (a book that already has its own notes section keeps it as it is).
+- Importing an EPUB or Word file with tables: each row is now one line with "; " between the cells. Before, a row could break into one line for every cell.
+- Importing an EPUB with poetry: the lines of a stanza stay together and stanzas are separated by a blank line.
+- Importing an EPUB or Word file: a contents page and a list of illustrations are left out, and so are Project Gutenberg's header and licence pages. The import says which chapters were left out.
 - The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.
 - Make Image: the picture history is now held to a size (about 6 million characters for one project and 20 million for all of them, the newest picture always kept), so it cannot fill the storage.
 
