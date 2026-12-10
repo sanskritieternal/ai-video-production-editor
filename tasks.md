@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 25 |
+| Tracker rows (APP, GEN) | 24 |
 | Owner list (O-, L-) | 65 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 572 (listed at the end) |
+| Completed or closed tracker rows | 573 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,7 +49,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-167 | App | Improvement | Reel Maker, the rest (plan 33): the website ad, the catalogue, versions to test, the presenter, the 13 looks, site pictures and Synced to the voice are built a… | Needs you | Needs you, paid: (1) one real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), (2) one real Lyria 2 piece (Replic… |
 | APP-293 | App | Improvement | Explainer videos: the checks that need the VEO Studio API Engine switched on: a whiteboard picture from a real image model in each of the six styles, the tall… | Needs you | Needs you: switch on VEO Studio's API Engine (port 38108) and open the editor; then I run them (credits are authorised) |
 | APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
-| APP-302 | App | Issue | No pull-request CI: tests, typecheck and the tracker check do not gate changes | Needs you | Workflow added (.github/workflows/pr-checks.yml). Needs you: fix the GitHub Actions account issue in RELEASE_PROCESS.md; then mark the Linux job required and t… |
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
@@ -199,7 +198,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>572 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>573 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -489,6 +488,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-298 | Completed | API keys and cloud tokens stored in plaintext renderer localStorage (safeStorage unused) |
 | APP-299 | Completed | File IPC channels accept renderer-supplied absolute paths with no approved-roots check |
 | APP-301 | Completed | The local MCP/REST server has no tests for its token, Host and Origin checks |
+| APP-302 | Completed | No pull-request CI: tests, typecheck and the tracker check do not gate changes |
 | APP-303 | Completed | The Linux test run fails: Windows-path assertions and missing binaries; about 94 caption assertions not root-caused |
 | APP-304 | Completed | check-public-release exits 1 with 22 findings on the current tree |
 | APP-305 | Completed | npm audit: 1 critical (cross-spawn), 3 high (Electron, tar, ws) |
