@@ -11,6 +11,7 @@ import { generate3dWithFalTrellis2 } from '../services/falAiService';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import { PREVIS_LIVE, describePrevis, describeScene } from '../previs/mcpModel.ts';
 import { fileToBase64 } from '../utils/helpers';
+import { confirmAction } from '../services/appDialogs';
 
 /**
  * 3D Previs: builds every script scene in 3D from the storyboard (set, mannequins,
@@ -139,15 +140,19 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, scene?.id, total]);
 
-  const buildFromStoryboard = (skipConfirm = false) => {
+  const buildFromStoryboard = () => {
     if (!shotPrompts.length) { setStatus('The storyboard has no shots yet. Add shots in Project work.'); return null; }
-    if (!skipConfirm && state.scenes.length && !window.confirm('Rebuild the previs from the storyboard? The current previs scenes are replaced.')) return null;
     const built = buildPrevisFromStoryboard(shotPrompts, references, uid);
     update({ ...built, clips: state.clips });
     setTime(0);
     setSelectedShotId(null);
     setStatus(`Built ${built.scenes.length} scene(s) with ${built.scenes.reduce((n, s) => n + s.shots.length, 0)} shot(s).`);
     return built;
+  };
+
+  const askAndBuild = async () => {
+    if (shotPrompts.length && state.scenes.length && !(await confirmAction('The current previs scenes are replaced.', { title: 'Rebuild the previs from the storyboard?', confirmLabel: 'Rebuild', danger: true }))) return;
+    buildFromStoryboard();
   };
 
   const recomputeCamera = (shot: PrevisShot, patch: Partial<PrevisShot>, move?: CameraMove) => {
@@ -257,7 +262,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
   liveRef.current = {
     [PREVIS_LIVE.state]: () => describePrevis(latest.current.state),
     [PREVIS_LIVE.build]: async () => {
-      const built = buildFromStoryboard(true);
+      const built = buildFromStoryboard();
       if (!built) throw new Error('The storyboard has no shots yet.');
       await settle();
       return describePrevis(built);
@@ -340,7 +345,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
     <div className="flex h-full min-h-0 bg-surface text-fg" data-automation-id="previs.workspace">
       <aside className="w-60 shrink-0 border-r border-line p-3 space-y-3 overflow-y-auto">
         <div className="flex items-center gap-2 text-sm font-semibold"><Clapperboard size={16} /> 3D Previs</div>
-        <button type="button" className="app-button app-primary w-full text-xs justify-center" onClick={() => buildFromStoryboard()} data-automation-id="previs.build">
+        <button type="button" className="app-button app-primary w-full text-xs justify-center" onClick={() => void askAndBuild()} data-automation-id="previs.build">
           <Wand2 size={14} /> Build from storyboard
         </button>
         <p className="text-[11px] text-fg-subtle leading-snug">Builds each scene in 3D: the room from the slugline, a figure per cast member, a camera per shot (size, angle, move) and the actions from the description.</p>
