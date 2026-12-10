@@ -77,6 +77,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Added
 
 - Film Emulation effect, version 3: new tone curves, colour, grain and halation, and two data-based stocks (Vision3 50D 5203 and 500T 5219 on 2383) worked out from the Kodak data sheets. Old projects keep their saved stock choices; settings you never changed may look slightly different. The look can be written as .cube files with scripts/film-emulation-luts.mts (they are not stored in the repository). Taken from the original project (upstream 243871fd to 57c26f72); the method document is in English.
+- Export: an overlay title with transparency (a lower third imported as ProRes 4444 or VP9 with alpha) no longer exports on an opaque black frame. The export prefers the imported master next to the project copy and decodes VP9 alpha with libvpx. Taken from the original project (upstream d60890b6).
+- Export: baked effect frames were reused for every job of a run that had the same frame rate, even after the grade, clips or range changed. The reuse now depends on the whole content. Taken from the original project (upstream 96a13b70).
 
 ## [3.2.231] - 2026-12-09
 

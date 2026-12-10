@@ -37,6 +37,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Owner list (O-, L-) | 62 |
 | Plans in future-improvements/ | 17 of 59 |
 | Completed or closed tracker rows | 562 (listed at the end) |
+| Tracker rows (APP, GEN) | 25 |
+| Owner list (O-, L-) | 62 |
+| Plans in future-improvements/ | 17 of 59 |
+| Completed or closed tracker rows | 563 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -144,6 +148,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-201 | Open | Upstream track move (APP-701, branch claude/upstream-track-move, not merged): decide when to merge it and release it; in the packaged app, check dragging a clip above the top row or below the last ro… | Merge or release on your word; try the three checks on your machine. |
 | O-202 | Open | Upstream Film Emulation (APP-703, branch claude/upstream-film-emulation, not merged): decide when to merge and release; on your machine open a project saved with the old effect and check it still loo… | Merge or release on your word; try the checks. |
 | O-203 | Open | Upstream VR/360 (APP-705, branch claude/upstream-vr360, not merged): decide when to merge and release; in the desktop app try it on a real 360° clip, drag in the viewer and set a view keyframe, expor… | Merge or release on your word; try the checks. |
+| O-204 | Open | Upstream export fixes (APP-706, branch claude/upstream-export-fixes, not merged): decide when to merge and release; in the desktop app import a title with transparency (ProRes 4444 or VP9 alpha), put… | Merge or release on your word; try both checks. |
 
 ## 3. Plans in future-improvements/
 
@@ -221,10 +226,11 @@ The status is read from each plan's own status line; open the file to see what i
 <details><summary>557 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-film-emulation; not released. Date: 2026-12-10. |
 | [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |
+| [83-upstream-export-fixes.md](future-improvements/83-upstream-export-fixes.md) Plan 83: bring the two upstream export fixes into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-export-fixes; not released. Date: 2026-12-10. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>562 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>563 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -761,6 +767,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-705 | Completed | VR/360 from upstream: reframe effect, 360 viewer, spherical video V2 metadata, vr_* MCP tools |
+| APP-706 | Completed | Export fixes from upstream: an alpha overlay title exported on an opaque black frame, and baked effect frames were reused after the film ch… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
