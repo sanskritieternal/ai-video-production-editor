@@ -38,6 +38,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Plans in future-improvements/ | 17 of 59 |
 | Completed or closed tracker rows | 562 (listed at the end) |
 | Tracker rows (APP, GEN) | 25 |
+| Tracker rows (APP, GEN) | 26 |
 | Owner list (O-, L-) | 62 |
 | Plans in future-improvements/ | 17 of 59 |
 | Completed or closed tracker rows | 563 (listed at the end) |
@@ -65,6 +66,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-293 | App | Improvement | Explainer videos: the checks that need the VEO Studio API Engine switched on: a whiteboard picture from a real image model in each of the six styles, the tall… | Needs you | Needs you: switch on VEO Studio's API Engine (port 38108) and open the editor; then I run them (credits are authorised) |
 | APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
+| APP-719 | App | Issue | The release workflow step npm audit --audit-level=low would fail today: 11 moderate advisories in the electron-builder build tools (glob, minimatch, rimraf, ap… | Needs you | Found 2026-12-10. The only npm fix is a breaking downgrade to electron-builder 25.1.0. Decision in O-205. |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
@@ -149,6 +151,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-202 | Open | Upstream Film Emulation (APP-703, branch claude/upstream-film-emulation, not merged): decide when to merge and release; on your machine open a project saved with the old effect and check it still loo… | Merge or release on your word; try the checks. |
 | O-203 | Open | Upstream VR/360 (APP-705, branch claude/upstream-vr360, not merged): decide when to merge and release; in the desktop app try it on a real 360° clip, drag in the viewer and set a view keyframe, expor… | Merge or release on your word; try the checks. |
 | O-204 | Open | Upstream export fixes (APP-706, branch claude/upstream-export-fixes, not merged): decide when to merge and release; in the desktop app import a title with transparency (ProRes 4444 or VP9 alpha), put… | Merge or release on your word; try both checks. |
+| O-205 | Open | Decide what to do about the 11 moderate npm audit advisories in the electron-builder build tools (APP-719): change the release workflow step to --audit-level=high, add overrides and test a build, wai… | Pick an option for the audit step. |
 
 ## 3. Plans in future-improvements/
 
@@ -227,6 +230,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-film-emulation; not released. Date: 2026-12-10. |
 | [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |
 | [83-upstream-export-fixes.md](future-improvements/83-upstream-export-fixes.md) Plan 83: bring the two upstream export fixes into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-export-fixes; not released. Date: 2026-12-10. |
+| [84-upstream-maintenance.md](future-improvements/84-upstream-maintenance.md) Plan 84: the two upstream maintenance commits | Built or merged (check the file for leftovers) | done 2026-12-10 on branch claude/upstream-maintenance, one commit taken, one deliberately not taken; not released. Date: 2026-12-10. |
 
 ## 4. Completed and closed tracker rows
 
@@ -768,6 +772,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-705 | Completed | VR/360 from upstream: reframe effect, 360 viewer, spherical video V2 metadata, vr_* MCP tools |
 | APP-706 | Completed | Export fixes from upstream: an alpha overlay title exported on an opaque black frame, and baked effect frames were reused after the film ch… |
+| APP-707 | Completed | Upstream maintenance: npm audit advisories fix, skip burn-in test when ffmpeg lacks drawtext |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
