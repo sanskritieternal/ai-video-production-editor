@@ -1137,7 +1137,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     if (action === 'apply' || action === 'delete') { if (maskEditRef.current === layer.id) setMaskEditId(null); }
     else if (opts.select && (action === 'add' || result)) setMaskEditId(layer.id);
     const coverage = result ? Math.round(maskCoverage(result) * 1000) / 1000 : null;
-    say(`${label}${layer.name ? ` (${layer.name})` : ''}${coverage !== null ? ` – ${Math.round(coverage * 100)} % sichtbar` : ''}.`);
+    say(`${label}${layer.name ? ` (${layer.name})` : ''}${coverage !== null ? ` – ${Math.round(coverage * 100)} % visible` : ''}.`);
     return { layerId: layer.id, action, label, coverage };
   }, [dispatch, exportEnv, say, store]);
 
@@ -1760,7 +1760,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         tool: t, target: 'layerMask', mode: maskPaintMode(fg, t === 'eraser'), layerId: layer.id, key, base, working,
         buffer: makeCanvas(working.width, working.height), offset: { x: layer.x, y: layer.y }, dab: makeDab(b.size, b.hardness, '#ffffff'),
         // No selection clip: after a generative fill the selection usually still equals the
-        // revealed area, so clipping made "einblenden" a no-op outside it (only hiding worked).
+        // revealed area, so clipping made showing more a no-op outside it (only hiding worked).
         size: b.size, flow: b.flow, opacity: b.opacity, clip: undefined, last: p, carry: 0, cloneOffset: null, sample: null, bounds: null,
       };
     } else {

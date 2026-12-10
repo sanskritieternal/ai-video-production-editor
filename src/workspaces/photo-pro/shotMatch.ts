@@ -7,8 +7,8 @@
  *     (black point, shadows, mid grey, highlights, white point).
  *  2. Farbbalance – the mean colour cast (channel − luma) per tonal range
  *     (Tiefen / Mitten / Lichter), fitted iteratively through the same
- *     maths the compositor uses, with "Luminanz erhalten" on.
- *  3. Farbton/Sättigung – mean HSL saturation (mid tones weighted most).
+ *     maths the compositor uses, with "preserve luminosity" on.
+ *  3. Hue/Saturation – mean HSL saturation (mid tones weighted most).
  *
  * Each stage is measured on the target *after* the previous stages, so the
  * layers work together in the order they are stacked (curves at the bottom).
@@ -182,7 +182,7 @@ export function fitColorBalance(rgba: Uint8ClampedArray, reference: ToneStats, i
     : { type: 'colorBalance', shadows: [0, 0, 0], midtones: [0, 0, 0], highlights: [0, 0, 0], preserveLuminosity: true };
   const ranges = ['shadows', 'midtones', 'highlights'] as const;
   // Rough cast change per slider unit: 0.8 levels × the mean tone weight of
-  // the range, × ~0.7 because "Luminanz erhalten" takes part of it back.
+  // the range, × ~0.7 because "preserve luminosity" takes part of it back.
   // Only the step size depends on it; the loop measures the real result.
   const gain = [0.8 * 0.35, 0.8 * 0.5, 0.8 * 0.35].map((g) => g * 0.7);
   for (let it = 0; it < iterations; it += 1) {

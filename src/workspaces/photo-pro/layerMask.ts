@@ -269,7 +269,7 @@ export function maskStats(
     hiddenShare: round(hidden / (w * h)),
     /** Share of the hidden area where the layer would look visibly different. */
     hiddenChangedShare: hidden ? round(hiddenChanged / hidden) : 0,
-    /** Anteil des verborgenen Bereichs ohne Ebenenpixel (transparent). */
+    /** Share of the hidden area with no layer pixels (transparent). */
     hiddenEmptyShare: hidden ? round(hiddenEmpty / hidden) : 0,
   };
 }

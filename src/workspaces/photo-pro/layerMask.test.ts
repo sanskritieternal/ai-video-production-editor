@@ -1,6 +1,6 @@
 /**
- * Ebenenmasken: Canvas-Logik und Compositor. Läuft in Node mit @napi-rs/canvas
- * als Ersatz für document.createElement('canvas').
+ * Layer masks: canvas logic and compositor. Runs in Node with @napi-rs/canvas
+ * in place of document.createElement('canvas').
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -102,7 +102,7 @@ test('maskPaintMode: light paints in, dark paints out, eraser flips', () => {
 });
 
 test('docPixelKeys keeps mask canvases alive (GC), duplicate shares the mask', () => {
-  const layer = { ...layers.makeRasterLayer('L1', 'Füllung', 'px-1', 4, 4), mask: { pixelKey: 'px-mask', enabled: true } };
+  const layer = { ...layers.makeRasterLayer('L1', 'Fill', 'px-1', 4, 4), mask: { pixelKey: 'px-mask', enabled: true } };
   let doc = layers.createDoc('d', 4, 4, [layer]);
   assert.ok(layers.docPixelKeys(doc).has('px-mask'));
   doc = layers.docReducer(doc, { type: 'duplicate', id: 'L1', newId: 'L2' });
@@ -123,7 +123,7 @@ const maskedScene = (enabled = true) => {
   const fgKey = store.put(solid(10, 4, '#00ff00'));
   const maskKey = store.put(lm.selectionToLayerMask(rectSelection(10, 4, { x: 0, y: 0, width: 5, height: 4 }), { x: 0, y: 0, width: 10, height: 4 }), 'msk');
   const bg = layers.makeRasterLayer('bg', 'Hintergrund', bgKey, 10, 4);
-  const fg = { ...layers.makeRasterLayer('fg', 'Generative Füllung', fgKey, 10, 4), mask: { pixelKey: maskKey, enabled } };
+  const fg = { ...layers.makeRasterLayer('fg', 'Generative Fill', fgKey, 10, 4), mask: { pixelKey: maskKey, enabled } };
   const doc = layers.createDoc('d', 10, 4, [bg, fg]);
   const env = {
     layerSource: (l: any) => store.get(l.pixelKey),
@@ -148,7 +148,7 @@ test('compositor: a disabled mask or an env without maskSource shows the full la
 
 test('compositor: editing the mask reveals more of the kept generation without regenerating', () => {
   const { store, doc, env, maskKey } = maskedScene();
-  // "Auswahl zur Ebenenmaske hinzufügen": extend to x < 8.
+  // "Add selection to layer mask": extend to x < 8.
   const grown = lm.combineLayerMask(store.get(maskKey), rectSelection(10, 4, { x: 5, y: 0, width: 3, height: 4 }), doc.layers[1] as any, 'add');
   const key = store.put(grown, 'msk');
   const next = layers.docReducer(doc, { type: 'update', id: 'fg', patch: { mask: { pixelKey: key, enabled: true } } as any });

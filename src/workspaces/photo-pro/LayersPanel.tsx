@@ -232,7 +232,7 @@ const LayersPanel: React.FC<Props> = ({ doc, store, onSelect, onPatch, onReorder
                   <button type="button" title="Turn the layer mask on or off (Shift+click on its thumbnail)" onClick={() => onMaskAction?.('toggle', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-toggle`}>
                     {layer.mask.enabled ? <Eye size={11} /> : <EyeOff size={11} style={{ opacity: 0.4 }} />}
                   </button>
-                  <button type="button" title="Invert the layer mask" onClick={() => onMaskAction?.('invert', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-invert`}>Umkehren</button>
+                  <button type="button" title="Invert the layer mask" onClick={() => onMaskAction?.('invert', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-invert`}>Invert</button>
                   <button type="button" title="Apply the layer mask into the pixels" onClick={() => onMaskAction?.('apply', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-apply`}><Check size={11} /></button>
                   <button type="button" title="Delete the layer mask (the whole layer shows again)" onClick={() => onMaskAction?.('delete', layer.id)} data-automation-id={`photo.layer.${layer.id}.mask-delete`}><Trash2 size={11} /></button>
                 </div>
