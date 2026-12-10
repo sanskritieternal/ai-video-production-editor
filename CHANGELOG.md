@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Changed
+
+- Starting the app: if the editor page fails to load, it is now tried again (up to three more times) instead of leaving the window blank, and the diagnostics log records how long loading took and when a start is slow.
+
 ### Fixed
 
 - The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.

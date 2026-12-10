@@ -58,6 +58,7 @@ const logProcessMetrics = (tag) => {
   }
 };
 const { pathToFileURL } = require('url');
+const { watchPageLoad } = require('./page-load-watch');
 const { writeProjectAssetIfChanged } = require('./project-asset-writer');
 const { copyProjectAsset } = require('./project-asset-copy');
 const {
@@ -349,7 +350,13 @@ function createWindow() {
     void devServer.load();
     win.webContents.openDevTools(); // Open DevTools to see errors
   } else {
-    win.loadFile(path.join(__dirname, '../dist/studio.html'));
+    // A failed load is tried again and a slow one is written to the log (APP-567).
+    const stopWatching = watchPageLoad({
+      webContents: win.webContents,
+      load: () => (win.isDestroyed() ? undefined : win.loadFile(path.join(__dirname, '../dist/studio.html'))),
+      log: writeDiagnostics,
+    });
+    win.on('closed', stopWatching);
   }
 
   win.webContents.on('did-finish-load', resetZoom);
