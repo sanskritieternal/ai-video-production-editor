@@ -49,7 +49,7 @@ After a run, show the actual cost from `output_tokens`. If `output_tokens` reach
 
 ## Stage 0: prove the calls (needs the fal key, spends money)
 
-1. On fal's website or with a script that reads the key from the app's settings, run 3 or 4 of the owner's pictures through both choices (a logo, a diagram, a drawing, one photo).
+1. On fal's website, where the owner is signed in (the key itself is not handled), run 3 or 4 of the owner's pictures through both choices (a logo, a diagram, a drawing, one photo).
 2. Record: does a `data:` address work; the real `content_type` and address of the result (Unlimited-SVG's example says `image/png`); time taken; `output_tokens`; whether a download of the result address passes the network proxy.
 
 **Gate (Owner):** the results are good enough to build. If Detailed is not clearly better than Standard, build Standard only.
