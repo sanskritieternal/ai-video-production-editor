@@ -12,4 +12,7 @@ Content: APP-571 (the voice profile no longer contradicts a named accent or ages
 - A separate copy of the packaged app starts: 688 tools, the dashboard shows.
 
 ## Not checked
-- The corrected prompt in the packaged app: no clip was filmed with it. Re-filming the hosted VEO Studio line of 2026-12-10 would show whether the accent comes through (owner row O-73).
+- Whether the new voice sounds more Indian: only the owner can judge (owner row O-73).
+
+## Checked later the same day, in the QA copy
+- The line of 2026-12-10 was filmed again with hosted VEO Studio (Veo 3.1 Lite). The request sent said "Voice: English as spoken in India", "an adult woman", and no longer "neutral accent" or "middle-aged". The clip came back with sound.
