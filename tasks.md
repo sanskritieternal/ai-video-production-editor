@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 22 |
-| Owner list (O-, L-) | 67 |
+| Owner list (O-, L-) | 68 |
 | Plans in future-improvements/ | 17 of 59 |
-| Completed or closed tracker rows | 579 (listed at the end) |
+| Completed or closed tracker rows | 580 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -129,6 +129,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-75 | Try the 3.2.236 build (it is the QA copy now): set a shot's Sound policy to Silent, film it on a model with no sound switch (for example Grok or the hosted VEO Studio) and check the clip is silent, the shot has a "Clip sound removed" note and the version before it still has sound | Open | Done: unit tests with the real ffmpeg, full suite (4961 pass), and in the packaged app the removal turned a test clip w… |
 | O-76 | Try the 3.2.237 build (it is the QA copy now): import one of your own EPUB or Word files that has footnotes, a table or poetry (ScriptFlow or the Voice page) and check the notes are in the Footnotes chapter, table rows read as lines and stanzas stay together | Open | Done: generated EPUB and Word files and Project Gutenberg's Iliad imported in the packaged app; full suite 4954 pass, 1… |
 | O-77 | With the 3.2.238 build (it is the QA copy now): if the window ever stays blank at start, before closing it open diagnostics.log in the app's data folder (normally under AppData/Roaming/ai-video-production-editor) and keep the lines that begin with page | Open | Done: the page load was logged in the packaged check and Roman numeral chapter titles are right there; full suite 4978… |
+| O-78 | Try the 3.2.240 build (it is the QA copy now): Settings, AI providers, Custom endpoints, use the Quick add buttons for the services you have keys for, press Test (Fetch models for the text ones), then make one real result; look at the buttons in the dark theme too. OpenAI's guide says the three models behind OpenAI voice shut down on 2027-01-06: say if that button should be removed or changed | Open | Done: full suite 4983 pass, and the packaged app showed all ten buttons in a separate profile; no preset was run agains… |
 
 ## 3. Plans in future-improvements/
 
@@ -198,7 +199,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>579 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>580 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -714,6 +715,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
 | APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |
 | APP-548 | Completed | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings d… |
+| APP-550 | Completed | More ready-made Quick add buttons on Custom endpoints, including Gull Auto Boot |
 | APP-551 | Completed | The offline OCR reads every page with English, Hindi and Gujarati together, which puts junk Latin and wrong-script letters into a pure Hind… |
 | APP-552 | Completed | A two-column scanned page is read straight across both columns |
 | APP-553 | Completed | The repeated-sentence check does not recover a repeated sentence in real Hindi |

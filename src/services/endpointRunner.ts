@@ -197,21 +197,27 @@ const parseJson = (endpoint: CustomEndpoint, result: LocalHttpResult, errorField
   catch { throw new Error(`${endpoint.label} did not answer with JSON.`); }
 };
 
-const valuesFor = (endpoint: CustomEndpoint, input: EndpointInput): Record<string, string | number> => ({
-  prompt: input.prompt,
-  model: input.model,
-  system: input.system || '',
-  aspectRatio: input.aspectRatio || '16:9',
-  size: endpointSize(endpointMedia(endpoint), input.aspectRatio || '16:9'),
-  durationSeconds: input.durationSeconds ?? 5,
-  seconds: String(input.durationSeconds ?? 5),
-  voice: input.voice || endpoint.voice || 'alloy',
-  speed: input.speed ?? 1,
-  imageBase64: input.imageBase64 || '',
-  imageMimeType: input.imageMimeType || '',
-  audioBase64: input.audioBase64 || '',
-  audioMimeType: input.audioMimeType || '',
-});
+const valuesFor = (endpoint: CustomEndpoint, input: EndpointInput): Record<string, string | number> => {
+  const size = endpointSize(endpointMedia(endpoint), input.aspectRatio || '16:9');
+  const [width, height] = size.split('x').map(Number);
+  return {
+    prompt: input.prompt,
+    model: input.model,
+    system: input.system || '',
+    aspectRatio: input.aspectRatio || '16:9',
+    size,
+    width,
+    height,
+    durationSeconds: input.durationSeconds ?? 5,
+    seconds: String(input.durationSeconds ?? 5),
+    voice: input.voice || endpoint.voice || 'alloy',
+    speed: input.speed ?? 1,
+    imageBase64: input.imageBase64 || '',
+    imageMimeType: input.imageMimeType || '',
+    audioBase64: input.audioBase64 || '',
+    audioMimeType: input.audioMimeType || '',
+  };
+};
 
 /** Uploads the pictures of a VEO Studio request, one by one, and answers with the request fields that name them. */
 const uploadPictures = async (endpoint: CustomEndpoint, mapping: EndpointMapping, plan: VeoPicturePlan, options: EndpointRunOptions): Promise<Record<string, unknown>> => {
