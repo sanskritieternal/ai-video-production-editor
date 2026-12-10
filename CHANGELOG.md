@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Character Sheet: a new **Sheet** tab makes (or takes your upload of) one picture with a front, back and close-up view, which storyboard frames then use as the character's reference. Creature characters get a **Creature** tab (clay shape, real face, materials, combined photo). New MCP tools `project_generate_character_sheet` and `project_creature_workshop`.
+
 ## [3.2.232] - 2026-12-10
 
 ### Fixed

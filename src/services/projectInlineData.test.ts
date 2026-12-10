@@ -91,6 +91,8 @@ test('every picture field the saver knows is written as a file, so the guard sta
         expressionSet: [{ id: 'e1', label: 'Happy', url: big('I') }],
         materialSwatches: [{ id: 's1', label: 'leather', url: big('J') }],
         scaleReferenceUrl: big('K'),
+        characterSheetUrl: big('P'), characterSheetVersions: [big('P'), big('Q')],
+        creature: { clayUrl: big('R'), claySheetUrl: big('S'), faceUrl: big('T'), finalUrl: big('U'), materials: [{ id: 'm1', part: 'horn', material: 'bone', url: big('V') }] },
         outfits: [{ id: 'o1', name: 'Road kit', prompt: 'x', imageUrl: big('L'), clothingReferenceUrls: [big('M')], multiAngleUrls: [big('N')] }],
       }], [{ shot: 1, prompt: 'p', description: 'd', characters: [], environment: null, imageUrl: big('O'), imageVersions: [big('O')] }]), 'Test project');
       assert.equal(result.inlineData, null, `unexpected inline fields: ${JSON.stringify(result.inlineData?.fields)}`);
