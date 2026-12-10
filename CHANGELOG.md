@@ -26,6 +26,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Export: a video clip with any Lens & Film FX came out with shifted colours (pure red picked up green, green lost about 15%), even when the effect changed nothing.
 - Importing a book or script: a chapter title written all in capitals now keeps its Roman numerals ("BOOK XIV" shows as "Book XIV", not "Book Xiv"), and words with an apostrophe are written normally ("I'm", not "I'M").
 - The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.
 - Make Image: the picture history is now held to a size (about 6 million characters for one project and 20 million for all of them, the newest picture always kept), so it cannot fill the storage.

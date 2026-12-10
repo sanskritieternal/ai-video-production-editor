@@ -53,3 +53,28 @@ test('fx bake rejects frames of the wrong size and odd dimensions', async () => 
   assert.ok(fs.existsSync(image.path));
   fs.rmSync(folderPath, { recursive: true, force: true });
 });
+
+// APP-722: the intermediate was written with ffmpeg's standard-definition (BT.601) formula and no colour
+// tags, so the export read it as BT.709 and pure red came out with green in it.
+test('fx bake keeps colours: the intermediate is BT.709 and tagged', { skip: !ffmpegStatic || !fs.existsSync(ffmpegStatic) }, async () => {
+  const folderPath = fs.mkdtempSync(path.join(os.tmpdir(), 'avpe-fx-colour-'));
+  const ipc = makeIpc();
+  registerFxBakeIpc(ipc, { getFfmpegPath: () => ffmpegStatic, resolveSourcePath: () => null });
+  const width = 64;
+  const height = 36;
+  for (const colour of [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]]) {
+    const begin = await ipc.invoke('fx:bakeVideoBegin', { folderPath, name: `c-${colour.join('-')}`, width, height, fps: 24 });
+    assert.equal(begin.ok, true, begin.error);
+    const pixels = new Uint8Array(width * height * 4);
+    for (let i = 0; i < pixels.length; i += 4) pixels.set([...colour, 255], i);
+    for (let frame = 0; frame < 3; frame += 1) await ipc.invoke('fx:bakeVideoFrame', { sessionId: begin.sessionId, pixels });
+    const end = await ipc.invoke('fx:bakeVideoEnd', { sessionId: begin.sessionId });
+    assert.equal(end.ok, true, end.error);
+    const dir = path.join(folderPath, fs.readdirSync(folderPath)[0]);
+    const file = fs.readdirSync(dir, { recursive: true }).map((n) => path.join(dir, String(n))).find((n) => n.endsWith(`c-${colour.join('-')}.mov`));
+    const back = execFileSync(ffmpegStatic, ['-v', 'error', '-i', file, '-frames:v', '1', '-vf', 'scale=in_color_matrix=bt709:in_range=tv,format=rgb24', '-f', 'rawvideo', '-']);
+    colour.forEach((value, channel) => assert.ok(Math.abs(back[channel] - value) <= 3, `${colour} came back as ${[back[0], back[1], back[2]]}`));
+    const info = require('child_process').spawnSync(ffmpegStatic, ['-hide_banner', '-i', file], { encoding: 'utf8' }).stderr;
+    assert.match(info, /bt709/);
+  }
+});

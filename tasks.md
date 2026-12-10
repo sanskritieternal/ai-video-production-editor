@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 83 |
 | Plans in future-improvements/ | 22 of 75 |
-| Completed or closed tracker rows | 587 (listed at the end) |
+| Completed or closed tracker rows | 588 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,6 +50,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-photo, not merged): layer masks, non-destructive fill, the result goes to the document it started in. Mask… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (unreleased, branch claude/upstream-3d, not merged): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own re… |
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
+| APP-723 | App | Bug | In Simple mode every photo_* agent tool fails with 'command not available', while workspace_open says the tools still work without opening the page | Pending | Seen in the desktop app 2026-12-10; works in Pro mode. Applies to the older photo tools too, so it is also on main. |
+| APP-724 | App | Bug | Export of a small video with no colour tag (640x360) shifts colours even without effects; a tagged HD video is exact | Pending | Seen 2026-12-10 with a generated test video. Not tried with real footage, not checked on main separately. |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -156,7 +158,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-214 | Open | Try the new image engines with your keys (this costs money): one picture each with GPT Image 2.6 Flare, Seedream 5.5 and its Edit, and Soul 2. If Higgsfield shows you a Soul price, tell me and I add… | Check on your machine. |
 | O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
-| O-217 | Open | All upstream work is combined on the local branch claude/upstream-all (tests, typecheck and build pass; every page opens in a dev server). Do the checks O-201 to O-216 on it, then say whether to push… | Check on your machine, then decide. |
+| O-217 | Open | All upstream work is combined on the local branch claude/upstream-all. Checked free in a separate desktop copy on 2026-12-10: the 7 Photo agent tools (Pro mode), the speed ramp, effect export and Can… | Check on your machine, then decide. |
 
 ## 3. Plans in future-improvements/
 
@@ -242,7 +244,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>587 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>588 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -787,6 +789,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-710 | Completed | Upstream character sheet and creature workshop |
 | APP-717 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
 | APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for requestVideoFrameCallback, which some engines neve… |
+| APP-722 | Completed | Export of a video clip with any Lens & Film FX shifted colours (pure red 255,0,0 came out 255,24,0), even with a grade that changes nothing |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
