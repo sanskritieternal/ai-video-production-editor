@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Installing the offline voice, speech or OCR models on Windows: if a virus scanner holds a downloaded file for a moment, the install now waits and tries again instead of failing.
+
 ## [3.2.239] - 2026-12-10
 
 ### Fixed
