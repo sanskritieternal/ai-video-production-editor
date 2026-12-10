@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 23 |
-| Owner list (O-, L-) | 68 |
-| Plans in future-improvements/ | 17 of 59 |
+| Tracker rows (APP, GEN) | 24 |
+| Owner list (O-, L-) | 69 |
+| Plans in future-improvements/ | 18 of 60 |
 | Completed or closed tracker rows | 579 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -41,6 +41,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
+| APP-580 | App | Suggestion | Convert to SVG: turn a picture into an SVG through the fal.ai key (Recraft by default, Unlimited-SVG as the detailed choice) | Pending | Plan written, not started; Stage 0 needs O-85 |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -131,6 +132,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-76 | Try the 3.2.237 build (it is the QA copy now): import one of your own EPUB or Word files that has footnotes, a table or poetry (ScriptFlow or the Voice page) and check the notes are in the Footnotes chapter, table rows read as lines and stanzas stay together | Open | Done: generated EPUB and Word files and Project Gutenberg's Iliad imported in the packaged app; full suite 4954 pass, 1… |
 | O-77 | With the 3.2.238 build (it is the QA copy now): if the window ever stays blank at start, before closing it open diagnostics.log in the app's data folder (normally under AppData/Roaming/ai-video-production-editor) and keep the lines that begin with page | Open | Done: the page load was logged in the packaged check and Roman numeral chapter titles are right there; full suite 4978… |
 | O-78 | Try the 3.2.240 build (it is the QA copy now): Settings, AI providers, Custom endpoints, use the Quick add buttons for the services you have keys for, press Test (Fetch models for the text ones), then make one real result; look at the buttons in the dark theme too. OpenAI's guide says the three models behind OpenAI voice shut down on 2027-01-06: say if that button should be removed or changed | Open | Done: full suite 4983 pass, and the packaged app showed all ten buttons in a separate profile; no preset was run agains… |
+| O-85 | Open | Plan 69 (Convert to SVG), Stage 0: pick 3 or 4 test pictures (a logo, a diagram, a drawing, a photo) and say yes to spending a few dollars of fal.ai credit to compare Recraft with Unlimited-SVG | The plan is not built until you have judged the results. |
 
 ## 3. Plans in future-improvements/
 
@@ -197,6 +199,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
+| [69-convert-to-svg.md](future-improvements/69-convert-to-svg.md) Plan 69: Convert to SVG, using the fal.ai key | Open | planned, not started. Date: 2026-12-10. |
 
 ## 4. Completed and closed tracker rows
 
