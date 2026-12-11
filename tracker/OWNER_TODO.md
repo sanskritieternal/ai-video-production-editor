@@ -146,3 +146,4 @@ Whenever you finish a task and something is left for the owner, or you leave wor
 | O-217 | All upstream work was merged (pull request 458) and released as 3.2.247 on your word on 2026-12-11. What still needs you is in O-201 to O-216. | Done | Nothing. | Tracker APP-701 to APP-725 |
 | O-80 | Film shots with clearly different lenses and see whether the video follows. | Done | Done 2026-12-11 on VEO Studio: text-only clips follow the lens, clips from a starting picture keep the picture's look. | Tracker APP-596, qa-reports/2026-12-11-lens-video-test.md |
 | O-81 | 3.2.249: tag and branch pushed, release pull request opened | Done | The QA copy was updated to 3.2.249 on 2026-12-11 (480 files compared equal) | qa-reports/packaged-3.2.249-check-2026-12-11.md |
+| O-82 | 3.2.251: tag and branch pushed, release pull request opened | Done | The QA copy was updated to 3.2.251 on 2026-12-11 (480 files compared equal) | qa-reports/packaged-3.2.251-check-2026-12-11.md |

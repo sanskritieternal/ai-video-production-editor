@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.251] - 2026-12-11
+
 ### Changed
 
 - Filming: when a shot starts from a picture, the Lens and framing panel says that the picture decides the lens look (APP-600).
