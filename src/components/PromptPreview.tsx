@@ -20,24 +20,28 @@ const PromptPreview: React.FC<{
   asWritten?: boolean;
   /** Shown instead of the preview when the prompt is still empty. */
   emptyHint?: string;
-}> = ({ modelId, modelLabel, prompt, kind, aspectRatio, hasReferences, durationSeconds, negatives, asWritten, emptyHint }) => {
+  /** The text handed in is already everything that will be sent: it is not shaped again. `later` lists what is only known at send time. */
+  final?: { later: string[] };
+}> = ({ modelId, modelLabel, prompt, kind, aspectRatio, hasReferences, durationSeconds, negatives, asWritten, emptyHint, final }) => {
   const [copied, setCopied] = useState(false);
   const isAuto = !modelId || modelId === 'auto';
   const shaped = useMemo(() => {
     if (!prompt.trim()) return '';
-    if (isAuto) return prompt.trim();
+    if (isAuto || final) return prompt.trim();
     try {
       return adaptPromptForModel(modelId, prompt, { kind, aspectRatio, hasReferences, durationSeconds, negatives, asWritten });
     } catch {
       return prompt.trim();
     }
-  }, [modelId, prompt, kind, aspectRatio, hasReferences, durationSeconds, negatives, asWritten, isAuto]);
+  }, [modelId, prompt, kind, aspectRatio, hasReferences, durationSeconds, negatives, asWritten, isAuto, final]);
 
   if (!prompt.trim()) {
     return emptyHint ? <p className="pk-hint prompt-preview__empty">{emptyHint}</p> : null;
   }
   const family = isAuto ? 'chosen at run time' : resolvePromptFamily(modelId, kind);
   const changed = shaped.trim() !== prompt.trim();
+  const state = final ? ' · final' : changed ? ' · reshaped' : ' · as written';
+  const laterNote = final?.later.length ? ` Added while filming: ${final.later.join('; ')}.` : '';
   const guide = isAuto
     ? 'Auto picks the model when you generate; the prompt is shaped for it at that moment.'
     : promptStyleGuide(modelId, kind).replace(/^Target model:[^.]*\.\s*/, '');
@@ -46,13 +50,13 @@ const PromptPreview: React.FC<{
   return (
     <details className="phase-settings prompt-preview">
       <summary>
-        <span>Prompt for {modelLabel || modelId || 'model'}</span>
-        <small>{family}{changed ? ' · reshaped' : ' · as written'}</small>
+        <span>{final ? 'Final prompt for' : 'Prompt for'} {modelLabel || modelId || 'model'}</span>
+        <small>{family}{state}</small>
       </summary>
       <div className="phase-settings__body prompt-preview__body">
         <pre className="prompt-preview__text">{shaped}</pre>
         <div className="prompt-preview__foot">
-          <span className="pk-hint">{guide}{jeffNote}</span>
+          <span className="pk-hint">{guide}{jeffNote}{laterNote}</span>
           <button
             type="button"
             className="edit-text-btn edit-text-btn--outline"

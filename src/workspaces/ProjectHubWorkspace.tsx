@@ -196,7 +196,7 @@ import { confirmAction, getPendingConfirmations, notify } from '../services/appD
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
 import { shotStaleness } from '../services/shotIdentity';
-import { appendShotKnowledge, shotKnowledgePrompt } from '../knowledge/registry';
+import { appendShotKnowledge, shotKnowledgePrompt, shotVideoLensWords } from '../knowledge/registry';
 import type { CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -9530,6 +9530,82 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             : entry)));
     }, [setShotPrompts]);
 
+    // The three steps below build the text a video model is sent. Filming and the "final prompt" preview both call them, so the two cannot differ.
+    const shapeFilmingPrompt = (shot: ShotPrompt, prompt: string, options: { burstPrompt: string; anchorText: string; hasReferences: boolean }) => {
+        // A Burst Frame prompt gets no persona, aspect, continuity or per-model reshaping.
+        if (options.burstPrompt) return options.burstPrompt;
+        let text = prompt;
+        // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
+        const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
+        if (movementPreset) {
+            text = applyCameraMovementsToPrompt(text, movementPreset.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
+        }
+        text = applyCameraFeelToPrompt(text, shot);
+        if (shot.endFrameUrl) text = appendPromptClause(text, 'End frame reference provided; match the final frame composition.');
+        text = applyPersonaToPrompt(text, shot);
+        text = applyFilmingAspectRatioToPrompt(text, shot);
+        if (options.anchorText) text = `${text}. ${options.anchorText}`;
+        // Without a word about sound the video model invents speech or music (seen on clips with no narration).
+        if (!/\b(?:audio|sound|music|ambience|ambient)\b/i.test(text)) {
+            text = shot.voiceoverText?.trim()
+                ? `${text}. No background music`
+                : `${text}. Audio: quiet natural ambience only. No speech, no music`;
+        }
+        // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
+        return adaptPromptForModel(videoModel, text, {
+            kind: 'video',
+            aspectRatio: resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot),
+            hasReferences: options.hasReferences,
+            durationSeconds: resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5),
+        });
+    };
+    const filmingVoiceFor = (shot: ShotPrompt, model: typeof videoModel, options: { burstPrompt: string; audioFx: ReturnType<typeof audioPolicyEffects>; recordedOnScreenSpeaker: boolean; hasRecording: boolean }) => {
+        const modelSpeaks = options.audioFx.allowModelAudio && modelSpeaksFromPrompt(endpointSpeakingModel(model), {
+            customProtocol: model === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
+            klingAudio: klingGenerateAudio,
+            ltxAudio: ltxGenerateAudio,
+            catalogAudio: Boolean(getFalVideoCatalogEntry(model)?.audioField),
+        });
+        const voicePlan = options.burstPrompt
+            ? { mode: 'unchanged' as const }
+            : planVoice({
+                // "Recorded voiceover" would tell the model nobody speaks; a recorded on-screen speaker is the opposite (plan 57), so it is filmed as Automatic.
+                source: options.recordedOnScreenSpeaker && resolveVoiceSource(shot.voiceSource, storyBible.voiceSource) !== 'none' ? 'auto' : resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
+                modelSpeaks,
+                hasLine: Boolean(shot.voiceoverText?.trim()),
+                hasRecording: options.hasRecording,
+            });
+        const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
+        const speakerWords = {
+            type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
+            name: narrationSpeaker?.name,
+            voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
+            voiceType: narrationSpeaker?.voiceType,
+            about: narrationSpeaker?.description,
+            voiceOnly: narrationSpeaker?.voiceOnly,
+        } as const;
+        return { voicePlan, narrationSpeaker, speakerWords };
+    };
+    const finishFilmingPrompt = (shot: ShotPrompt, prompt: string, options: { burstPrompt: string; voicePlan: Parameters<typeof applyVoicePlan>[1]; speaker: Parameters<typeof applyVoicePlan>[3]; audioFx: ReturnType<typeof audioPolicyEffects> }) => {
+        const { burstPrompt, voicePlan, speaker, audioFx } = options;
+        // A Burst Frame prompt and a structured shot prompt carry their own lens and framing.
+        const framed = burstPrompt || isStructuredShotPrompt(prompt)
+            ? prompt
+            : appendShotKnowledge(prompt, shot, shotVideoLensWords(shot, lensPresetId, (id) => LENS_PRESETS.find((preset) => preset.id === id)?.prompt));
+        return applyAudioPolicyToPrompt(
+            applyVoicePlan(framed, voicePlan, shot.voiceoverText, speaker, { music: audioFx.music }),
+            burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx,
+        );
+    };
+
+    // A narrator recorded once and laid over the clip: with no Sound policy set anywhere, the film's "Clip sound under the narration" decides what the model may still make (plan 56).
+    // A character who speaks on screen to a model that takes the recording moves their mouth to it, so the clip is not told to be voiceless (plan 57).
+    const filmingAudioFor = (shot: ShotPrompt, hasRecording: boolean) => {
+        const recordedOnScreenSpeaker = hasRecording && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(videoModel)));
+        const audioFx = audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording, choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy);
+        return { recordedOnScreenSpeaker, audioFx };
+    };
+
     const handleGenerateShotVideo = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         const burstReferences = shot?.burstFrame?.prompt?.trim() ? (shot.burstFrame.references || []).filter((ref) => ref.imageUrl) : [];
@@ -9579,17 +9655,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const autoMotionPrompt = motionPrompt;
                 setShotPrompts((prev) => prev.map((s) => s.shot === shotNumber ? { ...s, motionPrompt: autoMotionPrompt } : s));
             }
-            // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
-            if (movementPreset) {
-                motionPrompt = applyCameraMovementsToPrompt(motionPrompt, movementPreset.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
-            }
-            motionPrompt = applyCameraFeelToPrompt(motionPrompt, shot);
-            if (shot.endFrameUrl) {
-                motionPrompt = `${motionPrompt}. End frame reference provided; match the final frame composition.`;
-            }
-            motionPrompt = applyPersonaToPrompt(motionPrompt, shot);
-            motionPrompt = applyFilmingAspectRatioToPrompt(motionPrompt, shot);
-
             const klingMultiPrompt = parseKlingMultiPrompt(klingMultiPromptText);
             const klingVoiceIds = parseCsvList(klingVoiceIdsText);
             const klingBindings = isKlingFalVideoModel
@@ -9639,21 +9704,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
             ])).slice(0, 4);
             const continuityAnchorText = continuityAnchorSentence(filmingContinuityAnchors.length, shot);
-            if (continuityAnchorText) motionPrompt = `${motionPrompt}. ${continuityAnchorText}`;
-            // Without a word about sound the video model invents speech or music (seen on clips with no narration).
-            if (!burstPrompt && !/\b(?:audio|sound|music|ambience|ambient)\b/i.test(motionPrompt)) {
-                motionPrompt = shot.voiceoverText?.trim()
-                    ? `${motionPrompt}. No background music`
-                    : `${motionPrompt}. Audio: quiet natural ambience only. No speech, no music`;
-            }
-            // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
-            motionPrompt = adaptPromptForModel(videoModel, motionPrompt, {
-                kind: 'video',
-                aspectRatio: resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot),
-                hasReferences: Boolean(referenceImageUrl),
-                durationSeconds: resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5),
-            });
-            if (burstPrompt) motionPrompt = burstPrompt; // no persona, aspect, continuity or per-model reshaping
+            motionPrompt = shapeFilmingPrompt(shot, motionPrompt, { burstPrompt, anchorText: continuityAnchorText, hasReferences: Boolean(referenceImageUrl) });
             const originalMotionPrompt = motionPrompt;
             if (!burstPrompt) setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPrompt } : s));
 
@@ -9698,10 +9749,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const referencePayload = referenceImageUrl ? await getBase64FromUrl(referenceImageUrl) : undefined;
             const endFramePayload = shot.endFrameUrl ? await getBase64FromUrl(shot.endFrameUrl) : undefined;
             const voiceoverPayload = !burstPrompt && shot.voiceoverUrl ? await getBase64FromUrl(shot.voiceoverUrl) : undefined;
-            // A narrator recorded once and laid over the clip: with no Sound policy set anywhere, the film's "Clip sound under the narration" decides what the model may still make (plan 56).
-            // A character who speaks on screen to a model that takes the recording moves their mouth to it, so the clip is not told to be voiceless (plan 57).
-            const recordedOnScreenSpeaker = Boolean(voiceoverPayload) && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(videoModel)));
-            audioFx = audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording: Boolean(voiceoverPayload), choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy);
+            const filmingAudio = filmingAudioFor(shot, Boolean(voiceoverPayload));
+            const { recordedOnScreenSpeaker } = filmingAudio;
+            audioFx = filmingAudio.audioFx;
             const contextReferenceImages = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal') || videoModel === 'pixverse-c1-ref-fal' || videoModel === 'minimax-h3-reference-fal'
                 ? Array.from(
                     new Map(
@@ -9778,35 +9828,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 // lives in voiceoverText, so the voice source decides what is added to the prompt
                 // that is sent (the saved motion prompt is never changed): the line, an instruction
                 // not to speak, or nothing. A Burst Frame prompt is always sent as written.
-                const modelSpeaks = audioFx.allowModelAudio && modelSpeaksFromPrompt(endpointSpeakingModel(activeVideoModel), {
-                    customProtocol: activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
-                    klingAudio: klingGenerateAudio,
-                    ltxAudio: ltxGenerateAudio,
-                    catalogAudio: Boolean(getFalVideoCatalogEntry(activeVideoModel)?.audioField),
+                const { voicePlan, narrationSpeaker, speakerWords } = filmingVoiceFor(shot, activeVideoModel, {
+                    burstPrompt, audioFx, recordedOnScreenSpeaker, hasRecording: Boolean(voiceoverPayload),
                 });
-                const voicePlan = burstPrompt
-                    ? { mode: 'unchanged' as const }
-                    : planVoice({
-                        // "Recorded voiceover" would tell the model nobody speaks; a recorded on-screen speaker is the opposite (plan 57), so it is filmed as Automatic.
-                        source: recordedOnScreenSpeaker && resolveVoiceSource(shot.voiceSource, storyBible.voiceSource) !== 'none' ? 'auto' : resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
-                        modelSpeaks,
-                        hasLine: Boolean(shot.voiceoverText?.trim()),
-                        hasRecording: Boolean(voiceoverPayload),
-                    });
-                const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
-                const speakerWords = {
-                    type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
-                    name: narrationSpeaker?.name,
-                    voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
-                    voiceType: narrationSpeaker?.voiceType,
-                    about: narrationSpeaker?.description,
-                    voiceOnly: narrationSpeaker?.voiceOnly,
-                } as const;
                 // A character the model voices from the prompt: what their own notes leave out (man or woman, accent) is read from the voice locked for them (plan 57).
                 const promptSpeaker = narrationSpeaker && !narrationSpeaker.voiceOnly && speakerWords.type === 'character'
                     ? completeSpeakerFromVoice({ ...speakerWords }, await lockedVoiceFacts(narrationSpeaker))
                     : speakerWords;
-                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(burstPrompt || isStructuredShotPrompt(baseMotionPrompt) ? baseMotionPrompt : appendShotKnowledge(baseMotionPrompt, shot), voicePlan, shot.voiceoverText, promptSpeaker, { music: audioFx.music }), burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx);
+                const candidateMotionPrompt = finishFilmingPrompt(shot, baseMotionPrompt, { burstPrompt, voicePlan, speaker: promptSpeaker, audioFx });
                 if (voicePlan.note) {
                     const voiceNote = `Voice: ${voicePlan.note}`;
                     setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
@@ -12071,6 +12100,28 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ].filter(Boolean).join('. ');
     };
 
+    /** The text Film would send for this shot now, built by the same steps. `later` lists what is only known while filming. */
+    const previewFilmingPrompt = (shot: ShotPrompt): { prompt: string; later: string[] } => {
+        const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
+        const base = stripContinuityAnchors(burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim());
+        if (!base) return { prompt: '', later: [] };
+        const hasRecording = !burstPrompt && Boolean(shot.voiceoverUrl);
+        const { recordedOnScreenSpeaker, audioFx } = filmingAudioFor(shot, hasRecording);
+        const shaped = shapeFilmingPrompt(shot, base, { burstPrompt, anchorText: '', hasReferences: Boolean(shot.startFrameUrl || shot.imageUrl) });
+        const { voicePlan, narrationSpeaker, speakerWords } = filmingVoiceFor(shot, videoModel, { burstPrompt, audioFx, recordedOnScreenSpeaker, hasRecording });
+        const prompt = [
+            finishFilmingPrompt(shot, shaped, { burstPrompt, voicePlan, speaker: speakerWords, audioFx }),
+            isVeoModel(videoModel) ? buildVeoElementsHintForShot(shot) : '',
+        ].filter(Boolean).join(' ');
+        const later = [
+            !burstPrompt && useGeminiContextMemory ? 'a line about matching references, when any are found' : '',
+            narrationSpeaker && !narrationSpeaker.voiceOnly && speakerWords.type === 'character' ? 'details of the locked voice' : '',
+            videoModel === 'auto' ? 'changes for the model that Auto picks' : '',
+            videoModel === 'minimax-h3-reference-fal' ? 'the list of reference pictures' : '',
+        ].filter(Boolean);
+        return { prompt, later };
+    };
+
     const renderSceneStrip = (mode: 'storyboard' | 'filming') => {
         if (!sceneNavigationAvailable) return null;
         const all = effectiveSceneNumber === null;
@@ -12369,7 +12420,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Filming Phase */}
                         {activePhase === 'filming' && (
-                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, videoReviewRunningShots, handleReviewShotVideos, selectShotTake, appendToMotionPrompt, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
+                            <FilmingPhase {...{ LENS_PRESETS, lensPresetId, previewFilmingPrompt, activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, videoReviewRunningShots, handleReviewShotVideos, selectShotTake, appendToMotionPrompt, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
                         )}
 
 

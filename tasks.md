@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 85 |
 | Plans in future-improvements/ | 23 of 76 |
-| Completed or closed tracker rows | 595 (listed at the end) |
+| Completed or closed tracker rows | 596 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -246,7 +246,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>595 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>596 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -786,6 +786,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-572 | Completed | The OCR test "a worker failure reaches the caller as a sentence" fails now and then in the full suite on Windows |
 | APP-573 | Completed | A new film with narrated lines did not start with the suggested free Edge narrator voice: the panel showed the suggestion with "Use it" whi… |
 | APP-590 | Completed | Import a custom endpoint from JSON (paste, file or link) and copy a prompt that makes another AI write that JSON |
+| APP-596 | Completed | The lens chosen for a shot did not reach the video prompt, the lens and focus controls were only on Storyboard, and the Filming prompt prev… |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |
