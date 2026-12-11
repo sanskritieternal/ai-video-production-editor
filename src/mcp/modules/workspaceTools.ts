@@ -94,7 +94,7 @@ export const WORKSPACE_TOOL_MODULE: StudioToolModule = {
         const allowed = getExtra(ctx, 'allowedWorkspaces');
         if (allowed && !allowed.includes(id)) {
           const role = id === 'REVIEW' ? ' The Director page needs the director role.' : id === 'REQUESTS' ? ' The Requests page is for the artist role.' : '';
-          throw new Error(`${known.name} is not available in the current UI mode (${getExtra(ctx, 'uiMode') ?? 'unknown'}).${role} Its tools still work without opening it.`);
+          throw new Error(`${known.name} is not available in the current UI mode (${getExtra(ctx, 'uiMode') ?? 'unknown'}).${role} Tools that only read or change the project still work; the ones that need the page say so. workspace_set_ui_mode (e.g. "pro") shows it.`);
         }
         ctx.actions.setActiveWorkspace(id);
         return { activeWorkspace: id, name: known.name };
