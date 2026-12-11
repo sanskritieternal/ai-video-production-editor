@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 34 |
 | Owner list (O-, L-) | 86 |
 | Plans in future-improvements/ | 22 of 75 |
-| Completed or closed tracker rows | 594 (listed at the end) |
+| Completed or closed tracker rows | 595 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -245,7 +245,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>594 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>595 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -797,6 +797,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-717 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
 | APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for a video frame signal that is never sent for a hidd… |
 | APP-722 | Completed | Export of a video clip with any Lens & Film FX shifted colours (pure red 255,0,0 came out 255,24,0), even with a grade that changes nothing |
+| APP-725 | Completed | The Burst Frame cut-detection test failed on the Linux check: its generated video decoded to 124 frames instead of 120 |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

@@ -114,11 +114,12 @@ test('cut detection on a real H.264 burst video made with ffmpeg', { skip: !ffmp
     const render = (counts: number[], name: string) => {
       const inputs = counts.flatMap((_, i) => ['-f', 'lavfi', '-i', `color=c=${colors[i]}:s=160x90:r=24:d=2`]);
       const parts = counts.map((count, i) => `[${i}:v]trim=end_frame=${count},setpts=PTS-STARTPTS[v${i}]`).join(';');
-      const filter = `${parts};${counts.map((_, i) => `[v${i}]`).join('')}concat=n=${counts.length}:v=1:a=0,noise=alls=6:allf=t+u[v]`;
+      const filter = `${parts};${counts.map((_, i) => `[v${i}]`).join('')}concat=n=${counts.length}:v=1:a=0,setpts=N/24/TB,noise=alls=6:allf=t+u[v]`;
+      // setpts and passthrough keep one frame out per frame in: some ffmpeg builds left gaps at the joins and repeated frames.
       const file = join(dir, name);
-      const encode = spawnSync(ffmpegPath!, ['-hide_banner', '-loglevel', 'error', ...inputs, '-filter_complex', filter, '-map', '[v]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '28', '-y', file]);
+      const encode = spawnSync(ffmpegPath!, ['-hide_banner', '-loglevel', 'error', ...inputs, '-filter_complex', filter, '-map', '[v]', '-fps_mode', 'passthrough', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '28', '-y', file]);
       assert.equal(encode.status, 0, String(encode.stderr));
-      const decode = spawnSync(ffmpegPath!, ['-hide_banner', '-loglevel', 'error', '-i', file, '-vf', 'scale=32:18,format=gray', '-f', 'rawvideo', '-'], { maxBuffer: 64 * 1024 * 1024 });
+      const decode = spawnSync(ffmpegPath!, ['-hide_banner', '-loglevel', 'error', '-i', file, '-vf', 'scale=32:18,format=gray', '-fps_mode', 'passthrough', '-f', 'rawvideo', '-'], { maxBuffer: 64 * 1024 * 1024 });
       assert.equal(decode.status, 0, String(decode.stderr));
       const frames = Math.floor(decode.stdout.length / frameSize);
       return Array.from({ length: frames }, (_, i): FrameSample => ({ time: (i + 0.5) / 24, signature: decode.stdout.subarray(i * frameSize, (i + 1) * frameSize) }));
