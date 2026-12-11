@@ -93,6 +93,9 @@ const withoutNoteMarks = (html: string): string => html.replace(noteReference, (
   return marked ? '' : whole;
 });
 
+/** The heading of a notes section ("Footnotes", "ENDNOTES:", "Notes" is not one, "Footnotes to Chapter 2"), not a part that only talks about footnotes. */
+const NOTES_HEADING = /<h[1-6]\b[^>]*>(?:\s|<[^>]*>)*(?:foot|end)notes?(?:\s+(?:to|for|on)\s[^<]{0,60})?[\s:.\d[\]]*(?=<)/i;
+
 /**
  * A book's HTML without Gutenberg's pages and note numbers, and the notes taken out of it as lines of their own. `inNotes` says that this file goes
  * on with a notes section begun in the file before; `ownNotes` in the answer says that such a section is open at the end of this one.
@@ -101,7 +104,7 @@ export const separateNotes = (html: string, inNotes = false): { html: string; no
   let book = takeElements(String(html || ''), isBoilerplate).html;
   // A book that has its notes under a heading of their own already keeps them there, whole: a long note runs over paragraphs that carry no mark.
   // A file with no heading of its own after such a section goes on with it.
-  const own = inNotes && !/<h[1-6]\b/i.test(book) ? 0 : book.search(/<h[1-6]\b[^>]*>(?:\s|<[^>]*>)*(?:foot|end)notes?\b/i);
+  const own = inNotes && !/<h[1-6]\b/i.test(book) ? 0 : book.search(NOTES_HEADING);
   const ownNotes = own >= 0 ? book.slice(own) : '';
   if (ownNotes) book = book.slice(0, own);
   const separated = takeElements(book, isNote);
@@ -328,9 +331,14 @@ const withoutListings = (script: ImportedScript): ImportedScript => {
   return { ...script, chapters: kept, words: kept.reduce((sum, chapter) => sum + chapter.words, 0), notes: [...script.notes, `Left out as not part of the text: ${left.map((chapter) => `"${chapter.title}"`).join(', ')}.`] };
 };
 
+/** A line of a Word contents list: a link to a heading that ends in a tab and a page number. */
+const WORD_CONTENTS_LINE = /<p>(?:\s|<(?!a\b|\/p>)[^>]*>)*<a\b[^>]*href="#_Toc[^"]*"[^>]*>(?:(?!<\/p>)[\s\S])*?\t\s*(?:<[^>]*>)*(?:\d{1,4}|[ivxl]{1,7})(?:\s|<(?!\/p>)[^>]*>)*<\/p>/gi;
+/** A drop cap comes through as a paragraph of one letter before the rest of its word. A space at the start of the rest is kept ("A long time"). */
+const DROP_CAP = /<p>([“"‘']?[A-Z])<\/p>\s*<p>(?=\s?[a-z])/g;
+
 /** A Word file, as the HTML the converter makes of it. */
 export const importedFromHtml = (name: string, kind: ScriptFileKind, html: string): ImportedScript => {
-  const { html: body, notes } = separateNotes(html);
+  const { html: body, notes } = separateNotes(String(html || '').replace(WORD_CONTENTS_LINE, '').replace(DROP_CAP, '<p>$1'));
   return withFootnotes(withoutListings(importedFromBlocks(name, kind, htmlToBlocks(body))), notes);
 };
 

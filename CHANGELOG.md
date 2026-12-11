@@ -8,6 +8,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Custom server voice (Character Sheet and Narrator): with a voice endpoint chosen on the Voice page, **Load voices** no longer asks for a server address. It lists the VEO Studio voices, or says to type the voice id, and the picker names the endpoint that speaks.
 - Narrator: the record window, the message after recording and the "Who speaks the narration?" window no longer say clips are filmed silent when Clip sound under the narration is Ambience only.
+- Importing a Word file: footnotes go to the Footnotes chapter even when a heading mentions footnotes, the contents list with its page numbers is no longer read, and a drop cap stays part of its word (APP-591).
+- Reading a scanned book: a Sanskrit or Hindi verse quoted between English lines is no longer taken as a chapter title (APP-592).
+- Filming a Silent shot: the take with sound that the note mentions is now still there after the project is saved (APP-593).
 
 ## [3.2.247] - 2026-12-11
 

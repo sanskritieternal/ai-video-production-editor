@@ -191,3 +191,14 @@ test('a lone Hindi or Gujarati character on an English page is a misread speck; 
   const hindi = ocrLinesToPdfLines([line('यह घर बहुत पुराना है', 300), line('व उसका आँगन बड़ा है', 400)], 2339);
   assert.deepEqual(hindi.map((entry) => entry.text), ['यह घर बहुत पुराना है', 'व उसका आँगन बड़ा है']);
 });
+
+test('a tall verse in an English book, or one with a danda, is not a heading; a tall title still is (APP-592)', () => {
+  const line = (text: string, y0: number, height: number) => ({ text, x0: 100, y0, x1: 900, y1: y0 + height, confidence: 90, letter: height });
+  const body = Array.from({ length: 6 }, (_, i) => line('This is an ordinary line of the commentary in the book', 100 + i * 60, 30));
+  const sizes = (extra: ReturnType<typeof line>) => ocrLinesToPdfLines([...body, extra], 1000).find((row) => row.text === extra.text)!.size;
+  assert.equal(sizes(line('यदा लेलायते हव्यवाहने ।', 500, 45)), 30);
+  assert.equal(sizes(line('भूतेषु विचित्य धीरा', 500, 45)), 30);
+  assert.ok(sizes(line('MUNDAKOPANISHAD', 500, 45)) > 39);
+  const hindi = Array.from({ length: 6 }, (_, i) => line('यह किताब की एक साधारण पंक्ति है', 100 + i * 60, 30));
+  assert.ok(ocrLinesToPdfLines([...hindi, line('पहला भाग', 500, 45)], 1000).find((row) => row.text === 'पहला भाग')!.size > 39);
+});
