@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 85 |
 | Plans in future-improvements/ | 23 of 76 |
-| Completed or closed tracker rows | 601 (listed at the end) |
+| Completed or closed tracker rows | 602 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -248,7 +248,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>601 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>602 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -794,6 +794,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-596 | Completed | The lens chosen for a shot did not reach the video prompt, the lens and focus controls were only on Storyboard, and the Filming prompt prev… |
 | APP-598 | Completed | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing |
 | APP-599 | Completed | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience o… |
+| APP-600 | Completed | Filming does not say that a shot starting from a picture keeps the picture's lens look |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |
