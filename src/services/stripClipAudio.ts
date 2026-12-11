@@ -1,6 +1,8 @@
 // Removing the sound from a filmed clip. The work is done by the desktop app (ffmpeg, no
 // re-encode); this side turns a clip address into a path inside the project folder.
 
+import { registeredBlob } from '../utils/blobRegistry.ts';
+
 /**
  * Where a shot's clip is saved in the project folder. Right after filming, the shot's address is still the video
  * data itself (a data: address) and the file is written under this name, so a read-only check can use it.
@@ -19,10 +21,21 @@ export const savedClipPathForShot = (shotNumber: number, versions?: ClipVersions
   return `media/videos/storyboards/shot_${id}_video_v${index + 1}.mp4`;
 };
 
-/** The versions of a shot's clip as the project file saves them: the saved ones (no blob addresses), plus the one in use. */
+/**
+ * The takes of a shot that a save can write: saved files, data addresses and the temporary (blob:) addresses that can still be read, plus
+ * the one in use. A clip filmed in this session is a blob: address until the project is reopened; one left over from an earlier session
+ * cannot be read any more and is left out. Leaving out every blob: address lost all earlier takes at the next save (APP-594).
+ */
+export const savableVideoVersions = (videoUrl: string | null | undefined, videoVersions: Array<string | null | undefined> | undefined): string[] => {
+  const list = (videoVersions || []).filter((url): url is string => Boolean(url) && !String(url).includes('/blob:http')
+    && (!String(url).startsWith('blob:') || Boolean(registeredBlob(String(url)))));
+  if (videoUrl && !list.includes(videoUrl)) list.push(videoUrl);
+  return list;
+};
+
+/** The versions of a shot's clip as the project file saves them. */
 export const clipVersionsOf = (shot: { videoUrl?: string | null; videoVersions?: Array<string | null | undefined>; selectedVideoIndex?: number | null }): ClipVersions => {
-  const list = (shot.videoVersions || []).filter((url): url is string => Boolean(url) && !String(url).startsWith('blob:') && !String(url).includes('/blob:http'));
-  if (shot.videoUrl && !list.includes(shot.videoUrl)) list.push(shot.videoUrl);
+  const list = savableVideoVersions(shot.videoUrl, shot.videoVersions);
   return { count: list.length, selected: shot.selectedVideoIndex ?? undefined };
 };
 

@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 86 |
 | Plans in future-improvements/ | 23 of 76 |
-| Completed or closed tracker rows | 602 (listed at the end) |
+| Completed or closed tracker rows | 603 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -40,7 +40,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
-| APP-594 | App | Issue | Earlier takes of a shot that are not the one in use may be dropped when the project is saved in the same session | Pending | Needs a live check: film a shot twice, save, reopen and count the takes. |
 | APP-595 | App | Suggestion | Auto-chain frames: the last frame of a finished clip becomes the start frame of the next clip, as a project setting beside today's manual Frame Guides | Pending | Plan 58 written 2026-12-09; not built. |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (3.2.247): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul models on the Images page; Auto unchanged. Checked… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (3.2.247): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library and path imports with transparency, waveforms for… |
@@ -248,7 +247,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>602 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>603 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -791,6 +790,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-591 | Completed | Word import: a heading that mentions footnotes keeps the notes in the text, the contents list is read with its page numbers, and a drop cap… |
 | APP-592 | Completed | Reading a scanned book, a Sanskrit or Hindi verse quoted between English lines is taken as a chapter title |
 | APP-593 | Completed | Filming a Silent shot: the take with sound that the note points to is gone once the project is saved |
+| APP-594 | Completed | Earlier takes of a shot that are not the one in use are lost when the project is saved |
 | APP-596 | Completed | The lens chosen for a shot did not reach the video prompt, the lens and focus controls were only on Storyboard, and the Filming prompt prev… |
 | APP-597 | Completed | A VEO Studio voice whose id is not shaped like hi-in-madhur (Premium and Standard voices such as grace or alpha, and a few Chinese ones) is… |
 | APP-598 | Completed | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing |
