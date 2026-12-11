@@ -94,7 +94,7 @@ const loadVideo = (url: string, signal?: AbortSignal) =>
  */
 const RVFC_FALLBACK_MS = 120;
 
-const seek = (video: HTMLVideoElement, time: number) =>
+export const seek = (video: HTMLVideoElement, time: number) =>
   new Promise<void>((resolve, reject) => {
     const timeout = window.setTimeout(() => reject(new Error(`Seek to ${time.toFixed(3)}s timed out`)), 15000);
     let finished = false;

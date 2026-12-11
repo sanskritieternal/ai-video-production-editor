@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describeSuggestion, detectScriptLanguage, suggestNarratorVoice, type SuggestVoice } from './narratorSuggestion.ts';
+import { describeSuggestion, detectScriptLanguage, suggestNarratorVoice, type SuggestVoice, shouldApplySuggestion } from './narratorSuggestion.ts';
 
 const voices: SuggestVoice[] = [
   { name: 'en-US-AriaNeural', locale: 'en-US', gender: 'Female' }, { name: 'en-US-GuyNeural', locale: 'en-US', gender: 'Male' }, { name: 'en-US-AnaNeural', locale: 'en-US', gender: 'Female' },
@@ -52,4 +52,13 @@ test('when the list has no voice of that gender the language still gets a voice,
   assert.equal(suggestNarratorVoice({ language: detectScriptLanguage(['സുപ്രഭാതം']), type: 'man', voices }), null);
   assert.equal(suggestNarratorVoice({ language: null, type: 'man', voices }), null);
   assert.equal(suggestNarratorVoice({ language: detectScriptLanguage(['The light']), type: 'man', voices: [] }), null);
+});
+
+test('the suggestion is applied once for each film, not once for the open panel (APP-573)', () => {
+  const fresh = { narratorUnset: true, noRecordingsYet: true };
+  assert.equal(shouldApplySuggestion({ ...fresh, film: 'F:/one', appliedFor: null }), true);
+  assert.equal(shouldApplySuggestion({ ...fresh, film: 'F:/one', appliedFor: 'F:/one' }), false, 'not twice for the same film');
+  assert.equal(shouldApplySuggestion({ ...fresh, film: 'F:/two', appliedFor: 'F:/one' }), true, 'the next film gets it too');
+  assert.equal(shouldApplySuggestion({ narratorUnset: false, noRecordingsYet: true, film: 'F:/two', appliedFor: null }), false);
+  assert.equal(shouldApplySuggestion({ narratorUnset: true, noRecordingsYet: false, film: 'F:/two', appliedFor: null }), false);
 });

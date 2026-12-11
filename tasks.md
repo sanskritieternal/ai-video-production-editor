@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 83 |
+| Tracker rows (APP, GEN) | 34 |
+| Owner list (O-, L-) | 86 |
 | Plans in future-improvements/ | 22 of 75 |
-| Completed or closed tracker rows | 588 (listed at the end) |
+| Completed or closed tracker rows | 594 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,13 +35,11 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
-| APP-141 | App | Issue | Script import follow-ups: real books and PDFs, scans, two columns, footnotes, tables | Pending | 3.2.214 for what needs no real files |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
-| APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | Watch for it at the next package checks; if it comes back, read the main-process log before closing |
-| APP-571 | App | Bug | A model-spoken line whose accent is filled from the locked voice also says "neutral accent" in the fixed voice profile that follows (and "a middle-aged woman"… | Pending | Leave the accent words out of VOICE_PROFILE when an accent is already given, and do not state an age the character does not have |
+| APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-models, not merged): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul mode… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (unreleased, branch claude/upstream-edit-small, not merged): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (unreleased, branch claude/upstream-aces, not merged): ACES Transform effect and the export fix (APP-721). Colours checked in a dev se… |
@@ -142,6 +140,9 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-74 | Try the 3.2.235 build (it is the QA copy now, F:/ai-video-production-editor-qa/p0-01-installed): import one or two of your own scanned books or script PDFs that have footnotes or tables (ScriptFlow or the Voice page) and check the Footnotes chapter holds the notes and the table rows read correctly | Open | Done: full suite (4957 pass), and in the packaged app a 5-page generated scan gave all 6 footnotes in the Footnotes cha… |
 | O-75 | Try the 3.2.236 build (it is the QA copy now): set a shot's Sound policy to Silent, film it on a model with no sound switch (for example Grok or the hosted VEO Studio) and check the clip is silent, the shot has a "Clip sound removed" note and the version before it still has sound | Open | Done: unit tests with the real ffmpeg, full suite (4961 pass), and in the packaged app the removal turned a test clip w… |
 | O-76 | Try the 3.2.237 build (it is the QA copy now): import one of your own EPUB or Word files that has footnotes, a table or poetry (ScriptFlow or the Voice page) and check the notes are in the Footnotes chapter, table rows read as lines and stanzas stay together | Open | Done: generated EPUB and Word files and Project Gutenberg's Iliad imported in the packaged app; full suite 4954 pass, 1… |
+| O-77 | With the 3.2.238 build (it is the QA copy now): if the window ever stays blank at start, before closing it open diagnostics.log in the app's data folder (normally under AppData/Roaming/ai-video-production-editor) and keep the lines that begin with page | Open | Done: the page load was logged in the packaged check and Roman numeral chapter titles are right there; full suite 4978… |
+| O-78 | Try the 3.2.240 build (it is the QA copy now): Settings, AI providers, Custom endpoints, use the Quick add buttons for the services you have keys for, press Test (Fetch models for the text ones), then make one real result; look at the buttons in the dark theme too (3.2.240 still shows the OpenAI voice button; you asked to remove it on 2026-12-10 and it is gone from 3.2.241, which is the QA copy) | Open | Done: full suite 4983 pass, and the packaged app showed all ten buttons in a separate profile; no preset was run agains… |
+| O-79 | With 3.2.246 (the QA copy): also use it with the documentation of one API you use. With 3.2.244 or later: Settings, AI providers, Custom endpoints, Import, copy the prompt, give it to ChatGPT or Claude with the documentation of one API you use, paste the JSON back, add the key, Test, Save and make one real result. Also try From a link with a real https file (the desktop asks you to allow the host) | Open | Done: unit tests and a browser preview check; the prompt has not been tried with any AI and no link was read in the des… |
 | O-201 | Open | Upstream track move (APP-701, branch claude/upstream-track-move, not merged): decide when to merge it and release it; in the packaged app, check dragging a clip above the top row or below the last ro… | Merge or release on your word; try the three checks on your machine. |
 | O-202 | Open | Upstream Film Emulation (APP-703, branch claude/upstream-film-emulation, not merged): decide when to merge and release; on your machine open a project saved with the old effect and check it still loo… | Merge or release on your word; try the checks. |
 | O-203 | Open | Upstream VR/360 (APP-705, branch claude/upstream-vr360, not merged): decide when to merge and release; in the desktop app try it on a real 360° clip, drag in the viewer and set a view keyframe, expor… | Merge or release on your word; try the checks. |
@@ -158,7 +159,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-214 | Open | Try the new image engines with your keys (this costs money): one picture each with GPT Image 2.6 Flare, Seedream 5.5 and its Edit, and Soul 2. If Higgsfield shows you a Soul price, tell me and I add… | Check on your machine. |
 | O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
-| O-217 | Open | All upstream work is combined on the local branch claude/upstream-all. Checked free in a separate desktop copy on 2026-12-10: the 7 Photo agent tools (Pro mode), the speed ramp, effect export and Can… | Check on your machine, then decide. |
+| O-217 | Open | All upstream work is combined on the branch claude/upstream-all, brought up to 3.2.246 and opened as a pull request on 2026-12-11 (not merged). Checked free in a separate desktop copy on 2026-12-10:… | Check on your machine, then decide. |
 
 ## 3. Plans in future-improvements/
 
@@ -244,7 +245,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>588 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>594 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -381,6 +382,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-136 | Completed | Speaker tools: "does this voice still sound like itself?" (B4) and "who speaks when?" (D8), offline |
 | APP-138 | Completed | Offline transcription: Whisper base on this computer as a third transcription provider (research E2) |
 | APP-140 | Completed | Script import from a Word, PDF or EPUB file into ScriptFlow and the Voice page, with chapters (research F4) |
+| APP-141 | Completed | Script import follow-ups: real books and PDFs, scans, two columns, footnotes, tables |
 | APP-142 | Completed | Rough edges left from the Agni test: the AI Tools widget covers a button, the first click is slow, the sound check flags almost half of the… |
 | APP-143 | Completed | Offline backup for the free Edge voices: the local voices as a backup engine |
 | APP-144 | Completed | Whisper small and turbo, a language choice, and the Hindi fix: the transcription reads on sherpa-onnx 2.x |
@@ -759,6 +761,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-546 | Completed | Character Sheet voice boxes offer only ElevenLabs, while the Voice page has eight engines |
 | APP-547 | Completed | Filming Narrator offers a fixed list of three providers with a free-text voice and ignores locked character voices |
 | APP-548 | Completed | Per-shot voiceover in Filming always calls ElevenLabs (or one endpoint) and ignores a character locked to another engine and the Settings d… |
+| APP-550 | Completed | More ready-made Quick add buttons on Custom endpoints, including Gull Auto Boot |
 | APP-551 | Completed | The offline OCR reads every page with English, Hindi and Gujarati together, which puts junk Latin and wrong-script letters into a pure Hind… |
 | APP-552 | Completed | A two-column scanned page is read straight across both columns |
 | APP-553 | Completed | The repeated-sentence check does not recover a repeated sentence in real Hindi |
@@ -778,6 +781,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-568 | Completed | The Voice source hint says a shot with a recorded voiceover is filmed without speech, which is no longer true for a character who speaks on… |
 | APP-569 | Completed | Imported chapter titles with Roman numerals are shown as "Book Ii.", "Book Iv." |
 | APP-570 | Completed | When the app's browser storage is full, the editor opens to a blank window and stays blank: an unhandled QuotaExceededError on saving studi… |
+| APP-571 | Completed | A model-spoken line whose accent is filled from the locked voice also says "neutral accent" in the fixed voice profile that follows (and "a… |
+| APP-572 | Completed | The OCR test "a worker failure reaches the caller as a sentence" fails now and then in the full suite on Windows |
+| APP-573 | Completed | A new film with narrated lines did not start with the suggested free Edge narrator voice: the panel showed the suggestion with "Use it" whi… |
+| APP-590 | Completed | Import a custom endpoint from JSON (paste, file or link) and copy a prompt that makes another AI write that JSON |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |
@@ -788,7 +795,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-709 | Completed | Upstream Burst Frame profiles (MiniMax), storyboard scene fill, Gemini video take review |
 | APP-710 | Completed | Upstream character sheet and creature workshop |
 | APP-717 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
-| APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for requestVideoFrameCallback, which some engines neve… |
+| APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for a video frame signal that is never sent for a hidd… |
 | APP-722 | Completed | Export of a video clip with any Lens & Film FX shifted colours (pure red 255,0,0 came out 255,24,0), even with a grade that changes nothing |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |

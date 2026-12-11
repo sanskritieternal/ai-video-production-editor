@@ -26,14 +26,83 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Export: a video clip with any Lens & Film FX came out with shifted colours (pure red picked up green, green lost about 15%), even when the effect changed nothing.
 - Importing a book or script: a chapter title written all in capitals now keeps its Roman numerals ("BOOK XIV" shows as "Book XIV", not "Book Xiv"), and words with an apostrophe are written normally ("I'm", not "I'M").
 - The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.
 - Make Image: the picture history is now held to a size (about 6 million characters for one project and 20 million for all of them, the newest picture always kept), so it cannot fill the storage.
 - Export: an overlay title with transparency (a lower third imported as ProRes 4444 or VP9 with alpha) no longer exports on an opaque black frame. The export prefers the imported master next to the project copy and decodes VP9 alpha with libvpx. Taken from the original project (upstream d60890b6).
 - Export: baked effect frames were reused for every job of a run that had the same frame rate, even after the grade, clips or range changed. The reuse now depends on the whole content. Taken from the original project (upstream 96a13b70).
 - Sound mixdown: a clip whose file is known by the project or source path is no longer silent when the app holds only a temporary address for it.
-- Export: a video clip with Lens & Film FX could stay at 0% for ever. It now goes on, gives up on a video that does not load in 30 seconds, and **Cancel** stops the effect rendering.
+
+## [3.2.246] - 2026-12-11
+
+### Added
+
+- Custom endpoints, Import: AI provider generator. Paste your API’s documentation and the text AI chosen in the app writes the settings, asks one question, or says why the API cannot be connected. Anything that looks like a key is hidden before sending, and you check the filled form before saving.
+
+## [3.2.245] - 2026-12-11
+
+### Fixed
+
+- Export: a video clip with a Lens & Film FX could stay at "Rendering Lens & Film FX" for ever. It now goes on, gives up on a video that does not load in 30 seconds, and **Cancel** stops the effect rendering.
+
+## [3.2.244] - 2026-12-10
+
+### Added
+
+- Custom endpoints: Import fills the form from endpoint settings in JSON, pasted, from a file or from a link. The file holds no key and runs no code, and nothing is saved until you press Save endpoint.
+- Custom endpoints: Copy prompt for another AI. Give it to ChatGPT, Claude or another assistant with your API’s documentation and paste the JSON it writes into Import.
+
+### Fixed
+
+- Filming, Narrator: the suggested free Edge voice is now chosen for every new narrated film. Before, only the first film opened in a session got it; later ones stayed on the Gemini voice, so **Record narrator** would have used a paid voice.
+
+## [3.2.243] - 2026-12-10
+
+### Fixed
+
+- Export: a video clip with any Lens & Film FX came out with shifted colours (pure red picked up green, green lost about 15%), even when the effect changed nothing.
+
+## [3.2.242] - 2026-12-10
+
+### Fixed
+
+- Importing a PDF that has its own text, with tables: each row is now one line with "; " between the cells, instead of the whole table running into one paragraph.
+- Importing a book that has no chapter headings and only numbers its parts (I, II, III or 1, 2, 3): it is now cut into chapters at those numbers.
+
+## [3.2.241] - 2026-12-10
+
+### Removed
+
+- Custom endpoints: the OpenAI voice Quick add button. OpenAI’s speech guide says the models it filled in shut down on January 6, 2027. An endpoint you already saved from it stays.
+
+## [3.2.240] - 2026-12-10
+
+### Added
+
+- Settings → AI providers → Custom endpoints has Quick add buttons, grouped by type: Groq, Together AI, Fireworks AI and Cerebras for text; OpenAI, Together AI and Gull Auto Boot for images; Gull Auto Boot for video; OpenAI and a local Kokoro server for voice. Each fills in the address and format, so you add the key. None was run with a real key yet.
+- Custom JSON endpoints can use {{width}} and {{height}} in the request body.
+
+### Fixed
+
+- Installing the offline voice, speech or OCR models on Windows: if a virus scanner holds a downloaded file for a moment, the install now waits and tries again instead of failing.
+
+## [3.2.239] - 2026-12-10
+
+### Fixed
+
+- Filming: when a video model speaks a line and the voice notes name an accent (for example one taken from the character's locked voice), the prompt no longer also asks for a "neutral accent". A character who is seen is described as an adult rather than middle-aged.
+
+## [3.2.238] - 2026-12-10
+
+### Changed
+
+- Starting the app: if the editor page fails to load, it is now tried again (up to three more times) instead of leaving the window blank, and the diagnostics log records how long loading took and when a start is slow.
+
+### Fixed
+
+- Importing a book or script: a chapter title written all in capitals now keeps its Roman numerals ("BOOK XIV" shows as "Book XIV", not "Book Xiv"), and words with an apostrophe are written normally ("I'm", not "I'M").
+- The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.
+- Make Image: the picture history is now held to a size (about 6 million characters for one project and 20 million for all of them, the newest picture always kept), so it cannot fill the storage.
 
 ## [3.2.237] - 2026-12-10
 

@@ -13,6 +13,9 @@ import { probeEndpoint, type EndpointProbeResult } from '../services/endpointRun
 import { endpointFetch } from '../services/endpointTransport';
 import { cleanVeoOptions, isVeoStudioOnline, type VeoStudioOptions } from '../services/veoStudioOnline';
 import { localHttp } from '../services/localLlmService';
+import { ENDPOINT_PRESETS, type EndpointPreset } from '../services/endpointPresets';
+import type { ImportedEndpoint } from '../services/endpointImport';
+import EndpointImportPanel from './EndpointImportPanel';
 
 type Draft = {
   id?: string;
@@ -61,6 +64,22 @@ const draftFor = (endpoint?: CustomEndpoint): Draft => {
     failureText: listText(mapping.failureValues),
     durationsText: listText(mapping.durationOptions),
     veo: cleanVeoOptions(endpoint?.veo),
+  };
+};
+
+const draftFromPreset = (preset: EndpointPreset): Draft => {
+  const mapping = preset.mapping || defaultJsonMapping(preset.media);
+  return {
+    ...draftFor(), media: preset.media, format: preset.format, label: preset.label, baseUrl: preset.baseUrl, modelsText: preset.modelsText, voice: preset.voice || '', mapping,
+    completeText: listText(mapping.completeValues), failureText: listText(mapping.failureValues), durationsText: listText(mapping.durationOptions),
+  };
+};
+
+const draftFromImport = (imported: ImportedEndpoint): Draft => {
+  const mapping = imported.mapping || defaultJsonMapping(imported.media);
+  return {
+    ...draftFor(), media: imported.media, format: imported.format, label: imported.label, baseUrl: imported.baseUrl, modelsText: modelLinesText(imported.models), voice: imported.voice, mapping,
+    completeText: listText(mapping.completeValues), failureText: listText(mapping.failureValues), durationsText: listText(mapping.durationOptions),
   };
 };
 
@@ -336,6 +355,7 @@ type Props = {
 export const CustomEndpointsSection: React.FC<Props> = ({ onChanged, mainConnection }) => {
   const [editing, setEditing] = useState<Draft | null>(null);
   const [note, setNote] = useState('');
+  const [importing, setImporting] = useState(false);
   const [, setRevision] = useState(0);
   const changed = () => { setRevision((value) => value + 1); onChanged(); };
   const endpoints = readEndpoints();
@@ -349,10 +369,34 @@ export const CustomEndpointsSection: React.FC<Props> = ({ onChanged, mainConnect
         {endpoints.map((endpoint) => (editing?.id === endpoint.id
           ? <EndpointForm key={endpoint.id} initial={editing} onClose={() => setEditing(null)} onSaved={(text) => { setEditing(null); setNote(text); changed(); }} />
           : <EndpointCard key={endpoint.id} endpoint={endpoint} onEdit={() => { setNote(''); setEditing(draftFor(endpoint)); }} onRemoved={() => { setNote(`Removed ${endpoint.label}.`); changed(); }} />))}
-        {editing && !editing.id && <EndpointForm initial={editing} onClose={() => setEditing(null)} onSaved={(text) => { setEditing(null); setNote(text); changed(); }} />}
+        {editing && !editing.id && <EndpointForm initial={editing} onClose={() => { setEditing(null); setNote(''); }} onSaved={(text) => { setEditing(null); setNote(text); changed(); }} />}
+        {importing && !editing && <EndpointImportPanel
+          onClose={() => setImporting(false)}
+          onImported={(imported, warning) => {
+            setImporting(false);
+            setEditing(draftFromImport(imported));
+            setNote(`${warning ? `${warning} ` : ''}Imported ${imported.label}. Check the address first: your key will be sent to ${new URL(imported.baseUrl).host}. Then add the key, press Test and Save endpoint.`);
+          }}
+        />}
       </div>
       {note && <p className="pk-hint" role="status">{note}</p>}
-      {!editing && <button type="button" className="edit-text-btn edit-text-btn--outline settings-endpoints__add self-start" onClick={() => { setNote(''); setEditing(draftFor()); }} data-automation-id="settings.endpoint.add">Add endpoint</button>}
+      {!editing && !importing && (
+        <div className="settings-endpoints__presets" data-testid="endpoint-presets">
+          <span className="pk-hint">Quick add:</span>
+          {ENDPOINT_MEDIA.map((media) => (
+            <div key={media} className="settings-endpoints__preset-row">
+              <span className="pk-hint">{ENDPOINT_MEDIA_LABELS[media]}</span>
+              {ENDPOINT_PRESETS.filter((preset) => preset.media === media).map((preset) => <button key={preset.id} type="button" className="edit-text-btn edit-text-btn--outline" onClick={() => { setNote(preset.hint); setEditing(draftFromPreset(preset)); }} data-automation-id={`settings.endpoint.preset.${preset.id}`}>{preset.buttonLabel}</button>)}
+            </div>
+          ))}
+        </div>
+      )}
+      {!editing && !importing && (
+        <div className="settings-endpoints__preset-row">
+          <button type="button" className="edit-text-btn edit-text-btn--outline settings-endpoints__add" onClick={() => { setNote(''); setEditing(draftFor()); }} data-automation-id="settings.endpoint.add">Add endpoint</button>
+          <button type="button" className="edit-text-btn edit-text-btn--outline settings-endpoints__add" onClick={() => { setNote(''); setImporting(true); }} data-automation-id="settings.endpoint.import">Import</button>
+        </div>
+      )}
     </section>
   );
 };

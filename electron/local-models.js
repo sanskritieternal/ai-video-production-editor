@@ -17,6 +17,23 @@ const ALLOWED_DOWNLOAD_HOSTS = [/^github\.com$/, /(^|\.)githubusercontent\.com$/
 
 const errorText = (error) => (error instanceof Error ? error.message : String(error));
 
+/** The waits before a refused rename is tried again. */
+const RENAME_WAITS_MS = [50, 150, 400, 1000, 2000];
+/**
+ * Renames a file or folder, trying again when Windows refuses for the moment: a virus scanner holds a file that was just written, and the
+ * install of a model failed on it (APP-572). Other errors, and a refusal that stays, are passed on.
+ */
+const renameWithRetry = async (from, to, rename = fsp.rename, waits = RENAME_WAITS_MS) => {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await rename(from, to);
+    } catch (error) {
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes(error && error.code) || attempt >= waits.length) throw error;
+      await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+    }
+  }
+};
+
 /** A folder the user may pick: absolute, plain text, not a file. */
 const checkFolderInput = (value) => {
   if (typeof value !== 'string') return { ok: false, error: 'Choose a folder for the voice models.' };
@@ -170,16 +187,16 @@ const createModelStore = (deps) => {
           await runTar(file, unpacked, controller.signal, item.members || []);
           const top = item.strip ? await singleChildDir(unpacked) : null;
           const from = top || unpacked;
-          for (const name of await fsp.readdir(from)) await fsp.rename(path.join(from, name), path.join(assembled, name));
+          for (const name of await fsp.readdir(from)) await renameWithRetry(path.join(from, name), path.join(assembled, name));
         } else {
-          await fsp.rename(file, path.join(assembled, item.name));
+          await renameWithRetry(file, path.join(assembled, item.name));
         }
       }
       const lacking = core.readPackState(path.join(work, 'assembled'), pack).missing.filter((name) => name !== core.MARKER);
       if (lacking.length) throw new Error(`The unpacked model is missing ${lacking.join(', ')}.`);
       const target = core.packDirOf(modelsDir, pack);
       await fsp.rm(target, { recursive: true, force: true });
-      await fsp.rename(assembled, target);
+      await renameWithRetry(assembled, target);
       await fsp.writeFile(path.join(target, core.MARKER), JSON.stringify({ id: pack.id, files: items.map((item) => ({ name: item.name, sha256: item.sha256, bytes: item.bytes, source: item.url })), installedAt: new Date().toISOString() }, null, 2), 'utf8');
       emit({ phase: 'done', received: total, total });
       return { ok: true };
@@ -226,4 +243,4 @@ const createModelStore = (deps) => {
   };
 };
 
-module.exports = { createModelStore, checkFolderInput, suggestFolder, ALLOWED_DOWNLOAD_HOSTS, SETTINGS_FILE };
+module.exports = { createModelStore, checkFolderInput, suggestFolder, ALLOWED_DOWNLOAD_HOSTS, SETTINGS_FILE, renameWithRetry };

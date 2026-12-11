@@ -6,7 +6,7 @@ import { describeVoiceUsed, resolveVoice } from '../services/resolveVoice';
 import { settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { describeProfile, lockVoice, profileFromLegacyFields, sanitizeProfile } from '../services/characterVoice';
 import { edgeVoiceShortLabel, engineIsPaid, fetchEdgeVoices, isDesktopEngineAvailable, type VoiceEngine } from '../services/voiceStudio';
-import { describeSuggestion, detectScriptLanguage, suggestNarratorVoice, type NarratorSuggestion } from '../services/narratorSuggestion';
+import { describeSuggestion, detectScriptLanguage, shouldApplySuggestion, suggestNarratorVoice, type NarratorSuggestion } from '../services/narratorSuggestion';
 import { resolveVoiceType } from '../services/videoNarrationPrompt';
 import CharacterVoicePicker from './CharacterVoicePicker';
 import { describeFit, describeLengthChange, narrationFit, suggestClipSeconds, type FitLine } from '../services/narrationFit';
@@ -33,6 +33,8 @@ type Props = {
   onSetClipSeconds?: (seconds: number) => void;
   /** Opens a shot's text (the Storyboard) so a long line can be shortened. */
   onOpenShotText?: (shot: number) => void;
+  /** Which film is open (its folder, or its title before it is saved): the suggested voice is applied once for each. */
+  film?: string;
 };
 
 const DEFAULT_NARRATOR: NarratorVoice = { provider: 'gemini', voice: 'Kore' };
@@ -41,7 +43,7 @@ const DEFAULT_NARRATOR: NarratorVoice = { provider: 'gemini', voice: 'Kore' };
  * One narrator for the whole film: choose a provider and voice once, record every spoken line with it,
  * film the clips silent and lay the recordings over them.
  */
-export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references, clipSeconds, clipOptions, onSetClipSeconds, onOpenShotText }) => {
+export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBible, setShotPrompts, setMediaItems, context, clipSourceUrl, references, clipSeconds, clipOptions, onSetClipSeconds, onOpenShotText, film = '' }) => {
   const narrator: NarratorVoice = isNarratorVoice(storyBible.narratorVoice) ? storyBible.narratorVoice : DEFAULT_NARRATOR;
   const characters = (references || []).filter((reference) => reference.type === 'character');
   const narratorCharacter = narrator.characterId ? characters.find((reference) => reference.id === narrator.characterId) : undefined;
@@ -52,7 +54,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
   const [musicId, setMusicId] = useState('');
   // A starting voice from the film's language and the narrator's type (a free Edge voice; needs the desktop app).
   const [suggested, setSuggested] = useState<{ suggestion: NarratorSuggestion; shortName: string } | null>(null);
-  const suggestionApplied = useRef(false);
+  const suggestionApplied = useRef<string | null>(null);
   const narratedTexts = shots.map((shot) => shot.voiceoverText || '').filter((text) => text.trim());
   const narratedKey = narratedTexts.join('\n');
   const narratorUnset = !isNarratorVoice(storyBible.narratorVoice);
@@ -67,14 +69,14 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
       const found = suggestNarratorVoice({ language: detectScriptLanguage(narratedTexts), type: narratorType, voices });
       setSuggested(found ? { suggestion: found, shortName: edgeVoiceShortLabel(found.name) } : null);
       // A film that has no narrator and no recordings yet starts with it, once; a film that already has either is left alone.
-      if (found && narratorUnset && noRecordingsYet && !suggestionApplied.current) {
-        suggestionApplied.current = true;
+      if (found && shouldApplySuggestion({ narratorUnset, noRecordingsYet, film, appliedFor: suggestionApplied.current })) {
+        suggestionApplied.current = film;
         setStoryBible((previous) => (isNarratorVoice(previous.narratorVoice) ? previous : { ...previous, narratorVoice: narratorFromProfile(lockVoice({ engine: 'edge', voice: found.name, rate: 0, pitch: 0, volume: 0 })) }));
       }
     }).catch(() => { if (!cancelled) setSuggested(null); });
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [narratedKey, narratorUnset, noRecordingsYet, narratorType]);
+  }, [narratedKey, narratorUnset, noRecordingsYet, narratorType, film]);
 
   const clipSound: NarrationClipSound = isNarrationClipSound(storyBible.narrationClipSound) ? storyBible.narrationClipSound : DEFAULT_NARRATION_CLIP_SOUND;
   const spoken = shots.filter((shot) => shot.voiceoverText?.trim()).length;

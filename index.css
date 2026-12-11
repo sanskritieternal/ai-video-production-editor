@@ -7713,6 +7713,10 @@ body[data-theme="light"] .settings select { color-scheme: light; }
 .settings-endpoints { gap: 0.85rem; }
 .settings-endpoints > .pk-hint { line-height: 1.5; max-width: 72ch; }
 .settings-endpoint__where { overflow-wrap: anywhere; }
+.settings-endpoints__presets, .settings-endpoints__preset-row { display: flex; gap: 0.5rem; }
+.settings-endpoints__presets { flex-direction: column; }
+.settings-endpoints__preset-row { flex-wrap: wrap; align-items: center; }
+.settings-endpoints__preset-row > .pk-hint { min-width: 6.5rem; }
 .settings-endpoint-form .pk-field, .settings-endpoint-details .pk-field { gap: 0.4rem; min-width: 0; }
 .settings-endpoint-form .pk-field > span:first-child, .settings-endpoint-details .pk-field > span:first-child { font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.04em; }
 .settings-endpoint-form .pk-hint, .settings-endpoint-details .pk-hint { line-height: 1.5; overflow-wrap: anywhere; }

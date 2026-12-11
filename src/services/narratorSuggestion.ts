@@ -94,6 +94,13 @@ export const suggestNarratorVoice = (input: { language: ScriptLanguage | null; t
   return { name: voice.name, locale: voice.locale, language: language.label, type: adult, assumed: type === null, adultInstead: type === 'boy' || type === 'girl' };
 };
 
+/**
+ * Whether the suggested voice is chosen for the film without a click: only for a film with no narrator and no recording, and once for
+ * each film. The panel stays open when another film is opened, so "once" has to be per film and not per panel (APP-573).
+ */
+export const shouldApplySuggestion = (input: { narratorUnset: boolean; noRecordingsYet: boolean; film: string; appliedFor: string | null }): boolean =>
+  input.narratorUnset && input.noRecordingsYet && input.appliedFor !== input.film;
+
 /** "Madhur (Hindi, man)": the short name Edge voices are shown by, the language and the type. */
 export const describeSuggestion = (suggestion: NarratorSuggestion, shortName: string): string =>
   `${shortName} (${suggestion.language}, ${suggestion.type}${suggestion.assumed ? ', assumed: the narrator has no type set' : ''}${suggestion.adultInstead ? ', no free child voice' : ''})`;
