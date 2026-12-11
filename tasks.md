@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 36 |
-| Owner list (O-, L-) | 86 |
+| Owner list (O-, L-) | 85 |
 | Plans in future-improvements/ | 23 of 76 |
-| Completed or closed tracker rows | 602 (listed at the end) |
+| Completed or closed tracker rows | 603 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -161,7 +161,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-214 | Open | Try the new image engines with your keys (this costs money): one picture each with GPT Image 2.6 Flare, Seedream 5.5 and its Edit, and Soul 2. If Higgsfield shows you a Soul price, tell me and I add… | Check on your machine. |
 | O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
-| O-80 | Open | Film one shot with a video model using a clearly different lens (for example 200mm, then 14mm on a shot with no start frame) and see whether the look follows. Branch feat/filming-lens-and-final-promp… | Check on your machine; your word for push. |
 
 ## 3. Plans in future-improvements/
 
@@ -248,7 +247,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>602 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>603 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -795,6 +794,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-596 | Completed | The lens chosen for a shot did not reach the video prompt, the lens and focus controls were only on Storyboard, and the Filming prompt prev… |
 | APP-598 | Completed | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing |
 | APP-599 | Completed | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience o… |
+| APP-600 | Completed | Filming does not say that a shot starting from a picture keeps the picture's lens look |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |
