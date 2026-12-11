@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.252] - 2026-12-11
+
 ### Fixed
 
 - Export: still pictures, logos and standard-definition video keep their colours in an HD or Rec.709 export (pure red came out orange-red) (APP-724).
