@@ -358,7 +358,7 @@ const synthesizeWithServer = async (text: string, settings: VoiceSettings): Prom
 
 /** The voices the custom server lists (its voices route), or a sentence saying why not. */
 export const fetchServerVoices = async (): Promise<ServerVoice[]> => {
-  // A picked voice endpoint speaks instead of the server address, so the list is its list (APP-595).
+  // A picked voice endpoint speaks instead of the server address, so the list is its list (APP-598).
   const picked = findEndpointChoice(loadVoiceEndpoint(), 'audio');
   if (picked) {
     const { endpointVoiceList } = await import('./endpointVoices');

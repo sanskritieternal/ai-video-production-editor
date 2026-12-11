@@ -1,5 +1,5 @@
 /**
- * The voices of a saved voice endpoint, for "Load voices" on a Custom server voice (APP-595). Only VEO Studio publishes a
+ * The voices of a saved voice endpoint, for "Load voices" on a Custom server voice (APP-598). Only VEO Studio publishes a
  * list the app can read; any other endpoint is typed by hand. Pure code (the HTTP call is passed in), so node can test it.
  */
 import type { CustomEndpoint } from './customEndpoints.ts';
