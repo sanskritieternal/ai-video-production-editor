@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.250] - 2026-12-11
+
 ### Fixed
 
 - Filming a shot again: the earlier takes are no longer lost when the project is saved (APP-594).
