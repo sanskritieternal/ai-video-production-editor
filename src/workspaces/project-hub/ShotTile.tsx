@@ -5,6 +5,7 @@ import { useBatchFailure } from '../../services/batchFailures';
 import { FilmIcon } from '../../components/icons';
 import { videoReviewFor } from '../../utils/videoReview';
 import { TAKE_VERDICT_CHIP } from './ShotTakeReviewPanel';
+import { CHAIN_DRIFT_HINT_AT, type ChainStatus } from '../../services/frameChain';
 
 /** Compact shot tile for the Storyboard / Filming boards. Details live in the inspector beside the grid. */
 export const ShotTile: React.FC<{
@@ -15,7 +16,9 @@ export const ShotTile: React.FC<{
     onSelect: () => void;
     /** CSS aspect-ratio of the frame, e.g. "9 / 16". */
     aspect?: string;
-}> = ({ shot, label, active, mode, onSelect, aspect = '16 / 9' }) => {
+    /** Filming, Auto-chain: what the clip started from. */
+    chain?: ChainStatus;
+}> = ({ shot, label, active, mode, onSelect, aspect = '16 / 9', chain }) => {
     const image = shot.imageUrl || shot.startFrameUrl || shot.sketchUrl || null;
     const busy = mode === 'filming'
         ? Boolean(shot.isFilming)
@@ -50,6 +53,9 @@ export const ShotTile: React.FC<{
                     {!busy && mode === 'storyboard' && score !== null && <span className="pk-chip" title="Cinematography score">{score}%</span>}
                     {!busy && stale.image && image && <span className="pk-chip pk-chip--warn" title="The prompt, camera, lens, characters or place changed after this picture was made. Make it again to match.">Out of date</span>}
                     {!busy && !stale.image && stale.video && <span className="pk-chip pk-chip--warn" title="The motion or the starting picture changed after this clip was made. Film it again to match.">Clip out of date</span>}
+                    {!busy && chain?.chained && !chain.outOfDate && <span className="pk-chip pk-chip--accent" title="This clip started from the end of the clip before it.">Chained</span>}
+                    {!busy && hasVideo && chain?.outOfDate && !stale.video && <span className="pk-chip pk-chip--warn" title="The clip before this one changed. Film it again to match.">Clip out of date</span>}
+                    {!busy && chain?.chained && chain.depth >= CHAIN_DRIFT_HINT_AT && <span className="pk-chip pk-chip--warn" title={`${chain.depth} chained clips in a row: the look may have drifted.`}>Drift</span>}
                     {shot.burstFrame && <span className="pk-chip pk-chip--accent" title="Burst Frame: Filming uses the 20-shot burst prompt (5 s, no audio)">Burst</span>}
                 </span>
             </span>

@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Filming: **Frame mode** has a new **Auto-chain** choice. Each shot of a scene starts from a frame near the end of the clip before it, so the clips continue each other. **Manual** is still the default. A shot can opt out, pin its own picture or continue across a scene cut; later clips are marked out of date when an earlier one changes (APP-595).
+
 ### Fixed
 
 - Export: still pictures, logos and standard-definition video keep their colours in an HD or Rec.709 export (pure red came out orange-red) (APP-724).

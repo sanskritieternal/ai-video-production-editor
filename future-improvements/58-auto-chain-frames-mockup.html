@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock-up: Auto-chain frames</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:#f4f5f8;color:#1d2030;padding:18px}
+  h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:20px 0 8px}
+  p{margin:4px 0}.muted{color:#686d80;font-size:12.5px}
+  .card{background:#fff;border:1px solid #e0e2ea;border-radius:12px;padding:12px}
+  button,select{font:inherit;border:1px solid #cfd2dd;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;color:inherit}
+  button.primary{background:#5b3fd1;border-color:#5b3fd1;color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  .seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+  .seg button.on{background:#5b3fd1;border-color:#5b3fd1;color:#fff}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .layout{display:grid;grid-template-columns:1fr 310px;gap:14px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+  .shot{cursor:pointer;padding:8px}.shot.sel{outline:2px solid #5b3fd1}
+  .pair{display:flex;gap:4px;margin-top:6px}.pair>div{flex:1;min-width:0}
+  svg{display:block;width:100%;border-radius:6px;background:#ddd}
+  .lbl{font-size:10.5px;color:#686d80;text-transform:uppercase;letter-spacing:.04em}
+  .empty{aspect-ratio:16/9;border:1px dashed #c5c8d4;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a8fa0}
+  .tag{display:inline-block;font-size:11px;border-radius:99px;padding:1px 8px;margin:6px 4px 0 0;background:#eceef4}
+  .tag.chain{background:#e5defc;color:#3d26a0}.tag.stale{background:#ffe3c2;color:#8a4b00}.tag.ok{background:#d9f2df;color:#17632c}.tag.run{background:#d8ebff;color:#0b4f8f}
+  .strip{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.strip div{font-size:10px;text-align:center;color:#686d80}
+  .strip .pick svg{outline:3px solid #1f9d4c}.strip .bad svg{opacity:.55}
+  #screen{max-width:520px}
+  .log{font-size:12px;max-height:130px;overflow:auto;margin:0;padding-left:18px}
+</style>
+</head>
+<body>
+<h1>Auto-chain frames: how it would work</h1>
+<p class="muted">A mock-up with drawn pictures. Nothing here calls a video model. The yellow ball stands for whatever moves in your clip.</p>
+
+<div class="card bar" style="margin-top:10px">
+  <strong>Frame mode</strong>
+  <span class="seg"><button id="mManual">Manual (today)</button><button id="mAuto">Auto-chain</button></span>
+  <button class="primary" id="film">1. Film all shots</button>
+  <button id="play" disabled>2. Play Scene 1</button>
+  <button id="reset">Start over</button>
+</div>
+<p id="explain"></p>
+
+<div class="layout">
+  <div>
+    <div id="scenes"></div>
+    <h2>Play the scene</h2>
+    <div class="card"><div id="screen"><div class="empty">Film the shots, then press Play</div></div><p class="muted" id="caption"></p></div>
+    <h2>What the app is doing</h2>
+    <div class="card"><ol class="log" id="log"></ol></div>
+  </div>
+  <div class="card" id="panel"></div>
+</div>
+
+<script>
+const DRIFT_AT = 5;
+// still = storyboard composition [ball x, ball y]; move = where the action ends
+const DEF = [
+  [1,1,[40,60],[110,45],0],[1,2,[170,30],[150,70],0],[1,3,[60,25],[200,40],0],
+  [1,4,[220,65],[250,35],0],[1,5,[120,20],[90,65],0],[1,6,[200,50],[280,60],0],
+  [2,1,[50,55],[130,30],1],[2,2,[240,25],[170,60],1]
+];
+let mode='auto', shots=[], sel=1, busy=false;
+const $=id=>document.getElementById(id);
+const fresh=()=>DEF.map(([scene,n,still,move,bg],i)=>({i,scene,n,still,move,bg,own:'auto',clip:null,stale:false,running:false,oldStill:false}));
+const name=s=>`S0${s.scene}-0${s.n}`;
+const prev=s=>s.n>1?shots[s.i-1]:null;
+
+function pic(st,blur=0,dark=0){
+  const sky=st.bg?'#5a6fa8':'#9fc8e8', ground=st.bg?'#4d4a6b':'#7a9a55';
+  return `<svg viewBox="0 -45 320 180" style="aspect-ratio:16/9;filter:hue-rotate(${st.d*9}deg) blur(${blur}px) brightness(${1-dark})">
+  <rect y="-45" width="320" height="180" fill="${sky}"/><rect y="64" width="320" height="71" fill="${ground}"/>
+  <path d="M10 64h40v-22l-20-14-20 14z" fill="#a5674a"/><circle cx="285" cy="48" r="17" fill="#3f7a45"/><rect x="282" y="58" width="6" height="12" fill="#5a4030"/>
+  <circle cx="${st.x}" cy="${st.y}" r="11" fill="#ffc93c" stroke="#6b4a00" stroke-width="2"/></svg>`;
+}
+const stillState=s=>({x:s.still[0],y:s.still[1],bg:s.bg,d:0,depth:0});
+
+// What start picture would this shot use right now, and why?
+function startFor(s){
+  if(s.own==='pinned') return {st:{x:160,y:45,bg:s.bg,d:0,depth:0},why:'Your pinned picture',from:null};
+  const p=prev(s);
+  if(mode==='auto'&&s.own==='auto'&&p&&p.clip)
+    return {st:{...p.clip.end,depth:p.clip.start.depth+1},why:`Chained from ${name(p)}`,from:p};
+  let why='Storyboard still';
+  if(mode==='auto'&&s.n===1) why='Storyboard still (first shot of a scene)';
+  else if(mode==='auto'&&s.own==='off') why='Storyboard still (chain switched off here)';
+  return {st:stillState(s),why,from:null};
+}
+function log(t){const li=document.createElement('li');li.textContent=t;$('log').appendChild(li);$('log').scrollTop=1e6}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function filmOne(s){
+  const a=startFor(s);
+  s.running=true;s.clip=null;draw();
+  log(`${name(s)}: filming. Start frame = ${a.why.toLowerCase()}.`);
+  await wait(800);
+  const st=a.st;
+  s.clip={start:st,why:a.why,from:a.from?a.from.i:null,
+    end:{...st,x:(st.x+s.move[0]*2)/3,y:(st.y+s.move[1]*2)/3,d:st.d+(mode==='auto'?1:0)}};
+  s.oldStill=a.from!==null;s.running=false;s.stale=false;
+  const next=shots[s.i+1];
+  if(mode==='auto'&&next&&next.scene===s.scene&&next.own==='auto')
+    log(`${name(s)}: done. Picked a clean frame near the end and gave it to ${name(next)}.`);
+  else log(`${name(s)}: done.`);
+  draw();
+}
+async function filmAll(){
+  busy=true;$('log').innerHTML='';shots.forEach(s=>{s.clip=null;s.stale=false});draw();
+  if(mode==='manual'){log('Manual: every shot is filmed at the same time.');await Promise.all(shots.map(filmOne));}
+  else{
+    log('Auto-chain: shots inside a scene wait for each other. The two scenes run side by side.');
+    await Promise.all([1,2].map(async sc=>{for(const s of shots.filter(x=>x.scene===sc))await filmOne(s)}));
+  }
+  busy=false;draw();
+}
+async function redo(s){
+  busy=true;draw();
+  s.move=[40+Math.random()*240,20+Math.random()*50];
+  shots.filter(x=>x.scene===s.scene&&x.n>s.n).every(x=>{
+    if(mode!=='auto'||x.own!=='auto'||!x.clip)return false; x.stale=true;return true});
+  await filmOne(s);
+  if(shots.some(x=>x.stale))log('Later chained clips are marked "Out of date". They are not filmed again until you ask.');
+  busy=false;draw();
+}
+async function play(){
+  const list=shots.filter(s=>s.scene===1);busy=true;draw();
+  let last=null, jumps=0;
+  for(const s of list){
+    const c=s.clip;
+    const jump=last&&Math.hypot(last.x-c.start.x,last.y-c.start.y)>3;
+    if(jump){jumps++;$('caption').textContent=`CUT: the picture jumps between clips (before ${name(s)})`;$('screen').style.outline='4px solid #e0522f';await wait(700);$('screen').style.outline='';}
+    for(let f=0;f<=18;f++){
+      const t=f/18;
+      $('screen').innerHTML=pic({x:c.start.x+(c.end.x-c.start.x)*t,y:c.start.y+(c.end.y-c.start.y)*t,bg:s.bg,d:c.start.d});
+      $('caption').textContent=`Playing ${name(s)}`+(last&&!jump?' (continues smoothly)':'');
+      await wait(55);
+    }
+    last=c.end;
+  }
+  $('caption').textContent=mode==='auto'&&jumps?'It jumped because an earlier clip changed and the later ones are out of date.':mode==='auto'?'Auto-chain: one continuous movement. The slow colour change is the drift.':'Manual: each clip starts from its own storyboard still, so it jumps.';
+  busy=false;draw();
+}
+function tags(s){
+  if(s.running)return '<span class="tag run">Filming…</span>';
+  if(!s.clip)return '<span class="tag">Not filmed</span>';
+  let h=s.stale?'<span class="tag stale">Out of date</span>':'<span class="tag ok">Rendered</span>';
+  if(s.clip.from!==null)h+=`<span class="tag chain">⛓ from ${name(shots[s.clip.from])}</span>`;
+  if(s.clip.start.depth>=DRIFT_AT)h+='<span class="tag stale">Drift hint</span>';
+  return h;
+}
+function draw(){
+  $('mManual').className=mode==='manual'?'on':'';$('mAuto').className=mode==='auto'?'on':'';
+  ['mManual','mAuto','film','reset'].forEach(id=>$(id).disabled=busy);
+  $('play').disabled=busy||!shots.filter(s=>s.scene===1).every(s=>s.clip);
+  $('explain').textContent=mode==='auto'
+    ?'Auto-chain: the first shot of a scene uses its storyboard still. Every later shot starts where the clip before it ended.'
+    :'Manual: each shot starts from its own storyboard still. This is how the app works today.';
+  $('scenes').innerHTML=[1,2].map(sc=>`<h2>Scene ${sc}</h2><div class="shots">`+shots.filter(s=>s.scene===sc).map(s=>`
+    <div class="card shot ${sel===s.i?'sel':''}" data-i="${s.i}"><strong>${name(s)}</strong>
+      <div class="pair"><div><div class="lbl">Start</div>${pic(s.clip?s.clip.start:startFor(s).st)}</div>
+      <div><div class="lbl">Ends on</div>${s.clip?pic(s.clip.end):'<div class="empty">–</div>'}</div></div>${tags(s)}</div>`).join('')+'</div>').join('');
+  document.querySelectorAll('.shot').forEach(el=>el.onclick=()=>{sel=+el.dataset.i;draw()});
+  panel();
+}
+function panel(){
+  const s=shots[sel], a=s.clip?{st:s.clip.start,why:s.clip.why}:startFor(s);
+  const next=shots[s.i+1];
+  let h=`<strong>${name(s)}: Frame Guides</strong>
+    <div class="lbl" style="margin-top:10px">Start frame</div>${pic(a.st)}<p class="muted">${a.why}</p>`;
+  if(mode==='auto'){
+    h+=`<div class="lbl">This shot</div><select id="own" ${busy?'disabled':''}>
+      <option value="auto">Auto (follow the chain)</option><option value="off">Off (use storyboard)</option><option value="pinned">Pin my own picture</option></select>`;
+    if(s.oldStill&&s.clip)h+=`<div class="lbl" style="margin-top:10px">Storyboard still (kept, not lost)</div>${pic(stillState(s))}
+      <button id="back" style="margin-top:6px" ${busy?'disabled':''}>Reset to storyboard</button>`;
+    if(s.clip&&s.clip.start.depth>=DRIFT_AT)h+=`<p class="tag stale" style="border-radius:8px">This is chained clip number ${s.clip.start.depth} in a row. Colours may have shifted: consider resetting.</p>`;
+  }
+  if(s.clip&&mode==='auto'&&next&&next.scene===s.scene){
+    const e=s.clip.end, f=(k,blur,dark,cls,t)=>`<div class="${cls}">${pic({...e,x:e.x-k*5},blur,dark)}${t}</div>`;
+    h+=`<div class="lbl" style="margin-top:12px">Choosing the frame for the next shot</div><div class="strip">
+      ${f(4,0,0,'','ok')}${f(3,0,0,'','ok')}${f(2,0,0,'','ok')}${f(1,0,0,'pick','chosen')}${f(0,2.5,.25,'bad','blurred')}</div>
+      <p class="muted">The very last frame is not always taken. If none is clean, the storyboard still is used.</p>`;
+  }
+  h+=`<p style="margin-top:10px"><button id="redo" ${busy||!s.clip?'disabled':''}>Film this shot again</button></p>
+    <p class="muted">Try: film all, pick S01-02, film it again and watch the later shots.</p>`;
+  $('panel').innerHTML=h;
+  if($('own')){$('own').value=s.own;$('own').onchange=e=>{s.own=e.target.value;if(s.clip)s.stale=true;draw()};}
+  if($('back'))$('back').onclick=()=>{s.own='off';s.stale=true;log(`${name(s)}: reset to storyboard. Film it again to apply; a new chain starts here.`);draw()};
+  $('redo').onclick=()=>redo(s);
+}
+function restart(){shots=fresh();sel=1;busy=false;$('log').innerHTML='';$('caption').textContent='';$('screen').innerHTML='<div class="empty">Film the shots, then press Play</div>';draw()}
+$('mManual').onclick=()=>{mode='manual';restart()};
+$('mAuto').onclick=()=>{mode='auto';restart()};
+$('film').onclick=filmAll;$('play').onclick=play;$('reset').onclick=restart;
+restart();
+</script>
+</body>
+</html>
