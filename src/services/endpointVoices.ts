@@ -13,10 +13,11 @@ export const endpointVoiceList = async (endpoint: CustomEndpoint, apiKey: string
   if (!answer.ok) throw new Error(`${endpoint.label} refused the voice list (HTTP ${answer.status}). Type the voice id.`);
   let json: unknown;
   try { json = JSON.parse(answer.text); } catch { json = undefined; }
-  // Only ids the app sends as written: any other name would be replaced by the endpoint's own voice without a word.
-  const voices = readVeoVoices(json).types.flatMap((type) => type.voices)
-    .filter((voice) => isVeoStudioVoiceId(voice.id))
-    .map((voice) => ({ id: voice.id, label: [voice.name, voice.language, voice.gender].filter(Boolean).join(' · ') }));
+  // With a voice type saved on the endpoint, only that type is listed. A name two types share is listed once.
+  const saved = endpoint.veo?.voiceType;
+  const voices = readVeoVoices(json).types.filter((type) => !saved || type.id === saved)
+    .flatMap((type) => type.voices.map((voice) => ({ id: voice.id, label: [voice.name, voice.language, voice.gender, voice.tone, type.name].filter(Boolean).join(' · ') })))
+    .filter((voice, index, all) => isVeoStudioVoiceId(voice.id) && all.findIndex((other) => other.id === voice.id) === index);
   if (!voices.length) throw new Error(`${endpoint.label} answered, but its list holds no voice this app can read. Type the voice id.`);
   return voices;
 };

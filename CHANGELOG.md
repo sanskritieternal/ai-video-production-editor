@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- VEO Studio voice endpoint: Premium and Standard voices (such as `grace` or `heart`) are now sent as chosen instead of being replaced by the endpoint's default voice, and **Load voices** lists them. A voice of a different type than the one saved on the endpoint is sent without that type's speed or instructions.
+
 ## [3.2.249] - 2026-12-11
 
 ### Fixed

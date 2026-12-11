@@ -32,6 +32,10 @@ test('each option goes only to the model or voice that takes it', () => {
   assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, { voiceType: 'global', speed: 1.25, instructions: 'x' }), { type: 'global', speed: 1.25 });
   assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, { voiceType: 'premium', speed: 1.25, instructions: 'calm' }), { type: 'premium', instructions: 'calm' });
   assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, {}), {});
+  // A voice of another type than the saved one is sent without the type and its settings (APP-597).
+  assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, { voiceType: 'premium', instructions: 'calm' }, 'hi-in-madhur'), {});
+  assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, { voiceType: 'global', speed: 1.25 }, 'grace'), {});
+  assert.deepEqual(veoStudioOptionFields('audio', 'voiceover', undefined, { voiceType: 'standard', speed: 1.25 }, 'heart'), { type: 'standard', speed: 1.25 });
 });
 
 test('the mode follows the pictures: text, start, frames or ingredients', () => {
