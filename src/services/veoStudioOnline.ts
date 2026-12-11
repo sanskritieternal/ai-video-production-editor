@@ -232,7 +232,7 @@ const aspectFor = (media: 'image' | 'video', wanted: string): string => (ASPECTS
 export const VEO_STUDIO_DEFAULT_VOICE = 'en-us-andrew';
 
 /** VEO Studio voice ids look like en-us-andrew; another engine's voice name (en-US-AriaNeural, alloy) is not sent to it. */
-const isVoiceId = (voice: string) => /^[a-z]{2,3}-[a-z]{2}-[a-z0-9]+$/.test(voice);
+export const isVeoStudioVoiceId = (voice: string) => /^[a-z]{2,3}-[a-z]{2}-[a-z0-9]+$/.test(voice);
 
 /** Fits what a page asks for to what the API accepts. */
 export const veoStudioInput = <T extends { prompt: string; model: string; aspectRatio?: string; durationSeconds?: number; voice?: string; references?: readonly EndpointPicture[] }>(endpoint: Pick<CustomEndpoint, 'voice'>, media: FileMedia, input: T): T => {
@@ -240,7 +240,7 @@ export const veoStudioInput = <T extends { prompt: string; model: string; aspect
   if (media === 'audio') {
     if (input.prompt.trim().length < 20) throw new Error('VEO Studio needs at least 20 characters of text for a voiceover.');
     const asked = (input.voice || '').trim();
-    return { ...input, model, voice: isVoiceId(asked) ? asked : endpoint.voice?.trim() || VEO_STUDIO_DEFAULT_VOICE };
+    return { ...input, model, voice: isVeoStudioVoiceId(asked) ? asked : endpoint.voice?.trim() || VEO_STUDIO_DEFAULT_VOICE };
   }
   return {
     ...input,
