@@ -1,7 +1,7 @@
 // Voice studio: text to speech with one place to pick the engine and voice.
 // Engines: free Microsoft Edge neural voices (desktop app only, no key), Azure, Windows, Gemini, ElevenLabs, MiniMax,
 // and a custom voice server (VoiceStudio, voxwell, Mirli, any OpenAI-style server on this computer, your network or the cloud).
-import { isLocalEndpointModel } from './customEndpoints';
+import { findEndpointChoice, isLocalEndpointModel, readEndpointKey } from './customEndpoints';
 import { loadVoiceEndpoint, saveVoiceEndpoint, subscribeVoiceEndpoint } from './voiceEndpoint';
 import type { MediaItem } from '../types';
 import { getVideoDuration } from '../utils/helpers';
@@ -358,6 +358,13 @@ const synthesizeWithServer = async (text: string, settings: VoiceSettings): Prom
 
 /** The voices the custom server lists (its voices route), or a sentence saying why not. */
 export const fetchServerVoices = async (): Promise<ServerVoice[]> => {
+  // A picked voice endpoint speaks instead of the server address, so the list is its list (APP-595).
+  const picked = findEndpointChoice(loadVoiceEndpoint(), 'audio');
+  if (picked) {
+    const { endpointVoiceList } = await import('./endpointVoices');
+    const { localHttp } = await import('./localLlmService');
+    return endpointVoiceList(picked.endpoint, readEndpointKey(picked.endpoint.id), localHttp);
+  }
   const server = loadVoiceServer();
   const built = buildVoicesRequest(server, loadVoiceServerKey());
   if (!built.ok) throw new Error(built.error);

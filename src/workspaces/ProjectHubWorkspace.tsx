@@ -102,7 +102,7 @@ import { buildLoreSuggestionPrompt, parseLoreSuggestions } from '../data/loreGui
 import { summarizeWorld } from '../data/worldbuildingPresets';
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
 import { describeResolved, resolveVoice } from '../services/resolveVoice';
-import { effectiveAudioPolicy } from '../services/narrationClipSound';
+import { describeNarratedClips, effectiveAudioPolicy } from '../services/narrationClipSound';
 import { SOUND_NOTE_PREFIX, silenceClip, silenceNote } from '../services/silentClip';
 import { currentHubVoiceEndpoint, settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { isNarratorVoice } from '../services/narratorVoice';
@@ -10950,12 +10950,13 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 if (live.storyBible?.voiceChoicePending && live.storyBible?.voiceSource) live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceChoicePending: false }));
                 return true;
             }
+            const narratedClips = describeNarratedClips(live.storyBible?.narrationClipSound);
             const record = await confirmAction(
-                'Some shots have narration. Who should speak it?\n\nRecord it once: one voice in every shot, the clips are filmed silent. It needs a voice provider key and uses voice credits.\n\nVideo model speaks: free with each clip, but each clip is made on its own, so the voice can change from clip to clip.\n\nClosing this window picks "Video model speaks". You can change it later on this page.',
+                `Some shots have narration. Who should speak it?\n\nRecord it once: one voice in every shot. ${narratedClips}. It needs a voice provider key and uses voice credits.\n\nVideo model speaks: free with each clip, but each clip is made on its own, so the voice can change from clip to clip.\n\nClosing this window picks "Video model speaks". You can change it later on this page.`,
                 { title: 'Who speaks the narration?', confirmLabel: 'Record it once', cancelLabel: 'Video model speaks' },
             );
             live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceSource: record ? 'provider' : 'model', voiceChoicePending: false }));
-            if (record) notify('Clips will be filmed silent. When they are done, use "Record narrator" on this page to add the one voice.', { tone: 'info' });
+            if (record) notify(`${narratedClips}. When they are done, use "Record narrator" on this page to add the one voice.`, { tone: 'info' });
             return true;
         },
         // The context memory (ranking and review) and self-refine call Gemini, and self-refine can film a clip up to three times: say so before the batch starts.

@@ -6,9 +6,10 @@ import { describeProfile, profileSettings, profileUnusableReason, VOICE_PROFILE_
 import { engineProblem, switchEngine, withModel, withVoice, type PickerEngine, type VoiceEnvironment } from '../services/characterVoicePicker';
 import {
   GEMINI_ALL_VOICES, VOICE_ENGINE_LABELS, VOICE_ENGINE_NOTES, customVoiceProblem, edgeVoiceShortLabel, engineIsPaid, fetchEdgeVoices, fetchServerVoices, fetchWindowsVoices,
-  filterEdgeVoices, hasAzureCredentials, isDesktopEngineAvailable, localeLabel, synthesizeVoice, type EdgeVoice, type VoiceEngine, type VoiceSettings, type WindowsVoice,
+  filterEdgeVoices, hasAzureCredentials, isDesktopEngineAvailable, loadVoiceEndpoint, localeLabel, synthesizeVoice, type EdgeVoice, type VoiceEngine, type VoiceSettings, type WindowsVoice,
 } from '../services/voiceStudio';
 import type { ServerVoice } from '../services/voiceServer';
+import { findEndpointChoice } from '../services/customEndpoints';
 import { fetchElevenLabsVoices, type ElevenLabsVoice } from '../services/elevenLabsService';
 import { fetchLocalVoiceStatus, type LocalVoiceInfo } from '../services/localVoice';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -50,6 +51,7 @@ const CharacterVoicePicker: React.FC<Props> = ({ characterName, profile, outputF
   const player = useRef<HTMLAudioElement | null>(null);
   const engine = profile?.engine || '';
   const env = useMemo(() => environment(), [engine]);
+  const endpointName = findEndpointChoice(loadVoiceEndpoint(), 'audio')?.label;
   const problem = profile ? (engineProblem(profile.engine as PickerEngine, env) || profileUnusableReason(profile)) : null;
   // A list belongs to the engine it was loaded for: after another engine is chosen it is not shown.
   const shown = loadedFor === engine ? list : IDLE;
@@ -129,6 +131,7 @@ const CharacterVoicePicker: React.FC<Props> = ({ characterName, profile, outputF
       {profile && (
         <>
           <p className="text-[10px] text-fg-muted">{VOICE_ENGINE_NOTES[profile.engine as VoiceEngine]}</p>
+          {profile.engine === 'custom' && endpointName && <p className="text-[10px] text-fg-muted" data-testid="character-voice-endpoint">Spoken by your voice endpoint {endpointName}, chosen on the Voice page.</p>}
 
           {profile.engine === 'gemini' && (
             <select className="app-select app-select--compact text-xs" value={voiceValue} onChange={(event) => onChange(withVoice(profile, event.target.value))} aria-label="Gemini voice">

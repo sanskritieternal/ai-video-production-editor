@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 35 |
 | Owner list (O-, L-) | 85 |
 | Plans in future-improvements/ | 22 of 75 |
-| Completed or closed tracker rows | 595 (listed at the end) |
+| Completed or closed tracker rows | 597 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -40,8 +40,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
-| APP-595 | App | Bug | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing | Pending | List the endpoint's voices, or say the endpoint speaks and the voice id is typed by hand |
-| APP-596 | App | Bug | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience only | Pending | Word both from the clip sound setting |
+| APP-597 | App | Bug | A VEO Studio voice whose id is not shaped like hi-in-madhur (Premium and Standard voices such as grace or alpha, and a few Chinese ones) is replaced by the end… | Pending | Decide how a Premium or Standard voice is chosen and sent, or say that it cannot be used |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (3.2.247): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul models on the Images page; Auto unchanged. Checked… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (3.2.247): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library and path imports with transparency, waveforms for… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (3.2.247): ACES Transform effect and the export fix (APP-721). Colours checked in a dev server. Left: float nodes, 3D and depth, OpenE… |
@@ -246,7 +245,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>595 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>597 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -786,6 +785,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-572 | Completed | The OCR test "a worker failure reaches the caller as a sentence" fails now and then in the full suite on Windows |
 | APP-573 | Completed | A new film with narrated lines did not start with the suggested free Edge narrator voice: the panel showed the suggestion with "Use it" whi… |
 | APP-590 | Completed | Import a custom endpoint from JSON (paste, file or link) and copy a prompt that makes another AI write that JSON |
+| APP-595 | Completed | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing |
+| APP-596 | Completed | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience o… |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |
