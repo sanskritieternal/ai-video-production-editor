@@ -1,6 +1,6 @@
 # Plan 58: auto-chain frames, the last frame of one clip starts the next
 
-Status: stages 0-4 done (2026-12-11); stage 5 (release) waits for the owner (O-83). Date: 2026-12-09.
+Status: stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-595.
 Written 2026-12-09 as plan 56 / APP-551; renumbered on 2026-12-11 because those numbers were taken meanwhile. The code facts below were read on 2026-12-09, before the features from the original project and the 3.2.240 to 3.2.247 releases, so Stage 0 must check them again.
