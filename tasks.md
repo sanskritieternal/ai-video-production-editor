@@ -791,8 +791,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-591 | Completed | Word import: a heading that mentions footnotes keeps the notes in the text, the contents list is read with its page numbers, and a drop cap… |
 | APP-592 | Completed | Reading a scanned book, a Sanskrit or Hindi verse quoted between English lines is taken as a chapter title |
 | APP-593 | Completed | Filming a Silent shot: the take with sound that the note points to is gone once the project is saved |
-| APP-596 | Completed | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience o… |
 | APP-598 | Completed | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing |
+| APP-599 | Completed | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience o… |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |

@@ -19,7 +19,7 @@ export const DEFAULT_NARRATION_CLIP_SOUND: NarrationClipSound = 'ambience-only';
 export const isNarrationClipSound = (value: unknown): value is NarrationClipSound =>
   NARRATION_CLIP_SOUNDS.some((entry) => entry.id === value);
 
-/** What the app says about the clips once the narrator is recorded, for the film's "Clip sound under the narration" (APP-596). */
+/** What the app says about the clips once the narrator is recorded, for the film's "Clip sound under the narration" (APP-599). */
 export const describeNarratedClips = (choice: unknown): string => {
   const id = isNarrationClipSound(choice) ? choice : DEFAULT_NARRATION_CLIP_SOUND;
   return id === 'silent' ? 'Clips are filmed silent'
