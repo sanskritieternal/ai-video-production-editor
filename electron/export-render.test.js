@@ -242,7 +242,9 @@ test('text clips are drawn and a cross fade blends, without changing the length'
         }
         return { dir, project };
     };
-    const render = async ({ dir, project }, name) => renderTimeline(dir, project, { ...baseSettings, filename: name, delivery: { outputKind: 'video', audio: { enabled: false }, scaleMode: 'fit' } });
+    // A high bitrate: the frames below are compared byte for byte, and at a low one the encoder gives an earlier frame more or fewer bits
+    // depending on what follows it (the fade), differently for each number of processor cores.
+    const render = async ({ dir, project }, name) => renderTimeline(dir, project, { ...baseSettings, bitrateKbps: 60000, filename: name, delivery: { outputKind: 'video', audio: { enabled: false }, scaleMode: 'fit' } });
 
     const plain = await render(make(false, false), 'plain.mp4');
     const withText = await render(make(true, false), 'text.mp4');
