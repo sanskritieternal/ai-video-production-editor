@@ -124,3 +124,17 @@ test('the words of shot types, lights, cameras and lenses come from the shared p
   }
   assert.equal(listKnowledge('shotType').find((e) => e.id === 'closeup')?.prompt, 'close-up shot, detailed facial features, emotional connection, shallow depth of field');
 });
+
+test('a clip gets the lens: the shot\'s own, else a typed focal length, else the project default', async () => {
+  const { appendShotKnowledge, shotVideoLensWords } = await import('./registry.ts');
+  const prompts: Record<string, string> = { '85mm': '85mm portrait lens', '24mm': '24mm wide lens' };
+  const words = (shot: { lensPresetId?: string; focalLengthMm?: number }, project = '24mm') => shotVideoLensWords(shot, project, (id) => prompts[id]);
+  assert.equal(words({ lensPresetId: '85mm', focalLengthMm: 35 }), '85mm portrait lens');
+  assert.equal(words({}), '24mm wide lens');
+  assert.equal(words({ lensPresetId: 'auto' }), '');
+  assert.equal(words({ focalLengthMm: 35 }), '', 'the typed focal length wins over the project default');
+  assert.equal(words({}, 'auto'), '');
+  const sent = appendShotKnowledge('The detective turns.', { lensPresetId: '85mm' }, '85mm portrait lens');
+  assert.equal(sent, 'The detective turns. Framing and focus: 85mm portrait lens.');
+  assert.equal(appendShotKnowledge(sent, { lensPresetId: '85mm' }, '85mm portrait lens'), sent);
+});
