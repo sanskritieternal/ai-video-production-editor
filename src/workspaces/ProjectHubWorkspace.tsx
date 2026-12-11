@@ -10350,7 +10350,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             // The sound policy allows no model sound, and not every model has a switch for it: a clip that still has some is cleared (APP-558).
             const silenced = audioFx.allowModelAudio ? null : await silenceClip(bestAttempt.video.url, getBase64FromUrl, window.electron?.media?.stripAudioData);
             const chosenUrl = silenced ? silenced.url : bestAttempt.video.url;
-            if (silenced?.removed) attemptedUrls.push(silenced.url);
+            if (silenced?.removed) {
+                attemptedUrls[attemptedUrls.indexOf(bestAttempt.video.url)] = silenced.kept ?? bestAttempt.video.url;
+                attemptedUrls.push(silenced.url);
+            }
             const soundNote = silenced ? silenceNote(silenced) : '';
             const refinementSummary = bestAttempt.review
                 ? `Filming Continuity Auto-Refine: ${bestAttempt.review.status} ${bestAttempt.review.score}% after ${attemptResults.length} pass${attemptResults.length === 1 ? '' : 'es'}. ${bestAttempt.refinementSummary || bestAttempt.review.summary}`

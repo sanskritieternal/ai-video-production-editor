@@ -6,6 +6,8 @@ export type SilencedClip = {
   /** The clip to use: the silent copy, or the one given when nothing was removed. */
   url: string;
   removed: boolean;
+  /** The clip with sound as a data address: a temporary (blob:) address is not kept when the project is saved (APP-593). */
+  kept?: string;
   /** Why the sound is still there, when it could not be removed. */
   error?: string;
 };
@@ -24,7 +26,7 @@ export const silenceClip = async (
     const result = await strip({ data: clip.base64, mimeType });
     if (!result.ok) return { url, removed: false, error: result.error || 'The sound could not be removed.' };
     if (!result.hadAudio || !result.data) return { url, removed: false };
-    return { url: `data:${mimeType};base64,${result.data}`, removed: true };
+    return { url: `data:${mimeType};base64,${result.data}`, kept: url.startsWith('blob:') ? `data:${mimeType};base64,${clip.base64}` : url, removed: true };
   } catch (error) {
     return { url, removed: false, error: error instanceof Error ? error.message : String(error) };
   }
