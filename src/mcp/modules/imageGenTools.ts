@@ -21,7 +21,8 @@ export const IMAGE_GEN_TOOL_MODULE = createLivePageModule({
   actions: [
     { name: 'generate', description: 'Create Image with the current settings (merge `settings` first, e.g. prompt and modelId). Uses references/moodboard and @character tags; the image lands in the media bin. Local models (ComfyUI, *-local, Draw Things) are free.', cost: 'paid', producesMedia: true },
     { name: 'apply_smart_route', description: 'Smart Model Router: pick model and size for a goal (e.g. "photoreal portrait", "fast draft").', parameters: { goal: { type: 'string' } } },
-    { name: 'add_reference', description: 'Add a reference image (Reference images › Upload), up to the model limit.', parameters: { url, imagePath, name: { type: 'string' } } },
+    { name: 'add_reference', description: 'Add a reference image, shown as a thumbnail under the prompt. Give url, imagePath or mediaId (media bin image). A text-to-image model that ignores references (for example seedream-v55-fal) switches to its edit variant (seedream-v55-fal-edit); the result says so. Up to the model limit.', parameters: { url, imagePath, mediaId: { type: 'string', description: 'Media bin image id (media_list_bin) instead of url/imagePath.' }, name: { type: 'string' } } },
+    { name: 'switch_to_edit_variant', description: 'Switch the current text-to-image model to its edit variant so reference images are used.' },
     { name: 'remove_reference', description: 'Remove one reference image (id from get_state info.references).', parameters: { id: { type: 'string' } }, required: ['id'] },
     { name: 'clear_references', description: 'Remove all reference images.', destructive: true },
     { name: 'add_moodboard_image', description: 'Add an image to the moodboard (used as references when none are set).', parameters: { url, imagePath, name: { type: 'string' } } },

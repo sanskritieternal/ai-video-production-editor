@@ -55,6 +55,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   keyMessage: W('5_Shots.md'), textCardMode: W('5_Shots.md "CARD" line'),
   musicCue: W('5_Shots.md "Sound" lines'), sfxCue: W('5_Shots.md "Sound" lines'), plannedTransition: W('5_Shots.md "transitionOut"'),
   outfitSelections: W('5_Shots.md', 'outfitPickNames'),
+  frameChain: S('set-in-app'), chainedFromShotId: S('runtime'), chainedFromTake: S('runtime'), previousStartFrameUrl: S('media'),
   contextReferences: S('set-in-app'), burstFrame: S('set-in-app'), relightSettings: S('set-in-app'), relightModel: S('set-in-app'), angleKeepEverything: S('set-in-app'),
   motionControlMode: S('set-in-app'), motionControlOrientation: S('set-in-app'), motionControlKeepSound: S('set-in-app'), multiFrameShotNumbers: S('set-in-app'),
   imageUrl: S('media'), imageVersions: S('media'), selectedVersionIndex: S('media'), startFrameUrl: S('media'), endFrameUrl: S('media'), sketchUrl: S('media'),
@@ -65,6 +66,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   qa: S('runtime'), cardPlate: S('runtime'), audioRemoved: S('runtime'), continuityRefinedPrompt: S('runtime'), continuityRefinementSummary: S('runtime'),
   continuityRefinementPasses: S('runtime'), filmingContinuityRefinedPrompt: S('runtime'), filmingContinuityRefinementSummary: S('runtime'),
   filmingContinuityRefinementPasses: S('runtime'), continuityReview: S('runtime'),
+  videoReviews: S('runtime'), videoTakeComparison: S('runtime'),
 };
 
 export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
@@ -86,6 +88,7 @@ export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
   imageUrl: S('media'), imageVersions: S('media'), selectedVersionIndex: S('media'), imageVersionNotes: S('media'), multiAngleUrls: S('media'), worldViewUrl: S('media'),
   worldMeshUrl: S('media'), worldPanoramaUrl: S('media'), worldThumbnailUrl: S('media'), blockoutMeshUrl: S('media'), turnaroundUrls: S('media'), expressionSet: S('media'),
   poseSet: S('media'), materialSwatches: S('media'), scaleReferenceUrl: S('media'), swimsuitBaseUrl: S('media'),
+  characterSheetUrl: S('media'), characterSheetVersions: S('media'), creature: S('set-in-app'), isGeneratingSheet: S('runtime'), creatureBusyStep: S('runtime'),
   analysisNotes: S('runtime'), generatedBy: S('runtime'), isGenerating: S('runtime'), isGeneratingAngles: S('runtime'), isGeneratingWorld: S('runtime'), worldGeneratedAt: S('runtime'),
   blockoutGeneratedAt: S('runtime'), isGeneratingBlockout: S('runtime'), isGeneratingOutfits: S('runtime'), isGeneratingSwimsuitBase: S('runtime'), changeHistory: S('runtime'),
 };
@@ -98,7 +101,7 @@ export const STORY_GUIDE: Record<keyof StoryBible, Entry> = {
   midjourneyParams: W('3_Production_Bible.md'), publishDetails: W('Extras/YouTube_Metadata.md'), extraDocuments: W('Extras/'), publishPlan: S('set-in-app'),
   plotBeats: W('3_Production_Bible.md'), targetAudience: W('1_Brief.md (audience)'), audienceAnalysis: W('3_Production_Bible.md'), projectType: W('3_Production_Bible.md'), projectGroup: W('3_Production_Bible.md'), projectSubgroup: W('3_Production_Bible.md'),
   directorPersonas: W('3_Production_Bible.md section 10'), directorPersonaPresets: W('3_Production_Bible.md section 10'), videoResolution: W('3_Production_Bible.md'), commercialSubject: W('3_Production_Bible.md'),
-  customCamera: S('set-in-app'), voiceSource: S('set-in-app'), dialogueVoice: S('set-in-app'), narratorVoice: S('set-in-app'), narrationClipSound: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
+  customCamera: S('set-in-app'), voiceSource: S('set-in-app'), dialogueVoice: S('set-in-app'), narratorVoice: S('set-in-app'), narrationClipSound: S('set-in-app'), frameMode: S('set-in-app'), sceneMap: S('set-in-app'), creativeDNASceneOverrides: S('set-in-app'),
   productionGuidelines: S('set-in-app'), brandKitId: S('app-level'), pipelineTextOverride: S('app-level'), posterUrl: S('media'),
   scriptRevisions: S('runtime'), voiceChoicePending: S('runtime'), directorStoryboardSnapshots: S('runtime'), researchReports: S('runtime'),
   characters: S('legacy'), moodboard: S('legacy'),

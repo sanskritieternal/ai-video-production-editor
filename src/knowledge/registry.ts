@@ -178,13 +178,29 @@ export const shotKnowledgePrompt = (shot: ShotKnowledgeFields): string[] => {
 };
 
 /**
+ * The lens text a clip gets: the shot's own lens, else the project's default lens. A focal length typed on a shot that has no lens
+ * of its own wins over the project's default, so the prompt never names two lenses.
+ */
+export const shotVideoLensWords = (
+  shot: ShotKnowledgeFields,
+  projectLensId: string | undefined,
+  lensPrompt: (id: string) => string | undefined,
+): string => {
+  if (shot.lensPresetId) return lensPrompt(shot.lensPresetId) || '';
+  const focal = Number(shot.focalLengthMm);
+  if (Number.isFinite(focal) && focal >= 8 && focal <= 800) return '';
+  return (projectLensId && lensPrompt(projectLensId)) || '';
+};
+
+/**
  * Adds a shot's structured choices (composition, weather, eyeline, screen side, focal length, aperture, focus distance) to a video prompt, once
  * (audit B-019: the video request got none of them before). Words the prompt already contains are not repeated.
+ * `lensWords` is the chosen lens preset's text (see `shotVideoLensWords`); a picture prompt adds that text elsewhere.
  */
-export const appendShotKnowledge = (prompt: string, shot: ShotKnowledgeFields): string => {
+export const appendShotKnowledge = (prompt: string, shot: ShotKnowledgeFields, lensWords = ''): string => {
   const base = String(prompt || '').trim();
   const lower = base.toLowerCase();
-  const parts = shotKnowledgePrompt(shot).filter((part) => !lower.includes(part.toLowerCase()));
+  const parts = [lensWords.trim(), ...shotKnowledgePrompt(shot)].filter((part) => part && !lower.includes(part.toLowerCase()));
   if (parts.length === 0) return base;
   return `${base}${base && !/[.!?]$/.test(base) ? '.' : ''} Framing and focus: ${parts.join('; ')}.`.trim();
 };

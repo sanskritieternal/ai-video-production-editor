@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 24 |
-| Owner list (O-, L-) | 69 |
-| Plans in future-improvements/ | 18 of 60 |
-| Completed or closed tracker rows | 579 (listed at the end) |
+| Tracker rows (APP, GEN) | 33 |
+| Owner list (O-, L-) | 87 |
+| Plans in future-improvements/ | 23 of 77 |
+| Completed or closed tracker rows | 608 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -35,13 +35,20 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 |---|---|---|---|---|---|
 | APP-137 | App | Issue | Speaker tools follow-ups: try diarization on real recordings, a locked reference per character, no pause for autonomous runs, model credit | Pending | Next time real recordings of people are at hand; then decide the rest |
 | APP-139 | App | Issue | Offline transcription follow-ups: word times are placed not measured, repeated sentences are skipped, Gujarati comes out in Devanagari letters, no real Hindi s… | Pending | 3.2.214 for two parts |
-| APP-141 | App | Issue | Script import follow-ups: real books and PDFs, scans, two columns, footnotes, tables | Pending | 3.2.214 for what needs no real files |
 | APP-278 | App | Improvement | Settings: a "Test key" button for Gemini, Replicate, ElevenLabs and xAI keys | Pending | Packaged in 3.2.200 (tag v3.2.200, local); checked in the packaged copy on its own profile against the real providers with fake keys (Google, Replicate and Ele… |
 | APP-459 | App | Issue | 218 of 226 models are listed as integrated but have never been run with a real key | Pending | Needs keys (O-30) |
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
 | APP-580 | App | Suggestion | Convert to SVG: turn a picture into an SVG through the fal.ai key (Recraft by default, Unlimited-SVG as the detailed choice) | Pending | Plan written, not started; Stage 0 needs O-85 |
+| APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (3.2.247): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul models on the Images page; Auto unchanged. Checked… |
+| APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (3.2.247): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library and path imports with transparency, waveforms for… |
+| APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (3.2.247): ACES Transform effect and the export fix (APP-721). Colours checked in a dev server. Left: float nodes, 3D and depth, OpenE… |
+| APP-714 | App | Suggestion | Upstream MCP additions: photo painting and selection tools, speed ramp, playback, 3D building and animation, Fusion tools | Pending | Option B done 2026-12-10 (3.2.247): 7 Photo tools and cut_speed_ramp. Photo tools run in a dev server and checked by reading the picture's pixels; speed ramp o… |
+| APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (3.2.247): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and kept documents were already here. Left: more… |
+| APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
+| APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
+| APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -50,6 +57,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-293 | App | Improvement | Explainer videos: the checks that need the VEO Studio API Engine switched on: a whiteboard picture from a real image model in each of the six styles, the tall… | Needs you | Needs you: switch on VEO Studio's API Engine (port 38108) and open the editor; then I run them (credits are authorised) |
 | APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
+| APP-719 | App | Issue | The release workflow step npm audit --audit-level=low would fail today: 11 moderate advisories in the electron-builder build tools (glob, minimatch, rimraf, ap… | Needs you | Found 2026-12-10. The only npm fix is a breaking downgrade to electron-builder 25.1.0. Decision in O-205. |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
@@ -57,6 +65,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-207 | App | Bug | electron/secure-network-proxy.test.js fails now and then with an EPERM on a temp file after a test ended | On hold | Branch fix/network-proxy-test-flake (unreleased; checked by running the test file 13 times and the whole suite, not in a packaged build) |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
 | APP-549 | App | Suggestion | The Concept page still receives four unused ElevenLabs voice-list props (elevenLabsVoices, handleLoadElevenLabsVoices, voiceListStatus, voiceListError) now tha… | On hold | Later: to be talked over with the owner first; not started |
+| APP-702 | App | Suggestion | Bring upstream OpenEXR support into this app (decoder, layers in the comp, Write EXR) | On hold | See plan 95 (2026-12-10): needs the float compositing nodes first. 5 conflicted files after the others. Not built. |
 
 ## 2. Owner list (needs the user, or work saved for later)
 
@@ -132,7 +141,25 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-76 | Open | Try the 3.2.237 build (it is the QA copy now): import one of your own EPUB or Word files that has footnotes, a table or poetry (ScriptFlow or the Voice page) and check the notes are in the Footnotes… | Done: generated EPUB and Word files and Project Gutenberg's Iliad imported in the packaged app; full suite 4954 pass, 1… |
 | O-77 | Open | With the 3.2.238 build (it is the QA copy now): if the window ever stays blank at start, before closing it open diagnostics.log in the app's data folder (normally under AppData/Roaming/ai-video-produ… | Done: the page load was logged in the packaged check and Roman numeral chapter titles are right there; full suite 4978… |
 | O-78 | Open | Try the 3.2.240 build (it is the QA copy now): Settings, AI providers, Custom endpoints, use the Quick add buttons for the services you have keys for, press Test (Fetch models for the text ones), the… | Done: full suite 4983 pass, and the packaged app showed all ten buttons in a separate profile; no preset was run agains… |
+| O-79 | With 3.2.246 (the QA copy): also use it with the documentation of one API you use. With 3.2.244 or later: Settings, AI providers, Custom endpoints, Import, copy the prompt, give it to ChatGPT or Claude with the documentation of one API you use, paste the JSON back, add the key, Test, Save and make one real result. Also try From a link with a real https file (the desktop asks you to allow the host) | Open | Done: unit tests and a browser preview check; the prompt has not been tried with any AI and no link was read in the des… |
 | O-85 | Open | Plan 69 (Convert to SVG), Stage 0: pick 3 or 4 test pictures (a logo, a diagram, a drawing, a photo) and say yes to spending a few dollars of fal.ai credit to compare Recraft with Unlimited-SVG | The plan is not built until you have judged the results. |
+| O-201 | Open | Upstream track move (APP-701, in 3.2.247): in the packaged app, check dragging a clip above the top row or below the last row drops it on a new track, and that Alt+Up/Down skips a locked track. Also… | Try the three checks on your machine. |
+| O-202 | Open | Upstream Film Emulation (APP-703, in 3.2.247): on your machine open a project saved with the old effect and check it still looks right, export a clip with the new data stocks on and look at the file,… | Try the checks. |
+| O-203 | Open | Upstream VR/360 (APP-705, in 3.2.247): in the desktop app try it on a real 360° clip, drag in the viewer and set a view keyframe, export, then run the vr_spherical_metadata tool on the exported MP4 a… | Try the checks. |
+| O-204 | Open | Upstream export fixes (APP-706, in 3.2.247): in the desktop app import a title with transparency (ProRes 4444 or VP9 alpha), put it over a clip, export, and look that the picture shows through; also… | Try both checks. |
+| O-205 | Open | Decide what to do about the 11 moderate npm audit advisories in the electron-builder build tools (APP-719): change the release workflow step to --audit-level=high, add overrides and test a build, wai… | Pick an option for the audit step. |
+| O-206 | Open | Try the upstream Burst Frame work with real keys: a MiniMax burst (prompt fits 2,000 characters), Storyboard "Fill scene with Burst Frame", and Filming "Review all takes" on a shot with two takes. Th… | Check on your machine with a Gemini key and a video key. |
+| O-207 | Open | Try the Images page parts with a key: pick a model in the new search list, add a reference picture to a text-only model such as Seedream 5.0 Pro and check it switches to the Edit model, pick a format… | Check on your machine with an image key. |
+| O-208 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
+| O-209 | Open | Before the render cache is built: play your heaviest timeline in the Edit page with the dropped-frame meter and say whether frames drop. Also answer the four questions at the end of plan 89 (cache si… | Check on your machine and answer. |
+| O-210 | Open | Try the small Edit items in the desktop app: add a ProRes .mov with transparency from the library onto a track above a video (the video should show through), add a song from the library and look for… | Check on your machine. |
+| O-211 | Open | Try the Photo changes with an image key: select an area, run Generative Fill, then paint the mask to show more or less of it; start a fill and switch to another picture tab before it finishes (the re… | Check on your machine with a key. |
+| O-212 | Open | Listen to Dialog Pro on a real recording: Sound, Studio view, give the speech track the Dialogue role, Polish dialogue with Cinema and with Rescue, compare with A/B, then export a short video and che… | Listen on your machine. |
+| O-213 | Open | Try 3D in the desktop app: Set Design, Assets, 3D libraries: import a Poly Haven model and an HDRI into a saved project, close and reopen it. Then 3D Previs: Build from storyboard, play, Frames to st… | Check on your machine. |
+| O-214 | Open | Try the new image engines with your keys (this costs money): one picture each with GPT Image 2.6 Flare, Seedream 5.5 and its Edit, and Soul 2. If Higgsfield shows you a Soul price, tell me and I add… | Check on your machine. |
+| O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
+| O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
+| O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
 
 ## 3. Plans in future-improvements/
 
@@ -199,11 +226,28 @@ The status is read from each plan's own status line; open the file to see what i
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
+| [58-auto-chain-frames.md](future-improvements/58-auto-chain-frames.md) Plan 58: auto-chain frames, the last frame of one clip starts the next | Built or merged (check the file for leftovers) | stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09. |
 | [69-convert-to-svg.md](future-improvements/69-convert-to-svg.md) Plan 69: Convert to SVG, using the fal.ai key | Open | planned, not started. Date: 2026-12-10. |
+| [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Open | not started. Date: 2026-12-09. |
+| [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Open | not started. Date: 2026-12-10. |
+| [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |
+| [83-upstream-export-fixes.md](future-improvements/83-upstream-export-fixes.md) Plan 83: bring the two upstream export fixes into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-export-fixes; not released. Date: 2026-12-10. |
+| [84-upstream-maintenance.md](future-improvements/84-upstream-maintenance.md) Plan 84: the two upstream maintenance commits | Built or merged (check the file for leftovers) | done 2026-12-10 on branch claude/upstream-maintenance, one commit taken, one deliberately not taken; not released. Date: 2026-12-10. |
+| [85-upstream-burst-frame-and-take-review.md](future-improvements/85-upstream-burst-frame-and-take-review.md) Plan 85: upstream Burst Frame profiles, storyboard scene fill and Gemini take r… | Built or merged (check the file for leftovers) | built 2026-12-10 on branch claude/upstream-burst-frame (three upstream commits ported by hand); not merged, not released, not checked live. Date: 2026-12-10. |
+| [86-upstream-images-page-compare.md](future-improvements/86-upstream-images-page-compare.md) Plan 86: upstream Images page redesign, compare report (not built) | Built or merged (check the file for leftovers) | owner chose "new parts only" on 2026-12-10; built on branch claude/upstream-images-parts (not merged, not released). Tracker: APP-708, owner O-207. |
+| [87-upstream-character-sheets-compare.md](future-improvements/87-upstream-character-sheets-compare.md) Plan 87: upstream character sheet and creature workshop, compare report (not bu… | Built or merged (check the file for leftovers) | owner chose both tabs on 2026-12-10; built on branch claude/upstream-character-sheets (not merged, not released). Tracker: APP-710, owner O-208. |
+| [88-upstream-edit-pipeline-compare.md](future-improvements/88-upstream-edit-pipeline-compare.md) Plan 88: upstream Edit pipeline, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-712. |
+| [89-edit-render-cache.md](future-improvements/89-edit-render-cache.md) Plan 89: render cache for the Edit page | Open | planned 2026-12-10, not started, waiting for the owner's go. Tracker: APP-712. |
+| [90-upstream-photo-compare.md](future-improvements/90-upstream-photo-compare.md) Plan 90: upstream Photo editor, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-715 (core) and APP-716 (generative fill). |
+| [91-upstream-sound-compare.md](future-improvements/91-upstream-sound-compare.md) Plan 91: upstream Sound, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-717. |
+| [92-upstream-3d-compare.md](future-improvements/92-upstream-3d-compare.md) Plan 92: upstream 3D and Set Design, compare report (not built) | Built or merged (check the file for leftovers) | report only, 2026-12-10. Nothing was merged or kept; the trial copy was removed. Tracker: APP-718. |
+| [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | option A built 2026-12-10 on branch claude/upstream-models (not merged). Options B and C not built. Tracker: APP-711. |
+| [94-upstream-mcp-compare.md](future-improvements/94-upstream-mcp-compare.md) 94. Upstream MCP (agent tools): compare report | Built or merged (check the file for leftovers) | option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714. |
+| [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | option A built 2026-12-10 on branch claude/upstream-aces (not merged). Items 2 to 4 not built. Tracker: APP-713, APP-702, APP-721. |
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>579 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>608 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -340,6 +384,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-136 | Completed | Speaker tools: "does this voice still sound like itself?" (B4) and "who speaks when?" (D8), offline |
 | APP-138 | Completed | Offline transcription: Whisper base on this computer as a third transcription provider (research E2) |
 | APP-140 | Completed | Script import from a Word, PDF or EPUB file into ScriptFlow and the Voice page, with chapters (research F4) |
+| APP-141 | Completed | Script import follow-ups: real books and PDFs, scans, two columns, footnotes, tables |
 | APP-142 | Completed | Rough edges left from the Agni test: the AI Tools widget covers a button, the first click is slow, the sound check flags almost half of the… |
 | APP-143 | Completed | Offline backup for the free Edge voices: the local voices as a backup engine |
 | APP-144 | Completed | Whisper small and turbo, a language choice, and the Hindi fix: the transcription reads on sherpa-onnx 2.x |
@@ -740,6 +785,34 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-570 | Completed | When the app's browser storage is full, the editor opens to a blank window and stays blank: an unhandled QuotaExceededError on saving studi… |
 | APP-571 | Completed | A model-spoken line whose accent is filled from the locked voice also says "neutral accent" in the fixed voice profile that follows (and "a… |
 | APP-572 | Completed | The OCR test "a worker failure reaches the caller as a sentence" fails now and then in the full suite on Windows |
+| APP-573 | Completed | A new film with narrated lines did not start with the suggested free Edge narrator voice: the panel showed the suggestion with "Use it" whi… |
+| APP-590 | Completed | Import a custom endpoint from JSON (paste, file or link) and copy a prompt that makes another AI write that JSON |
+| APP-591 | Completed | Word import: a heading that mentions footnotes keeps the notes in the text, the contents list is read with its page numbers, and a drop cap… |
+| APP-592 | Completed | Reading a scanned book, a Sanskrit or Hindi verse quoted between English lines is taken as a chapter title |
+| APP-593 | Completed | Filming a Silent shot: the take with sound that the note points to is gone once the project is saved |
+| APP-594 | Completed | Earlier takes of a shot that are not the one in use are lost when the project is saved |
+| APP-595 | Completed | Auto-chain frames: the last frame of a finished clip becomes the start frame of the next clip, as a project setting beside today's manual F… |
+| APP-596 | Completed | The lens chosen for a shot did not reach the video prompt, the lens and focus controls were only on Storyboard, and the Filming prompt prev… |
+| APP-597 | Completed | A VEO Studio voice whose id is not shaped like hi-in-madhur (Premium and Standard voices such as grace or alpha, and a few Chinese ones) is… |
+| APP-598 | Completed | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing |
+| APP-599 | Completed | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience o… |
+| APP-600 | Completed | Filming does not say that a shot starting from a picture keeps the picture's lens look |
+| APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
+| APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
+| APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |
+| APP-705 | Completed | VR/360 from upstream: reframe effect, 360 viewer, spherical video V2 metadata, vr_* MCP tools |
+| APP-706 | Completed | Export fixes from upstream: an alpha overlay title exported on an opaque black frame, and baked effect frames were reused after the film ch… |
+| APP-707 | Completed | Upstream maintenance: npm audit advisories fix, skip burn-in test when ffmpeg lacks drawtext |
+| APP-708 | Completed | Images page from upstream: model picker, reference tray, ratio mapping, error text, MCP changes (new parts only) |
+| APP-709 | Completed | Upstream Burst Frame profiles (MiniMax), storyboard scene fill, Gemini video take review |
+| APP-710 | Completed | Upstream character sheet and creature workshop |
+| APP-717 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
+| APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for a video frame signal that is never sent for a hidd… |
+| APP-722 | Completed | Export of a video clip with any Lens & Film FX shifted colours (pure red 255,0,0 came out 255,24,0), even with a grade that changes nothing |
+| APP-723 | Completed | In Simple mode every photo_* agent tool fails with 'command not available', while workspace_open says the tools still work without opening… |
+| APP-724 | Completed | Export shifts colours of standard-definition clips and of still pictures: in an HD or Rec.709 export, pure red came out 255,23,0 |
+| APP-725 | Completed | The Burst Frame cut-detection test failed on the Linux check: its generated video decoded to 124 frames instead of 120 |
+| APP-726 | Completed | A cleared start or end frame came back when the project was opened again |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

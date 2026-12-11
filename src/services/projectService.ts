@@ -4,9 +4,12 @@ import { persistMarketingImages } from './marketingAssetPersistence.ts';
 import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
 import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
+import { savableVideoVersions } from './stripClipAudio.ts';
+import { registeredBlob } from '../utils/blobRegistry.ts';
 import { migrateCharacterVoices, sanitizeProfile } from './characterVoice.ts';
 import { baselineForSavedPaths, type ShotTracking } from './shotIdentity.ts';
 import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPassthrough, readFileVersion, recalledPassthrough, rememberPassthrough, runMigrations, type SchemaStatus } from './projectSchema.ts';
+import type { PrevisState } from '../previs/types.ts';
 import type {
   ElectronProjectApi,
   AngleMetadata,
@@ -63,6 +66,7 @@ type ProjectSnapshot = {
   designCanvas?: DesignCanvasState | null;
   setDesign?: SetDesignState | null;
   sceneMap?: SceneMapState | null;
+  previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
 };
@@ -108,6 +112,7 @@ type ProjectShotRecord = Omit<
   | 'sketchUrl'
   | 'startFrameUrl'
   | 'endFrameUrl'
+  | 'previousStartFrameUrl'
   | 'voiceoverUrl'
   | 'motionReferenceUrl'
   | 'openPoseSourceUrl'
@@ -128,6 +133,7 @@ type ProjectShotRecord = Omit<
   sketchPath?: string | null;
   startFramePath?: string | null;
   endFramePath?: string | null;
+  previousStartFramePath?: string | null;
   voiceoverPath?: string | null;
   motionReferencePath?: string | null;
   openPoseSourcePath?: string | null;
@@ -163,6 +169,7 @@ type ProjectFile = {
   designCanvas?: DesignCanvasState | null;
   setDesign?: SetDesignState | null;
   sceneMap?: SceneMapState | null;
+  previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
 };
@@ -194,6 +201,7 @@ type ProjectLoadResult = {
   designCanvas?: DesignCanvasState | null;
   setDesign?: SetDesignState | null;
   sceneMap?: SceneMapState | null;
+  previs?: PrevisState | null;
   sceneWall?: SceneWallState | null;
   worldGen?: WorldGenerationState | null;
 };
@@ -344,6 +352,13 @@ const fetchAssetUnlessUnchanged = async (
       return { buffer: null, path };
     }
     return { buffer: decodeDataUrl(url).buffer, path };
+  }
+  // A clip filmed in this session is a blob: address until the project is reopened. Like a data: one it never changes, so it is written once.
+  const held = url.startsWith('blob:') ? registeredBlob(url) : undefined;
+  if (held) {
+    const path = resolvePath(held.type);
+    ledger.note(path, url);
+    return { buffer: ledger.isWritten(path, url) ? null : await held.arrayBuffer(), path };
   }
   const isFileUrl = url.startsWith('file://');
   if (isFileUrl) {
@@ -943,6 +958,35 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       if (buffer) assets.push({ relativePath: path, data: buffer });
       return path;
     };
+    // The reference sheet and the creature workshop pictures are written to files too.
+    const sheetUrl = reference.characterSheetUrl ? await persistSheetPicture(reference.characterSheetUrl, 'sheet') : undefined;
+    let sheetUrlVersions: string[] | undefined;
+    if (reference.characterSheetVersions) {
+      sheetUrlVersions = [];
+      for (let v = 0; v < reference.characterSheetVersions.length; v++) {
+        const saved = reference.characterSheetVersions[v] === reference.characterSheetUrl
+          ? sheetUrl
+          : await persistSheetPicture(reference.characterSheetVersions[v], `sheet_v${v + 1}`);
+        if (saved) sheetUrlVersions.push(saved);
+      }
+    }
+    let creaturePictures: ReferenceItem['creature'] = undefined;
+    if (reference.creature) {
+      const creature = reference.creature;
+      creaturePictures = {
+        ...creature,
+        clayUrl: await persistSheetPicture(creature.clayUrl, 'creature_clay'),
+        claySheetUrl: await persistSheetPicture(creature.claySheetUrl, 'creature_clay_sheet'),
+        faceUrl: await persistSheetPicture(creature.faceUrl, 'creature_face'),
+        finalUrl: await persistSheetPicture(creature.finalUrl, 'creature_final'),
+      };
+      if (creature.materials) {
+        creaturePictures.materials = [];
+        for (const material of creature.materials) {
+          creaturePictures.materials.push({ ...material, url: await persistSheetPicture(material.url, `creature_material_${material.id}`) });
+        }
+      }
+    }
     let sheetTurnarounds: ReferenceItem['turnaroundUrls'] = undefined;
     if (reference.turnaroundUrls) {
       sheetTurnarounds = {};
@@ -1112,6 +1156,11 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       isGenerating: false,
       isGeneratingAngles: false,
       isGeneratingOutfits: false,
+      isGeneratingSheet: false,
+      creatureBusyStep: null,
+      ...(sheetUrl ? { characterSheetUrl: sheetUrl } : {}),
+      ...(sheetUrlVersions ? { characterSheetVersions: sheetUrlVersions } : {}),
+      ...(creaturePictures ? { creature: creaturePictures } : {}),
       ...(rest.ageVariants ? { ageVariants: await persistCharacterAgeVariants(rest.ageVariants) } : {}),
       imagePath,
       imageVersionPaths,
@@ -1227,6 +1276,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         sketchUrl,
         startFrameUrl,
         endFrameUrl,
+        previousStartFrameUrl,
         voiceoverUrl,
         motionReferenceUrl,
         openPoseSourceUrl,
@@ -1241,6 +1291,10 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       } = shot;
 
       const record: ProjectShotRecord = { ...rest };
+      // A loaded shot still carries the paths it was loaded from. A frame that was cleared since must not come back on the next open.
+      delete record.startFramePath;
+      delete record.endFramePath;
+      delete record.previousStartFramePath;
 
       const imageVersionList = (imageVersions || []).filter(Boolean);
       if (imageUrl && !imageVersionList.includes(imageUrl)) {
@@ -1317,12 +1371,15 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         record.endFramePath = path;
       }
 
-      const videoVersionList = (videoVersions || [])
-        .filter(Boolean)
-        .filter((url) => !url.startsWith('blob:') && !url.includes('/blob:http'));
-      if (videoUrl && !videoVersionList.includes(videoUrl)) {
-        videoVersionList.push(videoUrl);
+      if (previousStartFrameUrl) {
+        const { buffer, mime } = await fetchAsset(previousStartFrameUrl, api);
+        const ext = resolveExtension(`shot_${shot.shot}_previous_start_frame`, mime, 'png');
+        const path = buildStoryboardStartFramePath(shot.shot, ext).replace(/(\.[^./]+)$/, '_before_chain$1');
+        assets.push({ relativePath: path, data: buffer });
+        record.previousStartFramePath = path;
       }
+
+      const videoVersionList = savableVideoVersions(videoUrl, videoVersions);
       if (videoVersionList.length > 0) {
         record.videoVersionPaths = [];
         for (let v = 0; v < videoVersionList.length; v++) {
@@ -1344,7 +1401,10 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
           if (buffer) assets.push({ relativePath: path, data: buffer });
           record.videoVersionPaths.push(path);
         }
-        const selectedIndex = shot.selectedVideoIndex ?? record.videoVersionPaths.length - 1;
+        // The clip in use decides: a take that could not be saved would otherwise shift the numbers.
+        const inUse = videoUrl ? videoVersionList.indexOf(videoUrl) : -1;
+        const selectedIndex = inUse >= 0 ? inUse : shot.selectedVideoIndex ?? record.videoVersionPaths.length - 1;
+        if (inUse >= 0 && record.selectedVideoIndex !== undefined) record.selectedVideoIndex = inUse;
         record.videoPath = record.videoVersionPaths[selectedIndex]
           || record.videoVersionPaths[record.videoVersionPaths.length - 1]
           || null;
@@ -1510,6 +1570,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
     designCanvas: snapshot.designCanvas,
     setDesign: snapshot.setDesign,
     sceneMap: snapshot.sceneMap,
+    previs: snapshot.previs,
     sceneWall: snapshot.sceneWall,
     worldGen: snapshot.worldGen,
   };
@@ -1618,6 +1679,18 @@ export const loadProjectFromFolder = async (folderPath: string) => {
       ...(ref.poseSet ? { poseSet: ref.poseSet.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
       ...(ref.materialSwatches ? { materialSwatches: ref.materialSwatches.map((item) => ({ ...item, url: resolveAssetUrl(item.url) || '' })) } : {}),
       ...(ref.scaleReferenceUrl ? { scaleReferenceUrl: resolveAssetUrl(ref.scaleReferenceUrl) || undefined } : {}),
+      ...(ref.characterSheetUrl ? { characterSheetUrl: resolveAssetUrl(ref.characterSheetUrl) || undefined } : {}),
+      ...(ref.characterSheetVersions ? { characterSheetVersions: ref.characterSheetVersions.map((url) => resolveAssetUrl(url) || '').filter(Boolean) } : {}),
+      ...(ref.creature ? {
+        creature: {
+          ...ref.creature,
+          clayUrl: resolveAssetUrl(ref.creature.clayUrl || null) || undefined,
+          claySheetUrl: resolveAssetUrl(ref.creature.claySheetUrl || null) || undefined,
+          faceUrl: resolveAssetUrl(ref.creature.faceUrl || null) || undefined,
+          finalUrl: resolveAssetUrl(ref.creature.finalUrl || null) || undefined,
+          materials: ref.creature.materials?.map((item) => ({ ...item, url: resolveAssetUrl(item.url || null) || undefined })),
+        },
+      } : {}),
     };
   }));
 
@@ -1650,6 +1723,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
           sketchUrl: resolveAssetUrl(shot.sketchPath || null) || undefined,
           startFrameUrl: resolveAssetUrl(shot.startFramePath || null) || undefined,
           endFrameUrl: resolveAssetUrl(shot.endFramePath || null) || undefined,
+          previousStartFrameUrl: resolveAssetUrl(shot.previousStartFramePath || null) || undefined,
           videoUrl: resolveAssetUrl(shot.videoPath || null) || undefined,
           videoVersions: videoVersions.length > 0 ? videoVersions : undefined,
           voiceoverUrl: resolveAssetUrl(shot.voiceoverPath || null) || undefined,
@@ -1746,6 +1820,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
     designCanvas,
     setDesign,
     sceneMap: project.sceneMap,
+    previs: project.previs,
     sceneWall: project.sceneWall,
     worldGen: project.worldGen,
     recovery: recovery || null,

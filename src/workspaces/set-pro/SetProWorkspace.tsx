@@ -26,6 +26,7 @@ import Outliner from './Outliner.tsx';
 import PropertiesEditor, { OUTPUT_PRESETS } from './PropertiesEditor.tsx';
 import { NumberField, ObjectIcon, Panel, Popup, Prop, runCommand, useSetDesign, type PopupItem } from './ui.tsx';
 import './setPro.css';
+import LibraryBrowserPanel from './LibraryBrowserPanel.tsx';
 
 type Props = {
   mediaItems?: MediaItem[];
@@ -456,6 +457,7 @@ const SetProWorkspace: React.FC<Props> = ({ mediaItems, references = [], shotPro
           </div>
         ))}
       </div>
+      <LibraryBrowserPanel projectPath={currentProjectPath} onToast={showToast} />
       <div className="sdx-left__section">
         <div className="sdx-left__title"><Sparkles size={14} /> AI tools</div>
         <div className="sdx-note">AI blockout from a reference image (Hunyuan3D, Trellis, Rodin), World Labs worlds, Sketchfab search, HDRI, and render presets are in the Classic tab. Anything created there appears here in the same set.</div>

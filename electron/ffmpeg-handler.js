@@ -14,6 +14,7 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const extras = require('./export-extras');
 const delivery = require('./export-settings');
+const colorMatrix = require('./color-matrix');
 const exportGuard = require('./export-guard');
 const { createBatchGuard } = require('./batch-guard');
 const speedRamp = require('./speed-ramp');
@@ -335,6 +336,32 @@ const resolveSourcePath = (folderPath, mediaItem) => {
     return null;
 };
 
+/** Containers that can carry an alpha master (ProRes 4444, VP9/PNG alpha, image sequences). */
+const ALPHA_MASTER_EXTENSIONS = new Set(['.mov', '.mxf', '.webm', '.mkv', '.png', '.tif', '.tiff', '.exr']);
+
+/**
+ * Source for the export render. The project copy of an imported clip (`path`) can be a
+ * playback transcode (e.g. VP9 that FFmpeg's native decoder reads without alpha); the
+ * imported master next to it (`sourceUrl` / `originUrl`, e.g. a ProRes 4444 title) keeps
+ * its alpha and full quality, so it wins when it exists and is in another container.
+ */
+const resolveExportSourcePath = (folderPath, mediaItem) => {
+    const projectCopy = resolveSourcePath(folderPath, mediaItem);
+    if (!mediaItem || mediaItem.type !== 'video') return projectCopy;
+    const copyExt = projectCopy ? path.extname(projectCopy).toLowerCase() : '';
+    for (const url of [mediaItem.sourceUrl, mediaItem.originUrl]) {
+        const master = fileUrlToPath(url);
+        if (!master || master === projectCopy || !fs.existsSync(master)) continue;
+        const masterExt = path.extname(master).toLowerCase();
+        if (!ALPHA_MASTER_EXTENSIONS.has(masterExt) || masterExt === copyExt) continue;
+        return master;
+    }
+    return projectCopy;
+};
+
+/** FFmpeg's native VP9 decoder drops the alpha plane; libvpx-vp9 keeps it. */
+const needsLibvpxAlphaDecode = (info) => Boolean(info && info.codec === 'vp9' && info.alphaMode);
+
 const buildStyleFilter = (preset, strengthPercent) => {
     const strength = clamp(Number(strengthPercent) || 0, 0, 100) / 100;
     if (!preset || preset === 'none' || strength <= 0) return '';
@@ -384,6 +411,8 @@ const sanitizeFileStem = (value) => String(value || 'video')
     .replace(/^-+|-+$/g, '')
     .slice(0, 48) || 'video';
 
+const pixelFormatHasAlpha = (pixelFormat) => /^(yuva|rgba|bgra|argb|abgr|gbrap|ya\d)/i.test(String(pixelFormat || ''));
+
 const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1280, crf = 23, preset = 'veryfast' }) => {
     if (!sourcePath || !fs.existsSync(sourcePath)) {
         throw new Error('Source video file is missing.');
@@ -399,8 +428,31 @@ const prepareVideoProxy = async ({ sourcePath, cacheRoot, fileName, maxWidth = 1
         .slice(0, 12);
 
     const stem = sanitizeFileStem(fileName || path.basename(sourcePath));
-    const proxyPath = path.join(cacheRoot, `${stem}-${cacheKey}.mp4`);
     const sourceInfo = await inspectVideoStream(sourcePath);
+    // Sources with an alpha channel (e.g. ProRes 4444 titles) need a proxy that keeps it,
+    // otherwise an overlay track turns into an opaque frame. Chromium plays VP9 alpha in WebM.
+    const hasAlpha = pixelFormatHasAlpha(sourceInfo?.pixelFormat);
+    const proxyPath = path.join(cacheRoot, `${stem}-${cacheKey}${hasAlpha ? '-alpha.webm' : '.mp4'}`);
+    const scaleFilter = `scale=min(${Math.max(640, Number(maxWidth) || 1280)}\\,iw):-2`;
+
+    if (hasAlpha && !fs.existsSync(proxyPath)) {
+        await execFileAsync(ffmpegBinaryPath, [
+            '-hide_banner', '-y',
+            '-i', sourcePath,
+            '-map', '0:v:0', '-map', '0:a?',
+            '-vf', `${scaleFilter},format=yuva420p`,
+            '-c:v', 'libvpx-vp9',
+            '-pix_fmt', 'yuva420p',
+            '-auto-alt-ref', '0',
+            '-b:v', '0',
+            '-crf', '30',
+            '-deadline', 'realtime',
+            '-cpu-used', '8',
+            '-row-mt', '1',
+            '-c:a', 'libopus', '-b:a', '160k',
+            proxyPath,
+        ]);
+    }
 
     if (!fs.existsSync(proxyPath)) {
         await execFileAsync(ffmpegBinaryPath, [
@@ -605,15 +657,21 @@ const inspectVideoStream = async (sourcePath) => {
     const pixelDescriptor = descriptorParts[1] || '';
     const pixelMatch = pixelDescriptor.match(/^([a-z0-9_]+)(?:\(([^)]*)\))?/i);
     const pixelFormat = pixelMatch?.[1] || '';
+    const codec = (descriptorParts[0] || '').split(/\s+/)[0].toLowerCase();
+    const alphaMode = /alpha_mode\s*:\s*1/.test(combinedOutput);
     const sourceColor = parseSourceColorMetadata(pixelMatch?.[2] || '');
     const durationSeconds = parseDurationSeconds(combinedOutput);
+    const size = descriptor.match(/,\s*(\d{2,5})x(\d{2,5})(?=[\s,[]|$)/);
     const hasAudio = /Stream #\d+:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?: Audio:/.test(combinedOutput);
 
     const info = {
         durationSeconds,
         hasAudio,
         pixelFormat,
+        codec,
+        alphaMode,
         bitDepth: inferBitDepthFromPixelFormat(pixelFormat),
+        ...(size ? { width: Number(size[1]), height: Number(size[2]) } : {}),
         ...sourceColor,
     };
 
@@ -1045,7 +1103,7 @@ const buildRenderPlan = ({ folderPath, project, includeAudio = false, audioOnly 
             }
         }
 
-        const sourcePath = resolveSourcePath(folderPath, mediaItem);
+        const sourcePath = resolveExportSourcePath(folderPath, mediaItem);
         if (!sourcePath || !fs.existsSync(sourcePath)) {
             issues.push(`${clipLabel}: source file is missing or offline.`);
             continue;
@@ -1158,6 +1216,7 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     ];
     let inputIndex = 0;
     let canvasLabel = 'canvas0';
+    const targetMatrix = colorMatrix.outputMatrix(outputSettings?.colorMetadata, width, height);
 
     const addSimpleStep = (inputLabel, filterBody, clipTag, stepIndex) => {
         const outLabel = `${clipTag}_s${stepIndex}`;
@@ -1190,11 +1249,14 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         let currentLabel = `${clipTag}_fit`;
         let stepCounter = 0;
 
+        const conversion = mediaItem.type === 'image' ? colorMatrix.imageConversion(targetMatrix) : colorMatrix.videoConversion(entry.streamInfo, targetMatrix);
+        const fitted = conversion ? `${fitFilter},${conversion}` : fitFilter;
+
         if (mediaItem.type === 'image') {
             addLocalInput(cmd, sourcePath, ['-loop 1', `-t ${formatNumber(visibleDuration, 5)}`]);
-            complexFilter.push(`[${inputIndex}:v]fps=${fps},${fitFilter}[${currentLabel}]`);
+            complexFilter.push(`[${inputIndex}:v]fps=${fps},${fitted}[${currentLabel}]`);
         } else {
-            addLocalInput(cmd, sourcePath);
+            addLocalInput(cmd, sourcePath, entry.decodeAlphaWithLibvpx ? ['-c:v libvpx-vp9'] : []);
             const durationFilters = [];
             if (holdBefore > 0) durationFilters.push(`tpad=start_mode=clone:start_duration=${formatNumber(holdBefore, 5)}`);
             const playbackWithHold = playbackDuration + holdBefore;
@@ -1210,7 +1272,7 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
                     : `setpts=(PTS-STARTPTS)/${formatNumber(speed, 5)},`)
                 + `fps=${fps},`
                 + `${durationFilters.length > 0 ? `${durationFilters.join(',')},` : ''}`
-                + `${fitFilter}[${currentLabel}]`,
+                + `${fitted}[${currentLabel}]`,
             );
         }
 
@@ -1551,6 +1613,7 @@ const toAudioGraphEntry = (entry, inputIndex) => {
 
 const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, width, height, fps, outputPath, encoderConfig, outputSettings, bitrateKbps, deliveryJob }) => {
     const { options, range, styleFilter, fontFile } = deliveryJob;
+    const logoConversion = colorMatrix.imageConversion(colorMatrix.outputMatrix(outputSettings?.colorMetadata, width, height));
     let nextInput = inputIndex;
     let label = 'prog';
     const chain = delivery.buildFinalVideoChain({
@@ -1560,7 +1623,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
 
     if (options.overlays.image.enabled) {
         addLocalInput(cmd, options.overlays.image.path, ['-loop 1']);
-        complexFilter.push(...delivery.buildImageOverlayGraph({ baseLabel: label, inputIndex: nextInput, outLabel: 'progimg', image: options.overlays.image, width }));
+        complexFilter.push(...delivery.buildImageOverlayGraph({ baseLabel: label, inputIndex: nextInput, outLabel: 'progimg', image: options.overlays.image, width, conversion: logoConversion }));
         label = 'progimg';
         nextInput += 1;
     }
@@ -1569,7 +1632,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
     const brandLogos = (options.overlays.brandLogos || []).filter((logo) => fs.existsSync(logo.path));
     if (brandLogos.length > 0) {
         brandLogos.forEach((logo) => addLocalInput(cmd, logo.path, ['-loop 1']));
-        const brand = delivery.buildBrandLogoGraph({ baseLabel: label, firstInputIndex: nextInput, logos: brandLogos, width });
+        const brand = delivery.buildBrandLogoGraph({ baseLabel: label, firstInputIndex: nextInput, logos: brandLogos, width, conversion: logoConversion });
         complexFilter.push(...brand.filters);
         label = brand.outLabel;
         nextInput += brandLogos.length;
@@ -1753,11 +1816,13 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
 
     const range = delivery.resolveRenderRange(options.range, renderPlan.totalDuration, fps, options.outputKind);
     const withAudioInfo = async (entries) => Promise.all(entries.map(async (entry) => {
-        if (!options.audio.enabled || entry.mediaItem?.type !== 'video') return { ...entry, hasAudio: false };
+        if (entry.mediaItem?.type !== 'video') return { ...entry, hasAudio: false };
         const info = await inspectVideoStream(entry.sourcePath);
         // The sound of a ramped clip is left out: atempo takes one fixed factor and cannot follow a changing speed.
-        return { ...entry, hasAudio: Boolean(info?.hasAudio) && !entry.speedRamp };
+        return { ...entry, hasAudio: Boolean(info?.hasAudio) && !entry.speedRamp, decodeAlphaWithLibvpx: needsLibvpxAlphaDecode(info) };
     }));
+    // Read before the clips are copied for the exported range: each video entry carries its own stream, which decides its colour conversion.
+    const sourceStreamInfo = isAudio ? null : await resolveProjectSourceStreamInfo(renderPlan);
     const deliveryJob = {
         options,
         range,
@@ -1770,7 +1835,6 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     };
 
     const requestedCodec = normalizeOutputCodec(settings?.videoCodec || 'h264');
-    const sourceStreamInfo = isAudio ? null : await resolveProjectSourceStreamInfo(renderPlan);
     const outputSettings = {
         codec: requestedCodec,
         container: normalizeOutputContainer(settings?.container || 'mp4', requestedCodec),
@@ -1910,13 +1974,16 @@ const safeUnlink = async (targetPath) => {
     }
 };
 
+/** The first video's stream, for the output's own settings; every video entry also gets its own, for its colours. */
 const resolveProjectSourceStreamInfo = async (renderPlan) => {
+    let first = null;
     for (const entry of renderPlan.visualEntries) {
         if (entry.mediaItem?.type !== 'video') continue;
         const info = await inspectVideoStream(entry.sourcePath);
-        if (info) return info;
+        entry.streamInfo = info;
+        if (info && !first) first = info;
     }
-    return null;
+    return first;
 };
 
 const describeOutputFormat = (outputSettings, encoderConfig) => {
@@ -2073,6 +2140,8 @@ module.exports = {
     renderTimeline,
     prepareVideoProxy,
     resolveSourcePath,
+    resolveExportSourcePath,
+    needsLibvpxAlphaDecode,
     ffmpegBinaryPath,
     // exposed for tests
     ensureFilenameExtension,

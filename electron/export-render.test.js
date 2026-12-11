@@ -11,6 +11,7 @@ const ffmpegStatic = require('ffmpeg-static');
 const hasFfmpeg = Boolean(ffmpegStatic) && fs.existsSync(ffmpegStatic);
 const { skipUnlessFilters } = require('./test-support/ffmpeg-capabilities');
 const noDrawtext = skipUnlessFilters(ffmpegStatic, 'drawtext');
+const noBurnIn = skipUnlessFilters(ffmpegStatic, 'drawtext', 'lut3d'); // the delivery test also applies a LUT
 const { renderTimeline } = require('./ffmpeg-handler');
 
 const run = (args) => execFileSync(ffmpegStatic, ['-hide_banner', '-loglevel', 'error', '-y', ...args]);
@@ -64,7 +65,7 @@ test.after(() => {
 
 const baseSettings = { width: 320, height: 180, fps: 25, bitrateKbps: 1500, gpuAcceleration: 'off', videoCodec: 'h264', container: 'mp4', bitDepth: 8, colorProfile: 'rec709' };
 
-test('delivery: media file with range, audio mix, burn-ins, LUT and image overlay', { skip: !hasFfmpeg ? true : noDrawtext, timeout: 120000 }, async () => {
+test('delivery: media file with range, audio mix, burn-ins, LUT and image overlay', { skip: !hasFfmpeg ? true : noBurnIn, timeout: 120000 }, async () => {
     const { dir, project } = makeFixture();
     const progress = [];
     const out = await renderTimeline(dir, project, {
@@ -241,7 +242,9 @@ test('text clips are drawn and a cross fade blends, without changing the length'
         }
         return { dir, project };
     };
-    const render = async ({ dir, project }, name) => renderTimeline(dir, project, { ...baseSettings, filename: name, delivery: { outputKind: 'video', audio: { enabled: false }, scaleMode: 'fit' } });
+    // A high bitrate: the frames below are compared byte for byte, and at a low one the encoder gives an earlier frame more or fewer bits
+    // depending on what follows it (the fade), differently for each number of processor cores.
+    const render = async ({ dir, project }, name) => renderTimeline(dir, project, { ...baseSettings, bitrateKbps: 60000, filename: name, delivery: { outputKind: 'video', audio: { enabled: false }, scaleMode: 'fit' } });
 
     const plain = await render(make(false, false), 'plain.mp4');
     const withText = await render(make(true, false), 'text.mp4');

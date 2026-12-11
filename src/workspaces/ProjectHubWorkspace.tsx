@@ -56,6 +56,9 @@ import { CAMERA_MOVEMENT_PRESETS } from '../data/shotPresetIds';
 import CinematicPresetPicker from '../components/CinematicPresetPicker';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
 import { buildVisualContinuityPrompt, cameraNoteForShot, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
+import { buildTakeComparisonPrompt, buildVideoReviewPrompt, extractDialogueLine, isPopulatedShot, mergeVideoReviews, pickBestTake, shotTakes, videoReviewFor, VIDEO_REVIEW_DIMENSIONS, VIDEO_REVIEW_DIMENSION_LABELS, type VideoReviewShotInput } from '../utils/videoReview';
+import { analyzeImages, reviewShotVideoWithGemini, compareShotVideoTakesWithGemini } from '../services/geminiService';
+import type { ShotVideoReview, ShotVideoTakeComparison } from '../types';
 import {
     reviewShotVisualContinuity,
     generateProductionGuidelines,
@@ -99,7 +102,7 @@ import { buildLoreSuggestionPrompt, parseLoreSuggestions } from '../data/loreGui
 import { summarizeWorld } from '../data/worldbuildingPresets';
 import { generateSpeechWithElevenLabs, fetchElevenLabsVoices, ElevenLabsVoice } from '../services/elevenLabsService';
 import { describeResolved, resolveVoice } from '../services/resolveVoice';
-import { effectiveAudioPolicy } from '../services/narrationClipSound';
+import { describeNarratedClips, effectiveAudioPolicy } from '../services/narrationClipSound';
 import { SOUND_NOTE_PREFIX, silenceClip, silenceNote } from '../services/silentClip';
 import { currentHubVoiceEndpoint, settingsVoiceDefault, speakResolved } from '../services/speakResolved';
 import { isNarratorVoice } from '../services/narratorVoice';
@@ -193,7 +196,7 @@ import { confirmAction, getPendingConfirmations, notify } from '../services/appD
 import { findNameCollision, renameReferenceInShots } from '../services/referenceRename';
 import { directorMovementFields } from '../utils/directorAgent';
 import { shotStaleness } from '../services/shotIdentity';
-import { appendShotKnowledge, shotKnowledgePrompt } from '../knowledge/registry';
+import { appendShotKnowledge, shotKnowledgePrompt, shotVideoLensWords } from '../knowledge/registry';
 import type { CharacterAgeVariant } from '../types';
 import { getLocalModel, runLocalModel, sizeForAspect } from '../services/localModelService';
 import { generateImageWithDrawThings, isDrawThingsEditModel, probeDrawThings } from '../services/drawThingsService';
@@ -248,6 +251,8 @@ import { stabilizeClip } from '../services/stabilizeClip';
 import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiNoticeTone, geminiQuotaActive, geminiStepAnnouncer, isGeminiLimitError, localRankReferences, markGeminiQuotaHit } from '../services/filmingRefine';
+import { CHAIN_NOTE_PREFIX, chainSourceOf, chainStatuses, chainedPatch, ownStartFramePatch, planStartFrame, unchainedPatch, type ChainPatch } from '../services/frameChain';
+import { pickChainFrame } from '../services/chainFrameRead';
 import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, readVisionReviewDefault, resolveVisionReview, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../services/visionReviewChoice';
 import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
@@ -306,6 +311,8 @@ import ProjectWorldbuildingPanel from '../components/ProjectWorldbuildingPanel';
 import { buildExtraAssetPrompt } from '../data/extraAssetTypes';
 import SceneWallWorkspace from './SceneWallWorkspace';
 import { buildSceneWallFromProjectContext, type SceneWallContextEntry, parseSluglinesFromScript } from '../data/sceneWallTypes';
+import BurstScenePanel from '../components/BurstScenePanel';
+import { listBurstScenes } from '../services/burstStoryboard';
 import { isGeminiEmbedding2Configured, reviewGeminiContinuityForRenderedShots, suggestGeminiContextForShot, suggestGeminiFilmingContextForShot } from '../services/geminiEmbeddingService';
 import { getLocalLlmConfig } from '../services/localLlmService';
 import { planStoryboardPdfDetailPages } from '../services/storyboardPdfLayout';
@@ -439,7 +446,10 @@ import { ReferenceCard } from './project-hub/ReferenceCard';
 import { AspectRatioPicker } from './project-hub/AspectRatioPicker';
 import { FullResModal } from './project-hub/FullResModal';
 import { LibraryPickerModal } from './project-hub/LibraryPickerModal';
-import { type SheetPictureSpec, CharacterSheetModal } from './project-hub/CharacterSheetModal';
+import { type SheetPictureSpec, CharacterSheetModal, DEFAULT_CLAY_MODEL, DEFAULT_SHEET_MODEL } from './project-hub/CharacterSheetModal';
+import type { CreatureStep } from '../components/CharacterSheetTabs';
+import { buildCharacterSheetPrompt, buildClaySculptPrompt, buildClaySheetPrompt, buildCreatureCombinePrompt, buildCreatureFacePrompt, buildMaterialSwatchPrompt } from '../utils/characterSheet';
+import { hasHiggsfieldApiKey } from '../services/higgsfieldService';
 import { ShotInpaintModal } from './project-hub/ShotInpaintModal';
 import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './project-hub/RelightModal';
 import { ShotTile } from './project-hub/ShotTile';
@@ -593,6 +603,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [storyboardFocusShot, setStoryboardFocusShot] = useState<number | null>(null);
     /** Shot shown in the Burst Frame dialog (Storyboard → "Burst Frame"). */
     const [burstShotNumber, setBurstShotNumber] = useState<number | null>(null);
+    /** Scene whose "Fill scene with Burst Frame" panel is open. */
+    const [burstSceneNumber, setBurstSceneNumber] = useState<number | null>(null);
     const [hubSceneNumber, setHubSceneNumber] = useState<number | null>(() => (typeof storedUiPrefs.selectedSceneNumber === 'number' ? storedUiPrefs.selectedSceneNumber : null));
     const phaseScrollRef = useRef<HTMLDivElement>(null);
     const [styleRefsOpen, setStyleRefsOpen] = useState(false);
@@ -702,6 +714,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const [geminiContextShotId, setGeminiContextShotId] = useState<number | null>(null);
     const [geminiFilmingContextShotId, setGeminiFilmingContextShotId] = useState<number | null>(null);
     const [geminiContinuityReviewRunning, setGeminiContinuityReviewRunning] = useState(false);
+    const [videoReviewRunningShots, setVideoReviewRunningShots] = useState<number[]>([]);
     const [visualStyle, setVisualStyle] = useState(storyBible.selectedStyle || '');
     const [directorPersona, setDirectorPersona] = useState(storyBible.directorPersona || 'none');
     const [directorPersonaPromptOverride, setDirectorPersonaPromptOverride] = useState(storyBible.directorPersonaPrompt || '');
@@ -919,6 +932,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     }, [activePhase, activeShotActivity, onActivityChange]);
 
     const scriptSceneBlocks = useMemo(() => splitScriptIntoSceneBlocks(storyBible.script || ''), [storyBible.script]);
+    const burstScenes = useMemo(() => listBurstScenes(shotPrompts, scriptSceneBlocks).filter((scene) => scene.shotCount > 0), [shotPrompts, scriptSceneBlocks]);
     const detectedScriptSceneCount = scriptSceneBlocks.length;
     const directorSceneSelectionEnabled = detectedScriptSceneCount > 1;
     const directorSceneScope = useMemo(() => {
@@ -2985,7 +2999,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         (alignedShot.characters || []).forEach((name) => {
             const ref = references.find((r) => r.type === 'character' && r.imageUrl && matchesRefName(r.name, name));
             if (!ref) return;
-            add(ref.imageUrl, ref.name, 'character');
+            add(ref.characterSheetUrl || ref.imageUrl, ref.characterSheetUrl ? `${ref.name} reference sheet` : ref.name, 'character');
             const outfit = ref.outfits?.find((item) => item.id === outfitSelections?.[ref.id]);
             if (outfit?.imageUrl) add(outfit.imageUrl, `${ref.name} · ${outfit.name}`, 'outfit');
         });
@@ -6546,6 +6560,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return firstEdit(await editImageWithFalGptImage2(prompt, refs.slice(0, 8), { aspectRatio: modelAspectRatio, numOutputs: 1 }), 'FAL GPT Image 2 Edit');
             case 'gpt-image-25-flare-fal-edit':
             case 'gpt-image-25-sunburst-fal-edit':
+            case 'seedream-v55-fal-edit':
+            case 'gpt-image-26-flare-fal-edit':
+            case 'gpt-image-26-sunburst-fal-edit':
             case 'flux-3-klein-fal-edit':
             case 'wan-v27-pro-edit-fal':
             case 'nano-banana-2-fal-edit':
@@ -6625,6 +6642,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return items[0];
         };
         const gptVariant = model.includes('sunburst') ? 'sunburst' as const : 'flare' as const;
+        const gptVersion = model.startsWith('gpt-image-26-') ? '2.6' as const : '2.5' as const;
         switch (model) {
             case 'gen4-turbo':
                 return generateImageWithRunwayGen4Turbo(prompt, modelAspectRatio);
@@ -6640,10 +6658,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 return firstOf(await editImageWithFalQwenImage21(prompt, refs.slice(0, 10), { aspectRatio: modelAspectRatio, imageSize: imageSize === '1K' ? '1K' : '2K', numOutputs: 1 }));
             case 'gpt-image-25-flare-fal':
             case 'gpt-image-25-sunburst-fal':
-                return generateImageWithFalGptImage25(prompt, { variant: gptVariant, aspectRatio: modelAspectRatio, numOutputs: 1, quality: 'high', outputFormat: 'png' });
+            case 'gpt-image-26-flare-fal':
+            case 'gpt-image-26-sunburst-fal':
+                return generateImageWithFalGptImage25(prompt, { version: gptVersion, variant: gptVariant, aspectRatio: modelAspectRatio, numOutputs: 1, quality: 'high', outputFormat: 'png' });
             case 'gpt-image-25-flare-fal-edit':
             case 'gpt-image-25-sunburst-fal-edit':
-                return firstOf(await editImageWithFalGptImage25(prompt, refs.slice(0, 16), { variant: gptVariant, aspectRatio: modelAspectRatio, numOutputs: 1, quality: 'high', outputFormat: 'png' }));
+            case 'gpt-image-26-flare-fal-edit':
+            case 'gpt-image-26-sunburst-fal-edit':
+                return firstOf(await editImageWithFalGptImage25(prompt, refs.slice(0, 16), { version: gptVersion, variant: gptVariant, aspectRatio: modelAspectRatio, numOutputs: 1, quality: 'high', outputFormat: 'png' }));
+            case 'seedream-v55-fal':
+                return generateImageWithFalSeedreamV5Pro(prompt, { version: '5.5', aspectRatio: modelAspectRatio, resolution: imageSize === '1K' ? '1K' : '2K', outputFormat: 'png' });
+            case 'seedream-v55-fal-edit':
+                return firstOf(await editImageWithFalSeedreamV5Pro(prompt, refs.slice(0, 10), { version: '5.5', aspectRatio: modelAspectRatio, numOutputs: 1, outputFormat: 'png' }));
             case 'z-turbo-img2img':
                 return generateImageWithZTurboImg2Img(prompt, modelAspectRatio, refs[0], loraOptions);
             default:
@@ -6990,6 +7016,134 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const angleUrls = finalImage.multiAngleUrls || cropped.map(img => img.url);
         const angleMeta = buildAngleMetaFromUrls(angleUrls);
         return { finalImage, angleUrls, angleMeta };
+    };
+
+    const [sheetImageModel, setSheetImageModel] = useState<string>(() => localStorage.getItem('character_sheet_model_v1') || DEFAULT_SHEET_MODEL);
+    const [clayImageModel, setClayImageModel] = useState<string>(() => localStorage.getItem('creature_clay_model_v1') || DEFAULT_CLAY_MODEL);
+    useEffect(() => { try { localStorage.setItem('character_sheet_model_v1', sheetImageModel); } catch { /* ignore */ } }, [sheetImageModel]);
+    useEffect(() => { try { localStorage.setItem('creature_clay_model_v1', clayImageModel); } catch { /* ignore */ } }, [clayImageModel]);
+
+    const patchReference = (id: string, updates: Partial<ReferenceItem> | ((ref: ReferenceItem) => Partial<ReferenceItem>)) =>
+        setReferences((prev) => prev.map((ref) => (ref.id === id ? { ...ref, ...(typeof updates === 'function' ? updates(ref) : updates) } : ref)));
+
+    /** A paid picture of the sheet or the creature workshop is held to the same spending limits as every other render. */
+    const gateSheetSpend = (provider: string) => {
+        const gate = checkSpend({ provider });
+        if (!gate.ok) throw new Error(gate.reason || 'The spending limit stops this render.');
+        recordSpend({ provider });
+    };
+
+    /** Three-view sheet: full-body front (face hidden), full-body back, front close-up. Returns the stored URL. */
+    const renderCharacterSheet = async (reference: ReferenceItem, modelChoice: string = sheetImageModel): Promise<string> => {
+        const firstOutfit = reference.outfits?.[0];
+        const prompt = buildCharacterSheetPrompt({
+            name: reference.name,
+            identity: [reference.prompt || reference.description, reference.consistencyNotes].filter(Boolean).join('. '),
+            outfit: resolveBaseReferenceMode(reference) === 'outfit' ? (firstOutfit?.description || firstOutfit?.prompt || '') : '',
+            locks: reference.consistencyLocks,
+            hasBaseImage: Boolean(reference.imageUrl),
+        });
+        const chosen = modelChoice === 'project' ? referenceImageModel : modelChoice;
+        // An edit model needs a picture to edit; without a base image the sheet is drawn from the description.
+        const model = (!reference.imageUrl && chosen === DEFAULT_SHEET_MODEL ? DEFAULT_CLAY_MODEL : chosen) as ReferenceImageModel;
+        gateSheetSpend(model);
+        const image = await generateReferenceImage(prompt, '16:9', reference.imageUrl || undefined, model, { keepBaseAsIdentity: true });
+        return stabilizeReferenceImageUrl(reference, image.url);
+    };
+
+    const handleGenerateCharacterSheet = async (characterId: string) => {
+        const reference = references.find((ref) => ref.id === characterId);
+        if (!reference) return;
+        patchReference(characterId, { isGeneratingSheet: true });
+        try {
+            const url = await renderCharacterSheet(reference);
+            patchReference(characterId, (ref) => ({ isGeneratingSheet: false, characterSheetUrl: url, characterSheetVersions: [...(ref.characterSheetVersions || []), url] }));
+        } catch (error) {
+            patchReference(characterId, { isGeneratingSheet: false });
+            handleError(error);
+        }
+    };
+
+    /**
+     * One creature-workshop step on an explicit creature state (so an agent can chain
+     * steps without waiting for React state). Returns the fields that changed.
+     */
+    const runCreatureStep = async (
+        reference: ReferenceItem,
+        creature: NonNullable<ReferenceItem['creature']>,
+        step: CreatureStep,
+        opts?: { materialId?: string },
+    ): Promise<Partial<NonNullable<ReferenceItem['creature']>>> => {
+        const concept = (creature.concept || reference.prompt || reference.description || reference.name).trim();
+        // Soul 2 is the real-photo model; without a Higgsfield key Seedream 5.0 Pro stands in.
+        const photoModel = (hasHiggsfieldApiKey() ? 'soul-2-hf' : DEFAULT_CLAY_MODEL) as ReferenceImageModel;
+        const clayModel = (clayImageModel === 'project'
+            ? referenceImageModel
+            : clayImageModel === 'soul-2-hf' && !hasHiggsfieldApiKey() ? DEFAULT_CLAY_MODEL : clayImageModel) as ReferenceImageModel;
+        if (step === 'clay' || step === 'claySheet') {
+            const prompt = step === 'clay' ? buildClaySculptPrompt(concept, creature.shapeDetails) : buildClaySheetPrompt(concept, creature.shapeDetails);
+            gateSheetSpend(clayModel);
+            const image = await generateReferenceImage(prompt, step === 'clay' ? '3:4' : '16:9', undefined, clayModel);
+            const url = await stabilizeReferenceImageUrl(reference, image.url);
+            return step === 'clay' ? { clayUrl: url } : { claySheetUrl: url };
+        }
+        if (step === 'face') {
+            const prompt = buildCreatureFacePrompt(creature.faceSource || `a real animal whose face suits ${concept}`, concept);
+            gateSheetSpend(photoModel);
+            const image = await generateReferenceImage(prompt, '1:1', undefined, photoModel);
+            return { faceUrl: await stabilizeReferenceImageUrl(reference, image.url) };
+        }
+        if (step === 'material') {
+            const material = (creature.materials || []).find((item) => item.id === opts?.materialId);
+            if (!material) throw new Error('No such material on this creature.');
+            gateSheetSpend(photoModel);
+            const image = await generateReferenceImage(buildMaterialSwatchPrompt(material.material || material.part), '1:1', undefined, photoModel);
+            const url = await stabilizeReferenceImageUrl(reference, image.url);
+            return { materials: (creature.materials || []).map((item) => (item.id === material.id ? { ...item, url } : item)) };
+        }
+        const shapeUrl = creature.claySheetUrl || creature.clayUrl;
+        if (!shapeUrl) throw new Error(`Sculpt or upload the clay for ${reference.name} first.`);
+        const hasFace = Boolean(creature.faceUrl);
+        // Seedream takes at most 10 images: clay, face, then as many swatches as fit.
+        const materials = (creature.materials || []).filter((item) => item.url).slice(0, hasFace ? 8 : 9);
+        const urls = [shapeUrl, ...(hasFace ? [creature.faceUrl!] : []), ...materials.map((item) => item.url!)];
+        const refs = await Promise.all(urls.map((url) => getBase64FromUrl(url)));
+        const prompt = buildCreatureCombinePrompt({
+            concept,
+            shapeDetails: creature.shapeDetails,
+            claySheet: Boolean(creature.claySheetUrl),
+            hasFace,
+            faceSource: creature.faceSource,
+            bodyCovering: creature.bodyCovering,
+            materials,
+            extraParts: creature.extraParts,
+            photoStyle: creature.photoStyle,
+        });
+        gateSheetSpend('seedream-v5-pro-fal-edit');
+        const [image] = await editImageWithFalSeedreamV5Pro(prompt, refs, { aspectRatio: creature.claySheetUrl ? '16:9' : '3:4', numOutputs: 1, outputFormat: 'png' });
+        if (!image) throw new Error('Seedream 5.0 Pro returned no image.');
+        return { finalUrl: await stabilizeReferenceImageUrl(reference, image.url) };
+    };
+
+    const handleCreatureStep = async (characterId: string, step: CreatureStep, opts?: { materialId?: string }) => {
+        const reference = references.find((ref) => ref.id === characterId);
+        if (!reference) return;
+        patchReference(characterId, { creatureBusyStep: step === 'material' ? `material:${opts?.materialId}` : step });
+        try {
+            const updates = await runCreatureStep(reference, reference.creature || {}, step, opts);
+            patchReference(characterId, (ref) => ({
+                creature: {
+                    ...(ref.creature || {}),
+                    ...updates,
+                    // Keep text edits made while the step ran; take only the new swatch URL.
+                    ...(updates.materials ? { materials: (ref.creature?.materials || []).map((item) => ({ ...item, url: updates.materials!.find((m) => m.id === item.id)?.url ?? item.url })) } : {}),
+                },
+            }));
+        } catch (error) {
+            handleError(error);
+        } finally {
+            patchReference(characterId, { creatureBusyStep: null });
+        }
     };
 
     const handleGenerateCharacterAngles = async (
@@ -9188,7 +9342,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 entry.shot === shotNumber
                     ? {
                         ...entry,
-                        startFrameUrl: panelUrl,
+                        ...ownStartFramePatch(entry, panelUrl, storyBible.frameMode),
                         multiFrameShotNumbers: selectedShotNumbers,
                     }
                     : entry
@@ -9378,11 +9532,131 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             : entry)));
     }, [setShotPrompts]);
 
+    // The three steps below build the text a video model is sent. Filming and the "final prompt" preview both call them, so the two cannot differ.
+    const shapeFilmingPrompt = (shot: ShotPrompt, prompt: string, options: { burstPrompt: string; anchorText: string; hasReferences: boolean }) => {
+        // A Burst Frame prompt gets no persona, aspect, continuity or per-model reshaping.
+        if (options.burstPrompt) return options.burstPrompt;
+        let text = prompt;
+        // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
+        const movementPreset = getCameraMovementPreset(shot.cameraMovementPreset);
+        if (movementPreset) {
+            text = applyCameraMovementsToPrompt(text, movementPreset.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
+        }
+        text = applyCameraFeelToPrompt(text, shot);
+        if (shot.endFrameUrl) text = appendPromptClause(text, 'End frame reference provided; match the final frame composition.');
+        text = applyPersonaToPrompt(text, shot);
+        text = applyFilmingAspectRatioToPrompt(text, shot);
+        if (options.anchorText) text = `${text}. ${options.anchorText}`;
+        // Without a word about sound the video model invents speech or music (seen on clips with no narration).
+        if (!/\b(?:audio|sound|music|ambience|ambient)\b/i.test(text)) {
+            text = shot.voiceoverText?.trim()
+                ? `${text}. No background music`
+                : `${text}. Audio: quiet natural ambience only. No speech, no music`;
+        }
+        // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
+        return adaptPromptForModel(videoModel, text, {
+            kind: 'video',
+            aspectRatio: resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot),
+            hasReferences: options.hasReferences,
+            durationSeconds: resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5),
+        });
+    };
+    const filmingVoiceFor = (shot: ShotPrompt, model: typeof videoModel, options: { burstPrompt: string; audioFx: ReturnType<typeof audioPolicyEffects>; recordedOnScreenSpeaker: boolean; hasRecording: boolean }) => {
+        const modelSpeaks = options.audioFx.allowModelAudio && modelSpeaksFromPrompt(endpointSpeakingModel(model), {
+            customProtocol: model === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
+            klingAudio: klingGenerateAudio,
+            ltxAudio: ltxGenerateAudio,
+            catalogAudio: Boolean(getFalVideoCatalogEntry(model)?.audioField),
+        });
+        const voicePlan = options.burstPrompt
+            ? { mode: 'unchanged' as const }
+            : planVoice({
+                // "Recorded voiceover" would tell the model nobody speaks; a recorded on-screen speaker is the opposite (plan 57), so it is filmed as Automatic.
+                source: options.recordedOnScreenSpeaker && resolveVoiceSource(shot.voiceSource, storyBible.voiceSource) !== 'none' ? 'auto' : resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
+                modelSpeaks,
+                hasLine: Boolean(shot.voiceoverText?.trim()),
+                hasRecording: options.hasRecording,
+            });
+        const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
+        const speakerWords = {
+            type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
+            name: narrationSpeaker?.name,
+            voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
+            voiceType: narrationSpeaker?.voiceType,
+            about: narrationSpeaker?.description,
+            voiceOnly: narrationSpeaker?.voiceOnly,
+        } as const;
+        return { voicePlan, narrationSpeaker, speakerWords };
+    };
+    const finishFilmingPrompt = (shot: ShotPrompt, prompt: string, options: { burstPrompt: string; voicePlan: Parameters<typeof applyVoicePlan>[1]; speaker: Parameters<typeof applyVoicePlan>[3]; audioFx: ReturnType<typeof audioPolicyEffects> }) => {
+        const { burstPrompt, voicePlan, speaker, audioFx } = options;
+        // A Burst Frame prompt and a structured shot prompt carry their own lens and framing.
+        const framed = burstPrompt || isStructuredShotPrompt(prompt)
+            ? prompt
+            : appendShotKnowledge(prompt, shot, shotVideoLensWords(shot, lensPresetId, (id) => LENS_PRESETS.find((preset) => preset.id === id)?.prompt));
+        return applyAudioPolicyToPrompt(
+            applyVoicePlan(framed, voicePlan, shot.voiceoverText, speaker, { music: audioFx.music }),
+            burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx,
+        );
+    };
+
+    // A narrator recorded once and laid over the clip: with no Sound policy set anywhere, the film's "Clip sound under the narration" decides what the model may still make (plan 56).
+    // A character who speaks on screen to a model that takes the recording moves their mouth to it, so the clip is not told to be voiceless (plan 57).
+    const filmingAudioFor = (shot: ShotPrompt, hasRecording: boolean) => {
+        const recordedOnScreenSpeaker = hasRecording && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(videoModel)));
+        const audioFx = audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording, choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy);
+        return { recordedOnScreenSpeaker, audioFx };
+    };
+
+    // Auto-chain (plan 58): a batch films the next shot before the page has drawn the last clip, so the chain reads the shots from here.
+    const chainShotsRef = useRef(shotPrompts);
+    const chainShotsSeenRef = useRef(shotPrompts);
+    if (chainShotsSeenRef.current !== shotPrompts) {
+        chainShotsSeenRef.current = shotPrompts;
+        chainShotsRef.current = shotPrompts;
+    }
+
+    /** Which picture this filming starts from: a frame of the clip before (Auto-chain), or the shot's own. */
+    const resolveFilmingStart = async (shot: ShotPrompt, takesStartFrame: boolean): Promise<{ patch: ChainPatch; note: string }> => {
+        const shots = chainShotsRef.current;
+        const current = shots.find((entry) => entry.shot === shot.shot) || shot;
+        const plan = planStartFrame(shots, shot.shot, storyBible.frameMode);
+        if (plan.kind === 'own') {
+            const patch = plan.restore ? unchainedPatch(current) : {};
+            const note = plan.reason === 'no-clip' && plan.from && takesStartFrame
+                ? `${CHAIN_NOTE_PREFIX} shot ${formatShotLabel(plan.from)} has no clip, so this shot started from its own frame.` : '';
+            return { patch, note };
+        }
+        if (!takesStartFrame) {
+            return { patch: unchainedPatch(current), note: `${CHAIN_NOTE_PREFIX} this model takes no start frame, so the shot was filmed from its prompt.` };
+        }
+        const choose = useGeminiContextMemory && isGeminiEmbedding2Configured() && !geminiQuotaActive() ? analyzeImages : undefined;
+        let problem = 'it had no clean frame';
+        try {
+            const picked = await pickChainFrame(plan.from.videoUrl!, choose);
+            if (picked.frame) {
+                let kept = current;
+                if (current.chainedFromShotId === undefined && current.startFrameUrl && !/^data:/i.test(current.startFrameUrl)) {
+                    // The next save writes the chained frame under the same file name, so the user's frame is held as bytes, not as that address.
+                    const original = await getBase64FromUrl(current.startFrameUrl);
+                    kept = { ...current, startFrameUrl: `data:${original.mimeType};base64,${original.base64}` };
+                }
+                return { patch: chainedPatch(kept, picked.frame, plan.from), note: `${CHAIN_NOTE_PREFIX} started from the end of shot ${formatShotLabel(plan.from)}.` };
+            }
+        } catch (chainError) {
+            console.warn(`Could not read a frame from shot ${plan.from.shot}.`, chainError);
+            problem = chainError instanceof Error ? chainError.message : String(chainError);
+        }
+        const note = `${CHAIN_NOTE_PREFIX} the end of shot ${formatShotLabel(plan.from)} could not be used (${problem.replace(/\.$/, '')}), so this shot started from its own frame.`;
+        notify(`Shot ${formatShotLabel(shot)}: ${note.slice(CHAIN_NOTE_PREFIX.length).trim()}`, { tone: 'warning' });
+        return { patch: unchainedPatch(current), note };
+    };
+
     const handleGenerateShotVideo = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         const burstReferences = shot?.burstFrame?.prompt?.trim() ? (shot.burstFrame.references || []).filter((ref) => ref.imageUrl) : [];
         // A references-only burst has no start frame: the reference images carry the scene.
-        const referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
+        let referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
         const burstFromReferences = !referenceImageUrl && burstReferences.length > 0;
         const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
         if (!shot) return false;
@@ -9396,9 +9670,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setError(message);
             return false;
         }
-        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) return false;
+        const chainsByDefault = !shot.burstFrame?.prompt?.trim() && Boolean(chainSourceOf(chainShotsRef.current, shotNumber, storyBible.frameMode)?.videoUrl);
+        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences && !chainsByDefault) return false;
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
+        const chainStartShot = chainShotsRef.current.find((entry) => entry.shot === shotNumber) || shot;
+        const chain = shot.burstFrame?.prompt?.trim() ? { patch: unchainedPatch(chainStartShot), note: '' } : await resolveFilmingStart(shot, needsStoryboardFrame);
+        if ('startFrameUrl' in chain.patch && !burstFromReferences) referenceImageUrl = chain.patch.startFrameUrl || shot.imageUrl;
+        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) {
+            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
+            setError(`Shot ${formatShotLabel(shot)} has no frame to start from. Make its storyboard frame first.`);
+            return false;
+        }
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
         // Audio policy (project, scene, shot): may the model make sound, and what does the prompt say about music.
@@ -9427,17 +9710,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 const autoMotionPrompt = motionPrompt;
                 setShotPrompts((prev) => prev.map((s) => s.shot === shotNumber ? { ...s, motionPrompt: autoMotionPrompt } : s));
             }
-            // A movement line left by an earlier preset choice (older projects) is replaced by the one chosen now; No Movement removes it (APP-183).
-            if (movementPreset) {
-                motionPrompt = applyCameraMovementsToPrompt(motionPrompt, movementPreset.prompt || '', getCameraMovementPreset(shot.cameraMovementPreset2)?.prompt || '');
-            }
-            motionPrompt = applyCameraFeelToPrompt(motionPrompt, shot);
-            if (shot.endFrameUrl) {
-                motionPrompt = `${motionPrompt}. End frame reference provided; match the final frame composition.`;
-            }
-            motionPrompt = applyPersonaToPrompt(motionPrompt, shot);
-            motionPrompt = applyFilmingAspectRatioToPrompt(motionPrompt, shot);
-
             const klingMultiPrompt = parseKlingMultiPrompt(klingMultiPromptText);
             const klingVoiceIds = parseCsvList(klingVoiceIdsText);
             const klingBindings = isKlingFalVideoModel
@@ -9487,21 +9759,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
             ])).slice(0, 4);
             const continuityAnchorText = continuityAnchorSentence(filmingContinuityAnchors.length, shot);
-            if (continuityAnchorText) motionPrompt = `${motionPrompt}. ${continuityAnchorText}`;
-            // Without a word about sound the video model invents speech or music (seen on clips with no narration).
-            if (!burstPrompt && !/\b(?:audio|sound|music|ambience|ambient)\b/i.test(motionPrompt)) {
-                motionPrompt = shot.voiceoverText?.trim()
-                    ? `${motionPrompt}. No background music`
-                    : `${motionPrompt}. Audio: quiet natural ambience only. No speech, no music`;
-            }
-            // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
-            motionPrompt = adaptPromptForModel(videoModel, motionPrompt, {
-                kind: 'video',
-                aspectRatio: resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot),
-                hasReferences: Boolean(referenceImageUrl),
-                durationSeconds: resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5),
-            });
-            if (burstPrompt) motionPrompt = burstPrompt; // no persona, aspect, continuity or per-model reshaping
+            motionPrompt = shapeFilmingPrompt(shot, motionPrompt, { burstPrompt, anchorText: continuityAnchorText, hasReferences: Boolean(referenceImageUrl) });
             const originalMotionPrompt = motionPrompt;
             if (!burstPrompt) setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPrompt } : s));
 
@@ -9546,10 +9804,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const referencePayload = referenceImageUrl ? await getBase64FromUrl(referenceImageUrl) : undefined;
             const endFramePayload = shot.endFrameUrl ? await getBase64FromUrl(shot.endFrameUrl) : undefined;
             const voiceoverPayload = !burstPrompt && shot.voiceoverUrl ? await getBase64FromUrl(shot.voiceoverUrl) : undefined;
-            // A narrator recorded once and laid over the clip: with no Sound policy set anywhere, the film's "Clip sound under the narration" decides what the model may still make (plan 56).
-            // A character who speaks on screen to a model that takes the recording moves their mouth to it, so the clip is not told to be voiceless (plan 57).
-            const recordedOnScreenSpeaker = Boolean(voiceoverPayload) && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(videoModel)));
-            audioFx = audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording: Boolean(voiceoverPayload), choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy);
+            const filmingAudio = filmingAudioFor(shot, Boolean(voiceoverPayload));
+            const { recordedOnScreenSpeaker } = filmingAudio;
+            audioFx = filmingAudio.audioFx;
             const contextReferenceImages = (videoModel === 'seedance-2-omni-fal' || videoModel === 'seedance-25-ref-fal') || videoModel === 'pixverse-c1-ref-fal' || videoModel === 'minimax-h3-reference-fal'
                 ? Array.from(
                     new Map(
@@ -9626,35 +9883,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 // lives in voiceoverText, so the voice source decides what is added to the prompt
                 // that is sent (the saved motion prompt is never changed): the line, an instruction
                 // not to speak, or nothing. A Burst Frame prompt is always sent as written.
-                const modelSpeaks = audioFx.allowModelAudio && modelSpeaksFromPrompt(endpointSpeakingModel(activeVideoModel), {
-                    customProtocol: activeVideoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
-                    klingAudio: klingGenerateAudio,
-                    ltxAudio: ltxGenerateAudio,
-                    catalogAudio: Boolean(getFalVideoCatalogEntry(activeVideoModel)?.audioField),
+                const { voicePlan, narrationSpeaker, speakerWords } = filmingVoiceFor(shot, activeVideoModel, {
+                    burstPrompt, audioFx, recordedOnScreenSpeaker, hasRecording: Boolean(voiceoverPayload),
                 });
-                const voicePlan = burstPrompt
-                    ? { mode: 'unchanged' as const }
-                    : planVoice({
-                        // "Recorded voiceover" would tell the model nobody speaks; a recorded on-screen speaker is the opposite (plan 57), so it is filmed as Automatic.
-                        source: recordedOnScreenSpeaker && resolveVoiceSource(shot.voiceSource, storyBible.voiceSource) !== 'none' ? 'auto' : resolveVoiceSource(shot.voiceSource, storyBible.voiceSource),
-                        modelSpeaks,
-                        hasLine: Boolean(shot.voiceoverText?.trim()),
-                        hasRecording: Boolean(voiceoverPayload),
-                    });
-                const narrationSpeaker = voicePlan.mode === 'line' ? resolveShotVoiceCharacter(shot) : undefined;
-                const speakerWords = {
-                    type: shot.speakerType || (narrationSpeaker?.voiceOnly ? 'narrator' : shot.characters?.length ? 'character' : 'narrator'),
-                    name: narrationSpeaker?.name,
-                    voiceNotes: narrationSpeaker?.voiceNotes || narrationSpeaker?.speechStyle,
-                    voiceType: narrationSpeaker?.voiceType,
-                    about: narrationSpeaker?.description,
-                    voiceOnly: narrationSpeaker?.voiceOnly,
-                } as const;
                 // A character the model voices from the prompt: what their own notes leave out (man or woman, accent) is read from the voice locked for them (plan 57).
                 const promptSpeaker = narrationSpeaker && !narrationSpeaker.voiceOnly && speakerWords.type === 'character'
                     ? completeSpeakerFromVoice({ ...speakerWords }, await lockedVoiceFacts(narrationSpeaker))
                     : speakerWords;
-                const candidateMotionPrompt = applyAudioPolicyToPrompt(applyVoicePlan(burstPrompt || isStructuredShotPrompt(baseMotionPrompt) ? baseMotionPrompt : appendShotKnowledge(baseMotionPrompt, shot), voicePlan, shot.voiceoverText, promptSpeaker, { music: audioFx.music }), burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx);
+                const candidateMotionPrompt = finishFilmingPrompt(shot, baseMotionPrompt, { burstPrompt, voicePlan, speaker: promptSpeaker, audioFx });
                 if (voicePlan.note) {
                     const voiceNote = `Voice: ${voicePlan.note}`;
                     setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, analysisNotes: [...(s.analysisNotes || []).filter((note) => !note.startsWith('Voice: ')), voiceNote] } : s));
@@ -10169,7 +10405,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             // The sound policy allows no model sound, and not every model has a switch for it: a clip that still has some is cleared (APP-558).
             const silenced = audioFx.allowModelAudio ? null : await silenceClip(bestAttempt.video.url, getBase64FromUrl, window.electron?.media?.stripAudioData);
             const chosenUrl = silenced ? silenced.url : bestAttempt.video.url;
-            if (silenced?.removed) attemptedUrls.push(silenced.url);
+            if (silenced?.removed) {
+                attemptedUrls[attemptedUrls.indexOf(bestAttempt.video.url)] = silenced.kept ?? bestAttempt.video.url;
+                attemptedUrls.push(silenced.url);
+            }
             const soundNote = silenced ? silenceNote(silenced) : '';
             const refinementSummary = bestAttempt.review
                 ? `Filming Continuity Auto-Refine: ${bestAttempt.review.status} ${bestAttempt.review.score}% after ${attemptResults.length} pass${attemptResults.length === 1 ? '' : 'es'}. ${bestAttempt.refinementSummary || bestAttempt.review.summary}`
@@ -10177,8 +10416,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     ? `Filming Continuity Auto-Refine: completed ${attemptResults.length} passes without a review score.`
                     : '';
 
-            setShotPrompts((prev) => {
-                const withVideo = prev.map((entry) => {
+            const withNewClip = (entry: ShotPrompt): ShotPrompt => {
                     if (entry.shot !== shotNumber) return entry;
                     const nextVersions = [...(entry.videoVersions || [])];
                     attemptedUrls.forEach((url) => {
@@ -10186,9 +10424,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             nextVersions.push(url);
                         }
                     });
-                    const cleanedNotes = (entry.analysisNotes || []).filter((item) => !item.startsWith('Filming Continuity Auto-Refine'));
+                    const cleanedNotes = (entry.analysisNotes || []).filter((item) => !item.startsWith('Filming Continuity Auto-Refine') && !item.startsWith(CHAIN_NOTE_PREFIX));
+                    // A start frame or choice the user changed while the clip was filming stays as they left it.
+                    const untouched = entry.startFrameUrl === chainStartShot.startFrameUrl && entry.frameChain === chainStartShot.frameChain;
                     return {
                         ...entry,
+                        ...(untouched ? chain.patch : {}),
                         videoUrl: chosenUrl,
                         videoVersions: nextVersions,
                         selectedVideoIndex: nextVersions.indexOf(chosenUrl),
@@ -10202,11 +10443,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         analysisNotes: [
                             ...(refinementSummary ? upsertFilmingContinuityAutoRefineNote(cleanedNotes, refinementSummary) : cleanedNotes).filter((item) => !item.startsWith(SOUND_NOTE_PREFIX)),
                             ...(soundNote ? [soundNote] : []),
+                            ...(chain.note ? [chain.note] : []),
                         ],
                     };
-                });
+            };
+            chainShotsRef.current = chainShotsRef.current.map(withNewClip);
+            setShotPrompts((prev) => {
                 return applyGeminiContinuityReviewToShots(
-                    withVideo,
+                    prev.map(withNewClip),
                     bestAttempt.review ? [{ shot: shotNumber, review: bestAttempt.review }] : [],
                     [shotNumber],
                 );
@@ -10531,9 +10775,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setError(message);
             return { generatedCount: 0, error: message };
         }
-        const readyShots = requiresStoryboardFrame
-            ? sourceShots.filter(s => (s.imageUrl || s.startFrameUrl) && !s.videoUrl)
+        const unfilmed = requiresStoryboardFrame
+            ? sourceShots.filter(s => (s.imageUrl || s.startFrameUrl || chainSourceOf(shotPrompts, s.shot, storyBible.frameMode)) && !s.videoUrl)
             : sourceShots.filter(s => !s.videoUrl);
+        const readyShots = storyBible.frameMode === 'auto-chain' ? screenOrder(unfilmed) : unfilmed;
         if (readyShots.length === 0) {
             const hasVideos = sourceShots.some(s => s.videoUrl);
             const message = hasVideos
@@ -10623,7 +10868,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setShotPrompts((current) => current.map((shot) => {
                 if (shot.shot !== shotNumber) return shot;
                 const versions = Array.from(new Set([...(shot.videoVersions || []), saved.url]));
-                return { ...shot, videoUrl: saved.url, videoVersions: versions, selectedVideoIndex: versions.length - 1 };
+                return { ...shot, ...unchainedPatch(shot), videoUrl: saved.url, videoVersions: versions, selectedVideoIndex: versions.length - 1 };
             }));
             pushUiStatus(`Attached ${file.name} to shot ${shotNumber}. Other shots were not changed.`);
             setError(null);
@@ -10644,7 +10889,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 && !(videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3)
                 ? true
                 : Boolean(shot.motionReferenceUrl) || canAutoResolveFilmingMotionReference(shot);
-            const hasFrame = requiresStoryboardFrame ? Boolean(shot.imageUrl || shot.startFrameUrl) : true;
+            const hasFrame = requiresStoryboardFrame ? Boolean(shot.imageUrl || shot.startFrameUrl || chainSourceOf(shotPrompts, shot.shot, storyBible.frameMode)) : true;
             return hasFrame && hasAudio && hasMotionRef;
         });
 
@@ -10743,10 +10988,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         done: Boolean(shot.imageUrl),
         stale: shotStaleness(shot).image,
     })), [storyboardVisibleShots, formatShotLabel]);
-    const filmingBatchItems = useMemo<BatchItem[]>(() => filmingVisibleShots.map((shot) => {
+    // Auto-chain films a scene in screen order, and a clip whose start frame came from a replaced clip counts as out of date.
+    const filmingChain = useMemo(() => chainStatuses(shotPrompts), [shotPrompts]);
+    const filmingBatchItems = useMemo<BatchItem[]>(() => (storyBible.frameMode === 'auto-chain' ? screenOrder(filmingVisibleShots) : filmingVisibleShots).map((shot) => {
         const needsFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
         const needsMotionRef = videoModel === 'kling-motion' || (videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
-        const blocked = needsFrame && !(shot.imageUrl || shot.startFrameUrl) ? 'No storyboard frame yet'
+        const blocked = needsFrame && !(shot.imageUrl || shot.startFrameUrl || chainSourceOf(shotPrompts, shot.shot, storyBible.frameMode)) ? 'No storyboard frame yet'
             : requiresShotAudio && !shot.voiceoverUrl ? 'Needs a recorded voiceover for this model'
             : needsMotionRef && !shot.motionReferenceUrl && !canAutoResolveFilmingMotionReference(shot) ? 'Needs a reference video for this model'
             : undefined;
@@ -10755,10 +11002,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             label: formatShotLabel(shot),
             group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
             done: Boolean(shot.videoUrl),
-            stale: shotStaleness(shot).video,
+            stale: shotStaleness(shot).video || Boolean(shot.videoUrl && filmingChain.get(shot.shot)?.outOfDate),
             blocked,
         };
-    }), [filmingVisibleShots, formatShotLabel, isTextOnlyVideoModel, videoModel, klingUseReferenceVideoForO3, requiresShotAudio, canAutoResolveFilmingMotionReference]);
+    }), [filmingVisibleShots, shotPrompts, filmingChain, storyBible.frameMode, formatShotLabel, isTextOnlyVideoModel, videoModel, klingUseReferenceVideoForO3, requiresShotAudio, canAutoResolveFilmingMotionReference]);
     const conceptBatchItems = useMemo<BatchItem[]>(() => {
         const groupOf: Record<string, string> = { character: 'Characters', environment: 'Environments', product: 'Products', prop: 'Props' };
         return references.filter((reference) => !reference.voiceOnly).map((reference) => ({
@@ -10798,16 +11045,17 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 if (live.storyBible?.voiceChoicePending && live.storyBible?.voiceSource) live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceChoicePending: false }));
                 return true;
             }
+            const narratedClips = describeNarratedClips(live.storyBible?.narrationClipSound);
             const record = await confirmAction(
-                'Some shots have narration. Who should speak it?\n\nRecord it once: one voice in every shot, the clips are filmed silent. It needs a voice provider key and uses voice credits.\n\nVideo model speaks: free with each clip, but each clip is made on its own, so the voice can change from clip to clip.\n\nClosing this window picks "Video model speaks". You can change it later on this page.',
+                `Some shots have narration. Who should speak it?\n\nRecord it once: one voice in every shot. ${narratedClips}. It needs a voice provider key and uses voice credits.\n\nVideo model speaks: free with each clip, but each clip is made on its own, so the voice can change from clip to clip.\n\nClosing this window picks "Video model speaks". You can change it later on this page.`,
                 { title: 'Who speaks the narration?', confirmLabel: 'Record it once', cancelLabel: 'Video model speaks' },
             );
             live.setStoryBible((previous: StoryBible) => ({ ...previous, voiceSource: record ? 'provider' : 'model', voiceChoicePending: false }));
-            if (record) notify('Clips will be filmed silent. When they are done, use "Record narrator" on this page to add the one voice.', { tone: 'info' });
+            if (record) notify(`${narratedClips}. When they are done, use "Record narrator" on this page to add the one voice.`, { tone: 'info' });
             return true;
         },
         // The context memory (ranking and review) and self-refine call Gemini, and self-refine can film a clip up to three times: say so before the batch starts.
-        beforeStart: (queue: unknown[]) => [filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length), rankingBatchWarning(batchLiveRef.current.rankingEffectiveForBatch, queue.length)].filter(Boolean).join('\n\n'),
+        beforeStart: (queue: unknown[]) => [filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length), rankingBatchWarning(batchLiveRef.current.rankingEffectiveForBatch, queue.length), batchLiveRef.current.storyBible?.frameMode === 'auto-chain' && batchLiveRef.current.contextMemoryOn ? 'Auto-chain also asks Gemini to choose each starting frame: one more call for each chained shot.' : ''].filter(Boolean).join('\n\n'),
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });
@@ -10844,8 +11092,138 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     storyboardOptionsRef.current = { autoRefine: useStoryboardContinuityAutoRefine };
     const filmingOptionsRef = useRef({ autoRefine: useFilmingContinuityAutoRefine });
     filmingOptionsRef.current = { autoRefine: useFilmingContinuityAutoRefine };
+    /**
+     * Gemini watches a shot's takes (video + sound) and reviews them against the concept references and
+     * the dialogue line; with compareVersions every take (up to the last six) is reviewed and compared
+     * side by side. Reviews are stored per take on the shot; already reviewed takes are reused unless forced.
+     */
+    const reviewShotVideoTakes = async (
+        shotNumber: number,
+        options: { compareVersions?: boolean; selectBest?: boolean; force?: boolean; isCancelled?: () => boolean } = {},
+    ): Promise<{ shot: number; error?: string; takes: string[]; reviews: ShotVideoReview[]; comparison: ShotVideoTakeComparison | null; selectedVideoUrl?: string }> => {
+        const shot = shotPrompts.find((entry) => entry.shot === shotNumber);
+        if (!shot) throw new Error(`No shot ${shotNumber}.`);
+        const takes = shotTakes(shot);
+        if (!takes.length) throw new Error(`Shot ${shotNumber} has no video yet; film it first.`);
+        const targets = options.compareVersions ? takes.slice(-6) : [shot.videoUrl || takes[takes.length - 1]];
+        const aligned = alignShotToConcept(shot, references);
+        const referenceSources = resolveShotReferenceImages(shot, aligned, shot.outfitSelections)
+            .filter((item) => item.kind === 'character' || item.kind === 'outfit')
+            .slice(0, 4);
+        const referenceImages = (await Promise.all(referenceSources.map(async (item) => {
+            try {
+                const image = await getBase64FromUrl(item.url);
+                return { base64: image.base64, mimeType: image.mimeType, label: `${item.kind} reference — ${item.label}` };
+            } catch {
+                return null;
+            }
+        }))).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
+        const input: VideoReviewShotInput = {
+            label: formatShotLabel(shot),
+            description: shot.description,
+            videoPrompt: shot.filmingContinuityRefinedPrompt || shot.motionPrompt || shot.prompt,
+            cameraMove: shot.cameraMovementPreset,
+            characters: aligned.characters || shot.characters || [],
+            environment: aligned.environment ?? shot.environment,
+            dialogue: extractDialogueLine(shot),
+            populated: isPopulatedShot(shot),
+            aspectRatio: resolveShotEffectiveAspectRatio(shot),
+        };
+        const referenceLabels = referenceImages.map(({ label }) => ({ label }));
+        const prompt = buildVideoReviewPrompt(input, referenceLabels);
+        const version = (url: string) => takes.indexOf(url) + 1;
+        setVideoReviewRunningShots((prev) => (prev.includes(shotNumber) ? prev : [...prev, shotNumber]));
+        try {
+            const reviews: ShotVideoReview[] = [];
+            const errors: string[] = [];
+            for (const url of targets) {
+                if (options.isCancelled?.()) break;
+                const existing = options.force ? null : videoReviewFor(shot, url);
+                if (existing) { reviews.push(existing); continue; }
+                try {
+                    reviews.push(await reviewShotVideoWithGemini({ video: url, videoUrl: url, prompt, references: referenceImages }));
+                } catch (reviewError) {
+                    errors.push(`v${version(url)}: ${reviewError instanceof Error ? reviewError.message : String(reviewError)}`);
+                }
+            }
+            let comparison: ShotVideoTakeComparison | null = null;
+            const reviewed = targets.filter((url) => reviews.some((review) => review.videoUrl === url));
+            if (options.compareVersions && reviewed.length > 1 && !options.isCancelled?.()) {
+                let parsed: Awaited<ReturnType<typeof compareShotVideoTakesWithGemini>> | null = null;
+                try {
+                    parsed = await compareShotVideoTakesWithGemini({
+                        takes: reviewed,
+                        prompt: buildTakeComparisonPrompt(input, reviewed.map((url) => `take v${version(url)}${url === shot.videoUrl ? ' (currently selected)' : ''}`), referenceLabels),
+                        references: referenceImages,
+                    });
+                } catch (compareError) {
+                    errors.push(`comparison: ${compareError instanceof Error ? compareError.message : String(compareError)}`);
+                }
+                // A failed comparison call keeps an earlier side-by-side verdict over the same takes.
+                const earlier = shot.videoTakeComparison;
+                comparison = !parsed && earlier?.decidedBy === 'comparison' && earlier.ranking.every((entry) => reviewed.includes(entry.videoUrl)) && earlier.ranking.length === reviewed.length
+                    ? earlier
+                    : pickBestTake(reviewed, reviews, parsed?.comparison ?? null, { model: parsed?.model });
+            }
+            if (!reviews.length) throw new Error(errors.join(' · ') || 'No take was reviewed.');
+            const selectBest = Boolean(options.selectBest && comparison);
+            setShotPrompts((prev) => prev.map((entry) => {
+                if (entry.shot !== shotNumber) return entry;
+                const entryTakes = shotTakes(entry);
+                const next: ShotPrompt = { ...entry, videoReviews: mergeVideoReviews(entry.videoReviews, reviews, entryTakes) };
+                if (comparison) next.videoTakeComparison = comparison;
+                if (selectBest && comparison && entryTakes.includes(comparison.bestVideoUrl)) {
+                    const index = (entry.videoVersions || []).indexOf(comparison.bestVideoUrl);
+                    next.videoUrl = comparison.bestVideoUrl;
+                    if (index >= 0) next.selectedVideoIndex = index;
+                }
+                return next;
+            }));
+            return { shot: shotNumber, takes, reviews, comparison, selectedVideoUrl: selectBest && comparison ? comparison.bestVideoUrl : shot.videoUrl, error: errors.length ? errors.join(' · ') : undefined };
+        } finally {
+            setVideoReviewRunningShots((prev) => prev.filter((entry) => entry !== shotNumber));
+        }
+    };
+
+    /** Filming UI: review takes of one or more shots, errors go to the error banner. */
+    const handleReviewShotVideos = async (shotNumbers: number[], options: { compareVersions?: boolean; force?: boolean } = {}) => {
+        setError(null);
+        const failures: string[] = [];
+        for (const shotNumber of shotNumbers) {
+            const entry = shotPrompts.find((item) => item.shot === shotNumber);
+            try {
+                const result = await videoReviewAgentRef.current.reviewShotVideoTakes(shotNumber, {
+                    compareVersions: options.compareVersions ?? (entry ? shotTakes(entry).length > 1 : false),
+                    force: options.force,
+                });
+                if (result.error) failures.push(`Shot ${shotNumber} — ${result.error}`);
+            } catch (reviewError) {
+                failures.push(`Shot ${shotNumber} — ${reviewError instanceof Error ? reviewError.message : String(reviewError)}`);
+            }
+        }
+        if (failures.length) setError(`Take review: ${failures.join(' · ')}`);
+    };
+
+    const selectShotTake = (shotNumber: number, videoUrl: string) => setShotPrompts((prev) => prev.map((entry) => {
+        if (entry.shot !== shotNumber) return entry;
+        const index = (entry.videoVersions || []).indexOf(videoUrl);
+        return { ...entry, videoUrl, ...(index >= 0 ? { selectedVideoIndex: index } : {}) };
+    }));
+
+    const appendToMotionPrompt = (shotNumber: number, fix: string) => setShotPrompts((prev) => prev.map((entry) => {
+        if (entry.shot !== shotNumber) return entry;
+        const base = (entry.motionPrompt || '').trim();
+        if (base.includes(fix.trim())) return entry;
+        // The must-have leads: models tend to ignore sentences appended at the end of a prompt.
+        return { ...entry, motionPrompt: base ? `${fix.trim()} ${base}` : fix.trim(), filmingContinuityRefinedPrompt: undefined };
+    }));
+
     const continuityAgentRef = useRef({ reviewShotFrameVisually, generateReferenceAngleForYaw, references });
+    const sheetAgentRef = useRef({ references, renderCharacterSheet, runCreatureStep });
+    sheetAgentRef.current = { references, renderCharacterSheet, runCreatureStep };
     continuityAgentRef.current = { reviewShotFrameVisually, generateReferenceAngleForYaw, references };
+    const videoReviewAgentRef = useRef({ reviewShotVideoTakes });
+    videoReviewAgentRef.current = { reviewShotVideoTakes };
     const agentHandlersRef = useRef({ handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, referenceImageModel, videoModel, referenceAspectRatio, outfitImageModel, resolveOutfitModel, references, generateOutfitImage, buildOutfitRenderPrompt, updateCharacterOutfit, handleGenerateCharacterOutfits, logline: storyBible.logline });
     agentHandlersRef.current = { handleGenerateShotImage, handleGenerateShotVideo, regenerateReferenceImage, referenceImageModel, videoModel, referenceAspectRatio, outfitImageModel, resolveOutfitModel, references, generateOutfitImage, buildOutfitRenderPrompt, updateCharacterOutfit, handleGenerateCharacterOutfits, logline: storyBible.logline };
 
@@ -10904,6 +11282,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 await runReportingErrors(() => agentHandlersRef.current.handleGenerateShotVideo(shot));
                 return { detail: `Shot ${shot} filmed with ${filmingModelOptions().find((option) => option.id === agentHandlersRef.current.videoModel)?.label || agentHandlersRef.current.videoModel}.` };
             },
+            reviewVideos: async ({ shots, compareVersions, selectBest, force, isCancelled }) => {
+                const results: Array<{ shot: number; error?: string; takes?: string[]; reviews?: ShotVideoReview[]; comparison?: ShotVideoTakeComparison | null; selectedVideoUrl?: string }> = [];
+                for (const shotNumber of shots) {
+                    if (isCancelled?.()) break;
+                    try {
+                        results.push(await videoReviewAgentRef.current.reviewShotVideoTakes(shotNumber, { compareVersions, selectBest, force, isCancelled }));
+                    } catch (reviewError) {
+                        results.push({ shot: shotNumber, error: reviewError instanceof Error ? reviewError.message : String(reviewError) });
+                    }
+                    // Let React commit the stored review before the next shot reads shotPrompts.
+                    await new Promise((resolve) => setTimeout(resolve, 0));
+                }
+                return results;
+            },
             reviewContinuity: async ({ shots }) => {
                 const results: Array<{ shot: number; review?: ShotContinuityReview; error?: string }> = [];
                 for (const shotNumber of shots) {
@@ -10918,6 +11310,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     setShotPrompts((prev) => prev.map((entry) => (entry.shot === shotNumber ? { ...entry, continuityReview: review } : entry)));
                 }
                 return results;
+            },
+            generateCharacterSheet: async ({ referenceId, model }) => {
+                const reference = sheetAgentRef.current.references.find((ref) => ref.id === referenceId);
+                if (!reference) throw new Error('Unknown reference.');
+                const url = await sheetAgentRef.current.renderCharacterSheet(reference, model);
+                setReferences((prev) => prev.map((ref) => (ref.id === referenceId
+                    ? { ...ref, characterSheetUrl: url, characterSheetVersions: [...(ref.characterSheetVersions || []), url] }
+                    : ref)));
+                return { url };
+            },
+            runCreatureStep: async ({ referenceId, creature, step, materialId }) => {
+                const reference = sheetAgentRef.current.references.find((ref) => ref.id === referenceId);
+                if (!reference) throw new Error('Unknown reference.');
+                return sheetAgentRef.current.runCreatureStep(reference, creature, step, { materialId });
             },
             generateReferenceAngle: async ({ referenceId, yaw, note }) => {
                 const reference = continuityAgentRef.current.references.find((ref) => ref.id === referenceId);
@@ -11761,6 +12167,28 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         ].filter(Boolean).join('. ');
     };
 
+    /** The text Film would send for this shot now, built by the same steps. `later` lists what is only known while filming. */
+    const previewFilmingPrompt = (shot: ShotPrompt): { prompt: string; later: string[] } => {
+        const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
+        const base = stripContinuityAnchors(burstPrompt || shot.filmingContinuityRefinedPrompt?.trim() || shot.motionPrompt?.trim());
+        if (!base) return { prompt: '', later: [] };
+        const hasRecording = !burstPrompt && Boolean(shot.voiceoverUrl);
+        const { recordedOnScreenSpeaker, audioFx } = filmingAudioFor(shot, hasRecording);
+        const shaped = shapeFilmingPrompt(shot, base, { burstPrompt, anchorText: '', hasReferences: Boolean(shot.startFrameUrl || shot.imageUrl) });
+        const { voicePlan, narrationSpeaker, speakerWords } = filmingVoiceFor(shot, videoModel, { burstPrompt, audioFx, recordedOnScreenSpeaker, hasRecording });
+        const prompt = [
+            finishFilmingPrompt(shot, shaped, { burstPrompt, voicePlan, speaker: speakerWords, audioFx }),
+            isVeoModel(videoModel) ? buildVeoElementsHintForShot(shot) : '',
+        ].filter(Boolean).join(' ');
+        const later = [
+            !burstPrompt && useGeminiContextMemory ? 'a line about matching references, when any are found' : '',
+            narrationSpeaker && !narrationSpeaker.voiceOnly && speakerWords.type === 'character' ? 'details of the locked voice' : '',
+            videoModel === 'auto' ? 'changes for the model that Auto picks' : '',
+            videoModel === 'minimax-h3-reference-fal' ? 'the list of reference pictures' : '',
+        ].filter(Boolean);
+        return { prompt, later };
+    };
+
     const renderSceneStrip = (mode: 'storyboard' | 'filming') => {
         if (!sceneNavigationAvailable) return null;
         const all = effectiveSceneNumber === null;
@@ -12054,12 +12482,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Storyboard Phase */}
                         {activePhase === 'storyboard' && (
-                            <StoryboardPhase {...{ activeAngleShotId, addReferenceSuggestions, alignShotToConcept, allowedPhaseIds, apiKeyReady, applyCameraLensToAllShots, applyShotVersion, batchSceneScope, buildShotVersionList, burstShotNumber, cameraPresetId, canGenerateFilming, canGenerateStoryboard, canRunDirector, canUseSceneWall, collaborativeLocks, directingScene, directorPersona, directorPersonaMeta, directorPersonas, directorSceneScope, effectiveSceneNumber, extraShotIdea, extraShotInsertAfter, extraShotSuggestions, focusedStoryboardShot, formatShotLabel, geminiContextShotId, getContinuitySuggestion, getOutfitLabelsForShot, getShotVoiceMatches, getWardrobeCandidatesForShot, handleAddConceptReferenceToShot, handleDirectScene, handleExportStoryboardPdf, handleGenerateExtraShot, handleGenerateOpenPose, handleGenerateShotImage, handleGenerateShotVideo, handleGenerateShotVoiceover, handleGenerateStoryboard, handleRegenerateShotAngle, handleSuggestGeminiContextForShot, handleSyncContextWithConceptAI, hubVoiceEndpoint, imageSize, isGeneratingExtraShot, isStoryboardModelDropdownOpen, isTextOnlyVideoModel, LENS_PRESETS, lensPresetId, openLibraryPicker, openRelightForShot, openShotCompare, previewStoryboardPrompt, previousShotMap, projectPath, pushUiStatus, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, references, removeShotClipSound, renderPosePreset, renderSceneStrip, resolveOutfitSelectionsForShot, resolveShotEffectiveAspectRatio, resolveShotReferenceImages, resolveShotVoiceCharacter, saveShotBurstFrame, selectedLensPreset, setActiveAngleShotId, setActiveInpaintShotId, setActivePhase, setBurstShotNumber, setCameraPresetId, setCustomLensList, setError, setExtraShotIdea, setExtraShotInsertAfter, setFullResView, setHubVoiceEndpoint, setImageSize, setIsStoryboardModelDropdownOpen, setLensPresetId, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setShotPersonaFilter, setShotPrompts, setStoryboardFocusShot, setUseGeminiContextMemory, setUseStoryboardContinuityAutoRefine, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, storyboardBatch, storyboardBatchItems, storyboardSceneHasNoLinkedShots, storyboardVisibleShots, styleRefsButton, updateShotWardrobeSelection, useGeminiContextMemory, useStoryboardContinuityAutoRefine, videoModel }} />
+                            <StoryboardPhase {...{ activeAngleShotId, addReferenceSuggestions, alignShotToConcept, allowedPhaseIds, apiKeyReady, applyCameraLensToAllShots, applyShotVersion, batchSceneScope, buildShotVersionList, burstSceneNumber, burstScenes, burstShotNumber, cameraPresetId, canGenerateFilming, canGenerateStoryboard, canRunDirector, canUseSceneWall, collaborativeLocks, directingScene, directorPersona, directorPersonaMeta, directorPersonas, directorSceneScope, effectiveSceneNumber, extraShotIdea, extraShotInsertAfter, extraShotSuggestions, focusedStoryboardShot, formatShotLabel, geminiContextShotId, getContinuitySuggestion, getOutfitLabelsForShot, getShotVoiceMatches, getWardrobeCandidatesForShot, handleAddConceptReferenceToShot, handleDirectScene, handleExportStoryboardPdf, handleGenerateExtraShot, handleGenerateOpenPose, handleGenerateShotImage, handleGenerateShotVideo, handleGenerateShotVoiceover, handleGenerateStoryboard, handleRegenerateShotAngle, handleSuggestGeminiContextForShot, handleSyncContextWithConceptAI, hubVoiceEndpoint, imageSize, isGeneratingExtraShot, isStoryboardModelDropdownOpen, isTextOnlyVideoModel, LENS_PRESETS, lensPresetId, openLibraryPicker, openRelightForShot, openShotCompare, previewStoryboardPrompt, previousShotMap, projectPath, pushUiStatus, referenceAspectRatio, referenceImageModel, referenceLoraScale, referenceLoraUrl, references, removeShotClipSound, renderPosePreset, renderSceneStrip, resolveOutfitSelectionsForShot, resolveShotEffectiveAspectRatio, resolveShotReferenceImages, resolveShotVoiceCharacter, saveShotBurstFrame, scriptSceneBlocks, selectedLensPreset, setActiveAngleShotId, setActiveInpaintShotId, setActivePhase, setBurstSceneNumber, setBurstShotNumber, setCameraPresetId, setCustomLensList, setError, setExtraShotIdea, setExtraShotInsertAfter, setFullResView, setHubVoiceEndpoint, setImageSize, setIsStoryboardModelDropdownOpen, setLensPresetId, setMediaItems, setReferenceAspectRatio, setReferenceImageModel, setReferenceLoraScale, setReferenceLoraUrl, setShotPersonaFilter, setShotPrompts, setStoryboardFocusShot, setUseGeminiContextMemory, setUseStoryboardContinuityAutoRefine, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, storyboardBatch, storyboardBatchItems, storyboardSceneHasNoLinkedShots, storyboardVisibleShots, styleRefsButton, updateShotWardrobeSelection, useGeminiContextMemory, useStoryboardContinuityAutoRefine, videoModel }} />
                         )}
 
                         {/* Filming Phase */}
                         {activePhase === 'filming' && (
-                            <FilmingPhase {...{ activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
+                            <FilmingPhase {...{ LENS_PRESETS, lensPresetId, previewFilmingPrompt, activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingChain, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, videoReviewRunningShots, handleReviewShotVideos, selectShotTake, appendToMotionPrompt, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
                         )}
 
 
@@ -12304,6 +12732,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     angleModel={angleImageModel}
                     onAngleModelChange={setAngleImageModel}
                     angleSameLabel={angleSameLabel}
+                    sheetModel={sheetImageModel}
+                    onSheetModelChange={setSheetImageModel}
+                    onGenerateSheet={handleGenerateCharacterSheet}
+                    clayModel={clayImageModel}
+                    onClayModelChange={setClayImageModel}
+                    onCreatureStep={handleCreatureStep}
                     otherCharacterNames={references.filter((ref) => ref.type === 'character' && ref.id !== activeCharacter.id && ref.name.trim()).map((ref) => ref.name)}
                 />
             )}

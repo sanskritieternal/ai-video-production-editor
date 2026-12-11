@@ -102,7 +102,7 @@ const stableShotKey = (shot: Pick<ShotPrompt, 'shot' | 'sceneNumber' | 'sceneSho
 const productionFields: Array<keyof ShotPrompt> = [
   // The identity and the record of what each picture was made from travel with the media, or a changed prompt looks up to date.
   'shotId', 'mediaBaseline',
-  'imageUrl', 'imageVersions', 'selectedVersionIndex', 'generatedBy', 'startFrameUrl', 'endFrameUrl', 'sketchUrl',
+  'imageUrl', 'imageVersions', 'selectedVersionIndex', 'generatedBy', 'startFrameUrl', 'endFrameUrl', 'sketchUrl', 'frameChain', 'chainedFromShotId', 'chainedFromTake', 'previousStartFrameUrl',
   'videoUrl', 'videoVersions', 'selectedVideoIndex', 'voiceoverUrl', 'voiceoverText', 'motionPrompt', 'motionReferenceUrl',
   'contextReferences', 'analysisNotes', 'continuityReview', 'cinematographyCritique', 'creativeDNAOverride',
   'cameraPresetId', 'lensPresetId', 'cameraYaw', 'cameraPitch', 'angleKeepEverything', 'directorPersonaOverride',

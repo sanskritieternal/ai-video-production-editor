@@ -23,6 +23,9 @@ const EXACT_HOSTS = new Set([
   'api.github.com', 'raw.githubusercontent.com', 'github.com',
   'storage.googleapis.com', 'flow-content.google',
   'dl.polyhaven.org',
+  // Set Design 3D libraries: Poly Haven, ambientCG (its downloads redirect to the second host) and Smithsonian.
+  'api.polyhaven.com', 'cdn.polyhaven.com', 'ambientcg.com', 'acg-download.struffelproductions.com',
+  'api.si.edu', '3d-api.si.edu', 'ids.si.edu',
   // Hosted model APIs added for the shared model registry (plan 49, APP-280).
   'api.openai.com', 'api.anthropic.com', 'openrouter.ai', 'api.deepseek.com',
   'api.moonshot.ai', 'api.moonshot.cn', 'open.bigmodel.cn', 'api.z.ai',

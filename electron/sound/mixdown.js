@@ -48,6 +48,20 @@ const resolveMediaPath = (folderPath, url) => {
     return folderPath ? path.join(folderPath, url) : null;
 };
 
+/**
+ * Local file of a media item: the project copy (`path`) first, then `url`, then
+ * `sourceUrl`. A saved project keeps only `path`, and media loaded into the
+ * renderer often carries a blob: URL, so `url` alone would leave the mix silent.
+ */
+const resolveMediaFile = (folderPath, item) => {
+    if (!item) return null;
+    for (const candidate of [item.path, item.url, item.sourceUrl]) {
+        const filePath = resolveMediaPath(folderPath, candidate);
+        if (filePath && fs.existsSync(filePath)) return filePath;
+    }
+    return null;
+};
+
 const decodeRange = (ffmpegPath, filePath, { sampleRate, offsetSec, durationSec, signal }) =>
     new Promise((resolve, reject) => {
         const args = ['-v', 'error', '-nostdin'];
@@ -140,8 +154,8 @@ const mixdownAudio = async (options = {}) => {
     for (const [mediaId, span] of spans) {
         if (signal && signal.aborted) throw new Error('Mixdown canceled');
         const item = media.find((m) => m.id === mediaId);
-        const filePath = resolveMediaPath(folderPath, item && item.url);
-        if (!filePath || !fs.existsSync(filePath)) {
+        const filePath = resolveMediaFile(folderPath, item);
+        if (!filePath) {
             warnings.push(`Audio for “${(item && item.name) || mediaId}” was not found as a local file; the clip will remain silent.`);
             continue;
         }
@@ -199,4 +213,4 @@ const mixdownAudio = async (options = {}) => {
     };
 };
 
-module.exports = { mixdownAudio, resolveMediaPath };
+module.exports = { mixdownAudio, resolveMediaPath, resolveMediaFile };

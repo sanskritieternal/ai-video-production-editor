@@ -140,7 +140,7 @@ export const veoStudioOptionsProblem = (options: VeoStudioOptions): string | nul
 };
 
 /** The request fields a saved option adds for this model, voice and mode. */
-export const veoStudioOptionFields = (media: FileMedia, model: string, mode: string | undefined, options: VeoStudioOptions): Record<string, unknown> => {
+export const veoStudioOptionFields = (media: FileMedia, model: string, mode: string | undefined, options: VeoStudioOptions, voice?: string): Record<string, unknown> => {
   const fields: Record<string, unknown> = {};
   if (media === 'video') {
     if (mode) fields.mode = mode;
@@ -148,7 +148,9 @@ export const veoStudioOptionFields = (media: FileMedia, model: string, mode: str
     if (options.autoRewrite) fields.auto_rewrite = true;
   }
   if (media === 'image' && options.thinking && model === 'nano-banana-2.1') fields.thinking = options.thinking;
-  if (media === 'audio') {
+  // A voice of another type than the saved one goes without the type and its settings: the service takes the type from the voice.
+  const otherType = Boolean(voice && options.voiceType && isGlobalVoiceId(voice) !== (options.voiceType === 'global'));
+  if (media === 'audio' && !otherType) {
     if (options.voiceType) fields.type = options.voiceType;
     if (options.voiceType && options.voiceType !== 'premium' && options.speed !== undefined) fields.speed = options.speed;
     if (options.voiceType === 'premium' && options.instructions) fields.instructions = options.instructions;
@@ -231,16 +233,26 @@ const aspectFor = (media: 'image' | 'video', wanted: string): string => (ASPECTS
 
 export const VEO_STUDIO_DEFAULT_VOICE = 'en-us-andrew';
 
-/** VEO Studio voice ids look like en-us-andrew; another engine's voice name (en-US-AriaNeural, alloy) is not sent to it. */
-const isVoiceId = (voice: string) => /^[a-z]{2,3}-[a-z]{2}-[a-z0-9]+$/.test(voice);
+/** A Global voice id carries its language: hi-in-madhur, zh-cn-liaoning-xiaobei. Premium and Standard ids are one word: grace, heart. */
+const isGlobalVoiceId = (voice: string) => /^[a-z]{2,3}(-[a-z0-9]+){2,}$/.test(voice);
+
+/**
+ * Whether a voice name is sent to VEO Studio as written. Another engine's name (en-US-AriaNeural, Kore, af_heart) is not; a word
+ * that is no VEO voice is refused by the service with a message, rather than swapped here without one (APP-597).
+ */
+export const isVeoStudioVoiceId = (voice: string) => isGlobalVoiceId(voice) || /^[a-z]+$/.test(voice);
+
+/** The voice used when a page names none VEO Studio can take: the endpoint's own, else the default of its voice type. */
+const fallbackVoice = (endpoint: Pick<CustomEndpoint, 'voice' | 'veo'>): string => endpoint.voice?.trim()
+  || (endpoint.veo?.voiceType === 'premium' ? 'grace' : endpoint.veo?.voiceType === 'standard' ? 'heart' : VEO_STUDIO_DEFAULT_VOICE);
 
 /** Fits what a page asks for to what the API accepts. */
-export const veoStudioInput = <T extends { prompt: string; model: string; aspectRatio?: string; durationSeconds?: number; voice?: string; references?: readonly EndpointPicture[] }>(endpoint: Pick<CustomEndpoint, 'voice'>, media: FileMedia, input: T): T => {
+export const veoStudioInput = <T extends { prompt: string; model: string; aspectRatio?: string; durationSeconds?: number; voice?: string; references?: readonly EndpointPicture[] }>(endpoint: Pick<CustomEndpoint, 'voice' | 'veo'>, media: FileMedia, input: T): T => {
   const model = MODELS[media].some((item) => item.id === input.model) ? input.model : MODELS[media][0].id;
   if (media === 'audio') {
     if (input.prompt.trim().length < 20) throw new Error('VEO Studio needs at least 20 characters of text for a voiceover.');
     const asked = (input.voice || '').trim();
-    return { ...input, model, voice: isVoiceId(asked) ? asked : endpoint.voice?.trim() || VEO_STUDIO_DEFAULT_VOICE };
+    return { ...input, model, voice: isVeoStudioVoiceId(asked) ? asked : fallbackVoice(endpoint) };
   }
   return {
     ...input,

@@ -334,7 +334,7 @@ export const runEndpointMedia = async (endpoint: CustomEndpoint, input: Endpoint
   if (optionsProblem) throw new Error(`${endpoint.label}: ${optionsProblem}`);
   const pictureFields = pictures?.uploads.length ? await uploadPictures(endpoint, mapping, pictures, options) : undefined;
   const extra = veoOptions
-    ? { ...(pictureFields || {}), ...veoStudioOptionFields(media as Exclude<EndpointMedia, 'text'>, request.model, pictures?.mode, veoOptions) }
+    ? { ...(pictureFields || {}), ...veoStudioOptionFields(media as Exclude<EndpointMedia, 'text'>, request.model, pictures?.mode, veoOptions, request.voice) }
     : pictureFields;
   const form = !veo && endpointFormat(endpoint) === 'openai' && media !== 'audio' && request.imageBase64
     ? await openAiPictureRequest(endpoint, mapping, request, options)

@@ -39,12 +39,13 @@ import { getPictureCheckProvider, PICTURE_CHECK_PROVIDERS, setPictureCheckProvid
 import StudioConnectPanel from './StudioConnectPanel';
 import { LocalAiSections } from './LocalAiSections';
 import SplashSettingsSection from '../splash/SplashSettingsSection';
+import Library3dSettingsSection from '../setdesign/libraries/Library3dSettingsSection';
 import { getVideoProviderPreference, setVideoProviderPreference, type VideoProviderPreference } from '../services/higgsfieldService';
 import { getTranscriptionProvider, setTranscriptionProvider, type TranscriptionProvider } from '../services/transcriptionService';
 
 type AiProvidersTab = SettingsTab;
 
-export type SettingsSection = 'providers' | 'local' | 'agents' | 'cloud' | 'publishing' | 'shortcuts' | 'startup' | 'autosave';
+export type SettingsSection = 'providers' | 'libraries3d' | 'local' | 'agents' | 'cloud' | 'publishing' | 'shortcuts' | 'startup' | 'autosave';
 
 type AutosaveSettings = {
     enabled: boolean;
@@ -549,6 +550,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
     const nav: Array<{ id: SettingsSection; label: string; hint: string; icon: React.FC<{ className?: string }> }> = [
         { id: 'providers', label: 'AI providers', hint: `${connectedCount} of ${providerTotal} connected`, icon: SparklesIcon },
         { id: 'local', label: 'On this computer', hint: 'Ollama, LM Studio, ComfyUI', icon: BrainCircuitIcon },
+        { id: 'libraries3d', label: '3D libraries', hint: 'Poly Haven, ambientCG, Sketchfab', icon: FolderIcon },
         { id: 'agents', label: 'Agents', hint: localAgents.some((a) => a.installed) ? localAgents.filter((a) => a.installed).map((a) => a.label).join(', ') : 'Claude Code, Codex', icon: KeyboardIcon },
         { id: 'cloud', label: 'Cloud', hint: dropboxConnected || googleDriveConnected ? 'connected' : 'Dropbox, Google Drive', icon: FolderIcon },
         { id: 'publishing', label: 'Publishing accounts', hint: 'YouTube', icon: SparklesIcon },
@@ -908,6 +910,7 @@ const ApiKeyModal: React.FC<ApiKeyModalProps> = ({
                             </div>
                         )}
 
+                        {section === 'libraries3d' && <Library3dSettingsSection />}
                         {section === 'autosave' && (
                             <div className="pk-stack">
                                 <div className="settings__head">

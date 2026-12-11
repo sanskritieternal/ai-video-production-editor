@@ -18,6 +18,7 @@ export type Workspace =
   | 'NODES'
   | 'SET_DESIGN'
   | 'SCENE_MAP'
+  | 'PREVIS'
   | 'SCENE_WALL'
   | 'WORLD_GEN'
   | 'UPSCALE'
@@ -168,6 +169,26 @@ export type MediaItem = {
   wordTimingSource?: 'edge' | 'transcript' | 'sound';
   /** Where someone speaks in a voice clip that came without word times, in seconds from its start (found from its sound; captions follow them). */
   speechRuns?: Array<{ start: number; end: number }>;
+  /** Where a generated item came from (e.g. a still cut out of a Burst Frame video). */
+  provenance?: MediaProvenance;
+};
+
+export type MediaProvenance = {
+  kind: 'burst-frame';
+  jobId: string;
+  sceneNumber?: number;
+  /** Storyboard shot whose frame was the start frame. */
+  sourceShot?: number | null;
+  modelId?: string;
+  /** Full burst prompt (on the burst video). */
+  prompt?: string;
+  /** Still number 1–20 and its time in the burst video. */
+  stillIndex?: number;
+  time?: number;
+  /** The shot-list line of this still. */
+  shotLine?: string;
+  /** Media id of the burst video the still was cut from. */
+  videoMediaId?: string;
 };
 
 export type DesignCanvasPreset = '16:9' | '9:16' | '1:1' | '4:5';
@@ -1323,6 +1344,8 @@ export type StoryBible = {
   narratorVoice?: import('./services/narratorVoice').NarratorVoice;
   /** What the video model may still make when the narrator is recorded once and the clips are filmed under it (Ambience only, Silent or Leave as it is); empty = Ambience only. It applies only where no Sound policy is set for the shot, scene or film. */
   narrationClipSound?: import('./services/narrationClipSound').NarrationClipSound;
+  /** Filming start frames (plan 58): absent is Manual. */
+  frameMode?: import('./services/frameChain').FrameMode;
   directorPersona?: string;
   directorPersonaPrompt?: string;
   directorStoryboardSnapshots?: DirectorStoryboardSnapshot[];
@@ -1378,6 +1401,34 @@ export type ProjectMediaReport = {
   missing: string[];
   duplicates: Array<{ hash: string; size: number; keep: string; copies: Array<{ path: string; referenced: boolean }> }>;
   reclaimableDuplicateBytes: number;
+};
+
+export type CreatureMaterial = {
+  id: string;
+  /** Body part or costume piece, e.g. "shoulder skulls". */
+  part: string;
+  /** Real material to copy, e.g. "weathered cattle skull bone". */
+  material: string;
+  url?: string;
+};
+
+export type CreatureWorkshop = {
+  /** One-line concept, e.g. "demon king, half bear half wolf, boar tusks, draped in trophies". */
+  concept?: string;
+  /** Sculpted features to lock by name. */
+  shapeDetails?: string;
+  clayUrl?: string;
+  claySheetUrl?: string;
+  /** Real face to borrow, e.g. "an American black bear". */
+  faceSource?: string;
+  faceUrl?: string;
+  materials?: CreatureMaterial[];
+  /** Body covering described in words only, e.g. "grey-brown grizzly fur". */
+  bodyCovering?: string;
+  /** Pieces that were never sculpted (armour, props). */
+  extraParts?: string;
+  photoStyle?: 'makeup-test' | 'phone-flash';
+  finalUrl?: string;
 };
 
 export type ReferenceItem = {
@@ -1462,6 +1513,15 @@ export type ReferenceItem = {
   relationships?: import('./services/characterRelationships').CharacterRelationship[];
   designNotes?: string;
   turnaroundUrls?: { front?: string; side?: string; back?: string };
+  /** One picture with a front (face hidden), back and close-up view; storyboard frames use it as this character's reference. */
+  characterSheetUrl?: string;
+  characterSheetVersions?: string[];
+  /** Running state of the sheet render; not kept. */
+  isGeneratingSheet?: boolean;
+  /** Creature workshop: clay, face, materials and the combined photo. */
+  creature?: CreatureWorkshop;
+  /** Running creature step; not kept. */
+  creatureBusyStep?: string | null;
   expressionSet?: Array<{ id: string; label: string; url: string }>;
   /** Whole-body poses made from the base picture (neutral standing, sitting, walking, ...). */
   poseSet?: Array<{ id: string; label: string; url: string }>;
@@ -1550,6 +1610,63 @@ export type ShotContinuityReview = {
   promptFix?: string;
   /** The shot needs the opposite side of the location: render from this camera yaw. */
   reverseAngle?: { yaw: number; reason?: string };
+};
+
+/** Sub-scores of a video take review, 0–10; null when the dimension does not apply (no dialogue, no audio, nobody in the background). */
+export type ShotVideoReviewScores = {
+  /** Image quality: sharpness, detail, lighting, colour, no flicker, noise or compression mush. */
+  visualQuality: number | null;
+  /** Animation quality of the characters: natural body and face motion, weight, timing, no jitter, floating or slow-motion drift. */
+  animation: number | null;
+  /** The camera move matches the intended move and is smooth. */
+  cameraMotion: number | null;
+  /** Secondary motion of extras and the environment; frozen or mannequin-like crowds score low. */
+  backgroundMotion: number | null;
+  /** Characters match their concept references (face, hair, build, wardrobe). */
+  consistency: number | null;
+  /** Lip sync and intelligibility of the dialogue line. */
+  lipSync: number | null;
+  /** Audio: clean, no clipping, dropouts, wrong voice or unmotivated noise. */
+  audio: number | null;
+};
+
+export type ShotVideoReviewIssue = {
+  category: 'quality' | 'animation' | 'camera' | 'background' | 'consistency' | 'lip_sync' | 'audio' | 'artifact' | 'story';
+  severity: 'low' | 'medium' | 'high';
+  message: string;
+  /** Where in the clip, "MM:SS". */
+  timestamp?: string;
+};
+
+/** A video model watching one take (with sound) and judging it. Stored per take on the shot. */
+export type ShotVideoReview = {
+  /** The take this review belongs to (one of the shot's videoVersions). */
+  videoUrl: string;
+  /** Overall score 0–10 (one decimal). */
+  score: number;
+  verdict: 'keep' | 'usable' | 'reshoot';
+  scores: ShotVideoReviewScores;
+  /** Background extras stand still like mannequins. */
+  frozenBackground: boolean;
+  summary: string;
+  issues: ShotVideoReviewIssue[];
+  /** What the reviewer heard (the dialogue as spoken). */
+  dialogueHeard?: string;
+  /** Concrete change to the video prompt that fixes the issues. */
+  promptFix?: string;
+  model?: string;
+  reviewedAt: string;
+};
+
+/** Several takes of one shot watched side by side; the reviewer picks the one to cut in. */
+export type ShotVideoTakeComparison = {
+  bestVideoUrl: string;
+  reason: string;
+  ranking: Array<{ videoUrl: string; rank: number; reason: string }>;
+  /** 'comparison' when the side-by-side pick stands, 'scores' when the single-take scores decided. */
+  decidedBy: 'comparison' | 'scores';
+  model?: string;
+  comparedAt: string;
 };
 
 export type GarmentCategory = 'top' | 'bottom' | 'shoes' | 'outerwear' | 'accessory' | 'headwear';
@@ -1740,6 +1857,13 @@ export type ShotPrompt = {
   startFrameUrl?: string;
   endFrameUrl?: string;
   sketchUrl?: string;
+  /** Auto-chain frames (plan 58): the shot's own choice; absent follows the chain. */
+  frameChain?: import('./services/frameChain').ShotFrameChain;
+  /** Set when startFrameUrl is a frame taken from another shot's clip: which shot (its shotId), and which take of it. */
+  chainedFromShotId?: string;
+  chainedFromTake?: number;
+  /** The start frame the shot had before the chain replaced it. */
+  previousStartFrameUrl?: string;
   isGenerating?: boolean;
   isEditing?: boolean;
   isSketching?: boolean;
@@ -1816,6 +1940,10 @@ export type ShotPrompt = {
   filmingContinuityRefinementSummary?: string;
   filmingContinuityRefinementPasses?: number;
   continuityReview?: ShotContinuityReview;
+  /** Video reviews, one per reviewed take (matched by videoUrl). */
+  videoReviews?: ShotVideoReview[];
+  /** Latest side-by-side comparison of the takes. */
+  videoTakeComparison?: ShotVideoTakeComparison;
   analysisNotes?: string[];
   /**
    * Burst Frame (Phil Langer) set from the Storyboard: when present, Filming uses this prompt

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { decodeDataUrl } from './dataUrl.ts';
+import { registerBlobUrl } from '../utils/blobRegistry.ts';
 import { loadProjectFromFolder, saveProjectToFolder, toFileUrl } from './projectService.ts';
 
 test('decodeDataUrl decodes base64 media without fetch', () => {
@@ -353,11 +354,11 @@ const emptySnapshot = () => ({
 }) as any;
 
 test('a top-level key this build does not know survives load then save unchanged', async () => {
-  const previs = { scenes: [{ id: 'a', camera: [1, 2, 3] }], nested: { deep: true } };
-  await withWindowProject({ version: 2, name: 'P', storyBible: {}, references: [], avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], previs, futureFlag: 'x' }, async (saved) => {
+  const laterFeature = { scenes: [{ id: 'a', camera: [1, 2, 3] }], nested: { deep: true } };
+  await withWindowProject({ version: 2, name: 'P', storyBible: {}, references: [], avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], laterFeature, futureFlag: 'x' }, async (saved) => {
     await loadProjectFromFolder('/tmp/keep-unknown');
     await saveProjectToFolder('/tmp/keep-unknown', emptySnapshot(), 'P');
-    assert.equal(JSON.stringify(saved.project.previs), JSON.stringify(previs));
+    assert.equal(JSON.stringify(saved.project.laterFeature), JSON.stringify(laterFeature));
     assert.equal(saved.project.futureFlag, 'x');
     assert.equal(saved.project.version, 2);
   });
@@ -447,4 +448,36 @@ test('a proxy-backed video saves the original and the preview apart, and loads t
     if (original) Object.defineProperty(globalThis, 'window', original);
     else delete (globalThis as { window?: unknown }).window;
   }
+});
+
+test('earlier takes filmed in this session are saved, once; a take that can no longer be read is left out (APP-594)', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const saves: any[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { electron: { project: { saveProject: async (payload: any) => { saves.push(payload); return { ok: true }; } } } },
+  });
+  const first = registerBlobUrl(new Blob([new Uint8Array([1, 1, 1])], { type: 'video/mp4' }));
+  const second = registerBlobUrl(new Blob([new Uint8Array([2, 2])], { type: 'video/mp4' }));
+  const snapshot = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' },
+    references: [], avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], waveformCache: {},
+    projectHub: { shotPrompts: [{ shot: 1, prompt: 'p', description: 'd', characters: [], environment: null, videoUrl: second, videoVersions: ['blob:null/gone', first, second], selectedVideoIndex: 2 }] },
+  } as any;
+  try {
+    await saveProjectToFolder('/tmp/takes', snapshot, 'Takes');
+    await saveProjectToFolder('/tmp/takes', snapshot, 'Takes');
+  } finally {
+    URL.revokeObjectURL(first);
+    URL.revokeObjectURL(second);
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else delete (globalThis as { window?: unknown }).window;
+  }
+  const shot = saves[0].project.projectHub.shotPrompts[0];
+  assert.deepEqual(shot.videoVersionPaths, ['media/videos/storyboards/shot_01_video_v1.mp4', 'media/videos/storyboards/shot_01_video_v2.mp4']);
+  assert.equal(shot.videoPath, shot.videoVersionPaths[1]);
+  assert.equal(shot.selectedVideoIndex, 1);
+  const written = (save: any) => (save.assets || []).filter((asset: any) => asset.relativePath.includes('videos')).map((asset: any) => asset.data.byteLength);
+  assert.deepEqual(written(saves[0]), [3, 2]);
+  assert.deepEqual(written(saves[1]), []);
 });

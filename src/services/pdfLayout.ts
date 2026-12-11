@@ -182,7 +182,51 @@ export const pdfItemsToLines = (items: PdfItem[]): PdfLine[] => {
     const x = item.transform[4];
     rows.get(key)!.push({ raw: item.str, text: item.str, x, right: x + (item.width || 0), size: itemSize(item) });
   }
-  return orderPageRows([...rows].map(([y, parts]) => ({ y, parts })), lineOfItems);
+  const placed = [...rows].map(([y, parts]) => ({ y, parts })).sort((a, b) => b.y - a.y);
+  const tables = tableRows(placed);
+  return orderPageRows(placed, (parts, y) => {
+    const cells = tables.get(y);
+    return cells ? { ...lineOfItems(parts, y), text: cells.map((cell) => lineOfItems(cell, y).text).join('; '), table: true } : lineOfItems(parts, y);
+  });
+};
+
+// ---- tables ------------------------------------------------------------------------------------------------------------------------
+
+/** Pieces further apart than this many sizes of letter are two cells and not two words. */
+const CELL_GAP_EM = 1.6;
+/** This many rows in a row with two or more cells are a table. */
+const TABLE_MIN_ROWS = 3;
+/** The cells of a table are mostly short; a list with its numbers set apart from long text is not a table. */
+const SHORT_CELL = 24;
+const SHORT_SHARE = 0.8;
+
+/** The cells of a row: its pieces joined where they are only a word space apart. */
+const cellsOf = <T extends PagePart>(parts: T[]): T[][] => {
+  const cells: T[][] = [];
+  let end = Number.NEGATIVE_INFINITY;
+  for (const part of [...parts].filter((entry) => entry.text.trim()).sort((a, b) => a.x - b.x)) {
+    if (cells.length && part.x - end <= part.size * CELL_GAP_EM) cells[cells.length - 1].push(part); else cells.push([part]);
+    end = Math.max(end, part.right);
+  }
+  return cells;
+};
+
+/** The rows of a page that belong to a table, each with its cells, by their height on the page. A page of two columns of prose has none. */
+const tableRows = <T extends PagePart>(rows: PageRow<T>[]): Map<number, T[][]> => {
+  const found = new Map<number, T[][]>();
+  if (findGutter(rows)) return found;
+  const split = rows.map((row) => ({ y: row.y, cells: cellsOf(row.parts) })).filter((row) => row.cells.length);
+  let from = 0;
+  for (let i = 0; i <= split.length; i += 1) {
+    if (i < split.length && split[i].cells.length >= 2) continue;
+    const run = split.slice(from, i);
+    from = i + 1;
+    if (run.length < TABLE_MIN_ROWS) continue;
+    const lengths = run.flatMap((row) => row.cells.map((cell) => cell.map((part) => part.text).join(' ').trim().length));
+    if (lengths.filter((length) => length <= SHORT_CELL).length < lengths.length * SHORT_SHARE) continue;
+    for (const row of run) found.set(row.y, row.cells);
+  }
+  return found;
 };
 
 // ---- footnotes ---------------------------------------------------------------------------------------------------------------------

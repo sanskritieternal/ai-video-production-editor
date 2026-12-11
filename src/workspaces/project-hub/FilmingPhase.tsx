@@ -411,6 +411,9 @@ import { type SheetPictureSpec, CharacterSheetModal } from './CharacterSheetModa
 import { ShotInpaintModal } from './ShotInpaintModal';
 import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './RelightModal';
 import { ShotTile } from './ShotTile';
+import { FrameChainControls, FrameModeSwitch } from './FrameChainControls';
+import { ownStartFramePatch, unchainedPatch, type ChainStatus } from '../../services/frameChain';
+import { ShotTakeReviewPanel } from './ShotTakeReviewPanel';
 import { StyleReferencePicker } from './StyleReferencePicker';
 import MarketingPhase from './MarketingPhase';
 import ReviewPhase from './ReviewPhase';
@@ -440,12 +443,20 @@ export type FilmingPhaseProps = {
   directorPersonas: DirectorPersona[];
   filmingBatch: { snapshot: BatchSnapshot; active: boolean; lastFailed: BatchFailure[]; failures: { id: string; label: string; error: string; }[]; checkpoint: BatchCheckpoint; checkpointLeft: number; progressText: string; provider: string; estimateFor: (count: number) => string; price: number; setPrice: (value: number | null) => void; noun: (count: number) => string; start: (mode: BatchPlanMode, planOptions?: BatchPlanOptions) => Promise<boolean>; pause: () => void; resume: () => void; stop: () => void; resumeCheckpoint: () => void; discardCheckpoint: () => void; };
   filmingBatchItems: BatchItem[];
+  filmingChain: Map<number, ChainStatus>;
   filmingVisibleShots: ShotPrompt[];
   focusedFilmingShot: ShotPrompt;
   formatContinuityStatusLabel: (status?: ShotContinuityReview["status"]) => "Drift" | "Watch" | "Aligned";
   formatShotLabel: (shot: { shot: number; sceneNumber?: number; sceneShotNumber?: number; shotLabel?: string; }) => string;
   geminiContinuityReviewRunning: boolean;
+  videoReviewRunningShots: number[];
+  handleReviewShotVideos: (shotNumbers: number[], options?: { compareVersions?: boolean; force?: boolean }) => Promise<void>;
+  selectShotTake: (shotNumber: number, videoUrl: string) => void;
+  appendToMotionPrompt: (shotNumber: number, fix: string) => void;
   geminiFilmingContextShotId: number;
+  LENS_PRESETS: LensPreset[];
+  lensPresetId: string;
+  previewFilmingPrompt: (shot: ShotPrompt) => { prompt: string; later: string[] };
   getCameraMovementPreset: (presetId?: string) => MovementPreset | (PresetOption & { prompt: string; group?: string; note?: string; caveat?: string; });
   getContinuityReviewTone: (status?: ShotContinuityReview["status"]) => { pill: string; text: string; accent: string; };
   getShotFrameGuideSourceUrl: (shot?: Pick<ShotPrompt, "imageUrl" | "startFrameUrl" | "sketchUrl"> | null) => string;
@@ -548,6 +559,16 @@ export type FilmingPhaseProps = {
   videoModel: FilmingVideoModel;
 };
 
+/** A change made on this page to what a clip is made from: the refined prompt and the review of the old choice no longer apply. */
+const patchFilmingShot = (setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>, shotNumber: number, patch: Partial<ShotPrompt>) => setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+    ...s,
+    ...patch,
+    filmingContinuityRefinedPrompt: undefined,
+    filmingContinuityRefinementSummary: undefined,
+    filmingContinuityRefinementPasses: undefined,
+    continuityReview: undefined,
+} : s));
+
 const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   activeKlingPanelShotId,
   batchSceneScope,
@@ -559,12 +580,20 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   directorPersonas,
   filmingBatch,
   filmingBatchItems,
+  filmingChain,
   filmingVisibleShots,
   focusedFilmingShot,
   formatContinuityStatusLabel,
   formatShotLabel,
   geminiContinuityReviewRunning,
+  videoReviewRunningShots,
+  handleReviewShotVideos,
+  selectShotTake,
+  appendToMotionPrompt,
   geminiFilmingContextShotId,
+  LENS_PRESETS,
+  lensPresetId,
+  previewFilmingPrompt,
   getCameraMovementPreset,
   getContinuityReviewTone,
   getShotFrameGuideSourceUrl,
@@ -694,7 +723,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <DialogueRoutePanel shots={shotPrompts} storyBible={storyBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} projectPath={projectPath} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} modelId={endpointSpeakingModel(videoModel)} modelName={filmingModelOptions().find((option) => option.id === videoModel)?.label || videoModel} references={references} speakingOptions={{ customProtocol: videoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined, klingAudio: klingGenerateAudio, ltxAudio: ltxGenerateAudio, catalogAudio: Boolean(getFalVideoCatalogEntry(videoModel)?.audioField) }} />
-                                                <NarratorPanel shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} clipOptions={getVideoDurationConfig(videoModel).supported ? [...getVideoDurationConfig(videoModel).options] : []} onSetClipSeconds={(seconds) => setVideoDurationSeconds(seconds)} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
+                                                <NarratorPanel film={projectPath || storyBible.title || ''} shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} clipOptions={getVideoDurationConfig(videoModel).supported ? [...getVideoDurationConfig(videoModel).options] : []} onSetClipSeconds={(seconds) => setVideoDurationSeconds(seconds)} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
                                             </>
                                         )}
                                         <button
@@ -822,6 +851,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                     </div>
                                     <p className="text-[11px] text-fg-subtle -mt-1">Voice: {VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} A shot can choose its own under its voiceover text.</p>
                                     {renderSceneStrip('filming')}
+                                    <FrameModeSwitch mode={storyBible.frameMode} onChange={(frameMode) => setStoryBible((previous) => ({ ...previous, frameMode }))} />
                                     <details className="phase-settings">
                                         <summary>Model options<small>{filmingModelOptions().find(o => o.id === videoModel)?.label}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
                                         <div className="phase-settings__body">
@@ -1150,6 +1180,14 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                         >
                                             <BrainIcon className="w-5 h-5" /> {geminiContinuityReviewRunning ? 'Reviewing...' : 'Run Continuity Review'}
                                         </button>
+                                        <button
+                                            onClick={() => handleReviewShotVideos(filmingVisibleShots.filter((shot) => shot.videoUrl).map((shot) => shot.shot))}
+                                            disabled={videoReviewRunningShots.length > 0 || !filmingVisibleShots.some((shot) => shot.videoUrl)}
+                                            className="app-button app-secondary"
+                                            title="Gemini watches every filmed take with sound, scores it and picks the best take per shot."
+                                        >
+                                            <FilmIcon className="w-5 h-5" /> {videoReviewRunningShots.length > 0 ? 'Watching takes…' : 'Review all takes'}
+                                        </button>
                                         {canGenerateFilming && (
                                             <button
                                                 onClick={() => handleRefilmContinuityPriorityShots(
@@ -1171,7 +1209,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                         filmingVisibleShots.length > 0 ? (
                                             <>
                                             <WindowedGrid items={filmingVisibleShots} className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`} renderItem={(shot) => (
-                                                    <ShotTile key={shot.shot} shot={shot} label={formatShotLabel(shot)} active={focusedFilmingShot?.shot === shot.shot} mode="filming" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setFilmingFocusShot(shot.shot)} />
+                                                    <ShotTile key={shot.shot} chain={filmingChain.get(shot.shot)} shot={shot} label={formatShotLabel(shot)} active={focusedFilmingShot?.shot === shot.shot} mode="filming" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setFilmingFocusShot(shot.shot)} />
                                                 )} />
                                             <aside className="shot-page__inspector">
                                             <div className="shot-page__inspector-head">
@@ -1316,7 +1354,10 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 rows={2}
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                             />
-                                                                                <PromptPreview modelId={videoModel} modelLabel={filmingModelOptions().find((option) => option.id === videoModel)?.label} prompt={shot.filmingContinuityRefinedPrompt || shot.motionPrompt || ''} kind="video" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || shot.startFrameUrl)} durationSeconds={videoDurationSeconds} emptyHint="The motion prompt is written automatically when you film this shot; Generate above writes it now." />
+                                                                                {(() => {
+                                                                                    const final = previewFilmingPrompt(shot);
+                                                                                    return <PromptPreview modelId={videoModel} modelLabel={filmingModelOptions().find((option) => option.id === videoModel)?.label} prompt={final.prompt} kind="video" final={final} emptyHint="The motion prompt is written automatically when you film this shot; Generate above writes it now." />;
+                                                                                })()}
                                                                             {shot.motionPromptIsGenerating && (
                                                                                 <div className="text-[10px] text-warn">Generating motion prompt...</div>
                                                                             )}
@@ -1333,6 +1374,32 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 continuityReview: undefined,
                                                                             } : s))}
                                                                         />
+                                                                        <details className="phase-settings" data-automation-id={`shot.${shot.shot}.filming.lens`}>
+                                                                            <summary>
+                                                                                <span>Lens and framing</span>
+                                                                                <small>{LENS_PRESETS.find((preset) => preset.id === (shot.lensPresetId || lensPresetId))?.label || 'Auto'}</small>
+                                                                            </summary>
+                                                                            <div className="phase-settings__body space-y-2">
+                                                                                <label className="block space-y-1">
+                                                                                    <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Lens</span>
+                                                                                    <select
+                                                                                        value={shot.lensPresetId || lensPresetId}
+                                                                                        onChange={(e) => patchFilmingShot(setShotPrompts, shot.shot, { lensPresetId: e.target.value })}
+                                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:outline-none focus:border-accent"
+                                                                                        data-automation-id={`shot.${shot.shot}.filming.lens.select`}
+                                                                                    >
+                                                                                        {LENS_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+                                                                                    </select>
+                                                                                </label>
+                                                                                <ShotLookPanel shot={shot} onChange={(patch) => patchFilmingShot(setShotPrompts, shot.shot, patch)} />
+                                                                                <p className="pk-hint">The same values as on Storyboard. They go into the video prompt; a new lens also marks the storyboard frame as out of date.</p>
+                                                                                {!(isTextOnlyVideoModel || videoModel === 'ltx-audio') && (shot.startFrameUrl || shot.imageUrl) && (
+                                                                                    <p className="text-[11px] text-warn" role="note" data-automation-id={`shot.${shot.shot}.filming.lens.picture-note`}>
+                                                                                        This shot starts from a picture, and the picture decides the lens look. To change it, make the storyboard frame again (or use another start picture) after choosing the lens.
+                                                                                    </p>
+                                                                                )}
+                                                                            </div>
+                                                                        </details>
                                                                         <div className="space-y-1" data-testid="hub-shot-resolution">
                                                                             <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Video Resolution</span>
                                                                             <ResolutionSelect
@@ -1465,7 +1532,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                                     const file = e.target.files?.[0];
                                                                                                     if (!file) return;
                                                                                                     const url = URL.createObjectURL(file);
-                                                                                                    setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, startFrameUrl: url } : s));
+                                                                                                    setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...ownStartFramePatch(s, url, storyBible.frameMode) } : s));
                                                                                                     if (e.currentTarget) e.currentTarget.value = '';
                                                                                                 }}
                                                                                             />
@@ -1477,7 +1544,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                             </button>
                                                                                             {shot.startFrameUrl && (
                                                                                                 <button
-                                                                                                    onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, startFrameUrl: undefined } : s))}
+                                                                                                    onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...unchainedPatch(s), startFrameUrl: undefined, frameChain: s.frameChain === 'pinned' ? undefined : s.frameChain } : s))}
                                                                                                     className="text-[10px] text-fg-muted hover:text-fg"
                                                                                                 >
                                                                                                     Clear
@@ -1548,6 +1615,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                             <p className="text-[10px] text-fg-subtle">
                                                                                 Start frame is used as the base image. End frame is stored for review and applied when supported.
                                                                             </p>
+                                                                            <FrameChainControls shot={shot} shots={shotPrompts} mode={storyBible.frameMode} formatShotLabel={formatShotLabel} setShotPrompts={setShotPrompts} />
                                                                             {supportsStoryboardMultiFramePanel && (
                                                                                 <div className="rounded-lg border border-accent/20 bg-accent/5 p-3 space-y-3">
                                                                                     <div className="flex items-center justify-between gap-3">
@@ -1815,6 +1883,15 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                         <span className="text-[10px] text-fg-subtle">Copies into the project; no generation or approval change.</span>
                                                                     </div>
                                                                 </div>
+                                                                {shot.videoUrl && !shot.isFilming && (
+                                                                    <ShotTakeReviewPanel
+                                                                        shot={shot}
+                                                                        running={videoReviewRunningShots.includes(shot.shot)}
+                                                                        onReview={({ compareVersions, force }) => { void handleReviewShotVideos([shot.shot], { compareVersions, force }); }}
+                                                                        onUseTake={(url) => selectShotTake(shot.shot, url)}
+                                                                        onApplyFix={(fix) => appendToMotionPrompt(shot.shot, fix)}
+                                                                    />
+                                                                )}
                                                             </div>
 
                                                             {/* Video Result / Action Button */}

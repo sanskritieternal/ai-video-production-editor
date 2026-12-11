@@ -19,6 +19,14 @@ export const DEFAULT_NARRATION_CLIP_SOUND: NarrationClipSound = 'ambience-only';
 export const isNarrationClipSound = (value: unknown): value is NarrationClipSound =>
   NARRATION_CLIP_SOUNDS.some((entry) => entry.id === value);
 
+/** What the app says about the clips once the narrator is recorded, for the film's "Clip sound under the narration" (APP-599). */
+export const describeNarratedClips = (choice: unknown): string => {
+  const id = isNarrationClipSound(choice) ? choice : DEFAULT_NARRATION_CLIP_SOUND;
+  return id === 'silent' ? 'Clips are filmed silent'
+    : id === 'ambience-only' ? 'Clips are filmed with room sound and effects, but no voice'
+      : "Clips are filmed without speech, with the video model's own sound";
+};
+
 /** The Sound policy a choice stands for. */
 export const narrationClipPolicy = (choice: unknown): AudioPolicy => {
   const id = isNarrationClipSound(choice) ? choice : DEFAULT_NARRATION_CLIP_SOUND;

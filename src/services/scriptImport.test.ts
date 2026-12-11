@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
-import { ASK_ABOVE_WORDS, blocksToChapters, chaptersToText, countWords, decodeEntities, describeImport, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPlainText, isChapterLine, limitScriptText, listZipEntries, pdfPagesToBlocks, readEpub, readZipEntry, resolveZipPath, textToBlocks, type PdfLine, separateNotes, importedFromHtml } from './scriptImport.ts';
+import { ASK_ABOVE_WORDS, blocksToChapters, chaptersToText, countWords, decodeEntities, describeImport, htmlToBlocks, importedFromBlocks, importedFromEpub, importedFromPlainText, isChapterLine, limitScriptText, listZipEntries, pdfPagesToBlocks, readEpub, readZipEntry, resolveZipPath, textToBlocks, type PdfLine, separateNotes, importedFromHtml, numberedStarts, importedFromPdfPages } from './scriptImport.ts';
 
 // ---- a ZIP and an EPUB made for the tests -----------------------------------------------------------------------------------
 
@@ -314,4 +314,37 @@ test('a heading in capitals keeps its Roman numerals in capitals and leaves word
   const titles = ['BOOK II.', 'BOOK XIV', 'CHAPTER C', 'XII. THE RETURN', 'THE MIX OF ALL', "I'M HERE AT LAST"];
   const script = importedFromHtml('a.docx', 'docx', titles.map((title) => `<h1>${title}</h1><p>${words(5)}</p>`).join(''));
   assert.deepEqual(script.chapters.map((chapter) => chapter.title), ['Book II.', 'Book XIV', 'Chapter C', 'XII. The Return', 'The Mix Of All', "I'm Here At Last"]);
+});
+
+test('a book that only numbers its parts is cut at the numbers; a numbered list and stray numbers are not', () => {
+  const part = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ');
+  const book = importedFromPlainText('a.txt', ['I.', part, 'II.', part, 'III.', part].join('\n\n'));
+  assert.deepEqual(book.chapters.map((chapter) => chapter.title), ['I.', 'II.', 'III.']);
+  assert.deepEqual(numberedStarts(['1', 'eggs', '2', 'milk', '3', 'bread']), [], 'a list holds too little under each number');
+  assert.deepEqual(numberedStarts(['II', part, 'III', part, 'IV', part]), [], 'the count must start at one');
+  const pages = ['I', 'II', 'III'].map((numeral) => [
+    { text: numeral, x: 290, y: 780, size: 11 },
+    ...Array.from({ length: 8 }, (_, i) => ({ text: 'The harbour of the old town had been silting for a generation.', x: 72, y: 740 - i * 16, size: 11 })),
+  ]);
+  assert.deepEqual(importedFromPdfPages('a.pdf', pages).chapters.map((chapter) => chapter.title), ['I', 'II', 'III']);
+});
+
+test('a Word heading that only talks about footnotes is not taken as the notes section', () => {
+  const script = importedFromHtml('a.docx', 'docx', '<h1>Elements</h1><h2><a id="_Toc1"></a>Footnotes &amp; Endnotes</h2><p>Text with a note.<sup><a href="#footnote-2" id="footnote-ref-2">[1]</a></sup></p><ol><li id="footnote-2"><p> The note itself. <a href="#footnote-ref-2">↑</a></p></li></ol>');
+  assert.equal(script.chapters.at(-1)?.title, 'Footnotes');
+  assert.equal(script.chapters.at(-1)?.text, 'Footnotes\n\nThe note itself.');
+  assert.ok(!script.chapters[0].text.includes('The note itself'));
+  assert.ok(!script.chapters[0].text.includes('[1]'));
+  for (const heading of ['<h2>FOOTNOTES:</h2>', '<h2><a id="x"></a>Endnotes</h2>', '<h2>Footnotes to Chapter 2</h2>']) {
+    assert.equal(separateNotes(heading + '<p class="footnote">Kept.</p>').ownNotes, true, heading);
+  }
+});
+
+test('a Word contents list is not read, and a drop cap is joined to its word', () => {
+  const script = importedFromHtml('a.docx', 'docx', '<p>See below.</p><p><a href="#_Toc1">Opening\t1</a></p><p><a href="#_Toc2">The end\tiv</a></p><p>D</p><p>rop caps start here.</p><p>A</p><p> long time ago.</p><p><a href="#_Toc2">the end of the book</a></p>');
+  const text = script.chapters.map((chapter) => chapter.text).join('\n\n');
+  assert.ok(!text.includes('Opening'));
+  assert.ok(text.includes('Drop caps start here.'));
+  assert.ok(text.includes('A long time ago.'));
+  assert.ok(text.includes('the end of the book'));
 });

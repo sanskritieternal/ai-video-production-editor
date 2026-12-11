@@ -4,6 +4,128 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.253] - 2026-12-11
+
+### Added
+
+- Filming: **Frame mode** has a new **Auto-chain** choice. Each shot of a scene starts from a frame near the end of the clip before it, so the clips continue each other. **Manual** is still the default. A shot can opt out, pin its own picture or continue across a scene cut; later clips are marked out of date when an earlier one changes (APP-595).
+
+### Fixed
+
+- Filming: a start or end frame you cleared no longer comes back when the project is opened again (APP-726).
+
+## [3.2.252] - 2026-12-11
+
+### Fixed
+
+- Export: still pictures, logos and standard-definition video keep their colours in an HD or Rec.709 export (pure red came out orange-red) (APP-724).
+- Agent tools whose page is hidden in the current UI mode (for example the Photo tools in Simple mode) now say so and how to switch, instead of failing with "command not available" (APP-723).
+
+## [3.2.251] - 2026-12-11
+
+### Changed
+
+- Filming: when a shot starts from a picture, the Lens and framing panel says that the picture decides the lens look (APP-600).
+
+### Fixed
+
+- VEO Studio voice endpoint: Premium and Standard voices (such as `grace` or `heart`) are now sent as chosen instead of being replaced by the endpoint's default voice, and **Load voices** lists them. A voice of a different type than the one saved on the endpoint is sent without that type's speed or instructions.
+
+## [3.2.250] - 2026-12-11
+
+### Fixed
+
+- Filming a shot again: the earlier takes are no longer lost when the project is saved (APP-594).
+
+## [3.2.249] - 2026-12-11
+
+### Fixed
+
+- Filming: the lens chosen for a shot now reaches the video prompt. Each shot has a Lens and framing panel, and the prompt preview shows the final text that is sent (APP-596).
+- Custom server voice (Character Sheet and Narrator): with a voice endpoint chosen on the Voice page, **Load voices** no longer asks for a server address. It lists the VEO Studio voices, or says to type the voice id, and the picker names the endpoint that speaks.
+- Narrator: the record window, the message after recording and the "Who speaks the narration?" window no longer say clips are filmed silent when Clip sound under the narration is Ambience only.
+
+## [3.2.248] - 2026-12-11
+
+### Fixed
+
+- Importing a Word file: footnotes go to the Footnotes chapter even when a heading mentions footnotes, the contents list with its page numbers is no longer read, and a drop cap stays part of its word (APP-591).
+- Reading a scanned book: a Sanskrit or Hindi verse quoted between English lines is no longer taken as a chapter title (APP-592).
+- Filming a Silent shot: the take with sound that the note mentions is now still there after the project is saved (APP-593).
+
+## [3.2.247] - 2026-12-11
+
+### Added
+
+- Edit timeline: move the selected clip one track up or down with Alt+Up and Alt+Down or from the clip menu. The time stays the same and locked tracks are skipped. At the top video track a new track is made, and dragging a clip above the first row or below the last row drops it on a new track. Taken from the original project (upstream 5da7fcbf).
+- Film Emulation effect, version 3: new tone curves, colour, grain and halation, and two data-based stocks (Vision3 50D 5203 and 500T 5219 on 2383) worked out from the Kodak data sheets. Old projects keep their saved stock choices; settings you never changed may look slightly different. The look can be written as .cube files with scripts/film-emulation-luts.mts (they are not stored in the repository). Taken from the original project (upstream 243871fd to 57c26f72); the method document is in English.
+- 360° Reframe effect and 360° viewer: a virtual camera inside equirectangular footage (yaw, pitch, roll and field of view with keyframes, fisheye, little planet, sphere rotation, stereo eye choice, horizon correction), a mouse-driven viewer, a Spherical Video V2 metadata writer, and `vr_*` agent tools. Taken from the original project (upstream 40cf0d52); the text is translated to English.
+- Burst Frame now fits the prompt to the video model: MiniMax models get a prompt of at most 2,000 characters with `#01` numbering and a `[Static shot]` command, and a model that cannot render 5 seconds gets the nearest clip length.
+- Storyboard: **Fill scene with Burst Frame** turns one frame of a scene into 20 continuity-locked stills. You pick which ones fill the scene's shots. The same is available to the MCP tools.
+- Filming: **Review all takes** (and a **Take review** panel under each filmed shot) lets Gemini watch the takes with sound, score them, and pick the best take of a shot. New MCP tool `project_review_videos`.
+- Make Image: the Creative Engine list is searchable and grouped, and shows which models take reference images. Reference pictures are now under the prompt (drop, paste, upload or pick from the project or library). A text-only model switches to its edit version when you add a picture. A format a model does not support maps to the closest one, with a note. A failed job keeps the provider's error text. MCP: `image_gen_add_reference` takes a `mediaId`, and there is a new `image_gen_switch_to_edit_variant`.
+- Character Sheet: a new **Sheet** tab makes (or takes your upload of) one picture with a front, back and close-up view, which storyboard frames then use as the character's reference. Creature characters get a **Creature** tab (clay shape, real face, materials, combined photo). New MCP tools `project_generate_character_sheet` and `project_creature_workshop`.
+- Edit: sequence shapes 1.85:1 and 2.39:1, and a custom shape typed as a ratio. **P** (or your own key) shows the program monitor full screen. Videos added from the library or by path (.mov, .mxf and similar) get an editing copy, which keeps transparency; the export still uses the original. Audio from any source gets a waveform, with more detail for long files.
+- Photo: layer masks (a generative fill now keeps the whole picture and shows the selection through a mask you can paint), a **Selection Brush**, and **Image > Shot-Matcher**, which grades a picture like a reference (local and free). MCP `photo_layer_mask` and `photo_shot_match`. A fill result now goes to the picture it was started in, even if you switch tabs.
+- Sound: **Dialog Pro**, a free local effect that cleans up speech (noise, room echo, harsh "s" sounds, uneven volume), with presets and an A/B switch in the Studio view (**Polish dialogue**). MCP `sound_dialogue_apply` and `sound_dialogue_bypass`.
+- **3D Previs**, a new page: builds your storyboard scenes in 3D with figures and a camera per shot, plays them as an animatic, sends frames back to the storyboard and records the animatic. MCP `previs_*` tools.
+- Set Design: free 3D libraries under **Assets** (Poly Haven, ambientCG, Sketchfab, Smithsonian) for models and HDRI lighting, with licences saved on the object. MCP `library_*` tools.
+- New image engines on fal: **GPT Image 2.6** (Flare and Sunburst, make and edit) and **Seedream 5.5** (make and edit), on the Images page and in Project work. Auto and your default model are unchanged.
+- Images: **Soul**, **Soul 2** and **Soul Cinema** (Higgsfield key), which Project work already had.
+- Agent (MCP) tools: `photo_view`, `photo_fill`, `photo_paint`, `photo_selection_polygon`, `photo_selection_color`, `photo_selection_modify` and `photo_selection_paint` for the Photo page, and `cut_speed_ramp` for the timeline.
+- **ACES Transform** colour effect (ACES 1.3): Rec.709 or sRGB into ACEScct and back.
+
+### Fixed
+
+- Importing a book or script: a chapter title written all in capitals now keeps its Roman numerals ("BOOK XIV" shows as "Book XIV", not "Book Xiv"), and words with an apostrophe are written normally ("I'm", not "I'M").
+- The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.
+- Make Image: the picture history is now held to a size (about 6 million characters for one project and 20 million for all of them, the newest picture always kept), so it cannot fill the storage.
+- Export: an overlay title with transparency (a lower third imported as ProRes 4444 or VP9 with alpha) no longer exports on an opaque black frame. The export prefers the imported master next to the project copy and decodes VP9 alpha with libvpx. Taken from the original project (upstream d60890b6).
+- Export: baked effect frames were reused for every job of a run that had the same frame rate, even after the grade, clips or range changed. The reuse now depends on the whole content. Taken from the original project (upstream 96a13b70).
+- Sound mixdown: a clip whose file is known by the project or source path is no longer silent when the app holds only a temporary address for it.
+
+## [3.2.246] - 2026-12-11
+
+### Added
+
+- Custom endpoints, Import: AI provider generator. Paste your API’s documentation and the text AI chosen in the app writes the settings, asks one question, or says why the API cannot be connected. Anything that looks like a key is hidden before sending, and you check the filled form before saving.
+
+## [3.2.245] - 2026-12-11
+
+### Fixed
+
+- Export: a video clip with a Lens & Film FX could stay at "Rendering Lens & Film FX" for ever. It now goes on, gives up on a video that does not load in 30 seconds, and **Cancel** stops the effect rendering.
+
+## [3.2.244] - 2026-12-10
+
+### Added
+
+- Custom endpoints: Import fills the form from endpoint settings in JSON, pasted, from a file or from a link. The file holds no key and runs no code, and nothing is saved until you press Save endpoint.
+- Custom endpoints: Copy prompt for another AI. Give it to ChatGPT, Claude or another assistant with your API’s documentation and paste the JSON it writes into Import.
+
+### Fixed
+
+- Filming, Narrator: the suggested free Edge voice is now chosen for every new narrated film. Before, only the first film opened in a session got it; later ones stayed on the Gemini voice, so **Record narrator** would have used a paid voice.
+
+## [3.2.243] - 2026-12-10
+
+### Fixed
+
+- Export: a video clip with any Lens & Film FX came out with shifted colours (pure red picked up green, green lost about 15%), even when the effect changed nothing.
+
+## [3.2.242] - 2026-12-10
+
+### Fixed
+
+- Importing a PDF that has its own text, with tables: each row is now one line with "; " between the cells, instead of the whole table running into one paragraph.
+- Importing a book that has no chapter headings and only numbers its parts (I, II, III or 1, 2, 3): it is now cut into chapters at those numbers.
+
+## [3.2.241] - 2026-12-10
+
+### Removed
+
+- Custom endpoints: the OpenAI voice Quick add button. OpenAI’s speech guide says the models it filled in shut down on January 6, 2027. An endpoint you already saved from it stays.
+
 ## [3.2.240] - 2026-12-10
 
 ### Added

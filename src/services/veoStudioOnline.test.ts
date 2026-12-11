@@ -46,7 +46,10 @@ test('a request is fitted to what the API accepts', () => {
   const text = 'A line that is long enough to be read aloud.';
   assert.equal(veoStudioInput({}, 'audio', { prompt: text, model: 'voiceover', voice: 'en-US-AriaNeural' }).voice, 'en-us-andrew');
   assert.equal(veoStudioInput({}, 'audio', { prompt: text, model: 'voiceover', voice: 'en-gb-sonia' }).voice, 'en-gb-sonia');
-  assert.equal(veoStudioInput({ voice: 'Kore' }, 'audio', { prompt: text, model: 'voiceover', voice: 'alloy' }).voice, 'Kore');
+  // Premium and Standard ids are one word (APP-597); a capitalised or underscored name is another engine's.
+  for (const voice of ['grace', 'heart', 'alloy', 'zh-cn-liaoning-xiaobei']) assert.equal(veoStudioInput({}, 'audio', { prompt: text, model: 'voiceover', voice }).voice, voice);
+  for (const voice of ['Kore', 'af_heart', 'Microsoft Zira Desktop']) assert.equal(veoStudioInput({ voice: 'grace' }, 'audio', { prompt: text, model: 'voiceover', voice }).voice, 'grace');
+  assert.equal(veoStudioInput({ veo: { voiceType: 'premium' } }, 'audio', { prompt: text, model: 'voiceover' }).voice, 'grace');
   assert.throws(() => veoStudioInput({}, 'audio', { prompt: 'Too short.', model: 'voiceover' }), /20 characters/);
 });
 

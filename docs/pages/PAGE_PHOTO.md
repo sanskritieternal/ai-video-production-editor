@@ -7,7 +7,9 @@ A layer-based image editor for retouching stills and preparing pictures for your
 ## What you can do here
 - Open an image or start a **New file**.
 - Use the menus **File**, **Edit**, **Image**, **Layer**, **Select**, **Filter**, **View** and **Window**.
-- Select, crop, paint, clone, erase and add text with the tool bar.
+- Select, crop, paint, clone, erase and add text with the tool bar. The **Selection Brush** (under the wand, key W) lets you paint the area you want to change; hold Alt to paint it away.
+- Give a layer a **layer mask** (button under the Layers list, or **Layer > Layer Mask**). White shows, black hides, and the picture underneath is never lost.
+- **Image > Shot-Matcher** changes the colours of your picture to look like a reference picture. It runs on your computer and is free.
 - Work with layers, properties, adjustments, colors and history.
 - Use **Generative Fill**, **Repair selection**, **Generative Expand** and **Expand + Fill**.
 - Apply neural filters such as **Harmonize**, **Dehaze**, **Soft skin** or **Custom AI Look**.
@@ -20,7 +22,8 @@ A layer-based image editor for retouching stills and preparing pictures for your
 4. Press **Save to Media Bin** to keep the picture in your project.
 
 ## Good to know
-- Generative Fill needs a selection. The result arrives as a new layer.
+- A connected agent (Claude or Codex) can look at the picture, select, fill and paint. You see it happen, and each step is in History, so you can go back.
+- Generative Fill needs a selection. The result arrives as a new layer with a mask, so you can later paint more or less of it into view. It goes to the picture you started it in, even if you switch tabs while it works.
 - The fill models are cloud services. Nano Banana 2 Edit uses FAL; Nano Banana Pro, Flux 2 Pro and Z-Turbo Inpaint use Replicate. They need keys and can cost credits.
 - **Select > Subject (AI)** and some neural filters also call an AI service. Dehaze and Soft skin are fixed local adjustments.
 - **File > Export > Quick Export as PNG** downloads a copy.
