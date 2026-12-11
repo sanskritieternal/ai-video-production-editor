@@ -4,6 +4,14 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Importing a Word file: footnotes go to the Footnotes chapter even when a heading mentions footnotes, the contents list with its page numbers is no longer read, and a drop cap stays part of its word (APP-591).
+- Reading a scanned book: a Sanskrit or Hindi verse quoted between English lines is no longer taken as a chapter title (APP-592).
+- Filming a Silent shot: the take with sound that the note mentions is now still there after the project is saved (APP-593).
+
+## [3.2.247] - 2026-12-11
+
 ### Added
 
 - Edit timeline: move the selected clip one track up or down with Alt+Up and Alt+Down or from the clip menu. The time stays the same and locked tracks are skipped. At the top video track a new track is made, and dragging a clip above the first row or below the last row drops it on a new track. Taken from the original project (upstream 5da7fcbf).
@@ -26,9 +34,6 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
-- Importing a Word file: footnotes go to the Footnotes chapter even when a heading mentions footnotes, the contents list with its page numbers is no longer read, and a drop cap stays part of its word (APP-591).
-- Reading a scanned book: a Sanskrit or Hindi verse quoted between English lines is no longer taken as a chapter title (APP-592).
-- Filming a Silent shot: the take with sound that the note mentions is now still there after the project is saved (APP-593).
 - Importing a book or script: a chapter title written all in capitals now keeps its Roman numerals ("BOOK XIV" shows as "Book XIV", not "Book Xiv"), and words with an apostrophe are written normally ("I'm", not "I'M").
 - The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.
 - Make Image: the picture history is now held to a size (about 6 million characters for one project and 20 million for all of them, the newest picture always kept), so it cannot fill the storage.
