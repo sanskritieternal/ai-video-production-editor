@@ -10,7 +10,7 @@ import { describeSuggestion, detectScriptLanguage, shouldApplySuggestion, sugges
 import { resolveVoiceType } from '../services/videoNarrationPrompt';
 import CharacterVoicePicker from './CharacterVoicePicker';
 import { describeFit, describeLengthChange, narrationFit, suggestClipSeconds, type FitLine } from '../services/narrationFit';
-import { DEFAULT_NARRATION_CLIP_SOUND, NARRATION_CLIP_SOUNDS, isNarrationClipSound, type NarrationClipSound } from '../services/narrationClipSound';
+import { DEFAULT_NARRATION_CLIP_SOUND, NARRATION_CLIP_SOUNDS, isNarrationClipSound, type NarrationClipSound, describeNarratedClips } from '../services/narrationClipSound';
 import { placeSounds, shotSpans } from '../services/cueTimeline';
 import { confirmAction, notify } from '../services/appDialogs';
 import { applyRoughCut, describeResult, makeTransparentTextMedia, planRoughCut, shotClipMedia, timelineEnd, withMeasuredDurations } from '../services/roughCut';
@@ -114,7 +114,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     const resolved = narratorResolved();
     const paid = resolved.via === 'endpoint' || engineIsPaid(resolved.settings.engine as VoiceEngine);
     const agreed = await confirmAction(
-      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${describeVoiceUsed(resolved)}, the same voice for every one.${resolved.notes.length ? ` ${resolved.notes.join(' ')}` : ''}${paid ? ' Each recording spends provider credits.' : ''}${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so clips are filmed silent and the voice stays the same in every shot.`,
+      `${lines.length} line${lines.length === 1 ? '' : 's'} will be recorded with ${describeVoiceUsed(resolved)}, the same voice for every one.${resolved.notes.length ? ` ${resolved.notes.join(' ')}` : ''}${paid ? ' Each recording spends provider credits.' : ''}${doubling}\n\nAfterwards the project is set to "Recorded voiceover", so the voice stays the same in every shot. ${describeNarratedClips(clipSound)}, unless a scene or shot has its own Sound policy.`,
       { title: 'Record the narrator?', confirmLabel: `Record ${lines.length}` },
     );
     if (!agreed) return;
@@ -140,7 +140,7 @@ export const NarratorPanel: React.FC<Props> = ({ shots, storyBible, setStoryBibl
     if (made > 0) setStoryBible((previous) => ({ ...previous, voiceSource: 'provider' }));
     notify(lastError
       ? `${made} of ${lines.length} recorded, then it stopped: ${lastError}`
-      : `${made} line${made === 1 ? '' : 's'} recorded${cancelRef.current ? ' (stopped early)' : ''}. Clips are now filmed silent over this one voice.`,
+      : `${made} line${made === 1 ? '' : 's'} recorded${cancelRef.current ? ' (stopped early)' : ''}. ${describeNarratedClips(clipSound)}.`,
     { tone: lastError ? 'warning' : 'success' });
   };
 

@@ -4,6 +4,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Custom server voice (Character Sheet and Narrator): with a voice endpoint chosen on the Voice page, **Load voices** no longer asks for a server address. It lists the VEO Studio voices, or says to type the voice id, and the picker names the endpoint that speaks.
+- Narrator: the record window, the message after recording and the "Who speaks the narration?" window no longer say clips are filmed silent when Clip sound under the narration is Ambience only.
+
 ## [3.2.248] - 2026-12-11
 
 ### Fixed

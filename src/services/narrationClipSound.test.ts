@@ -60,3 +60,10 @@ test('a character who speaks on screen with a recording is not told the clip has
   const set: ResolvedAudioPolicy = { policy: 'silent', source: 'shot' };
   assert.equal(effectiveAudioPolicy(set, { voiceSource: 'provider', hasRecording: true, onScreenSpeaker: true }), set);
 });
+
+test('what is said about the clips follows Clip sound under the narration', async () => {
+  const { describeNarratedClips } = await import('./narrationClipSound.ts');
+  assert.equal(describeNarratedClips('silent'), 'Clips are filmed silent');
+  assert.match(describeNarratedClips(undefined), /room sound and effects, but no voice/);
+  assert.match(describeNarratedClips('as-is'), /without speech/);
+});
