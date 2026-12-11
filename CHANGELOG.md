@@ -8,6 +8,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 - Filming: when a shot starts from a picture, the Lens and framing panel says that the picture decides the lens look (APP-600).
 
+### Fixed
+
+- Filming a shot again: the earlier takes are no longer lost when the project is saved (APP-594).
+
 ## [3.2.249] - 2026-12-11
 
 ### Fixed

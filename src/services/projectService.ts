@@ -4,6 +4,8 @@ import { persistMarketingImages } from './marketingAssetPersistence.ts';
 import { getFileExtension } from '../utils/fileExtension.ts';
 import { dataUrlMime, decodeDataUrl } from './dataUrl.ts';
 import { openEmbeddedAssetLedger, type EmbeddedAssetLedger } from './embeddedAssetLedger.ts';
+import { savableVideoVersions } from './stripClipAudio.ts';
+import { registeredBlob } from '../utils/blobRegistry.ts';
 import { migrateCharacterVoices, sanitizeProfile } from './characterVoice.ts';
 import { baselineForSavedPaths, type ShotTracking } from './shotIdentity.ts';
 import { PROJECT_SCHEMA_VERSION, applyPassthrough, checkSchemaVersion, extractPassthrough, readFileVersion, recalledPassthrough, rememberPassthrough, runMigrations, type SchemaStatus } from './projectSchema.ts';
@@ -348,6 +350,13 @@ const fetchAssetUnlessUnchanged = async (
       return { buffer: null, path };
     }
     return { buffer: decodeDataUrl(url).buffer, path };
+  }
+  // A clip filmed in this session is a blob: address until the project is reopened. Like a data: one it never changes, so it is written once.
+  const held = url.startsWith('blob:') ? registeredBlob(url) : undefined;
+  if (held) {
+    const path = resolvePath(held.type);
+    ledger.note(path, url);
+    return { buffer: ledger.isWritten(path, url) ? null : await held.arrayBuffer(), path };
   }
   const isFileUrl = url.startsWith('file://');
   if (isFileUrl) {
@@ -1355,12 +1364,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         record.endFramePath = path;
       }
 
-      const videoVersionList = (videoVersions || [])
-        .filter(Boolean)
-        .filter((url) => !url.startsWith('blob:') && !url.includes('/blob:http'));
-      if (videoUrl && !videoVersionList.includes(videoUrl)) {
-        videoVersionList.push(videoUrl);
-      }
+      const videoVersionList = savableVideoVersions(videoUrl, videoVersions);
       if (videoVersionList.length > 0) {
         record.videoVersionPaths = [];
         for (let v = 0; v < videoVersionList.length; v++) {
@@ -1382,7 +1386,10 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
           if (buffer) assets.push({ relativePath: path, data: buffer });
           record.videoVersionPaths.push(path);
         }
-        const selectedIndex = shot.selectedVideoIndex ?? record.videoVersionPaths.length - 1;
+        // The clip in use decides: a take that could not be saved would otherwise shift the numbers.
+        const inUse = videoUrl ? videoVersionList.indexOf(videoUrl) : -1;
+        const selectedIndex = inUse >= 0 ? inUse : shot.selectedVideoIndex ?? record.videoVersionPaths.length - 1;
+        if (inUse >= 0 && record.selectedVideoIndex !== undefined) record.selectedVideoIndex = inUse;
         record.videoPath = record.videoVersionPaths[selectedIndex]
           || record.videoVersionPaths[record.videoVersionPaths.length - 1]
           || null;
