@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.251] - 2026-12-11
+
 ### Changed
 
 - Filming: when a shot starts from a picture, the Lens and framing panel says that the picture decides the lens look (APP-600).
@@ -11,6 +13,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - VEO Studio voice endpoint: Premium and Standard voices (such as `grace` or `heart`) are now sent as chosen instead of being replaced by the endpoint's default voice, and **Load voices** lists them. A voice of a different type than the one saved on the endpoint is sent without that type's speed or instructions.
+
+## [3.2.250] - 2026-12-11
+
+### Fixed
+
 - Filming a shot again: the earlier takes are no longer lost when the project is saved (APP-594).
 
 ## [3.2.249] - 2026-12-11
