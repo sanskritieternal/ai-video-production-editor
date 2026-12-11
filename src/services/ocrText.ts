@@ -91,6 +91,13 @@ export const ocrLinesToPdfLines = (lines: OcrLine[], pageHeight: number): PdfLin
     && (!Number.isFinite(line.confidence) || line.confidence >= OCR_MIN_CONFIDENCE)
     // One or two marks with no letter or digit are specks or scraps of a rule, and under the footnotes they would hide them ("* * *" is kept).
     && !/^[^\p{L}\p{N}\s]{1,2}$/u.test(line.text.trim()));
+  // Hindi and Sanskrit letters stand taller than Latin ones, so a verse quoted in an English book looks larger than the text around it (APP-592).
+  const mostlyLatin = letters.latin > letters.devanagari + letters.gujarati;
+  const quoted = (text: string): boolean => {
+    if (/[।॥]/u.test(text)) return true;
+    const counts = scriptLetterCounts(text);
+    return mostlyLatin && counts.devanagari + counts.gujarati > counts.latin;
+  };
   const usual = median(usable.map((line) => line.y1 - line.y0));
   const usualLetter = median(usable.map((line) => line.letter || 0).filter((letter) => letter > 0));
   const parts = usable
@@ -99,7 +106,7 @@ export const ocrLinesToPdfLines = (lines: OcrLine[], pageHeight: number): PdfLin
       const text = line.text.replace(/\s+/g, ' ').trim();
       // A line that opens a chapter ("Chapter 3", "अध्याय 2", "પ્રકરણ 3") is a heading even when its letters are no larger than the text.
       const share = usualLetter && line.letter ? line.letter / usualLetter : 0;
-      const heading = (usual && height > usual * OCR_HEADING_FACTOR && (!share || share > OCR_HEADING_LETTERS)) || isChapterLine(text);
+      const heading = (usual && height > usual * OCR_HEADING_FACTOR && (!share || share > OCR_HEADING_LETTERS) && !quoted(text)) || isChapterLine(text);
       let size = usual || height;
       if (heading) size = Math.max(height, usual * (OCR_HEADING_FACTOR + 0.05));
       else if (share && share <= OCR_SMALL_LETTERS) size = size * share;
