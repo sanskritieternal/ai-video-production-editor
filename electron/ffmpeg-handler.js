@@ -14,6 +14,7 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const extras = require('./export-extras');
 const delivery = require('./export-settings');
+const colorMatrix = require('./color-matrix');
 const exportGuard = require('./export-guard');
 const { createBatchGuard } = require('./batch-guard');
 const speedRamp = require('./speed-ramp');
@@ -660,6 +661,7 @@ const inspectVideoStream = async (sourcePath) => {
     const alphaMode = /alpha_mode\s*:\s*1/.test(combinedOutput);
     const sourceColor = parseSourceColorMetadata(pixelMatch?.[2] || '');
     const durationSeconds = parseDurationSeconds(combinedOutput);
+    const size = descriptor.match(/,\s*(\d{2,5})x(\d{2,5})(?=[\s,[]|$)/);
     const hasAudio = /Stream #\d+:\d+(?:\[[^\]]*\])?(?:\([^)]*\))?: Audio:/.test(combinedOutput);
 
     const info = {
@@ -669,6 +671,7 @@ const inspectVideoStream = async (sourcePath) => {
         codec,
         alphaMode,
         bitDepth: inferBitDepthFromPixelFormat(pixelFormat),
+        ...(size ? { width: Number(size[1]), height: Number(size[2]) } : {}),
         ...sourceColor,
     };
 
@@ -1213,6 +1216,7 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
     ];
     let inputIndex = 0;
     let canvasLabel = 'canvas0';
+    const targetMatrix = colorMatrix.outputMatrix(outputSettings?.colorMetadata, width, height);
 
     const addSimpleStep = (inputLabel, filterBody, clipTag, stepIndex) => {
         const outLabel = `${clipTag}_s${stepIndex}`;
@@ -1245,9 +1249,12 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
         let currentLabel = `${clipTag}_fit`;
         let stepCounter = 0;
 
+        const conversion = mediaItem.type === 'image' ? colorMatrix.imageConversion(targetMatrix) : colorMatrix.videoConversion(entry.streamInfo, targetMatrix);
+        const fitted = conversion ? `${fitFilter},${conversion}` : fitFilter;
+
         if (mediaItem.type === 'image') {
             addLocalInput(cmd, sourcePath, ['-loop 1', `-t ${formatNumber(visibleDuration, 5)}`]);
-            complexFilter.push(`[${inputIndex}:v]fps=${fps},${fitFilter}[${currentLabel}]`);
+            complexFilter.push(`[${inputIndex}:v]fps=${fps},${fitted}[${currentLabel}]`);
         } else {
             addLocalInput(cmd, sourcePath, entry.decodeAlphaWithLibvpx ? ['-c:v libvpx-vp9'] : []);
             const durationFilters = [];
@@ -1265,7 +1272,7 @@ const buildTimelineCommand = ({ renderPlan, width, height, fps, outputPath, enco
                     : `setpts=(PTS-STARTPTS)/${formatNumber(speed, 5)},`)
                 + `fps=${fps},`
                 + `${durationFilters.length > 0 ? `${durationFilters.join(',')},` : ''}`
-                + `${fitFilter}[${currentLabel}]`,
+                + `${fitted}[${currentLabel}]`,
             );
         }
 
@@ -1606,6 +1613,7 @@ const toAudioGraphEntry = (entry, inputIndex) => {
 
 const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, width, height, fps, outputPath, encoderConfig, outputSettings, bitrateKbps, deliveryJob }) => {
     const { options, range, styleFilter, fontFile } = deliveryJob;
+    const logoConversion = colorMatrix.imageConversion(colorMatrix.outputMatrix(outputSettings?.colorMetadata, width, height));
     let nextInput = inputIndex;
     let label = 'prog';
     const chain = delivery.buildFinalVideoChain({
@@ -1615,7 +1623,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
 
     if (options.overlays.image.enabled) {
         addLocalInput(cmd, options.overlays.image.path, ['-loop 1']);
-        complexFilter.push(...delivery.buildImageOverlayGraph({ baseLabel: label, inputIndex: nextInput, outLabel: 'progimg', image: options.overlays.image, width }));
+        complexFilter.push(...delivery.buildImageOverlayGraph({ baseLabel: label, inputIndex: nextInput, outLabel: 'progimg', image: options.overlays.image, width, conversion: logoConversion }));
         label = 'progimg';
         nextInput += 1;
     }
@@ -1624,7 +1632,7 @@ const finishDeliveryCommand = ({ cmd, complexFilter, canvasLabel, inputIndex, wi
     const brandLogos = (options.overlays.brandLogos || []).filter((logo) => fs.existsSync(logo.path));
     if (brandLogos.length > 0) {
         brandLogos.forEach((logo) => addLocalInput(cmd, logo.path, ['-loop 1']));
-        const brand = delivery.buildBrandLogoGraph({ baseLabel: label, firstInputIndex: nextInput, logos: brandLogos, width });
+        const brand = delivery.buildBrandLogoGraph({ baseLabel: label, firstInputIndex: nextInput, logos: brandLogos, width, conversion: logoConversion });
         complexFilter.push(...brand.filters);
         label = brand.outLabel;
         nextInput += brandLogos.length;
@@ -1813,6 +1821,8 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
         // The sound of a ramped clip is left out: atempo takes one fixed factor and cannot follow a changing speed.
         return { ...entry, hasAudio: Boolean(info?.hasAudio) && !entry.speedRamp, decodeAlphaWithLibvpx: needsLibvpxAlphaDecode(info) };
     }));
+    // Read before the clips are copied for the exported range: each video entry carries its own stream, which decides its colour conversion.
+    const sourceStreamInfo = isAudio ? null : await resolveProjectSourceStreamInfo(renderPlan);
     const deliveryJob = {
         options,
         range,
@@ -1825,7 +1835,6 @@ const renderDelivery = async (folderPath, project, settings, onProgress) => {
     };
 
     const requestedCodec = normalizeOutputCodec(settings?.videoCodec || 'h264');
-    const sourceStreamInfo = isAudio ? null : await resolveProjectSourceStreamInfo(renderPlan);
     const outputSettings = {
         codec: requestedCodec,
         container: normalizeOutputContainer(settings?.container || 'mp4', requestedCodec),
@@ -1965,13 +1974,16 @@ const safeUnlink = async (targetPath) => {
     }
 };
 
+/** The first video's stream, for the output's own settings; every video entry also gets its own, for its colours. */
 const resolveProjectSourceStreamInfo = async (renderPlan) => {
+    let first = null;
     for (const entry of renderPlan.visualEntries) {
         if (entry.mediaItem?.type !== 'video') continue;
         const info = await inspectVideoStream(entry.sourcePath);
-        if (info) return info;
+        entry.streamInfo = info;
+        if (info && !first) first = info;
     }
-    return null;
+    return first;
 };
 
 const describeOutputFormat = (outputSettings, encoderConfig) => {

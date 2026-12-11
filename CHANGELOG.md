@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Export: still pictures, logos and standard-definition video keep their colours in an HD or Rec.709 export (pure red came out orange-red) (APP-724).
 - Agent tools whose page is hidden in the current UI mode (for example the Photo tools in Simple mode) now say so and how to switch, instead of failing with "command not available" (APP-723).
 
 ## [3.2.251] - 2026-12-11

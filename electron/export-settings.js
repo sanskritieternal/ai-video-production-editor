@@ -252,7 +252,7 @@ const buildFinalVideoChain = ({ range, fps, height, outputLut, overlays, styleFi
 };
 
 /** Image overlay ("Bildüberlagerung") on top of the program; needs an extra looped input. */
-const buildImageOverlayGraph = ({ baseLabel, inputIndex, outLabel, image, width }) => {
+const buildImageOverlayGraph = ({ baseLabel, inputIndex, outLabel, image, width, conversion = '' }) => {
     const targetWidth = Math.max(2, Math.round(((Number(width) || 1920) * image.scalePercent) / 100 / 2) * 2);
     const margin = 'main_h*0.03';
     const [vertical, horizontal] = image.position === 'center' ? ['center', 'center'] : image.position.split('-');
@@ -264,7 +264,7 @@ const buildImageOverlayGraph = ({ baseLabel, inputIndex, outLabel, image, width 
             : '(main_h-overlay_h)/2';
     const logoLabel = `${outLabel}_img`;
     return [
-        `[${inputIndex}:v]format=rgba,scale=${targetWidth}:-2,colorchannelmixer=aa=${fmt(image.opacity, 3)}[${logoLabel}]`,
+        `[${inputIndex}:v]format=rgba,scale=${targetWidth}:-2,colorchannelmixer=aa=${fmt(image.opacity, 3)}${conversion ? `,${conversion}` : ''}[${logoLabel}]`,
         `[${baseLabel}][${logoLabel}]overlay=x='${x}':y='${y}':shortest=1:format=auto[${outLabel}]`,
     ];
 };
@@ -274,7 +274,7 @@ const buildImageOverlayGraph = ({ baseLabel, inputIndex, outLabel, image, width 
  * the frame height on both axes, so a logo sits the same distance from its two edges.
  * Returns the filters and the label of the result.
  */
-const buildBrandLogoGraph = ({ baseLabel, firstInputIndex, logos, width }) => {
+const buildBrandLogoGraph = ({ baseLabel, firstInputIndex, logos, width, conversion = '' }) => {
     const filters = [];
     let label = baseLabel;
     logos.forEach((logo, index) => {
@@ -285,7 +285,7 @@ const buildBrandLogoGraph = ({ baseLabel, firstInputIndex, logos, width }) => {
         const logoLabel = `brand${index}_img`;
         const outLabel = `brand${index}`;
         filters.push(
-            `[${firstInputIndex + index}:v]format=rgba,scale=${targetWidth}:-2,colorchannelmixer=aa=${fmt(logo.opacity, 3)}[${logoLabel}]`,
+            `[${firstInputIndex + index}:v]format=rgba,scale=${targetWidth}:-2,colorchannelmixer=aa=${fmt(logo.opacity, 3)}${conversion ? `,${conversion}` : ''}[${logoLabel}]`,
             `[${label}][${logoLabel}]overlay=x='${x}':y='${y}':shortest=1:format=auto[${outLabel}]`,
         );
         label = outLabel;
