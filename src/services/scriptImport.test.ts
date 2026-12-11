@@ -328,3 +328,23 @@ test('a book that only numbers its parts is cut at the numbers; a numbered list 
   ]);
   assert.deepEqual(importedFromPdfPages('a.pdf', pages).chapters.map((chapter) => chapter.title), ['I', 'II', 'III']);
 });
+
+test('a Word heading that only talks about footnotes is not taken as the notes section', () => {
+  const script = importedFromHtml('a.docx', 'docx', '<h1>Elements</h1><h2><a id="_Toc1"></a>Footnotes &amp; Endnotes</h2><p>Text with a note.<sup><a href="#footnote-2" id="footnote-ref-2">[1]</a></sup></p><ol><li id="footnote-2"><p> The note itself. <a href="#footnote-ref-2">↑</a></p></li></ol>');
+  assert.equal(script.chapters.at(-1)?.title, 'Footnotes');
+  assert.equal(script.chapters.at(-1)?.text, 'Footnotes\n\nThe note itself.');
+  assert.ok(!script.chapters[0].text.includes('The note itself'));
+  assert.ok(!script.chapters[0].text.includes('[1]'));
+  for (const heading of ['<h2>FOOTNOTES:</h2>', '<h2><a id="x"></a>Endnotes</h2>', '<h2>Footnotes to Chapter 2</h2>']) {
+    assert.equal(separateNotes(heading + '<p class="footnote">Kept.</p>').ownNotes, true, heading);
+  }
+});
+
+test('a Word contents list is not read, and a drop cap is joined to its word', () => {
+  const script = importedFromHtml('a.docx', 'docx', '<p>See below.</p><p><a href="#_Toc1">Opening\t1</a></p><p><a href="#_Toc2">The end\tiv</a></p><p>D</p><p>rop caps start here.</p><p>A</p><p> long time ago.</p><p><a href="#_Toc2">the end of the book</a></p>');
+  const text = script.chapters.map((chapter) => chapter.text).join('\n\n');
+  assert.ok(!text.includes('Opening'));
+  assert.ok(text.includes('Drop caps start here.'));
+  assert.ok(text.includes('A long time ago.'));
+  assert.ok(text.includes('the end of the book'));
+});
