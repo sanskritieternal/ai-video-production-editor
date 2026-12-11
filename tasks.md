@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 36 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 85 |
 | Plans in future-improvements/ | 23 of 76 |
-| Completed or closed tracker rows | 598 (listed at the end) |
+| Completed or closed tracker rows | 600 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -42,6 +42,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
 | APP-594 | App | Issue | Earlier takes of a shot that are not the one in use may be dropped when the project is saved in the same session | Pending | Needs a live check: film a shot twice, save, reopen and count the takes. |
 | APP-595 | App | Suggestion | Auto-chain frames: the last frame of a finished clip becomes the start frame of the next clip, as a project setting beside today's manual Frame Guides | Pending | Plan 58 written 2026-12-09; not built. |
+| APP-597 | App | Bug | A VEO Studio voice whose id is not shaped like hi-in-madhur (Premium and Standard voices such as grace or alpha, and a few Chinese ones) is replaced by the end… | Pending | Decide how a Premium or Standard voice is chosen and sent, or say that it cannot be used |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (3.2.247): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul models on the Images page; Auto unchanged. Checked… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (3.2.247): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library and path imports with transparency, waveforms for… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (3.2.247): ACES Transform effect and the export fix (APP-721). Colours checked in a dev server. Left: float nodes, 3D and depth, OpenE… |
@@ -247,7 +248,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>598 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>600 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -790,6 +791,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-591 | Completed | Word import: a heading that mentions footnotes keeps the notes in the text, the contents list is read with its page numbers, and a drop cap… |
 | APP-592 | Completed | Reading a scanned book, a Sanskrit or Hindi verse quoted between English lines is taken as a chapter title |
 | APP-593 | Completed | Filming a Silent shot: the take with sound that the note points to is gone once the project is saved |
+| APP-598 | Completed | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing |
+| APP-599 | Completed | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience o… |
 | APP-701 | Completed | Bring the upstream timeline track move (move a clip one track up/down, new track on demand) into this app, by cherry-pick |
 | APP-703 | Completed | Film Emulation v3 / v3.1 from upstream: new tone curves, colour, grain, halation, data-based Vision3 LUT look, IMAX preset, methods document |
 | APP-704 | Closed | Local library AI search (Ludwigs Library format) from upstream |
