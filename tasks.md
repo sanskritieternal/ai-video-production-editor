@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 85 |
 | Plans in future-improvements/ | 22 of 75 |
 | Completed or closed tracker rows | 595 (listed at the end) |
@@ -40,6 +40,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
+| APP-595 | App | Bug | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing | Pending | List the endpoint's voices, or say the endpoint speaks and the voice id is typed by hand |
+| APP-596 | App | Bug | After recording the narrator, the dialog and the message say clips are filmed silent even when Clip sound under the narration is Ambience only | Pending | Word both from the clip sound setting |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (3.2.247): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul models on the Images page; Auto unchanged. Checked… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (3.2.247): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library and path imports with transparency, waveforms for… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (3.2.247): ACES Transform effect and the export fix (APP-721). Colours checked in a dev server. Left: float nodes, 3D and depth, OpenE… |
