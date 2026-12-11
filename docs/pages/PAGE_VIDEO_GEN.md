@@ -14,6 +14,7 @@ The Video page makes motion clips with AI video models. You describe the clip, c
 - Open **Camera: shot type, lens, movement** under the prompt to pick a shot type, a lens and a camera movement (and a second movement that follows the first). They add the same camera words the Filming step of a project writes. Leave them on Auto to write the camera yourself.
 - Turn on **Use the open project's film look**.
 - Try **Burst Frame** to get 20 settings from one start image.
+- Burst Frame fits its prompt to the model you picked. For MiniMax it is short (at most 2,000 characters), and if the model cannot make 5 seconds, the clip length changes to the nearest one it can.
 
 ## Steps
 1. Write in **What should the video show?**

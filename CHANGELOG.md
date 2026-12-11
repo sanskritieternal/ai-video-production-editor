@@ -4,6 +4,35 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Edit timeline: move the selected clip one track up or down with Alt+Up and Alt+Down or from the clip menu. The time stays the same and locked tracks are skipped. At the top video track a new track is made, and dragging a clip above the first row or below the last row drops it on a new track. Taken from the original project (upstream 5da7fcbf).
+- Film Emulation effect, version 3: new tone curves, colour, grain and halation, and two data-based stocks (Vision3 50D 5203 and 500T 5219 on 2383) worked out from the Kodak data sheets. Old projects keep their saved stock choices; settings you never changed may look slightly different. The look can be written as .cube files with scripts/film-emulation-luts.mts (they are not stored in the repository). Taken from the original project (upstream 243871fd to 57c26f72); the method document is in English.
+- 360° Reframe effect and 360° viewer: a virtual camera inside equirectangular footage (yaw, pitch, roll and field of view with keyframes, fisheye, little planet, sphere rotation, stereo eye choice, horizon correction), a mouse-driven viewer, a Spherical Video V2 metadata writer, and `vr_*` agent tools. Taken from the original project (upstream 40cf0d52); the text is translated to English.
+- Burst Frame now fits the prompt to the video model: MiniMax models get a prompt of at most 2,000 characters with `#01` numbering and a `[Static shot]` command, and a model that cannot render 5 seconds gets the nearest clip length.
+- Storyboard: **Fill scene with Burst Frame** turns one frame of a scene into 20 continuity-locked stills. You pick which ones fill the scene's shots. The same is available to the MCP tools.
+- Filming: **Review all takes** (and a **Take review** panel under each filmed shot) lets Gemini watch the takes with sound, score them, and pick the best take of a shot. New MCP tool `project_review_videos`.
+- Make Image: the Creative Engine list is searchable and grouped, and shows which models take reference images. Reference pictures are now under the prompt (drop, paste, upload or pick from the project or library). A text-only model switches to its edit version when you add a picture. A format a model does not support maps to the closest one, with a note. A failed job keeps the provider's error text. MCP: `image_gen_add_reference` takes a `mediaId`, and there is a new `image_gen_switch_to_edit_variant`.
+- Character Sheet: a new **Sheet** tab makes (or takes your upload of) one picture with a front, back and close-up view, which storyboard frames then use as the character's reference. Creature characters get a **Creature** tab (clay shape, real face, materials, combined photo). New MCP tools `project_generate_character_sheet` and `project_creature_workshop`.
+- Edit: sequence shapes 1.85:1 and 2.39:1, and a custom shape typed as a ratio. **P** (or your own key) shows the program monitor full screen. Videos added from the library or by path (.mov, .mxf and similar) get an editing copy, which keeps transparency; the export still uses the original. Audio from any source gets a waveform, with more detail for long files.
+- Photo: layer masks (a generative fill now keeps the whole picture and shows the selection through a mask you can paint), a **Selection Brush**, and **Image > Shot-Matcher**, which grades a picture like a reference (local and free). MCP `photo_layer_mask` and `photo_shot_match`. A fill result now goes to the picture it was started in, even if you switch tabs.
+- Sound: **Dialog Pro**, a free local effect that cleans up speech (noise, room echo, harsh "s" sounds, uneven volume), with presets and an A/B switch in the Studio view (**Polish dialogue**). MCP `sound_dialogue_apply` and `sound_dialogue_bypass`.
+- **3D Previs**, a new page: builds your storyboard scenes in 3D with figures and a camera per shot, plays them as an animatic, sends frames back to the storyboard and records the animatic. MCP `previs_*` tools.
+- Set Design: free 3D libraries under **Assets** (Poly Haven, ambientCG, Sketchfab, Smithsonian) for models and HDRI lighting, with licences saved on the object. MCP `library_*` tools.
+- New image engines on fal: **GPT Image 2.6** (Flare and Sunburst, make and edit) and **Seedream 5.5** (make and edit), on the Images page and in Project work. Auto and your default model are unchanged.
+- Images: **Soul**, **Soul 2** and **Soul Cinema** (Higgsfield key), which Project work already had.
+- Agent (MCP) tools: `photo_view`, `photo_fill`, `photo_paint`, `photo_selection_polygon`, `photo_selection_color`, `photo_selection_modify` and `photo_selection_paint` for the Photo page, and `cut_speed_ramp` for the timeline.
+- **ACES Transform** colour effect (ACES 1.3): Rec.709 or sRGB into ACEScct and back.
+
+### Fixed
+
+- Importing a book or script: a chapter title written all in capitals now keeps its Roman numerals ("BOOK XIV" shows as "Book XIV", not "Book Xiv"), and words with an apostrophe are written normally ("I'm", not "I'M").
+- The editor could open to a blank window and stay blank once its browser storage was full. A write that does not fit now never stops the app: the picture history of other projects on the Make Image page is removed, least recently used first, to make room, and you are told once. Your projects and files are not touched.
+- Make Image: the picture history is now held to a size (about 6 million characters for one project and 20 million for all of them, the newest picture always kept), so it cannot fill the storage.
+- Export: an overlay title with transparency (a lower third imported as ProRes 4444 or VP9 with alpha) no longer exports on an opaque black frame. The export prefers the imported master next to the project copy and decodes VP9 alpha with libvpx. Taken from the original project (upstream d60890b6).
+- Export: baked effect frames were reused for every job of a run that had the same frame rate, even after the grade, clips or range changed. The reuse now depends on the whole content. Taken from the original project (upstream 96a13b70).
+- Sound mixdown: a clip whose file is known by the project or source path is no longer silent when the app holds only a temporary address for it.
+
 ## [3.2.246] - 2026-12-11
 
 ### Added

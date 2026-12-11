@@ -68,6 +68,7 @@ import {
   toFlux3Options,
   generateImageWithFalWanV27Pro
 } from '../services/falAiService';
+import { generateImageWithHiggsfield } from '../services/higgsfieldService';
 import { generateImageWithGrok } from '../services/xaiService';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import { RELIGHT_DIRECTIONS, RELIGHT_PRESETS, buildRelightPrompt } from '../utils/relight';
@@ -82,6 +83,9 @@ import type { FilmLookSettings } from '../services/filmLook';
 import { loadUseProjectFilmLook, saveUseProjectFilmLook, standaloneFilmLookText } from '../services/standaloneFilmLook';
 import { CUSTOM_LENSES_STORAGE_KEY, loadCustomLenses, mergedLensPresets, restoredLensId } from '../services/customLenses';
 import { estimateGenerationCost, formatUnitSummary, formatUsd } from '../utils/generationPricing';
+import { ImageModelPicker } from './imageGen/ImageModelPicker';
+import { ReferenceTray, type ReferencePickSource } from './imageGen/ReferenceTray';
+import { findImageEditVariant, formatAspectRatio, resolveSupportedAspectRatio } from './imageGen/imageGenModelUtils';
 import { formatSmartModelEta, routeSmartModel, type SmartModelCandidate, type SmartModelRoute } from '../utils/smartModelRouter';
 import { structurePromptForModel } from '../utils/modelPromptGuides';
 import { pickImageModel } from '../utils/modelAutoSelect';
@@ -165,6 +169,8 @@ type ImageModelId =
   | 'seedream-v5-lite-fal'
   | 'seedream-v5-pro-fal'
   | 'seedream-v5-pro-fal-edit'
+  | 'seedream-v55-fal'
+  | 'seedream-v55-fal-edit'
   | 'krea-2-large-fal'
   | 'krea-2-turbo-fal'
   | 'ideogram-v4-fal'
@@ -197,6 +203,13 @@ type ImageModelId =
   | 'gpt-image-25-flare-fal-edit'
   | 'gpt-image-25-sunburst-fal'
   | 'gpt-image-25-sunburst-fal-edit'
+  | 'gpt-image-26-flare-fal'
+  | 'gpt-image-26-flare-fal-edit'
+  | 'gpt-image-26-sunburst-fal'
+  | 'gpt-image-26-sunburst-fal-edit'
+  | 'soul-2-hf'
+  | 'soul-standard-hf'
+  | 'soul-cinema-hf'
   | 'gpt-image-1-5'
   | 'z-image'
   | 'z-turbo'
@@ -226,6 +239,8 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'seedream-v5-lite-fal', label: 'Seedream v5 Lite (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Fast cinematic realism and detailed environments' },
   { id: 'seedream-v5-pro-fal', label: 'Seedream 5.0 Pro (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Flagship ByteDance realism, dense layouts, and native text in 14 languages' },
   { id: 'seedream-v5-pro-fal-edit', label: 'Seedream 5.0 Pro Edit (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Region-precise edits that keep the rest of the frame intact (up to 10 refs)' },
+  { id: 'seedream-v55-fal', label: 'Seedream 5.5 (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Newest ByteDance image model: hard anatomy, creatures and transparent backgrounds' },
+  { id: 'seedream-v55-fal-edit', label: 'Seedream 5.5 Edit (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Combines up to 10 references and keeps the rest of the picture' },
   { id: 'krea-2-large-fal', label: 'Krea 2 Large (FAL)', provider: 'FAL', goodFor: 'Painterly, aesthetic-first generation with optional style references' },
   { id: 'krea-2-turbo-fal', label: 'Krea 2 Turbo (FAL)', provider: 'FAL', goodFor: 'Fast Krea look for quick exploration and variations' },
   { id: 'ideogram-v4-fal', label: 'Ideogram 4 (FAL)', provider: 'FAL', goodFor: 'Typography, posters, and design-heavy frames with clean text rendering' },
@@ -258,6 +273,13 @@ const MODEL_OPTIONS: Array<{ id: ImageModelId; label: string; provider: string; 
   { id: 'gpt-image-25-flare-fal-edit', label: 'GPT Image 2.5 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fast multi-reference edits (up to 16 images) with optional mask' },
   { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Intricate detail and precision for hero frames and key art' },
   { id: 'gpt-image-25-sunburst-fal-edit', label: 'GPT Image 2.5 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Precise, detail-preserving edits with references and mask' },
+  { id: 'gpt-image-26-flare-fal', label: 'GPT Image 2.6 Flare (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'OpenAI default: plans before drawing, sharp type, natural light, transparent backgrounds' },
+  { id: 'gpt-image-26-flare-fal-edit', label: 'GPT Image 2.6 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Changes only what you ask; up to 16 references' },
+  { id: 'gpt-image-26-sunburst-fal', label: 'GPT Image 2.6 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Most detail for hero frames and key art; slower than Flare' },
+  { id: 'gpt-image-26-sunburst-fal-edit', label: 'GPT Image 2.6 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Tightest edit control over several rounds of changes' },
+  { id: 'soul-2-hf', label: 'Soul 2 (Higgsfield)', provider: 'Higgsfield', goodFor: 'Fashion and editorial realism: skin, faces and materials. Text only' },
+  { id: 'soul-standard-hf', label: 'Soul (Higgsfield)', provider: 'Higgsfield', goodFor: 'The first Soul look with a strong style. Text only' },
+  { id: 'soul-cinema-hf', label: 'Soul Cinema (Higgsfield)', provider: 'Higgsfield', goodFor: 'Film-still look for locations and storyboard frames. Text only' },
   { id: 'gpt-image-1-5', label: 'GPT Image 1.5', provider: 'Replicate', icon: logoOpenai, goodFor: 'Versatile, highly detailed and creative artistic styles' },
   { id: 'z-image', label: 'Z-Image', provider: 'Replicate', goodFor: 'Extreme speed and general-purpose cost-effectiveness' },
   { id: 'z-turbo', label: 'Z-Image Turbo', provider: 'Replicate', goodFor: 'Maximum speed lightweight generation' },
@@ -304,6 +326,8 @@ const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
   'seedream-v5-lite-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'seedream-v5-pro-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'seedream-v5-pro-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'seedream-v55-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'seedream-v55-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'krea-2-large-fal': ['16:9', '9:16', '1:1', '4:3', '235:100'],
   'krea-2-turbo-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'ideogram-v4-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
@@ -336,6 +360,13 @@ const MODEL_ASPECT_RATIOS: Record<ImageModelId, AspectRatioOption[]> = {
   'gpt-image-25-flare-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'gpt-image-25-sunburst-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'gpt-image-25-sunburst-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'gpt-image-26-flare-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'gpt-image-26-flare-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'gpt-image-26-sunburst-fal': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'gpt-image-26-sunburst-fal-edit': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'soul-2-hf': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'soul-standard-hf': ['16:9', '9:16', '1:1', '4:3', '3:4'],
+  'soul-cinema-hf': ['16:9', '9:16', '1:1', '4:3', '3:4'],
   'gpt-image-1-5': [...ASPECT_RATIOS],
   'z-image': [...ASPECT_RATIOS],
   'z-turbo': [...ASPECT_RATIOS],
@@ -366,6 +397,8 @@ const MODEL_REFERENCE_LIMITS: Record<ImageModelId, number> = {
   'seedream-v5-lite-fal': 0,
   'seedream-v5-pro-fal': 0,
   'seedream-v5-pro-fal-edit': 10,
+  'seedream-v55-fal': 0,
+  'seedream-v55-fal-edit': 10,
   'krea-2-large-fal': 3,
   'krea-2-turbo-fal': 0,
   'ideogram-v4-fal': 0,
@@ -398,6 +431,13 @@ const MODEL_REFERENCE_LIMITS: Record<ImageModelId, number> = {
   'gpt-image-25-flare-fal-edit': 16,
   'gpt-image-25-sunburst-fal': 0,
   'gpt-image-25-sunburst-fal-edit': 16,
+  'gpt-image-26-flare-fal': 0,
+  'gpt-image-26-flare-fal-edit': 16,
+  'gpt-image-26-sunburst-fal': 0,
+  'gpt-image-26-sunburst-fal-edit': 16,
+  'soul-2-hf': 0,
+  'soul-standard-hf': 0,
+  'soul-cinema-hf': 0,
   'gpt-image-1-5': 6,
   'z-image': 0,
   'z-turbo': 0,
@@ -432,6 +472,8 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'seedream-v5-lite-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/bytedance/seedream/v5/lite/text-to-image' },
   'seedream-v5-pro-fal': { provider: 'fal', kind: 'image', model: 'bytedance/seedream/v5/pro/text-to-image' },
   'seedream-v5-pro-fal-edit': { provider: 'fal', kind: 'edit', model: 'bytedance/seedream/v5/pro/edit' },
+  'seedream-v55-fal': { provider: 'fal', kind: 'image', model: 'bytedance/seedream/v5.5/text-to-image' },
+  'seedream-v55-fal-edit': { provider: 'fal', kind: 'edit', model: 'bytedance/seedream/v5.5/edit' },
   'krea-2-large-fal': { provider: 'fal', kind: 'image', model: 'krea/v2/large/text-to-image' },
   'krea-2-turbo-fal': { provider: 'fal', kind: 'image', model: 'fal-ai/krea-2/turbo' },
   'ideogram-v4-fal': { provider: 'fal', kind: 'image', model: 'ideogram/v4' },
@@ -465,6 +507,10 @@ const IMAGE_MODEL_PRICING: Partial<Record<ImageModelId, ImageModelPricing>> = {
   'gpt-image-25-flare-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.5/flare/edit' },
   'gpt-image-25-sunburst-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.5/sunburst/text-to-image' },
   'gpt-image-25-sunburst-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.5/sunburst/edit' },
+  'gpt-image-26-flare-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.6/flare/text-to-image' },
+  'gpt-image-26-flare-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.6/flare/edit' },
+  'gpt-image-26-sunburst-fal': { provider: 'fal', kind: 'image', model: 'openai/gpt-image-2.6/sunburst/text-to-image' },
+  'gpt-image-26-sunburst-fal-edit': { provider: 'fal', kind: 'edit', model: 'openai/gpt-image-2.6/sunburst/edit' },
   'gpt-image-1-5': { provider: 'replicate', kind: 'image', model: 'openai/gpt-image-1.5' },
   'z-image': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image' },
   'z-turbo': { provider: 'replicate', kind: 'image', model: 'prunaai/z-image-turbo' },
@@ -854,6 +900,8 @@ type GenerationJob = {
   status: 'queued' | 'running' | 'done' | 'error';
   prompt: string;
   modelLabel?: string;
+  /** The provider's error text of a failed job. */
+  error?: string;
 };
 
 type ComfyPatchMap = {
@@ -1077,6 +1125,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
   // Model Dropdown State
   const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false);
+  const [aspectMapNote, setAspectMapNote] = useState<string | null>(null);
   const modelDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -1628,7 +1677,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
 
   useEffect(() => {
     if (!availableAspectRatios.includes(aspectRatio)) {
-      setAspectRatio(availableAspectRatios[0]);
+      const closest = resolveSupportedAspectRatio(aspectRatio, availableAspectRatios);
+      setAspectMapNote(`${formatAspectRatio(aspectRatio)} is not available for this model; using ${formatAspectRatio(closest)}.`);
+      setAspectRatio(closest);
     }
   }, [availableAspectRatios, aspectRatio]);
 
@@ -1737,9 +1788,45 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     });
   };
 
+  const trayPickSources: ReferencePickSource[] = libraryAssets
+    .filter((asset) => asset.url && (asset.kind === 'image' || asset.kind === 'reference'))
+    .map((asset) => ({ id: asset.id, url: asset.url as string, name: asset.name, group: asset.source || asset.projectName || 'Library' }));
+
   const handleContextClear = () => {
     contextReferences.forEach((item) => URL.revokeObjectURL(item.url));
     setContextReferences([]);
+  };
+
+  /** Reference limits of the built-in models, used by the picker and to find an edit variant. */
+  const trayReferenceLimits: Record<string, number | undefined> = MODEL_REFERENCE_LIMITS;
+  const editVariantId = referenceLimit > 0 ? null : findImageEditVariant(modelId, trayReferenceLimits);
+  const editVariantLabel = editVariantId ? modelOptions.find((option) => option.id === editVariantId)?.label : undefined;
+
+  /** Adds pictures; a text-only model with an edit variant switches to it first (seedream-v55-fal becomes seedream-v55-fal-edit). */
+  const addTrayFiles = (files: File[]) => {
+    if (files.length === 0) return;
+    let limit = referenceLimit;
+    if (limit <= 0 && editVariantId) {
+      limit = trayReferenceLimits[editVariantId] ?? 0;
+      setModelId(editVariantId as ImageModelId);
+      setAppliedSmartRoute(null);
+      setStatus(`Switched to ${editVariantLabel ?? editVariantId}, which takes reference images.`);
+    }
+    if (limit <= 0) {
+      setStatus('This model does not accept reference images.');
+      return;
+    }
+    const remaining = limit - contextReferences.length;
+    if (remaining <= 0) {
+      setStatus(`Only ${limit} reference images are supported for this model.`);
+      return;
+    }
+    const additions: ContextReferenceImage[] = files.slice(0, remaining).map((file, index) => ({
+      id: `ctx-${Date.now()}-${index}`,
+      file,
+      url: URL.createObjectURL(file),
+    }));
+    setContextReferences((prev) => [...prev, ...additions]);
   };
 
   const fileFromUrl = async (url: string, name: string) => {
@@ -2615,18 +2702,22 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           item = await generateImageWithFalSeedreamV5Lite(shapedPrompt, { aspectRatio: qwenMaxAspectRatio });
           break;
         case 'seedream-v5-pro-fal':
+        case 'seedream-v55-fal':
           item = await generateImageWithFalSeedreamV5Pro(shapedPrompt, {
+            version: resolvedModelId === 'seedream-v55-fal' ? '5.5' : '5.0-pro',
             aspectRatio: qwenMaxAspectRatio,
             resolution: imageSize === '1K' ? '1K' : '2K',
             outputFormat: 'png',
           });
           break;
         case 'seedream-v5-pro-fal-edit':
+        case 'seedream-v55-fal-edit':
           if (referenceImages.length === 0) {
-            throw new Error('Seedream 5.0 Pro Edit (FAL) requires at least one reference image.');
+            throw new Error(`Seedream ${resolvedModelId === 'seedream-v55-fal-edit' ? '5.5' : '5.0 Pro'} Edit (FAL) requires at least one reference image.`);
           }
           {
             const edited = await editImageWithFalSeedreamV5Pro(shapedPrompt, referenceImages.slice(0, 10), {
+              version: resolvedModelId === 'seedream-v55-fal-edit' ? '5.5' : '5.0-pro',
               aspectRatio: qwenMaxAspectRatio,
               numOutputs: 1,
               outputFormat: 'png',
@@ -2861,8 +2952,11 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           break;
         case 'gpt-image-25-flare-fal':
         case 'gpt-image-25-sunburst-fal':
+        case 'gpt-image-26-flare-fal':
+        case 'gpt-image-26-sunburst-fal':
           item = await generateImageWithFalGptImage25(shapedPrompt, {
-            variant: modelId === 'gpt-image-25-sunburst-fal' ? 'sunburst' : 'flare',
+            variant: resolvedModelId.includes('sunburst') ? 'sunburst' : 'flare',
+            version: resolvedModelId.startsWith('gpt-image-26-') ? '2.6' : '2.5',
             aspectRatio: qwenMaxAspectRatio,
             numOutputs: 1,
             quality: 'high',
@@ -2871,22 +2965,30 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
           break;
         case 'gpt-image-25-flare-fal-edit':
         case 'gpt-image-25-sunburst-fal-edit':
+        case 'gpt-image-26-flare-fal-edit':
+        case 'gpt-image-26-sunburst-fal-edit':
           if (referenceImages.length === 0) {
-            throw new Error('GPT Image 2.5 Edit (FAL) requires at least one reference image.');
+            throw new Error('GPT Image Edit (FAL) requires at least one reference image.');
           }
           {
             const edited = await editImageWithFalGptImage25(shapedPrompt, referenceImages, {
-              variant: modelId === 'gpt-image-25-sunburst-fal-edit' ? 'sunburst' : 'flare',
+              variant: resolvedModelId.includes('sunburst') ? 'sunburst' : 'flare',
+              version: resolvedModelId.startsWith('gpt-image-26-') ? '2.6' : '2.5',
               aspectRatio: qwenMaxAspectRatio,
               numOutputs: 1,
               quality: 'high',
               outputFormat: 'png',
             });
             if (!edited.length) {
-              throw new Error('GPT Image 2.5 Edit (FAL) returned no images.');
+              throw new Error('GPT Image Edit (FAL) returned no images.');
             }
             item = edited[0];
           }
+          break;
+        case 'soul-2-hf':
+        case 'soul-standard-hf':
+        case 'soul-cinema-hf':
+          item = await generateImageWithHiggsfield(resolvedModelId, shapedPrompt, { aspectRatio: effectiveAspectRatio });
           break;
         case 'gpt-image-1-5':
           item = await generateImageWithGptImage15(shapedPrompt, effectiveAspectRatio as any, referenceImages);
@@ -3109,8 +3211,9 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       setStatus(`Image generated and added to your project.${aspectNote}${referenceNote}${referenceLimitNote}`);
       setActiveJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, status: 'done' } : job)));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Image generation failed.');
-      setActiveJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, status: 'error' } : job)));
+      const failureText = error instanceof Error ? error.message : 'Image generation failed.';
+      setStatus(failureText);
+      setActiveJobs((prev) => prev.map((job) => (job.id === jobId ? { ...job, status: 'error', error: failureText } : job)));
     }
   };
 
@@ -3240,15 +3343,28 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     return entry;
   };
   const addReferenceFromUrl = async (target: 'reference' | 'moodboard', url: string, name: string) => {
+    let switchedTo: string | null = null;
+    let limit = referenceLimit;
     if (target === 'reference') {
-      if (!supportsReferences) throw new Error('This model does not accept reference images.');
-      if (contextRef.current.length >= referenceLimit) throw new Error(`Only ${referenceLimit} reference images are supported for this model.`);
+      // A text-to-image model that ignores references switches to its edit variant (seedream-v55-fal becomes seedream-v55-fal-edit).
+      if (limit <= 0 && editVariantId) {
+        switchedTo = editVariantId;
+        limit = trayReferenceLimits[editVariantId] ?? 0;
+      }
+      if (limit <= 0) throw new Error('This model does not accept reference images.');
+      if (contextRef.current.length >= limit) throw new Error(`Only ${limit} reference images are supported for this model.`);
     }
     const file = await fileFromUrl(url, name || target);
     const entry = { id: `${target === 'reference' ? 'ctx' : 'mood'}-mcp-${Date.now()}`, file, url: URL.createObjectURL(file) };
+    if (switchedTo) setModelId(switchedTo as ImageModelId);
     if (target === 'reference') setContextReferences((prev) => [...prev, entry]);
     else setMoodboard((prev) => [...prev, entry]);
-    return { id: entry.id };
+    return switchedTo ? { id: entry.id, modelId: switchedTo, note: `Switched to ${switchedTo}, which takes reference images.` } : { id: entry.id };
+  };
+  const mediaImageUrl = (mediaId: string) => {
+    const item = mediaItems.find((entry) => entry.id === mediaId && entry.type === 'image');
+    if (!item?.url) throw new Error(`No image with id ${mediaId} in the media bin.`);
+    return { url: item.url, name: item.name };
   };
   useLivePage('image_gen', {
     settings: {
@@ -3318,6 +3434,8 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
       status,
       finalPrompt,
       effectiveAspectRatio,
+      aspectRatioNote: aspectMapNote,
+      editVariant: editVariantId,
       referenceLimit,
       supportsSize,
       supportsLora,
@@ -3354,7 +3472,19 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
     actions: {
       generate: () => handleGenerate(),
       apply_smart_route: (args) => handleApplySmartRoute(typeof args.goal === 'string' ? args.goal : undefined),
-      add_reference: (args) => addReferenceFromUrl('reference', String(args.url ?? args.imagePath ?? ''), String(args.name ?? '')),
+      add_reference: (args) => {
+        if (args.mediaId) {
+          const media = mediaImageUrl(String(args.mediaId));
+          return addReferenceFromUrl('reference', media.url, String(args.name ?? media.name ?? ''));
+        }
+        return addReferenceFromUrl('reference', String(args.url ?? args.imagePath ?? ''), String(args.name ?? ''));
+      },
+      switch_to_edit_variant: () => {
+        if (!editVariantId) throw new Error(referenceLimit > 0 ? 'This model already takes reference images.' : 'This model has no edit variant.');
+        setModelId(editVariantId as ImageModelId);
+        setAppliedSmartRoute(null);
+        return { modelId: editVariantId };
+      },
       remove_reference: (args) => handleContextRemove(String(args.id ?? '')),
       clear_references: () => handleContextClear(),
       add_moodboard_image: (args) => addReferenceFromUrl('moodboard', String(args.url ?? args.imagePath ?? ''), String(args.name ?? '')),
@@ -3591,6 +3721,20 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                             className="app-textarea mt-2 h-20"
                           />
                         </div>
+                        <ReferenceTray
+                          references={contextReferences.map((item) => ({ id: item.id, url: item.url, name: item.file?.name }))}
+                          limit={referenceLimit}
+                          modelLabel={modelOptions.find((option) => option.id === modelId)?.label ?? modelId}
+                          onAddFiles={addTrayFiles}
+                          onAddUrl={(url, name) => { void fileFromUrl(url, name).then((file) => addTrayFiles([file])).catch(() => setStatus('That picture could not be loaded.')); }}
+                          onRemove={handleContextRemove}
+                          onClear={handleContextClear}
+                          pickSources={trayPickSources}
+                          editVariant={editVariantId && contextReferences.length === 0 ? { label: editVariantLabel ?? editVariantId, onSwitch: () => { setModelId(editVariantId as ImageModelId); setAppliedSmartRoute(null); } } : null}
+                          hint={isComfyUi ? `Up to ${referenceLimit} image. The first one will guide the starting frame.` : modelId === 'firered' ? 'FireRed needs at least one reference or moodboard image.' : undefined}
+                          moodboardCount={moodboard.length}
+                          onOpenMoodboard={() => setActiveTab('moodboard')}
+                        />
                       </div>
 
                       <div className="app-card p-5 space-y-4">
@@ -3672,65 +3816,23 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                         </div>
                         <div ref={modelDropdownRef} className="relative z-10 w-full">
                         <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Creative Engine</label>
-                        <div
-                          className="app-input mt-1 cursor-pointer flex items-center justify-between hover:border-accent/50"
-                          onClick={() => setIsModelDropdownOpen(!isModelDropdownOpen)}
-                        >
-                          <div className="flex items-center gap-3">
-                            {modelOptions.find(o => o.id === modelId)?.icon ? (
-                              <img src={modelOptions.find(o => o.id === modelId)?.icon} className="w-5 h-5 rounded object-contain bg-inset" alt="" />
-                            ) : (
-                              <div className="w-5 h-5 rounded bg-card flex items-center justify-center border border-line">
-                                <span className="text-[10px] uppercase font-bold text-fg-muted">{modelOptions.find(o => o.id === modelId)?.provider[0]}</span>
-                              </div>
-                            )}
-                            <span className="text-fg text-sm font-medium">{modelOptions.find(o => o.id === modelId)?.label}</span>
-                            {findModelCapability(modelId, 'image-workspace') && (
-                              <span className="model-capability-status">{describeModelStatus(findModelCapability(modelId, 'image-workspace')!)}</span>
-                            )}
-                          </div>
-                          <span className="text-fg-subtle text-xs text-opacity-70">▼</span>
+                        <div className="mt-1">
+                          <ImageModelPicker
+                            options={modelOptions.filter((option) => isModelOptionVisible(option.id, 'image-workspace', modelId))}
+                            value={modelId}
+                            onChange={(id) => { setModelId(id as ImageModelId); setAppliedSmartRoute(null); }}
+                            referenceLimits={trayReferenceLimits}
+                            referenceCount={contextReferences.length}
+                            statusText={(id) => { const capability = findModelCapability(id, 'image-workspace'); return capability ? describeModelStatus(capability) : null; }}
+                          />
                         </div>
-                        {isModelDropdownOpen && (
-                          <div className="absolute top-full left-0 right-0 mt-2 max-h-[400px] overflow-y-auto app-menu border border-accent/20 rounded-2xl shadow-2xl">
-                            {modelOptions.filter((option) => isModelOptionVisible(option.id, 'image-workspace', modelId)).map((option) => (
-                              <div
-                                key={option.id}
-                                className={`p-3 cursor-pointer hover:bg-accent/8 border-b border-fg/5 last:border-0 flex items-start gap-3 transition-colors ${modelId === option.id ? 'bg-accent/10' : ''}`}
-                                onClick={() => { setModelId(option.id); setAppliedSmartRoute(null); setIsModelDropdownOpen(false); }}
-                              >
-                                {option.icon ? (
-                                  <img src={option.icon} className="w-10 h-10 rounded-lg mt-0.5 object-cover bg-inset shadow-sm border border-line" alt="" />
-                                ) : (
-                                  <div className="w-10 h-10 rounded-lg mt-0.5 bg-card flex items-center justify-center flex-shrink-0 shadow-sm border border-line">
-                                    <span className="text-xs text-fg-muted font-bold uppercase">{option.provider[0]}</span>
-                                  </div>
-                                )}
-                                <div className="flex flex-col flex-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className={`text-sm font-medium ${modelId === option.id ? 'text-accent' : 'text-fg'}`}>{option.label}</span>
-                                    {isProMode && (
-                                      <span className="text-[9px] uppercase tracking-wider text-fg-muted px-1.5 py-0.5 bg-inset rounded-full border border-fg/10">{option.provider}</span>
-                                    )}
-                                  </div>
-                                  {option.goodFor && (
-                                    <span className="text-xs text-fg-muted mt-1 leading-snug break-words pr-2">{option.goodFor}</span>
-                                  )}
-                                  {findModelCapability(option.id, 'image-workspace') && (
-                                    <span className="model-capability-status mt-1 self-start">{describeModelStatus(findModelCapability(option.id, 'image-workspace')!)}</span>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
                         </div>
                         <div className="grid gap-4 md:grid-cols-2">
                           <div>
                         <label className="text-xs uppercase tracking-[0.12em] text-fg-subtle">Format</label>
                         <select aria-label="Format"
                           value={aspectRatio}
-                          onChange={(event) => setAspectRatio(event.target.value as (typeof ASPECT_RATIOS)[number])}
+                          onChange={(event) => { setAspectMapNote(null); setAspectRatio(event.target.value as (typeof ASPECT_RATIOS)[number]); }}
                           className="app-select mt-1"
                           disabled={!supportsAspect}
                         >
@@ -3741,6 +3843,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           ))}
                         </select>
                         {!supportsAspect && <p className="text-[11px] text-fg-subtle mt-1">Uses default ratio for this model.</p>}
+                        {aspectMapNote && <p className="text-[11px] text-warn mt-1" data-automation-id="image-gen.aspect.mapped">{aspectMapNote}</p>}
                         {lensPreset?.aspectRatioOverride && (
                           <p className="text-[11px] text-warn mt-1">
                             Framing override: {lensPreset.aspectRatioOverride}
@@ -4821,73 +4924,6 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           />
                         </div>
 
-                        <div className="app-panel p-4 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <div className="text-xs uppercase tracking-[0.2em] text-fg-muted">Reference Images</div>
-                              <p className="text-[11px] text-fg-subtle mt-1">
-                                {supportsReferences
-                                  ? isComfyUi
-                                    ? `Up to ${referenceLimit} image. The first one will guide the starting frame.`
-                                    : modelId === 'firered'
-                                      ? `Up to ${referenceLimit} images. FireRed needs at least one reference or moodboard image.`
-                                      : `Up to ${referenceLimit} images. If you leave this empty, moodboard images are used when supported.`
-                                  : 'This engine does not use reference images.'}
-                              </p>
-                            </div>
-                            <span className="text-xs text-fg-muted">
-                              {contextReferences.length}/{supportsReferences ? referenceLimit : 0}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <label className={`app-button app-secondary text-xs cursor-pointer ${supportsReferences ? '' : 'opacity-50 cursor-not-allowed'}`}>
-                              <UploadIcon className="w-4 h-4" />
-                              Upload
-                              <input
-                                type="file"
-                                multiple
-                                accept="image/*"
-                                className="hidden"
-                                disabled={!supportsReferences}
-                                onChange={(event) => {
-                                  handleContextUpload(event.target.files);
-                                  event.currentTarget.value = '';
-                                }}
-                              />
-                            </label>
-                            {contextReferences.length > 0 && (
-                              <button className="app-button app-tertiary text-xs" onClick={handleContextClear}>
-                                <TrashIcon className="w-4 h-4" />
-                                Clear
-                              </button>
-                            )}
-                            {referenceOverflow && (
-                              <span className="text-[11px] text-warn">
-                                Only first {referenceLimit} will be used.
-                              </span>
-                            )}
-                          </div>
-                          {contextReferences.length === 0 ? (
-                            <div className="text-[11px] text-fg-subtle border border-dashed border-line rounded-lg p-3 text-center">
-                              Drop reference images here if you want model context beyond the moodboard.
-                            </div>
-                          ) : (
-                            <div className="grid gap-3 sm:grid-cols-3">
-                              {contextReferences.map((item) => (
-                                <div key={item.id} className="relative aspect-video bg-black/60 rounded-lg overflow-hidden border border-line">
-                                  <img src={item.url} alt="Context reference" className="w-full h-full object-cover" />
-                                  <button
-                                    className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded"
-                                    onClick={() => handleContextRemove(item.id)}
-                                  >
-                                    Remove
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
                         {characterReferences.length > 0 && (
                           <div className="app-panel p-4 space-y-3">
                             <div className="flex items-start justify-between gap-3">
@@ -5426,6 +5462,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                           <div className="min-w-0">
                             <div className="text-xs text-fg truncate">{job.prompt}</div>
                             <div className="text-[10px] text-accent">{job.modelLabel || 'Model'}</div>
+                            {job.status === 'error' && job.error && <div className="text-[10px] text-danger break-words" data-automation-id="image-gen.job-error">{job.error}</div>}
                           </div>
                           <span className="text-[10px] text-fg-muted uppercase tracking-[0.2em]">
                             {job.status}

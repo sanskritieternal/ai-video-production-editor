@@ -65,6 +65,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   qa: S('runtime'), cardPlate: S('runtime'), audioRemoved: S('runtime'), continuityRefinedPrompt: S('runtime'), continuityRefinementSummary: S('runtime'),
   continuityRefinementPasses: S('runtime'), filmingContinuityRefinedPrompt: S('runtime'), filmingContinuityRefinementSummary: S('runtime'),
   filmingContinuityRefinementPasses: S('runtime'), continuityReview: S('runtime'),
+  videoReviews: S('runtime'), videoTakeComparison: S('runtime'),
 };
 
 export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
@@ -86,6 +87,7 @@ export const REFERENCE_GUIDE: Record<keyof ReferenceItem, Entry> = {
   imageUrl: S('media'), imageVersions: S('media'), selectedVersionIndex: S('media'), imageVersionNotes: S('media'), multiAngleUrls: S('media'), worldViewUrl: S('media'),
   worldMeshUrl: S('media'), worldPanoramaUrl: S('media'), worldThumbnailUrl: S('media'), blockoutMeshUrl: S('media'), turnaroundUrls: S('media'), expressionSet: S('media'),
   poseSet: S('media'), materialSwatches: S('media'), scaleReferenceUrl: S('media'), swimsuitBaseUrl: S('media'),
+  characterSheetUrl: S('media'), characterSheetVersions: S('media'), creature: S('set-in-app'), isGeneratingSheet: S('runtime'), creatureBusyStep: S('runtime'),
   analysisNotes: S('runtime'), generatedBy: S('runtime'), isGenerating: S('runtime'), isGeneratingAngles: S('runtime'), isGeneratingWorld: S('runtime'), worldGeneratedAt: S('runtime'),
   blockoutGeneratedAt: S('runtime'), isGeneratingBlockout: S('runtime'), isGeneratingOutfits: S('runtime'), isGeneratingSwimsuitBase: S('runtime'), changeHistory: S('runtime'),
 };

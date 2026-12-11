@@ -27,20 +27,20 @@ export const LOCAL_COMFY_IMAGE_MODELS = new Set<string>(['flux-3-klein-local', '
 export const isLocalImageModel = (model: string) => model === 'draw-things' || LOCAL_COMFY_IMAGE_MODELS.has(model);
 
 /** Concept models that take reference images next to the prompt, so the project's style frame can be sent along. */
-export const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-v27-image-pro-replicate', 'wan-v27-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'gemini-flash', 'nano-21', 'seedream', 'gpt-image-2-fal-edit', 'seedream-v5-pro-fal-edit', 'krea-2-large-fal', 'krea-3-fal-edit', 'flux-3-fal-edit', 'flux-3-klein-fal-edit', 'wan-v27-pro-edit-fal', 'nano-banana-2-fal-edit', 'qwen-21-fal-edit', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal-edit']);
+export const STYLE_FRAME_CONCEPT_MODELS = new Set<string>(['veo-studio-image', 'gemini-pro', 'wan-v27-image-pro-replicate', 'wan-v27-pro-fal', 'nano-banana-2-fal', 'nano-banana-21-fal', 'firered', 'qwen-21-fal', 'machgen-flux2-dev', 'machgen-hidream-o1', 'gemini-flash', 'nano-21', 'seedream', 'gpt-image-2-fal-edit', 'seedream-v5-pro-fal-edit', 'krea-2-large-fal', 'krea-3-fal-edit', 'flux-3-fal-edit', 'flux-3-klein-fal-edit', 'wan-v27-pro-edit-fal', 'nano-banana-2-fal-edit', 'qwen-21-fal-edit', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal-edit', 'seedream-v55-fal-edit', 'gpt-image-26-flare-fal-edit', 'gpt-image-26-sunburst-fal-edit']);
 
 /** Storyboard models that rework their first input image: a style frame in that slot would become the picture. */
 export const STORYBOARD_FIRST_IMAGE_IS_BASE = new Set<string>(['flux-2-klein', 'flux-2-turbo', 'qwen-2512', 'qwen-2511', 'qwen-multiangle', 'qwen-max-fal-edit', 'z-turbo-img2img']);
 
 /** Storyboard models that render from the prompt alone and never see the reference images. */
-export const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal-t2i', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney', 'gen4-turbo', 'flux-3-klein-fal', 'gpt-image-25-flare-fal', 'gpt-image-25-sunburst-fal']);
+export const STORYBOARD_TEXT_ONLY_MODELS = new Set<string>(['qwen-max-fal-t2i', 'seedream-v5-lite-fal', 'seedream-v5-pro-fal', 'ideogram-v4-fal', 'krea-3-fal', 'flux-3-fal', 'gpt-image-2-fal', 'grok-image', 'grok-image-fal', 'z-image', 'krea-2-turbo-fal', 'midjourney', 'gen4-turbo', 'flux-3-klein-fal', 'gpt-image-25-flare-fal', 'gpt-image-25-sunburst-fal', 'seedream-v55-fal', 'gpt-image-26-flare-fal', 'gpt-image-26-sunburst-fal']);
 
 /**
  * Models added from the Make Image page (APP-458), generated through `renderAddedImageModel` in the Project hub. The ones that take
  * pictures are listed separately: they need at least one reference (the edit models) or a base picture (Z-Image Turbo Img2Img).
  */
-export const ADDED_IMAGE_MODELS_WITH_REFERENCES = new Set<string>(['flux-3-klein-fal-edit', 'wan-v27-pro-edit-fal', 'nano-banana-2-fal-edit', 'qwen-21-fal-edit', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal-edit', 'z-turbo-img2img']);
-export const ADDED_IMAGE_MODELS = new Set<string>(['gen4-turbo', 'flux-3-klein-fal', 'gpt-image-25-flare-fal', 'gpt-image-25-sunburst-fal', ...ADDED_IMAGE_MODELS_WITH_REFERENCES]);
+export const ADDED_IMAGE_MODELS_WITH_REFERENCES = new Set<string>(['flux-3-klein-fal-edit', 'wan-v27-pro-edit-fal', 'nano-banana-2-fal-edit', 'qwen-21-fal-edit', 'gpt-image-25-flare-fal-edit', 'gpt-image-25-sunburst-fal-edit', 'seedream-v55-fal-edit', 'gpt-image-26-flare-fal-edit', 'gpt-image-26-sunburst-fal-edit', 'z-turbo-img2img']);
+export const ADDED_IMAGE_MODELS = new Set<string>(['gen4-turbo', 'flux-3-klein-fal', 'gpt-image-25-flare-fal', 'gpt-image-25-sunburst-fal', 'seedream-v55-fal', 'gpt-image-26-flare-fal', 'gpt-image-26-sunburst-fal', ...ADDED_IMAGE_MODELS_WITH_REFERENCES]);
 
 export type Environment3dEngine = 'hunyuan3d-v3' | 'rodin-v2.5' | 'trellis-2' | 'marble-views';
 
@@ -87,6 +87,8 @@ export type ReferenceImageModel =
     | 'seedream-v5-lite-fal'
     | 'seedream-v5-pro-fal'
     | 'seedream-v5-pro-fal-edit'
+    | 'seedream-v55-fal'
+    | 'seedream-v55-fal-edit'
     | 'krea-2-large-fal'
     | 'krea-2-turbo-fal'
     | 'ideogram-v4-fal'
@@ -112,6 +114,10 @@ export type ReferenceImageModel =
     | 'gpt-image-25-flare-fal-edit'
     | 'gpt-image-25-sunburst-fal'
     | 'gpt-image-25-sunburst-fal-edit'
+    | 'gpt-image-26-flare-fal'
+    | 'gpt-image-26-flare-fal-edit'
+    | 'gpt-image-26-sunburst-fal'
+    | 'gpt-image-26-sunburst-fal-edit'
     | 'z-turbo-img2img'
     | 'midjourney'
     | 'draw-things'
@@ -210,6 +216,8 @@ export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'seedream-v5-lite-fal': 'Seedream v5 Lite (FAL)',
     'seedream-v5-pro-fal': 'Seedream 5.0 Pro (FAL)',
     'seedream-v5-pro-fal-edit': 'Seedream 5.0 Pro Edit (FAL)',
+    'seedream-v55-fal': 'Seedream 5.5 (FAL)',
+    'seedream-v55-fal-edit': 'Seedream 5.5 Edit (FAL)',
     'krea-2-large-fal': 'Krea 2 Large (FAL)',
     'krea-2-turbo-fal': 'Krea 2 Turbo (FAL)',
     'ideogram-v4-fal': 'Ideogram 4 (FAL)',
@@ -239,6 +247,10 @@ export const REFERENCE_MODEL_LABELS: Record<ReferenceImageModel, string> = {
     'gpt-image-25-flare-fal-edit': 'GPT Image 2.5 Flare Edit (FAL)',
     'gpt-image-25-sunburst-fal': 'GPT Image 2.5 Sunburst (FAL)',
     'gpt-image-25-sunburst-fal-edit': 'GPT Image 2.5 Sunburst Edit (FAL)',
+    'gpt-image-26-flare-fal': 'GPT Image 2.6 Flare (FAL)',
+    'gpt-image-26-flare-fal-edit': 'GPT Image 2.6 Flare Edit (FAL)',
+    'gpt-image-26-sunburst-fal': 'GPT Image 2.6 Sunburst (FAL)',
+    'gpt-image-26-sunburst-fal-edit': 'GPT Image 2.6 Sunburst Edit (FAL)',
     'z-turbo-img2img': 'Z-Image Turbo Img2Img',
 };
 
@@ -273,6 +285,8 @@ export const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: st
     { id: 'seedream-v5-lite-fal', label: 'Seedream v5 Lite (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Fast cinematic realism and detailed environments', badge: '⭐ Recommended' },
     { id: 'seedream-v5-pro-fal', label: 'Seedream 5.0 Pro (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Flagship realism, dense layouts and native text', badge: '⭐ Recommended' },
     { id: 'seedream-v5-pro-fal-edit', label: 'Seedream 5.0 Pro Edit (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Reference-aware storyboard continuity, keeps the rest of the frame intact' },
+    { id: 'seedream-v55-fal', label: 'Seedream 5.5 (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Newest ByteDance image model: hard anatomy and creatures' },
+    { id: 'seedream-v55-fal-edit', label: 'Seedream 5.5 Edit (FAL)', provider: 'FAL', icon: logoSeedream, goodFor: 'Combines up to 10 references and keeps the rest of the frame' },
     { id: 'krea-2-large-fal', label: 'Krea 2 Large (FAL)', provider: 'FAL', goodFor: 'Aesthetic-first concept art with film-stock looks' },
     { id: 'krea-2-turbo-fal', label: 'Krea 2 Turbo (FAL)', provider: 'FAL', goodFor: 'Fast Krea look for quick concept passes', badge: '⚡ Fast' },
     { id: 'ideogram-v4-fal', label: 'Ideogram 4 (FAL)', provider: 'FAL', goodFor: 'Typography, posters and title cards with clean text' },
@@ -306,6 +320,10 @@ export const REFERENCE_MODEL_OPTIONS: Array<{ id: ReferenceImageModel; label: st
     { id: 'gpt-image-25-flare-fal-edit', label: 'GPT Image 2.5 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Fast multi-reference edits (up to 16 images) with optional mask' },
     { id: 'gpt-image-25-sunburst-fal', label: 'GPT Image 2.5 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Intricate detail and precision for hero frames and key art' },
     { id: 'gpt-image-25-sunburst-fal-edit', label: 'GPT Image 2.5 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Precise, detail-preserving edits with references and mask' },
+    { id: 'gpt-image-26-flare-fal', label: 'GPT Image 2.6 Flare (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'OpenAI default: plans before drawing, sharp type and natural light' },
+    { id: 'gpt-image-26-flare-fal-edit', label: 'GPT Image 2.6 Flare Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Changes only what you ask; up to 16 references' },
+    { id: 'gpt-image-26-sunburst-fal', label: 'GPT Image 2.6 Sunburst (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Most detail for hero frames and key art' },
+    { id: 'gpt-image-26-sunburst-fal-edit', label: 'GPT Image 2.6 Sunburst Edit (FAL)', provider: 'FAL', icon: logoOpenai, goodFor: 'Tightest edit control over several rounds of changes' },
     { id: 'z-turbo-img2img', label: 'Z-Image Turbo Img2Img', provider: 'Replicate', goodFor: 'Fast style transfer and image-to-image workflows' },
 ], (option) => {
     const editOnly = option.id.includes('edit') || option.id.includes('img2img') || option.id === 'firered' || option.id.includes('multiangle');

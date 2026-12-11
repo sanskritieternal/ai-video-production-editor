@@ -102,6 +102,7 @@ const BASE_NAV_GROUPS: WorkspaceNavGroup[] = [
       { id: 'NODES', name: 'Nodes', description: 'Build advanced AI chains', icon: LayersIcon },
       { id: 'SET_DESIGN', name: 'Set Design', description: 'Arrange props and cameras', icon: CameraIcon },
       { id: 'SCENE_MAP', name: 'Scene Map', description: 'Floor plan, blocking and camera plan', icon: GridIcon },
+      { id: 'PREVIS', name: '3D Previs', description: 'Script to 3D scenes, cameras and animatic', icon: CameraIcon },
       { id: 'WORLD_GEN', name: 'World', description: 'Develop worlds and settings', icon: LandscapeIcon },
       { id: 'AVATAR', name: 'Avatar', description: 'Characters and presenters', icon: UserCircleIcon },
       { id: 'VOICE', name: 'Voice', description: 'Text to speech with free and premium voices', icon: AudioIcon },

@@ -11,9 +11,12 @@ export type OutfitImageModel =
     | 'nano-21'
     | 'nano-banana-21-fal'
     | 'seedream-v5-pro-fal-edit'
+    | 'seedream-v55-fal-edit'
     | 'gpt-image-2-fal-edit'
     | 'gpt-image-25-flare-fal-edit'
     | 'gpt-image-25-sunburst-fal-edit'
+    | 'gpt-image-26-flare-fal-edit'
+    | 'gpt-image-26-sunburst-fal-edit'
     | 'flux-3-klein-fal-edit'
     | 'wan-v27-pro-edit-fal'
     | 'nano-banana-2-fal-edit'
@@ -37,6 +40,7 @@ export const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; 
     { id: 'same', label: 'Same as image model', group: '' },
     { id: 'seedream', label: 'Seedream 4.5 (Replicate)', group: 'Cloud' },
     { id: 'seedream-v5-pro-fal-edit', label: 'Seedream 5.0 Pro Edit (FAL)', group: 'Cloud' },
+    { id: 'seedream-v55-fal-edit', label: 'Seedream 5.5 Edit (FAL)', group: 'Cloud' },
     { id: 'nano-21', label: 'Nano Banana 2.1 (Gemini)', group: 'Cloud' },
     { id: 'nano-banana-21-fal', label: 'Nano Banana 2.1 Edit (FAL) · up to 14 refs', group: 'Cloud' },
     { id: 'gemini-flash', label: 'Nano Banana 2 (Gemini)', group: 'Cloud' },
@@ -45,6 +49,8 @@ export const OUTFIT_MODEL_OPTIONS: Array<{ id: OutfitImageModel; label: string; 
     { id: 'gpt-image-2-fal-edit', label: 'GPT Image 2 Edit (FAL)', group: 'Cloud' },
     { id: 'gpt-image-25-flare-fal-edit', label: 'GPT Image 2.5 Flare Edit (FAL)', group: 'Cloud' },
     { id: 'gpt-image-25-sunburst-fal-edit', label: 'GPT Image 2.5 Sunburst Edit (FAL)', group: 'Cloud' },
+    { id: 'gpt-image-26-flare-fal-edit', label: 'GPT Image 2.6 Flare Edit (FAL)', group: 'Cloud' },
+    { id: 'gpt-image-26-sunburst-fal-edit', label: 'GPT Image 2.6 Sunburst Edit (FAL)', group: 'Cloud' },
     { id: 'flux-3-klein-fal-edit', label: 'FLUX.3 Klein Edit (FAL) · up to 10 refs', group: 'Cloud' },
     { id: 'wan-v27-pro-edit-fal', label: 'WAN 2.7 Pro Edit (FAL) · up to 4 refs', group: 'Cloud' },
     { id: 'nano-banana-2-fal-edit', label: 'Nano Banana 2 Edit (FAL) · up to 14 refs', group: 'Cloud' },
@@ -77,6 +83,9 @@ export const OUTFIT_EDIT_SIBLINGS: Record<string, Exclude<OutfitImageModel, 'sam
     'flux-3-klein-fal': 'flux-3-klein-fal-edit',
     'gpt-image-25-flare-fal': 'gpt-image-25-flare-fal-edit',
     'gpt-image-25-sunburst-fal': 'gpt-image-25-sunburst-fal-edit',
+    'seedream-v55-fal': 'seedream-v55-fal-edit',
+    'gpt-image-26-flare-fal': 'gpt-image-26-flare-fal-edit',
+    'gpt-image-26-sunburst-fal': 'gpt-image-26-sunburst-fal-edit',
 };
 
 export const OUTFIT_FALLBACK_MODEL: Exclude<OutfitImageModel, 'same'> = 'seedream';

@@ -11,6 +11,7 @@ const ffmpegStatic = require('ffmpeg-static');
 const hasFfmpeg = Boolean(ffmpegStatic) && fs.existsSync(ffmpegStatic);
 const { skipUnlessFilters } = require('./test-support/ffmpeg-capabilities');
 const noDrawtext = skipUnlessFilters(ffmpegStatic, 'drawtext');
+const noBurnIn = skipUnlessFilters(ffmpegStatic, 'drawtext', 'lut3d'); // the delivery test also applies a LUT
 const { renderTimeline } = require('./ffmpeg-handler');
 
 const run = (args) => execFileSync(ffmpegStatic, ['-hide_banner', '-loglevel', 'error', '-y', ...args]);
@@ -64,7 +65,7 @@ test.after(() => {
 
 const baseSettings = { width: 320, height: 180, fps: 25, bitrateKbps: 1500, gpuAcceleration: 'off', videoCodec: 'h264', container: 'mp4', bitDepth: 8, colorProfile: 'rec709' };
 
-test('delivery: media file with range, audio mix, burn-ins, LUT and image overlay', { skip: !hasFfmpeg ? true : noDrawtext, timeout: 120000 }, async () => {
+test('delivery: media file with range, audio mix, burn-ins, LUT and image overlay', { skip: !hasFfmpeg ? true : noBurnIn, timeout: 120000 }, async () => {
     const { dir, project } = makeFixture();
     const progress = [];
     const out = await renderTimeline(dir, project, {

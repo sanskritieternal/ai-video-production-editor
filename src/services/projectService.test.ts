@@ -353,11 +353,11 @@ const emptySnapshot = () => ({
 }) as any;
 
 test('a top-level key this build does not know survives load then save unchanged', async () => {
-  const previs = { scenes: [{ id: 'a', camera: [1, 2, 3] }], nested: { deep: true } };
-  await withWindowProject({ version: 2, name: 'P', storyBible: {}, references: [], avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], previs, futureFlag: 'x' }, async (saved) => {
+  const laterFeature = { scenes: [{ id: 'a', camera: [1, 2, 3] }], nested: { deep: true } };
+  await withWindowProject({ version: 2, name: 'P', storyBible: {}, references: [], avatars: [], mediaItems: [], timelineClips: [], timelineTracks: [], laterFeature, futureFlag: 'x' }, async (saved) => {
     await loadProjectFromFolder('/tmp/keep-unknown');
     await saveProjectToFolder('/tmp/keep-unknown', emptySnapshot(), 'P');
-    assert.equal(JSON.stringify(saved.project.previs), JSON.stringify(previs));
+    assert.equal(JSON.stringify(saved.project.laterFeature), JSON.stringify(laterFeature));
     assert.equal(saved.project.futureFlag, 'x');
     assert.equal(saved.project.version, 2);
   });

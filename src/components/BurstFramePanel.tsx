@@ -17,6 +17,7 @@ import {
   type BurstLighting,
   type BurstSubjectKind,
 } from '../services/burstFrame';
+import { buildBurstPromptForModel, getBurstModel, nearestBurstDuration } from '../services/burstModels';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
 import type { BurstReference } from '../services/burstReferences';
 
@@ -26,9 +27,13 @@ type Props = {
   prompt: string;
   aspectOptions: string[];
   modelLabel?: string;
+  /** Selected model: MiniMax and other models with limits get their length, numbering and prompt limit. */
+  modelId?: string;
+  /** Clip lengths the selected model accepts (nearest to 5 s is used). */
+  durationOptions?: number[];
   modelSupportsImage: boolean;
   analysisReady: boolean;
-  onApply: (result: { prompt: string; aspectRatio?: string; references?: BurstReference[]; source?: 'start-frame' | 'references' }) => void;
+  onApply: (result: { prompt: string; aspectRatio?: string; durationSeconds: number; references?: BurstReference[]; source?: 'start-frame' | 'references' }) => void;
   onPickImageModel: () => void;
   /** Hint shown when there is no start image (defaults to the video page's Start Frame field). */
   missingStartHint?: string;
@@ -68,7 +73,7 @@ const imageSize = (src: string) =>
     img.src = src;
   });
 
-const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, modelLabel, modelSupportsImage, analysisReady, onApply, onPickImageModel, missingStartHint, references, onReferencesChange, availableReferences, referencesNote, allowReferencesOnly, modelSupportsReferences, onPickReferenceModel, sceneNote, initialSource }) => {
+const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, modelLabel, modelId, durationOptions, modelSupportsImage, analysisReady, onApply, onPickImageModel, missingStartHint, references, onReferencesChange, availableReferences, referencesNote, allowReferencesOnly, modelSupportsReferences, onPickReferenceModel, sceneNote, initialSource }) => {
   const [continuity, setContinuity] = useState('');
   const [style, setStyle] = useState('');
   const [subjectKind, setSubjectKind] = useState<BurstSubjectKind>('person');
@@ -84,7 +89,10 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
   const fromRefs = allowReferencesOnly === true && source === 'references';
   const refCount = references?.length ?? 0;
   const canAnalyze = fromRefs ? refCount > 0 : hasStart;
-  const check = useMemo(() => checkBurstFramePrompt(prompt), [prompt]);
+  const profile = getBurstModel(modelId);
+  const durationSeconds = profile ? nearestBurstDuration(profile.durations) : durationOptions?.length ? nearestBurstDuration(durationOptions) : BURST_FRAME_SETTINGS.durationSeconds;
+  const promptLimit = profile?.promptLimit;
+  const check = useMemo(() => checkBurstFramePrompt(prompt, { maxChars: promptLimit }), [prompt, promptLimit]);
   const looksLikeBurst = /BURST FRAME/i.test(prompt);
   const preview = useMemo(() => burstShots({ shots: shots ?? undefined, subjectKind, lighting }), [shots, subjectKind, lighting]);
 
@@ -148,13 +156,22 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
   };
 
   const apply = () => {
+    const base = { continuity, style, shots: shots ?? undefined, subjectKind, lighting, compact, references: references?.map((ref) => ({ name: ref.name, kind: ref.kind })), source: (fromRefs ? 'references' : 'start-frame') as 'start-frame' | 'references' };
+    const fitted = profile ? buildBurstPromptForModel(profile.id, base, { aspectRatio: aspect }) : null;
     onApply({
-      prompt: buildBurstFramePrompt({ continuity, style, shots: shots ?? undefined, subjectKind, lighting, compact, references: references?.map((ref) => ({ name: ref.name, kind: ref.kind })), source: fromRefs ? 'references' : 'start-frame' }),
+      prompt: fitted
+        ? fitted.prompt
+        : buildBurstFramePrompt({ ...base, durationSeconds }),
       aspectRatio: aspect,
+      durationSeconds,
       references,
       source: fromRefs ? 'references' : 'start-frame',
     });
-    setMessage(`Prompt applied: ${BURST_FRAME_SETTINGS.durationSeconds} s, ${BURST_FRAME_SETTINGS.shotCount} Shots, audio off${aspect ? `, ${aspect}` : ''}.`);
+    const notes = [
+      fitted?.format && fitted.format !== 'full' ? `Version "${fitted.format}" for ${profile!.label} (≤ ${promptLimit} characters)` : '',
+      fitted?.trimmed ? 'Continuity/style shortened' : '',
+    ].filter(Boolean);
+    setMessage(`Prompt applied: ${durationSeconds} s, ${BURST_FRAME_SETTINGS.shotCount} shots, audio off${aspect ? `, ${aspect}` : ''}.${notes.length ? ` ${notes.join('; ')}.` : ''}`);
   };
 
   return (
@@ -168,6 +185,14 @@ const BurstFramePanel: React.FC<Props> = ({ startImage, prompt, aspectOptions, m
         </p>
       </div>
 
+      {profile?.family === 'minimax' && (
+        <p className="text-xs text-fg-muted" data-automation-id="burst-frame.minimax">
+          MiniMax: the prompt is at most {promptLimit} characters, so the shot list is shortened automatically (numbers as #01, camera command [Static shot]); the hard cuts and "still, locked frame" stay.
+        </p>
+      )}
+      {durationSeconds !== BURST_FRAME_SETTINGS.durationSeconds && (
+        <p className="text-xs text-warn">{modelLabel || 'This model'} cannot render 5 s: the burst runs {durationSeconds} s ({Number((durationSeconds / 20).toFixed(3)).toLocaleString('en-US')} s per shot).</p>
+      )}
       {allowReferencesOnly && (
         <div className="pk-seg" style={{ gridTemplateColumns: '1fr 1fr' }} data-automation-id="burst-frame.source">
           <button type="button" aria-pressed={!fromRefs} disabled={!hasStart} onClick={() => setSource('start-frame')} title={hasStart ? 'The start frame defines the moment' : 'No start frame available'}>Start frame{refCount ? ' + References' : ''}</button>

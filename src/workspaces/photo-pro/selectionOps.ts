@@ -209,3 +209,31 @@ export function alphaBounds(mask: Alpha, width: number, height: number, threshol
   }
   return maxX < 0 ? null : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
 }
+
+/**
+ * Grow (radius > 0) or shrink (radius < 0) a 0..255 alpha mask by |radius| px
+ * (square structuring element, separable min/max filter). Used by layer masks.
+ */
+export function morphMask(alpha: Uint8ClampedArray, width: number, height: number, radius: number): Uint8ClampedArray {
+  const r = Math.round(Math.abs(radius));
+  if (!r) return alpha.slice();
+  const grow = radius > 0;
+  const pick = grow ? Math.max : Math.min;
+  const tmp = new Uint8ClampedArray(alpha.length);
+  const out = new Uint8ClampedArray(alpha.length);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      let v = grow ? 0 : 255;
+      for (let k = Math.max(0, x - r); k <= Math.min(width - 1, x + r); k += 1) v = pick(v, alpha[y * width + k]);
+      tmp[y * width + x] = v;
+    }
+  }
+  for (let x = 0; x < width; x += 1) {
+    for (let y = 0; y < height; y += 1) {
+      let v = grow ? 0 : 255;
+      for (let k = Math.max(0, y - r); k <= Math.min(height - 1, y + r); k += 1) v = pick(v, tmp[k * width + x]);
+      out[y * width + x] = v;
+    }
+  }
+  return out;
+}

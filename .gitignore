@@ -68,3 +68,6 @@ guide-bundle/
 
 # Written by the running editor (app data), not source
 prompt_templates.json
+
+# Film Emulation .cube files (about 44 MB); write them with node scripts/film-emulation-luts.mts
+luts/film-emulation/

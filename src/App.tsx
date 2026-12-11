@@ -122,6 +122,7 @@ import type { AnalysisExtra } from './mcp/projectExtras';
 // published to the "ai-video-studio" MCP server next to the assistant tools.
 import.meta.glob('./mcp/modules/*Tools.ts', { eager: true });
 import { makeUpscaleSeed, type UpscaleSeed } from './config/upscaleHandoff';
+import type { PrevisState } from './previs/types.ts';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
@@ -196,7 +197,7 @@ import {
     generateVideoWithKlingMotionControl
 } from './services/replicateService';
 import { registerMediaFile } from './services/mediaSourceService';
-import { inferImportedMediaType, prepareDesktopVideoForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
+import { inferImportedMediaType, prepareDesktopVideoForEditing, prepareLocalVideoUrlForEditing, shouldCreateDesktopVideoProxy } from './services/videoIngestService';
 import { bakeFxForExport, clipsNeedingBake } from './fx/bake';
 import { getVideoDuration, generateWaveformData, fileToBase64, getBase64FromUrl, revokeMediaItemObjectUrls } from './utils/helpers';
 import { normalizeFilters } from './utils/colorGrading';
@@ -286,6 +287,7 @@ const SceneMapWorkspace = lazy(() => import('./workspaces/SceneMapWorkspace'));
 const WorldGenerationWorkspace = lazy(() => import('./workspaces/WorldGenerationWorkspace'));
 const UpscaleWorkspace = lazy(() => import('./workspaces/UpscaleWorkspace'));
 const PhotoWorkspace = lazy(() => import('./workspaces/PhotoWorkspace'));
+const PrevisWorkspace = lazy(() => import('./workspaces/PrevisWorkspace'));
 const SoundWorkspace = lazy(() => import('./workspaces/SoundWorkspace'));
 const TrimWorkspace = lazy(() => import('./workspaces/TrimWorkspace'));
 const PostWorkspace = lazy(() => import('./workspaces/GradingWorkspace'));
@@ -479,6 +481,8 @@ type SmartFillGap = {
 };
 
 const SMART_FILL_MIN_GAP_SECONDS = 0.5;
+/** Suffix that keeps timeline track ids unique within one millisecond. */
+let timelineTrackSeq = 0;
 
 const SMART_FILL_STYLE_OPTIONS: Array<{ value: SmartFillStyle; label: string; guidance: string }> = [
     {
@@ -829,6 +833,12 @@ function App() {
         setShowSettings(true);
     }, []);
     useEffect(() => { if (!showSettings) setSettingsSection(undefined); }, [showSettings]);
+    // The 3D library panel (Set Design) links to its key fields in Settings.
+    useEffect(() => {
+        const open = () => openSettingsAt('libraries3d');
+        window.addEventListener('avpe:open-settings', open);
+        return () => window.removeEventListener('avpe:open-settings', open);
+    }, [openSettingsAt]);
     const [showPricing, setShowPricing] = useState(false);
     const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
 
@@ -987,6 +997,7 @@ function App() {
     const [designCanvasState, setDesignCanvasState] = useState<DesignCanvasState | null>(null);
     const [setDesignState, setSetDesignState] = useState<SetDesignState | null>(null);
     const [sceneMapState, setSceneMapState] = useState<SceneMapState | null>(null);
+    const [previsState, setPrevisState] = useState<PrevisState | null>(null);
     const [sceneWallState, setSceneWallState] = useState<SceneWallState | null>(null);
     const [worldGenState, setWorldGenState] = useState<WorldGenerationState | null>(null);
     const [analysisVideoFile, setAnalysisVideoFile] = useState<File | null>(null);
@@ -1141,6 +1152,19 @@ function App() {
         openSceneMap: () => setActiveWorkspace('SCENE_MAP'),
     });
     // One selection and one undo history for the 2D camera plan and the 3D set.
+    // Waveforms for every audio item, not only drag-and-drop imports: audio imported by path
+    // (Media page, MCP media_import, library) or loaded with a project otherwise showed no wave.
+    const waveformPendingRef = useRef<Set<string>>(new Set());
+    useEffect(() => {
+        mediaItems.forEach((item) => {
+            if (item.type !== 'audio' || !item.url) return;
+            if (waveformCache[item.id] || waveformPendingRef.current.has(item.id)) return;
+            waveformPendingRef.current.add(item.id);
+            generateWaveformData(item.url).then((data) => {
+                if (data.length > 0) setWaveformCache((prev) => (prev[item.id] ? prev : { ...prev, [item.id]: data }));
+            });
+        });
+    }, [mediaItems, waveformCache]);
     useEffect(() => connectSetDesignSelection(), [projectPath]);
     useEffect(() => connectSetDesignHistory(), []);
     const activeProfile = profiles.find(profile => profile.id === activeProfileId) || profiles[0] || null;
@@ -3400,6 +3424,7 @@ ${recoveredPath}`, {
             setDesignCanvasState(project.designCanvas ? normalizeDesignState(project.designCanvas) : null);
             setSetDesignState(project.setDesign || null);
             setSceneMapState(project.sceneMap || null);
+            setPrevisState(project.previs || null);
             setSceneWallState(project.sceneWall ? normalizeSceneWallState(project.sceneWall) : null);
             setWorldGenState(project.worldGen || null);
             setVideoGenSeed(null);
@@ -3492,6 +3517,7 @@ ${recoveredPath}`, {
             setNodeGraph(null);
             setSetDesignState(null);
             setSceneMapState(null);
+            setPrevisState(null);
             setSceneWallState(null);
             setWorldGenState(null);
             setVideoGenSeed(null);
@@ -3789,6 +3815,7 @@ It may have been moved or deleted.`);
                     designCanvas: designCanvasState,
                     setDesign: setDesignState,
                     sceneMap: sceneMapState,
+                    previs: previsState,
                     sceneWall: sceneWallState,
                     worldGen: worldGenState,
                     reviewData,
@@ -3919,6 +3946,7 @@ It may have been moved or deleted.`);
         setDesignCanvasState(null);
         setSetDesignState(null);
         setSceneMapState(null);
+        setPrevisState(null);
         setSceneWallState(null);
         setWorldGenState(null);
         setVideoGenSeed(null);
@@ -3977,6 +4005,7 @@ It may have been moved or deleted.`);
                     designCanvas: designCanvasState,
                     setDesign: setDesignState,
                     sceneMap: sceneMapState,
+                    previs: previsState,
                     sceneWall: sceneWallState,
                     worldGen: worldGenState,
                     reviewData,
@@ -4053,6 +4082,7 @@ It may have been moved or deleted.`);
         designCanvasState,
         setDesignState,
         sceneMapState,
+        previsState,
         sceneWallState,
         worldGenState,
         projectName,
@@ -4114,6 +4144,7 @@ It may have been moved or deleted.`);
         designCanvasState,
         setDesignState,
         sceneMapState,
+        previsState,
         sceneWallState,
         worldGenState,
         autosaveSettings.enabled,
@@ -4452,7 +4483,8 @@ It may have been moved or deleted.`);
             (track) => track.type === type && track.isTargeted && !track.isLocked,
         );
         return {
-            id: `${type}-${Date.now()}`,
+            // Counter suffix: several tracks can be created within one millisecond.
+            id: `${type}-${Date.now()}-${(timelineTrackSeq += 1).toString(36)}`,
             type,
             isLocked: false,
             isMuted: false,
@@ -5317,6 +5349,24 @@ It may have been moved or deleted.`);
         if (!importedItem) {
             importedItem = buildMediaItemFromLibraryAsset(asset, asset.url);
             setMediaItems(prev => [...prev, importedItem!]);
+        }
+
+        if (importedItem.type === 'video' && !importedItem.sourceUrl) {
+            try {
+                const prepared = await prepareLocalVideoUrlForEditing(importedItem.url, importedItem.name);
+                if (prepared && prepared.previewUrl !== importedItem.url) {
+                    importedItem = {
+                        ...importedItem,
+                        url: prepared.previewUrl,
+                        sourceUrl: prepared.sourceUrl,
+                        proxyPreview: prepared.proxyPreview || undefined,
+                        originUrl: importedItem.originUrl || asset.url,
+                    };
+                    setMediaItems(prev => prev.map((item) => item.id === importedItem!.id ? importedItem! : item));
+                }
+            } catch (error) {
+                console.error('Failed to create proxy for path-imported video', error);
+            }
         }
 
         const wantsThreePointEdit = options.timelineIn !== undefined || options.timelineOut !== undefined || options.mode !== undefined;
@@ -8285,6 +8335,7 @@ It may have been moved or deleted.`);
                 switch (key) {
                     case 'markers': setSequenceMarkers(normalizeMarkers(value)); break;
                     case 'storyBible': setStoryBible(value as StoryBible); break;
+                    case 'shotPrompts': setShotPrompts(value as ShotPrompt[]); break;
                     case 'reviewData': setReviewData(value as ReviewData); break;
                     case 'namingTemplates': setNamingTemplates(value as NamingTemplate[]); break;
                     case 'sceneMap': setSceneMapState(value as SceneMapState | null); break;
@@ -9413,11 +9464,13 @@ It may have been moved or deleted.`);
             onUpdateClipSpeed: (clipId: string, speed: number) => setTimelineClips(timelineClips.map(c => c.id === clipId ? { ...c, speed, duration: c.duration } : c)),
             onUpdateChromaKeyConfig: updateChromaKeyConfig,
             apiKeyReady,
-            onAddTrack: (type: 'video' | 'audio') => setTimelineTracks((prev) => {
-                const newTrack = createTimelineTrack(type, prev);
+            onAddTrack: (type: 'video' | 'audio') => {
+                // Created outside the updater so the caller gets the id (e.g. to move a clip onto the new track).
+                const newTrack = createTimelineTrack(type, timelineTracks);
+                setTimelineTracks((prev) => [...prev, { ...createTimelineTrack(type, prev), id: newTrack.id }]);
                 setActiveTrackId(newTrack.id);
-                return [...prev, newTrack];
-            }),
+                return newTrack.id;
+            },
             onRemoveTrack: (trackId: string) => {
                 setTimelineTracks((prev) => {
                     const next = prev.filter((track) => track.id !== trackId);
@@ -9839,6 +9892,16 @@ Or add the new clips after the last one?`,
                     currentProjectName={projectName || storyBible.title}
                     currentProjectPath={projectPath}
                     onApplySnapshotToShot={handleApplySetDesignSnapshotToShot}
+                />
+            );
+            case 'PREVIS': return (
+                <PrevisWorkspace
+                    previs={previsState}
+                    onChange={setPrevisState}
+                    shotPrompts={shotPrompts}
+                    references={references}
+                    setShotPrompts={setShotPrompts}
+                    onAddMedia={(item) => setMediaItems((prev) => [...prev, item])}
                 />
             );
             case 'SCENE_MAP': return (

@@ -10,6 +10,9 @@ Use this page to build the main edit: load media, mark the parts you want and pl
 - Use the **Project**, **Effects**, **Markers**, **History** and **Info** tabs.
 - Switch the Media Bin between **Project** and **Library**.
 - Change the sequence aspect ratio, program guides and aspect mask.
+- Besides the usual shapes there are 1.85:1 and 2.39:1 (Scope). With **Custom**, you can type a shape such as 2.39:1 or 16:9, and the height is worked out from the width.
+- Press **P** (or F11) to see the program monitor full screen, and press it again to leave. You can choose another key in the shortcuts list.
+- In the desktop app, a ProRes, MXF or similar video that you add from the library gets a lighter copy for editing. A see-through title stays see-through. The export always uses your original file.
 - Pick editing tools such as Selection, Ripple Edit and Razor beside the timeline.
 - Open **AI Tools** for the assistant.
 
@@ -22,9 +25,13 @@ Use this page to build the main edit: load media, mark the parts you want and pl
 6. Go to **Export** to render the video.
 
 ## Good to know
+- The **ACES Transform** effect grades in ACEScct: put an **Input** one first in a clip's effects, your grade next, and an **Output** one after it. The first use of an Input takes a few seconds to prepare.
 - The keyboard shortcuts button (or the ? key) lists all shortcuts.
 - Insert is also on the comma key and Overwrite on the period key.
 - Insert and Overwrite use the active track when it fits. If the active track is the wrong kind (for example an audio track and your source is a video) or is locked, they use the targeted track, or the first unlocked one of the right kind.
+- To move a clip to the next track, select it and press **Alt+Up** or **Alt+Down** (or use the clip menu). The clip keeps its time, and locked tracks are skipped. At the top video track, **Alt+Up** makes a new track. You can also drag a clip above the top row or below the last row to put it on a new track.
+- **Film Emulation** (Effects panel) has two data stocks, Vision3 50D 5203 and Vision3 500T 5219 on 2383. They are worked out from the Kodak data sheets and give a film look where grey stays grey. The other stocks are looks made from sliders. Set **Input Space** to match your footage. It is a look, not a measurement of real film; docs/film-emulation-methodik.md explains the method and its limits.
+- **360° Reframe** (Effects panel, category 360° / VR) turns flat-looking 360° footage into a normal shot. Use it on a clip whose picture is an equirectangular panorama (twice as wide as high). Set yaw, pitch, roll and field of view, or press **Open 360° viewer…**, drag to look around, and press **Set the view at the playhead** to write a keyframe. The `vr_*` agent tools do the same, and one of them writes 360° metadata into an exported MP4 so YouTube and headsets know it is 360°.
 - Drag a divider to resize panels; double-click it to reset. **Reset** is at the top right.
 - AI features may need an API key and can use paid credits. Basic cutting does not.
 - **Follow a point** (Inspector, Transform tab) makes a title, picture or sticker move with a spot in the video under it. Put the clip over a video clip, press **Follow a point…**, click a sharp detail in the picture, press **Track**, and then **Make the clip follow**. It writes position keyframes you can change in the Keyframes tab. It follows well-lit, sharp details that stay in view; it stops where the spot is lost or hidden, and the rest of the clip keeps its last place. It assumes the video fills the frame.

@@ -17,7 +17,7 @@ export const KNOWN_PROJECT_KEYS: ReadonlySet<string> = new Set([
   'version', 'name', 'savedAt', 'storyBible', 'collaboration', 'sync', 'references', 'avatars', 'mediaItems',
   'timelineClips', 'timelineTracks', 'sequenceMarkers', 'moduleExtras', 'waveformCache', 'projectHub', 'reviewData',
   'namingTemplates', 'usageLedger', 'costSettings', 'nodeGraph', 'designCanvas', 'setDesign', 'sceneMap', 'sceneWall',
-  'worldGen',
+  'worldGen', 'previs',
   // Added by the loader, never part of the file.
   'recovery', 'passthrough', 'schemaStatus',
 ]);
