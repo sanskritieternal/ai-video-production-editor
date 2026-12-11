@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.249] - 2026-12-11
+
 ### Fixed
 
 - Filming: the lens chosen for a shot now reaches the video prompt. Each shot has a Lens and framing panel, and the prompt preview shows the final text that is sent (APP-596).
