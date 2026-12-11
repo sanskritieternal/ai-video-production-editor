@@ -7,6 +7,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - Filming a shot again: the earlier takes are no longer lost when the project is saved (APP-594).
+
+## [3.2.249] - 2026-12-11
+
+### Fixed
+
 - Filming: the lens chosen for a shot now reaches the video prompt. Each shot has a Lens and framing panel, and the prompt preview shows the final text that is sent (APP-596).
 - Custom server voice (Character Sheet and Narrator): with a voice endpoint chosen on the Voice page, **Load voices** no longer asks for a server address. It lists the VEO Studio voices, or says to type the voice id, and the picker names the endpoint that speaks.
 - Narrator: the record window, the message after recording and the "Who speaks the narration?" window no longer say clips are filmed silent when Clip sound under the narration is Ambience only.
