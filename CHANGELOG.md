@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Fixed
+
+- Agent tools whose page is hidden in the current UI mode (for example the Photo tools in Simple mode) now say so and how to switch, instead of failing with "command not available" (APP-723).
+
 ## [3.2.251] - 2026-12-11
 
 ### Changed

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { invokeLiveCommand, registerLiveCommand } from './liveCommands.ts';
+import { invokeLiveCommand, registerLiveCommand, setWorkspaceGate } from './liveCommands.ts';
 
 test('a command that had to open its page runs after what the other first effects of the page set up', async () => {
   let model = 'first render';
@@ -21,4 +21,22 @@ test('a page that is already open is not opened again, and one that never regist
   assert.equal(opened, 0);
   dispose();
   await assert.rejects(() => invokeLiveCommand('settle.missing', {}, { timeoutMs: 10 }), /is not available/);
+});
+
+test('a command whose page is hidden says why at once and does not try to open it (APP-723)', async () => {
+  setWorkspaceGate((workspace) => (workspace === 'PHOTO' ? 'PHOTO is hidden in simple mode. Switch with workspace_set_ui_mode.' : null));
+  let opened = 0;
+  const openWorkspace = () => { opened += 1; };
+  try {
+    await assert.rejects(() => invokeLiveCommand('gate.photo', {}, { openWorkspace, workspace: 'PHOTO' }), /workspace_set_ui_mode/);
+    assert.equal(opened, 0);
+    await assert.rejects(() => invokeLiveCommand('gate.edit', {}, { openWorkspace, workspace: 'EDIT', timeoutMs: 10 }), /is not available/);
+    assert.equal(opened, 1);
+    // A page that is already up answers, whatever the gate says.
+    const dispose = registerLiveCommand('gate.open', () => 'yes');
+    assert.equal(await invokeLiveCommand('gate.open', {}, { workspace: 'PHOTO' }), 'yes');
+    dispose();
+  } finally {
+    setWorkspaceGate(null);
+  }
 });

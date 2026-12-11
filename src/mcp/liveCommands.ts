@@ -14,6 +14,14 @@ const OPEN_SETTLE_MS = 50;
 const handlers = new Map<string, LiveHandler>();
 const waiters = new Map<string, Array<() => void>>();
 
+/** Why a page cannot be opened now (it is hidden in the current UI mode), or null when it can. The app sets it. */
+type WorkspaceGate = (workspace: Workspace) => string | null;
+let workspaceGate: WorkspaceGate | null = null;
+
+export function setWorkspaceGate(gate: WorkspaceGate | null): void {
+  workspaceGate = gate;
+}
+
 export function registerLiveCommand(name: string, handler: LiveHandler): () => void {
   handlers.set(name, handler);
   (waiters.get(name) ?? []).forEach((resolve) => resolve());
@@ -39,6 +47,9 @@ export async function invokeLiveCommand(
   options: { openWorkspace?: () => void; workspace?: Workspace; timeoutMs?: number } = {},
 ): Promise<unknown> {
   if (!handlers.has(name)) {
+    // A hidden page would be opened, sent straight back and never register: say why instead of waiting (APP-723).
+    const refusal = options.workspace ? workspaceGate?.(options.workspace) : null;
+    if (refusal) throw new Error(refusal);
     options.openWorkspace?.();
     // openWorkspace can itself cause the handler to register synchronously (e.g. a nested
     // invokeLiveCommand call that mounts the component right away) — register would then

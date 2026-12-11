@@ -117,6 +117,7 @@ import { linkedPartners, splitLinkedClips } from './workspaces/edit-pro/editOps'
 import { isLinkedSelectionEnabled } from './workspaces/edit-pro/linkedSelection';
 import { collectStudioTools, subscribeStudioToolModules, type StudioState, type StudioToolContext } from './mcp/toolModules';
 import type { AnalysisExtra } from './mcp/projectExtras';
+import { setWorkspaceGate } from './mcp/liveCommands';
 
 // MCP tool modules (src/mcp/modules/*Tools.ts) register themselves on import and are
 // published to the "ai-video-studio" MCP server next to the assistant tools.
@@ -8314,6 +8315,11 @@ It may have been moved or deleted.`);
             allowedWorkspaces,
         },
     };
+    useEffect(() => {
+        setWorkspaceGate((workspace) => (allowedWorkspaces.includes(workspace) ? null
+            : `The ${workspace} page is not available in the current UI mode (${uiMode}), so this tool cannot run. Switch with workspace_set_ui_mode (e.g. "pro") and try again.`));
+        return () => setWorkspaceGate(null);
+    }, [allowedWorkspaces, uiMode]);
     const mcpAnalysisVideoUrlRef = useRef(analysisVideoUrl);
     mcpAnalysisVideoUrlRef.current = analysisVideoUrl;
     const [mcpModuleRevision, setMcpModuleRevision] = useState(0);
