@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
+| Tracker rows (APP, GEN) | 33 |
 | Owner list (O-, L-) | 85 |
 | Plans in future-improvements/ | 23 of 76 |
-| Completed or closed tracker rows | 605 (listed at the end) |
+| Completed or closed tracker rows | 606 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,7 +49,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
-| APP-724 | App | Bug | Export of a small video with no colour tag (640x360) shifts colours even without effects; a tagged HD video is exact | Pending | Seen 2026-12-10 with a generated test video. Not tried with real footage, not checked on main separately. |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -245,7 +244,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>605 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>606 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -807,6 +806,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for a video frame signal that is never sent for a hidd… |
 | APP-722 | Completed | Export of a video clip with any Lens & Film FX shifted colours (pure red 255,0,0 came out 255,24,0), even with a grade that changes nothing |
 | APP-723 | Completed | In Simple mode every photo_* agent tool fails with 'command not available', while workspace_open says the tools still work without opening… |
+| APP-724 | Completed | Export shifts colours of standard-definition clips and of still pictures: in an HD or Rec.709 export, pure red came out 255,23,0 |
 | APP-725 | Completed | The Burst Frame cut-detection test failed on the Linux check: its generated video decoded to 124 frames instead of 120 |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
