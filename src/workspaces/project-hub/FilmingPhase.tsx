@@ -451,6 +451,9 @@ export type FilmingPhaseProps = {
   selectShotTake: (shotNumber: number, videoUrl: string) => void;
   appendToMotionPrompt: (shotNumber: number, fix: string) => void;
   geminiFilmingContextShotId: number;
+  LENS_PRESETS: LensPreset[];
+  lensPresetId: string;
+  previewFilmingPrompt: (shot: ShotPrompt) => { prompt: string; later: string[] };
   getCameraMovementPreset: (presetId?: string) => MovementPreset | (PresetOption & { prompt: string; group?: string; note?: string; caveat?: string; });
   getContinuityReviewTone: (status?: ShotContinuityReview["status"]) => { pill: string; text: string; accent: string; };
   getShotFrameGuideSourceUrl: (shot?: Pick<ShotPrompt, "imageUrl" | "startFrameUrl" | "sketchUrl"> | null) => string;
@@ -553,6 +556,16 @@ export type FilmingPhaseProps = {
   videoModel: FilmingVideoModel;
 };
 
+/** A change made on this page to what a clip is made from: the refined prompt and the review of the old choice no longer apply. */
+const patchFilmingShot = (setShotPrompts: React.Dispatch<React.SetStateAction<ShotPrompt[]>>, shotNumber: number, patch: Partial<ShotPrompt>) => setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? {
+    ...s,
+    ...patch,
+    filmingContinuityRefinedPrompt: undefined,
+    filmingContinuityRefinementSummary: undefined,
+    filmingContinuityRefinementPasses: undefined,
+    continuityReview: undefined,
+} : s));
+
 const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   activeKlingPanelShotId,
   batchSceneScope,
@@ -574,6 +587,9 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   selectShotTake,
   appendToMotionPrompt,
   geminiFilmingContextShotId,
+  LENS_PRESETS,
+  lensPresetId,
+  previewFilmingPrompt,
   getCameraMovementPreset,
   getContinuityReviewTone,
   getShotFrameGuideSourceUrl,
@@ -1333,7 +1349,10 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 rows={2}
                                                                                 className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:border-accent"
                                                                             />
-                                                                                <PromptPreview modelId={videoModel} modelLabel={filmingModelOptions().find((option) => option.id === videoModel)?.label} prompt={shot.filmingContinuityRefinedPrompt || shot.motionPrompt || ''} kind="video" aspectRatio={referenceAspectRatio} hasReferences={Boolean(shot.imageUrl || shot.startFrameUrl)} durationSeconds={videoDurationSeconds} emptyHint="The motion prompt is written automatically when you film this shot; Generate above writes it now." />
+                                                                                {(() => {
+                                                                                    const final = previewFilmingPrompt(shot);
+                                                                                    return <PromptPreview modelId={videoModel} modelLabel={filmingModelOptions().find((option) => option.id === videoModel)?.label} prompt={final.prompt} kind="video" final={final} emptyHint="The motion prompt is written automatically when you film this shot; Generate above writes it now." />;
+                                                                                })()}
                                                                             {shot.motionPromptIsGenerating && (
                                                                                 <div className="text-[10px] text-warn">Generating motion prompt...</div>
                                                                             )}
@@ -1350,6 +1369,27 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 continuityReview: undefined,
                                                                             } : s))}
                                                                         />
+                                                                        <details className="phase-settings" data-automation-id={`shot.${shot.shot}.filming.lens`}>
+                                                                            <summary>
+                                                                                <span>Lens and framing</span>
+                                                                                <small>{LENS_PRESETS.find((preset) => preset.id === (shot.lensPresetId || lensPresetId))?.label || 'Auto'}</small>
+                                                                            </summary>
+                                                                            <div className="phase-settings__body space-y-2">
+                                                                                <label className="block space-y-1">
+                                                                                    <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Lens</span>
+                                                                                    <select
+                                                                                        value={shot.lensPresetId || lensPresetId}
+                                                                                        onChange={(e) => patchFilmingShot(setShotPrompts, shot.shot, { lensPresetId: e.target.value })}
+                                                                                        className="w-full bg-panel text-fg text-xs p-2 rounded border border-line focus:outline-none focus:border-accent"
+                                                                                        data-automation-id={`shot.${shot.shot}.filming.lens.select`}
+                                                                                    >
+                                                                                        {LENS_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+                                                                                    </select>
+                                                                                </label>
+                                                                                <ShotLookPanel shot={shot} onChange={(patch) => patchFilmingShot(setShotPrompts, shot.shot, patch)} />
+                                                                                <p className="pk-hint">The same values as on Storyboard. They go into the video prompt; a new lens also marks the storyboard frame as out of date.</p>
+                                                                            </div>
+                                                                        </details>
                                                                         <div className="space-y-1" data-testid="hub-shot-resolution">
                                                                             <span className="text-[10px] uppercase tracking-wider text-fg-subtle">Video Resolution</span>
                                                                             <ResolutionSelect
