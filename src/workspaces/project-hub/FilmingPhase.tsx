@@ -1388,6 +1388,11 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                 </label>
                                                                                 <ShotLookPanel shot={shot} onChange={(patch) => patchFilmingShot(setShotPrompts, shot.shot, patch)} />
                                                                                 <p className="pk-hint">The same values as on Storyboard. They go into the video prompt; a new lens also marks the storyboard frame as out of date.</p>
+                                                                                {!(isTextOnlyVideoModel || videoModel === 'ltx-audio') && (shot.startFrameUrl || shot.imageUrl) && (
+                                                                                    <p className="text-[11px] text-warn" role="note" data-automation-id={`shot.${shot.shot}.filming.lens.picture-note`}>
+                                                                                        This shot starts from a picture, and the picture decides the lens look. To change it, make the storyboard frame again (or use another start picture) after choosing the lens.
+                                                                                    </p>
+                                                                                )}
                                                                             </div>
                                                                         </details>
                                                                         <div className="space-y-1" data-testid="hub-shot-resolution">
