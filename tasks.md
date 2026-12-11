@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 85 |
+| Owner list (O-, L-) | 86 |
 | Plans in future-improvements/ | 23 of 76 |
 | Completed or closed tracker rows | 604 (listed at the end) |
 
@@ -160,6 +160,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-214 | Open | Try the new image engines with your keys (this costs money): one picture each with GPT Image 2.6 Flare, Seedream 5.5 and its Edit, and Soul 2. If Higgsfield shows you a Soul price, tell me and I add… | Check on your machine. |
 | O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
+| O-82 | Open | 3.2.251 is packaged: say when to push its tag and branch and when to put it in the QA copy | The QA copy holds 3.2.249. The build is in F:/ai-video-build-220/release/win-unpacked |
 
 ## 3. Plans in future-improvements/
 
