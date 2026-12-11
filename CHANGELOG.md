@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.248] - 2026-12-11
+
 ### Fixed
 
 - Importing a Word file: footnotes go to the Footnotes chapter even when a heading mentions footnotes, the contents list with its page numbers is no longer read, and a drop cap stays part of its word (APP-591).
