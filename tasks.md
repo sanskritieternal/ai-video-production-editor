@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 85 |
-| Plans in future-improvements/ | 23 of 76 |
-| Completed or closed tracker rows | 606 (listed at the end) |
+| Tracker rows (APP, GEN) | 32 |
+| Owner list (O-, L-) | 86 |
+| Plans in future-improvements/ | 22 of 76 |
+| Completed or closed tracker rows | 608 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -40,7 +40,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
-| APP-595 | App | Suggestion | Auto-chain frames: the last frame of a finished clip becomes the start frame of the next clip, as a project setting beside today's manual Frame Guides | Pending | Plan 58 written 2026-12-09; not built. |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (3.2.247): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul models on the Images page; Auto unchanged. Checked… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (3.2.247): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library and path imports with transparency, waveforms for… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (3.2.247): ACES Transform effect and the export fix (APP-721). Colours checked in a dev server. Left: float nodes, 3D and depth, OpenE… |
@@ -158,6 +157,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-214 | Open | Try the new image engines with your keys (this costs money): one picture each with GPT Image 2.6 Flare, Seedream 5.5 and its Edit, and Soul 2. If Higgsfield shows you a Soul price, tell me and I add… | Check on your machine. |
 | O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
+| O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
 
 ## 3. Plans in future-improvements/
 
@@ -224,7 +224,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [55-one-voice-per-character.md](future-improvements/55-one-voice-per-character.md) Plan 55: one voice per character, the same engines on every page | Open | stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09. |
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
-| [58-auto-chain-frames.md](future-improvements/58-auto-chain-frames.md) Plan 58: auto-chain frames, the last frame of one clip starts the next | Open | not started. Date: 2026-12-09. |
+| [58-auto-chain-frames.md](future-improvements/58-auto-chain-frames.md) Plan 58: auto-chain frames, the last frame of one clip starts the next | Built or merged (check the file for leftovers) | stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09. |
 | [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Open | not started. Date: 2026-12-09. |
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Open | not started. Date: 2026-12-10. |
 | [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |
@@ -244,7 +244,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>606 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>608 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -788,6 +788,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-592 | Completed | Reading a scanned book, a Sanskrit or Hindi verse quoted between English lines is taken as a chapter title |
 | APP-593 | Completed | Filming a Silent shot: the take with sound that the note points to is gone once the project is saved |
 | APP-594 | Completed | Earlier takes of a shot that are not the one in use are lost when the project is saved |
+| APP-595 | Completed | Auto-chain frames: the last frame of a finished clip becomes the start frame of the next clip, as a project setting beside today's manual F… |
 | APP-596 | Completed | The lens chosen for a shot did not reach the video prompt, the lens and focus controls were only on Storyboard, and the Filming prompt prev… |
 | APP-597 | Completed | A VEO Studio voice whose id is not shaped like hi-in-madhur (Premium and Standard voices such as grace or alpha, and a few Chinese ones) is… |
 | APP-598 | Completed | Load voices on a Custom server voice says "Enter the address of your voice server" when a voice endpoint is selected, and lists nothing |
@@ -808,6 +809,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-723 | Completed | In Simple mode every photo_* agent tool fails with 'command not available', while workspace_open says the tools still work without opening… |
 | APP-724 | Completed | Export shifts colours of standard-definition clips and of still pictures: in an HD or Rec.709 export, pure red came out 255,23,0 |
 | APP-725 | Completed | The Burst Frame cut-detection test failed on the Linux check: its generated video decoded to 124 frames instead of 120 |
+| APP-726 | Completed | A cleared start or end frame came back when the project was opened again |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

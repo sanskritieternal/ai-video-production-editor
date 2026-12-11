@@ -1,6 +1,6 @@
 # Plan 58: auto-chain frames, the last frame of one clip starts the next
 
-Status: not started. Date: 2026-12-09.
+Status: stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-595.
 Written 2026-12-09 as plan 56 / APP-551; renumbered on 2026-12-11 because those numbers were taken meanwhile. The code facts below were read on 2026-12-09, before the features from the original project and the 3.2.240 to 3.2.247 releases, so Stage 0 must check them again.
@@ -47,6 +47,17 @@ In Filming each shot has "Frame Guides" with an optional Start Frame and End Fra
 4. Check which models take a start frame at all; a model without one cannot chain.
 5. Gate: results are written into this file under "Readers and writers".
 
+### Readers and writers (Stage 0 result, 2026-12-11)
+
+- Every Film path (button, batch, re-film, agent tools, Burst) goes through `handleGenerateShotVideo`, so chaining is resolved there.
+- The Filming batch already films one clip at a time, so no new ordering machinery was needed: in Auto-chain the batch is only put in screen order. The plan's `planFilmingOrder` and "scenes in parallel" were not built.
+- Writers of `startFrameUrl`: the Frame Guides upload and Clear, and the Kling 2x2 panel. In Auto-chain a picture put there by hand is pinned.
+
+### Result (2026-12-11)
+
+Differences from the design: links are stored as `chainedFromShotId` (the lasting id, not the shot number) and `chainedFromTake`; "out of date" is worked out from them, not stored; `'across'` is the per-scene switch, set on the scene's first shot; absent `frameChain` means auto.
+Not done: the 3-shot run on a real video model, and Gemini choosing a frame, were not tried (a stand-in video server was used).
+
 ## Stage 1: setting and data (APP-595)
 
 1. Add `frameMode` and the three shot keys; migrate nothing (absent means Manual).
@@ -85,5 +96,5 @@ Version, `CHANGELOG.md`, tracker rows to Completed with what was seen live, `npm
 
 ## Open questions for the owner
 
-- O: is 5 clips the right point for the drift hint?
-- O: should the first version include the end-frame option?
+- 5 clips for the drift hint: built as 5 (the owner asked for the full plan without changing it).
+- End-frame option: not included.

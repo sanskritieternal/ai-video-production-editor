@@ -112,6 +112,7 @@ type ProjectShotRecord = Omit<
   | 'sketchUrl'
   | 'startFrameUrl'
   | 'endFrameUrl'
+  | 'previousStartFrameUrl'
   | 'voiceoverUrl'
   | 'motionReferenceUrl'
   | 'openPoseSourceUrl'
@@ -132,6 +133,7 @@ type ProjectShotRecord = Omit<
   sketchPath?: string | null;
   startFramePath?: string | null;
   endFramePath?: string | null;
+  previousStartFramePath?: string | null;
   voiceoverPath?: string | null;
   motionReferencePath?: string | null;
   openPoseSourcePath?: string | null;
@@ -1274,6 +1276,7 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         sketchUrl,
         startFrameUrl,
         endFrameUrl,
+        previousStartFrameUrl,
         voiceoverUrl,
         motionReferenceUrl,
         openPoseSourceUrl,
@@ -1288,6 +1291,10 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
       } = shot;
 
       const record: ProjectShotRecord = { ...rest };
+      // A loaded shot still carries the paths it was loaded from. A frame that was cleared since must not come back on the next open.
+      delete record.startFramePath;
+      delete record.endFramePath;
+      delete record.previousStartFramePath;
 
       const imageVersionList = (imageVersions || []).filter(Boolean);
       if (imageUrl && !imageVersionList.includes(imageUrl)) {
@@ -1362,6 +1369,14 @@ export const saveProjectToFolder = async (folderPath: string, snapshot: ProjectS
         });
         assets.push({ relativePath: path, data: buffer });
         record.endFramePath = path;
+      }
+
+      if (previousStartFrameUrl) {
+        const { buffer, mime } = await fetchAsset(previousStartFrameUrl, api);
+        const ext = resolveExtension(`shot_${shot.shot}_previous_start_frame`, mime, 'png');
+        const path = buildStoryboardStartFramePath(shot.shot, ext).replace(/(\.[^./]+)$/, '_before_chain$1');
+        assets.push({ relativePath: path, data: buffer });
+        record.previousStartFramePath = path;
       }
 
       const videoVersionList = savableVideoVersions(videoUrl, videoVersions);
@@ -1708,6 +1723,7 @@ export const loadProjectFromFolder = async (folderPath: string) => {
           sketchUrl: resolveAssetUrl(shot.sketchPath || null) || undefined,
           startFrameUrl: resolveAssetUrl(shot.startFramePath || null) || undefined,
           endFrameUrl: resolveAssetUrl(shot.endFramePath || null) || undefined,
+          previousStartFrameUrl: resolveAssetUrl(shot.previousStartFramePath || null) || undefined,
           videoUrl: resolveAssetUrl(shot.videoPath || null) || undefined,
           videoVersions: videoVersions.length > 0 ? videoVersions : undefined,
           voiceoverUrl: resolveAssetUrl(shot.voiceoverPath || null) || undefined,

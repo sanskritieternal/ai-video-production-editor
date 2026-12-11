@@ -1344,6 +1344,8 @@ export type StoryBible = {
   narratorVoice?: import('./services/narratorVoice').NarratorVoice;
   /** What the video model may still make when the narrator is recorded once and the clips are filmed under it (Ambience only, Silent or Leave as it is); empty = Ambience only. It applies only where no Sound policy is set for the shot, scene or film. */
   narrationClipSound?: import('./services/narrationClipSound').NarrationClipSound;
+  /** Filming start frames (plan 58): absent is Manual. */
+  frameMode?: import('./services/frameChain').FrameMode;
   directorPersona?: string;
   directorPersonaPrompt?: string;
   directorStoryboardSnapshots?: DirectorStoryboardSnapshot[];
@@ -1855,6 +1857,13 @@ export type ShotPrompt = {
   startFrameUrl?: string;
   endFrameUrl?: string;
   sketchUrl?: string;
+  /** Auto-chain frames (plan 58): the shot's own choice; absent follows the chain. */
+  frameChain?: import('./services/frameChain').ShotFrameChain;
+  /** Set when startFrameUrl is a frame taken from another shot's clip: which shot (its shotId), and which take of it. */
+  chainedFromShotId?: string;
+  chainedFromTake?: number;
+  /** The start frame the shot had before the chain replaced it. */
+  previousStartFrameUrl?: string;
   isGenerating?: boolean;
   isEditing?: boolean;
   isSketching?: boolean;

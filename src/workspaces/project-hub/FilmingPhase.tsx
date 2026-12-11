@@ -411,6 +411,8 @@ import { type SheetPictureSpec, CharacterSheetModal } from './CharacterSheetModa
 import { ShotInpaintModal } from './ShotInpaintModal';
 import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './RelightModal';
 import { ShotTile } from './ShotTile';
+import { FrameChainControls, FrameModeSwitch } from './FrameChainControls';
+import { ownStartFramePatch, unchainedPatch, type ChainStatus } from '../../services/frameChain';
 import { ShotTakeReviewPanel } from './ShotTakeReviewPanel';
 import { StyleReferencePicker } from './StyleReferencePicker';
 import MarketingPhase from './MarketingPhase';
@@ -441,6 +443,7 @@ export type FilmingPhaseProps = {
   directorPersonas: DirectorPersona[];
   filmingBatch: { snapshot: BatchSnapshot; active: boolean; lastFailed: BatchFailure[]; failures: { id: string; label: string; error: string; }[]; checkpoint: BatchCheckpoint; checkpointLeft: number; progressText: string; provider: string; estimateFor: (count: number) => string; price: number; setPrice: (value: number | null) => void; noun: (count: number) => string; start: (mode: BatchPlanMode, planOptions?: BatchPlanOptions) => Promise<boolean>; pause: () => void; resume: () => void; stop: () => void; resumeCheckpoint: () => void; discardCheckpoint: () => void; };
   filmingBatchItems: BatchItem[];
+  filmingChain: Map<number, ChainStatus>;
   filmingVisibleShots: ShotPrompt[];
   focusedFilmingShot: ShotPrompt;
   formatContinuityStatusLabel: (status?: ShotContinuityReview["status"]) => "Drift" | "Watch" | "Aligned";
@@ -577,6 +580,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   directorPersonas,
   filmingBatch,
   filmingBatchItems,
+  filmingChain,
   filmingVisibleShots,
   focusedFilmingShot,
   formatContinuityStatusLabel,
@@ -847,6 +851,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                     </div>
                                     <p className="text-[11px] text-fg-subtle -mt-1">Voice: {VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} A shot can choose its own under its voiceover text.</p>
                                     {renderSceneStrip('filming')}
+                                    <FrameModeSwitch mode={storyBible.frameMode} onChange={(frameMode) => setStoryBible((previous) => ({ ...previous, frameMode }))} />
                                     <details className="phase-settings">
                                         <summary>Model options<small>{filmingModelOptions().find(o => o.id === videoModel)?.label}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
                                         <div className="phase-settings__body">
@@ -1204,7 +1209,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                         filmingVisibleShots.length > 0 ? (
                                             <>
                                             <WindowedGrid items={filmingVisibleShots} className={`shot-page__grid ${isPortraitAspect(referenceAspectRatio) ? "shot-page__grid--portrait" : ""}`} renderItem={(shot) => (
-                                                    <ShotTile key={shot.shot} shot={shot} label={formatShotLabel(shot)} active={focusedFilmingShot?.shot === shot.shot} mode="filming" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setFilmingFocusShot(shot.shot)} />
+                                                    <ShotTile key={shot.shot} chain={filmingChain.get(shot.shot)} shot={shot} label={formatShotLabel(shot)} active={focusedFilmingShot?.shot === shot.shot} mode="filming" aspect={aspectRatioToCss(resolveShotEffectiveAspectRatio(shot))} onSelect={() => setFilmingFocusShot(shot.shot)} />
                                                 )} />
                                             <aside className="shot-page__inspector">
                                             <div className="shot-page__inspector-head">
@@ -1527,7 +1532,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                                     const file = e.target.files?.[0];
                                                                                                     if (!file) return;
                                                                                                     const url = URL.createObjectURL(file);
-                                                                                                    setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, startFrameUrl: url } : s));
+                                                                                                    setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...ownStartFramePatch(s, url, storyBible.frameMode) } : s));
                                                                                                     if (e.currentTarget) e.currentTarget.value = '';
                                                                                                 }}
                                                                                             />
@@ -1539,7 +1544,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                                             </button>
                                                                                             {shot.startFrameUrl && (
                                                                                                 <button
-                                                                                                    onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, startFrameUrl: undefined } : s))}
+                                                                                                    onClick={() => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, ...unchainedPatch(s), startFrameUrl: undefined, frameChain: s.frameChain === 'pinned' ? undefined : s.frameChain } : s))}
                                                                                                     className="text-[10px] text-fg-muted hover:text-fg"
                                                                                                 >
                                                                                                     Clear
@@ -1610,6 +1615,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                                             <p className="text-[10px] text-fg-subtle">
                                                                                 Start frame is used as the base image. End frame is stored for review and applied when supported.
                                                                             </p>
+                                                                            <FrameChainControls shot={shot} shots={shotPrompts} mode={storyBible.frameMode} formatShotLabel={formatShotLabel} setShotPrompts={setShotPrompts} />
                                                                             {supportsStoryboardMultiFramePanel && (
                                                                                 <div className="rounded-lg border border-accent/20 bg-accent/5 p-3 space-y-3">
                                                                                     <div className="flex items-center justify-between gap-3">

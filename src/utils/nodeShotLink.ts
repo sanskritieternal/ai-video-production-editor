@@ -1,6 +1,7 @@
 // A Node Space node can be linked to a storyboard shot. The link is the shot's stable id (ShotPrompt.shotId) in the node's
 // params, so it survives renumbering. Nothing flows by itself: the user (or an agent) takes the shot's prompt or picture into
 // a node, or sends a node's result back, which adds a new version to the shot and selects it. An older version is never replaced.
+import { unchainedPatch } from '../services/frameChain.ts';
 import type { ShotPrompt } from '../types';
 
 export const NODE_SHOT_PARAM = 'shotId';
@@ -143,7 +144,7 @@ export const sendResultToShot = (
   if (added) versions.push(url);
   const versionIndex = versions.indexOf(url);
   const updated: ShotPrompt = isVideo
-    ? { ...shot, videoUrl: url, videoVersions: versions, selectedVideoIndex: versionIndex }
+    ? { ...shot, ...unchainedPatch(shot), videoUrl: url, videoVersions: versions, selectedVideoIndex: versionIndex }
     : { ...shot, imageUrl: url, imageVersions: versions, selectedVersionIndex: versionIndex, ...(result.generatedBy ? { generatedBy: result.generatedBy } : {}) };
   const next = shots.slice();
   next[index] = updated;

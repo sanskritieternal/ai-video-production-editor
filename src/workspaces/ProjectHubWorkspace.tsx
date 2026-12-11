@@ -57,7 +57,7 @@ import CinematicPresetPicker from '../components/CinematicPresetPicker';
 import { establishingShotOf, nextInScreenOrder, previousInScreenOrder, screenOrder, shotsBeforeInScreenOrder } from '../utils/shotOrder';
 import { buildVisualContinuityPrompt, cameraNoteForShot, toShotContinuityReview, type ContinuityImageRole } from '../utils/visualContinuity';
 import { buildTakeComparisonPrompt, buildVideoReviewPrompt, extractDialogueLine, isPopulatedShot, mergeVideoReviews, pickBestTake, shotTakes, videoReviewFor, VIDEO_REVIEW_DIMENSIONS, VIDEO_REVIEW_DIMENSION_LABELS, type VideoReviewShotInput } from '../utils/videoReview';
-import { reviewShotVideoWithGemini, compareShotVideoTakesWithGemini } from '../services/geminiService';
+import { analyzeImages, reviewShotVideoWithGemini, compareShotVideoTakesWithGemini } from '../services/geminiService';
 import type { ShotVideoReview, ShotVideoTakeComparison } from '../types';
 import {
     reviewShotVisualContinuity,
@@ -251,6 +251,8 @@ import { stabilizeClip } from '../services/stabilizeClip';
 import { buildExpressionPrompt, buildPosePrompt, buildScaleReferencePrompt, buildSwatchPrompt, buildTurnaroundPrompt } from '../services/characterSheetPrompts';
 import { CARD_PLATE_CLEAN_PROMPT, cardTextOf, framePromptForShot, usesAppTextCard } from '../services/textCard';
 import { filmingGeminiWarning, geminiNoticeTone, geminiQuotaActive, geminiStepAnnouncer, isGeminiLimitError, localRankReferences, markGeminiQuotaHit } from '../services/filmingRefine';
+import { CHAIN_NOTE_PREFIX, chainSourceOf, chainStatuses, chainedPatch, ownStartFramePatch, planStartFrame, unchainedPatch, type ChainPatch } from '../services/frameChain';
+import { pickChainFrame } from '../services/chainFrameRead';
 import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, readVisionReviewDefault, resolveVisionReview, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../services/visionReviewChoice';
 import { continuityAnchorSentence, stripContinuityAnchors } from '../services/filmingAnchors';
 import { clearAudioFlags } from '../services/shotChecks';
@@ -9340,7 +9342,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 entry.shot === shotNumber
                     ? {
                         ...entry,
-                        startFrameUrl: panelUrl,
+                        ...ownStartFramePatch(entry, panelUrl, storyBible.frameMode),
                         multiFrameShotNumbers: selectedShotNumbers,
                     }
                     : entry
@@ -9606,11 +9608,55 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return { recordedOnScreenSpeaker, audioFx };
     };
 
+    // Auto-chain (plan 58): a batch films the next shot before the page has drawn the last clip, so the chain reads the shots from here.
+    const chainShotsRef = useRef(shotPrompts);
+    const chainShotsSeenRef = useRef(shotPrompts);
+    if (chainShotsSeenRef.current !== shotPrompts) {
+        chainShotsSeenRef.current = shotPrompts;
+        chainShotsRef.current = shotPrompts;
+    }
+
+    /** Which picture this filming starts from: a frame of the clip before (Auto-chain), or the shot's own. */
+    const resolveFilmingStart = async (shot: ShotPrompt, takesStartFrame: boolean): Promise<{ patch: ChainPatch; note: string }> => {
+        const shots = chainShotsRef.current;
+        const current = shots.find((entry) => entry.shot === shot.shot) || shot;
+        const plan = planStartFrame(shots, shot.shot, storyBible.frameMode);
+        if (plan.kind === 'own') {
+            const patch = plan.restore ? unchainedPatch(current) : {};
+            const note = plan.reason === 'no-clip' && plan.from && takesStartFrame
+                ? `${CHAIN_NOTE_PREFIX} shot ${formatShotLabel(plan.from)} has no clip, so this shot started from its own frame.` : '';
+            return { patch, note };
+        }
+        if (!takesStartFrame) {
+            return { patch: unchainedPatch(current), note: `${CHAIN_NOTE_PREFIX} this model takes no start frame, so the shot was filmed from its prompt.` };
+        }
+        const choose = useGeminiContextMemory && isGeminiEmbedding2Configured() && !geminiQuotaActive() ? analyzeImages : undefined;
+        let problem = 'it had no clean frame';
+        try {
+            const picked = await pickChainFrame(plan.from.videoUrl!, choose);
+            if (picked.frame) {
+                let kept = current;
+                if (current.chainedFromShotId === undefined && current.startFrameUrl && !/^data:/i.test(current.startFrameUrl)) {
+                    // The next save writes the chained frame under the same file name, so the user's frame is held as bytes, not as that address.
+                    const original = await getBase64FromUrl(current.startFrameUrl);
+                    kept = { ...current, startFrameUrl: `data:${original.mimeType};base64,${original.base64}` };
+                }
+                return { patch: chainedPatch(kept, picked.frame, plan.from), note: `${CHAIN_NOTE_PREFIX} started from the end of shot ${formatShotLabel(plan.from)}.` };
+            }
+        } catch (chainError) {
+            console.warn(`Could not read a frame from shot ${plan.from.shot}.`, chainError);
+            problem = chainError instanceof Error ? chainError.message : String(chainError);
+        }
+        const note = `${CHAIN_NOTE_PREFIX} the end of shot ${formatShotLabel(plan.from)} could not be used (${problem.replace(/\.$/, '')}), so this shot started from its own frame.`;
+        notify(`Shot ${formatShotLabel(shot)}: ${note.slice(CHAIN_NOTE_PREFIX.length).trim()}`, { tone: 'warning' });
+        return { patch: unchainedPatch(current), note };
+    };
+
     const handleGenerateShotVideo = async (shotNumber: number) => {
         const shot = shotPrompts.find(s => s.shot === shotNumber);
         const burstReferences = shot?.burstFrame?.prompt?.trim() ? (shot.burstFrame.references || []).filter((ref) => ref.imageUrl) : [];
         // A references-only burst has no start frame: the reference images carry the scene.
-        const referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
+        let referenceImageUrl = shot?.burstFrame?.source === 'references' && burstReferences.length ? undefined : (shot?.startFrameUrl || shot?.imageUrl);
         const burstFromReferences = !referenceImageUrl && burstReferences.length > 0;
         const needsStoryboardFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
         if (!shot) return false;
@@ -9624,9 +9670,18 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setError(message);
             return false;
         }
-        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) return false;
+        const chainsByDefault = !shot.burstFrame?.prompt?.trim() && Boolean(chainSourceOf(chainShotsRef.current, shotNumber, storyBible.frameMode)?.videoUrl);
+        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences && !chainsByDefault) return false;
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
+        const chainStartShot = chainShotsRef.current.find((entry) => entry.shot === shotNumber) || shot;
+        const chain = shot.burstFrame?.prompt?.trim() ? { patch: unchainedPatch(chainStartShot), note: '' } : await resolveFilmingStart(shot, needsStoryboardFrame);
+        if ('startFrameUrl' in chain.patch && !burstFromReferences) referenceImageUrl = chain.patch.startFrameUrl || shot.imageUrl;
+        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) {
+            setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
+            setError(`Shot ${formatShotLabel(shot)} has no frame to start from. Make its storyboard frame first.`);
+            return false;
+        }
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
         // Audio policy (project, scene, shot): may the model make sound, and what does the prompt say about music.
@@ -10361,8 +10416,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                     ? `Filming Continuity Auto-Refine: completed ${attemptResults.length} passes without a review score.`
                     : '';
 
-            setShotPrompts((prev) => {
-                const withVideo = prev.map((entry) => {
+            const withNewClip = (entry: ShotPrompt): ShotPrompt => {
                     if (entry.shot !== shotNumber) return entry;
                     const nextVersions = [...(entry.videoVersions || [])];
                     attemptedUrls.forEach((url) => {
@@ -10370,9 +10424,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                             nextVersions.push(url);
                         }
                     });
-                    const cleanedNotes = (entry.analysisNotes || []).filter((item) => !item.startsWith('Filming Continuity Auto-Refine'));
+                    const cleanedNotes = (entry.analysisNotes || []).filter((item) => !item.startsWith('Filming Continuity Auto-Refine') && !item.startsWith(CHAIN_NOTE_PREFIX));
+                    // A start frame or choice the user changed while the clip was filming stays as they left it.
+                    const untouched = entry.startFrameUrl === chainStartShot.startFrameUrl && entry.frameChain === chainStartShot.frameChain;
                     return {
                         ...entry,
+                        ...(untouched ? chain.patch : {}),
                         videoUrl: chosenUrl,
                         videoVersions: nextVersions,
                         selectedVideoIndex: nextVersions.indexOf(chosenUrl),
@@ -10386,11 +10443,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         analysisNotes: [
                             ...(refinementSummary ? upsertFilmingContinuityAutoRefineNote(cleanedNotes, refinementSummary) : cleanedNotes).filter((item) => !item.startsWith(SOUND_NOTE_PREFIX)),
                             ...(soundNote ? [soundNote] : []),
+                            ...(chain.note ? [chain.note] : []),
                         ],
                     };
-                });
+            };
+            chainShotsRef.current = chainShotsRef.current.map(withNewClip);
+            setShotPrompts((prev) => {
                 return applyGeminiContinuityReviewToShots(
-                    withVideo,
+                    prev.map(withNewClip),
                     bestAttempt.review ? [{ shot: shotNumber, review: bestAttempt.review }] : [],
                     [shotNumber],
                 );
@@ -10715,9 +10775,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setError(message);
             return { generatedCount: 0, error: message };
         }
-        const readyShots = requiresStoryboardFrame
-            ? sourceShots.filter(s => (s.imageUrl || s.startFrameUrl) && !s.videoUrl)
+        const unfilmed = requiresStoryboardFrame
+            ? sourceShots.filter(s => (s.imageUrl || s.startFrameUrl || chainSourceOf(shotPrompts, s.shot, storyBible.frameMode)) && !s.videoUrl)
             : sourceShots.filter(s => !s.videoUrl);
+        const readyShots = storyBible.frameMode === 'auto-chain' ? screenOrder(unfilmed) : unfilmed;
         if (readyShots.length === 0) {
             const hasVideos = sourceShots.some(s => s.videoUrl);
             const message = hasVideos
@@ -10807,7 +10868,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setShotPrompts((current) => current.map((shot) => {
                 if (shot.shot !== shotNumber) return shot;
                 const versions = Array.from(new Set([...(shot.videoVersions || []), saved.url]));
-                return { ...shot, videoUrl: saved.url, videoVersions: versions, selectedVideoIndex: versions.length - 1 };
+                return { ...shot, ...unchainedPatch(shot), videoUrl: saved.url, videoVersions: versions, selectedVideoIndex: versions.length - 1 };
             }));
             pushUiStatus(`Attached ${file.name} to shot ${shotNumber}. Other shots were not changed.`);
             setError(null);
@@ -10828,7 +10889,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 && !(videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3)
                 ? true
                 : Boolean(shot.motionReferenceUrl) || canAutoResolveFilmingMotionReference(shot);
-            const hasFrame = requiresStoryboardFrame ? Boolean(shot.imageUrl || shot.startFrameUrl) : true;
+            const hasFrame = requiresStoryboardFrame ? Boolean(shot.imageUrl || shot.startFrameUrl || chainSourceOf(shotPrompts, shot.shot, storyBible.frameMode)) : true;
             return hasFrame && hasAudio && hasMotionRef;
         });
 
@@ -10927,10 +10988,12 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         done: Boolean(shot.imageUrl),
         stale: shotStaleness(shot).image,
     })), [storyboardVisibleShots, formatShotLabel]);
-    const filmingBatchItems = useMemo<BatchItem[]>(() => filmingVisibleShots.map((shot) => {
+    // Auto-chain films a scene in screen order, and a clip whose start frame came from a replaced clip counts as out of date.
+    const filmingChain = useMemo(() => chainStatuses(shotPrompts), [shotPrompts]);
+    const filmingBatchItems = useMemo<BatchItem[]>(() => (storyBible.frameMode === 'auto-chain' ? screenOrder(filmingVisibleShots) : filmingVisibleShots).map((shot) => {
         const needsFrame = !(isTextOnlyVideoModel || videoModel === 'ltx-audio');
         const needsMotionRef = videoModel === 'kling-motion' || (videoModel === 'kling-o3-pro-fal' && klingUseReferenceVideoForO3);
-        const blocked = needsFrame && !(shot.imageUrl || shot.startFrameUrl) ? 'No storyboard frame yet'
+        const blocked = needsFrame && !(shot.imageUrl || shot.startFrameUrl || chainSourceOf(shotPrompts, shot.shot, storyBible.frameMode)) ? 'No storyboard frame yet'
             : requiresShotAudio && !shot.voiceoverUrl ? 'Needs a recorded voiceover for this model'
             : needsMotionRef && !shot.motionReferenceUrl && !canAutoResolveFilmingMotionReference(shot) ? 'Needs a reference video for this model'
             : undefined;
@@ -10939,10 +11002,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             label: formatShotLabel(shot),
             group: shot.sceneNumber ? `Scene ${shot.sceneNumber}` : undefined,
             done: Boolean(shot.videoUrl),
-            stale: shotStaleness(shot).video,
+            stale: shotStaleness(shot).video || Boolean(shot.videoUrl && filmingChain.get(shot.shot)?.outOfDate),
             blocked,
         };
-    }), [filmingVisibleShots, formatShotLabel, isTextOnlyVideoModel, videoModel, klingUseReferenceVideoForO3, requiresShotAudio, canAutoResolveFilmingMotionReference]);
+    }), [filmingVisibleShots, shotPrompts, filmingChain, storyBible.frameMode, formatShotLabel, isTextOnlyVideoModel, videoModel, klingUseReferenceVideoForO3, requiresShotAudio, canAutoResolveFilmingMotionReference]);
     const conceptBatchItems = useMemo<BatchItem[]>(() => {
         const groupOf: Record<string, string> = { character: 'Characters', environment: 'Environments', product: 'Products', prop: 'Props' };
         return references.filter((reference) => !reference.voiceOnly).map((reference) => ({
@@ -10992,7 +11055,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return true;
         },
         // The context memory (ranking and review) and self-refine call Gemini, and self-refine can film a clip up to three times: say so before the batch starts.
-        beforeStart: (queue: unknown[]) => [filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length), rankingBatchWarning(batchLiveRef.current.rankingEffectiveForBatch, queue.length)].filter(Boolean).join('\n\n'),
+        beforeStart: (queue: unknown[]) => [filmingGeminiWarning(batchLiveRef.current.contextMemoryOn, batchLiveRef.current.selfRefineOn, queue.length), rankingBatchWarning(batchLiveRef.current.rankingEffectiveForBatch, queue.length), batchLiveRef.current.storyBible?.frameMode === 'auto-chain' && batchLiveRef.current.contextMemoryOn ? 'Auto-chain also asks Gemini to choose each starting frame: one more call for each chained shot.' : ''].filter(Boolean).join('\n\n'),
         workspaceId: 'project.filming', open: () => setActivePhase('filming'),
         runItem: async (id) => { lastErrorRef.current = null; return batchOutcome(await batchLiveRef.current.handleGenerateShotVideo(Number(id))); },
     });
@@ -12424,7 +12487,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
 
                         {/* Filming Phase */}
                         {activePhase === 'filming' && (
-                            <FilmingPhase {...{ LENS_PRESETS, lensPresetId, previewFilmingPrompt, activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, videoReviewRunningShots, handleReviewShotVideos, selectShotTake, appendToMotionPrompt, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
+                            <FilmingPhase {...{ LENS_PRESETS, lensPresetId, previewFilmingPrompt, activeKlingPanelShotId, batchSceneScope, buildingKlingPanelShotIds, canAutoResolveFilmingMotionReference, canGenerateFilming, continuityPriorityRankMap, directorPersonaMeta, directorPersonas, filmingBatch, filmingBatchItems, filmingChain, filmingVisibleShots, focusedFilmingShot, formatContinuityStatusLabel, formatShotLabel, geminiContinuityReviewRunning, videoReviewRunningShots, handleReviewShotVideos, selectShotTake, appendToMotionPrompt, geminiFilmingContextShotId, getCameraMovementPreset, getContinuityReviewTone, getShotFrameGuideSourceUrl, getVideoDurationConfig, handleAttachExistingClip, handleAutofillKlingMultiFramePanel, handleBuildKlingMultiFramePanel, handleGenerateMotionPrompt, handleGenerateShotVideo, handleOpenKlingMultiFramePanel, handleRefilmContinuityPriorityShots, handleRunGeminiContinuityReview, handleSuggestGeminiFilmingContextForShot, isFilmingModelDropdownOpen, isKlingFalV3Model, isKlingFalVideoModel, isSeedanceStoryboardPanelModel, isTextOnlyVideoModel, klingAspectRatio, klingBindConceptElements, klingCfgScale, klingGenerateAudio, klingMultiFrameSourceMap, klingMultiFrameSourceShots, klingMultiPromptText, klingNegativePrompt, klingShotType, klingUseReferenceVideoForO3, klingVoiceIdsText, ltxAspectRatio, ltxCameraMotion, ltxFps, ltxGenerateAudio, normalizeKlingMultiFrameShotNumbers, projectPath, pushUiStatus, pVideoAspectRatio, pVideoDraftMode, pVideoFps, pVideoPromptUpsampling, referenceAspectRatio, references, removeShotClipSound, renderSceneStrip, requiresShotAudio, resolveShotEffectiveAspectRatio, resolveVideoDurationSeconds, setActivePhase, setError, setFilmingFocusShot, setFullResView, setIsFilmingModelDropdownOpen, setKlingAspectRatio, setKlingBindConceptElements, setKlingCfgScale, setKlingGenerateAudio, setKlingMultiPromptText, setKlingNegativePrompt, setKlingShotType, setKlingUseReferenceVideoForO3, setKlingVoiceIdsText, setLtxAspectRatio, setLtxCameraMotion, setLtxFps, setLtxGenerateAudio, setMediaItems, setPVideoAspectRatio, setPVideoDraftMode, setPVideoFps, setPVideoPromptUpsampling, setShotPersonaFilter, setShotPrompts, setStoryBible, setStoryboardFocusShot, setUseFilmingContinuityAutoRefine, setUseGeminiContextMemory, setVeoBindConceptElements, setVeoElementsText, setVideoDurationSeconds, setVideoModel, shotPersonaFilter, shotPrompts, storyBible, studioContext, updateBible, updateShotKlingMultiFrameSlot, useFilmingContinuityAutoRefine, useGeminiContextMemory, veoBindConceptElements, veoElementsText, videoDurationSeconds, videoModel, visionReviewDefault, visionReviewSelection, setVisionReviewDefault, setVisionReviewSelection, rankingDefault, rankingSelection, setRankingDefault, setRankingSelection }} />
                         )}
 
 
