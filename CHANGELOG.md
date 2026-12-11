@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.247] - 2026-12-11
+
 ### Added
 
 - Edit timeline: move the selected clip one track up or down with Alt+Up and Alt+Down or from the clip menu. The time stays the same and locked tracks are skipped. At the top video track a new track is made, and dragging a clip above the first row or below the last row drops it on a new track. Taken from the original project (upstream 5da7fcbf).
