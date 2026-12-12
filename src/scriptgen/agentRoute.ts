@@ -13,7 +13,7 @@ import { fixShotPrompt, fixesFor, type FixKind } from './fixes.ts';
 import { approveCheck, packageReport } from './package.ts';
 import { acceptedCitationCount, approveResearch, draftResearchWithAi, keepNotes, researchIssues, researchOf, withResearch } from './research.ts';
 import { approveScript, chapterShotTotal, draftChapterWithAi, draftPlanWithAi, scriptIssues, scriptOf, withScript } from './script.ts';
-import { approveShots, chapterShots, draftShotsWithAi, isWritten, shotsApproved, shotsIssues, withShots } from './shots.ts';
+import { approveShots, chapterShots, draftShotsWithAi, isWritten, remapForChapterReplace, remapSceneDrafts, shotsApproved, shotsIssues, shotsOf, withShots } from './shots.ts';
 import type { ExtraDefinition, MusicStyle, Niche, Run, ScriptGenSettings, Structure, VisualStyle } from './types.ts';
 
 /** What the Library holds that the steps need. */
@@ -112,7 +112,9 @@ const drive = async (ask: (prompt: string, schema: Record<string, unknown>) => P
     }
     case 'chapter': {
       const result = await draftChapterWithAi(ask, run, ref.index, { niche });
-      return { run: withScript(run, result.script), ignored: result.ignored };
+      // The chapter's scenes are new; the scenes of other chapters keep their written shots even if their numbers shifted (APP-312, the same as the wizard's button).
+      const redrafted = withScript(run, result.script);
+      return { run: withShots(redrafted, remapSceneDrafts(shotsOf(redrafted), remapForChapterReplace(scriptOf(run).scenes, result.script.scenes, ref.index))), ignored: result.ignored };
     }
     case 'shots': {
       const result = await draftShotsWithAi(ask, run, ref.index, { niche, music: library.music });
