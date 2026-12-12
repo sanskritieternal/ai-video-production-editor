@@ -1,4 +1,5 @@
 import { providerFetch } from './providerAbort.ts';
+import { directProviderUrl } from './browserDirectCall.ts';
 import { MediaItem } from '../types';
 import { recordUsage } from '../utils/usageTracker';
 import { trackTask } from './taskCenter';
@@ -39,10 +40,8 @@ export const getRunwayApiKeyOptional = () => {
 
 export const hasRunwayApiKey = () => Boolean(getRunwayApiKeyOptional());
 
-const isElectronRuntime = () =>
-  typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes(' electron/');
 
-const proxyUrl = (url: string) => (isElectronRuntime() ? url : `https://corsproxy.io/?${encodeURIComponent(url)}`);
+const proxyUrl = (url: string) => directProviderUrl(url, 'Runway');
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

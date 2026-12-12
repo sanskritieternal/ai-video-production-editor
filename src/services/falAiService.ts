@@ -1,4 +1,5 @@
 import { providerFetch } from './providerAbort.ts';
+import { directProviderUrl } from './browserDirectCall.ts';
 import { MediaItem } from '../types';
 import { ProviderJobStillRunningError, findPendingJob, isDeadJobStatus, forgetJob, rememberJob, requestKey } from './providerJobLedger';
 import { checkSpend } from './spendGuard';
@@ -80,10 +81,7 @@ const getFalKeyOptional = () => {
     return localStorage.getItem('fal_api_key');
 };
 
-const proxyFalUrl = (url: string) => {
-    const isElectron = navigator.userAgent.toLowerCase().includes(' electron/');
-    return isElectron ? url : `https://corsproxy.io/?${encodeURIComponent(url)}`;
-};
+const proxyFalUrl = (url: string) => directProviderUrl(url, 'fal');
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

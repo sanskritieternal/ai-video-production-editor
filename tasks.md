@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
+| Tracker rows (APP, GEN) | 32 |
 | Owner list (O-, L-) | 90 |
 | Plans in future-improvements/ | 8 of 78 |
-| Completed or closed tracker rows | 619 (listed at the end) |
+| Completed or closed tracker rows | 620 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -48,7 +48,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (3.2.247): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and kept documents were already here. Left: more… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
-| APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
 | APP-760 | App | Improvement | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other scene and shows the… | Pending | Not fixed |
 | APP-761 | App | Issue | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 | Pending | Not fixed |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -251,7 +250,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>619 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>620 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -813,6 +812,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-709 | Completed | Upstream Burst Frame profiles (MiniMax), storyboard scene fill, Gemini video take review |
 | APP-710 | Completed | Upstream character sheet and creature workshop |
 | APP-717 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
+| APP-720 | Completed | In a plain browser (not the desktop app), calls to fal and some other providers went through the third-party service corsproxy.io, which co… |
 | APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for a video frame signal that is never sent for a hidd… |
 | APP-722 | Completed | Export of a video clip with any Lens & Film FX shifted colours (pure red 255,0,0 came out 255,24,0), even with a grade that changes nothing |
 | APP-723 | Completed | In Simple mode every photo_* agent tool fails with 'command not available', while workspace_open says the tools still work without opening… |

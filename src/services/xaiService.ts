@@ -1,5 +1,6 @@
 import { unfinishedJob } from './providerJobLedger';
 import { providerFetch } from './providerAbort.ts';
+import { directProviderUrl } from './browserDirectCall.ts';
 import { MediaItem } from '../types';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
@@ -11,9 +12,8 @@ const XAI_BASE_URL = 'https://api.x.ai/v1';
 export const GROK_IMAGE_MODEL = 'grok-2-image';
 export const GROK_VIDEO_MODEL = 'grok-imagine-video';
 
-const isElectron = typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes(' electron/');
 
-const proxyUrl = (url: string) => (isElectron ? url : `https://corsproxy.io/?${encodeURIComponent(url)}`);
+const proxyUrl = (url: string) => directProviderUrl(url, 'xAI');
 
 const getXaiKeyOptional = () => localStorage.getItem('xai_api_key');
 

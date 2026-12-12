@@ -1,3 +1,4 @@
+import { directProviderUrl } from './browserDirectCall.ts';
 // Ported from the upstream project (UP-016, GPL-3.0 like this project; selective port, strings translated to English).
 /**
  * fal audio endpoints:
@@ -49,10 +50,7 @@ const getFalKey = () => (typeof localStorage !== 'undefined' ? localStorage.getI
 /** True when fal calls can run: own key, or the team proxy in the browser. */
 export const hasFalAudioAccess = (): boolean => Boolean(getFalKey()) || shouldUseByokProxy('fal');
 
-const proxyUrl = (url: string) => {
-  const isElectron = typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes(' electron/');
-  return isElectron ? url : `https://corsproxy.io/?${encodeURIComponent(url)}`;
-};
+const proxyUrl = (url: string) => directProviderUrl(url, 'fal audio');
 
 const base64ToBlob = (payload: FalAudioPayload): Blob => {
   const match = payload.base64.match(/^data:([^;,]+)?(;base64)?,(.*)$/s);
