@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
 | Owner list (O-, L-) | 89 |
-| Plans in future-improvements/ | 9 of 78 |
+| Plans in future-improvements/ | 8 of 78 |
 | Completed or closed tracker rows | 612 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -230,7 +230,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
 | [58-auto-chain-frames.md](future-improvements/58-auto-chain-frames.md) Plan 58: auto-chain frames, the last frame of one clip starts the next | Built or merged (check the file for leftovers) | stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09. |
 | [69-convert-to-svg.md](future-improvements/69-convert-to-svg.md) Plan 69: Convert to SVG, using the fal.ai key | Open | planned, not started. Date: 2026-12-10. |
-| [70-music-source-and-soundtrack-after-filming.md](future-improvements/70-music-source-and-soundtrack-after-filming.md) Plan 70: Where a shot's music comes from, and building the soundtrack right aft… | Open | all five stages built on 2026-12-12 (not released). Not checked: real Lyria music (O-86). Date: 2026-12-12. |
+| [70-music-source-and-soundtrack-after-filming.md](future-improvements/70-music-source-and-soundtrack-after-filming.md) Plan 70: Where a shot's music comes from, and building the soundtrack right aft… | Built or merged (check the file for leftovers) | all five stages built and released in 3.2.254 (PR 477 and 478, tag v3.2.254 pushed, QA copy updated; APP-728, APP-729, APP-727 Completed). Not checked: real Lyria music (O-86). Date: 2026-12-12. |
 | [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Built or merged (check the file for leftovers) | Built in 3.2.247 (APP-701): the track move only (upstream 5da7fcbf): Alt+Up/Down and the clip menu, a new track on demand, undo. Seen live in the browser dev build. Stage 2 (multi-select and undo bat… |
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Built or merged (check the file for leftovers) | Built in 3.2.247 (APP-703): Film Emulation v3 with the new tone curves, colour, grain and halation and the two data stocks (Vision3 50D 5203, 500T 5219 on 2383); seen live in the browser dev build. S… |
 | [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |
