@@ -7,6 +7,9 @@ import type { StartImage } from './stickman.ts';
  * grey and drifts on. The ground is taken to be the commonest bright shade (the mode of the lowest channel among pixels above 200); when it is between 200 and 253
  * every channel is scaled so that shade becomes pure white. Black lines stay black. Returns how much it scaled by (1 when it left the picture alone). RGBA, in place.
  */
+/** True when a style's background is pure white, so a chained clip's start frame can be levelled back to it (APP-761). */
+export const isPureWhiteBackground = (color: string): boolean => color.trim().toUpperCase() === '#FFFFFF';
+
 export const levelGroundToWhite = (rgba: Uint8ClampedArray | Uint8Array): number => {
   const histogram = new Array<number>(256).fill(0);
   let bright = 0;

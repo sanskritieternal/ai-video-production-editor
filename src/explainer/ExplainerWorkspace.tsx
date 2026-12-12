@@ -17,7 +17,7 @@ import { buildTopicScriptPrompt, cleanScriptReply, scriptProblem } from './expla
 import { costNote, makePictures, makePlan, pictureTally, picturesToMake, planScript, sceneLines, voiceMatchesScript, type PictureResults, type PlannedScript } from './explainerSession';
 import { EXPLAINER_STYLES, getExplainerStyle } from './styles';
 import { clipFile, draftHasWork, draftName, newDraftId, pictureFile, videoFile, type DraftSummary, type ExplainerDraft } from './explainerDraft';
-import { lastFrameOf } from './clipFrame';
+import { isPureWhiteBackground, lastFrameOf } from './clipFrame';
 import { blockedAdvice, clipCostNote, clipTally, clipsToMake, getStickmanStyle, makeClips, stickmanProblems, STICKMAN_STYLES, type ClipResults } from './stickman';
 import { StickmanClipsCard, StickmanScenes } from './StickmanPanels';
 
@@ -347,7 +347,7 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     try {
       const made = await makeClips({
         requests: clipRequests, existing: clipResults, signal: stopRef.current, concurrency: 2,
-        ...(chained ? { frameOf: (bytes: Uint8Array) => lastFrameOf(bytes, 'video/mp4', stickStyle.background.toUpperCase() === '#FFFFFF') } : {}),
+        ...(chained ? { frameOf: (bytes: Uint8Array) => lastFrameOf(bytes, 'video/mp4', isPureWhiteBackground(stickStyle.background)) } : {}),
         generate: ({ prompt, aspectRatio, seconds: length, startImage }) => videoRoute.generate({ prompt, aspectRatio, seconds: length, ...(startImage ? { startImage } : {}) }),
         fetchBytes: readBytes,
         onBlocked: (message, notAsked) => setError(blockedAdvice(message, notAsked)),
