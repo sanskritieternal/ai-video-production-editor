@@ -4,10 +4,19 @@ What changed in the app source since the previous sync. The time and commit of e
 
 | Change | Count |
 |---|---|
-| New | 0 |
+| New | 2 |
 | Removed | 0 |
-| Changed | 0 |
+| Changed | 1 |
 
+
+## New
+
+- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-recraft-vectorize`
+- `catalog:src/data/defaultCostRates.ts:DEFAULT_MODEL_RATES:fal-unlimited-svg`
+
+## Changed
+
+- `enum:UsageUnit`
 
 ## Counts
 
@@ -16,7 +25,7 @@ What changed in the app source since the previous sync. The time and commit of e
 | Script-package bible fields | 124 |
 | Record shapes | 150 |
 | Enumerations | 62 |
-| Catalog entries | 1351 |
+| Catalog entries | 1353 |
 | Agent tools | 59 |
 | Package files | 6 |
-| Snapshot items | 3099 |
+| Snapshot items | 3101 |
