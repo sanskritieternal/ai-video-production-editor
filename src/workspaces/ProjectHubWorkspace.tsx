@@ -210,7 +210,9 @@ import { getPreferredImageModel } from '../services/localSetupService';
 import { getDefaultHubImageModel, getDefaultHubVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
 import { describeModelStatus, findModelCapability, isModelTaskSupported } from '../services/modelCapabilityRegistry';
 import { generateWithCustomVideoAdapter, getCustomVideoAdapterConfig, getCustomVideoDurationConfig } from '../services/customVideoAdapter';
-import { adaptPromptForModel, promptStyleGuide } from '../services/promptStyle';
+import { adaptPromptForModel, lockVideoPrompt, promptStyleGuide } from '../services/promptStyle';
+import { filmingLooksLine } from '../services/filmingLooks';
+import { missingStartFrameMessage, unreadableStartFrameMessage } from '../services/filmingStartFrame';
 import { applyCameraMovementToPrompt, applyCameraMovementsToPrompt, movementHintForWriter } from '../services/cameraMovementPrompt';
 import { movementPairWarnings } from '../services/cameraLint';
 import { planFindings, ruleShotOf, type RuleFinding } from '../services/cameraRuleChecks';
@@ -9135,7 +9137,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             const motionPrompt = await generateMotionPromptForShot(
                 storyBible.script,
                 shot.shot,
-                [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
+                [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video', styleLock)].filter(Boolean).join('\n\n'),
                 buildShotStylePrompt(shot),
                 buildFilmingAspectRatioGuidance(shot)
             );
@@ -9576,13 +9578,20 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 : `${text}. Audio: quiet natural ambience only. No speech, no music`;
         }
         // Kling wants short action + separate camera sentences, Veo cinematography-first with audio, Seedance numbered shots…
+        // A painted or drawn project (style lock): the medium at both ends, the looks after it, no photo words (plan 52).
         return adaptPromptForModel(videoModel, text, {
             kind: 'video',
             aspectRatio: resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot),
             hasReferences: options.hasReferences,
             durationSeconds: resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5),
+            styleLock,
+            looks: styleLock ? filmingLooksLine(shot, references) : undefined,
         });
     };
+    /** The last step of every filmed prompt: with a style lock, the medium is put back at both ends after lens, sound and element words were added. */
+    const lockFilmingPrompt = (shot: ShotPrompt, prompt: string, burstPrompt: string) => (
+        styleLock && !burstPrompt ? lockVideoPrompt(prompt, styleLock, { looks: filmingLooksLine(shot, references) }) : prompt
+    );
     const filmingVoiceFor = (shot: ShotPrompt, model: typeof videoModel, options: { burstPrompt: string; audioFx: ReturnType<typeof audioPolicyEffects>; recordedOnScreenSpeaker: boolean; hasRecording: boolean }) => {
         const modelSpeaks = options.audioFx.allowModelAudio && modelSpeaksFromPrompt(endpointSpeakingModel(model), {
             customProtocol: model === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined,
@@ -9613,13 +9622,14 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     const finishFilmingPrompt = (shot: ShotPrompt, prompt: string, options: { burstPrompt: string; voicePlan: Parameters<typeof applyVoicePlan>[1]; speaker: Parameters<typeof applyVoicePlan>[3]; audioFx: ReturnType<typeof audioPolicyEffects> }) => {
         const { burstPrompt, voicePlan, speaker, audioFx } = options;
         // A Burst Frame prompt and a structured shot prompt carry their own lens and framing.
+        // A style-locked project gets no lens words: a lens asks for a photograph (plan 52).
         const framed = burstPrompt || isStructuredShotPrompt(prompt)
             ? prompt
-            : appendShotKnowledge(prompt, shot, shotVideoLensWords(shot, lensPresetId, (id) => LENS_PRESETS.find((preset) => preset.id === id)?.prompt));
-        return applyAudioPolicyToPrompt(
+            : appendShotKnowledge(prompt, shot, styleLock ? '' : shotVideoLensWords(shot, lensPresetId, (id) => LENS_PRESETS.find((preset) => preset.id === id)?.prompt));
+        return lockFilmingPrompt(shot, applyAudioPolicyToPrompt(
             applyVoicePlan(framed, voicePlan, shot.voiceoverText, speaker, { music: audioFx.music }),
             burstPrompt ? { allowModelAudio: true, music: true, promptSuffix: '' } : audioFx,
-        );
+        ), burstPrompt);
     };
 
     // A narrator recorded once and laid over the clip: with no Sound policy set anywhere, the film's "Clip sound under the narration" decides what the model may still make (plan 56).
@@ -9694,15 +9704,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return false;
         }
         const chainsByDefault = !shot.burstFrame?.prompt?.trim() && Boolean(chainSourceOf(chainShotsRef.current, shotNumber, storyBible.frameMode)?.videoUrl);
-        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences && !chainsByDefault) return false;
+        // No frame and no clip to chain from: say so and send nothing (plan 52, P0-4). A batch shows this message for the shot.
+        const noFrame = missingStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, hasStartFrame: Boolean(referenceImageUrl) || chainsByDefault, filmsFromReferences: burstFromReferences });
+        if (noFrame) {
+            setError(noFrame);
+            return false;
+        }
 
         setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: true } : s));
         const chainStartShot = chainShotsRef.current.find((entry) => entry.shot === shotNumber) || shot;
         const chain = shot.burstFrame?.prompt?.trim() ? { patch: unchainedPatch(chainStartShot), note: '' } : await resolveFilmingStart(shot, needsStoryboardFrame);
         if ('startFrameUrl' in chain.patch && !burstFromReferences) referenceImageUrl = chain.patch.startFrameUrl || shot.imageUrl;
-        if (needsStoryboardFrame && !referenceImageUrl && !burstFromReferences) {
+        const noStartFrame = missingStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, hasStartFrame: Boolean(referenceImageUrl), filmsFromReferences: burstFromReferences });
+        if (noStartFrame) {
             setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, isFilming: false } : s));
-            setError(`Shot ${formatShotLabel(shot)} has no frame to start from. Make its storyboard frame first.`);
+            setError(noStartFrame);
             return false;
         }
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
@@ -9725,7 +9741,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 motionPrompt = await generateMotionPromptForShot(
                     storyBible.script,
                     shot.shot,
-                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video')].filter(Boolean).join('\n\n'),
+                    [buildShotMotionPromptContext(shot), movementHintForWriter(movementPreset, getCameraMovementPreset(shot.cameraMovementPreset2)), promptStyleGuide(videoModel, 'video', styleLock)].filter(Boolean).join('\n\n'),
                     buildShotStylePrompt(shot),
                     buildFilmingAspectRatioGuidance(shot)
                 );
@@ -9781,7 +9797,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ...filmingContextImageSuggestions.map((ref) => ref.name).filter(Boolean),
                 ...filmingContextVideoSuggestions.map((ref) => ref.name).filter(Boolean),
             ])).slice(0, 4);
-            const continuityAnchorText = continuityAnchorSentence(filmingContinuityAnchors.length, shot);
+            // The sentence points at the pictures sent with the request; a text-only model gets none, so it gets no such sentence (plan 52, P0-3).
+            const picturesSent = (needsStoryboardFrame && Boolean(referenceImageUrl)) || burstReferences.length > 0;
+            const continuityAnchorText = continuityAnchorSentence(filmingContinuityAnchors.length, shot, { picturesSent });
             motionPrompt = shapeFilmingPrompt(shot, motionPrompt, { burstPrompt, anchorText: continuityAnchorText, hasReferences: Boolean(referenceImageUrl) });
             const originalMotionPrompt = motionPrompt;
             if (!burstPrompt) setShotPrompts(prev => prev.map(s => s.shot === shotNumber ? { ...s, motionPrompt } : s));
@@ -9825,6 +9843,9 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 ).values()
             );
             const referencePayload = referenceImageUrl ? await getBase64FromUrl(referenceImageUrl) : undefined;
+            // A frame file that could not be read must not turn into a text-only clip (plan 52, P0-4): stop before any video request.
+            const unreadableFrame = unreadableStartFrameMessage(formatShotLabel(shot), { needsStartFrame: needsStoryboardFrame, filmsFromReferences: burstFromReferences, payload: referencePayload });
+            if (unreadableFrame) throw new Error(unreadableFrame);
             const endFramePayload = shot.endFrameUrl ? await getBase64FromUrl(shot.endFrameUrl) : undefined;
             const voiceoverPayload = !burstPrompt && shot.voiceoverUrl ? await getBase64FromUrl(shot.voiceoverUrl) : undefined;
             const filmingAudio = filmingAudioFor(shot, Boolean(voiceoverPayload));
@@ -9940,7 +9961,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 if (activeVideoModel === 'grok-video') {
                     const publicImageUrl = referenceImageUrl && /^https?:\/\//.test(referenceImageUrl) ? referenceImageUrl : undefined;
                     return generateVideoWithGrok({
-                        prompt: [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
+                        prompt: lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt),
                         duration: normalizedDurationSeconds,
                         aspectRatio: '16:9',
                         resolution: resolutionApi as '480p' | '720p',
@@ -9993,7 +10014,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                 }
                 if (isVeoPageModel(activeVideoModel)) {
                     return generateVideoWithVeo(
-                        [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '),
+                        lockFilmingPrompt(shot, [candidateMotionPrompt, veoElementsHint].filter(Boolean).join(' '), burstPrompt),
                         (msg) => console.log(`Filming Shot ${shot.shot}: ${msg}`),
                         // Veo makes 16:9 or 9:16 only: a tall project or shot gets 9:16, anything else 16:9.
                         (resolveFilmingDeliveryAspectRatio() || resolveShotEffectiveAspectRatio(shot)) === '9:16' ? '9:16' : '16:9',
@@ -12238,10 +12259,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const { recordedOnScreenSpeaker, audioFx } = filmingAudioFor(shot, hasRecording);
         const shaped = shapeFilmingPrompt(shot, base, { burstPrompt, anchorText: '', hasReferences: Boolean(shot.startFrameUrl || shot.imageUrl) });
         const { voicePlan, narrationSpeaker, speakerWords } = filmingVoiceFor(shot, videoModel, { burstPrompt, audioFx, recordedOnScreenSpeaker, hasRecording });
-        const prompt = [
+        const prompt = lockFilmingPrompt(shot, [
             finishFilmingPrompt(shot, shaped, { burstPrompt, voicePlan, speaker: speakerWords, audioFx }),
             isVeoModel(videoModel) ? buildVeoElementsHintForShot(shot) : '',
-        ].filter(Boolean).join(' ');
+        ].filter(Boolean).join(' '), burstPrompt);
         const later = [
             !burstPrompt && useGeminiContextMemory ? 'a line about matching references, when any are found' : '',
             narrationSpeaker && !narrationSpeaker.voiceOnly && speakerWords.type === 'character' ? 'details of the locked voice' : '',

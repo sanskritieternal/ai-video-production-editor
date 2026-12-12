@@ -22,7 +22,8 @@ test('card shots are found from the card line or a banner prompt', () => {
 test('the anchor sentence names nothing and is left out for cards and when nothing matched', () => {
   const plain = { prompt: 'medium shot, the Hearth Keeper beside a table', description: 'ACTION: she stands' };
   const sentence = continuityAnchorSentence(3, plain);
-  assert.equal(sentence, 'Keep the same people, place and objects as in the reference images.');
+  // Never "people": in a cartoon project the word pulled clips toward real people (plan 52, P0-3).
+  assert.equal(sentence, 'Keep the same characters, place and objects as in the reference images.');
   assert.ok(!/shot \d|study|kitchen|garden/i.test(sentence));
   assert.equal(continuityAnchorSentence(0, plain), '');
   assert.equal(continuityAnchorSentence(3, { description: 'CARD: title | "Agni" | drawn: video' }), '');
