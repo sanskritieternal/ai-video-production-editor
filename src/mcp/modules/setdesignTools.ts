@@ -25,6 +25,7 @@ const READ_ONLY = new Set([
   'setdesign_get_scene', 'setdesign_list_commands', 'setdesign_open_workspace', 'setdesign_set_view', 'setdesign_select_objects', 'setdesign_set_overlays',
   'setdesign_get_camera_path', 'setdesign_seek_camera_path', 'setdesign_list_presets', 'setdesign_get_pack_manifest', 'setdesign_export_blender_script',
   'setdesign_search_sketchfab', 'setdesign_list_library_assets', 'setdesign_play_camera_path',
+  'setdesign_get_animation', 'setdesign_check_relation', 'setdesign_check_collisions', 'setdesign_check_camera_view',
 ]);
 
 const PREFIX = 'Set Design (3D set/location blocking, Blender-style; coordinates Z up, metres, degrees): ';

@@ -9,6 +9,7 @@
 import type { SetDesignAsset, SetDesignCamera, SetDesignCameraKeyframe, SetDesignCameraObject, SetDesignLight, SetDesignPrimitive, SetDesignShading, SetDesignState, SetDesignTransform } from '../types';
 import { lensForVerticalFov, SENSOR_PRESETS, verticalFovDeg as verticalFov } from './cameraMath.ts';
 import { buildPresetKeyframes, cameraFromShot, CAMERA_MOVE_PRESETS, DEFAULT_CAMERA_PATH, evaluateCameraPath, lensMmFromPreset, nextKeyframeTime, sortKeyframes } from './cameraPath.ts';
+import { BUILDER_COMMANDS } from './builderCommands.ts';
 import { BUILTIN_ASSET_PACKS, getAssetPackItemsByType } from '../data/assetPacks.ts';
 import {
   forwardFromRotation,
@@ -1197,6 +1198,9 @@ function resolveAimTarget(ctx: CommandContext, args: Record<string, unknown>): S
   const point = asVec(args.lookAtPoint);
   return point ? fromBlenderLocation(point) : null;
 }
+
+// Builder, animation and spatial-check commands (APP-718) live in builderCommands.ts.
+SET_DESIGN_COMMANDS.push(...BUILDER_COMMANDS);
 
 export const getCommand = (id: string) => SET_DESIGN_COMMANDS.find((command) => command.id === id);
 
