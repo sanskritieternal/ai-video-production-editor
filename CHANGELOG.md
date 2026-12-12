@@ -12,6 +12,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Fixed
 
 - A project made with the new-project tool no longer starts with the previous project's Sound policy, Music setting and sound mix (APP-729).
+- Filming: a warning from the soundtrack and transition buttons (for example "No shot has a clip on the Timeline yet") no longer stays on screen under the newer result; the newest message about those buttons replaces the older ones (APP-727).
 
 ## [3.2.253] - 2026-12-11
 

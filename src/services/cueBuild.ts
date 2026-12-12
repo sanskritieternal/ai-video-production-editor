@@ -86,7 +86,7 @@ export const buildSoundtrackFromCues = async (input: BuildInput): Promise<BuildR
   const policies = getProjectAudioPolicies();
   const spans = shotSpans(context.getState(), input.shots);
   if (spans.size === 0) {
-    notify('No shot has a clip on the Timeline yet. Put the filmed clips on the Timeline first (Assemble rough cut on this page, or Review, Export to Timeline), then build the soundtrack.', { tone: 'warning' });
+    notify('No shot has a clip on the Timeline yet. Put the filmed clips on the Timeline first (Assemble rough cut on this page, or Review, Export to Timeline), then build the soundtrack.', { tone: 'warning', key: 'cue-plan' });
     return result('no-clips');
   }
 
@@ -105,7 +105,7 @@ export const buildSoundtrackFromCues = async (input: BuildInput): Promise<BuildR
       if (answers[conflict.shot] === 'replace' && shot.videoUrl) {
         const done = await strip(input.projectPath, shot.videoUrl);
         if (done.ok) { stripped.add(conflict.shot); continue; }
-        notify(`Shot ${conflict.shot}: the clip's sound could not be removed (${done.error}), so its music cue was skipped.`, { tone: 'warning' });
+        notify(`Shot ${conflict.shot}: the clip's sound could not be removed (${done.error}), so its music cue was skipped.`, { tone: 'warning', key: 'cue-plan' });
       }
       // Kept (or not removable): the model's music stays, and the shot is set to the model's own music so it is not asked again.
       shots = shots.map((entry) => (entry.shot === conflict.shot ? { ...entry, musicCue: '', sfxCue: '' } : entry));
@@ -119,7 +119,7 @@ export const buildSoundtrackFromCues = async (input: BuildInput): Promise<BuildR
   const { items: planned, skipped } = planSoundItems(shots, spans);
   const items = planned.filter((item) => !isAlreadyBuilt(context.getState(), item));
   if (items.length === 0) {
-    if (mode === 'manual') notify(planned.length > 0 ? 'Every piece planned from the cues is already on the Timeline.' : (skipped[0] || 'There is no sound to build from the cues.'), { tone: 'info' });
+    if (mode === 'manual') notify(planned.length > 0 ? 'Every piece planned from the cues is already on the Timeline.' : (skipped[0] || 'There is no sound to build from the cues.'), { tone: 'info', key: 'cue-plan' });
     return result('nothing');
   }
 
@@ -140,7 +140,7 @@ export const buildSoundtrackFromCues = async (input: BuildInput): Promise<BuildR
   const task = mode === 'auto'
     ? startTask({ key: 'project:soundtrack-after-filming', label: `Soundtrack · ${describeCost(cost)}`, kind: 'audio', progress: 0, message: `0 of ${items.length}`, cancel: () => { cancel.current = true; }, cancelLabel: 'Stop soundtrack', cancelMessage: 'Soundtrack stopped. What was made stays on the Timeline.' })
     : null;
-  if (mode === 'auto') notify(`Building the soundtrack from the cues: ${describeCost(cost)}. Stop it from the task list.`, { tone: 'info' });
+  if (mode === 'auto') notify(`Building the soundtrack from the cues: ${describeCost(cost)}. Stop it from the task list.`, { tone: 'info', key: 'cue-plan' });
 
   const placed: PlacedSound[] = [];
   let failed = 0;
@@ -176,6 +176,6 @@ export const buildSoundtrackFromCues = async (input: BuildInput): Promise<BuildR
   const stopped = cancel.current;
   const summary = `${placedResult.placed} sound${placedResult.placed === 1 ? '' : 's'} placed on the Timeline${failed ? `; ${failed} failed (${lastError})` : ''}${stopped ? '; stopped early' : ''}${transitions ? `; ${transitions} transition${transitions === 1 ? '' : 's'} set` : ''}.`;
   if (task) { if (stopped) task.cancel(); else if (failed && placedResult.placed === 0) task.fail(summary); else task.complete(summary); }
-  notify(summary, { tone: failed ? 'warning' : 'success' });
+  notify(summary, { tone: failed ? 'warning' : 'success', key: 'cue-plan' });
   return result(stopped ? 'cancelled' : 'built', { made: placed.length, failed, placed: placedResult.placed, transitions, lastError });
 };

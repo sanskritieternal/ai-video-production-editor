@@ -14,7 +14,7 @@ If you simply want to run the studio without configuring a Node.js development e
 - **macOS:** Download the `.dmg` (Universal binary).
 - **Windows:** Download the `.exe` installer.
 - **Linux:** Download the `.AppImage`.
-- Launch the application, choose or create a local project directory, and enter your provider API keys under Settings.
+- Launch the application, choose or create a local project directory, and enter your provider API keys under **Settings → AI providers**. Start on the **Overview** tab: it shows which tasks (images, video, voice, music, subtitles, text) can run and what is missing. Paste keys on the **Connect** tab.
 
 ### Option B: Running from Source (For Developers)
 Clone the repository and install dependencies:
@@ -52,14 +52,17 @@ The main surfaces to inspect first:
 
 | Surface | Why it matters |
 | --- | --- |
-| Project | The core script-to-filming production workspace (Project Hub). |
-| Create → Nodes | Graph-style workflow and pipeline builder (Node Space). |
-| Create → Images / Video | Provider-facing generation surfaces for stills and motion clips. |
-| Review / Requests | Feedback, QA, and shot task surfaces. |
-| Deliver → Export | Timeline and handoff utilities for downstream work. |
+| Project → **Project work** | The core script-to-filming workspace: story, shots and production plan. |
+| Script Generator | Brief, research, bible, script and shots written for you, one run per film. |
+| Create → **ScriptFlow** | Script to scenes, one prompt per scene, then film, voice or storyboard them. |
+| Create → **Nodes** | Graph-style workflow and pipeline builder. |
+| Create → **Images** / **Video** | Generation pages for stills and motion clips. |
+| Create → **Voice** / **Sound** | Narration and dialogue, music and effects. |
+| Review → **Director** / **Requests** | Approve, annotate and handle change requests. |
+| Deliver → **Export** | Render and hand off the finished film. |
 
 ### Step 2: Input Your Script or Load the Demo Project
-Navigate to **Project** in the sidebar (under the Project group). You can paste your own screenplay into the editor or load preloaded demo files from `examples/demo-project`:
+Open **Project work** in the sidebar (under the Project group). To bring in a book or a script file instead, use **Import file** in **ScriptFlow** (Word, PDF, EPUB and text files). You can paste your own screenplay into the editor or load preloaded demo files from `examples/demo-project`:
 - `script.md`
 - `project-brief.md`
 - `shot-list.md`
@@ -78,18 +81,18 @@ Inside **Project**, switch to the **Storyboard** phase. The Director pass turns 
 - Use Gemini continuity review to verify visual consistency across shots.
 
 ### Step 4: Concept Generation & AI Filming
-Open **Create → Images** to generate character and concept stills, and **Create → Video** to generate motion shots.
+Open **Images** (Create group) to generate character and concept stills, and **Video** to generate motion shots.
 
 ![Image Generation](assets/screenshots/studio-image-gen.png)
 
 ![Video Filming](assets/screenshots/studio-video-gen.png)
 
-- **Providers & Models:** Generate image and motion clips using supported provider integrations (such as fal.ai, Replicate, and Google Gemini) to run models including Kling, Seedance, Wan, LTX, and FLUX according to each provider's catalog.
+- **Providers & Models:** Generate with the providers you connected (such as VEO Studio, fal.ai, Replicate and Google Gemini). **Settings → AI providers → Models** lists every provider and model, what each needs, and a **Show in pickers** switch to hide the ones you do not use. **Custom endpoints** adds any server that speaks the OpenAI chat protocol.
 - Use **Auto Model** or manually select engines tailored for performance, characters, or landscapes.
 - Turn approved storyboard frames into motion clips with start/end frame interpolation.
 
 ### Step 5: Advanced Visual Pipelines in Node Space
-For non-linear generation and complex multi-model pipelines, switch to **Create → Nodes** in the sidebar.
+For non-linear generation and complex multi-model pipelines, open **Nodes** in the Create group.
 
 ![Node Space Text to Image](assets/screenshots/studio-node-space-text-to-image.png)
 

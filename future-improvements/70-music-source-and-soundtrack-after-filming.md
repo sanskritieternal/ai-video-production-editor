@@ -154,4 +154,6 @@ Seen in the app (source build run in an isolated profile, with a stand-in for Ge
 
 Bugs found while building, both fixed: the transitions step wrote the old clip list back over the new audio clips (the Timeline is React state that lands late); the doubling warning counted clips whose sound had just been removed. APP-729 (a new project kept the old film-level sound settings) is fixed too.
 
-Not checked: real Lyria music (needs a key), a real video model, the packaged app, dark and light at 1600 and 1024 wide.
+Later the same day: dark and light at 1600 and 1024 wide were looked at for the Music panel and the keep-or-replace list (nothing cut off, text readable). Two real VEO Studio clips of the same scene, with and without the sentence, were measured: with it the sound was much quieter (-35.1 against -19.3 LUFS) and its spectrogram had no sustained tones, which a score would show. That is a measurement, not listening. The New project button opens a folder dialog of the operating system, so only the tool path was run; both paths call the same closing function. APP-727 (stale warnings) was fixed with notice keys.
+
+Not checked: real Lyria music (needs a key), the packaged app, the sentence in a request from the editor to the real video model.

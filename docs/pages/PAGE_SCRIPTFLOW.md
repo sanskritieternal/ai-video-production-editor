@@ -26,4 +26,4 @@ ScriptFlow splits a script into scenes, each with its own video prompt, ready to
 - Filming on this page needs VEO Studio or another custom video endpoint connected in Settings. It can use account credits, and the app asks first.
 - **Assemble rough cut** can make missing narration. Paid voices use provider credits.
 - **Clear scenes** keeps the script.
-- **Import file** reads a PDF set in two columns one column after the other, and moves numbered footnotes to the end under **Footnotes**. Check the text before you split it.
+- **Import file** takes Word (.docx), PDF, EPUB and text files. A file with several chapters and more than 4,000 words asks which chapters to load. A PDF set in two columns is read one column after the other. Numbered footnotes move to the end under **Footnotes**. In EPUB and Word files a table row becomes one line with "; " between the cells, poetry keeps its stanzas, and the contents page, list of illustrations and Project Gutenberg header pages are left out (the import says which chapters). Check the text before you split it.
