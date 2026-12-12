@@ -1,6 +1,6 @@
 # Plan 52: cartoon style drift in Filming
 
-Status: steps 0 to 6 done (live through the editor on 2026-12-12, still frames only; the owner reviews the clips), steps 7 and 8 not started; step 0, 1 and 2 done earlier; step 4 code built 2026-12-12 on branch `claude/plan52-step4` (APP-731), unit-tested only: P0-1, P0-2, P0-3, P0-4 and the P2-2 regression test (it failed on the code before the fix). Not built: P1-1 (a negative line would put "photorealistic" back, against P2-2), P1-2, P1-4. Not done: step 3 (one-shot live test), step 5 (matrix) and step 6 (re-film) need VEO Studio credits and the owner; steps 7 and 8 after them. Date: 2026-12-08, updated 2026-12-12.
+Status: steps 0 to 7 done (live through the editor on 2026-12-12; clips seen as still frames, voice not heard; the owner plays the cut and signs off), step 8 not started; step 0, 1 and 2 done earlier; step 4 code built 2026-12-12 on branch `claude/plan52-step4` (APP-731), unit-tested only: P0-1, P0-2, P0-3, P0-4 and the P2-2 regression test (it failed on the code before the fix). Not built: P1-1 (a negative line would put "photorealistic" back, against P2-2), P1-2, P1-4. Not done: step 3 (one-shot live test), step 5 (matrix) and step 6 (re-film) need VEO Studio credits and the owner; steps 7 and 8 after them. Date: 2026-12-08, updated 2026-12-12.
 Owner decisions are marked **Owner**. Each step ends with a gate: the next step starts only when its gate passes.
 
 ## Problem
@@ -89,11 +89,13 @@ Shots 1, 7, 10, 11 and 20 filmed; all five stay a 2D cartoon with the right char
 
 Shots 2 to 6, 8, 9, 12 and 13 to 19 filmed: 14 of 15 reported done; shot 8 was reported failed ("No new video was produced") although its clip exists (APP-732). One frame of each of the 20 new clips is a 2D cartoon. The 12 realistic clips were kept as earlier versions (decision O4: keep; deleting is the owner's call). Not looked at by the owner yet.
 
-### Step 7: voice and edit (after the clips pass)
+### Step 7: voice and edit — DONE 2026-12-12 on the Timeline (the owner listens and signs off)
 
-- Voice lines per shot with each character's locked Edge voice (Ana, Roger, Thomas at -10%, Sonia, Brian). Check with the script tool first.
-- Place clips and voice on the timeline.
-- Gate: the owner signs off the cut.
+- All five characters have a locked free Edge voice (Mira Ana, Pip Roger, Boru Thomas at -10%, Fen Sonia, Nico Brian; `voice_characters_list`). Nineteen lines (shots 1 to 19; the end card has none) were spoken with `voice_speak` and `character` (so each line uses the locked voice exactly), then placed with `voice_dialogue_place`: one audio track per character, each line at the start of its shot plus 0.3 s, levels matched (Mira -3.1 dB, Fen -5.4, Nico -7, Boru -3.5 to the quietest speaker), the quiet round each line cut (12.4 s in all).
+- The first pass had six lines that ran past their 4 s clip. The clips had been filmed at 4 s because this project's Seconds setting was 4 s, while the old clips were about 8 s and the plan's lines are up to 6 s. Shots 6, 9, 12, 13, 14 and 16 were filmed again at 6 s and shot 7 at 8 s (7 more clips on VEO Studio); the Seconds setting was put back to 4 s. Result: 20 clips, 96.2 s, and no line runs past its own clip (checked from the Timeline).
+- The model's own ambience under the clips was kept (the prompt asked for natural ambient sound, no music, no subtitles); it was not heard by the agent.
+- Not done: listening (the agent cannot), captions, a rendered file.
+- Gate: the owner plays the cut and signs it off.
 
 ### Step 8: review, marketing, publishing details
 

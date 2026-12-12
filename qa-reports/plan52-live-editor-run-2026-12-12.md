@@ -34,3 +34,11 @@ All five clips stay a 2D cartoon with the right characters (Mira with the magnif
 - The clips were looked at as still frames by the agent, not played; the owner reviews every clip (plan 52 step 6 gate), checks the middle and end of each, and the continuity between shots.
 - Voice and edit (plan 52 steps 7 and 8) were not started.
 - Credits: 20 clips of 4 s on VEO Studio, plus the 8 clips and 5 pictures of the earlier prompt-level check.
+
+## Step 7: voice (same day)
+
+- Voices: `voice_characters_list` showed all five characters locked to a free Edge voice (Mira Ana, Pip Roger, Boru Thomas at -10%, Fen Sonia, Nico Brian). `voice_speak` with `character` spoke the 19 lines (shots 1 to 19) with exactly the locked voice; `voice_dialogue_place` put them on five tracks, one per character, each line at its shot's start plus 0.3 s, with levels matched and the quiet round each line cut.
+- Found: the first pass had six lines longer than their clip. The 20 clips had been filmed at 4 s (this project's Seconds setting), the old clips were about 8 s, and the planned lines run up to 6 s. Shots 6, 9, 12, 13, 14, 16 were filmed again at 6 s and shot 7 at 8 s (7 clips), the Seconds setting went back to 4 s, the Timeline was cleared and rebuilt with the new durations (the earlier clips stay in the project as versions).
+- Result: 20 video clips, 96.2 s, 19 lines on 5 tracks; checked from the Timeline that no line runs past its own shot. Nothing in the project folder was deleted.
+- Not done: listening to the voice, captions, a rendered file.
+- Credits: 7 more clips on VEO Studio (6 of 6 s, 1 of 8 s). Edge voices are free.
