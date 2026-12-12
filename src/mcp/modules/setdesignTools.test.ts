@@ -98,6 +98,24 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
       ['setdesign_apply_render_preset', { preset: 'golden-hour' }],
       ['setdesign_set_classic_render', { exposure: 1.2 }],
       ['setdesign_list_library_assets', {}],
+      ['setdesign_group_objects', { objects: ['Rückwand'], name: 'Back wall' }],
+      ['setdesign_transform_group', { group: 'Back wall', location: [0, 0, 0.1] }],
+      ['setdesign_ungroup', { group: 'Back wall' }],
+      ['setdesign_build_room', { width: 4, depth: 3, openings: [{ wall: 'north', kind: 'door' }] }],
+      ['setdesign_build_stairs', { steps: 3 }],
+      ['setdesign_build_furniture', { type: 'chair' }],
+      ['setdesign_array_object', { object: 'Rückwand', count: 2, offset: [0, 0, 3] }],
+      ['setdesign_set_keyframe', { object: 'Totale', time: 0 }],
+      ['setdesign_set_keyframes', { object: 'Rückwand', keys: [{ time: 0, location: [0, 3, 1.3] }, { time: 1, location: [0, 3, 2] }] }],
+      ['setdesign_set_animation', { durationS: 6 }],
+      ['setdesign_seek_animation', { time: 0.5 }],
+      ['setdesign_get_animation', {}],
+      ['setdesign_move_keyframe', { object: 'Totale', id: '__FIRST_ANIM_KEY__', time: 0.5 }],
+      ['setdesign_remove_keyframes', { object: 'Rückwand', all: true }],
+      ['setdesign_check_relation', { a: 'Rückwand', b: 'Rückwand.001' }],
+      ['setdesign_check_collisions', {}],
+      ['setdesign_check_camera_view', {}],
+      ['setdesign_batch', { commands: [{ command: 'object.add_primitive', args: { primitive: 'box', name: 'Batch box' } }] }],
       ['setdesign_ai_director', { prompt: 'add a stool', confirm: true }],
       ['setdesign_generate_blockout', { imageUrl: 'https://example.com/ref.png' }],
       ['setdesign_generate_world', { prompt: 'rooftop bar at night' }],
@@ -107,7 +125,8 @@ test('setdesign tools are published over the MCP bridge and every one answers', 
     const called = new Set<string>();
     for (const [name, rawArgs] of calls) {
       const firstKeyframe = stored?.cameraPath?.keyframes?.[0]?.id;
-      const args = JSON.parse(JSON.stringify(rawArgs).replace(/__FIRST_KEYFRAME__/g, firstKeyframe || '').replace(/__FIRST_MATERIAL__/g, materialId));
+      const firstAnimKey = Object.values(stored?.animation?.tracks || {})[0]?.[0]?.id;
+      const args = JSON.parse(JSON.stringify(rawArgs).replace(/__FIRST_ANIM_KEY__/g, firstAnimKey || '').replace(/__FIRST_KEYFRAME__/g, firstKeyframe || '').replace(/__FIRST_MATERIAL__/g, materialId));
       const result = await mcp.call(name, args);
       if (PAID_WITHOUT_CONFIRM.has(name)) {
         assert.equal(result.ok, false, `${name} must refuse without confirm`);

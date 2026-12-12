@@ -1,0 +1,187 @@
+/**
+ * Agent tools for building and animating a set (APP-718), run against an in-memory project
+ * through the same bus and executor the MCP server uses.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import type { SetDesignState } from '../types';
+import { createSetDesignBus } from './bus.ts';
+import { SET_DESIGN_TOOL_DECLARATIONS, createSetDesignAgentExecutor } from './agentTools.ts';
+import { createDefaultSetDesignState } from './sceneModel.ts';
+
+const setup = () => {
+  let stored: SetDesignState | null = createDefaultSetDesignState();
+  let n = 0;
+  const bus = createSetDesignBus({ makeId: (prefix) => `${prefix}-${++n}` });
+  bus.attachHost({ getScene: () => stored, setScene: (next) => { stored = next; } });
+  const tools = createSetDesignAgentExecutor({ bus });
+  const call = (name: string, args: Record<string, unknown> = {}) => {
+    const tool = tools[name];
+    assert.ok(tool, `tool ${name} exists`);
+    return tool(args) as Promise<any>;
+  };
+  return { bus, call, scene: () => stored! };
+};
+
+const close = (actual: number, expected: number, eps = 1e-3) => assert.ok(Math.abs(actual - expected) < eps, `expected ${expected}, got ${actual}`);
+
+test('the new tools are declared with schemas', () => {
+  const names = SET_DESIGN_TOOL_DECLARATIONS.map((tool) => tool.name);
+  for (const name of ['setdesign_build_room', 'setdesign_build_stairs', 'setdesign_build_furniture', 'setdesign_array_object', 'setdesign_group_objects', 'setdesign_transform_group', 'setdesign_set_keyframe', 'setdesign_set_keyframes', 'setdesign_seek_animation', 'setdesign_get_animation', 'setdesign_check_collisions', 'setdesign_check_camera_view', 'setdesign_batch']) {
+    assert.ok(names.includes(name), `${name} declared`);
+  }
+});
+
+test('build a room with a door: one group, one undo step', async () => {
+  const { call, scene, bus } = setup();
+  const before = scene().assets.length;
+  const result = await call('setdesign_build_room', { width: 5, depth: 4, openings: [{ wall: 'north', kind: 'door', offset: 1 }, { wall: 'east', kind: 'window' }], ceiling: true });
+  assert.ok(result.parts >= 10);
+  assert.equal(scene().assets.length, before + result.parts);
+  assert.equal(scene().groups!.length, 1);
+  assert.equal(bus.history().undo.length, 1);
+  await call('setdesign_history', { action: 'undo' });
+  assert.equal(scene().assets.length, before);
+  assert.deepEqual(scene().groups ?? [], []);
+});
+
+test('a bad room is refused and changes nothing', async () => {
+  const { call, scene } = setup();
+  await assert.rejects(call('setdesign_build_room', { width: 3, depth: 3, openings: [{ wall: 'north', kind: 'door', offset: 3 }] }), /does not fit/);
+  assert.equal(scene().assets.length, 0);
+});
+
+test('furniture in a room, then move the whole piece with its group', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_build_room', { width: 5, depth: 4 });
+  const table = await call('setdesign_build_furniture', { type: 'table', origin: [0, 0, 0], name: 'Dining table' });
+  const before = scene().assets.filter((a) => a.name.startsWith('Dining table'));
+  assert.ok(before.length >= 5);
+  await call('setdesign_transform_group', { group: 'Dining table', location: [1, 0.5, 0] });
+  const after = scene().assets.filter((a) => a.name.startsWith('Dining table'));
+  close(after[0].position.x - before[0].position.x, 1);
+  close(after[0].position.z - before[0].position.z, -0.5);
+  assert.equal(table.group, 'Dining table');
+  await assert.rejects(call('setdesign_transform_group', { group: 'Dining table' }), /Pass location, rotation or scale/);
+});
+
+test('array copies a chair around a table and the copies join its group', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'Stool', location: [2, 0, 0.3] });
+  const out = await call('setdesign_array_object', { object: 'Stool', count: 4, around: [0, 0, 0] });
+  assert.equal(out.created.length, 3);
+  assert.equal(scene().assets.filter((a) => a.name.startsWith('Stool')).length, 4);
+});
+
+test('keyframes: set, read, seek, undo', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'Car', location: [0, 0, 0.5] });
+  await call('setdesign_set_keyframe', { object: 'Car', time: 0, location: [0, 0, 0.5], easing: 'linear' });
+  const second = await call('setdesign_set_keyframe', { object: 'Car', time: 2, location: [10, 0, 0.5] });
+  assert.equal(second.durationS, 5);
+  const anim = await call('setdesign_get_animation');
+  assert.equal(anim.tracks.length, 1);
+  assert.equal(anim.tracks[0].object, 'Car');
+  assert.deepEqual(anim.tracks[0].keys[1].location, { x: 10, y: 0, z: 0.5 });
+  await call('setdesign_seek_animation', { time: 1 });
+  const car = scene().assets.find((a) => a.name === 'Car')!;
+  close(car.position.x, 5);
+  const overview = await call('setdesign_get_scene');
+  assert.equal(overview.animation.animatedObjects, 1);
+  await call('setdesign_history', { action: 'undo' });
+  assert.equal(scene().animation!.tracks.Car, undefined);
+});
+
+test('seeking is not an undo step', async () => {
+  const { call, bus } = setup();
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'Car' });
+  await call('setdesign_set_keyframes', { object: 'Car', keys: [{ time: 0, location: [0, 0, 0.5] }, { time: 1, location: [4, 0, 0.5] }] });
+  const steps = bus.history().undo.length;
+  await call('setdesign_seek_animation', { time: 1 });
+  assert.equal(bus.history().undo.length, steps);
+});
+
+test('key an object as it is now, a camera lens and a light power; wrong channels are refused', async () => {
+  const { call } = setup();
+  await call('setdesign_add_primitive', { primitive: 'sphere', name: 'Ball', location: [1, 2, 3] });
+  const now = await call('setdesign_set_keyframe', { object: 'Ball', time: 0 });
+  assert.deepEqual(now.key.location, { x: 1, y: 2, z: 3 });
+  await call('setdesign_set_keyframe', { object: 'camera-main', time: 0, lensMm: 35 });
+  await call('setdesign_set_keyframe', { object: 'light-key', time: 0, power: 3 });
+  await assert.rejects(call('setdesign_set_keyframe', { object: 'Ball', time: 1, lensMm: 50 }), /only be keyed on a camera/);
+  await assert.rejects(call('setdesign_set_keyframe', { object: 'camera-main', time: 1, scale: [2, 2, 2] }), /Only meshes/);
+  await assert.rejects(call('setdesign_set_keyframe', { object: 'Ball', time: -1, location: [0, 0, 0] }), /0 seconds or more/);
+});
+
+test('remove keys by time, move a key, settings, clear all', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'Car' });
+  await call('setdesign_set_keyframes', { object: 'Car', keys: [{ time: 0, location: [0, 0, 0.5] }, { time: 2, location: [4, 0, 0.5] }, { time: 4, location: [8, 0, 0.5] }] });
+  const anim = await call('setdesign_get_animation');
+  const id = anim.tracks[0].keys[1].id;
+  await call('setdesign_move_keyframe', { object: 'Car', id, time: 3 });
+  assert.deepEqual(scene().animation!.tracks[scene().assets[0].id].map((k) => k.time), [0, 3, 4]);
+  const removed = await call('setdesign_remove_keyframes', { object: 'Car', times: [4] });
+  assert.equal(removed.removed, 1);
+  await assert.rejects(call('setdesign_set_animation', { durationS: 1 }), /last keyframe/);
+  const settings = await call('setdesign_set_animation', { durationS: 8, fps: 30, loop: true });
+  assert.deepEqual(settings, { durationS: 8, fps: 30, loop: true });
+  const cleared = await call('setdesign_remove_keyframes', { all: true });
+  assert.equal(cleared.removed, 2);
+  assert.deepEqual(scene().animation!.tracks, {});
+  await assert.rejects(call('setdesign_remove_keyframes', { object: 'Car' }), /Pass ids, times or all/);
+});
+
+test('spatial checks through the tools', async () => {
+  const { call } = setup();
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'A', location: [0, 0, 0.5] });
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'B', location: [0.5, 0, 0.5] });
+  await call('setdesign_add_primitive', { primitive: 'box', name: 'C', location: [0, 0, 1.5] });
+  const rel = await call('setdesign_check_relation', { a: 'C', b: 'A' });
+  assert.equal(rel.aOnTopOfB, true);
+  const hits = await call('setdesign_check_collisions');
+  assert.equal(hits.count, 1);
+  assert.deepEqual([hits.collisions[0].a, hits.collisions[0].b], ['A', 'B']);
+  const view = await call('setdesign_check_camera_view');
+  assert.equal(view.objects.length, 3);
+  await assert.rejects(call('setdesign_check_camera_view', { camera: 'A' }), /No camera/);
+});
+
+test('batch is one undo step and rolls back on an error', async () => {
+  const { call, scene, bus } = setup();
+  const out = await call('setdesign_batch', { commands: [
+    { command: 'build.room', args: { width: 4, depth: 4 } },
+    { command: 'build.furniture', args: { type: 'chair', origin: [0, 0, 0] } },
+    { command: 'object.add_primitive', args: { primitive: 'sphere', name: 'Ball' } },
+  ] });
+  assert.equal(out.steps, 3);
+  const count = scene().assets.length;
+  assert.ok(count > 10);
+  assert.equal(bus.history().undo.length, 1);
+  await call('setdesign_history', { action: 'undo' });
+  assert.equal(scene().assets.length, 0);
+  await call('setdesign_history', { action: 'redo' });
+  assert.equal(scene().assets.length, count);
+
+  const stepsBefore = bus.history().undo.length;
+  await assert.rejects(call('setdesign_batch', { commands: [
+    { command: 'object.add_primitive', args: { primitive: 'box', name: 'Temp' } },
+    { command: 'build.room', args: { width: 0.1, depth: 4 } },
+  ] }), /Step 2 \(build\.room\) failed.*Nothing was changed/);
+  assert.equal(scene().assets.length, count, 'the first step was rolled back');
+  assert.equal(bus.history().undo.length, stepsBefore);
+  await assert.rejects(call('setdesign_batch', { commands: [{ command: 'edit.undo' }] }), /cannot be part of a batch/);
+  await assert.rejects(call('setdesign_batch', { commands: [] }), /Pass commands/);
+  assert.equal(bus.inInteraction(), false);
+});
+
+test('deleting a grouped object keeps the rest of the group and drops its animation', async () => {
+  const { call, scene } = setup();
+  await call('setdesign_build_furniture', { type: 'chair', name: 'Chair' });
+  const first = scene().assets[0];
+  await call('setdesign_set_keyframe', { object: first.id, time: 0 });
+  await call('setdesign_delete_objects', { objects: [first.id] });
+  assert.equal(scene().groups![0].memberIds.includes(first.id), false);
+  assert.equal(scene().animation!.tracks[first.id], undefined);
+});

@@ -1,6 +1,6 @@
 # Plan 96: a calmer look and one sidebar, page by page
 
-Status: planned 2026-12-13, decisions answered and mockups updated 2026-12-13, not started; next is stage 1 on the owner's word. Tracker: APP-781. Owner decisions: O-221 (answered 2026-12-13, see "Decisions").
+Status: planned 2026-12-13, decisions answered and mockups updated 2026-12-13, not started; next is stage 1 on the owner's word. Tracker: APP-781. Owner decisions: O-222 (answered 2026-12-13, see "Decisions").
 Mockups (the design to build from): `design-mockups/` (untracked on 2026-12-13): `00-design-kit.html`, `kit.css`, `shell.js`, `pages/index.html` (54 pages), `PAGE_SPEC.md`, `inventory/` (what the real pages hold), `qa/AUDIT.md` (completeness check).
 
 ## Goal
@@ -32,7 +32,7 @@ Each stage is its own pull request and can be stopped after. Each carries its pa
 
 | # | Stage | What is done | Proof before going on | Size |
 |---|---|---|---|---|
-| 0 | **Sign-off** | The owner reviews the mockups and answers O-221 (the decisions below). Decide where the mockups live (see decision 9) | Owner's notes applied to the mockups; audit re-run | S |
+| 0 | **Sign-off** | The owner reviews the mockups and answers O-222 (the decisions below). Decide where the mockups live (see decision 9) | Owner's notes applied to the mockups; audit re-run | S |
 | 1 | **Tokens and fonts** | `calm` style in `designStyles.ts` from the kit's colours, radii, spacing and type scale (light and dark); font choice; `DESIGN.md` updated; `scripts/build-style-mockups.mjs` draws it | `designStyles.test.ts` and `designTokens.test.ts` pass with the limits unchanged or lower; the Design system page shows it live; contrast of the small grey text checked (the mockups needed a darker grey than the first draft) | S |
 | 2 | **Shared parts** | In `index.css`, built on the existing `pk-*` kit where it fits: action bar, setup chips with a folded drawer, inspector panel, tool-group rows, credits marker, empty state, confirm dialog. Classes get unique names so a page cannot clash with the shell (a real problem in the mockups: `.st`, `.ic`, `.tx`, `.pl` were reused by pages) | Shared button classes still defined once; no new `!important`; a test page per part in dark and light, 1600 and 1024 | M |
 | 3 | **One sidebar** | New sidebar component for `layout: 'single'` next to `AppSidebar` and `VividSidebar`, reading the same groups in `src/config/workspaceNav.ts` (names, icons, Simple/Standard/Pro stay); Pinned (saved per user), fold state and shrink state saved; find box (a new command palette: see decision 5) | `uiModesNavDrift.test.ts` extended; every page reachable in every mode; keyboard use; Simple still hides Library, Moodboard and Research | M |

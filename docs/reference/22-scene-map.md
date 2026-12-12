@@ -21,6 +21,8 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `grid` | SetDesignGrid |  |
 | `camera` | SetDesignCamera | Viewport ("User Perspective") camera. |
 | `cameraPath?` | SetDesignCameraPath |  |
+| `animation?` | SetDesignAnimation | Keyframe animation of objects, cameras and lights (see src/setdesign/sceneAnimation.ts). |
+| `groups?` | SetDesignGroup[] | Groups of objects that move together (see src/setdesign/sceneGroups.ts). |
 | `cameras?` | SetDesignCameraObject[] | Scene cameras; the active one is used for camera view and reference frames. |
 | `output?` | { width: number; height: number } | Output size of reference frames in pixels. |
 | `shading?` | SetDesignShading |  |
