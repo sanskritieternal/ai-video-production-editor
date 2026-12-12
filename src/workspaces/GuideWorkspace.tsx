@@ -56,15 +56,26 @@ const Inline: React.FC<{ text: string }> = ({ text }) => (
     : <>{text}</>
 );
 
+const BLOCKS_AT_FIRST = 40;
+const BLOCKS_PER_STEP = 40;
+
 const DocBody: React.FC<{ doc: GuideDoc }> = ({ doc }) => {
   const blocks = useMemo(() => splitMarkdownBlocks(doc.body), [doc.body]);
+  // A long page (the generated master field list has hundreds of tables) is drawn in steps, so the page answers at once and the rest follows.
+  const [drawn, setDrawn] = useState(BLOCKS_AT_FIRST);
+  useEffect(() => { setDrawn(BLOCKS_AT_FIRST); }, [doc.id]);
+  useEffect(() => {
+    if (drawn >= blocks.length) return undefined;
+    const timer = window.setTimeout(() => setDrawn((n) => n + BLOCKS_PER_STEP), 30);
+    return () => window.clearTimeout(timer);
+  }, [drawn, blocks.length]);
   const heading = (tag: 'h1' | 'h2' | 'h3' | 'h4') => ({ children }: { children?: React.ReactNode }) => {
     const text = React.Children.toArray(children).map((c) => (typeof c === 'string' ? c : '')).join('');
     return React.createElement(tag, { id: `${doc.id}--${slugify(text)}` }, children);
   };
   return (
     <div className="guide-doc">
-      {blocks.map((block, i) => block.kind === 'diagram' ? (
+      {blocks.slice(0, drawn).map((block, i) => block.kind === 'diagram' ? (
         (() => { const Diagram = GUIDE_DIAGRAMS[block.name]; return Diagram ? <Diagram key={i} /> : null; })()
       ) : block.kind === 'table' ? (
         <div className="guide-table-wrap" key={i}>
@@ -250,7 +261,14 @@ const GuideWorkspace: React.FC = () => {
   const open = (v: View) => { setView(v); setQuery(''); };
   const jump = (docId: string, heading: string) => {
     open({ kind: 'doc', id: docId });
-    window.setTimeout(() => document.getElementById(`${docId}--${slugify(heading)}`)?.scrollIntoView({ block: 'start' }), 50);
+    // The heading may be in a part of a long page that is still being drawn: try again for a few seconds.
+    let tries = 0;
+    const find = () => {
+      const el = document.getElementById(`${docId}--${slugify(heading)}`);
+      if (el) el.scrollIntoView({ block: 'start' });
+      else if (tries++ < 40) window.setTimeout(find, 100);
+    };
+    window.setTimeout(find, 50);
   };
 
   return (
