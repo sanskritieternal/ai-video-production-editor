@@ -13,6 +13,7 @@ import { findSceneObject, getActiveCamera, outlinerItems } from './sceneModel.ts
 import { CAMERA_MOVE_PRESETS, DEFAULT_CAMERA_PATH, exportCameraPath, sortKeyframes } from './cameraPath.ts';
 import { buildBlenderScript } from './blenderExport.ts';
 import { toBlenderLocation } from './coords.ts';
+import { describeAnimation, describeGroups } from './builderCommands.ts';
 import { BUILTIN_ASSET_PACKS, buildAssetPackManifest, getAssetPackItemsByType, getDownloadableAssetPacks } from '../data/assetPacks.ts';
 
 export type CapturePass = 'beauty' | 'clay' | 'depth';
@@ -85,6 +86,23 @@ export const SET_DESIGN_TOOL_COMMANDS: Record<string, string> = {
   setdesign_seek_camera_path: 'cameraPath.seek',
   setdesign_camera_from_shot: 'camera.from_shot',
   setdesign_apply_material_preset: 'material.preset',
+  // Builder, animation and spatial checks (APP-718), commands in builderCommands.ts.
+  setdesign_group_objects: 'group.create',
+  setdesign_ungroup: 'group.ungroup',
+  setdesign_transform_group: 'group.transform',
+  setdesign_build_room: 'build.room',
+  setdesign_build_stairs: 'build.stairs',
+  setdesign_build_furniture: 'build.furniture',
+  setdesign_array_object: 'build.array',
+  setdesign_set_keyframe: 'animation.set_key',
+  setdesign_set_keyframes: 'animation.set_keys',
+  setdesign_remove_keyframes: 'animation.remove_keys',
+  setdesign_move_keyframe: 'animation.move_key',
+  setdesign_set_animation: 'animation.settings',
+  setdesign_seek_animation: 'animation.seek',
+  setdesign_check_relation: 'check.relation',
+  setdesign_check_collisions: 'check.collisions',
+  setdesign_check_camera_view: 'check.camera_view',
 };
 
 const PREFIX = 'Set Design (3D set/location blocking, Blender-style; coordinates Z up, metres, degrees): ';
@@ -154,6 +172,32 @@ export const SET_DESIGN_TOOL_DECLARATIONS = [
   { name: 'setdesign_seek_camera_path', description: `${PREFIX}jump the free view to the camera move pose at a time.`, parameters: commandSchema('cameraPath.seek') },
   { name: 'setdesign_camera_from_shot', description: `${PREFIX}set the view (or the active camera) from a storyboard shot's lens, yaw and pitch.`, parameters: commandSchema('camera.from_shot') },
   { name: 'setdesign_apply_material_preset', description: `${PREFIX}apply a built-in material preset to meshes.`, parameters: commandSchema('material.preset') },
+  { name: 'setdesign_group_objects', description: `${PREFIX}make a group of objects (default: the selection) that moves, turns and scales as one with setdesign_transform_group.`, parameters: commandSchema('group.create') },
+  { name: 'setdesign_ungroup', description: `${PREFIX}dissolve a group; the objects stay where they are.`, parameters: commandSchema('group.ungroup') },
+  { name: 'setdesign_transform_group', description: `${PREFIX}move, turn and/or scale all members of a group together about one pivot.`, parameters: commandSchema('group.transform') },
+  { name: 'setdesign_build_room', description: `${PREFIX}build a room as one group: floor, four walls with doors and windows cut in, optional ceiling. Sizes are inside measures in metres.`, parameters: commandSchema('build.room') },
+  { name: 'setdesign_build_stairs', description: `${PREFIX}build a straight staircase as one group.`, parameters: commandSchema('build.stairs') },
+  { name: 'setdesign_build_furniture', description: `${PREFIX}build a table, desk, chair, bed, shelf or sofa from boxes as one group, standing on the floor.`, parameters: commandSchema('build.furniture') },
+  { name: 'setdesign_array_object', description: `${PREFIX}copy an object in a line or in a circle (count includes the original).`, parameters: commandSchema('build.array') },
+  { name: 'setdesign_set_keyframe', description: `${PREFIX}set an animation keyframe on an object, camera or light at a time in seconds (values, or none to key it as it is now). Objects with keys are moved by setdesign_seek_animation. Read the result with setdesign_get_animation.`, parameters: commandSchema('animation.set_key') },
+  { name: 'setdesign_set_keyframes', description: `${PREFIX}set many keyframes on one object in one step (a path or a camera move).`, parameters: commandSchema('animation.set_keys') },
+  { name: 'setdesign_remove_keyframes', description: `${PREFIX}delete animation keyframes of an object (ids, times or all), or clear the whole animation (all=true without an object). Not the camera move: that is setdesign_remove_camera_keyframes.`, parameters: commandSchema('animation.remove_keys') },
+  { name: 'setdesign_move_keyframe', description: `${PREFIX}move an animation keyframe to another time.`, parameters: commandSchema('animation.move_key') },
+  { name: 'setdesign_set_animation', description: `${PREFIX}animation length (seconds), frames per second and loop.`, parameters: commandSchema('animation.settings') },
+  { name: 'setdesign_seek_animation', description: `${PREFIX}put every animated object where the animation says at a time; then setdesign_capture_frame renders that moment. Keyed objects are overwritten with the animated values.`, parameters: commandSchema('animation.seek') },
+  {
+    name: 'setdesign_get_animation',
+    description: `${PREFIX}the animation: length, fps, loop and every track with its keyframes (ids, times, values in Blender convention, easing), plus the groups of the set.`,
+    parameters: { type: 'object', properties: {} },
+  },
+  { name: 'setdesign_check_relation', description: `${PREFIX}how two objects relate: touching, overlapping and how deep, gap, centre distance, resting on top. Box based.`, parameters: commandSchema('check.relation') },
+  { name: 'setdesign_check_collisions', description: `${PREFIX}list meshes that cut into each other (deepest first). Touching is fine.`, parameters: commandSchema('check.collisions') },
+  { name: 'setdesign_check_camera_view', description: `${PREFIX}what a camera sees: each mesh in-frame, partly, outside or behind, with distance and place in the frame.`, parameters: commandSchema('check.camera_view') },
+  {
+    name: 'setdesign_batch',
+    description: `${PREFIX}run several commands as ONE undo step, e.g. build a room, add furniture and key a camera move. Stops at the first error and puts everything back (selection excluded). Each step is { command: id from setdesign_list_commands, args }. At most 100 steps.`,
+    parameters: toSchema({ commands: { type: 'array', description: 'Steps: [{ command: "build.room", args: { width: 5, depth: 4 } }, ...].', items: { type: 'object' } } }, ['commands']),
+  },
   {
     name: 'setdesign_list_presets',
     description: `${PREFIX}built-in presets and packs: HDRI environments, render presets (classic page), material presets, camera move presets and downloadable asset packs (with licence and source).`,
@@ -210,6 +254,8 @@ export const sceneOverview = (bus: SetDesignBus) => {
       setup: describeCamera(active, output.width / output.height),
     } : null,
     objects,
+    groups: describeGroups(scene),
+    animation: Object.keys(scene.animation?.tracks || {}).length ? { durationS: scene.animation!.durationS, fps: scene.animation!.fps, animatedObjects: Object.keys(scene.animation!.tracks).length, note: 'Call setdesign_get_animation for the keys.' } : null,
     selection: ui.selectedIds,
     activeObject: ui.activeId,
     view: { lookThroughCamera: ui.lookThroughCamera, preset: ui.viewPreset, ortho: ui.ortho, tab: ui.workspaceTab },
@@ -256,6 +302,32 @@ export const createSetDesignAgentExecutor = (deps: SetDesignAgentDeps): Record<s
         presets: CAMERA_MOVE_PRESETS.map((p) => ({ id: p.id, label: p.label })),
         export: exportCameraPath(path),
       };
+    },
+    setdesign_get_animation: async () => ({ ...describeAnimation(bus.getScene()), groups: describeGroups(bus.getScene()) }),
+    setdesign_batch: async (args) => {
+      const steps = Array.isArray(args.commands) ? args.commands as Array<Record<string, unknown>> : [];
+      if (!steps.length) throw new Error('Pass commands: a list of { command, args }.');
+      if (steps.length > 100) throw new Error('At most 100 steps per batch.');
+      if (bus.inInteraction()) throw new Error('Another edit is in progress; try again in a moment.');
+      const ids = steps.map((step, index) => {
+        const id = asString(step?.command);
+        if (!id) throw new Error(`Step ${index + 1} needs command.`);
+        if (id === 'edit.undo' || id === 'edit.redo') throw new Error(`Step ${index + 1}: undo and redo cannot be part of a batch.`);
+        return id;
+      });
+      bus.beginInteraction('Batch');
+      const results: unknown[] = [];
+      try {
+        steps.forEach((step, index) => {
+          const stepArgs = step.args && typeof step.args === 'object' ? step.args as Record<string, unknown> : {};
+          results.push({ command: ids[index], result: bus.run(ids[index], stepArgs) });
+        });
+      } catch (error) {
+        bus.endInteraction(false);
+        throw new Error(`Step ${results.length + 1} (${ids[results.length]}) failed: ${error instanceof Error ? error.message : String(error)} Nothing was changed.`);
+      }
+      bus.endInteraction(true);
+      return { steps: results.length, results };
     },
     setdesign_list_presets: async () => {
       const short = (items: ReturnType<typeof getAssetPackItemsByType>) => items.map((item) => ({ id: item.id, label: item.label, pack: item.packLabel, license: item.packLicense, ...(item.url ? { url: item.url } : {}), ...(item.renderPreset ? { settings: item.renderPreset } : {}), ...(item.metadata ? { values: item.metadata } : {}) }));

@@ -7,7 +7,7 @@
 | Part | Count |
 |---|---|
 | Script-package bible fields | 124 |
-| Typed record shapes (src/types.ts) | 150 |
+| Typed record shapes (src/types.ts) | 153 |
 | Enumerations (src/types.ts) | 62 |
 | Catalogs (presets and libraries) | 1353 |
 | Agent tools | 59 |
@@ -474,6 +474,42 @@ A scene camera object (Blender-style), separate from the viewport camera.
 | `loop?` | boolean |  | field |
 | `easing?` | 'linear' \| 'smooth' |  | field |
 
+#### `SetDesignKeyframe`
+
+One key of an object's animation (set design). Values are three.js space, like the object itself. Only the channels present are animated.
+
+| Field | Type | What it holds | Kind |
+|---|---|---|---|
+| `id` | string |  | field |
+| `time` | number | Seconds from the start of the animation. | field |
+| `position?` | SetDesignTransform |  | field |
+| `rotation?` | SetDesignTransform | Degrees, three.js XYZ Euler. | field |
+| `scale?` | SetDesignTransform | Meshes and models only. | field |
+| `lensMm?` | number | Cameras: focal length in millimetres. | field |
+| `power?` | number | Lights: power as the light stores it. | field |
+| `easing?` | 'linear' \| 'smooth' \| 'step' | How the value travels from this key to the next one. Default smooth. | field |
+
+#### `SetDesignAnimation`
+
+Keyframe animation of the set: one track per object id (asset, camera or light).
+
+| Field | Type | What it holds | Kind |
+|---|---|---|---|
+| `durationS` | number |  | field |
+| `fps` | number |  | field |
+| `loop?` | boolean |  | field |
+| `tracks` | Record<string, SetDesignKeyframe[]> |  | field |
+
+#### `SetDesignGroup`
+
+A named set of objects that is moved, turned and scaled together.
+
+| Field | Type | What it holds | Kind |
+|---|---|---|---|
+| `id` | string |  | field |
+| `name` | string |  | field |
+| `memberIds` | string[] |  | field |
+
 #### `SetDesignState`
 
 | Field | Type | What it holds | Kind |
@@ -483,6 +519,8 @@ A scene camera object (Blender-style), separate from the viewport camera.
 | `grid` | SetDesignGrid |  | field |
 | `camera` | SetDesignCamera | Viewport ("User Perspective") camera. | field |
 | `cameraPath?` | SetDesignCameraPath |  | field |
+| `animation?` | SetDesignAnimation | Keyframe animation of objects, cameras and lights (see src/setdesign/sceneAnimation.ts). | field |
+| `groups?` | SetDesignGroup[] | Groups of objects that move together (see src/setdesign/sceneGroups.ts). | field |
 | `cameras?` | SetDesignCameraObject[] | Scene cameras; the active one is used for camera view and reference frames. | field |
 | `activeCameraId?` | string \| null |  | internal state |
 | `output?` | { width: number; height: number } | Output size of reference frames in pixels. | field |
