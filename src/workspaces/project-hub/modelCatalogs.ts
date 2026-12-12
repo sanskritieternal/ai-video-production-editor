@@ -172,6 +172,7 @@ export type FilmingVideoModel =
     | 'ltx-2.5-pro-fal'
     | 'wan-3.0-fal'
     | 'wan-3.0-prime-fal'
+    | 'magi-2-fal'
     | 'happy-horse-t2v-fal'
     | 'happy-horse-i2v-fal'
     | 'flux-3-t2v-fal'
