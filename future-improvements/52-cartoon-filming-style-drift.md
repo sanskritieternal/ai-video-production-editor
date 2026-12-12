@@ -1,6 +1,6 @@
 # Plan 52: cartoon style drift in Filming
 
-Status: planned, not started. Date: 2026-12-08.
+Status: steps 0, 1 and 2 done; step 4 code built 2026-12-12 on branch `claude/plan52-step4` (APP-731), unit-tested only: P0-1, P0-2, P0-3, P0-4 and the P2-2 regression test (it failed on the code before the fix). Not built: P1-1 (a negative line would put "photorealistic" back, against P2-2), P1-2, P1-4. Not done: step 3 (one-shot live test), step 5 (matrix) and step 6 (re-film) need VEO Studio credits and the owner; steps 7 and 8 after them. Date: 2026-12-08, updated 2026-12-12.
 Owner decisions are marked **Owner**. Each step ends with a gate: the next step starts only when its gate passes.
 
 ## Problem
@@ -64,7 +64,14 @@ In the project "The Jar That Lied" (Visual Style: "Bright 2D cartoon"), Script, 
   - If "start frame: no": the code path is still dropping the frame. Stop and report.
 - Gate: the owner confirms the result.
 
-### Step 4: code fixes (on a branch, unit tests first)
+### Step 4: code fixes (on a branch, unit tests first) — BUILT 2026-12-12, unit-tested only
+
+- Branch `claude/plan52-step4`, tracker APP-731. Tests: `src/services/cartoonVideoPrompt.test.ts` (P2-2 and the parts below), updated `styleLock.test.ts` and `filmingAnchors.test.ts`.
+- P0-1: `lockVideoPrompt` in `promptStyle.ts` (uses `styleLockLead` and `styleLockTrail`, trail without "never photorealistic"); `adaptPromptForModel` runs it for video; Filming runs it again as the last step (after lens, sound and Veo element words) and sends no lens preset when locked; the motion writer gets the style note.
+- P0-2: `services/filmingLooks.ts`, the looks of the shot's characters and place (recognition signature, else the first sentence of the description), only when the style is locked.
+- P0-3: the anchor sentence says "characters" and is left out when no picture is sent; the old and new sentence are taken out of saved prompts.
+- P0-4: `services/filmingStartFrame.ts`, checked in `handleGenerateShotVideo` before any video request (one shot and every batch path go through it).
+- The Filming code lives only in `ProjectHubWorkspace.tsx`; the phase files under `project-hub/` hold no copy of it (FilmingPhase only shows `previewFilmingPrompt`).
 
 Priority order, from the root-cause note, with two changes:
 

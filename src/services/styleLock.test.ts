@@ -110,12 +110,17 @@ test('midjourney gets the medium first and photo terms as --no; flux gets no neg
   assert.doesNotMatch(flux, /photoreal/i);
 });
 
-test('video prompts are left alone', () => {
+// Plan 52 (P0-1): video prompts used to be left alone, and a cartoon project was filmed as photoreal. They are now locked too.
+test('video prompts are locked to the medium; without a lock they are left alone', () => {
   const prompt = 'Ava runs down the corridor. 35mm lens. Cinematic.';
-  assert.equal(
-    adaptPromptForModel('kling-v3-pro-t2v-fal', prompt, { kind: 'video', styleLock: LOCK }),
-    adaptPromptForModel('kling-v3-pro-t2v-fal', prompt, { kind: 'video' }),
-  );
+  const locked = adaptPromptForModel('kling-v3-pro-t2v-fal', prompt, { kind: 'video', styleLock: LOCK });
+  assert.ok(locked.startsWith('Art style: Classical Indian miniature painting.'), locked);
+  assert.ok(locked.endsWith('rendered in the Classical Indian miniature painting style.'), locked);
+  assert.match(locked, /Ava runs down the corridor\./);
+  assert.doesNotMatch(locked, /35mm|lens|cinematic|photoreal/i);
+  const plain = adaptPromptForModel('kling-v3-pro-t2v-fal', prompt, { kind: 'video' });
+  assert.equal(adaptPromptForModel('kling-v3-pro-t2v-fal', prompt, { kind: 'video', styleLock: null }), plain);
+  assert.match(plain, /35mm lens/);
 });
 
 test('writer guides stop asking for a photograph when the style is locked', () => {
@@ -125,7 +130,10 @@ test('writer guides stop asking for a photograph when the style is locked', () =
     assert.match(guide, /Classical Indian miniature painting/, model);
   }
   assert.match(promptStyleGuide('gemini-flash', 'image'), /finished photograph/);
-  assert.equal(promptStyleGuide('veo-3.1-generate-preview', 'video', LOCK), promptStyleGuide('veo-3.1-generate-preview', 'video'));
+  // The motion writer is told the medium too (plan 52); without a lock its guide is unchanged.
+  const videoGuide = promptStyleGuide('veo-3.1-generate-preview', 'video');
+  assert.equal(promptStyleGuide('veo-3.1-generate-preview', 'video', LOCK), `${videoGuide} ${styleLockWriterNote(LOCK!)}`);
+  assert.equal(promptStyleGuide('veo-3.1-generate-preview', 'video', null), videoGuide);
 });
 
 test('art direction notes split into direction and things to keep out', () => {
