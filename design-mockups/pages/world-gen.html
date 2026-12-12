@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>World generation</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.wg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) 320px;gap:16px;align-items:start}
+@media(max-width:1300px){.wg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wg .colR{grid-column:1/-1}}
+.stack>*+*{margin-top:12px}
+.ph{aspect-ratio:16/9;border-radius:8px;background:linear-gradient(135deg,#9ad0f5,#2c7a7b 55%,#173f4a)}.ph.b{background:linear-gradient(135deg,#f7d774,#c2410c 60%,#4a1d12)}.ph.c{background:linear-gradient(135deg,#f59e6c,#7c6cf0 60%,#2f2e72)}
+.wl{list-style:none;margin:0;padding:0}.wl li{display:flex;gap:10px;align-items:center;padding:6px;border:2px solid transparent;border-radius:10px;cursor:pointer}.wl li:hover{background:var(--sunken)}.wl li.sel{border-color:var(--acc);background:var(--acc-soft)}.wl .ph{width:84px;flex:none}
+.pv{background:var(--sunken);border:1px dashed var(--line2);border-radius:var(--r1);padding:8px 10px;font-size:12px;color:var(--fg2)}
+.drop{border:1px dashed var(--line2);border-radius:var(--r1);padding:10px;display:flex;gap:10px;align-items:center;font-size:13px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0;cursor:pointer}
+.mw{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#0008;padding:30px}.mw .modal{width:760px;max-width:100%}
+.frame{aspect-ratio:16/9;border-radius:8px;background:radial-gradient(circle at 30% 40%,#f7d774,#c2410c 30%,#173f4a 75%);display:grid;place-items:center;color:#fff;font-size:12px}
+.card-h{flex-wrap:wrap}.card-h .t-section{white-space:nowrap}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: E (generator: prompt + options left, history middle, selected-world assets right). Pro mode only. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Create · Images &amp; design</div><div class="t-page">World Generation</div><div class="t-muted">Generate explorable environments with World Model providers, manage results, and save assets.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge info">Pro mode only</span></span></div>
+
+<div class="callout warn" style="margin-bottom:14px"><span>⚠</span><span>Add your World Labs API key in Settings to generate worlds. <a href="settings.html">Open Settings</a> <span class="t-small">(shown only when no key is set)</span></span></div>
+
+<div class="actionbar"><div><b>Ready to generate</b><div class="t-small" id="abS">Text mode · World Labs · no price shown for this page</div></div><span class="sp"></span><button class="btn primary lg" id="gen">Generate World</button></div>
+
+<div class="wg">
+<!-- ============ FORM ============ -->
+<div class="card"><div class="card-h"><b class="t-section">New world</b><span class="sp t-small">Pick what you start from, then describe it.</span></div>
+ <div class="seg" id="modes" style="margin-bottom:12px"><button class="on" data-m="text">text</button><button data-m="image">image</button><button data-m="video">video</button></div>
+ <div class="field"><label class="t-label">World Name</label><input type="text" value="Pond market at dusk"></div>
+ <div class="field"><label class="t-label">World Model</label><select><option>World Labs · Marble 1.1</option><option>World Labs · Marble 1.1 Plus</option></select><span class="t-small">All World Labs options in the real list.</span></div>
+ <div class="field"><label class="t-label">Prompt</label><textarea rows="4" placeholder="Describe the world, atmosphere, and key landmarks...">A lantern-lit pond market at dusk, stalls on stilts over still water, a heron statue at the far end, warm fog.</textarea></div>
+
+ <div class="field" data-for="image"><label class="t-label">Image Input</label><img alt="World input" style="display:none">
+  <div class="drop"><label class="btn sm" style="cursor:pointer">Upload Image</label><span class="t-small">Upload an image or paste a URL.</span></div>
+  <input type="text" placeholder="https://..." style="margin-top:6px"><label class="chk"><input type="checkbox"> Image is 360° panorama</label><span class="t-small">Also read as: Treat the picture as a panorama.</span></div>
+ <div class="field" data-for="video"><label class="t-label">Video URL</label><input type="text" placeholder="https://..."><span class="t-small">Video uploads are not supported yet, use a URL.</span></div>
+
+ <div class="t-small">Reads "Generating World..." and is disabled while it runs. No cost line is shown.</div>
+ <div class="pv" style="margin-top:8px" id="stat">Status: ready.</div></div>
+
+<!-- ============ HISTORY ============ -->
+<div class="stack"><div class="card"><div class="card-h"><b class="t-section">World History</b></div>
+ <ul class="wl" id="wl">
+  <li data-w="1" class="sel"><div class="ph"></div><div style="flex:1"><b>Pond market at dusk</b><div class="t-small">text · 2 min ago</div></div></li>
+  <li data-w="2"><div class="ph b"></div><div style="flex:1"><b>Heron statue square</b><div class="t-small">image · yesterday · no mesh</div></div></li>
+  <li data-w="3"><div class="ph c"></div><div style="flex:1"><b>Lantern alley</b><div class="t-small">video · 2 days ago · no view link</div></div></li></ul>
+ <div class="empty" style="padding:12px;margin-top:8px">No worlds generated yet. <span class="t-small">(empty state)</span></div></div></div>
+
+<!-- ============ SELECTED ============ -->
+<div class="stack colR"><div class="card"><div class="card-h"><b class="t-section">Selected World</b><span class="sp badge neutral" id="selName">Pond market at dusk</span></div>
+ <div class="empty" id="noSel" style="display:none;padding:14px">Select a world to manage assets.</div>
+ <div id="selBody">
+  <div class="act"><div class="tx"><b>View</b><span>Walk around the world.</span></div></div>
+  <div class="row" style="margin-bottom:8px"><button class="btn sm" data-open="viewer">Open Viewer (In-App)</button><button class="btn sm" data-need="view">Open Viewer (New Tab)</button></div>
+  <div class="act"><div class="tx"><b>Mesh</b><span>A 3D shape you can place on a Set Design.</span></div></div>
+  <div class="row" style="margin-bottom:8px"><button class="btn sm" data-need="mesh">Add Mesh to Set Design</button><button class="btn sm" data-need="mesh">Save Mesh (GLB)</button><button class="btn sm" data-need="mesh">Download Mesh (GLB)</button></div>
+  <div class="act"><div class="tx"><b>Splat</b><span>The full-detail point cloud.</span></div></div>
+  <div class="row" style="margin-bottom:8px"><button class="btn sm" data-need="splat">Save Splat (Full)</button><button class="btn sm" data-need="splat">Download Splat (Full)</button></div>
+  <div class="act"><div class="tx"><b>Pictures</b><span>Panorama and thumbnail of the world.</span></div></div>
+  <div class="row" style="margin-bottom:8px"><button class="btn sm">Save Panorama</button><button class="btn sm">Save Thumbnail</button></div>
+  <div class="row" style="border-top:1px solid var(--line);padding-top:10px"><button class="btn sm" style="width:100%">Save All Assets</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn sm quiet" disabled>Mesh conversion</button><button class="btn sm quiet" disabled>Convert Splat → Mesh (Coming soon)</button><span class="t-small">Mesh conversion is not available in the World Labs API yet.</span></div>
+  <div class="t-small" style="margin-top:6px" id="dis"></div>
+ </div></div></div>
+</div>
+
+<div class="mw" id="viewer"><div class="modal"><div class="card-h"><b class="t-section" id="vt">Pond market at dusk</b><button class="btn sm quiet sp" data-close title="Close">×</button></div><div class="frame">In-app viewer (iframe) · drag to look around</div><p class="t-small" style="margin:8px 0 0">If the viewer blocks embedding, use "Open Viewer (New Tab)".</p></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Gap pass:</b> 5 strings added, 0 judged noise: Upload Image, Image is 360° panorama (the real checkbox label), Convert Splat → Mesh (Coming soon), the viewer-blocked hint in the in-app viewer dialog, and the World input preview (alt text of the chosen picture).</p>
+<p><b>Covers:</b> inventory 03 section WORLD_GEN (header, key warning, mode buttons, fields, Generate World, World History, Selected World buttons, viewer dialog).</p>
+<p><b>Where things went:</b> the form is the left card; the three mode buttons (text, image, video) change the fields (Image Input, Video URL). Generate World moved into the sticky action bar (the one filled button; in the app it sits at the foot of the form). World History in the middle; Selected World on the right, buttons grouped by what they save: view, mesh, splat, pictures, all. Click a history row to see the disabled states (no mesh, no view link). The in-app viewer is a dialog.</p>
+<p><b>Mode differences:</b> the page is Pro only. There is no Simple or Standard version.</p>
+<p><b>Not exact:</b> the image panorama checkbox label is not in the inventory; Marble model names, history sample rows and the mesh/splat groupings are examples. "Add Mesh to Set Design" also needs a handler (works only when opened from Set Design); shown disabled together with the mesh rule.</p>
+</div></details>
+</template>
+<script>window.PAGE={slug:'world-gen',title:'World',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var W={1:{n:'Pond market at dusk',view:1,mesh:1,splat:1},2:{n:'Heron statue square',view:1,mesh:0,splat:1},3:{n:'Lantern alley',view:0,mesh:1,splat:0}};
+ var cur=1,mode='text';
+ function modeApply(){
+  document.querySelectorAll('[data-for]').forEach(function(e){e.style.display=e.getAttribute('data-for')===mode?'':'none'});
+  document.getElementById('abS').textContent=mode+' mode · World Labs · no price shown for this page';
+ }
+ function selApply(){
+  var w=W[cur];document.getElementById('noSel').style.display=w?'none':'';document.getElementById('selBody').style.display=w?'':'none';
+  if(!w){document.getElementById('selName').textContent='none';return}
+  document.getElementById('selName').textContent=w.n;document.getElementById('vt').textContent=w.n;
+  var off=[];
+  document.querySelectorAll('[data-need]').forEach(function(b){var k=b.getAttribute('data-need');b.disabled=!w[k];if(!w[k]&&off.indexOf(k)<0)off.push(k)});
+  document.getElementById('dis').textContent=off.length?'Disabled for this world: '+off.map(function(k){return {view:'new-tab viewer (no view URL)',mesh:'mesh buttons (no mesh)',splat:'splat buttons (no splat)'}[k]}).join('; ')+'.':'';
+ }
+ document.getElementById('modes').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;mode=b.getAttribute('data-m');this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});modeApply()});
+ document.getElementById('wl').addEventListener('click',function(e){var li=e.target.closest('li');if(!li)return;cur=li.getAttribute('data-w');this.querySelectorAll('li').forEach(function(x){x.classList.toggle('sel',x===li)});selApply()});
+ document.getElementById('gen').addEventListener('click',function(){var b=this;b.textContent='Generating World...';b.disabled=true;document.getElementById('stat').textContent='Status: Generating World... (usually a few minutes)';setTimeout(function(){b.textContent='Generate World';b.disabled=false;document.getElementById('stat').textContent='Status: done. Added to World History.'},1500)});
+ document.addEventListener('click',function(e){
+  var op=e.target.closest('[data-open]');if(op)document.getElementById(op.getAttribute('data-open')).style.display='grid';
+  var cl=e.target.closest('[data-close]');if(cl)cl.closest('.mw').style.display='none';
+ });
+ document.querySelectorAll('.mw').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.style.display='none'})});
+ modeApply();selApply();
+})();
+</script>
+</body></html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>AI Assistant</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.chat{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;min-height:calc(100vh - 156px);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:var(--surface)}
+.side{border-right:1px solid var(--line);background:var(--surface2);display:flex;flex-direction:column;min-height:0}
+.side .head{padding:10px;display:flex;flex-direction:column;gap:8px}
+.side .list{flex:1;overflow:auto;padding:0 8px 8px}
+.proj{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:pointer;border-radius:var(--r1);font-weight:600;font-size:13px}.proj:hover{background:var(--sunken)}
+.thr{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 24px;border-radius:var(--r1);cursor:pointer;font-size:13px;color:var(--fg2)}.thr:hover{background:var(--sunken)}.thr.on{background:var(--acc-soft);color:var(--acc);font-weight:600}.thr .x,.proj .x{margin-left:auto;color:var(--fg3);cursor:pointer}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.mh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mh select{width:auto}
+.msgs{flex:1;min-height:300px;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+.b{max-width:76%;padding:10px 13px;border-radius:14px;font-size:14px}.b.u{align-self:flex-end;background:var(--acc);color:var(--acc-fg);border-bottom-right-radius:4px}.b.m{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.b .rate{margin-top:6px;display:flex;gap:6px}.src{font-size:12px;margin-top:6px;color:var(--fg2)}
+.tool{align-self:flex-start;font-size:12px;color:var(--fg3);font-style:italic}
+.comp{border-top:1px solid var(--line);padding:10px 14px;background:var(--surface)}
+.comp textarea{resize:none}
+.strip{margin:10px 14px 0;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface2)}
+.strip .sh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.step{border:1px solid var(--line);border-radius:var(--r1);padding:6px 10px;margin-top:6px;display:flex;gap:8px;align-items:center;font-size:12px}
+.coach{margin:10px 14px 0;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;padding:0 12px 12px}
+.mono{font-family:ui-monospace,Consolas,monospace}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D/E hybrid (full-bleed chat: threads left, conversation middle). Review group "AI Assistant". -->
+<div class="row" style="margin-bottom:10px"><div><div class="t-over">Review</div><div class="t-page" style="font-size:22px">AI Assistant</div></div>
+ <span class="t-muted">Plan and act with your production copilot. Allowed in Simple, Standard and Pro.</span>
+ <span style="margin-left:auto" class="row"><span class="badge neutral">No credits shown here: calls bill your connected provider</span></span></div>
+
+<div class="chat">
+ <aside class="side" aria-label="Conversations by project">
+  <div class="head"><button class="btn">+ New chat</button>
+   <button class="btn sm" title="Delete the chats of projects that were never saved or whose folder no longer exists">Clean up missing projects</button>
+   <div class="t-small" style="margin-top:-4px">While running it reads "Checking…" and is disabled.</div>
+   <input type="search" placeholder="Search chats" aria-label="Search chats in all projects"></div>
+  <div class="list">
+   <div class="proj" data-fold><span>⌄</span>The Jar That Lied <span class="badge acc">Open</span><span class="x" title="Delete all chats of this project (asks first)">×</span></div>
+   <div><div class="thr on">Plan the pond market scene<span class="x" title="Delete this chat">×</span></div><div class="thr">Fix Mira's scarf colour<span class="x">×</span></div><div class="thr">Music ideas for scene 3<span class="x">×</span></div></div>
+   <div class="proj" data-fold><span>⌄</span>Spring Lantern Fair<span class="x">×</span></div>
+   <div><div class="thr" title="Clicking opens that project">Storyboard from poem<span class="x">×</span></div></div>
+   <div class="proj" data-fold><span>›</span>Untitled (never saved)<span class="x">×</span></div>
+   <div style="display:none"><div class="thr" style="opacity:.5" title="This project was never saved, so its chat cannot be opened">Draft chat<span class="x">×</span></div></div>
+   <div class="t-small" style="padding:8px">Empty search result: "No chats match."</div>
+  </div>
+ </aside>
+
+ <section class="main">
+  <header class="mh">
+   <span style="font-size:20px">✦</span>
+   <div><b class="t-section">AI Assistant</b><div class="t-small">Project: The Jar That Lied · Plan the pond market scene</div></div>
+   <span style="margin-left:auto" class="row">
+    <select aria-label="AI provider" title="Hint for the chosen provider"><optgroup label="Local - on this computer"><option>Claude Code</option><option disabled>Ollama - not set up</option></optgroup><optgroup label="Cloud API"><option selected>Gemini</option><option>Anthropic</option><option disabled>OpenAI - not set up</option></optgroup></select>
+    <select aria-label="AI model"><option>gemini-3.1-pro-preview</option><option>gemini-3.1-flash-preview</option></select>
+    <button class="btn sm" title="Opens the small drawer and returns here">Quick popup</button>
+    <button class="btn sm danger">Clear chat</button></span>
+  </header>
+  <div class="t-small" style="padding:4px 14px;border-bottom:1px solid var(--line)">Popup version only: <b>Full view</b> and <b>Close</b> buttons, plus a "Search conversations" box and "Current conversation" select. Model select is disabled when there are fewer than 2 models.</div>
+
+  <div class="mh" style="padding:6px 14px" aria-label="Assistant conversations"><button class="btn sm">New chat</button><button class="btn sm">Rename</button><button class="btn sm">Archive</button><button class="btn sm danger">Delete</button><button class="btn sm">Export</button>
+   <details class="acc" style="margin:0 0 0 auto;min-width:260px"><summary>Legacy shared chat · 4 messages</summary><div class="in t-small">Older chats were shared by all projects. Saved draft: "Make the fox warmer". Last 3 messages shown here. <button class="btn sm" style="margin-top:6px">Import into this project</button></div></details></div>
+
+  <!-- Studio Agent strip -->
+  <div class="strip" id="strip"><div class="sh"><span class="sdot"></span><b>Studio Agent</b><span class="badge warn" id="stat">Needs approval</span><span class="badge acc" id="modeChip">Agent mode</span><span class="badge ok">Assistant control active</span><span class="badge neutral" id="apprChip">Approvals: important decisions</span><span class="badge neutral" title="capability title">Can edit timeline</span><span class="badge neutral">Queue running</span><span class="badge neutral">Approved remaining run</span>
+   <span style="margin-left:auto" class="row"><button class="btn sm">Resume Agent</button><button class="btn sm">Approve Run</button><button class="btn sm danger">Reject</button><button class="btn sm">Take control</button><button class="btn sm danger">Stop run</button></span></div>
+   <details class="acc" style="margin:0 10px 10px"><summary>Agent controls and queue <span class="meta">Idle / Planning / Needs approval / Working / Verifying / Verified / Needs review</span></summary><div class="in">
+    <div class="row"><div class="seg" data-seg="mode"><button class="on" data-v="Agent mode">Agent mode</button><button data-v="Manual only">Manual only</button></div><div class="seg" data-seg="appr"><button class="on" data-v="Approvals: important decisions">Important decisions</button><button data-v="Approvals: every action">Every action</button></div></div>
+    <div class="t-small" style="margin-top:6px">Origin: The Jar That Lied · Plan the pond market scene · Current step: Lay out scene 2 shots<br>Manual control note: in Manual only the agent waits for you. Approval requested: Replace shots 5 to 8 (scope: this run only). Snapshot: 20 shots, 4 scenes, 12 clips.</div>
+    <div class="card flat" style="margin-top:8px"><b>Task queue</b> <span class="t-small">Result summary: 3 of 5 steps done</span><div class="t-small">Next: Verify shot order</div>
+     <div class="step"><span class="badge ok">Done</span>Read the script and bible</div><div class="step"><span class="badge ok">Done</span>Draft 4 scene beats</div><div class="step"><span class="badge info">Running</span>Write shot prompts for scene 2</div><div class="step"><span class="badge neutral">Queued</span>Check continuity</div><div class="step"><span class="badge warn">Blocked</span>Needs your OK to replace shots 5 to 8</div><div class="t-small" style="margin-top:4px">Other step chips: Retry, Stopped. Quick-action buttons (Project Hub, Storyboard, Filming, Review Phase, Edit, Focus Clip) exist in the strip but are hidden on this page.</div></div></div></details></div>
+
+  <!-- Coach -->
+  <div class="coach" id="coach"><div class="card-h" style="padding:10px 12px 0"><div><b class="t-section">Quick Start Guide</b><div class="t-small">Your AI assistant — ask anything or use the quick actions below.</div></div><button class="btn sm sp" onclick="coach(false)">Hide Guide</button></div>
+   <div class="cg">
+    <div class="card flat"><div class="row"><b>Tip</b><button class="btn sm quiet" style="margin-left:auto" onclick="tip()">New tip</button></div><div id="tipTx" class="t-muted" style="margin-top:6px">Tip: Use Space to play/pause, C to cut, T to trim, Del to delete.</div><div class="t-small">5 rotating tips: shortcuts, moodboard, references, research query, drift.</div></div>
+    <div class="card flat"><div class="row"><b>Walkthrough <span id="wn">1</span>/5</b></div><div style="margin:6px 0"><b id="wt">Create or open a project</b><div class="t-small" id="wd">Start in Project Hub with a title and a premise.</div></div>
+     <div class="row"><button class="btn sm" id="wb" onclick="wk(-1)" disabled>Back</button><button class="btn sm" id="wx" onclick="wk(1)">Next</button><button class="btn sm" id="wa">Open Project Hub</button><button class="btn sm quiet" onclick="wk(0)">Restart</button></div></div>
+    <div class="card flat"><b>Assistant Memory</b><div class="t-small">Type <span class="mono">/remember …</span> in chat to save a note, or <span class="mono">/clear-memory</span> to wipe them.</div><textarea rows="2" placeholder="Example: Keep answers short. Always propose executable steps first." style="margin:6px 0"></textarea><div class="row"><button class="btn sm">Save Memory</button><span class="t-small">Feedback: 12 helpful / 2 needs work</span></div></div>
+    <div class="card flat"><b>Go to</b><div class="row" style="margin:6px 0;gap:6px"><span class="chip">🎬 My Project</span><span class="chip">🖼️ Make Image</span><span class="chip">🎥 Make Video</span><span class="chip">🗂️ Moodboard</span><span class="chip">⚙️ Settings</span><span class="chip">✅ Check Setup</span><span class="chip">🔑 Get Gemini Key</span><span class="chip">🔑 FAL Key</span><span class="chip">🔑 Replicate Key</span><span class="chip">🔑 Sonauto Key</span><span class="chip">🌅 Get Lighting Ideas</span></div>
+     <b>Ask AI</b><div class="row" style="margin-top:6px;gap:6px"><span class="chip">🗺️ How do I start?</span><span class="chip">➡️ What's next?</span><span class="chip">💡 Give me inspiration</span><span class="chip">🔑 Help me set up AI keys</span><span class="chip">🧠 Personalize the assistant</span></div></div>
+   </div></div>
+  <div class="strip" id="coachOff" style="display:none;padding:8px 12px"><span class="t-muted">Guide is hidden.</span> <button class="btn sm" onclick="coach(true)">Enable</button> <span class="t-small">It also hides itself after your first message.</span></div>
+
+  <div class="msgs" aria-live="polite">
+   <div class="b u">Plan the pond market scene. Mira finds the jar, Pip sells her a fake map.<div class="row" style="margin-top:6px;gap:6px"><span class="chip">📄 scene2_notes.docx · 14 KB</span></div></div>
+   <div class="b m">Here is a plan in 6 shots: 1 wide of the market, 2 Mira and the stall, 3 close on the jar...<div class="src">Sources: <a href="#">Otter folklore notes</a> · <a href="#">Market reference board</a></div><div class="rate"><button class="btn sm quiet">Helpful</button><button class="btn sm quiet">Improve</button></div></div>
+   <div class="tool">Performing action: add_storyboard_shots...</div>
+   <div class="card" style="align-self:flex-start;max-width:420px"><b>Claude Code asks for permission</b><div class="t-muted" style="margin:4px 0 8px">Replace shots 5 to 8 of scene 2</div><div class="row"><button class="btn sm">Allow once</button><button class="btn sm">Allow for this chat</button><button class="btn sm">Deny</button></div></div>
+   <div class="b m">Claude Code is thinking… <button class="btn sm danger" style="margin-left:8px">Stop</button><div class="t-small">Shows agent activity text when there is some. Stop appears for local agent backends only. A blank area with the guide above is the empty state.</div></div>
+  </div>
+
+  <div class="comp">
+   <div class="row" style="margin-bottom:6px"><div class="seg" data-seg="mode2"><button class="on">💬 Chat</button><button>🔍 Search</button><button>🧠 Deep Think</button></div><span class="t-small">per chat</span>
+    <span class="chip">🖼 thumbnail ×</span><span class="chip">📄 plan.pdf · 82 KB · first part ×</span><span class="t-small">Reading file…</span><span class="t-small" role="status">Attach notice line</span></div>
+   <div class="row" style="align-items:flex-end"><button class="btn" aria-label="Attach a file" title="Attach an image or a document (PDF, Word, Markdown, text, spreadsheet)">⬆</button>
+    <textarea rows="2" style="flex:1" aria-label="Assistant message" placeholder="Ask anything — e.g. 'Make me a cinematic image of a sunset'"></textarea><button class="btn primary" title="Disabled while the assistant is answering">Send</button></div>
+   <div class="t-small" style="margin-top:4px">Enter sends, Shift+Enter makes a new line. Several files can be attached.</div></div>
+ </section>
+</div>
+
+<div class="grid2" style="margin-top:16px">
+ <div class="card"><div class="card-h"><b class="t-section">AI Tools bubble (every other page)</b></div><div class="t-small">Not shown on this page. Menu items:</div>
+  <div class="act"><div class="tx"><b>Ask AI</b><span>Text assistant: opens the quick popup drawer (right side, Esc closes, focus trapped).</span></div></div>
+  <div class="act"><div class="tx"><b>Live</b><span>Voice session. Hidden in Simple mode.</span></div><button class="btn sm" onclick="document.getElementById('live').style.display=''">Preview</button></div></div>
+ <div class="modal-bg" id="live" style="display:none"><div class="modal"><div class="row"><b class="t-section">Live Director Mode</b><button class="btn quiet sm" style="margin-left:auto" onclick="document.getElementById('live').style.display='none'">×</button></div>
+  <div style="margin:10px 0;font-size:13px"><div style="color:var(--acc)">You: Mute the music in scene 2</div><div>AI: Done, music is muted.</div></div>
+  <div class="badge warn">Running Action: set_track_mute</div><div class="t-small" style="color:var(--bad)">Error text shows here (needs a Gemini live key; voice Zephyr).</div>
+  <div class="row" style="margin-top:10px"><button class="btn" style="background:var(--ok);color:#fff;border-color:var(--ok)">Start Director Mode</button><button class="btn danger">● Stop Director Mode</button></div>
+  <div class="t-small" style="margin-top:6px">Try saying: "Split this clip", "Mute music", or "Zoom in".</div></div></div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory covered:</b> 04 "AI_ASSISTANT" (all regions) plus section 6 (AI Tools bubble, quick popup, AIAssistant component, LiveConversation overlay).</p>
+<ul><li>Left sidebar, header selects, conversations bar and legacy chat accordion, Studio Agent strip (header chips, actions, toggle groups, queue with all step states), Quick Start Guide (tip, walkthrough with working Back/Next/Restart, memory, 11 Go to chips, 5 Ask AI chips, hidden state), messages (user, model, tool-call, permission card, loading and Stop, sources, rating), composer (mode pills, attachments, textarea, Send) are all on the page.</li>
+<li>Strip details, queue and Studio Agent controls are folded in one accordion so the chat stays quiet; the guide hides to a one-line bar.</li>
+<li>Popup-only items (Full view, Close, Search conversations, Current conversation select) are listed in a note line; quick-action buttons that are hidden here are noted too.</li>
+<li>Walkthrough step titles 2 to 5 (Import footage and audio; Generate look development; Build moodboard references; Review and iterate) are in the script below; the 5 tips are described not all typed out.</li>
+<li><b>Simple / Standard:</b> page is the same in all modes; Live is hidden in Simple. Pro shown.</li>
+<li>Nothing from the inventory is left unplaced.</li></ul></div></details>
+</template>
+<script>window.PAGE={slug:'ai-assistant',title:'AI Assistant',crumb:'Review'}</script>
+<script src="../shell.js"></script>
+<script>
+document.querySelectorAll('[data-fold]').forEach(function(p){p.addEventListener('click',function(e){if(e.target.classList.contains('x'))return;var n=p.nextElementSibling;var o=n.style.display==='none';n.style.display=o?'':'none';p.firstChild.textContent=o?'⌄':'›'})});
+document.querySelectorAll('.thr').forEach(function(t){t.addEventListener('click',function(){document.querySelectorAll('.thr').forEach(function(x){x.classList.remove('on')});t.classList.add('on')})});
+document.querySelectorAll('[data-seg]').forEach(function(s){s.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){s.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');if(s.dataset.seg==='mode')document.getElementById('modeChip').textContent=b.dataset.v;if(s.dataset.seg==='appr')document.getElementById('apprChip').textContent=b.dataset.v})})});
+function coach(on){document.getElementById('coach').style.display=on?'':'none';document.getElementById('coachOff').style.display=on?'none':''}
+var tips=['Tip: Use Space to play/pause, C to cut, T to trim, Del to delete.','Tip: Build a moodboard first; every later picture follows it.','Tip: Add references so characters keep the same face.','Tip: Use Search mode for a research query with sources.','Tip: Check drift: compare the last frame of one shot with the first of the next.'],ti=0;
+function tip(){ti=(ti+1)%tips.length;document.getElementById('tipTx').textContent=tips[ti]}
+var W=[['Create or open a project','Start in Project Hub with a title and a premise.','Open Project Hub'],['Import footage and audio','Bring in clips and sound.','Open Import'],['Generate look development','Try looks on a few frames.','Open Image Gen'],['Build moodboard references','Collect pictures that set the style.','Open Moodboard'],['Review and iterate','Check results and fix what is off.','Open Review']],wi=0;
+function wk(d){wi=d===0?0:Math.max(0,Math.min(4,wi+d));document.getElementById('wn').textContent=wi+1;document.getElementById('wt').textContent=W[wi][0];document.getElementById('wd').textContent=W[wi][1];document.getElementById('wa').textContent=W[wi][2];document.getElementById('wb').disabled=wi===0;document.getElementById('wx').disabled=wi===4}
+</script>
+</body></html>

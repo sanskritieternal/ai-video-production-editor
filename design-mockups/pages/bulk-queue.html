@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Bulk queue</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.bq{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.bq{grid-template-columns:minmax(0,1fr)}}.bq>*{min-width:0}
+.hide{display:none}.help{font-size:12px;color:var(--fg3)}
+.cs{display:flex;gap:8px;align-items:center;cursor:pointer;padding:3px 0}.cs input{width:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.sum{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--fg2)}.sum b{color:var(--fg)}
+.strip{border-radius:var(--r1);padding:8px 14px;margin-bottom:12px;background:var(--info-soft);color:var(--info);font-size:13px}
+.qt{min-width:900px}.qt td:nth-child(4) select,.qt td:nth-child(5) select{min-width:68px}.qt td:nth-child(2) textarea{min-width:120px}.qt td:last-child{white-space:nowrap}.qt td{vertical-align:top}.qt textarea{min-height:56px;resize:vertical;font-size:13px}.qt select{padding:5px 8px;font-size:13px;margin-bottom:4px}
+.ok2{color:var(--ok)}
+.res{width:72px;height:42px;border-radius:6px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);display:grid;place-items:center;color:#fff;font-size:10px}
+.rb{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ic{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px}.ic.danger{color:var(--bad)}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (list / table) with a settings column on the left. All modes. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Create · Batch &amp; import</div><div class="t-page">Bulk queue</div><div class="t-muted">Many prompts → many videos or images, a few at a time. The queue is kept when you close the app.</div></div>
+ <span style="margin-left:auto;text-align:right"><div class="sum" aria-label="Queue summary"><span><b id="sAll">6</b> rows</span><span><b id="sQ">3</b> queued</span><span><b id="sR">0</b> running</span><span><b id="sD">1</b> done</span><span><b id="sF">2</b> failed</span></div></span></div>
+
+<div class="actionbar"><div><b>Run controls</b><div class="t-small" id="stateTx">Idle. Rows that are queued will start a few at a time.</div></div><span class="sp"></span>
+ <button class="btn primary cost" id="bRun">Run 3 queued</button>
+ <button class="btn hide" id="bPause">Pause</button>
+ <button class="btn primary hide" id="bResume">Resume</button>
+ <button class="btn danger hide" id="bStop" title="No new row starts; rows already running finish">Stop</button>
+ <button class="btn danger hide" id="bCancel">Cancel running</button>
+ <span class="t-small hide" id="bStopping">Stopping after the running rows…</span>
+ <span class="t-small" style="margin-left:6px">(review states:</span><button class="btn quiet sm" id="stIdle">idle</button><button class="btn quiet sm" id="stRun">running</button><button class="btn quiet sm" id="stPause">paused</button><button class="btn quiet sm" id="stStopping">stopping</button><span class="t-small">)</span></div>
+<div class="strip hide" id="strip"></div>
+
+<div class="bq">
+ <section aria-label="Add prompts" class="card"><div class="card-h"><b class="t-section">Add prompts</b><span class="sp"><button class="btn sm">Import file</button></span></div>
+  <div class="help" style="margin-bottom:6px">.txt, .csv or .json</div>
+  <textarea rows="6" aria-label="Prompts to add" id="addTx" placeholder="One prompt per line. Or paste a CSV with a &quot;prompt&quot; column (optional aspect_ratio, duration, type, model), or a ScriptFlow export (…)"></textarea>
+  <button class="btn" id="addBtn" style="width:100%;margin-top:8px" disabled>Add 0 prompts</button>
+  <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><b class="t-label">New rows get</b>
+   <div class="seg" role="radiogroup" aria-label="Kind" style="margin:8px 0"><button class="on" role="radio">Video</button><button role="radio">Image</button></div>
+   <div class="field"><label class="t-label">Model</label><select aria-label="Default model"><option>Veo 3.1 Lite</option><option>Kling 2.5 (not set up)</option></select></div>
+   <div class="callout warn" style="margin-bottom:10px"><span>!</span><span>Kling 2.5 is not set up. <a href="settings.html">Open Settings</a></span></div>
+   <div class="g2"><div class="field"><label class="t-label">Aspect</label><select aria-label="Default aspect ratio"><option>16:9</option><option>9:16</option><option>1:1</option></select></div><div class="field"><label class="t-label">Length (s)</label><select aria-label="Default clip length"><option>4</option><option>6</option><option selected>8</option></select><span class="help">Video only</span></div></div>
+   <button class="btn sm" title="Give every queued and failed row this kind, model, aspect and length">Apply to queued rows</button></div>
+  <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><b class="t-label">Run settings</b>
+   <div class="g2" style="margin-top:6px"><div class="field"><label class="t-label">At a time</label><input type="number" min="1" value="2" aria-label="Rows at a time"></div><div class="field"><label class="t-label" title="Extra tries for a row that failed because the server was busy, slow or limiting requests. A refused key, a spent quota or a refused prompt is never retried. Every try can be billed. 0 = none.">Retries per row <span class="t-small">(Extra tries…)</span></label><input type="number" min="0" value="1" aria-label="Extra tries for a row that failed in a way that may pass on a second go"><span class="help">Extra tries for a row that failed in a way that may pass on a second go.</span></div></div>
+   <label class="cs"><input type="checkbox" checked>Place results on the Timeline in row order</label></div>
+  <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><b class="t-label">Spending limit</b><div class="help" style="margin-bottom:6px">The queue shows no price, so these limits are the guard.</div>
+   <div class="g2"><div class="field"><label class="t-label" title="…0 = no limit.">Rows per run</label><input type="number" min="0" value="20"><span class="help">0 = no limit</span></div><div class="field"><label class="t-label">Most paid items in one session</label><input type="number" min="0" value="50"><span class="help">0 = no limit</span></div></div></div>
+ </section>
+
+ <section aria-label="Queue" class="card" style="padding:0"><div style="padding:14px 16px 6px" class="card-h"><b class="t-section">Queue (<span id="qn">6</span>)</b><span class="sp bar"><button class="btn sm" id="retryF">Retry failed (2)</button><button class="btn sm" title="Number the rows 1…n in table order">Renumber</button><button class="btn sm" id="clearFin">Clear finished</button><button class="btn sm danger" id="clearAll">Clear all</button></span></div>
+  <div class="empty hide" id="qEmpty" style="margin:16px">The queue is empty. Paste prompts on the left, import a file, or use "Send to Bulk queue" on the ScriptFlow page.</div>
+  <div style="overflow:auto"><table class="tbl qt" aria-label="Bulk queue rows" id="qt"><thead><tr><th>#</th><th>Prompt</th><th>Kind / model</th><th>Aspect</th><th>Length</th><th>Status</th><th>Result</th><th aria-label="Actions"></th></tr></thead><tbody id="qb"></tbody></table></div>
+  <div class="t-small" style="padding:8px 16px">The real table is windowed (only visible rows are drawn) and keeps a minimum width of 860 px. Fields lock while a row runs.</div></section>
+</div>
+
+<div class="modal-bg hide" id="mdl" style="position:fixed;inset:0;z-index:60;border-radius:0"><div class="modal"><h3 class="t-section" id="mT" style="margin-bottom:8px"></h3><p class="t-muted" id="mP"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="mNo">Cancel</button><button class="btn danger" id="mYes">OK</button></div></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers</b> inventory 03 "BULK_QUEUE". Template B with the settings column on the left.</p>
+<ul>
+<li><b>Top bar and run controls</b>: title, sub-line, summary "N rows · N queued · N running · N done · N failed", and the control sets for idle (Run N queued, disabled at 0), running (Pause, Stop, Cancel running), paused (Resume, Stop, Cancel running) and stopping. Switch states with the review buttons. In the real page these controls are in the top bar; I put them in the sticky action bar. The status strip text is drawn for paused and running.</li>
+<li><b>Gap pass</b>: 7 strings added, 0 judged noise. Retries per row label with its tooltip, Actions column label, "The result is in Media" tooltip, Default aspect ratio and Default clip length labels, Renumber tooltip, and the "Remove rows?" confirm (opens from a row Remove button).</li>
+<li><b>Add prompts</b>: Import file, textarea (placeholder), "Add N prompt(s)" (disabled with none), "New rows get" (Video/Image, Model with "(not set up)" warning and Open Settings link, Aspect, Length (video only), Apply to queued rows), Run settings (At a time, Extra tries…, Place results on the Timeline in row order), Spending limit (Rows per run, Most paid items in one session).</li>
+<li><b>Queue</b>: Retry failed (N), Renumber, Clear finished, Clear all (all four ask first; two are mocked), empty state, and the table with all eight columns and per-row Retry / Run / Media / Remove. Statuses queued, running, done, failed with the error text.</li>
+<li>I shortened the "Items per session" wording to the inventory's "Most paid items in one session (0 = no limit)". Model lists are a small subset.</li>
+<li>Credit cost: the real Run confirm dialog says each row "can use account credits" and gives a rough price, so the credits marker stays on Run 3 queued and the per-row Run button (owner decision 2026-12-13: only where a cost is known).</li>
+<li><b>Modes</b>: Simple, Standard and Pro; no layout difference.</li>
+</ul></div></details>
+</template>
+<script>window.PAGE={slug:'bulk-queue',title:'Bulk queue',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ function sh(i,on){$(i).classList.toggle('hide',!on)}
+ var rows=[
+  ['A wide pond market at sunset, lanterns lighting one by one','Video','Veo 3.1 Lite','16:9','8','done','In Media'],
+  ['Mira the fox girl lifts the dusty blue jar, curious eyes','Video','Veo 3.1 Lite','16:9','8','queued',''],
+  ['Pip the otter boy grins behind a stall of river fish','Video','Veo 3.1 Lite','16:9','8','queued',''],
+  ['Fen the heron stands still at the reed edge, moonlight','Video','Veo 3.1 Lite','9:16','6','queued',''],
+  ['Poster of the pond market for the thumbnail','Image','Imagen 4','16:9','','failed','Quota reached for this model. Try again in a few minutes or pick another model (error text up to 160 characters)'],
+  ['Nico the hedgehog carries a basket of berries across the bridge','Video','Unknown: veo-2-old','16:9','8','failed','Model not found']];
+ var state='idle';
+ function row(r,i){var locked=r[5]==='running';var d=locked?' disabled':'';
+  return '<tr><td>'+(i+1)+'</td><td><textarea aria-label="Prompt of row '+(i+1)+'"'+d+'>'+r[0]+'</textarea></td>'+
+  '<td><select aria-label="Kind of row '+(i+1)+'"'+d+'><option'+(r[1]==='Video'?' selected':'')+'>Video</option><option'+(r[1]==='Image'?' selected':'')+'>Image</option></select><br><select aria-label="Model of row '+(i+1)+'"'+d+'><option>'+r[2]+'</option></select></td>'+
+  '<td><select'+d+'><option>'+r[3]+'</option></select></td><td>'+(r[4]?'<select'+d+'><option>'+r[4]+' s</option></select>':'<span class="t-small">n/a</span>')+'</td>'+
+  '<td><span class="badge '+({done:'ok',queued:'neutral',running:'info',failed:'bad'}[r[5]])+'">'+r[5]+'</span>'+(r[5]==='failed'?'<div class="t-small" style="max-width:200px">'+r[6].slice(0,160)+'</div>':'')+'</td>'+
+  '<td>'+(r[5]==='done'?'<div class="res">clip</div><span class="t-small" title="The result is in Media">'+r[6]+'</span>':'')+'</td>'+
+  '<td><div class="rb">'+(r[5]==='failed'||r[5]==='done'?'<button class="btn sm" title="Make it again (a new request)">'+(r[5]==='done'?'Make again':'Retry')+'</button>':'')+(r[5]==='queued'?'<button class="btn sm cost" '+(state==='running'?'disabled':'')+'>Run</button>':'')+(r[5]==='done'?'<button class="btn sm">Media</button>':'')+'<button class="ic danger" aria-label="Remove row '+(i+1)+'" data-rm="'+i+'">Remove</button></div></td></tr>'}
+ function draw(){$('qb').innerHTML=rows.map(row).join('');
+  var c=function(k){return rows.filter(function(r){return r[5]===k}).length};
+  $('sAll').textContent=rows.length;$('qn').textContent=rows.length;$('sQ').textContent=c('queued');$('sR').textContent=c('running');$('sD').textContent=c('done');$('sF').textContent=c('failed');
+  $('bRun').textContent='Run '+c('queued')+' queued';$('bRun').disabled=c('queued')===0;$('retryF').textContent='Retry failed ('+c('failed')+')';$('retryF').disabled=c('failed')===0;$('clearFin').disabled=c('done')===0;
+  sh('qEmpty',rows.length===0);$('qt').style.display=rows.length?'':'none'}
+ function setState(s){state=s;sh('bRun',s==='idle');sh('bPause',s==='running');sh('bResume',s==='paused');sh('bStop',s==='running'||s==='paused');sh('bCancel',s!=='idle');sh('bStopping',s==='stopping');
+  $('bCancel').style.display=s==='idle'?'none':'';
+  var m={idle:'Idle. Rows that are queued will start a few at a time.',running:'Running, 2 at a time.',paused:'Paused',stopping:'Stopping'};$('stateTx').textContent=m[s];
+  sh('strip',s==='paused'||s==='running');$('strip').textContent=s==='paused'?'Paused - rows already running finish; press Resume to continue.':'Running: row 2 and row 3 are being made (1 of 3 queued rows started).';
+  rows.forEach(function(r,i){if(r[5]==='running')r[5]='queued'});
+  if(s==='running'||s==='paused'){rows[1][5]='running';rows[2][5]='running'}
+  draw()}
+ $('stIdle').onclick=function(){setState('idle')};$('stRun').onclick=function(){setState('running')};$('stPause').onclick=function(){setState('paused')};$('stStopping').onclick=function(){setState('stopping')};
+ $('bRun').onclick=function(){setState('running')};$('bPause').onclick=function(){setState('paused')};$('bResume').onclick=function(){setState('running')};$('bStop').onclick=function(){setState('stopping')};
+ $('bCancel').onclick=function(){dlg('Cancel running?','Stops waiting for the running rows. They may still finish on the provider side.','Cancel running',function(){setState('idle')})};
+ var cb=null;function dlg(t,p,ok,f){$('mT').textContent=t;$('mP').textContent=p;$('mYes').textContent=ok;cb=f;sh('mdl',true)}
+ $('mNo').onclick=function(){sh('mdl',false)};$('mYes').onclick=function(){sh('mdl',false);if(cb)cb()};
+ $('clearFin').onclick=function(){dlg('Clear finished?','Removes the rows that are done. Their results stay in Media.','Clear finished',function(){rows=rows.filter(function(r){return r[5]!=='done'});draw()})};
+ $('clearAll').onclick=function(){dlg('Clear all?','Removes every row from the queue.','Clear all',function(){rows=[];draw()})};
+ $('retryF').onclick=function(){rows.forEach(function(r){if(r[5]==='failed')r[5]='queued'});draw()};
+ $('qb').addEventListener('click',function(e){var b=e.target.closest('[data-rm]');if(b){var ix=+b.dataset.rm;dlg('Remove rows?','Remove 1 row (row '+(ix+1)+') from the queue? Results already in Media stay there.','Remove',function(){rows.splice(ix,1);draw()})}});
+ $('addTx').oninput=function(){var n=this.value.split('\n').filter(function(x){return x.trim()}).length;$('addBtn').textContent='Add '+n+' prompt'+(n===1?'':'s');$('addBtn').disabled=n===0};
+ $('addBtn').onclick=function(){$('addTx').value.split('\n').filter(function(x){return x.trim()}).forEach(function(t){rows.push([t,'Video','Veo 3.1 Lite','16:9','8','queued',''])});$('addTx').value='';$('addTx').oninput();draw()};
+ setState('idle');
+})();
+</script>
+</body></html>

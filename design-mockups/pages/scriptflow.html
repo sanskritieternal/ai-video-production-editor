@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>ScriptFlow</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.sf{display:grid;grid-template-columns:minmax(260px,1fr) minmax(380px,1.6fr) minmax(280px,1fr);gap:14px;align-items:start}
+@media(max-width:1300px){.sf{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:12px}
+.hide{display:none}
+.help{font-size:12px;color:var(--fg3)}
+.scn{border:1px solid var(--line);border-radius:var(--r2);padding:12px;background:var(--surface)}
+.scn .hd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.ic{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px}.ic:disabled{opacity:.4}.ic.danger{color:var(--bad)}
+.slug{font-weight:600;font-size:13px}
+.cs{display:flex;gap:8px;align-items:center;cursor:pointer;padding:2px 0}.cs input{width:auto}
+.link{background:none;border:0;color:var(--acc);cursor:pointer;padding:0;text-decoration:underline;font-size:12px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.cast li{display:flex;gap:8px;justify-content:space-between;padding:3px 0;font-size:13px}
+.pill{display:inline-flex;gap:8px;align-items:center;background:var(--info-soft);color:var(--info);border-radius:99px;padding:3px 12px;font-size:12px}
+.stk{display:flex;flex-direction:column;gap:6px}
+textarea.pr{font-size:13px;background:var(--surface2)}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A/E (generator pipeline in three columns: script in, scenes with prompts in the middle, style and output on the right). -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Create · Batch &amp; import</div><div class="t-page">ScriptFlow</div><div class="t-muted">Script → scenes → one video prompt per scene → film, voice or storyboard.</div></div>
+ <span style="margin-left:auto" class="row"><span class="pill hide" id="busyPill"><span id="busyTx">Writing prompts…</span><button class="link" id="stopBusy">Stop</button></span><span class="t-small" title="Change it in Settings → Text model">Text model: Claude Sonnet (app model)</span></span></div>
+
+<div class="sf">
+ <!-- COLUMN 1 -->
+ <section class="col" aria-label="Script"><div class="card">
+  <div class="card-h"><b class="t-section">1 · Script</b><span class="sp"><button class="btn sm" id="impFile">Import file</button></span></div>
+  <textarea id="scriptTx" rows="14" aria-label="Script text" placeholder="Paste your script or narration here. (blank lines between paragraphs, or headings like &quot;INT. TEMPLE - NIGHT&quot; or &quot;Scene 2&quot;.)">INT. POND MARKET - SUNSET
+
+NARRATOR: At the pond market, everything had a price. Except the truth.
+
+Mira the fox girl finds a dusty blue jar on a stall.
+
+MIRA: How much for the jar?
+PIP: For you? Nothing. It only costs a little honesty.
+
+EXT. REED FIELD - NIGHT
+
+Fen the heron watches as the jar begins to swell.</textarea>
+  <div class="t-small" style="margin:6px 0">54 words · about 22 s of narration</div>
+  <div class="field"><label class="t-label">Split into scenes by</label><select id="mode" aria-label="Split mode"><option value="auto">Auto (headings, else dialogue or paragraphs)</option><option>Scene headings (INT./EXT., Scene 1…)</option><option>Paragraphs (blank line)</option><option>Every line</option><option value="words">By length (clip-sized pieces)</option><option>Dialogue (a scene for each speaker turn)</option></select><span class="help hide" id="modeHint">Pieces of about 16 words, to match 6 s clips.</span></div>
+  <button class="btn" id="splitBtn" style="width:100%">Split into 4 scenes</button></div></section>
+
+ <!-- COLUMN 2 -->
+ <section class="col" aria-label="Scenes"><div class="card">
+  <div class="card-h"><b class="t-section">2 · Scenes (4) · 2 with prompts</b></div>
+  <div class="bar" style="margin-bottom:10px"><button class="btn sm" id="writeP">Write prompts</button><button class="btn sm" title="Write every prompt again">Rewrite all from script</button><button class="btn sm" title="Vary the wording of every prompt, keeping its meaning">Vary wording</button></div>
+  <div class="callout warn hide" id="noModel" style="margin-bottom:10px"><span>!</span><span>No text model is ready: add a key in Settings → Text model. The first two buttons are disabled.</span></div>
+  <div class="card flat scriptflow-cast" style="margin-bottom:10px;background:var(--surface2)"><b class="t-label">Voices for the dialogue</b><ul class="cast" style="list-style:none;margin:6px 0;padding:0"><li><span>Narrator (1 line)</span><span class="t-muted">→ Aria (warm woman)</span></li><li><span>Mira (1 line)</span><span class="t-muted">→ Kid girl</span></li><li><span>Pip (1 line)</span><span class="t-muted">→ Kid boy</span></li></ul><div class="help">As on the Voice page: each speaker gets one voice, changed there.</div></div>
+  <div class="empty hide" id="noScenes">Paste a script on the left and press Split. Each scene gets its own video prompt, written in the style of the template on the right.</div>
+  <div class="stk" id="scenes">
+   <div class="scn"><div class="hd"><b>Scene 1</b><span class="slug">INT. POND MARKET - SUNSET</span><span class="badge neutral scene-speaker">Narrator · calm</span><span class="badge ok">edited</span><span style="margin-left:auto" class="bar"><button class="ic" disabled title="Move up">↑</button><button class="ic" title="Move down">↓</button><button class="ic" title="Merge with the next scene">Merge ↓</button><button class="ic">Split</button><button class="ic danger" title="Delete scene">Delete scene</button></span></div>
+    <label class="t-label">Scene 1 script (~5 s)</label><textarea rows="2">At the pond market, everything had a price. Except the truth.</textarea>
+    <textarea class="pr" rows="3" style="margin-top:6px" placeholder="Video prompt (written by AI, or type your own)">Wide golden-hour shot of a stilt-stall pond market, lanterns being lit, small animals trading, soft storybook painting, slow push in.</textarea>
+    <div class="bar" style="margin-top:6px"><button class="btn sm">Write prompt</button><button class="btn sm">Vary</button><button class="btn sm cost">Film</button><button class="btn sm" title="Open the Voice page with this scene's text">Voice</button></div></div>
+   <div class="scn"><div class="hd"><b>Scene 2</b><span class="slug">Mira finds the jar</span><span class="badge neutral scene-speaker">Mira · curious</span><span class="badge info">Written</span><span style="margin-left:auto" class="bar"><button class="ic">↑</button><button class="ic">↓</button><button class="ic" title="Merge: speaker differs, the merged scene keeps the first speaker">Merge ↓</button><button class="ic">Split</button><button class="ic danger">Delete scene</button></span></div>
+    <label class="t-label">Scene 2 script (~6 s)</label><textarea rows="2">Mira the fox girl finds a dusty blue jar on a stall. MIRA: How much for the jar?</textarea>
+    <textarea class="pr" rows="3" style="margin-top:6px" placeholder="Video prompt (written by AI, or type your own)">Medium shot: a red fox girl in a green scarf lifts a dusty blue clay jar, curious eyes, lantern glow behind her.</textarea>
+    <div class="bar" style="margin-top:6px"><button class="btn sm">Write prompt</button><button class="btn sm">Vary</button><button class="btn sm cost">Film</button><button class="btn sm" title="Open the Voice page with this scene's text">Voice</button></div></div>
+   <div class="scn"><div class="hd"><b>Scene 3</b><span class="slug">Pip's offer</span><span class="badge neutral scene-speaker">Pip · sly</span><span class="badge warn">no prompt</span><span style="margin-left:auto" class="bar"><button class="ic">↑</button><button class="ic">↓</button><button class="ic">Merge ↓</button><button class="ic">Split</button><button class="ic danger">Delete scene</button></span></div>
+    <label class="t-label">Scene 3 script (~4 s)</label><textarea rows="2">PIP: For you? Nothing. It only costs a little honesty.</textarea>
+    <textarea class="pr" rows="2" style="margin-top:6px" placeholder="Video prompt (written by AI, or type your own)"></textarea>
+    <div class="bar" style="margin-top:6px"><button class="btn sm">Write prompt</button><button class="btn sm" disabled title="Nothing to vary yet">Vary</button><button class="btn sm cost" disabled title="Write a prompt first">Film</button><button class="btn sm" title="Open the Voice page with this scene's text">Voice</button></div></div>
+   <div class="scn"><div class="hd"><b>Scene 4</b><span class="slug">EXT. REED FIELD - NIGHT</span><span class="badge neutral scene-speaker">Narrator · eerie</span><span class="badge warn">no prompt</span><span style="margin-left:auto" class="bar"><button class="ic">↑</button><button class="ic" disabled title="Move down">↓</button><button class="ic">Merge ↓</button><button class="ic">Split</button><button class="ic danger">Delete scene</button></span></div>
+    <label class="t-label">Scene 4 script (~5 s)</label><textarea rows="2">Fen the heron watches as the jar begins to swell.</textarea>
+    <textarea class="pr" rows="2" style="margin-top:6px" placeholder="Video prompt (written by AI, or type your own)"></textarea>
+    <div class="bar" style="margin-top:6px"><button class="btn sm">Write prompt</button><button class="btn sm" disabled>Vary</button><button class="btn sm cost" disabled>Film</button><button class="btn sm" title="Open the Voice page with this scene's text">Voice</button></div></div>
+  </div>
+  <button class="btn" style="margin-top:10px">+ Add scene</button>
+  <div class="row" style="margin-top:10px"><button class="btn sm" id="demoEmpty">Show empty state</button><button class="btn sm" id="demoBusy">Show busy state</button><button class="btn sm" id="demoNoModel">Show no model</button></div>
+ </div></section>
+
+ <!-- COLUMN 3 -->
+ <section class="col" aria-label="Style and output">
+  <div class="card"><div class="card-h"><b class="t-section">3 · Style</b></div>
+   <div class="field"><label class="t-label">Prompt template</label><select id="tpl"><optgroup label="Cinematic"><option>Cinematic storybook</option><option>Documentary calm</option></optgroup><optgroup label="Social"><option>Fast shorts</option></optgroup><optgroup label="Mine"><option>Pond market look (mine)</option></optgroup></select></div>
+   <div class="bar" style="margin-bottom:8px"><button class="btn sm" id="tplEdit">Edit</button><button class="btn sm">Duplicate</button><button class="btn sm">New</button><button class="btn sm danger" disabled title="Custom templates only">Delete</button><button class="btn sm" title="Import a template file, including VEO Studio's prompt_templates.json">Import</button><button class="btn sm" disabled title="No custom templates yet">Export mine</button></div>
+   <div class="help" style="margin-bottom:8px">Edit on a built-in template makes a copy. Import accepts template files, including VEO Studio's.</div>
+   <div class="card flat hide" id="tplEd" style="background:var(--surface2);margin-bottom:10px"><div class="field"><label class="t-label">Template name</label><input type="text" value="Pond market look"></div><div class="g2"><div class="field"><label class="t-label">Category</label><input type="text" value="Mine" aria-label="Template category"></div><div class="field"><label class="t-label">Short description</label><input type="text" value="Warm lantern light" aria-label="Template description"></div></div><div class="field"><label class="t-label">Instructions to the AI: who it is, the look, the rules, the length.</label><textarea rows="4" aria-label="Template instructions">You write one video prompt per scene in a warm painted storybook look. Max 60 words.</textarea></div><div class="bar" style="justify-content:flex-end"><button class="btn sm" id="tplCancel">Cancel</button><button class="btn primary sm">Save template</button></div></div>
+   <div class="field"><label class="t-label">Keep the same in every scene</label><textarea rows="3" aria-label="Consistency notes" placeholder="Look, era, palette, main character (e.g. 'a young monk in saffron robes, shaven head'), location…">Hand-painted storybook, amber lanterns; Mira: small red fox girl, green scarf.</textarea></div>
+   <div class="g2"><div class="field"><label class="t-label">Frame</label><select aria-label="Aspect ratio"><option>16:9 landscape</option><option>9:16 vertical</option><option>1:1 square</option></select></div><div class="field"><label class="t-label">Clip length</label><select><option>4 s</option><option>5 s</option><option selected>6 s</option><option>8 s</option><option>10 s</option></select></div><div class="field"><label class="t-label">Prompts at once</label><select aria-label="Prompts written at once"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div><div class="field"><label class="t-label">Clips at once</label><select aria-label="Clips filmed at once"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div></div>
+   <button class="link" id="varTog">Edit the "Vary wording" instructions</button>
+   <div class="hide" id="varBox" style="margin-top:6px"><textarea rows="3" aria-label="Rewrite instructions">Rewrite the prompt with different words but the same meaning, camera and length.</textarea><button class="btn sm" style="margin-top:4px">Reset</button></div></div>
+
+  <div class="card"><div class="card-h"><b class="t-section">4 · Use the scenes</b></div>
+   <div class="act"><div class="tx"><b>Film the scenes</b><span>Makes one clip per scene with the video engine.</span></div><button class="btn primary cost" id="filmAll">Film all scenes</button></div>
+   <div class="act"><div class="tx"><b>Put filmed clips on the Timeline</b><span>Disabled until a scene has a video.</span></div><button class="btn sm" disabled>Put filmed clips on the Timeline</button></div>
+   <div class="assemble-panel" style="border-top:1px solid var(--line);padding-top:10px"><div class="bar"><button class="btn sm" id="asm">Assemble rough cut</button><button class="link" id="optTog">Options</button></div>
+    <div class="hide" id="optBox" style="margin-top:8px"><label class="cs"><input type="checkbox" checked>Filmed clips, trimmed or slowed to each scene</label><label class="cs"><input type="checkbox" checked>Narration under each scene</label><label class="cs" style="margin-left:22px"><input type="checkbox">Make missing voices <span class="t-small">(confirm: "…This uses provider credits.")</span></label><label class="cs"><input type="checkbox" checked>Subtitles from the script text</label>
+     <div class="g2" style="margin-top:6px"><div class="field"><label class="t-label">Music bed (quiet, under the whole cut)</label><select><option>None</option><option>Pond lullaby.mp3</option></select><span class="help">Make or import music on the Music page to use it here.</span></div><div class="field"><label class="t-label">Between scenes</label><select><option>Straight cut</option><option>Cross-fade 0.5 s</option><option>Cross-fade 1 s</option></select></div></div></div>
+    <div class="t-small" style="margin-top:6px">4 clips + narration + subtitles placed after what is on the Timeline.</div></div></div>
+
+  <div class="card"><div class="card-h"><b class="t-section">Send on</b><span class="sp t-small">Other pages take these scenes</span></div>
+   <div class="act"><div class="tx"><b>Send to Bulk queue</b><span>Adds every prompt as a row.</span></div><a class="btn sm" href="bulk-queue.html" title="Add every prompt as a row of the Bulk queue (pick models, retry, run many at once)">Send to Bulk queue</a></div>
+   <div class="act"><div class="tx"><b>Send to Storyboard (with narration)</b></div><button class="btn sm">Send</button></div>
+   <div class="act"><div class="tx"><b>Send to Storyboard (pictures only)</b></div><button class="btn sm">Send</button></div>
+   <div class="act"><div class="tx"><b>Voice the narration</b><span>Opens the Voice page.</span></div><a class="btn sm" href="voice.html">Voice the narration</a></div>
+   <div class="act"><div class="tx"><b>Copy prompts</b></div><button class="btn sm">Copy prompts</button></div>
+   <div class="bar" style="padding-top:8px;border-top:1px solid var(--line)"><span class="t-small">Export as</span><button class="btn sm">.txt</button><button class="btn sm">Numbered .txt</button><button class="btn sm">.csv</button><button class="btn sm">.json</button></div>
+   <div class="bar" style="padding-top:8px;margin-top:8px;border-top:1px solid var(--line)"><button class="btn danger sm" id="clearBtn">Clear scenes</button><span class="t-small">asks first</span></div></div>
+ </section>
+</div>
+
+<div class="modal-bg hide" id="mdl" style="position:fixed;inset:0;z-index:60;border-radius:0"><div class="modal"><h3 class="t-section" id="mT" style="margin-bottom:8px"></h3><p class="t-muted" id="mP"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="mNo">Cancel</button><button class="btn primary" id="mYes">OK</button></div></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers</b> inventory 03 "SCRIPTFLOW". Template A/E (three columns; stacked below 1300 px as in the real page).</p>
+<ul>
+<li><b>Top bar</b>: title, sub-line, "Text model: …" with its tooltip, busy pill with "Stop" (use "Show busy state").</li>
+<li><b>Gap pass</b>: 13 strings added, 0 judged noise. Added: the Split the script again? and Make the narration? confirm dialogs (opened by Split and by ticking Make missing voices), aria-labels and tooltips for Import, Template category / description / instructions, Consistency notes, Aspect ratio, Prompts written at once, Clips filmed at once, Rewrite instructions, Send to Bulk queue. The per-scene Voice buttons carry the Open the Voice page tooltip.</li>
+<li><b>Column 1</b>: Import file, Script text (placeholder), word counter, Split-mode select with all six options and the "words" hint, "Split into N scenes".</li>
+<li><b>Column 2</b>: the three AI buttons (no credits marker: the real page shows no cost for writing prompts; only Film carries it), no-model warning, "Voices for the dialogue" card, empty state, four scene cards covering every control (speaker chip, status chip, ↑ ↓ Merge ↓ Split Delete scene, script and prompt boxes, Write prompt / Vary / Film / Voice), "+ Add scene". Scene 3 and 4 show the disabled states.</li>
+<li><b>Column 3</b>: template select with optgroups, Edit / Duplicate / New / Delete / Import / Export mine, inline editor (Save template, Cancel), "Keep the same in every scene", Frame / Clip length / Prompts at once / Clips at once, the folded "Vary wording" instructions, "4 · Use the scenes" (Film all scenes, Put filmed clips on the Timeline, Assemble rough cut with folded Options), then send-on actions and four exports and "Clear scenes" (asks first).</li>
+<li>I moved the send/export/copy buttons into a "Send on" card to separate them from Film. In the real page they sit in column 3 below the assemble panel. Film all scenes is the single filled button; the confirm dialogs (film, narration credits, clear scenes) are mocked for Film all scenes and Clear scenes only.</li>
+<li>Owner decision 2026-12-13: the credits marker stays only on Film all scenes and the per-scene Film buttons, because the real confirm dialog says "This can use account credits". Write prompt, Write prompts, Rewrite all and Vary carry none.</li>
+<li><b>Modes</b>: Simple, Standard and Pro all show this page with the same layout.</li>
+</ul></div></details>
+</template>
+<script>window.PAGE={slug:'scriptflow',title:'ScriptFlow',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ function sh(i,on){$(i).classList.toggle('hide',!on)}
+ $('mode').onchange=function(){sh('modeHint',this.value==='words')};
+ $('tplEdit').onclick=function(){sh('tplEd',true)};$('tplCancel').onclick=function(){sh('tplEd',false)};
+ $('varTog').onclick=function(){var h=$('varBox').classList.toggle('hide');this.textContent=h?'Edit the "Vary wording" instructions':'Hide'};
+ $('optTog').onclick=function(){var h=$('optBox').classList.toggle('hide');this.textContent=h?'Options':'Hide options'};
+ $('demoEmpty').onclick=function(){var e=$('scenes').classList.toggle('hide');sh('noScenes',e)};
+ $('demoBusy').onclick=function(){var h=$('busyPill').classList.toggle('hide');if(!h)$('busyTx').textContent='Writing prompts…'};
+ $('stopBusy').onclick=function(){sh('busyPill',false)};
+ $('demoNoModel').onclick=function(){var s=$('noModel').classList.toggle('hide');['writeP'].forEach(function(i){$(i).disabled=!s})};
+ function dlg(t,p,ok){$('mT').textContent=t;$('mP').textContent=p;$('mYes').textContent=ok;sh('mdl',true)}
+ $('filmAll').onclick=function(){dlg('Film all scenes?','2 clips of 6 s at 16:9 will be filmed with Veo, 2 at a time. This can use credits.','Film')};
+ $('clearBtn').onclick=function(){dlg('Clear scenes?','All 4 scenes and their prompts are removed from this page.','Clear')};
+ $('mNo').onclick=$('mYes').onclick=function(){sh('mdl',false)};
+ $('splitBtn').onclick=function(){sh('busyPill',false);$('scenes').classList.remove('hide');sh('noScenes',false);dlg('Split the script again?','Replace the 4 current scenes and their prompts with 4 new scenes?','Replace scenes')};
+ var mk=document.querySelector('#optBox .cs:nth-of-type(3) input');if(mk)mk.addEventListener('change',function(){if(mk.checked)dlg('Make the narration?','3 narration lines will be made with Aria (warm woman), each speaker in their own voice (2 in a locked character voice). This uses provider credits.','Make 3')});
+})();
+</script>
+</body></html>

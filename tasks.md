@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 31 |
-| Owner list (O-, L-) | 92 |
-| Plans in future-improvements/ | 8 of 78 |
+| Tracker rows (APP, GEN) | 32 |
+| Owner list (O-, L-) | 93 |
+| Plans in future-improvements/ | 9 of 79 |
 | Completed or closed tracker rows | 622 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -50,6 +50,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-760 | App | Improvement | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other scene and shows the… | Pending | Not fixed |
 | APP-761 | App | Issue | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 | Pending | Not fixed |
+| APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Not started; decisions answered and mockups updated 2026-12-13, next is stage 1 on the owner's word (O-221) |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -163,6 +164,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-218 | Open | Guide sync (APP-735): look at the new Reference group and decide about the committed history | Open the Guide in a development build (`npm run electron:dev`), open **Reference**, then **Timeline**, and try **Run gu… |
 | O-219 | Open | Speaker tools and offline transcription need two real files (APP-137, APP-139) | 1) A recording of 2 or more people talking, 3 to 10 minutes, with the number of speakers and turns known, plus a 10 to… |
 | O-220 | Open | MAGI-2 (APP-711): make one short clip with MAGI-2 (FAL) from text and one from a start frame in Make Video (about $0.50 each at 5 s; costs money). Check that the clip plays, has sound, and that the p… | Check on your machine, with your fal key. |
+| O-221 | Open | Plan 96 (new look and one sidebar): the ten decisions are answered; look through the updated mockups and send notes | The ten decisions were answered on 2026-12-13 (listed in plan 96 under "Decisions"). Still yours: (1) the mockups were… |
 
 ## 3. Plans in future-improvements/
 
@@ -248,6 +250,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | option A built 2026-12-10 and released in 3.2.247 (merged to main). Options B and C not built. Tracker: APP-711. |
 | [94-upstream-mcp-compare.md](future-improvements/94-upstream-mcp-compare.md) 94. Upstream MCP (agent tools): compare report | Built or merged (check the file for leftovers) | option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714. |
 | [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | option A built 2026-12-10 (the ACES Transform effect and the export fix) and released in 3.2.247 (merged to main). Items 2 to 4 not built (float nodes, 3D and depth, OpenEXR). Tracker: APP-713, APP-7… |
+| [96-redesign-new-look-and-single-sidebar.md](future-improvements/96-redesign-new-look-and-single-sidebar.md) Plan 96: a calmer look and one sidebar, page by page | Open | planned 2026-12-13, decisions answered and mockups updated 2026-12-13, not started; next is stage 1 on the owner's word. Tracker: APP-781. Owner decisions: O-221 (answered 2026-12-13, see "Decisions"… |
 
 ## 4. Completed and closed tracker rows
 

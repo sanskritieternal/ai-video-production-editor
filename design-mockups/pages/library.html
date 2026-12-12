@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Library</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.lib{display:grid;grid-template-columns:210px minmax(0,1fr) 300px;gap:16px;align-items:start}
+.lib.noinsp{grid-template-columns:210px minmax(0,1fr)}.lib.noinsp .inspc{display:none}
+.side{position:sticky;top:0}
+.side .lbl{margin:12px 8px 4px}.cb{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:7px 10px;border-radius:var(--r1);cursor:pointer;color:var(--fg2);text-align:left}.cb:hover{background:var(--sunken)}.cb.on{background:var(--acc-soft);color:var(--acc);font-weight:600}.cb .n{margin-left:auto;font-size:11px;color:var(--fg3)}
+.sf{display:flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:var(--r1);padding:0 8px;background:var(--surface)}.sf input{border:0;box-shadow:none;padding:7px 2px;background:transparent}.sf input:focus-visible{box-shadow:none}
+.grid{display:grid;gap:12px}.grid.S{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}.grid.M{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.grid.L{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.ac{border:2px solid var(--line);border-radius:var(--r2);background:var(--surface);overflow:hidden;cursor:pointer;position:relative}.ac.sel{border-color:var(--acc)}
+.ac .pv{aspect-ratio:16/10;display:grid;place-items:center;font-size:26px;color:#fff;position:relative}
+.ac .bd{position:absolute;left:6px;top:6px;font-size:10px}.ac .pt{position:absolute;right:6px;top:6px;font-size:10px}
+.ac .m{padding:7px 9px}.ac .m b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac .m span{font-size:11px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ac .hv{position:absolute;right:6px;bottom:62px;display:none;gap:4px}.ac:hover .hv{display:flex}.hv .btn{padding:2px 7px;font-size:11px;background:var(--surface)}
+.g1{background:linear-gradient(135deg,#7c6cf0,#3b3a8f)}.g2{background:linear-gradient(135deg,#34c38f,#0e6b6b)}.g3{background:linear-gradient(135deg,#f0a35e,#a23a5a)}.g4{background:linear-gradient(135deg,#5ec6f0,#2a5aa2)}.g5{background:linear-gradient(135deg,#8b8ba3,#3a3a52)}.g6{background:linear-gradient(135deg,#e9c46a,#7a6a2a)}
+.facts{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;font-size:13px;margin:10px 0}.facts dt{color:var(--fg3)}.facts dd{margin:0;word-break:break-all}
+.pk{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px}
+.pkb{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;background:var(--surface);cursor:pointer;margin-bottom:6px}.pkb.on{border-color:var(--acc);background:var(--acc-soft)}.pkb b{display:block;font-size:13px}.pkb span{font-size:11px;color:var(--fg3)}
+.ql{position:fixed;inset:0;z-index:70;background:#000b;display:none;place-items:center}.ql.open{display:grid}.ql .box{width:min(720px,92vw);background:var(--surface);border-radius:var(--r2);overflow:hidden;box-shadow:var(--sh)}.ql .hd{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.ql .bd2{aspect-ratio:16/9;display:grid;place-items:center;color:#fff;font-size:44px}
+.stat{font-size:12px;color:var(--fg3)}
+@media(max-width:1300px){.lib{grid-template-columns:200px minmax(0,1fr)}.lib .inspc{grid-column:1/-1}.side{position:static}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (three-pane list). Hidden in Simple mode. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Assets</div><div class="t-page">Library</div><div class="t-muted">Reusable media and packs, across this project and your recent projects.</div></div>
+ <span style="margin-left:auto" class="t-small">Keys: ←↑↓→ move · Space quick look · Esc clears</span></div>
+
+<div class="lib" id="lib">
+ <aside class="card side" style="padding:10px"><div class="sf" style="margin-bottom:6px"><span>🔍</span><input type="search" id="q" placeholder="Search" aria-label="Search"><button class="btn quiet sm" id="qx" aria-label="Clear search" style="display:none">✕</button></div>
+  <div class="t-over lbl">Library</div>
+  <button class="cb on" data-c="all" data-t="All assets">▥ All assets<span class="n">11</span></button><button class="cb" data-c="image" data-t="Images">▣ Images<span class="n">4</span></button><button class="cb" data-c="video" data-t="Videos">▶ Videos<span class="n">3</span></button><button class="cb" data-c="audio" data-t="Audio">♪ Audio<span class="n">2</span></button><button class="cb" data-c="ref" data-t="References">⌖ References<span class="n">2</span></button><button class="cb" data-c="shot" data-t="Shots">🎞 Shots<span class="n">6</span></button><button class="cb" data-c="gen" data-t="Generated">✦ Generated<span class="n">7</span></button>
+  <div class="t-over lbl">Sources</div>
+  <button class="cb" data-c="stock" data-t="Unsplash stock">📷 Unsplash stock</button><button class="cb" data-c="packs" data-t="Asset packs">📦 Asset packs<span class="n">4</span></button>
+  <div class="stat" style="padding:10px 8px 0" id="foot">Loading other projects…</div>
+  <details class="acc"><summary>Footer messages</summary><div class="in t-small">"Loading other projects…"<br>"Assets from other projects are available in the desktop app."<br>"Could not load assets from recent projects."<br>"Save a project to grow the library across projects."</div></details></aside>
+
+ <main>
+  <!-- toolbar -->
+  <div class="row" style="margin-bottom:12px"><b class="t-section" id="ttl">All assets · 11</b>
+   <span style="margin-left:auto" class="row" id="tools"><button class="btn sm" title="Hidden for Unsplash and Packs; only when the editor offers it. Accepts image, video, audio, .mkv .mov .avi .wav .flac .aac .m4a .otio, many files">⇪ Upload files</button>
+    <select id="sort" aria-label="Sort" style="width:auto"><option>Recent first</option><option>Name</option><option>Project</option></select>
+    <div class="seg" role="radiogroup" aria-label="Thumbnail size" id="sz"><button data-s="S" title="small thumbnails">S</button><button data-s="M" class="on" title="medium thumbnails">M</button><button data-s="L" title="large thumbnails">L</button></div></span></div>
+
+  <!-- asset grid -->
+  <section id="p-grid"><div class="grid M" id="grid">
+   <div class="ac sel" data-k="image video gen shot" data-n="mira tidepool storyboard"><div class="pv g1">▣<span class="bd badge neutral">storyboard</span></div><div class="m"><b>Mira at the tidepool</b><span>Gemini Image</span></div><div class="hv"><button class="btn" title="Edit in Photo">✎ Photo</button><a class="btn" href="#" title="Download">⬇</a></div></div>
+   <div class="ac" data-k="image gen shot" data-n="pip market sketch"><div class="pv g2">▣<span class="bd badge neutral">sketch</span></div><div class="m"><b>Pip at the market</b><span>Gemini Image</span></div><div class="hv"><button class="btn">✎ Photo</button><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="video gen shot" data-n="fen reed clip"><div class="pv g4">▶<span class="bd badge neutral">storyboard video</span></div><div class="m"><b>Fen on the reed</b><span>Veo 3.1 Lite</span></div><div class="hv"><button class="btn" title="Open in Edit">✎ Edit</button><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="image shot ref" data-n="nico stall start frame"><div class="pv g3">▣<span class="bd badge neutral">start frame</span></div><div class="m"><b>Nico's stall</b><span>The Jar That Lied</span></div><div class="hv"><button class="btn">✎ Photo</button><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="image shot" data-n="boru end frame"><div class="pv g6">▣<span class="bd badge neutral">end frame</span><span class="pt badge acc">Lantern Night</span></div><div class="m"><b>Boru at dusk</b><span>Lantern Night</span></div><div class="hv"><button class="btn">✎ Photo</button><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="ref" data-n="jar motion ref"><div class="pv g5">⌖<span class="bd badge neutral">motion ref</span></div><div class="m"><b>Jar wobble</b><span>Reference</span></div><div class="hv"><button class="btn">✎ Photo</button><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="audio gen" data-n="pond ambience"><div class="pv g5">♪<span class="bd badge neutral">Audio</span></div><div class="m"><b>Pond ambience</b><span>ElevenLabs Sound</span></div><div class="hv"><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="audio" data-n="market chatter"><div class="pv g5">♪<span class="bd badge neutral">Audio</span></div><div class="m"><b>Market chatter</b><span>Imported</span></div><div class="hv"><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="video gen" data-n="mira jar clip"><div class="pv g4">▶<span class="bd badge neutral">video</span></div><div class="m"><b>Mira meets the jar</b><span>Veo 3.1 Lite</span></div><div class="hv"><button class="btn">✎ Edit</button><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="video" data-n="drone pond"><div class="pv g4">▶<span class="bd badge neutral">video</span><span class="pt badge acc">The Tide Clock</span></div><div class="m"><b>Pond flyover</b><span>The Tide Clock</span></div><div class="hv"><button class="btn">✎ Edit</button><a class="btn" href="#">⬇</a></div></div>
+   <div class="ac" data-k="gen" data-n="jar 3d model glb"><div class="pv g1">3D<span class="bd badge neutral">3D</span></div><div class="m"><b>Jar.glb</b><span>Set Design</span></div><div class="hv"><a class="btn" href="#">⬇</a></div></div>
+  </div>
+  <div class="t-small" style="margin-top:8px">Hover a card for its actions: "Edit in Photo" (images, references), "Open in Edit" (videos that are not archives), "Download". Videos play muted on hover. Placeholders: "Audio", "3D" or "Archive" for zip/exr/glb/gltf/fbx/obj, a box icon otherwise. Badges show the kind, or the detail (storyboard, sketch, start frame, end frame, motion ref, storyboard video). A project-name tag marks assets from other projects. Click selects; double-click opens quick look.</div>
+  <div class="empty" id="none" style="display:none"><div style="font-size:28px">🖼</div><b>Nothing here yet</b><div id="nonesub">Generate or import media and it shows up here automatically.</div></div></section>
+
+  <!-- Unsplash -->
+  <section id="p-stock" style="display:none">
+   <div class="callout warn" style="margin-bottom:10px"><span>⚠</span><span>Add your Unsplash Access Key in Settings (Access Key only).</span></div>
+   <form class="row" onsubmit="return false" style="margin-bottom:8px"><input type="text" placeholder="Search Unsplash" value="cinematic production design" style="flex:1;min-width:220px"><select style="width:140px" aria-label="Orientation"><option selected>Landscape</option><option>Portrait</option><option>Square</option></select><button class="btn primary" id="sbtn">Search</button></form>
+   <div class="t-small" style="margin-bottom:10px" id="sstat">Add an Unsplash Access Key in Settings to search stock photos.</div>
+   <div class="t-small" style="margin-bottom:10px">Other status lines: "Searching Unsplash…", "18 photos", "No photos found.", add and failed messages. The button reads "Searching…" and is disabled when the box is empty or loading. Fetches 18 photos.</div>
+   <div class="grid M">
+    <div class="ac"><div class="pv g4" data-ql="Unsplash photo">📷<span class="bd badge info">Unsplash</span></div><div class="m"><b>Misty pond at dawn</b><span><a href="#">A. Photographer</a></span><div class="row" style="margin-top:6px"><button class="btn sm" title="Adds to project media and fires Unsplash download tracking. Disabled if the editor gives no handler.">Add</button><button class="btn sm" title="Download" aria-label="Download">⬇</button></div></div></div>
+    <div class="ac"><div class="pv g2" data-ql="Unsplash photo">📷<span class="bd badge info">Unsplash</span></div><div class="m"><b>Lantern market</b><span><a href="#">B. Photographer</a></span><div class="row" style="margin-top:6px"><button class="btn sm">Add</button><button class="btn sm" aria-label="Download">⬇</button></div></div></div>
+    <div class="ac"><div class="pv g3" data-ql="Unsplash photo">📷<span class="bd badge info">Unsplash</span></div><div class="m"><b>Heron in reeds</b><span><a href="#">C. Photographer</a></span><div class="row" style="margin-top:6px"><button class="btn sm">Add</button><button class="btn sm" aria-label="Download">⬇</button></div></div></div>
+   </div><div class="t-small" style="margin-top:6px">Thumbnail click = quick look.</div></section>
+
+  <!-- Packs -->
+  <section id="p-packs" style="display:none"><div class="pk">
+   <div><button class="pkb on"><b>Poly Haven Starter HDRIs</b><span>Poly Haven · 6 HDRI</span></button><button class="pkb"><b>Unsplash Stock Search Presets</b><span>Unsplash · 8 Stock preset</span></button><button class="pkb"><b>Set Design Lookdev Presets</b><span>Built in · 5 Render preset</span></button><button class="pkb"><b>Pond Props (imported)</b><span>Local · 12 Model</span></button>
+    <button class="btn" style="width:100%;margin-top:4px" title="Accepts a .json manifest">⇪ Import pack</button><div class="t-small" style="margin-top:6px">Status line: "Imported Pond Props."</div></div>
+   <div><div class="card flat"><b class="t-section">Poly Haven Starter HDRIs</b><p class="t-muted">Six free sky domes to light a set quickly.</p><div class="t-small">License: CC0, free for any use.</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm">Source</button><button class="btn sm">Download</button><button class="btn sm" title="Saves &lt;id&gt;.asset-pack.json">Manifest</button><button class="btn sm danger" disabled title="Only imported packs can be removed">Remove</button></div></div>
+    <div class="grid M" style="margin-top:12px">
+     <div class="ac"><div class="pv g4">☀<span class="bd badge neutral">HDRI</span></div><div class="m"><b>Meadow sunset</b><span>4 MB · CC0</span><button class="btn sm primary" style="margin-top:6px">Download</button></div></div>
+     <div class="ac"><div class="pv g5">☁<span class="bd badge neutral">HDRI</span></div><div class="m"><b>Overcast pond</b><span>3 MB · CC0</span><button class="btn sm primary" style="margin-top:6px">Open</button></div></div>
+     <div class="ac"><div class="pv g6">📷<span class="bd badge neutral">Stock preset</span></div><div class="m"><b>Cozy interiors</b><span>Unsplash</span><button class="btn sm primary" style="margin-top:6px">Search</button></div></div>
+     <div class="ac"><div class="pv g1">◈<span class="bd badge neutral">Model</span></div><div class="m"><b>Stone bridge</b><span>2 MB · CC-BY</span><button class="btn sm primary" disabled style="margin-top:6px" title="No link in this pack">Open</button></div></div></div>
+    <div class="t-small" style="margin-top:6px">Item button: "Search" (a stock preset, runs it in the Unsplash tab), "Download" (direct file) or "Open" (source page); disabled when there is no target. Type badges: HDRI, Model, Material, Render preset, Stock preset. "Download" shows only when the pack has a download link; "Remove" only on imported packs.</div></div></div></section>
+ </main>
+
+ <aside class="card inspc insp" id="insp"><div class="card-h"><b class="t-section">Selected asset</b></div>
+  <div class="ac" style="cursor:default"><div class="pv g1" style="font-size:36px">▣</div></div>
+  <div style="margin-top:8px"><b>Mira at the tidepool</b></div>
+  <dl class="facts"><dt>Type</dt><dd>Image</dd><dt>Project</dt><dd>The Jar That Lied</dd><dt>Made with</dt><dd>Gemini Image</dd><dt>Source</dt><dd>Shot 1 storyboard</dd><dt>Path</dt><dd>F:\Films\lantern-night\media\boru.png <span class="t-small">(only other-project assets)</span></dd></dl>
+  <div class="row"><button class="btn sm primary" id="qlb">Quick look</button><button class="btn sm">Edit in Photo</button><button class="btn sm">Open in Edit</button><a class="btn sm quiet" href="#">Download</a></div>
+  <div class="t-small" style="margin-top:6px">"Made with" shows when the asset was generated; "Source" when known. "Edit in Photo" for images and references; "Open in Edit" for videos. The panel is hidden for Unsplash and Packs.</div></aside>
+</div>
+
+<div class="ql" id="ql"><div class="box"><div class="hd"><b id="qlt">Mira at the tidepool</b><button class="btn quiet sm" style="margin-left:auto" aria-label="Close" id="qlc">✕</button></div><div class="bd2 g1" id="qlb2">▣</div><div class="t-small" style="padding:8px 14px">Image shows as a picture; video and audio show with controls and autoplay. Click outside closes.</div></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory:</b> 02 ASSET_LIBRARY (sidebar, main toolbar, grid, inspector, Unsplash stock, Asset packs, quick look).</p>
+<p><b>Where things went:</b> the sidebar buttons switch the middle pane between the asset grid, Unsplash stock and Asset packs. The inspector on the right only shows for the grid collections. S / M / L resizes the cards, the search filters, Space-key and double-click behaviour are described in captions (the quick look opens from the inspector button, double-click on a card, or the Unsplash thumbnail).</p>
+<p><b>Merged:</b> hover actions and card badges are described once in the caption below the grid. Sample content is small; the real list holds every asset of every recent project.</p>
+<p><b>Simple / Standard:</b> the Library is hidden in Simple mode; no other differences.</p>
+<p><b>Not placed:</b> nothing known. Keyboard handling is described, not wired.</p></div></details>
+</template>
+<script>window.PAGE={slug:'library',title:'Library',crumb:'Assets'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var cur='all';
+ function show(c){cur=c;var g=document.getElementById('lib');
+  document.querySelectorAll('.cb').forEach(function(b){b.classList.toggle('on',b.dataset.c===c)});
+  var sp=c==='stock'||c==='packs';
+  document.getElementById('p-grid').style.display=sp?'none':'';document.getElementById('p-stock').style.display=c==='stock'?'':'none';document.getElementById('p-packs').style.display=c==='packs'?'':'none';
+  g.classList.toggle('noinsp',sp);document.getElementById('tools').style.display=sp?'none':'';
+  var b=document.querySelector('.cb[data-c="'+c+'"]');document.getElementById('ttl').textContent=b.dataset.t+(sp?'':' · '+visible());
+  if(!sp)filter();}
+ function visible(){var n=0;document.querySelectorAll('#grid .ac').forEach(function(a){if(a.style.display!=='none')n++});return n}
+ function filter(){var q=document.getElementById('q').value.toLowerCase();var n=0;
+  document.querySelectorAll('#grid .ac').forEach(function(a){var ok=(cur==='all'||a.dataset.k.split(' ').indexOf(cur)>-1)&&(!q||a.dataset.n.indexOf(q)>-1||a.textContent.toLowerCase().indexOf(q)>-1);a.style.display=ok?'':'none';if(ok)n++});
+  var b=document.querySelector('.cb[data-c="'+cur+'"]');document.getElementById('ttl').textContent=b.dataset.t+' · '+n;
+  document.getElementById('none').style.display=n?'none':'';document.getElementById('grid').style.display=n?'':'none';
+  document.getElementById('nonesub').textContent=q?'No assets match your search.':'Generate or import media and it shows up here automatically.';
+  document.getElementById('qx').style.display=q?'':'none';}
+ document.querySelectorAll('.cb').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.c)})});
+ document.getElementById('q').addEventListener('input',function(){if(cur==='stock'||cur==='packs')show('all');filter()});
+ document.getElementById('qx').addEventListener('click',function(){document.getElementById('q').value='';filter()});
+ document.querySelectorAll('#sz button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#sz button').forEach(function(x){x.classList.toggle('on',x===b)});document.getElementById('grid').className='grid '+b.dataset.s})});
+ var ql=document.getElementById('ql');
+ function open(t){document.getElementById('qlt').textContent=t;ql.classList.add('open')}
+ document.querySelectorAll('#grid .ac').forEach(function(a){a.addEventListener('click',function(){document.querySelectorAll('#grid .ac').forEach(function(x){x.classList.toggle('sel',x===a)})});a.addEventListener('dblclick',function(){open(a.querySelector('.m b').textContent)})});
+ document.querySelectorAll('[data-ql]').forEach(function(a){a.addEventListener('click',function(){open(a.dataset.ql)})});
+ document.getElementById('qlb').addEventListener('click',function(){open(document.querySelector('#grid .ac.sel .m b').textContent)});
+ document.getElementById('qlc').addEventListener('click',function(){ql.classList.remove('open')});ql.addEventListener('click',function(e){if(e.target===ql)ql.classList.remove('open')});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')ql.classList.remove('open')});
+ document.querySelectorAll('.pkb').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.pkb').forEach(function(x){x.classList.toggle('on',x===b)})})});
+ setTimeout(function(){document.getElementById('foot').textContent='Save a project to grow the library across projects.'},1200);
+ show('all');
+})();
+</script>
+</body></html>
