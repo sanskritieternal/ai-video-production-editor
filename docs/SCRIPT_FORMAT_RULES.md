@@ -166,3 +166,35 @@ slugline and full scene body captured correctly:
   UI.
 - `src/services/autoCutService.ts` — a simpler heading pattern used to split
   script text into "beats" for auto-cut editing.
+
+## Appendix — generated reference (rebuilt by build_docs)
+
+This appendix is rebuilt from the app source by the build script. Do not edit between the markers. Every field, option and tool the app reads is listed here; the sections above explain them.
+
+### package
+
+<!-- BEGIN GENERATED: package -->
+| File | Mentions in source | Found in |
+|---|---|---|
+| `1_Brief.md` | 5 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/package.ts`, `src/workspaces/script-generator/WizardWorkspace.tsx` |
+| `2_Research.md` | 5 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/package.ts`, `src/workspaces/script-generator/ResearchStep.tsx` |
+| `3_Production_Bible.md` | 78 | `src/scriptgen/bible.ts`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `5_Shots.md` | 56 | `src/analysisTools/VideoBreakdownTool.tsx`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `Extras/Instagram_caption.md` | 3 | `src/scriptgen/extraIds.ts`, `src/services/extraDocuments.ts` |
+| `Extras/YouTube_Metadata.md` | 5 | `src/scriptgen/checker/youtube.ts`, `src/scriptgen/extras.ts`, `src/scriptgen/fieldGuide.ts`, `src/scriptgen/folderImport.ts` |
+<!-- END GENERATED: package -->
+
+### sections
+
+<!-- BEGIN GENERATED: sections -->
+- `3. Project basics`
+- `4. Universe`
+- `5. Map & Factions`
+- `6. Places / Environments`
+- `7. Characters`
+- `8. Props & Products`
+- `9. Project-wide look`
+- `10. Director / Creative DNA`
+- `13. Chapters`
+- `14. Research sources`
+<!-- END GENERATED: sections -->

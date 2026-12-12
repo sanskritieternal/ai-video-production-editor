@@ -4,6 +4,13 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Guide: a **Reference** group with one page per app area (Project work, Microdrama, Script Generator and the rest), a master field list and a **Timeline** of every guide sync. The pages are built from the app's source (`npm run docs:build`), so they cannot fall behind it; a failed sync keeps the last good pages and shows the failure in the Timeline. Development builds also get a **Run guide sync** button. See `docs/GUIDE_SYNC.md`.
+- Images: **Convert to SVG** under each finished picture turns it into an SVG with your fal.ai key (APP-580, plan 69). **Standard** uses Recraft ($0.01 a picture); **Detailed** uses Unlimited-SVG with a token limit you pick, and the window shows the most it can cost first and the real cost after. The result is cleaned (no scripts, outside links or embedded pictures) and saved as a new library picture; the original is unchanged. Not yet done: the same action in the Library, and checking which pages cope with an SVG picture.
+
+Checked and not checked: unit-tested only (the cleaning, the request, the limits and the cost sums, with a stand-in for fal). No real conversion has been run and no key was used, so the prices and the result format are still unconfirmed (O-85).
+
 ### Fixed
 
 - Plain web browser: calls to fal, Replicate, Runway, xAI and the moodboard web reader no longer go through the third-party service corsproxy.io, which could see your API key (APP-720). In a plain browser they now stop at once and say the provider needs the desktop app; the key goes nowhere except the provider's own address. The desktop app is not changed.

@@ -480,3 +480,636 @@ field — nowhere in the app to "fill" this, just keep it current here.)
 - **Microdrama Studio** — a separate pipeline entirely; only relevant
   if producing commercial vertical short-drama. See
   `PRODUCTION_BIBLE_FORMAT.md` §18.
+
+## Appendix — generated reference (rebuilt by build_docs)
+
+This appendix is rebuilt from the app source by the build script. Do not edit between the markers. Every field, option and tool the app reads is listed here; the sections above explain them.
+
+### bible-fields
+
+<!-- BEGIN GENERATED: bible-fields -->
+#### `BASICS_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| title | Title | text | yes |  | Three to ten words. |
+| logline | Logline | long | yes |  | Two lines: what the film is and what happens. |
+| directorPersona | Director persona | text |  |  | None unless you want one. |
+| directorPersonaPrompt | Director persona prompt | long |  |  | Only when a persona is set. |
+| selectedStyle | Selected style | long | yes |  | The look, the aspect ratio, the palette and the light. Starts from the brief. |
+| productionFormat | Production format | text | yes |  | One of the app's sixteen formats. Starts from the brief. |
+| projectType | Script length type | select |  | teaser, trailer, short, feature, commercial, micro-drama, reelshort, explainer, documentary-treatment, audiobook, series-pilot, social-short | The Script page's length setting. Starts from the production format; change it when the film is another kind. |
+| commercialSubject | Commercial subject | select |  | product, fashion, food, sports, automotive, real-estate | Only for a commercial: adds one camera guide line to the Director. Empty for any other film. |
+| videoResolution | Video resolution | select |  | (all of VIDEO_RESOLUTION_LADDER) | Optional. The size every shot is filmed at (480p to 2160p) unless a shot names its own. Empty: the engines own size. An engine that cannot make it uses the nearest. |
+| audienceAnalysis | Audience analysis | long |  |  | Optional. Who watches, what they already know, what they want, in a few lines. |
+| plotBeats | Plot beats | long |  |  | Optional. Filled from the chapters of the script unless you write it here. |
+| projectGroup | Project group | text |  |  | Where the project is filed in the app. Starts from the niche. |
+| projectSubgroup | Project subgroup | text |  |  | Optional. |
+
+#### `UNIVERSE_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| universeName | Universe name | text |  |  | The world's name. |
+| genre | Genre | text |  |  | A word for how the film feels. Not "family" or "kids". |
+| subGenre | Story blend | text |  |  | Optional. How the story is built, as a few words separated by commas (heist, slow-burn mystery). |
+| tone | Tone | text |  |  | Three words at most. |
+| era | Era | text |  |  | When and where. |
+| coreConflict | Core conflict | long |  |  | What the story turns on. |
+| magicSystem | Magic system | long |  |  | What is impossible and what is not. |
+| technologyLevel | Technology level | text |  |  | What tools exist. |
+| rules | Rules | long |  |  | How the world works: things a shot can obey or break. Not rules about what shots show. |
+| history | History | long |  |  | The background a shot may lean on. |
+| mapLegend | Map legend | text |  |  | Only if there is a map. |
+| lookStyleIds | Look style ids | text |  |  | Leave empty unless you know the app's ids. |
+| lookNotes | Look notes | long |  |  | Palette, light and what is never shown. Say how the film looks; keep text rules out. |
+
+#### `REGION_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| name | Region name | text | yes |  | Unique among the regions. |
+| kind | Kind | select | yes | continent, kingdom, city, wildlands, landmark, sea, route |  |
+| summary | Why it matters | long |  |  |  |
+| climate | Climate | text |  |  |  |
+| terrain | Terrain | text |  |  |  |
+| notes | Notes | long |  |  |  |
+
+#### `FACTION_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| name | Faction name | text | yes |  | Unique among the factions. |
+| archetype | Archetype | text |  |  | For example order, guild, rebels, court. |
+| influence | Influence | text |  |  |  |
+| leader | Leader | text |  |  |  |
+| baseRegionId | Base region | text |  |  | The name of a region above, or empty. |
+| agenda | Agenda | long |  |  |  |
+| beliefs | Beliefs | long |  |  |  |
+| allies | Allies | text |  |  |  |
+| rivals | Rivals | text |  |  |  |
+| notes | Visual identity | long |  |  | Colours, emblems, dress. |
+
+#### `SPOT_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| name | Place name | text | yes |  | A place of the world (lore), not a shootable set: those are in Places. |
+| containerType | Type | select | yes | region, city, dungeon, settlement, frontier, sanctuary |  |
+| linkedRegionId | Region | text |  |  | The name of a region above, or empty. |
+| biome | Biome | text |  |  |  |
+| mood | Mood | text |  |  |  |
+| purpose | Used for | text |  |  |  |
+| description | What it feels like | long |  |  |  |
+| hazards | Hazards | long |  |  |  |
+| resources | Resources | long |  |  |  |
+| notes | Set design notes | long |  |  |  |
+
+#### `WORLD_LOOK_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| label | Look name | text | yes |  | Unique among the looks. |
+| prompt | Style text | long | yes |  | The look in words an image model follows: palette, light, materials. |
+| avoid | Never show | text |  |  | Comma-separated things that must never appear with this look. |
+
+#### `GLOSSARY_EXTRA_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| category | Type | select |  | title, place, object, power, technology, faith, creature, concept, slang, event |  |
+| details | Details | long |  |  | Origin, who uses it, what it means for the story. |
+| visualCue | On-screen look | long |  |  | How it looks on screen, written so it can go into an image prompt. |
+| usage | Example line | text |  |  | A line of dialogue or narration that uses the term. |
+
+#### `PERSONA_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| id | Persona id | text | yes |  | Lowercase with hyphens. A project persona, picked by id in the Director Persona lists. |
+| label | Name | text | yes |  |  |
+| summary | Summary | text |  |  | One line. |
+| prompt | Persona prompt | long | yes |  | How this director shoots, in words a model follows. |
+
+#### `STACK_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| label | Stack name | text | yes |  | A saved set of choices the Director can apply at once. |
+| directorPersonaId | Director persona id | text |  |  | An id of the editor, or one of your personas above. |
+| cameraPresetId | Camera | text |  |  | A camera preset id, or empty. |
+| lensPresetId | Lens | text |  |  | A lens preset id, or empty. |
+| lightingPresetId | Lighting | text |  |  | A lighting preset id, or empty. |
+
+#### `LOOK_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| styleReferences | Style references | text |  |  | Only if you gave them. |
+| styleWeight | Style weight | text |  |  | Only if you gave it. |
+| midjourneyParams | Midjourney parameters | text |  |  | Only if you gave them. |
+
+#### `FILM_LOOK_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| filmLook | Film look | text |  |  | One complete look, such as Amber. Leave every film look key empty when the brief asks for none. |
+| filmLookSecondary | Second look | text |  |  | Optional, lighter. Needs a film look. |
+| filmLookSecondaryShare | Second look share | text |  |  | 10 to 50 (percent of the blend). Needs a second look. |
+| filmLookLayers | Layers | text |  |  | Palettes, atmosphere, film, tonal or optical looks, separated by semicolons: Mist; Light Leak. |
+| filmLookIntensity | Strength | text |  |  | 0 to 100; 50 is balanced. Only if you gave a strength. |
+| filmLookLocked | Locked | text |  |  | yes or no. no unless you asked for a lock. |
+| filmLookSceneAdapt | Adapt to the scene | text |  |  | yes or no. no unless you asked for it. |
+
+#### `DNA_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| directorMode | Director mode | select | yes | intimate, prestige, kinetic, dreamlike, documentary, comic, product_hero | The overall style of direction. |
+| emotionalVector | Emotional vector | select | yes | restrained, tender, charged, anxious, triumphant | Where the feeling goes. |
+| pacingMode | Pacing | select | yes | slow_burn, measured, urgent, hyper_cut | How fast it moves. |
+| characterEnergy | Character energy | select | yes | stoic, playful, authoritative, chaotic, vulnerable, magnetic | How the characters carry themselves. |
+| cameraBehavior | Camera behaviour | select | yes | locked, gliding, handheld, aggressive | How the camera moves. |
+| editRhythm | Edit rhythm | select | yes | invisible, motivated, music_led, trailer | How the cuts feel. |
+| lightingIntent | Lighting intent | select | yes | natural, contrast, golden, neon, studio | The light. |
+| notes | Notes | long |  |  | The one or two rules that matter most. Rules about what shots show go here. |
+
+#### `CHARACTER_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| id | Code | text | yes |  | CH-NAME for a person or creature, DV-NAME for a deity. Given by the app. |
+| name | Name | text | yes |  | Unique across the bible. |
+| description | Description | long | yes |  | Who they are and how they look. |
+| prompt | Reference prompt | long | yes |  | One character alone on a plain background, no bystanders or creatures behind. |
+| backstory | Backstory | long |  |  | Say whether the figure is traditional, historical or invented for this film. |
+| characterGoals | Goals | long |  |  | What they want. |
+| characterArc | Arc | long |  |  | How they change. |
+| personalityNotes | Personality | long |  |  |  |
+| voiceNotes | Voice notes | long |  |  | Start with Man, Woman, Boy or Girl, then the voice. |
+| speechStyle | Speech style | text |  |  | Two to four short descriptors separated by commas. |
+| gestureNotes | Gestures | long |  |  |  |
+| doDontRules | Do and don't rules | long |  |  | What they say or never say; what a felt-but-unseen presence must not look like. |
+| designNotes | Design notes | long |  |  | Costume and look details. |
+| consistencyNotes | Consistency notes | long |  |  |  |
+| relationships | Relationships | long |  |  | Who they are to the other characters, as "Name: kind (optional note)" separated by semicolons, for example "Bolt: best friend (rides on her shoulder); Ana: student". Use names of characters in this bible; leave empty when there is nothing to say. |
+| consistencyLocks | Consistency locks | long |  |  | Short, literal details that must not change, separated by semicolons. Step 4 repeats them in every shot. |
+| lockStates | Lock states | long |  |  | Optional. How strict each lock is, as "lock = state" separated by semicolons; state is locked (the default), flexible, scene-dependent or not applicable, for example "red scarf = scene-dependent". Flexible and not applicable locks need not be repeated in shot prompts. |
+| recognitionSignature | Recognition signature | text |  |  | Optional. One short line: what makes the character recognisable at a glance. It goes first among the identity details of every picture prompt. |
+| baseReferenceMode | Base reference mode | select |  | auto, neutral, outfit | What the base picture wears: neutral (a plain base layer, for a person who changes costumes), outfit (the look as described, for creatures, uniforms and armour), or auto. |
+| baseAge | Base age | text |  |  | A number. Every age word in the description must agree with it. |
+| outfits | Outfits | long |  |  | Optional. The costumes the film needs, as "Name = what is worn \| when: optional note" separated by semicolons, for example "Festival wrap = saffron cotton wrap, brass bracelets \| when: the kite scene". Only the clothes; one per distinct costume in the script, at most 3. Empty when the character wears one look. |
+| ageVariants | Age variants | text |  |  | Optional. The same character at other ages, as "Label = age" separated by semicolons, for example "Child = 8; Elder = 72". Only when the film shows the character at another age; the base age is not repeated. |
+| characterPerspective | Perspective | select |  | auto, close_up, full_body, side, profile_full, back | How the reference picture is framed. auto unless the character needs a particular view. |
+| characterBackground | Background | select |  | auto, white, black, green, natural | The background of the reference picture. auto unless the look needs a studio colour. |
+| scaleReferenceNote | Scale note | long |  |  | Optional. How big the character is: height, proportions, or a comparison object ("a head taller than the door frame"). Used when a shot must show size. |
+| useNotesInPrompts | Use notes in prompts | select |  | true, false | Leave empty for the default of the editor (off). true puts the rules, gestures, personality and design notes into every picture and video prompt of this character. |
+| tags | Tags | text |  |  | Lowercase, hyphens, separated by commas. |
+| elevenLabsVoiceId | ElevenLabs voice id | text |  |  | Leave empty; it is fetched in the app. |
+| elevenLabsModelId | ElevenLabs model id | text |  |  | Leave empty. |
+| elevenLabsOutputFormat | ElevenLabs output format | text |  |  | Leave empty. |
+
+#### `PROP_FIELDS`
+| Key | Label | Kind | Required | Options | What it holds |
+|---|---|---|---|---|---|
+| name | Name | text | yes |  | Unique across the bible. |
+| type | Type | select | yes | prop, product |  |
+| description | Description | long | yes |  |  |
+| prompt | Image prompt | long | yes |  | The object only: what it is, material, colour, details, 12 to 30 words. No people, place, style, text or "no ..." rules. |
+| propStatePrompt | State prompt | long |  |  | When the object changes state: "silent: ...; ringing: ...". |
+| brandingColorNotes | Branding colour notes | long |  |  | Only for a product. |
+| brandingApplicationPrompt | Branding application | long |  |  | Only for a product. |
+| leaveOut | Leave out | long |  |  | Optional. What the picture of the object must not contain, as a short phrase ("any text, any hands"). The editor adds it to the prompt as "Do not include: ...". |
+<!-- END GENERATED: bible-fields -->
+
+### story-fields
+
+<!-- BEGIN GENERATED: story-fields -->
+#### `StoryBible`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `customCamera?` | { movements: Array<{ id: string; label: string; prompt: string }>; lenses: Array<{ id: string; label: string; prompt: string }> } | The saved "My movements" and "My lenses" this project's shots use, so the project opens the same on another computer (APP-195). |
+| `title?` | string |  |
+| `logline` | string |  |
+| `characters` | Array<{ name: string; description: string }> |  |
+| `plotBeats` | string |  |
+| `script` | string |  |
+| `scriptRevisions?` | ScriptRevision[] |  |
+| `productionGuidelines` | string |  |
+| `filmLook?` | import('./services/filmLook').FilmLookSettings | The film look (colour, tone, texture, air and lens) added to every picture and video prompt, next to the art style. |
+| `videoResolution?` | import('./config/videoResolutions').VideoResolution | The video size every shot is made at unless it names its own (plan 54). Empty: each engine's own default. |
+| `brandKitId?` | string | The brand kit (logos stamped on the finished video) this project uses. Kits live in the app, not in the project. |
+| `voiceSource?` | 'auto' \| 'model' \| 'provider' \| 'none' | Who speaks the shots' lines when filming: 'auto' (default), 'model', 'provider' or 'none'. A shot can override it. |
+| `dialogueVoice?` | 'auto' \| 'recording' \| 'change' \| 'speaks' | How a character who speaks on screen gets their voice (plan 57): 'auto' (default), 'recording', 'change' or 'speaks'. A shot can override it. |
+| `publishDetails?` | import('./services/publishDetails').PublishDetails | Title, description, tags, thumbnail, pinned comment and upload settings for the finished film. |
+| `publishPlan?` | import('./services/publishPlan').PublishPlan | The publishing plan: which platforms the film goes to, when, with which video, and what has gone out (plan 51). |
+| `extraDocuments?` | import('./services/extraDocuments').ExtraDocument[] | The finished extras of the Script Generator's builder (Instagram caption and the like), kept for the Publishing tab. |
+| `voiceChoicePending?` | boolean | A new project asked to be asked who speaks the narration when the first clip is made. Cleared once answered. |
+| `narratorVoice?` | import('./services/narratorVoice').NarratorVoice | The one voice used to record every narrated line, so the film has a single narrator. |
+| `narrationClipSound?` | import('./services/narrationClipSound').NarrationClipSound | What the video model may still make when the narrator is recorded once and the clips are filmed under it (Ambience only, Silent or Leave as it is); empty = Ambience only. It applies only where no Sound policy is set for the shot, scene or film. |
+| `frameMode?` | import('./services/frameChain').FrameMode | Filming start frames (plan 58): absent is Manual. |
+| `directorPersona?` | string |  |
+| `directorPersonaPrompt?` | string |  |
+| `directorStoryboardSnapshots?` | DirectorStoryboardSnapshot[] |  |
+| `directorPersonaPresets?` | Array<{ id: string; label: string; directorPersonaId: string; cameraPresetId: string; lensPresetId: string; lightingPresetId: string; }> |  |
+| `creativeDNA?` | CreativeDNAProfile |  |
+| `creativeDNASceneOverrides?` | CreativeDNASceneOverride[] |  |
+| `posterUrl?` | string |  |
+| `projectType?` | ScriptLength |  |
+| `targetAudience?` | string |  |
+| `audienceAnalysis?` | string |  |
+| `moodboard?` | { id: string; url: string; label?: string }[] |  |
+| `categorizedMoodboard?` | import('./data/moodboardTypes').CategorizedMoodboard | Legacy flat moodboard |
+| `projectGroup?` | string |  |
+| `projectSubgroup?` | string |  |
+| `directorPersonas?` | Array<{ id: string; label: string; summary: string; prompt: string }> |  |
+| `worldbuilding?` | WorldbuildingState |  |
+| `sceneMap?` | SceneMapState |  |
+| `extraAssets?` | ExtraAssetsState |  |
+| `researchReports?` | ProjectResearchReport[] |  |
+| `researchSources?` | ResearchSourceLink[] |  |
+| `productionFormat?` | import('./data/productionFormats').ProductionFormatId | Project template that sets aspect ratio, look and casting defaults everywhere. |
+| `commercialSubject?` | import('./data/commercialSubjects').CommercialSubjectId | Optional subject of a Commercial film (product, fashion, food, sports, automotive, real estate): adds one camera guide line to the Director's rules (APP-191). |
+| `styleReferences?` | StyleReference[] | Images that define the look for image generation (Midjourney --sref and friends). |
+| `styleWeight?` | number | Midjourney style weight (--sw, 0-1000). Undefined = model default. |
+| `midjourneyParams?` | string | Midjourney defaults appended to every prompt, e.g. "--v 8.2 --style raw". |
+| `pipelineTextOverride?` | import('./services/pipelineTextService').PipelineTextProjectOverride | Optional project-only text route. Credentials remain in Settings, never here. |
+
+> 1 internal state field is not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
+<!-- END GENERATED: story-fields -->
+
+### world-fields
+
+<!-- BEGIN GENERATED: world-fields -->
+#### `WorldbuildingState`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `universeName` | string |  |
+| `genre` | string |  |
+| `subGenre?` | string | Story blend chips (how the story is built, for example heist or slow-burn mystery). Older projects have none. |
+| `tone` | string |  |
+| `era` | string |  |
+| `coreConflict` | string |  |
+| `magicSystem` | string |  |
+| `technologyLevel` | string |  |
+| `rules` | string |  |
+| `history` | string |  |
+| `mapLegend` | string |  |
+| `factionsSummary` | string |  |
+| `mapRegions` | WorldbuildingMapRegion[] |  |
+| `factions` | WorldbuildingFaction[] |  |
+| `environments` | WorldbuildingEnvironment[] |  |
+| `glossary` | WorldbuildingGlossaryEntry[] |  |
+| `lookStyleIds?` | string[] | Visual style references (ids from the style library) that define the world's look. |
+| `customLooks?` | WorldbuildingCustomLook[] | Looks defined in this project; selected ones are listed in lookStyleIds by id. |
+| `lookNotes?` | string | Free-form art direction notes for the world's look. |
+| `templateId?` | string | Id of the template the world was seeded from, if any. |
+
+#### `WorldbuildingMapRegion`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `name` | string |  |
+| `kind` | WorldbuildingMapRegionKind |  |
+| `summary` | string |  |
+| `climate` | string |  |
+| `terrain` | string |  |
+| `x` | number |  |
+| `y` | number |  |
+| `color` | string |  |
+| `notes` | string |  |
+| `factionIds` | string[] |  |
+
+#### `WorldbuildingFaction`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `name` | string |  |
+| `archetype` | string |  |
+| `influence` | string |  |
+| `leader` | string |  |
+| `baseRegionId?` | string |  |
+| `color` | string |  |
+| `agenda` | string |  |
+| `beliefs` | string |  |
+| `allies` | string |  |
+| `rivals` | string |  |
+| `notes` | string |  |
+
+#### `WorldbuildingEnvironment`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `name` | string |  |
+| `containerType` | 'region' \| 'city' \| 'dungeon' \| 'settlement' \| 'frontier' \| 'sanctuary' |  |
+| `linkedRegionId?` | string |  |
+| `biome` | string |  |
+| `mood` | string |  |
+| `purpose` | string |  |
+| `description` | string |  |
+| `hazards` | string |  |
+| `resources` | string |  |
+| `notes` | string |  |
+
+#### `WorldbuildingCustomLook`
+
+A look the user defined themselves; its id starts with "custom:" and can sit in lookStyleIds.
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `label` | string |  |
+| `prompt` | string |  |
+| `avoid?` | string | Comma-separated things that must never appear when this look is active. |
+| `imageUrl?` | string | Small thumbnail (data URL) shown on the tile. |
+<!-- END GENERATED: world-fields -->
+
+### reference-fields
+
+<!-- BEGIN GENERATED: reference-fields -->
+#### `ReferenceItem`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `approval?` | import('./services/referenceApproval').ApprovalState | Sign-off of the reference picture: draft, approved or locked (a locked one is not regenerated). See services/referenceApproval. |
+| `priority?` | number | How early the reference is used when a shot has more matches than fit: 1 to 5, 3 by default. |
+| `type` | 'character' \| 'environment' \| 'product' \| 'prop' |  |
+| `name` | string |  |
+| `description` | string |  |
+| `prompt` | string |  |
+| `imageUrl` | string \| null |  |
+| `imageVersions?` | string[] |  |
+| `imageVersionNotes?` | string[] |  |
+| `analysisNotes?` | string[] |  |
+| `multiAngleUrls?` | string[] |  |
+| `multiAngleMeta?` | AngleMetadata[] |  |
+| `anglePresetIds?` | string[] |  |
+| `customAnglePresets?` | AnglePresetSelection[] |  |
+| `cameraYaw?` | number |  |
+| `cameraPitch?` | number |  |
+| `tags?` | string[] |  |
+| `consistencyLocks?` | string[] |  |
+| `consistencyNotes?` | string |  |
+| `consistencyLockStates?` | Record<string, 'locked' \| 'flexible' \| 'scene' \| 'na'> | How strict each lock is (Locked is the default and has no entry): flexible, scene-dependent or not applicable. Keyed by the lock's text. |
+| `recognitionSignature?` | string | What makes the character recognisable at a glance; put first among the identity details of every prompt. |
+| `changeHistory?` | import('./services/characterHistory').CharacterChange[] | What changed on the sheet, why and from which scene; some entries are written by the editor itself. Oldest first, capped. |
+| `characterBackground?` | 'auto' \| 'white' \| 'black' \| 'green' \| 'natural' |  |
+| `baseReferenceMode?` | 'auto' \| 'neutral' \| 'outfit' | What the base reference wears: neutral base layer for costume-driven humans, the first outfit for creatures, uniforms, armour. |
+| `characterPerspective?` | 'auto' \| 'close_up' \| 'full_body' \| 'side' \| 'profile_full' \| 'back' |  |
+| `environmentTimeOfDay?` | 'auto' \| 'day' \| 'night' \| 'sunset' \| 'sunrise' |  |
+| `environmentCoverageZones?` | string[] |  |
+| `worldProvider?` | WorldGenerationProvider |  |
+| `worldModelId?` | WorldGenerationModel |  |
+| `worldId?` | string |  |
+| `worldViewUrl?` | string |  |
+| `worldMeshUrl?` | string |  |
+| `worldPanoramaUrl?` | string |  |
+| `worldThumbnailUrl?` | string |  |
+| `blockoutMeshUrl?` | string |  |
+| `blockoutEngine?` | string |  |
+| `propStatePrompt?` | string |  |
+| `leaveOut?` | string | Props and products: what the picture must not contain (added to its prompt as "Do not include: ..."). |
+| `brandingColorNotes?` | string |  |
+| `brandingApplicationPrompt?` | string |  |
+| `personalityNotes?` | string |  |
+| `useNotesInPrompts?` | boolean | Characters: when on, the rules, gestures, personality and design notes go into the picture and video prompts (APP-205). Off until the user turns it on. |
+| `voiceNotes?` | string |  |
+| `voiceType?` | 'man' \| 'woman' \| 'boy' \| 'girl' | Who the character's voice belongs to. Unset is read from the voice notes and the description; if they do not say, the video model chooses anew for every clip. |
+| `speechStyle?` | string |  |
+| `gestureNotes?` | string |  |
+| `doDontRules?` | string |  |
+| `elevenLabsVoiceId?` | string |  |
+| `elevenLabsModelId?` | string |  |
+| `elevenLabsOutputFormat?` | string |  |
+| `voiceProfile?` | import('./services/characterVoice').CharacterVoiceProfile | The voice locked for this character on the Voice page: engine, voice and settings, and where a cloned voice came from. |
+| `voiceOnly?` | boolean | A narrator or other character heard but never shown: skips base-ref image generation entirely and is never attached as visual context to a shot, even one that mentions them by name or has no other characters set. |
+| `backstory?` | string |  |
+| `characterGoals?` | string |  |
+| `characterArc?` | string |  |
+| `relationships?` | import('./services/characterRelationships').CharacterRelationship[] | Who this character is to the other characters: the kind of relationship and a short note. Read when two related characters share a shot. |
+| `designNotes?` | string |  |
+| `turnaroundUrls?` | { front?: string; side?: string; back?: string } |  |
+| `characterSheetUrl?` | string | One picture with a front (face hidden), back and close-up view; storyboard frames use it as this character's reference. |
+| `characterSheetVersions?` | string[] |  |
+| `creature?` | CreatureWorkshop | Creature workshop: clay, face, materials and the combined photo. |
+| `creatureBusyStep?` | string \| null | Running creature step; not kept. |
+| `expressionSet?` | Array<{ id: string; label: string; url: string }> |  |
+| `poseSet?` | Array<{ id: string; label: string; url: string }> | Whole-body poses made from the base picture (neutral standing, sitting, walking, ...). |
+| `materialSwatches?` | Array<{ id: string; label: string; url: string }> |  |
+| `scaleReferenceUrl?` | string |  |
+| `scaleReferenceNote?` | string |  |
+| `swimsuitBaseUrl?` | string |  |
+| `outfits?` | CharacterOutfit[] |  |
+| `baseAge?` | number | Age the base reference depicts; age variants are derived from it. |
+| `ageVariants?` | CharacterAgeVariant[] | The same character at other ages, generated from the base reference. |
+
+> 11 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
+
+#### `CharacterOutfit`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `name` | string |  |
+| `description?` | string |  |
+| `prompt` | string |  |
+| `imageUrl?` | string |  |
+| `clothingReferenceUrls?` | string[] |  |
+| `garmentPieces?` | OutfitGarmentPiece[] |  |
+| `multiAngleUrls?` | string[] |  |
+| `multiAngleMeta?` | AngleMetadata[] |  |
+| `cameraYaw?` | number |  |
+| `cameraPitch?` | number |  |
+
+> 2 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
+<!-- END GENERATED: reference-fields -->
+
+### dna-fields
+
+<!-- BEGIN GENERATED: dna-fields -->
+#### `CreativeDNAProfile`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `directorMode` | CreativeDNADirectorMode |  |
+| `emotionalVector` | CreativeDNAEmotionalVector |  |
+| `pacingMode` | CreativeDNAPacingMode |  |
+| `characterEnergy` | CreativeDNACharacterEnergy |  |
+| `cameraBehavior` | CreativeDNACameraBehavior |  |
+| `editRhythm` | CreativeDNAEditRhythm |  |
+| `lightingIntent` | CreativeDNALightingIntent |  |
+| `notes?` | string |  |
+<!-- END GENERATED: dna-fields -->
+
+### film-look-fields
+
+<!-- BEGIN GENERATED: film-look-fields -->
+#### `FilmLookSettings`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `primaryId?` | string | The complete look that sets the identity. |
+| `secondaryId?` | string | An optional second complete look, blended in lightly. |
+| `secondaryShare?` | number | How much of the blend the secondary look takes, 10 to 50 percent (APP-150). Not set: a lighter touch, as before. Needs a secondary. |
+| `layerIds?` | string[] | Layers of the other types: one per type, except optical effects (up to three, APP-206). |
+| `intensity?` | number | 0 (off) to 100. Defaults to 50 (balanced). |
+| `locked?` | boolean | When on, the film look cannot be edited until it is unlocked. Applies to the film look only, not the art style. |
+| `lockedPrompt?` | string | The finished film look text, stored when the look is locked so that a later change of the library cannot alter a locked project (APP-206). |
+| `sceneAdapt?` | boolean | Each shot's film look text gets one extra sentence for its kind of scene (night, day, inside, outside). Off unless switched on (APP-150). Not frozen by the lock. |
+
+#### `FilmLookOverride`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `mode` | FilmLookOverrideMode | 'off': this shot has no film look. 'strength': this shot uses the project look at another strength. |
+| `intensity?` | number | 1 to 100, only with mode 'strength'. |
+| `reason?` | string | Why the shot differs, for the person reading the shot list (for example "flashback: no look"). |
+<!-- END GENERATED: film-look-fields -->
+
+### marketing-fields
+
+<!-- BEGIN GENERATED: marketing-fields -->
+#### `ExtraAsset`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `category` | ExtraAssetCategory |  |
+| `name` | string |  |
+| `description?` | string |  |
+| `imageUrl?` | string |  |
+| `imageVersions?` | string[] |  |
+| `linkedConceptIds?` | string[] |  |
+| `linkedShotNumbers?` | number[] | ReferenceItem IDs |
+| `linkedScriptExcerpt?` | string |  |
+| `aspectRatio?` | string |  |
+
+> 4 internal state fields are not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
+
+#### `ExtraAssetsState`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `assets` | ExtraAsset[] |  |
+<!-- END GENERATED: marketing-fields -->
+
+### enums
+
+<!-- BEGIN GENERATED: enums -->
+| Type | Values | What it is |
+|---|---|---|
+| CollaborativeStoryboardShot | `ShotPrompt & { shotId: string; updatedAt?: string; }` |  |
+| CollaborativeTimelineClip | `TimelineClip & { updatedAt?: string; reviewNotes?: string; }` |  |
+| CreativeDNACameraBehavior | `locked`, `gliding`, `handheld`, `aggressive` |  |
+| CreativeDNACharacterEnergy | `stoic`, `playful`, `authoritative`, `chaotic`, `vulnerable`, `magnetic` |  |
+| CreativeDNADirectorMode | `intimate`, `prestige`, `kinetic`, `dreamlike`, `documentary`, `comic`, `product_hero` |  |
+| CreativeDNAEditRhythm | `invisible`, `motivated`, `music_led`, `trailer` |  |
+| CreativeDNAEmotionalVector | `restrained`, `tender`, `charged`, `anxious`, `triumphant` |  |
+| CreativeDNALightingIntent | `natural`, `contrast`, `golden`, `neon`, `studio` |  |
+| CreativeDNAPacingMode | `slow_burn`, `measured`, `urgent`, `hyper_cut` |  |
+| CreativeDNASceneOverride | `Partial<CreativeDNAProfile> & { sceneNumber?: number; sceneSlugline?: string; }` |  |
+| CreativeDNAShotOverride | `Partial<CreativeDNAProfile> & { shotNumber?: number; }` |  |
+| DesignCanvasPreset | `16:9`, `9:16`, `1:1`, `4:5` |  |
+| DesignElementKind | `image`, `text`, `shape` |  |
+| DesignShapeKind | `rect`, `ellipse` |  |
+| EditPlanFindingSeverity | `info`, `warning`, `opportunity` |  |
+| EditPlanOperation | `\| { id: string; type: 'trim_clip'; clipId: string; reason: string; confidence: number; start?: number; end?: number; } \| { id: string; type: 'move_clip'; clipId: string; reason: string; confidence: number; start: number; trackId?: string; } \| { id: string; type: 'delete_clip'; clipId: string; reason…` |  |
+| EditPlanOperationPreviewStatus | `ready`, `rejected` |  |
+| EditPlanTextPosition | `center`, `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` |  |
+| ExtraAssetCategory | `poster`, `thumbnail`, `social_media`, `promo`, `custom` | ============================================ |
+| FilmLookOverrideMode | `off`, `strength` |  |
+| FilmLutId | `none`, `kodak-2383`, `kodak-portra-400`, `fuji-400h`, `fuji-3513`, `cinestill-800t`, `ilford-hp5`, `bleach-bypass` |  |
+| GarmentCategory | `top`, `bottom`, `shoes`, `outerwear`, `accessory`, `headwear` |  |
+| LutId | `FilmLutId \| 'custom'` |  |
+| NodeJobStatus | `queued`, `running`, `completed`, `failed`, `cancelled`, `interrupted` |  |
+| ProjectCollaborationPresenceStatus | `active`, `idle`, `reviewing`, `rendering`, `syncing` |  |
+| ProjectCollaborativeLockScope | `project`, `timeline`, `shot`, `storyboard_shot`, `shot_image`, `shot_video`, `concept`, `review`, `export`, `agent_task` |  |
+| ProjectCollaboratorRole | `owner`, `admin`, `editor`, `viewer` |  |
+| ProjectMeetingProvider | `zoom`, `google-meet`, `microsoft-teams` |  |
+| ProjectRealtimeEventType | `state_patch`, `timeline_operation`, `shot_update`, `chat_message`, `asset_ready`, `review_update`, `lock_claim`, `lock_release`, `agent_activity`, `agent_task` |  |
+| ProjectResearchMode | `creative_development`, `script_theme`, `brand_history`, `market_intelligence`, `technology_scan` |  |
+| ProjectStorageProvider | `dropbox`, `google-drive`, `one-drive`, `other` |  |
+| ProjectSyncProvider | `dropbox`, `google-drive` |  |
+| ResearchProvider | `brave` |  |
+| ReviewDecisionStatus | `approved`, `rejected`, `changes_requested` |  |
+| ReviewSetStatus | `draft`, `review`, `approved`, `changes_requested` |  |
+| ReviewTaskStatus | `open`, `in_progress`, `done` |  |
+| ReviewVariantType | `first_frame`, `animation`, `audio` |  |
+| SceneMapElementType | `character`, `prop`, `environment`, `camera`, `light`, `area` | ============================================ |
+| ScriptLength | `teaser`, `trailer`, `short`, `feature`, `commercial`, `micro-drama`, `reelshort`, `explainer`, `documentary-treatment`, `audiobook`, `series-pilot`, `social-short` |  |
+| SetDesignPrimitive | `box`, `sphere`, `plane`, `cylinder`, `cone`, `torus`, `wall`, `person` |  |
+| SetDesignShading | `wireframe`, `solid`, `material`, `rendered` |  |
+| ShortcutAction | `toggle_pricing`, `open_settings`, `open_design_system`, `open_about`, `workspace_project`, `workspace_edit`, `workspace_review`, `workspace_requests` |  |
+| ShortcutMap | `Record<ShortcutAction, string>` |  |
+| StudioAgentApprovalMode | `important_only`, `every_action` |  |
+| StudioAgentCapabilityId | `write_project_script`, `improve_project_script`, `navigate_workspace`, `set_project_phase`, `select_timeline_clip`, `generate_edit_plan`, `apply_edit_plan`, `run_edit_review`, `run_director_pass`, `apply_director_treatment`, `generate_project_concepts`, `generate_environment_angles`, `build_environment_3d`, `generate_shot_image`, `generate_storyboard_images`, `generate_shot_video`, `generate_storyboard_videos`, `export_storyboard_pdf`, `export_timeline_video`, `research_web`, `analyze_image_asset`, `edit_image_asset`, `relight_image_asset` |  |
+| StudioAgentCapabilityInputType | `string`, `number`, `boolean`, `workspace`, `string[]`, `json` |  |
+| StudioAgentCapabilityRisk | `low`, `medium`, `high` |  |
+| StudioAgentCapabilityScope | `global`, `project`, `edit`, `storyboard`, `review`, `export`, `research`, `look` |  |
+| StudioAgentControlMode | `agent`, `manual` |  |
+| StudioAgentPolicy | `safe_auto`, `approval_required`, `blocked` |  |
+| StudioNodeCapability | `local_file_access`, `ffmpeg_export`, `playwright_automation`, `desktop_fallback`, `brave_search` |  |
+| SubscriptionPlan | `free`, `pro` |  |
+| Theme | `dark`, `light`, `fantasy`, `cyberpunk`, `studio`, `cinematic` |  |
+| TitleMotionPreset | `slide-in`, `soft-fade`, `blur-settle`, `clear` |  |
+| UsageKind | `image`, `video`, `audio`, `edit`, `analysis`, `3d-world`, `other` |  |
+| UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram` |  |
+| UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem`, `1k tokens` |  |
+| Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \| 'COMPOSITI…` |  |
+| WorldGenerationModel | `marble-1.1-plus`, `marble-1.1`, `marble-1.0`, `marble-1.0-draft`, `Marble 1.1 Plus`, `Marble 1.1`, `Marble 1.0`, `Marble 1.0 Draft`, `Marble 0.1-mini`, `Marble 0.1-plus` |  |
+| WorldGenerationProvider | `worldlabs` |  |
+| WorldbuildingGlossaryCategory | `title`, `place`, `object`, `power`, `technology`, `faith`, `creature`, `concept`, `slang`, `event` |  |
+| WorldbuildingMapRegionKind | `continent`, `kingdom`, `city`, `wildlands`, `landmark`, `sea`, `route` |  |
+<!-- END GENERATED: enums -->
+
+### package
+
+<!-- BEGIN GENERATED: package -->
+| File | Mentions in source | Found in |
+|---|---|---|
+| `1_Brief.md` | 5 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/package.ts`, `src/workspaces/script-generator/WizardWorkspace.tsx` |
+| `2_Research.md` | 5 | `src/scriptgen/checker/core.ts`, `src/scriptgen/folderImport.ts`, `src/scriptgen/package.ts`, `src/workspaces/script-generator/ResearchStep.tsx` |
+| `3_Production_Bible.md` | 78 | `src/scriptgen/bible.ts`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `5_Shots.md` | 56 | `src/analysisTools/VideoBreakdownTool.tsx`, `src/scriptgen/checker/core.ts`, `src/scriptgen/checker/filmLookCases.ts`, `src/scriptgen/fieldGuide.ts` |
+| `Extras/Instagram_caption.md` | 3 | `src/scriptgen/extraIds.ts`, `src/services/extraDocuments.ts` |
+| `Extras/YouTube_Metadata.md` | 5 | `src/scriptgen/checker/youtube.ts`, `src/scriptgen/extras.ts`, `src/scriptgen/fieldGuide.ts`, `src/scriptgen/folderImport.ts` |
+<!-- END GENERATED: package -->
+
+### ui-only
+
+<!-- BEGIN GENERATED: ui-only -->
+| Area | Field | Kind | Where it is in the app | Options | Checked |
+|---|---|---|---|---|---|
+| Moodboard | Boards (15) | list | Left list of the Moodboard page | Color Palette, Lighting, Composition, Environment, Set Design, Architecture, Character Design, Costume, Hair & Makeup, Sound Design, Music, VFX, Editing, World Building, Uncategorized | on screen, 2026-12-08 |
+| Moodboard | Board tools | toolbar | Top of the board canvas | Select, Pan, Note, Text, Connect, Image, Tidy; zoom 100%; buttons Upload images, Import research | on screen, 2026-12-08 |
+| Brand Kit | Logo slots | image | Right panel | Top left, Top right, Bottom left, Bottom right (0 of 4 logos), each Choose image; aspect 16:9, 9:16, 1:1 | on screen, 2026-12-08 |
+| Brand Kit | Opening clip / Closing clip | video | Below the logos | Choose video for each; the closing clip is joined after the film | on screen, 2026-12-08 |
+| Library | Asset filter | list | Middle column | All assets, Images, Videos, Audio, References, Shots, Generated; sources Unsplash stock, Asset packs; sort Recent first; size S / M / L | on screen, 2026-12-08 |
+| Research | Research Mode | select | Internal Research tab, left panel | Creative / Film, Script Theme, Brand History, Market & Ads, Technology Scan | on screen, 2026-12-08 |
+| Research | Sources | checkboxes | Internal Research tab | Web, News, Images (all on by default); Sources Per Kind slider, default 8 | on screen, 2026-12-08 |
+| Research | Brave Search API key | status | Internal Research tab | Shows 'Brave Search API key missing' until a key is saved in Settings | on screen, 2026-12-08 |
+| Research | Research tabs | tabs | Top of the Research page | Internal Research, Knowledge Graph, NotebookLM MCP | on screen, 2026-12-08 |
+| Team | Shared spaces | cards | Team page | Cartoon Test 2 Minutes, Untitled Project, Plant Identification and Auth..., MCP check, FX Export QA, Camera pictures (scratch), Movement sample (scratch) x2 | on screen, 2026-12-08 |
+| Team | Cloud sync | select | Team page, lower left | Provider (Not configured by default), Sync Folder, Auto-sync in the background (on by default), Push, Pull | on screen, 2026-12-08 |
+| Team | Collaborators | list | Team page | Name or email plus role: Editor (dropdown) | on screen, 2026-12-08 |
+| Team | Chat links | links | Team page, Chat | Meeting links (Google Meet, Zoom, Microsoft Teams); Shared storage links (OneDrive, Dropbox, Google Drive); Project chat | on screen, 2026-12-08 |
+| Plugins | Repository input | text | Plugins page | GitHub repo URL (owner/repo) with Inspect; manifest file studio-plugin.json | on screen, 2026-12-08 |
+| Create | Create tools | list | Create page list | ScriptFlow, Bulk queue, Import, Design, Images, Video, Nodes, Set Design, Scene Map, World, Avatar, Voice, Sound, Reel Maker, Promo Templates, Explainer Videos | on screen, 2026-12-08 |
+| Create / Scene Map | View and duration | select | Scene Map page, right panel | Views: Camera plan, 2D plan, 3D blockout; Duration (default 10 s); Aspect ratio 16:9; keyboard shortcuts listed | on screen, 2026-12-08 |
+| Create / Scene Map | Set elements | list | Scene Map page, left palette | Wall, Door, Window, Table, Chair, Sofa, Bed, Desk, Counter, Cabinet, Shelf, Screen, Floor Lamp, Plant (more below) | on screen, 2026-12-08 |
+| Create / Set Design | Format preset | select | Set Design page, right panel | 16:9 1920x1080 (default), Resolution X / Y; Outliner lists Camera and Sun; Reference Frame button | on screen, 2026-12-08 |
+| Create / Avatar | Avatar Studio | form | Avatar page | Avatar (dropdown), Model (OmniHuman avatar + audio; 'Output not yet verified'), Upload audio (mp3/wav), Voiceover text, Voice model (Multilingual v2), Output format (MP3 44.1k 128kbps), Generate. Create Avatar button in the left list. | on screen, 2026-12-08 |
+| Create / Sound | Sound tabs and mix | form | Sound page | Tabs Generate, Library, Mastering; sub-tabs Voice, Music, SFX, Stems; provider ElevenLabs; Place result at playhead (on); Mix check: Duck music under dialog -10 dB, Measure Mix; Output: Normalize to -23 LUFS (off), Include stems (on), Mixdown as WAV; Track groups Dialogue, Music, Effects, Ambience | on screen, 2026-12-08 |
+| Edit | Edit tools | list | Edit page list | Timeline, Photo, Upscale, Composite, Trim, Color | on screen, 2026-12-08 |
+| Review | Review tools | list | Review page list | Analysis, AI Assistant, Requests | on screen, 2026-12-08 |
+| Deliver | Deliver tools | list | Deliver page list | Export | on screen, 2026-12-08 |
+| Script Generator | Wizard steps | steps | Script Generator > Wizard | 1 Brief, 2 Research, 3 Bible, 4 Script + shots, 5 Check, 6 Extras, 7 Import | on screen, 2026-12-08 |
+| Script Generator / Import | Import target | radio | Step 7 Import | Update the open project (default), or Create a new project from this package; button 'Import into <project name>' (not clicked: it writes to the project) | on screen, 2026-12-08 |
+| Script Generator / Bible | Bible sections | list | Step 3 Bible, right panel | Basics, Moodboard, World, Look, Direction, Places, Characters, Props. Each shows a tick when complete (Completeness 8 of 8 on the test run). Approval state; Reopen it to change it | on screen, 2026-12-08 |
+| Script Generator / Bible | Draft with AI | button | Each Bible tab | Draft world and direction with AI; Draft places with AI; Draft characters with AI; Draft props with AI; Add place / Add character / Add prop | on screen, 2026-12-08 |
+| Script Generator / Bible | Direction (Creative DNA) | select | Step 3 Bible, Direction tab | Director mode, Emotional vector, Pacing, Character energy, Camera behaviour, Edit rhythm, Lighting intent (natural in the test run); each shows a short help line | on screen, 2026-12-08 |
+| Script Generator / Bible | Places row | form | Step 3 Bible, Places tab | Name, Time of day, Description, Coverage zones (optional, separated by semicolons), Image prompt (the empty place), Remove | on screen, 2026-12-08 |
+| Script Generator / Bible | Characters row | form | Step 3 Bible, Characters tab | Name (unique across the bible), Description, Reference prompt, Reset from the brief, Remove; note: the narrator is added by the app and has no screen | on screen, 2026-12-08 |
+| Script Generator / Bible | Props row | form | Step 3 Bible, Props tab | Name (unique across the bible), Type (prop), Description, Image prompt, Remove | on screen, 2026-12-08 |
+| Project work / Script | Story Bible top fields | form | Project work, step 1 Script, right panel | Project title, Logline, Director Persona (None; Persona import, stacks and custom prompt), Art style / Film look tabs, Visual style (with Presets) | on screen, 2026-12-08 |
+| Project work / Stepper | Stages | steps | Project work, left column | AI Chat, 1 Script, 2 World, 3 Concept, 4 Storyboard, 5 Filming, 6 Review (and more below); Setup / Production / Delivery progress | on screen, 2026-12-08 |
+| Project work / Filming | Principal Photography controls | form | Filming, step 5 of 8 | Director (None, Edit); Video model (dropdown); Voice (Automatic); Seconds (4s, 6s, 8s; default 8s); Regenerate; Film remaining; Sound policy; Review grid; Next: Review; Model options; Continuity & context memory (on) | on screen, 2026-12-08 |
+| Project work / Filming | Video model | select | Filming, Video Model dropdown | Custom self-hosted video (default; 'Fixture verified' badge), Auto (best for the shot) (Auto / Studio), LTX-2.3 (Local ComfyUI), Gemini Omni Flash (Google), Veo 3.1 Fast (Replicate), Veo 3.1 (Replicate); more below in the list | on screen, 2026-12-08 |
+
+| Area | Field | Custom option | What the custom mode holds | Checked |
+|---|---|---|---|---|
+| Project work / Filming | Video model | Custom self-hosted video | Uses the custom API mapping set in Settings > AI providers (shown under the dropdown as its description) | on screen, 2026-12-08 |
+<!-- END GENERATED: ui-only -->

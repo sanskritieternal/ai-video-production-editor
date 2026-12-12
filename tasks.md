@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 89 |
+| Tracker rows (APP, GEN) | 32 |
+| Owner list (O-, L-) | 90 |
 | Plans in future-improvements/ | 8 of 78 |
-| Completed or closed tracker rows | 616 (listed at the end) |
+| Completed or closed tracker rows | 620 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -40,7 +40,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-502 | App | Improvement | Filming review and reference ranking can use any provider's model, not only Gemini | Pending | Needs keys (O-44); packaged in 3.2.222 |
 | APP-541 | App | Improvement | Settings → Publishing accounts: sign-in for every platform with a public API (YouTube, TikTok, Instagram, Facebook Pages, Threads, X, Pinterest, LinkedIn, Vime… | Pending | Branch feat/publishing-accounts, merged to main (not pushed). Checked in the browser with the bridge stubbed (scripts/verify-publishing-accounts-ui.mjs: 40 che… |
 | APP-567 | App | Bug | The first start of a freshly copied packaged build stayed on a blank window (about:blank, no tools) for more than three minutes | Pending | The three-minute hang was not reproduced. Retry and logging added (3.2.238); if it happens again, read diagnostics.log in the app's data folder before closing |
-| APP-580 | App | Suggestion | Convert to SVG: turn a picture into an SVG through the fal.ai key (Recraft by default, Unlimited-SVG as the detailed choice) | Pending | Plan written, not started; Stage 0 needs O-85 |
+| APP-580 | App | Suggestion | Convert to SVG: turn a picture into an SVG through the fal.ai key (Recraft by default, Unlimited-SVG as the detailed choice) | Pending | Stages 1 and most of 2 built on branch claude/app580-convert-to-svg (unreleased, unit-tested only, no key and no real call): sanitizer, service, dialog on Make… |
 | APP-711 | App | Suggestion | Upstream model and provider additions: GPT Image 2.6 via fal, Seedream 5.5, BytePlus ModelArk, Soul 2, ElevenLabs v4, MAGI-2 | Pending | Option A done 2026-12-10 (3.2.247): GPT Image 2.6 and Seedream 5.5 on the Images page and Project work, Soul models on the Images page; Auto unchanged. Checked… |
 | APP-712 | App | Suggestion | Upstream Edit pipeline: ProRes proxies, render cache, playback resolution, dropped-frame meter, clip enable (D), speed ramps | Pending | Small items done 2026-12-10 (3.2.247): 1.85:1 and 2.39:1, typed ratio, P for full screen, proxies for library and path imports with transparency, waveforms for… |
 | APP-713 | App | Suggestion | Upstream Fusion/Nuke 3D compositing, ACES 1.3, float nodes (needed before OpenEXR, APP-702) | Pending | Option A done 2026-12-10 (3.2.247): ACES Transform effect and the export fix (APP-721). Colours checked in a dev server. Left: float nodes, 3D and depth, OpenE… |
@@ -48,14 +48,13 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (3.2.247): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and kept documents were already here. Left: more… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
-| APP-732 | App | Issue | project_generate_shot_videos reported "No new video was produced" for a shot whose clip was made | Pending | Not started |
-| APP-733 | App | Improvement | A cartoon end card's title is gone by the middle of the video clip | Pending | Not started |
+| APP-760 | App | Improvement | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other scene and shows the… | Pending | Not fixed |
+| APP-761 | App | Issue | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 | Pending | Not fixed |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
 | GEN-006 | Script generator | Issue | ElevenLabs voice id, model and format for the Narrator | Blocked (key) | ElevenLabs key |
 | APP-167 | App | Improvement | Reel Maker, the rest (plan 33): the website ad, the catalogue, versions to test, the presenter, the 13 looks, site pictures and Synced to the voice are built a… | Needs you | Needs you, paid: (1) one real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), (2) one real Lyria 2 piece (Replic… |
-| APP-293 | App | Improvement | Explainer videos: the checks that need the VEO Studio API Engine switched on: a whiteboard picture from a real image model in each of the six styles, the tall… | Needs you | Needs you: switch on VEO Studio's API Engine (port 38108) and open the editor; then I run them (credits are authorised) |
 | APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
 | APP-719 | App | Issue | The release workflow step npm audit --audit-level=low would fail today: 11 moderate advisories in the electron-builder build tools (glob, minimatch, rimraf, ap… | Needs you | Found 2026-12-10. The only npm fix is a breaking downgrade to electron-builder 25.1.0. Decision in O-205. |
@@ -162,6 +161,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
 | O-86 | Open | Plan 70 (music source and soundtrack after filming) is built: hear one real music piece | The Music setting and the automatic build were run with a stand-in for Lyria, so the pieces hold a placeholder tone. Wi… |
 | O-88 | Open | Plan 52 step 4 (cartoon filming, APP-731) is built on branch claude/plan52-step4, unit-tested only: merge it, then run the live checks | 1) Review and merge the branch (not pushed, no pull request yet). 2) Plan 52 step 3 / step 5: film shot 1.1 of "The Jar… |
+| O-218 | Open | Guide sync (APP-735): look at the new Reference group and decide about the committed history | Open the Guide in a development build (`npm run electron:dev`), open **Reference**, then **Timeline**, and try **Run gu… |
 
 ## 3. Plans in future-improvements/
 
@@ -229,7 +229,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [56-off-screen-narrator.md](future-improvements/56-off-screen-narrator.md) Plan 56: the off-screen narrator route (record once, film the clips under it) | Built or merged (check the file for leftovers) | stages 0-5 done (2026-12-09): all four built and the release prepared as 3.2.231 (not packaged, no tag, not pushed). The listening and real-clip checks are owner row O-71. All four owner decisions ma… |
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
 | [58-auto-chain-frames.md](future-improvements/58-auto-chain-frames.md) Plan 58: auto-chain frames, the last frame of one clip starts the next | Built or merged (check the file for leftovers) | stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09. |
-| [69-convert-to-svg.md](future-improvements/69-convert-to-svg.md) Plan 69: Convert to SVG, using the fal.ai key | Open | planned, not started. Date: 2026-12-10. |
+| [69-convert-to-svg.md](future-improvements/69-convert-to-svg.md) Plan 69: Convert to SVG, using the fal.ai key | Open | Stage 1 and the Make Image part of Stage 2 built behind the defaults below (unit-tested only, no real call); Stage 0 and the live gate wait for O-85. Date: 2026-12-10. |
 | [70-music-source-and-soundtrack-after-filming.md](future-improvements/70-music-source-and-soundtrack-after-filming.md) Plan 70: Where a shot's music comes from, and building the soundtrack right aft… | Built or merged (check the file for leftovers) | all five stages built and released in 3.2.254 (PR 477 and 478, tag v3.2.254 pushed, QA copy updated; APP-728, APP-729, APP-727 Completed). Not checked: real Lyria music (O-86). Date: 2026-12-12. |
 | [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Built or merged (check the file for leftovers) | Built in 3.2.247 (APP-701): the track move only (upstream 5da7fcbf): Alt+Up/Down and the clip menu, a new track on demand, undo. Seen live in the browser dev build. Stage 2 (multi-select and undo bat… |
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Built or merged (check the file for leftovers) | Built in 3.2.247 (APP-703): Film Emulation v3 with the new tone curves, colour, grain and halation and the two data stocks (Vision3 50D 5203, 500T 5219 on 2383); seen live in the browser dev build. S… |
@@ -250,7 +250,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>616 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>620 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -535,6 +535,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-290 | Completed | Script Generator, what a real model leaves in step 5 that has no automatic repair: five chapter title cards whose preview line "has narrati… |
 | APP-291 | Completed | Script Generator, Run all: it stops at the shots approval when one shot prompt is over the limit of 40 words, although the app has a repair… |
 | APP-292 | Completed | Script Generator, Run all: it stopped at the shots when the model opened a spoken line with a label and a colon ("Established fact: ..."),… |
+| APP-293 | Completed | Explainer videos: the checks that need the VEO Studio API Engine switched on: a whiteboard picture from a real image model in each of the s… |
 | APP-294 | Completed | Any uncaught error or promise rejection replaced the whole app with a stack-trace overlay; no error boundary around the workspaces |
 | APP-295 | Completed | Project file: no schema version gate or migration, and the saver drops unknown top-level keys |
 | APP-296 | Completed | Project backup: only one backup generation, no restorable history |
@@ -823,7 +824,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-729 | Completed | A project made with the new-project tool starts with the previous project's film-level sound settings (Sound policy, Music, sound mix) |
 | APP-730 | Completed | Guides were behind the app: FIRST_10_MINUTES and the overview named old menus and Settings paths, and the ScriptFlow and Voice guides did n… |
 | APP-731 | Completed | Cartoon filming (plan 52, step 4): a project in a painted or cartoon style was filmed as photoreal because the video prompt did not carry t… |
+| APP-732 | Completed | project_generate_shot_videos reported "No new video was produced" for a shot whose clip was made |
+| APP-733 | Completed | A cartoon end card's title is gone by the middle of the video clip |
 | APP-734 | Completed | Marketing pictures for Social Media and Promo come out 16:9 whatever shape was picked (square, 9:16, banner) |
+| APP-735 | Completed | Guide sync: the Guide's reference pages and the generated field blocks in four guide documents are rebuilt from the source, with a history… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

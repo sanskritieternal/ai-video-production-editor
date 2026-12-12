@@ -2269,7 +2269,7 @@ export type ShotAnnotation = {
 
 export type UsageProvider = 'gemini' | 'replicate' | 'fal' | 'higgsfield' | 'ltx' | 'elevenlabs' | 'worldlabs' | 'xai' | 'sonauto' | 'sonilo' | 'local' | 'runway' | 'machgen' | 'deepgram';
 export type UsageKind = 'image' | 'video' | 'audio' | 'edit' | 'analysis' | '3d-world' | 'other';
-export type UsageUnit = 'image' | 'second' | 'minute' | 'request' | 'clip' | 'stem';
+export type UsageUnit = 'image' | 'second' | 'minute' | 'request' | 'clip' | 'stem' | '1k tokens';
 
 export type UsageEntry = {
   id: string;

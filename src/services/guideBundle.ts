@@ -8,7 +8,7 @@ import { buildGuideDocs, parseChangelog, type ChangelogEntry, type GuideDoc } fr
 
 export const GUIDE_BUNDLE_SCHEMA = 1;
 const MAX_FILES = 200;
-const MAX_TOTAL_CHARS = 2_000_000;
+const MAX_TOTAL_CHARS = 6_000_000; // the generated Reference pages (docs/reference) are about 1.3 MB on their own
 
 export type GuideBundle = {
   schema: number;

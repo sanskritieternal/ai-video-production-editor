@@ -8710,3 +8710,20 @@ body[data-style="vivid"][data-hue] .app-main-surface :is(h2, h3, h4)[class*="upp
 body[data-style="vivid"][data-hue] .app-button.app-primary, body[data-style="vivid"][data-hue] .app-button.app-primary:focus { background: var(--page-fill); color: var(--page-on); }
 body[data-style="vivid"][data-hue] .app-button.app-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--page-fill) 86%, #000); color: var(--page-on); }
 body[data-style="vivid"][data-hue] .app-button.app-primary svg { color: inherit; }
+
+/* Guide sync: Reference group, Timeline and the development-only Run button (docs/GUIDE_SYNC.md) */
+.guide-nav__details > summary { cursor: pointer; list-style: none; }
+.guide-nav__details > summary::-webkit-details-marker { display: none; }
+.guide-nav__details > summary h3 { display: inline; margin: 0; font-size: 0.8rem; font-weight: 650; }
+.guide-nav__details > summary h3::before { content: 'B8 a0'; }
+.guide-nav__details[open] > summary h3::before { content: 'BE a0'; }
+.guide-nav__details > .guide-nav__group { margin-top: 0.25rem; }
+.guide-sync-controls { display: grid; gap: 0.3rem; justify-items: start; }
+.guide-sync-controls .guide-copy:disabled { opacity: 0.6; cursor: progress; }
+.guide-sync-entry { display: grid; gap: 0.35rem; padding: 0.7rem 0.85rem; margin-bottom: 0.6rem; border: 1px solid var(--shell-hairline); border-radius: 0.6rem; }
+.guide-sync-entry--failed { border-color: var(--app-danger); }
+.guide-sync-entry__head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.guide-sync-entry p { margin: 0; font-size: 0.8rem; }
+.guide-sync-status--failed { background: rgb(var(--c-danger) / 0.16); color: inherit; }
+.guide-sync-files { margin: 0; padding-left: 1.1rem; font-size: 0.75rem; display: grid; gap: 0.25rem; }
+.guide-sync-pre { max-height: 24rem; overflow: auto; margin: 0; padding: 0.6rem; border: 1px solid var(--shell-hairline); border-radius: 0.5rem; font-size: 0.72rem; white-space: pre-wrap; }
