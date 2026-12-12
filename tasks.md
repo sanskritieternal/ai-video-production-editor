@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 90 |
+| Tracker rows (APP, GEN) | 29 |
+| Owner list (O-, L-) | 91 |
 | Plans in future-improvements/ | 8 of 78 |
-| Completed or closed tracker rows | 622 (listed at the end) |
+| Completed or closed tracker rows | 624 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -55,7 +55,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-167 | App | Improvement | Reel Maker, the rest (plan 33): the website ad, the catalogue, versions to test, the presenter, the 13 looks, site pictures and Synced to the voice are built a… | Needs you | Needs you, paid: (1) one real presenter video from Creatify Aurora (about $4.29 for a 30 s clip) or OmniHuman (about $4.90), (2) one real Lyria 2 piece (Replic… |
 | APP-300 | App | Issue | ComfyUI launch runs a command and arguments from project or agent settings without asking | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): ComfyUI starts only from a command line the user allowed in a native dialog. Needs you: start Co… |
 | APP-312 | App | Bug | Script Generator: written shots stayed under the old scene number when a scene was moved, added or removed, so shot sheets attached to the wrong scene | Needs you | Merged to main (2026-12-09 check: the code is in origin/main): moving, adding, removing a scene and redrafting a chapter now move each scene's written shots wi… |
-| APP-719 | App | Issue | The release workflow step npm audit --audit-level=low would fail today: 11 moderate advisories in the electron-builder build tools (glob, minimatch, rimraf, ap… | Needs you | Found 2026-12-10. The only npm fix is a breaking downgrade to electron-builder 25.1.0. Decision in O-205. |
 | APP-065 | App | Improvement | Voice from clips: one locked voice per character (14) | On hold | On hold (your choice) |
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
@@ -144,7 +143,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-202 | Open | Upstream Film Emulation (APP-703, in 3.2.247): on your machine open a project saved with the old effect and check it still looks right, export a clip with the new data stocks on and look at the file,… | Try the checks. |
 | O-203 | Open | Upstream VR/360 (APP-705, in 3.2.247): in the desktop app try it on a real 360° clip, drag in the viewer and set a view keyframe, export, then run the vr_spherical_metadata tool on the exported MP4 a… | Try the checks. |
 | O-204 | Open | Upstream export fixes (APP-706, in 3.2.247): in the desktop app import a title with transparency (ProRes 4444 or VP9 alpha), put it over a clip, export, and look that the picture shows through; also… | Try both checks. |
-| O-205 | Open | Decide what to do about the 11 moderate npm audit advisories in the electron-builder build tools (APP-719): change the release workflow step to --audit-level=high, add overrides and test a build, wai… | Pick an option for the audit step. |
+| O-205 | Open | Done in the branch claude/fix-app719-audit (not merged): the 11 moderate npm audit advisories (APP-719) are cleared with package.json overrides (glob ^14.0.9, minimatch ^11.0.12), `npm audit` now rep… | Merge the branch; try one full installer build. |
 | O-206 | Open | Try the upstream Burst Frame work with real keys: a MiniMax burst (prompt fits 2,000 characters), Storyboard "Fill scene with Burst Frame", and Filming "Review all takes" on a shot with two takes. Th… | Check on your machine with a Gemini key and a video key. |
 | O-207 | Open | Try the Images page parts with a key: pick a model in the new search list, add a reference picture to a text-only model such as Seedream 5.0 Pro and check it switches to the Edit model, pick a format… | Check on your machine with an image key. |
 | O-208 | Open | Try the new character tabs with an image key: Sheet tab (generate from a character with a base picture, then make a storyboard frame and see it use the sheet), and a creature character's Creature tab… | Check on your machine with a fal.ai key. |
@@ -160,6 +159,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-86 | Open | Plan 70 (music source and soundtrack after filming) is built: hear one real music piece | The Music setting and the automatic build were run with a stand-in for Lyria, so the pieces hold a placeholder tone. Wi… |
 | O-88 | Open | Plan 52 step 4 (cartoon filming, APP-731) is built on branch claude/plan52-step4, unit-tested only: merge it, then run the live checks | 1) Review and merge the branch (not pushed, no pull request yet). 2) Plan 52 step 3 / step 5: film shot 1.1 of "The Jar… |
 | O-218 | Open | Guide sync (APP-735): look at the new Reference group and decide about the committed history | Open the Guide in a development build (`npm run electron:dev`), open **Reference**, then **Timeline**, and try **Run gu… |
+| O-219 | Open | Speaker tools and offline transcription need two real files (APP-137, APP-139) | 1) A recording of 2 or more people talking, 3 to 10 minutes, with the number of speakers and turns known, plus a 10 to… |
 
 ## 3. Plans in future-improvements/
 
@@ -248,7 +248,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>622 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>624 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -810,6 +810,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-709 | Completed | Upstream Burst Frame profiles (MiniMax), storyboard scene fill, Gemini video take review |
 | APP-710 | Completed | Upstream character sheet and creature workshop |
 | APP-717 | Completed | Upstream Sound: SAM Audio separation, Mirelo SFX, Dialog Pro with loudness target, mixdown path fix |
+| APP-719 | Completed | The release workflow step npm audit --audit-level=low would fail today: 11 moderate advisories in the electron-builder build tools (glob, m… |
 | APP-720 | Completed | In a plain browser (not the desktop app), calls to fal and some other providers went through the third-party service corsproxy.io, which co… |
 | APP-721 | Completed | Export of video clips with Lens & Film FX could stay at 0% for ever: the bake waited for a video frame signal that is never sent for a hidd… |
 | APP-722 | Completed | Export of a video clip with any Lens & Film FX shifted colours (pure red 255,0,0 came out 255,24,0), even with a grade that changes nothing |
@@ -828,6 +829,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-735 | Completed | Guide sync: the Guide's reference pages and the generated field blocks in four guide documents are rebuilt from the source, with a history… |
 | APP-760 | Completed | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other… |
 | APP-761 | Completed | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 |
+| APP-780 | Completed | Offline transcripts kept before the repeat checks are not reused, and a clip can be read again |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

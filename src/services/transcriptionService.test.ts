@@ -6,6 +6,8 @@ import {
   normalizeScribeTranscript,
   setTranscriptionProvider,
   transcribeWithScribe,
+  transcriptModelKey,
+  LOCAL_WHISPER_READING_VERSION,
 } from './transcriptionService.ts';
 import { cancelTask, clearFinishedTasks, getTasks } from './taskCenter.ts';
 
@@ -192,4 +194,12 @@ test('Deepgram: the request carries the Token key and raw audio, and the answer 
   } finally {
     values.clear();
   }
+});
+
+test('a kept offline transcript is filed by model, reading version and language, so an older reading is not reused', () => {
+  assert.equal(LOCAL_WHISPER_READING_VERSION, 'v4');
+  assert.equal(transcriptModelKey('local-whisper', 'small', 'hi'), 'whisper-small-int8-v4-hi');
+  assert.equal(transcriptModelKey('local-whisper', 'base', ''), 'whisper-base-int8-v4');
+  assert.notEqual(transcriptModelKey('local-whisper', 'small', 'hi'), transcriptModelKey('local-whisper', 'small', 'gu'));
+  assert.equal(transcriptModelKey('elevenlabs-scribe-v3', 'small', 'hi'), ELEVENLABS_SCRIBE_MODEL_ID);
 });
