@@ -25,7 +25,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Tracker rows (APP, GEN) | 33 |
 | Owner list (O-, L-) | 89 |
 | Plans in future-improvements/ | 24 of 78 |
-| Completed or closed tracker rows | 612 (listed at the end) |
+| Completed or closed tracker rows | 613 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -250,7 +250,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>612 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>613 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -820,6 +820,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-728 | Completed | Choose where a shot's music comes from (model's own, built from cues, none) and build the soundtrack automatically after filming |
 | APP-729 | Completed | A project made with the new-project tool starts with the previous project's film-level sound settings (Sound policy, Music, sound mix) |
 | APP-730 | Completed | Guides were behind the app: FIRST_10_MINUTES and the overview named old menus and Settings paths, and the ScriptFlow and Voice guides did n… |
+| APP-734 | Completed | Marketing pictures for Social Media and Promo come out 16:9 whatever shape was picked (square, 9:16, banner) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

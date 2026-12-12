@@ -359,6 +359,8 @@ import {
     cropImageToAspectRatio,
     applyCinemascopeCrop,
 } from './project-hub/aspectRatio';
+import { COMMON_MODEL_RATIOS, isOffShape, marketingShape } from '../services/marketingShape';
+import { veoStudioAspectRatios } from '../services/veoStudioOnline';
 import { resolveShotTypePresetId, resolveLightingPresetId } from './project-hub/shotPresetAliases';
 import { type LensPreset, CAMERA_PRESETS, LENS_PRESETS_BUILT_IN } from './project-hub/cameraPresets';
 import {
@@ -3753,7 +3755,21 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         };
     };
 
+    /** Makes the picture, then trims it to the exact shape picked when the model could only give a near one (APP-734). */
     const generateMarketingImage = async (asset: ExtraAsset): Promise<MediaItem> => {
+        const image = await generateMarketingImageRaw(asset);
+        const target = marketingShape(asset.aspectRatio).number;
+        try {
+            const bitmap = await createImageBitmap(await (await fetch(image.url)).blob());
+            const off = isOffShape(bitmap.width, bitmap.height, target);
+            bitmap.close();
+            return off ? { ...image, url: await cropImageToAspectRatio(image.url, target) } : image;
+        } catch {
+            return image;
+        }
+    };
+
+    const generateMarketingImageRaw = async (asset: ExtraAsset): Promise<MediaItem> => {
         const { refs, characterNames, environmentNames, storyboardNotes } = await gatherMarketingReferences(asset);
         const contextLines: string[] = [];
         if (characterNames.length > 0) {
@@ -3777,8 +3793,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         const enrichedPrompt = contextLines.length > 0
             ? `${prompt}\n\nContext:\n${contextLines.map(line => `- ${line}`).join('\n')}\n\nUse the reference images to match characters, wardrobe, environment, and mood.`
             : prompt;
-        const aspectRatio = (asset.aspectRatio || '16:9') as AspectRatioOption;
-        const modelAspectRatio = resolveModelAspectRatio(aspectRatio);
+        // APP-734: the asset keeps its shape as a preset id ("square-1x1") or a ratio; ask the model for a ratio it offers.
+        const shape = marketingShape(asset.aspectRatio, marketingImageModel === 'veo-studio-image' ? veoStudioAspectRatios('image') : COMMON_MODEL_RATIOS);
+        const aspectRatio = shape.ratio as AspectRatioOption;
+        const modelAspectRatio = shape.model as ModelAspectRatio;
         const baseImageUrl = asset.imageUrl || undefined;
 
         if (marketingImageModel.startsWith(CUSTOM_ENDPOINT_PREFIX)) {
