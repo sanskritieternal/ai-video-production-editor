@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
+| Tracker rows (APP, GEN) | 32 |
 | Owner list (O-, L-) | 88 |
 | Plans in future-improvements/ | 24 of 78 |
-| Completed or closed tracker rows | 612 (listed at the end) |
+| Completed or closed tracker rows | 613 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -62,7 +62,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
 | APP-151 | App | Issue | GitHub Actions shows no runs for the release tags (v3.2.123, v3.2.125): the only runs are from 2026-11-18 and ended in startup_failure | On hold | On hold (your choice, 2026-12-03): you will not fix the payment now. Nothing needed from you; if you fix it later, enable the two disabled workflows on the Act… |
-| APP-207 | App | Bug | electron/secure-network-proxy.test.js fails now and then with an EPERM on a temp file after a test ended | On hold | Branch fix/network-proxy-test-flake (unreleased; checked by running the test file 13 times and the whole suite, not in a packaged build) |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
 | APP-549 | App | Suggestion | The Concept page still receives four unused ElevenLabs voice-list props (elevenLabsVoices, handleLoadElevenLabsVoices, voiceListStatus, voiceListError) now tha… | On hold | Later: to be talked over with the owner first; not started |
 | APP-702 | App | Suggestion | Bring upstream OpenEXR support into this app (decoder, layers in the comp, Write EXR) | On hold | See plan 95 (2026-12-10): needs the float compositing nodes first. 5 conflicted files after the others. Not built. |
@@ -249,7 +248,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>612 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>613 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -450,6 +449,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-204 | Completed | Genre chips: 12 broad words (Thriller, Action, Adventure, Comedy, Drama, Romance, Horror, Sci-Fi, Fantasy, Crime, Epic, Historical Drama) a… |
 | APP-205 | Completed | Character sheet: personality, gestures, do and do-not rules, backstory, goals and arc are stored but, by a code search, never go into pictu… |
 | APP-206 | Completed | Film look: it reaches prompts only in the Project hub (not the standalone Make Image and Make Video pages), a locked look is read live from… |
+| APP-207 | Completed | electron/secure-network-proxy.test.js fails now and then with an EPERM on a temp file after a test ended |
 | APP-208 | Completed | Burned-in captions put the words of Urdu, Arabic and Hebrew lines in the wrong order (and the highlight sweeps from the wrong end) |
 | APP-209 | Completed | The voice clean timing test ("a long recording is cleaned in a moment") sits close to its own time limit and failed once in a full run |
 | APP-210 | Completed | Text overlays fail to export when the temp folder's path has an apostrophe (for example C:\Users\O'Brien\AppData\Local\Temp) |
