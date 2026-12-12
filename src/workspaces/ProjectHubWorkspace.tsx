@@ -21,6 +21,7 @@ import { isStructuredShotPrompt } from '../utils/shotVideoPrompt';
 import { isProtected } from '../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
+import { applyMusicSourceToEffects, getProjectMusicSources, resolveMusicSource } from '../services/musicSource';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import {
@@ -9604,7 +9605,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
     // A character who speaks on screen to a model that takes the recording moves their mouth to it, so the clip is not told to be voiceless (plan 57).
     const filmingAudioFor = (shot: ShotPrompt, hasRecording: boolean) => {
         const recordedOnScreenSpeaker = hasRecording && isOnScreenSpeaker(shot) && ['recording-required', 'recording-optional'].includes(dialogueCapability(endpointSpeakingModel(videoModel)));
-        const audioFx = audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording, choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy);
+        // Music from my cues or none: the model is asked for no music (plan 70).
+        const audioFx = applyMusicSourceToEffects(audioPolicyEffects(effectiveAudioPolicy(resolveAudioPolicy(shot, getProjectAudioPolicies()), { voiceSource: resolveVoiceSource(shot.voiceSource, storyBible.voiceSource), hasRecording, choice: storyBible.narrationClipSound, onScreenSpeaker: recordedOnScreenSpeaker }).policy), resolveMusicSource(shot, getProjectMusicSources()).source);
         return { recordedOnScreenSpeaker, audioFx };
     };
 
@@ -9685,7 +9687,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         // Burst Frame (Storyboard button): the prompt carries its own 20-shot list and is used verbatim, 5 s, no audio.
         const burstPrompt = shot.burstFrame?.prompt?.trim() || '';
         // Audio policy (project, scene, shot): may the model make sound, and what does the prompt say about music.
-        let audioFx = audioPolicyEffects(resolveAudioPolicy(shot, getProjectAudioPolicies()).policy);
+        let audioFx = applyMusicSourceToEffects(audioPolicyEffects(resolveAudioPolicy(shot, getProjectAudioPolicies()).policy), resolveMusicSource(shot, getProjectMusicSources()).source);
         try {
             // After a Gemini limit (429) Gemini is skipped for an hour: no ranking call, no review, no self-refine; references are matched by name instead.
             const geminiOnForShot = !burstPrompt && useGeminiContextMemory && isGeminiEmbedding2Configured();

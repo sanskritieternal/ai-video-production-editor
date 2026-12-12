@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 88 |
 | Plans in future-improvements/ | 24 of 78 |
 | Completed or closed tracker rows | 608 (listed at the end) |
@@ -50,7 +50,8 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
 | APP-727 | App | Issue | A warning notice stays on screen after the problem it reports is fixed (Cue Plan: "No shot has a clip on the Timeline yet" stayed after the clips were exported) | Pending | Not started |
-| APP-728 | App | Improvement | Choose where a shot's music comes from (model's own, built from cues, none) and build the soundtrack automatically after filming | Pending | Plan 70, not started |
+| APP-728 | App | Improvement | Choose where a shot's music comes from (model's own, built from cues, none) and build the soundtrack automatically after filming | Pending | Plan 70. Stage 1 built (Music dropdown, saved choice, prompt sentence), not released. Seen in the app: the dropdown, the saved choice and reopening. The prompt… |
+| APP-729 | App | Bug | A project made with the new-project tool starts with the previous project's film-level sound settings (Sound policy, Music, sound mix) | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -231,7 +232,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
 | [58-auto-chain-frames.md](future-improvements/58-auto-chain-frames.md) Plan 58: auto-chain frames, the last frame of one clip starts the next | Built or merged (check the file for leftovers) | stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09. |
 | [69-convert-to-svg.md](future-improvements/69-convert-to-svg.md) Plan 69: Convert to SVG, using the fal.ai key | Open | planned, not started. Date: 2026-12-10. |
-| [70-music-source-and-soundtrack-after-filming.md](future-improvements/70-music-source-and-soundtrack-after-filming.md) Plan 70: Where a shot's music comes from, and building the soundtrack right aft… | Open | planned, not started. Date: 2026-12-12. |
+| [70-music-source-and-soundtrack-after-filming.md](future-improvements/70-music-source-and-soundtrack-after-filming.md) Plan 70: Where a shot's music comes from, and building the soundtrack right aft… | Open | Stage 1 built on 2026-12-12 (not released); stages 2 to 5 not started. Date: 2026-12-12. |
 | [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Open | not started. Date: 2026-12-09. |
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Open | not started. Date: 2026-12-10. |
 | [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |

@@ -80,6 +80,7 @@ import { useHistoryState } from './hooks/useHistoryState';
 import { selectAppHistoryDomain, type AppHistoryDomain } from './utils/appHistoryDomain';
 import { setActiveFrameRate, subscribeFrameRate } from './utils/timecode';
 import { setProjectAudioPolicies, subscribeAudioPolicies } from './services/audioPolicy';
+import { setProjectMusicSources, subscribeMusicSources } from './services/musicSource';
 import { setContinuityOverrides, subscribeContinuityOverrides } from './services/continuityDefects';
 import Header from './components/Header';
 import PresenceBar from './components/PresenceBar';
@@ -931,6 +932,12 @@ function App() {
     useEffect(() => subscribeAudioPolicies((value, source) => {
         if (source !== 'user') return;
         setMcpExtras(prev => ({ ...prev, audioPolicy: value.global, sceneAudioPolicies: value.scenes }));
+    }), []);
+    // Where the music and sound effects come from (plan 70): the film and scene levels are saved as musicSource and sceneMusicSources.
+    useEffect(() => { setProjectMusicSources(mcpExtras.musicSource, mcpExtras.sceneMusicSources); }, [mcpExtras.musicSource, mcpExtras.sceneMusicSources]);
+    useEffect(() => subscribeMusicSources((value, source) => {
+        if (source !== 'user') return;
+        setMcpExtras(prev => ({ ...prev, musicSource: value.global, sceneMusicSources: value.scenes }));
     }), []);
     // Continuity defects the person marked as intended are saved with the project (continuityOverrides).
     useEffect(() => { setContinuityOverrides(mcpExtras.continuityOverrides); }, [mcpExtras.continuityOverrides]);

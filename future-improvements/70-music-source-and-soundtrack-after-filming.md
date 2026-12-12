@@ -1,6 +1,6 @@
 # Plan 70: Where a shot's music comes from, and building the soundtrack right after filming
 
-Status: planned, not started. Date: 2026-12-12.
+Status: Stage 1 built on 2026-12-12 (not released); stages 2 to 5 not started. Date: 2026-12-12.
 Tracker: APP-728. Owner row: O-86 (needs a paid key for the real check).
 Each stage ends with a gate: the next stage starts only when its gate passes.
 
@@ -58,7 +58,7 @@ Same places as Sound policy: a project field and a scene map, plus one optional 
 - Scene map: like `sceneAudioPolicies`.
 - Shot: one optional key on `ShotPrompt` in `src/types.ts`.
 
-Rule in CLAUDE.md: a new saved key of Project work needs a decision in `src/scriptgen/fieldGuide.ts` in the same pull request (`written`, `planned` or `skipped`). Proposed: `planned` with the tracker row, because the script generator does not write the policy fields today either (check how `audioPolicy` is classified there and copy it).
+Rule in CLAUDE.md: a new saved key of Project work needs a decision in `src/scriptgen/fieldGuide.ts` in the same pull request (`written`, `planned` or `skipped`). Decided in stage 1: `skipped` (`set-in-app`). The field guide test allows no `planned` entry, and the choice decides whether credits are spent after filming, so it is made on the Filming page, not in the script. `audioPolicy` is `written`; this one is not.
 
 ## Stage 1: the dropdown and the saved choice
 
@@ -69,6 +69,8 @@ Rule in CLAUDE.md: a new saved key of Project work needs a decision in `src/scri
 - Page guide `docs/pages/` for the page that shows it: update in the same pull request. Colours from tokens; look at it in dark and light, 1600 and 1024 wide.
 
 Gate: unit tests for resolve order and the prompt sentence pass; the dropdown is seen in the packaged app; a saved project reopens with the choice kept.
+
+Stage 1 result (2026-12-12): built and seen in the app from the source build (the dropdown, the saved choice in `moduleExtras`, reopening). The prompt sentence is unit-tested only; it was not read from a real video request. The music source picker was left out because there is only one source. Found on the way: a new project starts with the old project's film-level sound settings (APP-729).
 
 ## Stage 2: which shots already have model music
 

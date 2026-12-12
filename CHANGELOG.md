@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Filming: a new **Music** setting next to Sound policy says where a shot's music and sound effects come from: **Model's own music** (the default, nothing changes), **Build from my cues** or **No music**. It can be set for the whole film, for a scene and in a shot's settings. For the last two choices the clips you film afterwards are asked for no music. Building the music and effects after filming is the next step of plan 70 (APP-728).
+
 ## [3.2.253] - 2026-12-11
 
 ### Added
