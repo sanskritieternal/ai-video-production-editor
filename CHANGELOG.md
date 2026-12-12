@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Guide: a **Reference** group with one page per app area (Project work, Microdrama, Script Generator and the rest), a master field list and a **Timeline** of every guide sync. The pages are built from the app's source (`npm run docs:build`), so they cannot fall behind it; a failed sync keeps the last good pages and shows the failure in the Timeline. Development builds also get a **Run guide sync** button. See `docs/GUIDE_SYNC.md`.
+
 ### Fixed
 
 - Filming: a project drawn in a painted, illustrated or cartoon style (for example "Bright 2D cartoon") is no longer asked for a photoreal clip (APP-731, plan 52). The video prompt now names the art style at its start and its end, carries the looks of the shot's characters and place from Concept, and leaves out photo words (photorealistic, cinematic, lens, bokeh, film grain) and the lens preset. The motion-prompt writer is told the style too. Projects with a photographic style get the same prompts as before.

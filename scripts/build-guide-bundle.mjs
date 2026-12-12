@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, '..');
 const outDir = resolve(process.argv[2] || join(root, 'guide-bundle'));
 const docsDir = join(root, 'docs');
 const files = {};
-for (const folder of ['', 'pages']) {
+for (const folder of ['', 'pages', 'reference']) {
   for (const name of readdirSync(join(docsDir, folder))) {
     if (name.endsWith('.md')) files[`docs/${folder ? `${folder}/` : ''}${name}`] = readFileSync(join(docsDir, folder, name), 'utf8');
   }

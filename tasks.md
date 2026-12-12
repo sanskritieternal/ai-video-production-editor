@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 89 |
+| Owner list (O-, L-) | 90 |
 | Plans in future-improvements/ | 8 of 78 |
-| Completed or closed tracker rows | 616 (listed at the end) |
+| Completed or closed tracker rows | 617 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -164,6 +164,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
 | O-86 | Open | Plan 70 (music source and soundtrack after filming) is built: hear one real music piece | The Music setting and the automatic build were run with a stand-in for Lyria, so the pieces hold a placeholder tone. Wi… |
 | O-88 | Open | Plan 52 step 4 (cartoon filming, APP-731) is built on branch claude/plan52-step4, unit-tested only: merge it, then run the live checks | 1) Review and merge the branch (not pushed, no pull request yet). 2) Plan 52 step 3 / step 5: film shot 1.1 of "The Jar… |
+| O-218 | Open | Guide sync (APP-735): look at the new Reference group and decide about the committed history | Open the Guide in a development build (`npm run electron:dev`), open **Reference**, then **Timeline**, and try **Run gu… |
 
 ## 3. Plans in future-improvements/
 
@@ -252,7 +253,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>616 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>617 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -826,6 +827,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-730 | Completed | Guides were behind the app: FIRST_10_MINUTES and the overview named old menus and Settings paths, and the ScriptFlow and Voice guides did n… |
 | APP-731 | Completed | Cartoon filming (plan 52, step 4): a project in a painted or cartoon style was filmed as photoreal because the video prompt did not carry t… |
 | APP-734 | Completed | Marketing pictures for Social Media and Promo come out 16:9 whatever shape was picked (square, 9:16, banner) |
+| APP-735 | Completed | Guide sync: the Guide's reference pages and the generated field blocks in four guide documents are rebuilt from the source, with a history… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

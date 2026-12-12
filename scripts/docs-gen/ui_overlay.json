@@ -1,0 +1,388 @@
+{
+  "_about": "Facts that exist only on screen, not in the source code. Edit by hand. Each entry says how it was checked. Move items out of not_yet_verified when checked.",
+  "ui_fields": [
+    {
+      "area": "Moodboard",
+      "field": "Boards (15)",
+      "kind": "list",
+      "where": "Left list of the Moodboard page",
+      "options": "Color Palette, Lighting, Composition, Environment, Set Design, Architecture, Character Design, Costume, Hair & Makeup, Sound Design, Music, VFX, Editing, World Building, Uncategorized",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Moodboard",
+      "field": "Board tools",
+      "kind": "toolbar",
+      "where": "Top of the board canvas",
+      "options": "Select, Pan, Note, Text, Connect, Image, Tidy; zoom 100%; buttons Upload images, Import research",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Brand Kit",
+      "field": "Logo slots",
+      "kind": "image",
+      "where": "Right panel",
+      "options": "Top left, Top right, Bottom left, Bottom right (0 of 4 logos), each Choose image; aspect 16:9, 9:16, 1:1",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Brand Kit",
+      "field": "Opening clip / Closing clip",
+      "kind": "video",
+      "where": "Below the logos",
+      "options": "Choose video for each; the closing clip is joined after the film",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Library",
+      "field": "Asset filter",
+      "kind": "list",
+      "where": "Middle column",
+      "options": "All assets, Images, Videos, Audio, References, Shots, Generated; sources Unsplash stock, Asset packs; sort Recent first; size S / M / L",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Research",
+      "field": "Research Mode",
+      "kind": "select",
+      "where": "Internal Research tab, left panel",
+      "options": "Creative / Film, Script Theme, Brand History, Market & Ads, Technology Scan",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Research",
+      "field": "Sources",
+      "kind": "checkboxes",
+      "where": "Internal Research tab",
+      "options": "Web, News, Images (all on by default); Sources Per Kind slider, default 8",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Research",
+      "field": "Brave Search API key",
+      "kind": "status",
+      "where": "Internal Research tab",
+      "options": "Shows 'Brave Search API key missing' until a key is saved in Settings",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Research",
+      "field": "Research tabs",
+      "kind": "tabs",
+      "where": "Top of the Research page",
+      "options": "Internal Research, Knowledge Graph, NotebookLM MCP",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Team",
+      "field": "Shared spaces",
+      "kind": "cards",
+      "where": "Team page",
+      "options": "Cartoon Test 2 Minutes, Untitled Project, Plant Identification and Auth..., MCP check, FX Export QA, Camera pictures (scratch), Movement sample (scratch) x2",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Team",
+      "field": "Cloud sync",
+      "kind": "select",
+      "where": "Team page, lower left",
+      "options": "Provider (Not configured by default), Sync Folder, Auto-sync in the background (on by default), Push, Pull",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Team",
+      "field": "Collaborators",
+      "kind": "list",
+      "where": "Team page",
+      "options": "Name or email plus role: Editor (dropdown)",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Team",
+      "field": "Chat links",
+      "kind": "links",
+      "where": "Team page, Chat",
+      "options": "Meeting links (Google Meet, Zoom, Microsoft Teams); Shared storage links (OneDrive, Dropbox, Google Drive); Project chat",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Plugins",
+      "field": "Repository input",
+      "kind": "text",
+      "where": "Plugins page",
+      "options": "GitHub repo URL (owner/repo) with Inspect; manifest file studio-plugin.json",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Create",
+      "field": "Create tools",
+      "kind": "list",
+      "where": "Create page list",
+      "options": "ScriptFlow, Bulk queue, Import, Design, Images, Video, Nodes, Set Design, Scene Map, World, Avatar, Voice, Sound, Reel Maker, Promo Templates, Explainer Videos",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Create / Scene Map",
+      "field": "View and duration",
+      "kind": "select",
+      "where": "Scene Map page, right panel",
+      "options": "Views: Camera plan, 2D plan, 3D blockout; Duration (default 10 s); Aspect ratio 16:9; keyboard shortcuts listed",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Create / Scene Map",
+      "field": "Set elements",
+      "kind": "list",
+      "where": "Scene Map page, left palette",
+      "options": "Wall, Door, Window, Table, Chair, Sofa, Bed, Desk, Counter, Cabinet, Shelf, Screen, Floor Lamp, Plant (more below)",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Create / Set Design",
+      "field": "Format preset",
+      "kind": "select",
+      "where": "Set Design page, right panel",
+      "options": "16:9 1920x1080 (default), Resolution X / Y; Outliner lists Camera and Sun; Reference Frame button",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Create / Avatar",
+      "field": "Avatar Studio",
+      "kind": "form",
+      "where": "Avatar page",
+      "options": "Avatar (dropdown), Model (OmniHuman avatar + audio; 'Output not yet verified'), Upload audio (mp3/wav), Voiceover text, Voice model (Multilingual v2), Output format (MP3 44.1k 128kbps), Generate. Create Avatar button in the left list.",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Create / Sound",
+      "field": "Sound tabs and mix",
+      "kind": "form",
+      "where": "Sound page",
+      "options": "Tabs Generate, Library, Mastering; sub-tabs Voice, Music, SFX, Stems; provider ElevenLabs; Place result at playhead (on); Mix check: Duck music under dialog -10 dB, Measure Mix; Output: Normalize to -23 LUFS (off), Include stems (on), Mixdown as WAV; Track groups Dialogue, Music, Effects, Ambience",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Edit",
+      "field": "Edit tools",
+      "kind": "list",
+      "where": "Edit page list",
+      "options": "Timeline, Photo, Upscale, Composite, Trim, Color",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Review",
+      "field": "Review tools",
+      "kind": "list",
+      "where": "Review page list",
+      "options": "Analysis, AI Assistant, Requests",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Deliver",
+      "field": "Deliver tools",
+      "kind": "list",
+      "where": "Deliver page list",
+      "options": "Export",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Script Generator",
+      "field": "Wizard steps",
+      "kind": "steps",
+      "where": "Script Generator > Wizard",
+      "options": "1 Brief, 2 Research, 3 Bible, 4 Script + shots, 5 Check, 6 Extras, 7 Import",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Script Generator / Import",
+      "field": "Import target",
+      "kind": "radio",
+      "where": "Step 7 Import",
+      "options": "Update the open project (default), or Create a new project from this package; button 'Import into <project name>' (not clicked: it writes to the project)",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Script Generator / Bible",
+      "field": "Bible sections",
+      "kind": "list",
+      "where": "Step 3 Bible, right panel",
+      "options": "Basics, Moodboard, World, Look, Direction, Places, Characters, Props. Each shows a tick when complete (Completeness 8 of 8 on the test run). Approval state; Reopen it to change it",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Script Generator / Bible",
+      "field": "Draft with AI",
+      "kind": "button",
+      "where": "Each Bible tab",
+      "options": "Draft world and direction with AI; Draft places with AI; Draft characters with AI; Draft props with AI; Add place / Add character / Add prop",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Script Generator / Bible",
+      "field": "Direction (Creative DNA)",
+      "kind": "select",
+      "where": "Step 3 Bible, Direction tab",
+      "options": "Director mode, Emotional vector, Pacing, Character energy, Camera behaviour, Edit rhythm, Lighting intent (natural in the test run); each shows a short help line",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Script Generator / Bible",
+      "field": "Places row",
+      "kind": "form",
+      "where": "Step 3 Bible, Places tab",
+      "options": "Name, Time of day, Description, Coverage zones (optional, separated by semicolons), Image prompt (the empty place), Remove",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Script Generator / Bible",
+      "field": "Characters row",
+      "kind": "form",
+      "where": "Step 3 Bible, Characters tab",
+      "options": "Name (unique across the bible), Description, Reference prompt, Reset from the brief, Remove; note: the narrator is added by the app and has no screen",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Script Generator / Bible",
+      "field": "Props row",
+      "kind": "form",
+      "where": "Step 3 Bible, Props tab",
+      "options": "Name (unique across the bible), Type (prop), Description, Image prompt, Remove",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Project work / Script",
+      "field": "Story Bible top fields",
+      "kind": "form",
+      "where": "Project work, step 1 Script, right panel",
+      "options": "Project title, Logline, Director Persona (None; Persona import, stacks and custom prompt), Art style / Film look tabs, Visual style (with Presets)",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Project work / Stepper",
+      "field": "Stages",
+      "kind": "steps",
+      "where": "Project work, left column",
+      "options": "AI Chat, 1 Script, 2 World, 3 Concept, 4 Storyboard, 5 Filming, 6 Review (and more below); Setup / Production / Delivery progress",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Project work / Filming",
+      "field": "Principal Photography controls",
+      "kind": "form",
+      "where": "Filming, step 5 of 8",
+      "options": "Director (None, Edit); Video model (dropdown); Voice (Automatic); Seconds (4s, 6s, 8s; default 8s); Regenerate; Film remaining; Sound policy; Review grid; Next: Review; Model options; Continuity & context memory (on)",
+      "verified": "on screen, 2026-12-08"
+    },
+    {
+      "area": "Project work / Filming",
+      "field": "Video model",
+      "kind": "select",
+      "where": "Filming, Video Model dropdown",
+      "options": "Custom self-hosted video (default; 'Fixture verified' badge), Auto (best for the shot) (Auto / Studio), LTX-2.3 (Local ComfyUI), Gemini Omni Flash (Google), Veo 3.1 Fast (Replicate), Veo 3.1 (Replicate); more below in the list",
+      "verified": "on screen, 2026-12-08"
+    }
+  ],
+  "custom_modes": [
+    {
+      "area": "Project work / Filming",
+      "field": "Video model",
+      "custom_option": "Custom self-hosted video",
+      "holds": "Uses the custom API mapping set in Settings > AI providers (shown under the dropdown as its description)",
+      "verified": "on screen, 2026-12-08"
+    }
+  ],
+  "not_yet_verified": [
+    {
+      "area": "Create (menu)",
+      "item": "Create tools not opened yet: ScriptFlow, Bulk queue, Import, Design, Images, Video, Nodes, World, Voice, Reel Maker, Promo Templates, Explainer Videos"
+    },
+    {
+      "area": "Scene Wall",
+      "item": "Scene Wall: not found in the left rail; locate it before checking"
+    },
+    {
+      "area": "Create: Set Design",
+      "item": "Set elements, 3D blockout panels and each object's properties"
+    },
+    {
+      "area": "Create: Scene Map",
+      "item": "Each set element's properties and the 3D blockout view"
+    },
+    {
+      "area": "Edit: Timeline",
+      "item": "Edit > Timeline: not opened yet"
+    },
+    {
+      "area": "Edit: Photo",
+      "item": "Edit > Photo: not opened yet"
+    },
+    {
+      "area": "Edit: Upscale",
+      "item": "Edit > Upscale: not opened yet"
+    },
+    {
+      "area": "Edit: Composite",
+      "item": "Edit > Composite: not opened yet"
+    },
+    {
+      "area": "Edit: Trim",
+      "item": "Edit > Trim: not opened yet"
+    },
+    {
+      "area": "Edit: Color",
+      "item": "Edit > Color: not opened yet"
+    },
+    {
+      "area": "Review: Analysis",
+      "item": "Review > Analysis: not opened yet"
+    },
+    {
+      "area": "Review: Requests",
+      "item": "Review > Requests: not opened yet"
+    },
+    {
+      "area": "Review",
+      "item": "Review > AI Assistant: not opened yet"
+    },
+    {
+      "area": "Deliver: Export",
+      "item": "Deliver > Export: not opened yet"
+    },
+    {
+      "area": "Project work / Script",
+      "item": "Story Bible lower parts (Moodboard, Presets, target audience, plot beats, production guidelines)"
+    },
+    {
+      "area": "Project work / Script",
+      "item": "Director persona 'Custom' prompt and the Director Persona stacks (not triggered)"
+    },
+    {
+      "area": "Project work / Filming",
+      "item": "Per-shot panel: voiceover, characters, environment and timing fields (the test project has no storyboard shots)"
+    },
+    {
+      "area": "Project work / World",
+      "item": "Places, Regions and Factions on the World step (the Bible step's Places tab was checked; the World step pages were not)"
+    },
+    {
+      "area": "Dashboard",
+      "item": "Dashboard page: not opened yet"
+    },
+    {
+      "area": "Projects",
+      "item": "Projects page: not opened yet"
+    },
+    {
+      "area": "Distribution",
+      "item": "Distribution page: not opened yet"
+    },
+    {
+      "area": "Microdrama",
+      "item": "Microdrama page: not opened yet"
+    },
+    {
+      "area": "Project work / Filming",
+      "item": "Camera movement 'Custom' option (only in a shot panel, not reached)"
+    }
+  ]
+}
