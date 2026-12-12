@@ -1832,6 +1832,8 @@ export type ShotPrompt = {
   compositionPresetId?: string;
   /** What sound this shot may have (set per shot, scene or project); see services/audioPolicy. Auto follows the scene, then the project. */
   audioPolicy?: import('./services/audioPolicy').AudioPolicy;
+  /** Where this shot's music and sound effects come from (set per shot, scene or film); see services/musicSource. Auto follows the scene, then the film. */
+  musicSource?: import('./services/musicSource').MusicSource;
   /** The size this shot's clip is made at; it wins over the project's. Empty: follow the project, then the engine's default (plan 54). */
   videoResolution?: import('./config/videoResolutions').VideoResolution;
   /** Where the subject looks: an id of data/eyelineData (Release 3). */
@@ -1924,6 +1926,8 @@ export type ShotPrompt = {
   cardPlate?: boolean;
   /** The sound was removed from this shot's clip file (the original is kept next to it as .with-audio). */
   audioRemoved?: boolean;
+  /** The clip was filmed with the prompt asking the video model for no music (plan 70), so it is not asked whether to keep the model's music. */
+  filmedNoMusic?: boolean;
   /** What the picture of this shot must not show, written as things (`text, a logo`); added to the picture prompt as "Do not include: ..." (APP-248). */
   leaveOut?: string;
   /** Planned music for this shot (a note for the edit, not sent to any generator). */

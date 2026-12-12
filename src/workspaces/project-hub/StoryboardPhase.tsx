@@ -19,6 +19,7 @@ import { checkSpend, recordSpend } from '../../services/spendGuard';
 import { isStructuredShotPrompt } from '../../utils/shotVideoPrompt';
 import { isProtected } from '../../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../../components/AudioPolicyPanel';
+import { MusicSourceSelect, confirmMusicSource } from '../../components/MusicSourcePanel';
 import { DIALOGUE_VOICES, DIALOGUE_VOICE_HINTS, DIALOGUE_VOICE_LABELS, resolveDialogueVoice } from '../../services/dialogueRoute';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../../services/audioPolicy';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../../services/burstFrame';
@@ -1729,6 +1730,16 @@ const StoryboardPhase: React.FC<StoryboardPhaseProps> = ({
                                                                                     automationId={`shot.${shot.shot}.audioPolicy`}
                                                                                     inheritLabel="Like the scene or film"
                                                                                     onChange={(value) => setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, audioPolicy: value === 'auto' ? undefined : value } : s))}
+                                                                                />
+                                                                            </div>
+                                                                            <div className="col-span-2">
+                                                                                <label className="text-[10px] uppercase tracking-wide text-fg-subtle">Music and sound effects (this shot)</label>
+                                                                                <MusicSourceSelect
+                                                                                    value={shot.musicSource ?? 'auto'}
+                                                                                    label={`Music for shot ${shot.shot}`}
+                                                                                    automationId={`shot.${shot.shot}.musicSource`}
+                                                                                    inheritLabel="Like the scene or film"
+                                                                                    onChange={(value) => { void confirmMusicSource(value, [shot]).then((ok) => { if (ok) setShotPrompts(prev => prev.map(s => s.shot === shot.shot ? { ...s, musicSource: value === 'auto' ? undefined : value } : s)); }); }}
                                                                                 />
                                                                             </div>
                                                                             {shot.speakerType === 'character' && (

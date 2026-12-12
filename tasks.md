@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 87 |
-| Plans in future-improvements/ | 23 of 77 |
-| Completed or closed tracker rows | 608 (listed at the end) |
+| Owner list (O-, L-) | 88 |
+| Plans in future-improvements/ | 24 of 78 |
+| Completed or closed tracker rows | 612 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -160,6 +160,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
 | O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
+| O-86 | Open | Plan 70 (music source and soundtrack after filming) is built: hear one real music piece | The Music setting and the automatic build were run with a stand-in for Lyria, so the pieces hold a placeholder tone. Wi… |
 
 ## 3. Plans in future-improvements/
 
@@ -228,6 +229,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
 | [58-auto-chain-frames.md](future-improvements/58-auto-chain-frames.md) Plan 58: auto-chain frames, the last frame of one clip starts the next | Built or merged (check the file for leftovers) | stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09. |
 | [69-convert-to-svg.md](future-improvements/69-convert-to-svg.md) Plan 69: Convert to SVG, using the fal.ai key | Open | planned, not started. Date: 2026-12-10. |
+| [70-music-source-and-soundtrack-after-filming.md](future-improvements/70-music-source-and-soundtrack-after-filming.md) Plan 70: Where a shot's music comes from, and building the soundtrack right aft… | Open | all five stages built on 2026-12-12 (not released). Not checked: real Lyria music (O-86). Date: 2026-12-12. |
 | [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Open | not started. Date: 2026-12-09. |
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Open | not started. Date: 2026-12-10. |
 | [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |
@@ -247,7 +249,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>608 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>612 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -813,6 +815,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-724 | Completed | Export shifts colours of standard-definition clips and of still pictures: in an HD or Rec.709 export, pure red came out 255,23,0 |
 | APP-725 | Completed | The Burst Frame cut-detection test failed on the Linux check: its generated video decoded to 124 frames instead of 120 |
 | APP-726 | Completed | A cleared start or end frame came back when the project was opened again |
+| APP-727 | Completed | A warning notice stays on screen after the problem it reports is fixed (Cue Plan: "No shot has a clip on the Timeline yet" stayed after the… |
+| APP-728 | Completed | Choose where a shot's music comes from (model's own, built from cues, none) and build the soundtrack automatically after filming |
+| APP-729 | Completed | A project made with the new-project tool starts with the previous project's film-level sound settings (Sound policy, Music, sound mix) |
+| APP-730 | Completed | Guides were behind the app: FIRST_10_MINUTES and the overview named old menus and Settings paths, and the ScriptFlow and Voice guides did n… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

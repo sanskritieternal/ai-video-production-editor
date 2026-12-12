@@ -1,8 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import type { ShotPrompt } from '../types';
 import type { StudioToolContext } from '../mcp/toolModules';
-import { planSoundItems, planTransitions } from '../services/cuePlan';
-import { applyPlannedTransitions, placeSounds, placeTextCards, shotSpans, type PlacedSound } from '../services/cueTimeline';
+import { planTransitions } from '../services/cuePlan';
+import { buildSoundtrackFromCues } from '../services/cueBuild';
+import { applyPlannedTransitions, placeTextCards, shotSpans } from '../services/cueTimeline';
 import { DEFAULT_CARD_STYLE, planTextCards, titleMayBeInPicture, usesAppTextCard } from '../services/textCard';
 import { getSoundAudioServices } from '../workspaces/sound-pro/audioServices';
 import { confirmAction, notify } from '../services/appDialogs';
@@ -32,7 +33,7 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, set
   if (withCues.length === 0 && cardShots === 0 && clipsWithSound.length === 0) return null;
 
   const removeClipSound = async () => {
-    if (!projectPath || !setShotPrompts) { notify('Removing sound needs a saved project in the desktop app.', { tone: 'warning' }); return; }
+    if (!projectPath || !setShotPrompts) { notify('Removing sound needs a saved project in the desktop app.', { tone: 'warning', key: 'cue-plan' }); return; }
     const agreed = await confirmAction(
       `${clipsWithSound.length} clip${clipsWithSound.length === 1 ? '' : 's'} will have the video model's own sound (speech, ambience, any music) removed. The picture is not re-encoded and each original is kept next to it as .with-audio.\n\nDo this before adding a recorded voiceover or a soundtrack, so they do not play on top of the model's sound. Clips already on the Timeline may need to be reloaded.`,
       { title: 'Remove the model sound from every clip?', confirmLabel: `Remove from ${clipsWithSound.length}` },
@@ -53,54 +54,24 @@ export const CuePlanPanel: React.FC<Props> = ({ shots, context, projectPath, set
       } else { failed += 1; lastError = result.error || ''; }
     }
     setBusy(null);
-    notify(`Sound removed from ${done} clip${done === 1 ? '' : 's'}${failed ? `; ${failed} failed (${lastError})` : ''}.`, { tone: failed ? 'warning' : 'success' });
+    notify(`Sound removed from ${done} clip${done === 1 ? '' : 's'}${failed ? `; ${failed} failed (${lastError})` : ''}.`, { tone: failed ? 'warning' : 'success', key: 'cue-plan' });
   };
 
   const needClips = () => {
-    if (!context) { notify('The timeline is not available here.', { tone: 'warning' }); return null; }
+    if (!context) { notify('The timeline is not available here.', { tone: 'warning', key: 'cue-plan' }); return null; }
     const spans = shotSpans(context.getState(), shots);
-    if (spans.size === 0) { notify('No shot has a clip on the Timeline yet. Put the filmed clips on the Timeline first (Assemble rough cut on this page, or Review, Export to Timeline), then build the soundtrack.', { tone: 'warning' }); return null; }
+    if (spans.size === 0) { notify('No shot has a clip on the Timeline yet. Put the filmed clips on the Timeline first (Assemble rough cut on this page, or Review, Export to Timeline), then build the soundtrack.', { tone: 'warning', key: 'cue-plan' }); return null; }
     return spans;
   };
 
   const buildSoundtrack = async () => {
-    const spans = needClips();
-    if (!spans || !context) return;
-    const { items, skipped } = planSoundItems(shots, spans);
-    if (items.length === 0) { notify(skipped[0] || 'There is no sound to build from the cues.', { tone: 'info' }); return; }
-    const music = items.filter((item) => item.kind === 'music').length;
-    const effects = items.length - music;
-    const doubling = clipsWithSound.length > 0
-      ? `\n\n${clipsWithSound.length} clip${clipsWithSound.length === 1 ? ' still carries' : 's still carry'} the video model's own sound (speech, ambience, sometimes music). The new music plays on top of it. Cancel and use "Remove clip sound" first if you do not want both.`
-      : '';
-    const agreed = await confirmAction(
-      `${music} music track${music === 1 ? '' : 's'} and ${effects} sound effect${effects === 1 ? '' : 's'} will be generated and placed on the Timeline. Each one spends provider credits.${skipped.length ? `\n\nSkipped: ${skipped.length} (${skipped[0]})` : ''}${doubling}\n\nYou can stop part-way; what is made stays.`,
-      { title: 'Build soundtrack from cues?', confirmLabel: `Generate ${items.length}` },
-    );
-    if (!agreed) return;
+    if (!context) { notify('The timeline is not available here.', { tone: 'warning', key: 'cue-plan' }); return; }
     cancelRef.current = false;
-    const placed: PlacedSound[] = [];
-    let failed = 0;
-    let lastError = '';
     const services = getSoundAudioServices();
-    for (let index = 0; index < items.length; index += 1) {
-      if (cancelRef.current) break;
-      const item = items[index];
-      setBusy(`Making ${item.kind === 'music' ? 'music' : 'sound effect'} ${index + 1} of ${items.length}`);
-      try {
-        const media = await services.lyriaMusic(item.prompt, { duration: Math.min(item.kind === 'music' ? 120 : 60, Math.max(item.kind === 'music' ? 4 : 2, Math.round(item.duration))) });
-        placed.push({ media: { ...media, name: `${item.kind === 'music' ? 'Music' : 'SFX'} · shot${item.shots.length > 1 ? 's' : ''} ${item.shots.join(', ')}` }, start: item.start, kind: item.kind });
-      } catch (error) {
-        failed += 1;
-        lastError = error instanceof Error ? error.message : String(error);
-      }
-    }
-    setBusy(null);
-    const result = placeSounds(context, placed);
-    notify(
-      `${result.placed} sound${result.placed === 1 ? '' : 's'} placed on the Timeline${failed ? `; ${failed} failed (${lastError})` : ''}${cancelRef.current ? '; stopped early' : ''}.`,
-      { tone: failed ? 'warning' : 'success' },
-    );
+    await buildSoundtrackFromCues({
+      shots, context, projectPath, setShotPrompts, mode: 'manual', cancel: cancelRef, setBusy, clipsWithSound: clipsWithSound.length,
+      makeSound: (prompt, _kind, seconds) => services.lyriaMusic(prompt, { duration: seconds }),
+    });
   };
 
   const placeCards = async () => {
@@ -121,29 +92,29 @@ Skip ${doubtful.length === 1 ? 'that shot' : 'those shots'} and draw only the ot
       );
       if (skip) cards = cards.filter((card) => !maybeShown.has(card.shot));
     }
-    if (cards.length === 0) { notify(noClip.length ? `${noClip.length} card${noClip.length === 1 ? ' has' : 's have'} no clip on the Timeline yet.` : 'No shot has a text card.', { tone: 'info' }); return; }
+    if (cards.length === 0) { notify(noClip.length ? `${noClip.length} card${noClip.length === 1 ? ' has' : 's have'} no clip on the Timeline yet.` : 'No shot has a text card.', { tone: 'info', key: 'cue-plan' }); return; }
     const existing = context.getState().timelineClips.filter((clip) => clip.id.startsWith('card-') && clip.textConfig && cards.some((card) => card.text === clip.textConfig?.content && Math.abs(card.start - clip.start) < 0.05));
     const fresh = cards.filter((card) => !existing.some((clip) => clip.textConfig?.content === card.text && Math.abs(card.start - clip.start) < 0.05));
-    if (fresh.length === 0) { notify('Every text card is already on the Timeline.', { tone: 'info' }); return; }
+    if (fresh.length === 0) { notify('Every text card is already on the Timeline.', { tone: 'info', key: 'cue-plan' }); return; }
     const makeMedia = (name: string, duration: number) => {
       const canvas = document.createElement('canvas');
       canvas.width = 1920; canvas.height = 1080;
       return { id: `text-card-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`, name, type: 'image' as const, url: canvas.toDataURL('image/png'), source: 'generated' as const, duration, generatedBy: 'Text card' };
     };
     const result = placeTextCards(context, fresh.map((card) => ({ text: card.text, start: card.start, duration: card.duration, style: DEFAULT_CARD_STYLE })), makeMedia);
-    notify(`${result.placed} text card${result.placed === 1 ? '' : 's'} drawn on the Timeline${noClip.length ? `; ${noClip.length} have no clip yet` : ''}.`, { tone: 'success' });
+    notify(`${result.placed} text card${result.placed === 1 ? '' : 's'} drawn on the Timeline${noClip.length ? `; ${noClip.length} have no clip yet` : ''}.`, { tone: 'success', key: 'cue-plan' });
   };
 
   const applyTransitions = () => {
-    if (!context) { notify('The timeline is not available here.', { tone: 'warning' }); return; }
+    if (!context) { notify('The timeline is not available here.', { tone: 'warning', key: 'cue-plan' }); return; }
     const { assignments, unreadable } = planTransitions(shots);
-    if (assignments.length === 0) { notify(unreadable.length ? `No transition could be read. ${unreadable[0]}` : 'No shot has a planned transition.', { tone: 'info' }); return; }
+    if (assignments.length === 0) { notify(unreadable.length ? `No transition could be read. ${unreadable[0]}` : 'No shot has a planned transition.', { tone: 'info', key: 'cue-plan' }); return; }
     const result = applyPlannedTransitions(context, shots, assignments);
     const notes = [
       result.noClip.length ? `${result.noClip.length} shot${result.noClip.length === 1 ? ' has' : 's have'} no clip on the Timeline yet` : '',
       unreadable.length ? `${unreadable.length} could not be read (${unreadable[0]})` : '',
     ].filter(Boolean).join('; ');
-    notify(`${result.applied} transition${result.applied === 1 ? '' : 's'} set on the Timeline${notes ? `. ${notes}` : '.'}`, { tone: result.applied ? 'success' : 'warning' });
+    notify(`${result.applied} transition${result.applied === 1 ? '' : 's'} set on the Timeline${notes ? `. ${notes}` : '.'}`, { tone: result.applied ? 'success' : 'warning', key: 'cue-plan' });
   };
 
   return (

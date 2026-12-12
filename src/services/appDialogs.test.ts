@@ -42,6 +42,23 @@ test('the same notice twice does not stack, and the list is capped', () => {
   assert.equal(getDialogState().notices.length, MAX_VISIBLE_NOTICES - 1);
 });
 
+test('notices with the same key replace each other, so an old warning does not sit under the newer result (APP-727)', () => {
+  resetDialogsForTest();
+  notify('No shot has a clip on the Timeline yet.', { tone: 'warning', key: 'cue-plan' });
+  notify('Something else entirely.', { tone: 'warning' });
+  notify('0 transitions set. 2 shots have no clip.', { tone: 'warning', key: 'cue-plan' });
+  notify('2 transitions set on the Timeline.', { tone: 'success', key: 'cue-plan' });
+  const messages = getDialogState().notices.map((notice) => notice.message);
+  assert.deepEqual(messages, ['Something else entirely.', '2 transitions set on the Timeline.']);
+  // the same message again still refreshes instead of stacking
+  notify('2 transitions set on the Timeline.', { tone: 'success', key: 'cue-plan' });
+  assert.equal(getDialogState().notices.length, 2);
+  // a notice without a key is never replaced
+  notify('Another plain one.', { tone: 'warning' });
+  notify('Newest.', { tone: 'success', key: 'cue-plan' });
+  assert.deepEqual(getDialogState().notices.map((notice) => notice.message), ['Something else entirely.', 'Another plain one.', 'Newest.']);
+});
+
 test('a confirmation waits for an answer and nothing after it runs early', async () => {
   resetDialogsForTest();
   const unsubscribe = subscribeDialogs(() => {});

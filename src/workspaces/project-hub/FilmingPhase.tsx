@@ -21,6 +21,7 @@ import { checkSpend, recordSpend } from '../../services/spendGuard';
 import { isStructuredShotPrompt } from '../../utils/shotVideoPrompt';
 import { isProtected } from '../../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../../components/AudioPolicyPanel';
+import MusicSourcePanel from '../../components/MusicSourcePanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../../services/audioPolicy';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../../services/burstFrame';
 import { registerLiveCommands } from '../../mcp/liveCommands';
@@ -719,6 +720,7 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                             <>
                                                 <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
                                                 <AudioPolicyPanel shots={shotPrompts} />
+                                                <MusicSourcePanel shots={shotPrompts} />
                                                 <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
                                                 <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
                                                 <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />

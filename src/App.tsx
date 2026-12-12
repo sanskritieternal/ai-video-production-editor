@@ -80,6 +80,7 @@ import { useHistoryState } from './hooks/useHistoryState';
 import { selectAppHistoryDomain, type AppHistoryDomain } from './utils/appHistoryDomain';
 import { setActiveFrameRate, subscribeFrameRate } from './utils/timecode';
 import { setProjectAudioPolicies, subscribeAudioPolicies } from './services/audioPolicy';
+import { setProjectMusicSources, subscribeMusicSources } from './services/musicSource';
 import { setContinuityOverrides, subscribeContinuityOverrides } from './services/continuityDefects';
 import Header from './components/Header';
 import PresenceBar from './components/PresenceBar';
@@ -97,6 +98,7 @@ import { confirmAction, getPendingConfirmations, notify } from './services/appDi
 import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
+import MusicChoiceDialog from './components/MusicChoiceDialog';
 import ApiKeyModal, { type SettingsSection } from './components/ApiKeyModal';
 import OnboardingModal from './components/OnboardingModal';
 import FloatingActionButton from './components/FloatingActionButton';
@@ -931,6 +933,12 @@ function App() {
     useEffect(() => subscribeAudioPolicies((value, source) => {
         if (source !== 'user') return;
         setMcpExtras(prev => ({ ...prev, audioPolicy: value.global, sceneAudioPolicies: value.scenes }));
+    }), []);
+    // Where the music and sound effects come from (plan 70): the film and scene levels are saved as musicSource and sceneMusicSources.
+    useEffect(() => { setProjectMusicSources(mcpExtras.musicSource, mcpExtras.sceneMusicSources, { placeClips: mcpExtras.musicPlaceClips, approved: mcpExtras.musicAutoApproved }); }, [mcpExtras.musicSource, mcpExtras.sceneMusicSources, mcpExtras.musicPlaceClips, mcpExtras.musicAutoApproved]);
+    useEffect(() => subscribeMusicSources((value, source) => {
+        if (source !== 'user') return;
+        setMcpExtras(prev => ({ ...prev, musicSource: value.global, sceneMusicSources: value.scenes, musicPlaceClips: value.placeClips, musicAutoApproved: value.approved }));
     }), []);
     // Continuity defects the person marked as intended are saved with the project (continuityOverrides).
     useEffect(() => { setContinuityOverrides(mcpExtras.continuityOverrides); }, [mcpExtras.continuityOverrides]);
@@ -3943,6 +3951,8 @@ It may have been moved or deleted.`);
         setNamingTemplates([]);
         setUsageLedger(INITIAL_USAGE_LEDGER);
         setCostSettings(DEFAULT_COST_SETTINGS);
+        // The film-level settings kept in moduleExtras (Sound policy, Music, sound mix) belong to the project that is closing; a new project starts clean (APP-729).
+        setMcpExtras({});
         setNodeGraph(null);
         setDesignCanvasState(null);
         setSetDesignState(null);
@@ -10240,6 +10250,7 @@ Or add the new clips after the last one?`,
     return (
         <div className="app-shell app-frame">
             <AppDialogHost />
+            <MusicChoiceDialog />
             <Header
                 onUndo={undo}
                 onRedo={redo}

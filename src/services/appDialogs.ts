@@ -22,6 +22,8 @@ export type AppNotice = {
   sticky: boolean;
   actions: NoticeAction[];
   createdAt: number;
+  /** Notices that share a key replace each other: the newest one about an action is the only one left (APP-727). */
+  key?: string;
 };
 
 export type AppConfirmation = {
@@ -83,11 +85,16 @@ export const inferNoticeTone = (message: string): NoticeTone => {
 
 export const notify = (
   message: unknown,
-  options: { tone?: NoticeTone; sticky?: boolean; actions?: NoticeAction[] } = {},
+  options: { tone?: NoticeTone; sticky?: boolean; actions?: NoticeAction[]; key?: string } = {},
 ): string => {
   const text = String(message ?? '').trim();
   const tone = options.tone || inferNoticeTone(text);
   if (text) logNotice(text, tone);
+  // A warning stays until closed, so one about an action that has since been retried would sit under the newer result. A key lets the newest replace the older ones.
+  if (options.key) {
+    const stale = notices.filter((notice) => notice.key === options.key && !(notice.message === text && notice.tone === tone));
+    if (stale.length > 0) { notices = notices.filter((notice) => !stale.includes(notice)); }
+  }
   // The same message twice in a row (a failing action clicked again) refreshes the notice instead of stacking.
   const duplicate = notices.find((notice) => notice.message === text && notice.tone === tone);
   if (duplicate) {
@@ -102,6 +109,7 @@ export const notify = (
     sticky: options.sticky ?? (tone === 'error' || tone === 'warning' || Boolean(options.actions?.length)),
     actions: options.actions || [],
     createdAt: Date.now(),
+    ...(options.key ? { key: options.key } : {}),
   };
   notices = [...notices, notice].slice(-MAX_VISIBLE_NOTICES);
   emit();
