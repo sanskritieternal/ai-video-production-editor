@@ -1,6 +1,6 @@
 # Plan 80: bring the upstream timeline track move into this app
 
-Status: not started. Date: 2026-12-09.
+Status: Built in 3.2.247 (APP-701): the track move only (upstream 5da7fcbf): Alt+Up/Down and the clip menu, a new track on demand, undo. Seen live in the browser dev build. Stage 2 (multi-select and undo batches, upstream 36dba7b2) was left out; whether to add it is the owner's answer in O-201, which is still open, together with the packaged-app checks (drag past the edge, locked tracks). Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-701.
 
@@ -61,8 +61,8 @@ OpenEXR (needs upstream's Nuke float compositing first; 10 conflicted files, see
 
 | Stage | Status |
 |---|---|
-| 0 Confirm the facts | Pending |
-| 1 Track move | Pending |
-| 2 Multi-select and undo | Pending (owner choice) |
-| 3 Seen in the app | Pending |
-| 4 Guide and release | Pending |
+| 0 Confirm the facts | Done |
+| 1 Track move | Done (3.2.247) |
+| 2 Multi-select and undo | Left out; the owner decides (O-201) |
+| 3 Seen in the app | Done in the browser dev build; packaged app open (O-201) |
+| 4 Guide and release | Done (3.2.247) |

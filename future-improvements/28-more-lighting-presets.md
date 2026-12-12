@@ -2,7 +2,7 @@
 
 Priority: Useful
 Size: Small to medium. The list and the picture prompts are text; each preset also needs a thumbnail and the preset-id lists must stay equal in four places.
-Status: planned, not built. Written 2026-11-27 from `F:\AI video improvement\36_lighting_styles_names_and_details.md`.
+Status: Built and completed in 3.2.125 (APP-117, PR #82): 20 lights added, 39 in all, in three picker groups, with thumbnails; the generator's PRESET_IDS.md and checker were updated. Checked live in the packaged build. Written 2026-11-27 from `F:\AI video improvement\36_lighting_styles_names_and_details.md`.
 Related: [29 More camera movements](29-more-camera-movements.md) (same preset-id lists), [32 Film look layer](32-film-look-layer.md) (lighting is one of its layers).
 
 ## What we have (source read 2026-11-27)

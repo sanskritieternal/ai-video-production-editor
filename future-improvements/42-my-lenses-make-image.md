@@ -2,7 +2,7 @@
 
 Priority: Useful
 Size: Small (about one release, 3.2.144).
-Status: planned, not built. Written 2026-12-01 from the source of `main` at 3.2.143. Nothing was run in the app for this plan.
+Status: Built and completed in 3.2.144 (APP-201): Make Image loads the saved lenses and shows the My lenses control; checked live in the installed 3.2.144 build, no image generated. Written 2026-12-01 from the source of `main` at 3.2.143.
 Related: tracker APP-195 (My lenses on the storyboard, built 3.2.138, "Not done: My lenses on the Make Image page"), APP-201 (this plan), [40 Camera library: where to add](40-camera-library-where-to-add.md).
 
 ## What exists

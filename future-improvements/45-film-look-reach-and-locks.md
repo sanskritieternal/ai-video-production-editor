@@ -2,7 +2,7 @@
 
 Priority: Useful. Part A and B are small and clear; part C needs your decision.
 Size: A small, B small, C small to medium.
-Status: planned, not built. Written 2026-12-01 from the source of `main` at 3.2.148 and the reference-file report ([E-film-visual-styles.md](../qa-reports/reference-coverage/E-film-visual-styles.md), gaps 1 to 3). Nothing was run in the app for this plan.
+Status: Built and completed (APP-206): parts A and B (frozen locked look, three optical layers) in 3.2.151, part C (an off-by-default switch on Make Image and Make Video) in 3.2.153; checked live in the packaged build. The paid picture test with stacked effects was left for the video-clip test of APP-150. Written 2026-12-01 from the source of `main` at 3.2.148 and the reference-file report ([E-film-visual-styles.md](../qa-reports/reference-coverage/E-film-visual-styles.md), gaps 1 to 3).
 Related: [32 Film look layer](32-film-look-layer.md) (built in 3.2.125), tracker APP-121, APP-150, APP-206.
 
 ## What exists (`src/services/filmLook.ts`)

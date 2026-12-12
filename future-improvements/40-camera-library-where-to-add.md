@@ -2,7 +2,7 @@
 
 Priority: Useful. Items 1 and 2 first (they fix faults already in the app).
 Size: Small to medium per item; 12 items, each its own small release.
-Status: planned, not built. Written 2026-11-30 from `C:\Users\Eternal\Downloads\AI_CAMERA_SHOTS_MOVEMENTS_COMPLETE_LIBRARY.zip` (71 files, 1,090 entries), read by nine readers in full or by script, with the app-side faults checked in source by hand. Nothing was run against a video model.
+Status: Built and completed (APP-183 to APP-190, APP-192, APP-194 to APP-196, APP-203; APP-193 closed): faults fixed in 3.2.134, shot types, angles and lenses in 3.2.135, emotion table, camera rules, cinematic presets and My movements in 3.2.136, focus, POV, drone, pace, second movement and timeline transitions in 3.2.137, follow-ups in 3.2.138 to 3.2.148; most checked live. Left on purpose, with no tracker row: the niche camera packs (Ayurveda shots and Sanatan ritual shots such as abhisheka, havan and Ganga aarti, to be written by us); the generator already has camera notes for Sanatan (GEN-041). Written 2026-11-30 from `C:\Users\Eternal\Downloads\AI_CAMERA_SHOTS_MOVEMENTS_COMPLETE_LIBRARY.zip` (71 files, 1,090 entries). Nothing was run against a video model when it was written.
 Related: [28 More lighting presets](28-more-lighting-presets.md) and [29 More camera movements](29-more-camera-movements.md) (both built), [32 Film look layer](32-film-look-layer.md) (built), the genre plan 41.
 
 ## What the library really is

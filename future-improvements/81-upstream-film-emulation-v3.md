@@ -1,6 +1,6 @@
 # Plan 81: bring upstream Film Emulation v3 / v3.1 into this app
 
-Status: not started. Date: 2026-12-10.
+Status: Built in 3.2.247 (APP-703): Film Emulation v3 with the new tone curves, colour, grain and halation and the two data stocks (Vision3 50D 5203, 500T 5219 on 2383); seen live in the browser dev build. Still open for the owner in O-202: an old saved project, an export with the data stocks, the packaged app, and whether the 44 MB of .cube files go into git (they are out of it now). Date: 2026-12-10.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-703.
 
@@ -70,8 +70,8 @@ All other upstream groups (tracker APP-701 to APP-718), and the upstream VR/360 
 
 | Stage | Status |
 |---|---|
-| 0 Confirm the facts | Pending |
-| 1 Bring the code over | Pending |
-| 2 Old projects and presets | Pending |
-| 3 Seen in the app | Pending |
-| 4 Guide and release | Pending |
+| 0 Confirm the facts | Done |
+| 1 Bring the code over | Done (3.2.247) |
+| 2 Old projects and presets | Done in code; an old saved project is open (O-202) |
+| 3 Seen in the app | Done in the browser dev build; export and packaged app open (O-202) |
+| 4 Guide and release | Done (3.2.247) |

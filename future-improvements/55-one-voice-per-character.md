@@ -1,6 +1,6 @@
 # Plan 55: one voice per character, the same engines on every page
 
-Status: stages 0-3 done (2026-12-09); stage 4 (release) not started. Date: 2026-12-09.
+Status: Built and completed in 3.2.228 (APP-545 to APP-548, PR 415, tag v3.2.228 pushed, QA copy updated). Stages 0 to 4 done; the live checks with the owner's keys (O-67, O-68) are Done. Date: 2026-12-09.
 Owner decisions are marked **Owner**. Each stage ends with a gate: the next stage starts only when its gate passes.
 Tracker: APP-545 to APP-548.
 
