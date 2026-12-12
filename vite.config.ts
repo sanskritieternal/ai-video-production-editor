@@ -3,6 +3,7 @@ import { basename, resolve } from 'path';
 import { readFileSync } from 'fs';
 import react from '@vitejs/plugin-react';
 import { applyConnectSources, extraConnectSources } from './scripts/csp-hosts.mjs';
+import { guideSyncDev } from './scripts/guide-sync-plugin.mjs';
 
 const appVersion = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')).version as string;
 
@@ -23,7 +24,7 @@ const collaborationHosts = (env: Record<string, string>): Plugin => ({
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), collaborationHosts(loadEnv(mode, __dirname, 'VITE_'))],
+  plugins: [react(), collaborationHosts(loadEnv(mode, __dirname, 'VITE_')), guideSyncDev(__dirname)],
   base: './', // Crucial for Electron to load assets from the file system
   define: {
     'process.env': {}, // Polyfill process.env to prevent crashes in renderer
