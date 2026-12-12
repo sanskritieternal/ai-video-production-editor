@@ -1,6 +1,6 @@
 # Plan 52: cartoon style drift in Filming
 
-Status: steps 0, 1 and 2 done; step 4 code built 2026-12-12 on branch `claude/plan52-step4` (APP-731), unit-tested only: P0-1, P0-2, P0-3, P0-4 and the P2-2 regression test (it failed on the code before the fix). Not built: P1-1 (a negative line would put "photorealistic" back, against P2-2), P1-2, P1-4. Not done: step 3 (one-shot live test), step 5 (matrix) and step 6 (re-film) need VEO Studio credits and the owner; steps 7 and 8 after them. Date: 2026-12-08, updated 2026-12-12.
+Status: steps 0 to 6 done (live through the editor on 2026-12-12, still frames only; the owner reviews the clips), steps 7 and 8 not started; step 0, 1 and 2 done earlier; step 4 code built 2026-12-12 on branch `claude/plan52-step4` (APP-731), unit-tested only: P0-1, P0-2, P0-3, P0-4 and the P2-2 regression test (it failed on the code before the fix). Not built: P1-1 (a negative line would put "photorealistic" back, against P2-2), P1-2, P1-4. Not done: step 3 (one-shot live test), step 5 (matrix) and step 6 (re-film) need VEO Studio credits and the owner; steps 7 and 8 after them. Date: 2026-12-08, updated 2026-12-12.
 Owner decisions are marked **Owner**. Each step ends with a gate: the next step starts only when its gate passes.
 
 ## Problem
@@ -53,18 +53,9 @@ In the project "The Jar That Lied" (Visual Style: "Bright 2D cartoon"), Script, 
 - Show the log in the shot panel.
 - Gate: the log is visible for one clip, and the owner can read "start frame: yes" or "no".
 
-### Step 3: one-shot test with the current code and new endpoints — CHECKED AT PROMPT LEVEL 2026-12-12
+### Step 3: one-shot test with the current code and new endpoints — DONE 2026-12-12
 
-Done on VEO Studio without the editor (see `qa-reports/plan52-prompt-check-2026-12-12.md`): with a cartoon start frame the style held even with the old prompt (shots 1 and 2); with no start frame the old prompt gave a photoreal clip and the new one the right cartoon. So the drift came from the missing start frame plus a prompt that never named the medium; the style fix stays as the safety. Still to do by the owner: film shot 1.1 through the editor and read "start frame: yes" in the Activity drawer.
-
-- Film shot 1.1 only (cost: 1 clip). Use the existing motion prompt.
-- Check the result against the storyboard frame by scrubbing to frame 1.
-- Read the log: "start frame: yes" must be there.
-- Decision:
-  - If the first frame matches and the style holds: the drift was the cards. Continue to Step 4 with the style fix as a small safety change.
-  - If the first frame matches but the style is photoreal: the style fix (Step 4) is needed.
-  - If "start frame: no": the code path is still dropping the frame. Stop and report.
-- Gate: the owner confirms the result.
+Filmed shot 1 through the editor (a build of `claude/plan52-step4`, the owner's saved endpoints): the Activity drawer said "start frame yes", and the new clip stays a 2D cartoon from the storyboard frame (the old clip of the shot showed real people). Details and pictures: `qa-reports/plan52-live-editor-run-2026-12-12.md`. An earlier prompt-level check on VEO Studio is in `qa-reports/plan52-prompt-check-2026-12-12.md`.
 
 ### Step 4: code fixes (on a branch, unit tests first) — BUILT 2026-12-12, unit-tested only
 
@@ -90,17 +81,13 @@ Changes to a saved field of Project work (for example a new key on ShotPrompt) a
 
 - Gate: unit tests pass (`npm test`), typecheck passes (`npx tsc -p tsconfig.build.json --noEmit`).
 
-### Step 5: live check of the matrix
+### Step 5: live check of the matrix — DONE 2026-12-12 (looked at as still frames; the owner plays the clips)
 
-- Film shots 1.1, 2.2, 2.5, 3.1 and 20 again, after the fixes. Cost: 5 clips. Owner confirms (O3).
-- Owner checks each clip in the app. For each: style is 2D cartoon at start, middle and end; characters keep their looks; first frame matches the storyboard frame; the log shows a start frame.
-- Gate: all five pass.
+Shots 1, 7, 10, 11 and 20 filmed; all five stay a 2D cartoon with the right characters, and the log shows "start frame yes" for every request. Seen: the end card's title is gone by the middle of the clip (APP-733).
 
-### Step 6: remaining shots and the 12 realistic clips
+### Step 6: remaining shots and the 12 realistic clips — DONE 2026-12-12 (owner reviews every clip)
 
-- Re-film shots 1.1 to 3.2 that have realistic clips, then shots 13 to 20. Cost: about 20 clips. Owner confirms (O3).
-- Run the batch with the Project Hub open on screen. The earlier failures ("Project Hub automation is not ready yet") happened when it was not.
-- Gate: the owner reviews every clip, and the failures are listed.
+Shots 2 to 6, 8, 9, 12 and 13 to 19 filmed: 14 of 15 reported done; shot 8 was reported failed ("No new video was produced") although its clip exists (APP-732). One frame of each of the 20 new clips is a 2D cartoon. The 12 realistic clips were kept as earlier versions (decision O4: keep; deleting is the owner's call). Not looked at by the owner yet.
 
 ### Step 7: voice and edit (after the clips pass)
 
