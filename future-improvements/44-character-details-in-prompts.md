@@ -2,7 +2,7 @@
 
 Priority: Useful, but it needs your decisions first (each field changes what the models draw).
 Size: Small to medium, in two releases.
-Status: planned, not built. Written 2026-12-01 from the source of `main` at 3.2.148 and the reference-file report ([D-character-sheet.md](../qa-reports/reference-coverage/D-character-sheet.md)). Nothing was run in the app for this plan.
+Status: Built and completed in 3.2.154 (APP-205): a per-character switch, off by default, puts rules, gestures, personality and design notes into the prompts in full (`src/services/characterPromptNotes.ts`); prompt text read live in the packaged build, one picture check with VEO Studio, no clip made with the gestures. Written 2026-12-01 from the source of `main` at 3.2.148 and the reference-file report ([D-character-sheet.md](../qa-reports/reference-coverage/D-character-sheet.md)).
 Related: [31 Character sheet framework](31-character-sheet-framework.md) (built: expressions, poses, relationships, locks, signature, history), tracker APP-120, APP-149, APP-205.
 
 ## What exists

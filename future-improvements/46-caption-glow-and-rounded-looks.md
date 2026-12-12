@@ -2,7 +2,7 @@
 
 Priority: Nice to have. The 30 looks, the Urdu and Arabic flags, the bundled fonts and Burn captions in Export are built.
 Size: Glow is small. Rounded boxes are small to medium (they need the width of each line).
-Status: written 2026-12-01 from the source of `main` at 3.2.154. **Slice 1 (glow, three looks) is built** on branch `feat/caption-glow-looks` (decisions 1 and 2: glow first, three looks: Tube Light, Soft Halo, Lantern), not released. **Slice 2 (rounded boxes, two looks: Pebble and Milk Card) is built** on branch `feat/caption-rounded-boxes` (decision 3 taken as option a: Latin lines measured with `opentype.js`, right-to-left and unmeasurable lines keep the square box), not released. Measured while building: a glow look burns about 2.7 to 3.3 times slower than a plain look (60 s of 1080x1920 captions: 8 to 10 s against 3 to 4.5 s, without a video encode); the second layer is the cost, not the blur. See the APP-155 row for the checks and what was not checked.
+Status: Built and completed (APP-155): slice 1 (glow, three looks: Tube Light, Soft Halo, Lantern) released in 3.2.155 and slice 2 (rounded boxes, two looks: Pebble and Milk Card; decision 3 taken as option a: Latin lines measured with `opentype.js`, right-to-left and unmeasurable lines keep the square box) released in 3.2.159; both checked live in the packaged app. Measured while building: a glow look burns about 2.7 to 3.3 times slower than a plain look (60 s of 1080x1920 captions: 8 to 10 s against 3 to 4.5 s, without a video encode); the second layer is the cost, not the blur. Written 2026-12-01 from the source of `main` at 3.2.154.
 Related: [35 Caption style library](35-caption-style-library.md), tracker APP-155.
 
 ## What plan 35 said, and what is true

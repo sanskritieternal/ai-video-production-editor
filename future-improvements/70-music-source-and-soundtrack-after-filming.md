@@ -1,6 +1,6 @@
 # Plan 70: Where a shot's music comes from, and building the soundtrack right after filming
 
-Status: all five stages built on 2026-12-12 (not released). Not checked: real Lyria music (O-86). Date: 2026-12-12.
+Status: all five stages built and released in 3.2.254 (PR 477 and 478, tag v3.2.254 pushed, QA copy updated; APP-728, APP-729, APP-727 Completed). Not checked: real Lyria music (O-86). Date: 2026-12-12.
 Tracker: APP-728. Owner row: O-86 (needs a paid key for the real check).
 Each stage ends with a gate: the next stage starts only when its gate passes.
 

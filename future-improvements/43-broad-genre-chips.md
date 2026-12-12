@@ -2,7 +2,7 @@
 
 Priority: Useful
 Size: Small (text only, one release).
-Status: planned, not built. Written 2026-12-01 from the source of `main` at 3.2.148 and the reference-file report ([C-genre-era.md](../qa-reports/reference-coverage/C-genre-era.md)). Nothing was run in the app for this plan.
+Status: Built and completed in 3.2.150 (APP-204): a Broad genres group of 10 plus Noir, Epic, Historical drama, Folklore and Musical (150 chips in 15 groups); unit-tested and the picker checked live in the packaged build. Written 2026-12-01 from the source of `main` at 3.2.148 and the reference-file report ([C-genre-era.md](../qa-reports/reference-coverage/C-genre-era.md)).
 Related: [30 Genre and era chips from the reference lists](30-genre-era-chips-from-reference-lists.md), [41 Genre cinematography expansion](41-genre-cinematography-expansion.md), tracker APP-119, APP-191, APP-204.
 
 ## What exists

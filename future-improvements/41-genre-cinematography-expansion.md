@@ -2,7 +2,7 @@
 
 Priority: Useful
 Size: Small (chips), medium (genre to camera starters), small (niche notes).
-Status: planned, not built. Written 2026-11-30 from `C:\Users\Eternal\Downloads\AI_GENRE_SPECIFIC_CINEMATOGRAPHY_EXPANSION_V2.zip` (40 files, 1.7 MB: 30 genre files, data, technical files and a master), read by five readers. The data and master files were read by script; the genre files by eye and by script. Nothing was run in a video model or in the app.
+Status: Built and completed (APP-188, APP-191, APP-192, GEN-041): 15 new genre chips and 29 cinematic presets with 27 genre starters in 3.2.135 and 3.2.136, the Commercial subject field in 3.2.138, the lens additions, and the generator niche notes (Meditation and others, GEN-041, generator commit 7404b81). Checked live in the packaged build. Written 2026-11-30 from `C:\Users\Eternal\Downloads\AI_GENRE_SPECIFIC_CINEMATOGRAPHY_EXPANSION_V2.zip` (40 files, 1.7 MB).
 Related: [40 Camera library: where to add](40-camera-library-where-to-add.md), [30 Genre and Era chips](30-genre-era-chips-from-reference-lists.md) (built), [32 Film look layer](32-film-look-layer.md).
 
 ## What the library really is

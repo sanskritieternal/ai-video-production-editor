@@ -2,7 +2,7 @@
 
 Priority: Useful
 Size: Small (expressions) to medium (pose sheet, relationships, lock states, change history).
-Status: planned, not built. Written 2026-11-27 from `F:\AI video improvement\AI_CHARACTER_SHEET_MASTER_FRAMEWORK.md` (30 sections).
+Status: Built and completed in 3.2.125 and 3.2.127 (APP-120 expressions, 32 in all; APP-149 pose sheet, relationships, lock states with recognition signature, change history). The framework's skills and abilities field was left out on purpose (plan 44, decision 4). Written 2026-11-27 from `F:\AI video improvement\AI_CHARACTER_SHEET_MASTER_FRAMEWORK.md` (30 sections).
 Related: [27 Generate buttons for the character sheet](27-character-sheet-generate-buttons.md) (built), [14 Voice from clips](14-voice-from-clips-character-voices.md).
 
 ## What we have (source read 2026-11-27)

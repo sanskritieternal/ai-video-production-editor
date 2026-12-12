@@ -2,7 +2,7 @@
 
 Priority: Useful
 Size: Programme. Seven plans, built in a fixed order by one or more sessions.
-Status: planned, not built. Written 2026-11-27 from a read of the veostudioai.com tools menu (signed-in Free account) and a read of this repository.
+Status: Built: the programme is finished. Plans 33 (Reel Maker, APP-154 and APP-167), 35 (captions, APP-155), 36 (promo templates, APP-156), 37 (explainer videos, APP-157) and 38 (analysis tools, APP-158) are built and on main, the registration seam is `src/workspaces/studioToolsRegistry.ts`, and plan 39 (design system) was decided. Only the paid real-model checks of those plans stay open (see plans 33 and 37 and APP-293). Written 2026-11-27 from a read of the veostudioai.com tools menu (signed-in Free account) and a read of this repository.
 Related: [33 Reel Maker](33-reel-maker.md), [35 Caption styles](35-caption-style-library.md), [36 Promo templates](36-promo-templates.md), [37 Explainer videos](37-explainer-videos.md), [38 Analysis tools](38-analysis-tools.md), [39 Design system decision](39-design-system-decision.md).
 
 ## 1. What the reference site is (read 2026-11-27)

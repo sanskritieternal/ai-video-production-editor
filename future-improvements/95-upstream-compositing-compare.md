@@ -1,6 +1,6 @@
 # 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report
 
-Status: option A built 2026-12-10 on branch claude/upstream-aces (not merged). Items 2 to 4 not built. Tracker: APP-713, APP-702, APP-721.
+Status: option A built 2026-12-10 (the ACES Transform effect and the export fix) and released in 3.2.247 (merged to main). Items 2 to 4 not built (float nodes, 3D and depth, OpenEXR). Tracker: APP-713, APP-702, APP-721.
 Compared: your `origin/main` (68620e5b) with `upstream/main` (d18345d9).
 
 ## Short answer
