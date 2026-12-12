@@ -932,6 +932,51 @@ test('project_generate_shot_videos: autoRefine changes the filming refinement fo
   assert.equal(options.autoRefine, false);
 });
 
+test('project_generate_shot_videos: a clip that lands in the project a moment after the render returns still counts (APP-732)', async () => {
+  const state: ProjectAgentState = {
+    storyBible: { logline: '', characters: [], plotBeats: '', script: '', productionGuidelines: '' } as any,
+    references: [],
+    shotPrompts: [{ shot: 1, prompt: '', description: '', characters: [], environment: null, imageUrl: 'data:image/png;base64,AAAA' } as any],
+    sceneWall: null,
+    projectPath: null,
+    projectName: 'Test',
+    activePhase: 'script',
+    activeWorkspace: 'PROJECT',
+  };
+  let settles = 0;
+  let landAt = Number.POSITIVE_INFINITY;
+  const executor = createProjectAgentExecutor({
+    getState: () => state,
+    setStoryBible: () => undefined,
+    setReferences: () => undefined,
+    setShotPrompts: () => undefined,
+    setSceneWall: () => undefined,
+    openPhase: async () => undefined,
+    automation: async () => ({
+      generateShotVideo: async () => { settles = 0; return { detail: 'filmed' }; },
+    } as any),
+    // The editor's state update shows up a few settles after the render returns.
+    settle: async () => {
+      settles += 1;
+      if (settles === landAt) state.shotPrompts = [{ ...(state.shotPrompts[0] as any), videoUrl: 'data:video/mp4;base64,NEW' }];
+    },
+    saveProject: async () => ({ folderPath: '/tmp/x', savedAt: 'now', name: 'Test' }),
+    saveProjectAs: async () => ({ folderPath: '/tmp/y', savedAt: 'now', name: 'Test' }),
+    newProject: async () => undefined,
+    openProject: async () => undefined,
+    loadImage: async () => ({ base64: '', mimeType: 'image/jpeg' }),
+  });
+  landAt = 6;
+  const late = (await executor.project_generate_shot_videos({ shots: [1] })) as { results: Array<{ ok: boolean; error?: string }> };
+  assert.equal(late.results[0].ok, true, late.results[0].error);
+  // A clip that never lands is still reported, after a bounded wait.
+  state.shotPrompts = [{ ...(state.shotPrompts[0] as any), videoUrl: undefined }];
+  landAt = Number.POSITIVE_INFINITY;
+  const never = (await executor.project_generate_shot_videos({ shots: [1] })) as { results: Array<{ ok: boolean; error?: string }> };
+  assert.equal(never.results[0].ok, false);
+  assert.match(never.results[0].error || '', /No new video/);
+});
+
 test('upsertShots sets, changes and clears a shot film look override (APP-150)', () => {
   const base = [{ shot: 1, prompt: 'p', description: 'd', characters: [], environment: null }];
   const off = upsertShots(base, [{ shot: 1, filmLookOverride: { mode: 'off', reason: '  flashback ' } }]).shots[0];

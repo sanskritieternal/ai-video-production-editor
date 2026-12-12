@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
+| Tracker rows (APP, GEN) | 33 |
 | Owner list (O-, L-) | 90 |
 | Plans in future-improvements/ | 8 of 78 |
-| Completed or closed tracker rows | 617 (listed at the end) |
+| Completed or closed tracker rows | 619 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -49,8 +49,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
-| APP-732 | App | Issue | project_generate_shot_videos reported "No new video was produced" for a shot whose clip was made | Pending | Not started |
-| APP-733 | App | Improvement | A cartoon end card's title is gone by the middle of the video clip | Pending | Not started |
 | APP-760 | App | Improvement | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other scene and shows the… | Pending | Not fixed |
 | APP-761 | App | Issue | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 | Pending | Not fixed |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
@@ -253,7 +251,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>617 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>619 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -826,6 +824,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-729 | Completed | A project made with the new-project tool starts with the previous project's film-level sound settings (Sound policy, Music, sound mix) |
 | APP-730 | Completed | Guides were behind the app: FIRST_10_MINUTES and the overview named old menus and Settings paths, and the ScriptFlow and Voice guides did n… |
 | APP-731 | Completed | Cartoon filming (plan 52, step 4): a project in a painted or cartoon style was filmed as photoreal because the video prompt did not carry t… |
+| APP-732 | Completed | project_generate_shot_videos reported "No new video was produced" for a shot whose clip was made |
+| APP-733 | Completed | A cartoon end card's title is gone by the middle of the video clip |
 | APP-734 | Completed | Marketing pictures for Social Media and Promo come out 16:9 whatever shape was picked (square, 9:16, banner) |
 | APP-735 | Completed | Guide sync: the Guide's reference pages and the generated field blocks in four guide documents are rebuilt from the source, with a history… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
