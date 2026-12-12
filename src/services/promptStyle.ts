@@ -66,6 +66,8 @@ export type AdaptContext = {
   styleAnchor?: boolean;
   /** The prompt is already in its final order and is sent as written (Midjourney still gets its parameters). */
   asWritten?: boolean;
+  /** Video with a style lock: the shot's character and place looks (see services/filmingLooks), put right after the medium. */
+  looks?: string;
 };
 
 const CINEMASCOPE = /2\.39|2\.35|235:100|239:100|21:9|cinemascope|anamorphic/i;
@@ -392,7 +394,57 @@ export const adaptPromptForModel = (modelId: string | null | undefined, prompt: 
     if (recipe.negatives === 'param') body = `${body} --no ${negatives.join(', ')}`;
     else if (recipe.negatives === 'avoid-sentence') body = `${body}${recipe.join === 'lines' ? '\n' : ' '}Avoid: ${negatives.join(', ')}.`;
   }
-  return body.replace(/[ \t]+/g, ' ').replace(/ \n/g, '\n').trim();
+  const finished = body.replace(/[ \t]+/g, ' ').replace(/ \n/g, '\n').trim();
+  return ctx.kind === 'video' ? lockVideoPrompt(finished, ctx.styleLock || null, { looks: ctx.looks }) : finished;
+};
+
+// ---------------------------------------------------------------------------
+// Style lock for video prompts (plan 52)
+
+/** The line of character and place looks that a locked video prompt carries after the medium. */
+export const VIDEO_LOOKS_LEAD = 'Looks to keep: ';
+const isVideoLooksSentence = (sentence: string) => sentence.trim().startsWith(VIDEO_LOOKS_LEAD);
+/** Words that ask a video model for filmed reality; a locked prompt drops them (stripPhotoWording handles "photoreal" and "a photo of"). */
+const VIDEO_PHOTO_WORDS = /\s*\b(?:cinematic(?:ally)?|live[- ]action|photographic|realistic(?:ally)?|realism)\b/gi;
+/** Lens and film wording in any clause, long or short: a locked prompt has no camera body, lens or film stock. */
+const VIDEO_GEAR = /\b(?:lens(?:es)?|bokeh|film grain|depth of field|\d{2,3}\s?mm\b|anamorphic|dslr|aperture|f\/\d)/i;
+
+const stripVideoPhotoWording = (raw: string): string => {
+  const original = raw.trim();
+  // Dialogue and on-screen words are quoted: never rewritten.
+  if (!original || /["“”]/.test(original)) return original;
+  const text = stripPhotoWording(original);
+  if (!text) return '';
+  const terminal = /[.!?]$/.test(text) ? text.slice(-1) : '.';
+  const clauses = text.replace(/[.!?]+$/, '').split(/\s*[,;]\s*/)
+    .map((clause) => clause.replace(VIDEO_PHOTO_WORDS, '').replace(/\s{2,}/g, ' ').trim())
+    .filter((clause) => clause && !/^[:\-–—\s]*$/.test(clause) && !VIDEO_GEAR.test(clause));
+  if (clauses.length === 0) return '';
+  const joined = clauses.join(', ').replace(/:\s*$/, '').trim();
+  if (!joined) return '';
+  return `${/^[A-Z]/.test(original) ? joined.charAt(0).toUpperCase() + joined.slice(1) : joined}${terminal}`;
+};
+
+/**
+ * A video prompt for a project in a painted or drawn medium (plan 52, P0-1/P0-2): the medium opens and closes the prompt,
+ * the shot's looks follow the medium, and photo, lens and film wording is taken out. It can run again on its own output
+ * (a filmed shot's prompt is saved and reused; Filming adds lens and sound text after the reshaping): the sentences an
+ * earlier pass added are replaced, never repeated. Without a lock the prompt is returned as it is, apart from removing
+ * such sentences left by an earlier locked pass.
+ */
+export const lockVideoPrompt = (prompt: string, lock: StyleLock | null, opts?: { looks?: string }): string => {
+  const text = String(prompt || '').trim();
+  if (!text) return text;
+  const chunks = splitPrompt(text);
+  const own = chunks.filter((chunk) => !isStyleLockSentence(chunk) && !isVideoLooksSentence(chunk));
+  if (!lock) return own.length === chunks.length ? text : own.join(' ');
+  const body = own.map(stripVideoPhotoWording).filter(Boolean);
+  // Each look is cleaned on its own so the "; " between characters stays.
+  const lookParts = String(opts?.looks || '').trim().replace(/^Looks to keep:\s*/i, '').replace(/[.\s]+$/, '').split(/\s*;\s*/)
+    .map((part) => stripVideoPhotoWording(part).replace(/[.!?]+$/, '')).filter(Boolean);
+  const looks = lookParts.length ? `${VIDEO_LOOKS_LEAD}${lookParts.join('; ')}.` : '';
+  return [styleLockLead(lock), looks, ...body, styleLockTrail(lock, { allowNegative: false })]
+    .filter(Boolean).join(' ').replace(/[ \t]+/g, ' ').trim();
 };
 
 /** One-paragraph instruction for LLM prompt writers so drafts already match the model's voice. */
@@ -407,6 +459,8 @@ export const promptStyleGuide = (modelId: string | null | undefined, kind: Promp
     };
     return `${artworkGuide[family] || promptStyleGuideFor(family)} ${styleLockWriterNote(styleLock)}`;
   }
+  // The motion writer of a cartoon project was told nothing about the medium and wrote "Cinematic, photorealistic" (plan 52).
+  if (styleLock && kind === 'video') return `${promptStyleGuideFor(family)} ${styleLockWriterNote(styleLock)}`;
   return promptStyleGuideFor(family);
 };
 
