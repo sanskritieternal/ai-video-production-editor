@@ -4,15 +4,21 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.254] - 2026-12-12
+
 ### Added
 
-- Filming: a new **Music** setting next to Sound policy says where a shot's music and sound effects come from: **Model's own music** (the default, nothing changes), **Build from my cues** or **No music**. It can be set for the whole film, for a scene and in a shot's settings. For the last two choices the clips you film afterwards are asked for no music. Building the music and effects after filming is the next step of plan 70 (APP-728).
+- Filming: a new **Music** setting next to Sound policy says where a shot's music and sound effects come from: **Model's own music** (the default, nothing changes), **Build from my cues** or **No music**. It can be set for the whole film, for a scene and in a shot's settings. For the last two choices the clips you film afterwards are asked for no music.
 - Filming: shots set to **Build from my cues** now get their music and sound effects made by themselves when filming finishes, and the planned transitions are set (APP-728). The first time you choose it in a project the editor says what it will make and that each piece spends credits. A tick, **Put the clips on the Timeline when filming finishes**, lets it place the clips too. A clip that may already have the video model's music is listed once so you can keep that music or replace it with your cue. **Build soundtrack from cues** works as before and now skips pieces already on the Timeline.
 
 ### Fixed
 
 - A project made with the new-project tool no longer starts with the previous project's Sound policy, Music setting and sound mix (APP-729).
 - Filming: a warning from the soundtrack and transition buttons (for example "No shot has a clip on the Timeline yet") no longer stays on screen under the newer result; the newest message about those buttons replaces the older ones (APP-727).
+
+Tag `v3.2.254`.
+
+Checked and not checked: seen working in an isolated copy of the editor with a stand-in for the video call and for the music service (the Music setting, the saved choice, filming then clips on the Timeline then soundtrack then transitions on its own, the keep-or-replace list, the New project button keeping nothing from the last project, dark and light at 1600 and 1024 wide). Two real VEO Studio clips of one scene, with and without the sentence "No music, no score.", were measured: with it the sound was much quieter and had no steady tones. Not checked: real music from Lyria (needs a Replicate key and spends credits), the sentence in a request from the editor to a real video model.
 
 ## [3.2.253] - 2026-12-11
 
