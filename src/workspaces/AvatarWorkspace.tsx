@@ -26,6 +26,8 @@ const VOICE_MODEL_OPTIONS = defineModelCatalog(['avatar-workspace', 'assistant']
   { id: 'eleven_multilingual_v2', label: 'Multilingual v2', provider: 'ElevenLabs' },
   { id: 'eleven_turbo_v2_5', label: 'Turbo v2.5', provider: 'ElevenLabs' },
   { id: 'eleven_monolingual_v1', label: 'Monolingual v1', provider: 'ElevenLabs' },
+  { id: 'eleven_v4', label: 'v4', provider: 'ElevenLabs' },
+  { id: 'eleven_v4_turbo', label: 'v4 Turbo', provider: 'ElevenLabs' },
 ], () => ({
   tasks: ['voice-synthesis'],
   inputs: { prompt: true },

@@ -2518,7 +2518,12 @@ export const createProjectAgentExecutor = (ctx: ProjectAgentContext): Record<str
             `Timed out after ${SHOT_VIDEO_TIMEOUT_MS / 60000} minutes waiting for the video provider on shot ${shot}. It may still finish in the background; check the shot or retry it on its own.`,
           );
           await ctx.settle();
-          const after = ctx.getState().shotPrompts.find((entry) => entry.shot === shot);
+          // The editor's state can land a few frames after the render returns (APP-732: a clip that was made was reported as not produced).
+          let after = ctx.getState().shotPrompts.find((entry) => entry.shot === shot);
+          for (let attempt = 0; attempt < 40 && !(after?.videoUrl && after.videoUrl !== before.videoUrl); attempt += 1) {
+            await ctx.settle();
+            after = ctx.getState().shotPrompts.find((entry) => entry.shot === shot);
+          }
           const changed = Boolean(after?.videoUrl && after.videoUrl !== before.videoUrl);
           results.push(changed
             ? { shot, ok: true, detail, videoUrl: describeMediaUrl(after?.videoUrl) }

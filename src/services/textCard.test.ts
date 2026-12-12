@@ -75,3 +75,21 @@ test('a card line with no drawn value is not drawn by the app, and an end card h
   assert.equal(usesAppTextCard({ prompt: WORDS_PROMPT, description: 'CARD: title | "Juno and the Silent Bell"' }), false);
   assert.equal(cardTextOf({ prompt: 'calm empty square', description: 'CARD: end', textCardMode: 'app' }), null);
 });
+
+test('an end card named in the description with its words in the prompt is drawn by the app (APP-733)', () => {
+  const shot = {
+    description: 'End card: the calm pond at sunset with the title.',
+    prompt: 'cartoon wide shot, calm pond at sunset, warm orange sky, reeds along the bank, the words The Jar That Lied in large clear lettering, centred, bright friendly style',
+  };
+  assert.deepEqual(cardTextOf(shot), { text: 'The Jar That Lied' });
+  assert.equal(usesAppTextCard(shot), true);
+  const plate = framePromptForShot(shot, shot.prompt);
+  assert.match(plate, /no text, no letters/);
+  assert.doesNotMatch(plate, /The Jar That Lied/);
+  // The model draws it when the shot says so, and an ordinary shot is not a card.
+  assert.equal(usesAppTextCard({ ...shot, textCardMode: 'model' }), false);
+  assert.equal(usesAppTextCard({ description: 'Wide shot of the pond', prompt: shot.prompt }), false);
+  assert.equal(usesAppTextCard({ description: 'Title card: opening', prompt: 'a pond at dawn, reeds, soft light' }), false);
+  const planned = planTextCards([{ ...shot, shot: 20 }], new Map([[20, { start: 88, end: 96 }]]));
+  assert.deepEqual(planned.cards, [{ shot: 20, text: 'The Jar That Lied', start: 88, duration: 8 }]);
+});

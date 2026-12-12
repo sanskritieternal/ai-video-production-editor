@@ -40,6 +40,9 @@ jobs:
       - name: Typecheck (the build config; tsconfig.json does not cover src)
         run: npx tsc -p tsconfig.build.json --noEmit
 
+      - name: Generated guide files are up to date (npm run docs:build rewrites them)
+        run: npm run docs:check
+
       - name: Tests
         run: npm test
 
