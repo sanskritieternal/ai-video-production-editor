@@ -143,7 +143,8 @@ one entry, not a new function. Field names were checked against fal's model page
 (duration as string for Kling 3 / Hailuo / LTX, `start_image_url` vs `image_url`, resolution enums).
 
 Entries today: Kling 3.0 Standard and 4K, MiniMax H3, Hailuo 2.3, PixVerse 6, LTX 2.5 Pro,
-Wan 3.0 and Wan 3.0 Prime. Costs in the pricing table are generated from the same entries.
+Wan 3.0, Wan 3.0 Prime and MAGI-2 (`sand-ai/magi-2`, text and image to video, 4 to 30 s at 1080p; its
+reference-to-video endpoint is not built because its field names were not readable). Costs in the pricing table are generated from the same entries.
 
 ## MachGen (`src/services/machgenService.ts`)
 
