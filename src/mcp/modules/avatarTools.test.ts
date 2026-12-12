@@ -50,6 +50,18 @@ test('avatar CRUD, voiceover and video generation (fake providers)', async () =>
   }
 });
 
+test('avatar_list offers the ElevenLabs v4 models and keeps Multilingual v2 as the default', async () => {
+  const { ctx } = createTestContext({ extras: { avatars: [] } });
+  const mcp = await createMcpHarness(ctx);
+  try {
+    const listed = (await mcp.call('avatar_list')).voiceModels as string[];
+    assert.equal(listed[0], 'eleven_multilingual_v2');
+    for (const id of ['eleven_v4', 'eleven_v4_turbo']) assert.ok(listed.includes(id), id);
+  } finally {
+    mcp.dispose();
+  }
+});
+
 test('paid avatar tools refuse without confirm and spend nothing', async () => {
   let called = 0;
   avatarServices.override({ generateSpeechWithElevenLabs: async () => { called += 1; return {} as never; } });
