@@ -25,6 +25,19 @@ export const detectTextCard = (prompt: string | null | undefined): { text: strin
   return match && match[1].trim() ? { text: match[1].trim() } : null;
 };
 
+// APP-733: a card named in the description ("End card: ...") whose words sit in the prompt without quotes:
+// "the words The Jar That Lied in large clear lettering".
+const DESCRIBED_CARD = /^\s*(?:end card|title card|chapter (?:card|banner))\b/i;
+const UNQUOTED_WORDS = /\bthe\s+(?:words|text|title)\s+(.{1,80}?)\s+(?:in|with)\s+(?:large|big|bold|clear|huge)\b[^,]*\b(?:lettering|letters|typography|text|font)\b/i;
+
+/** The words of a card the description names, taken from an unquoted "the words ... in large lettering" clause of the prompt. */
+const describedCardWords = (shot: TextCardShot): string | null => {
+  if (!DESCRIBED_CARD.test(String(shot.description || ''))) return null;
+  const match = UNQUOTED_WORDS.exec(String(shot.prompt || ''));
+  const words = match ? match[1].replace(/^["“'‘]|["”'’]$/g, '').trim() : '';
+  return words || null;
+};
+
 const CARD_LINE = /(?:^|\n)\s*CARD:\s*(title|chapter|end)\b(?:\s*\|\s*"([^"]+)")?(?:\s*\|\s*drawn:\s*(video|app))?/i;
 
 /** The card written in a shot's description (`CARD: title | "Words" | drawn: video`), when there is one. */
@@ -42,7 +55,9 @@ export const cardTextOf = (shot: TextCardShot): { text: string } | null => {
   const fromPrompt = detectTextCard(shot.prompt);
   if (fromPrompt) return fromPrompt;
   const card = cardFromDescription(shot.description);
-  return card && card.text && card.kind !== 'end' ? { text: card.text } : null;
+  if (card && card.text && card.kind !== 'end') return { text: card.text };
+  const described = describedCardWords(shot);
+  return described ? { text: described } : null;
 };
 
 /**
@@ -52,6 +67,7 @@ export const cardTextOf = (shot: TextCardShot): { text: string } | null => {
 export const usesAppTextCard = (shot: TextCardShot): boolean => {
   if (shot.textCardMode === 'model') return false;
   if (detectTextCard(shot.prompt) !== null) return true;
+  if (describedCardWords(shot) !== null) return true;
   return shot.textCardMode === 'app' && cardTextOf(shot) !== null;
 };
 
@@ -64,7 +80,7 @@ const LETTERING_CLAUSE = /\b(?:lettering|letters?|typography|font|centred|center
 export const textCardPlatePrompt = (prompt: string): string => {
   const clauses = String(prompt || '').split(/\s*,\s*/).map((clause) => clause.trim()).filter(Boolean);
   const kept = clauses
-    .filter((clause) => !QUOTED.test(clause) && !(LETTERING_CLAUSE.test(clause) && clause.split(/\s+/).length <= 6 && !/\b(?:over|on|in|at|with)\b/i.test(clause)))
+    .filter((clause) => !QUOTED.test(clause) && !UNQUOTED_WORDS.test(clause) && !(LETTERING_CLAUSE.test(clause) && clause.split(/\s+/).length <= 6 && !/\b(?:over|on|in|at|with)\b/i.test(clause)))
     .map((clause) => clause.replace(/^(?:over|on|against|behind)\s+/i, ''))
     .filter(Boolean);
   const scene = kept.length ? kept.join(', ') : 'a calm empty scene';
