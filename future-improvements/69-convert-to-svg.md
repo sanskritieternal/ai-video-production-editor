@@ -1,6 +1,8 @@
 # Plan 69: Convert to SVG, using the fal.ai key
 
-Status: planned, not started. Date: 2026-12-10.
+Status: Stage 1 and the Make Image part of Stage 2 built behind the defaults below (unit-tested only, no real call); Stage 0 and the live gate wait for O-85. Date: 2026-12-10.
+
+Built: `src/services/svgSanitize.ts`, `src/services/convertToSvg.ts` (limits, request, cost, flow), `src/services/convertToSvgClient.ts` (picture shrinking, queue call, download, library picture), `src/components/ConvertToSvgDialog.tsx`, the button on Make Image result cards, cost rates, the page guide. Not built: the Library entry, the Timeline/reference/Upscale check for SVG assets (Upscale is hidden for SVG results only), the model registry entry, a Settings link from the no-key message.
 Tracker: APP-580. Owner row: O-85.
 Each stage ends with a gate: the next stage starts only when its gate passes.
 

@@ -4,6 +4,12 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Images: **Convert to SVG** under each finished picture turns it into an SVG with your fal.ai key (APP-580, plan 69). **Standard** uses Recraft ($0.01 a picture); **Detailed** uses Unlimited-SVG with a token limit you pick, and the window shows the most it can cost first and the real cost after. The result is cleaned (no scripts, outside links or embedded pictures) and saved as a new library picture; the original is unchanged. Not yet done: the same action in the Library, and checking which pages cope with an SVG picture.
+
+Checked and not checked: unit-tested only (the cleaning, the request, the limits and the cost sums, with a stand-in for fal). No real conversion has been run and no key was used, so the prices and the result format are still unconfirmed (O-85).
+
 ### Fixed
 
 - Filming: a project drawn in a painted, illustrated or cartoon style (for example "Bright 2D cartoon") is no longer asked for a photoreal clip (APP-731, plan 52). The video prompt now names the art style at its start and its end, carries the looks of the shot's characters and place from Concept, and leaves out photo words (photorealistic, cinematic, lens, bokeh, film grain) and the lens preset. The motion-prompt writer is told the style too. Projects with a photographic style get the same prompts as before.

@@ -96,6 +96,9 @@ export const DEFAULT_MODEL_RATES: CostRate[] = [
     { id: 'machgen-hidream-o1', provider: 'machgen', model: 'HiDream-O1-Image', kind: 'image', unitCost: withMargin(0.003), unitLabel: 'image', label: 'MachGen HiDream O1 ($0.003/MP)' },
     { id: 'fal-hunyuan3d-v3', provider: 'fal', model: 'fal-ai/hunyuan3d-v3/image-to-3d', kind: 'edit', unitCost: withMargin(0.3), unitLabel: 'request', label: 'FAL Hunyuan3D v3 Image-to-3D' },
     { id: 'fal-trellis-2', provider: 'fal', model: 'fal-ai/trellis-2', kind: 'edit', unitCost: withMargin(0.1), unitLabel: 'request', label: 'FAL Trellis 2 Image-to-3D' },
+    // Convert to SVG (plan 69). Prices are from fal's model pages, read 2026-12-10; not yet confirmed by a real call (O-85).
+    { id: 'fal-recraft-vectorize', provider: 'fal', model: 'fal-ai/recraft/vectorize', kind: 'edit', unitCost: withMargin(0.01), unitLabel: 'request', label: 'FAL Recraft Vectorize (Convert to SVG)' },
+    { id: 'fal-unlimited-svg', provider: 'fal', model: 'baidu/unlimited-svg', kind: 'edit', unitCost: withMargin(0.1), unitLabel: '1k tokens', label: 'FAL Unlimited-SVG (Convert to SVG, per 1,000 tokens)' },
     { id: 'fal-rodin-v25', provider: 'fal', model: 'fal-ai/hyper3d/rodin/v2.5', kind: 'edit', unitCost: withMargin(0.4), unitLabel: 'request', label: 'FAL Rodin 2.5 Image-to-3D' },
     { id: 'runway-ruby', provider: 'runway', model: 'ruby', kind: 'edit', unitCost: withMargin(0.5), unitLabel: 'clip', label: 'Runway Ruby SDR to HDR' },
     { id: 'fal-kling-o3', provider: 'fal', model: 'fal-ai/kling-video/o3/pro/image-to-video', kind: 'video', unitCost: withMargin(0.28), unitLabel: 'second', label: 'FAL Kling O3 Pro I2V' },
