@@ -9,7 +9,7 @@
 | Script-package bible fields | 124 |
 | Typed record shapes (src/types.ts) | 150 |
 | Enumerations (src/types.ts) | 62 |
-| Catalogs (presets and libraries) | 1351 |
+| Catalogs (presets and libraries) | 1353 |
 | Agent tools | 59 |
 | Package files | 6 |
 | Screen-only fields (ui_overlay.json) | 35 |
@@ -2377,7 +2377,7 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | TitleMotionPreset | `slide-in`, `soft-fade`, `blur-settle`, `clear` |  |
 | UsageKind | `image`, `video`, `audio`, `edit`, `analysis`, `3d-world`, `other` |  |
 | UsageProvider | `gemini`, `replicate`, `fal`, `higgsfield`, `ltx`, `elevenlabs`, `worldlabs`, `xai`, `sonauto`, `sonilo`, `local`, `runway`, `machgen`, `deepgram` |  |
-| UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem` |  |
+| UsageUnit | `image`, `second`, `minute`, `request`, `clip`, `stem`, `1k tokens` |  |
 | Workspace | `\| 'DASHBOARD' \| 'PROJECTS' \| 'DISTRIBUTION' \| 'PROJECT' \| 'MICRODRAMA' \| 'OUTFIT' \| 'ASSET_LIBRARY' \| 'IMPORT' \| 'DESIGN' \| 'EDIT' \| 'IMAGE_GEN' \| 'VIDEO_GEN' \| 'NODES' \| 'SET_DESIGN' \| 'SCENE_MAP' \| 'PREVIS' \| 'SCENE_WALL' \| 'WORLD_GEN' \| 'UPSCALE' \| 'PHOTO' \| 'SOUND' \| 'TRIM' \| 'POST' \| 'COMPOSITI…` |  |
 | WorldGenerationModel | `marble-1.1-plus`, `marble-1.1`, `marble-1.0`, `marble-1.0-draft`, `Marble 1.1 Plus`, `Marble 1.1`, `Marble 1.0`, `Marble 1.0 Draft`, `Marble 0.1-mini`, `Marble 0.1-plus` |  |
 | WorldGenerationProvider | `worldlabs` |  |
@@ -2978,6 +2978,8 @@ Source: `src/data/productionLibraries.ts`
 | machgen-hidream-o1 | machgen | HiDream-O1-Image | image | withMargin(0.003) | image | MachGen HiDream O1 ($0.003/MP) |  |
 | fal-hunyuan3d-v3 | fal | fal-ai/hunyuan3d-v3/image-to-3d | edit | withMargin(0.3) | request | FAL Hunyuan3D v3 Image-to-3D |  |
 | fal-trellis-2 | fal | fal-ai/trellis-2 | edit | withMargin(0.1) | request | FAL Trellis 2 Image-to-3D |  |
+| fal-recraft-vectorize | fal | fal-ai/recraft/vectorize | edit | withMargin(0.01) | request | FAL Recraft Vectorize (Convert to SVG) |  |
+| fal-unlimited-svg | fal | baidu/unlimited-svg | edit | withMargin(0.1) | 1k tokens | FAL Unlimited-SVG (Convert to SVG, per 1,000 tokens) |  |
 | fal-rodin-v25 | fal | fal-ai/hyper3d/rodin/v2.5 | edit | withMargin(0.4) | request | FAL Rodin 2.5 Image-to-3D |  |
 | runway-ruby | runway | ruby | edit | withMargin(0.5) | clip | Runway Ruby SDR to HDR |  |
 | fal-kling-o3 | fal | fal-ai/kling-video/o3/pro/image-to-video | video | withMargin(0.28) | second | FAL Kling O3 Pro I2V |  |

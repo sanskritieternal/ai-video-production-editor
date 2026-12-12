@@ -60,6 +60,26 @@
     "docs/reference/PRODUCTION_BIBLE_MASTER.md"
    ],
    "warnings": 0
+  },
+  {
+   "id": "2026-12-13_002031",
+   "time": "2026-12-12T18:50:31.405Z",
+   "version": "3.2.254",
+   "trigger": "cli",
+   "status": "ok",
+   "commit": "fc9e8d3f",
+   "counts": {
+    "new": 2,
+    "removed": 0,
+    "changed": 1
+   },
+   "files": [
+    "docs/BIBLE_TEMPLATE.md",
+    "docs/PRODUCTION_BIBLE_FORMAT.md",
+    "docs/SCENE_TEMPLATE.md",
+    "docs/reference/PRODUCTION_BIBLE_MASTER.md"
+   ],
+   "warnings": 0
   }
  ]
 }

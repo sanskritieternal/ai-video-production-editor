@@ -76,6 +76,7 @@ import type { RelightSettings } from '../utils/relight';
 import { LibraryAsset, useLibraryAssets } from '../hooks/useLibraryAssets';
 import { useLivePage } from '../mcp/livePage';
 import { LensSelection } from '../components/LensSelection';
+import ConvertToSvgDialog from '../components/ConvertToSvgDialog';
 import { CAMERA_PRESETS, LENS_PRESETS as LENS_PRESETS_BUILT_IN } from '../data/cameraPictures';
 import MyLensesControl from '../components/MyLensesControl';
 import { ProjectFilmLookSwitch } from '../components/ProjectFilmLookSwitch';
@@ -1065,6 +1066,7 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
   const [libraryAction, setLibraryAction] = useState<'reference' | 'moodboard' | 'relight' | 'photoreal'>('reference');
   const [librarySearch, setLibrarySearch] = useState('');
   const [assetPreview, setAssetPreview] = useState<{ url: string; kind: 'image' | 'video'; title?: string } | null>(null);
+  const [svgSource, setSvgSource] = useState<MediaItem | null>(null);
   const [photorealSourceUrl, setPhotorealSourceUrl] = useState('');
   const [photorealResult, setPhotorealResult] = useState('');
   const [photorealStatus, setPhotorealStatus] = useState<string | null>(null);
@@ -5393,7 +5395,12 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                                   Download
                                 </a>
                               </div>
-                              {onSendToUpscale && (
+                              {!item.url.startsWith('data:image/svg') && (
+                                <button type="button" onClick={() => setSvgSource(item)} className="app-button app-secondary text-xs w-full" title="Turn this picture into an SVG with your fal.ai key. Shows the price first." data-testid="image-convert-to-svg">
+                                  Convert to SVG
+                                </button>
+                              )}
+                              {onSendToUpscale && !item.url.startsWith('data:image/svg') && (
                                 <button type="button" onClick={() => onSendToUpscale(item)} className="app-button app-secondary text-xs w-full" title={upscaleOfferFor('image').note} data-testid="image-send-to-upscale">
                                   {upscaleOfferFor('image').label}
                                 </button>
@@ -5666,6 +5673,13 @@ const ImageGenerationWorkspace: React.FC<ImageGenerationWorkspaceProps> = ({
                 </section>
               </aside>
             </div>
+          )}
+          {svgSource && (
+            <ConvertToSvgDialog
+              source={svgSource}
+              onClose={() => setSvgSource(null)}
+              onSaved={(saved) => { onAddGeneratedMedia(saved); setGenerated((prev) => [saved, ...prev].slice(0, 12)); }}
+            />
           )}
           {assetPreview && (
             <div
