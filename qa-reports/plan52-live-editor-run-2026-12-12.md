@@ -51,3 +51,13 @@ All five clips stay a 2D cartoon with the right characters (Mira with the magnif
 - **Side effect:** the project file grew from about 140 KB to about 16 MB, because the editor keeps marketing pictures inside `project.json` as data.
 - **Not done:** made-for-kids and other upload settings (only filled from an imported YouTube metadata file), Gemini video review, social and promo assets, platform ticks, export, any upload.
 - **Credits:** 2 pictures on VEO Studio (poster and thumbnail).
+
+## Step 8 follow-up: upload settings, finished video, platform export, social and promo pictures (same day; nothing uploaded)
+
+- **Upload settings:** written into the project's publish details (the panel only fills them from an imported YouTube metadata file, so they were written into the saved project while the editor was closed): language English, category Education, made for kids Yes (with the reason), AI disclosure Yes (with the reason), visibility "Private until you have watched the cut", standard licence, no paid promotion, and four "to decide by hand" notes.
+- **Finished video:** rendered from the Timeline with the editor's export queue: `exports/The Jar That Lied.mp4`, 1:36, 1920x1080, H.264, AAC, 101 MB (8 Mbit/s); the first frames and the sound level (mean -20.8 dB) were checked. The queue also ran an older pending job that wrote a 0.03 s stray file; it was deleted.
+- **Platforms:** YouTube ticked, the finished video chosen (the picker is a system file dialog, so the path was written into the saved project), a placeholder time of 14 Dec 2026 18:00 set (the package needs one), "Export package" pressed: `Export/youtube` holds the video, `title.txt`, `caption.txt`, `pinned_comment.txt` and `readme.md`. "Mark uploaded" was not pressed. No other platform ticked.
+- **Social and promo pictures:** a square post, a 9:16 story and a channel banner were made in the Marketing tab, and all three came out 16:9 (APP-734). Right-shaped pictures were made with VEO Studio's image tool: `exports/marketing/social-square-1x1.jpg`, `social-story-9x16.jpg`, `channel-banner-4x1.jpg`, next to `poster-2x3.jpg` and `thumbnail-16x9.jpg`. Reduced copies are in `qa-reports/plan52-step8-2026-12-12/`.
+- **Side effects:** `project.json` is now about 42 MB (the editor keeps marketing pictures inside it as data); the three 16:9 social and promo pictures are still in the Marketing tab.
+- **Credits:** 3 pictures in the editor and 3 with VEO Studio's tool, on VEO Studio.
+- **Not done:** any upload; made for kids on YouTube itself (set by hand at upload); Gemini video review; a caption file.

@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
+| Tracker rows (APP, GEN) | 36 |
 | Owner list (O-, L-) | 90 |
 | Plans in future-improvements/ | 24 of 78 |
 | Completed or closed tracker rows | 613 (listed at the end) |
@@ -51,6 +51,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
 | APP-732 | App | Issue | project_generate_shot_videos reported "No new video was produced" for a shot whose clip was made | Pending | Not started |
 | APP-733 | App | Improvement | A cartoon end card's title is gone by the middle of the video clip | Pending | Not started |
+| APP-734 | App | Bug | Marketing pictures for Social Media and Promo come out 16:9 whatever shape was picked (square, 9:16, banner) | Pending | Not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
