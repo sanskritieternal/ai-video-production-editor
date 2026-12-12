@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 89 |
+| Owner list (O-, L-) | 88 |
 | Plans in future-improvements/ | 24 of 78 |
 | Completed or closed tracker rows | 612 (listed at the end) |
 
@@ -161,7 +161,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
 | O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
 | O-86 | Open | Plan 70 (music source and soundtrack after filming) is built: hear one real music piece | The Music setting and the automatic build were run with a stand-in for Lyria, so the pieces hold a placeholder tone. Wi… |
-| O-87 | Open | 3.2.254 (plan 70): tag and branch pushed, release pull request 478 opened, QA copy updated | Done on 2026-12-12 on your word: tag v3.2.254 (on 1dc99f85) and branch release/3.2.254 pushed, PR 478 opened, QA copy u… |
 
 ## 3. Plans in future-improvements/
 
