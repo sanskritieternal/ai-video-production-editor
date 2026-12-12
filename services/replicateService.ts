@@ -29,7 +29,8 @@ const getReplicateKey = () => {
 const proxyUrl = (url: string) => {
   const isElectron = navigator.userAgent.toLowerCase().indexOf(' electron/') > -1;
   if (isElectron) return url;
-  return `https://corsproxy.io/?${encodeURIComponent(url)}`;
+  // APP-720: no third-party proxy; the key must never leave for any host except the provider's own.
+  throw new Error('Replicate needs the desktop app. A plain web browser is not allowed to call it directly, and your key is never sent through a third-party service.');
 };
 
 const pickBestImageUrl = (output: any): string => {

@@ -1,3 +1,4 @@
+import { directProviderUrl } from './browserDirectCall.ts';
 export type MoodboardResearchImage = {
   url: string;
   title?: string;
@@ -9,14 +10,8 @@ export type MoodboardResearchImage = {
 
 const COMMONS_API_URL = 'https://commons.wikimedia.org/w/api.php';
 
-const isElectronRuntime = () =>
-  typeof navigator !== 'undefined' &&
-  navigator.userAgent.toLowerCase().includes(' electron/');
 
-const proxyUrl = (url: string) => {
-  if (isElectronRuntime()) return url;
-  return `https://corsproxy.io/?${encodeURIComponent(url)}`;
-};
+const proxyUrl = (url: string) => directProviderUrl(url, 'Reading web pages and videos for the moodboard');
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));

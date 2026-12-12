@@ -2,6 +2,7 @@
 import { BRIA_VIDEO_MODEL, briaScaleFactor } from '../data/briaVideo';
 import { unfinishedJob } from './providerJobLedger';
 import { providerFetch } from './providerAbort.ts';
+import { directProviderUrl } from './browserDirectCall.ts';
 import { MediaItem } from '../types';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
@@ -152,18 +153,7 @@ const buildReplicateUsage = (model: string, input: Record<string, any> | undefin
 
 // Helper to proxy requests if running in browser to avoid CORS.
 // If running in Electron, we can skip the proxy if webSecurity is disabled or handled in main process.
-const proxyUrl = (url: string) => {
-    // Check if running in Electron via user agent or window object check
-    const isElectron = navigator.userAgent.toLowerCase().indexOf(' electron/') > -1;
-
-    if (isElectron) {
-        return url;
-    }
-
-    // In standard browser environment, Replicate API blocks direct calls.
-    // We use a CORS proxy for demonstration purposes.
-    return `https://corsproxy.io/?${encodeURIComponent(url)}`;
-};
+const proxyUrl = (url: string) => directProviderUrl(url, 'Replicate');
 
 const pickBestImageUrl = (output: any): string => {
     if (!output) return '';

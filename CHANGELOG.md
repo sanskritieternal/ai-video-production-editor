@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Plain web browser: calls to fal, Replicate, Runway, xAI and the moodboard web reader no longer go through the third-party service corsproxy.io, which could see your API key (APP-720). In a plain browser they now stop at once and say the provider needs the desktop app; the key goes nowhere except the provider's own address. The desktop app is not changed.
 - Filming: a project drawn in a painted, illustrated or cartoon style (for example "Bright 2D cartoon") is no longer asked for a photoreal clip (APP-731, plan 52). The video prompt now names the art style at its start and its end, carries the looks of the shot's characters and place from Concept, and leaves out photo words (photorealistic, cinematic, lens, bokeh, film grain) and the lens preset. The motion-prompt writer is told the style too. Projects with a photographic style get the same prompts as before.
 - Filming: the line asking the model to keep the look of the reference pictures says "characters" instead of "people", and is left out when no picture is sent with the clip.
 - Filming: a shot that needs a start frame and has none, or whose frame cannot be read, now shows a message and sends nothing, also in a batch. Before, a batch skipped it with "The provider gave no reason", and an unreadable frame could go out as a clip made from words alone.
