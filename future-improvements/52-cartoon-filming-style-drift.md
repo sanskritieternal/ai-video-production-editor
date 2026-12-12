@@ -53,7 +53,9 @@ In the project "The Jar That Lied" (Visual Style: "Bright 2D cartoon"), Script, 
 - Show the log in the shot panel.
 - Gate: the log is visible for one clip, and the owner can read "start frame: yes" or "no".
 
-### Step 3: one-shot test with the current code and new endpoints
+### Step 3: one-shot test with the current code and new endpoints — CHECKED AT PROMPT LEVEL 2026-12-12
+
+Done on VEO Studio without the editor (see `qa-reports/plan52-prompt-check-2026-12-12.md`): with a cartoon start frame the style held even with the old prompt (shots 1 and 2); with no start frame the old prompt gave a photoreal clip and the new one the right cartoon. So the drift came from the missing start frame plus a prompt that never named the medium; the style fix stays as the safety. Still to do by the owner: film shot 1.1 through the editor and read "start frame: yes" in the Activity drawer.
 
 - Film shot 1.1 only (cost: 1 clip). Use the existing motion prompt.
 - Check the result against the storyboard frame by scrubbing to frame 1.
