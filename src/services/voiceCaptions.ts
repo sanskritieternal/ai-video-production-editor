@@ -6,7 +6,7 @@ import { getTranscriptionProvider, transcribeAudioWithSelectedProvider, transcri
 import { keyTermsForTranscription, keyTermsNote } from './voiceKeyTerms';
 
 /** `keyTerms`: the names and words to spell as given for this request. Left out, the user's key terms setting decides (the pronunciation list only). */
-export type TranscribeOptions = { keyTerms?: string[] };
+export type TranscribeOptions = { keyTerms?: string[]; /** Read the sound again even where an answer was kept (a wrong transcript is otherwise reused). */ fresh?: boolean };
 
 /**
  * Transcribes a clip once and returns its word times. The transcription provider chosen in Settings
@@ -14,7 +14,7 @@ export type TranscribeOptions = { keyTerms?: string[] };
  */
 export const transcribeClipWordTimings = async (item: MediaItem, options: TranscribeOptions = {}): Promise<Pick<MediaItem, 'wordTimings' | 'wordTimingSource'> & { provider: string }> => {
   const audio = await getBase64FromUrl(item.url);
-  const result = await transcribeAudioWithSelectedProvider({ ...audio, durationSeconds: item.duration, keyTerms: options.keyTerms ?? keyTermsForTranscription() });
+  const result = await transcribeAudioWithSelectedProvider({ ...audio, durationSeconds: item.duration, keyTerms: options.keyTerms ?? keyTermsForTranscription() }, { fresh: options.fresh === true });
   const words = result.words
     .filter((word) => word && String(word.text || '').trim() && Number.isFinite(word.start) && Number.isFinite(word.end))
     .map((word) => ({ text: word.text, start: word.start, end: word.end, ...(word.speakerId ? { speakerId: word.speakerId } : {}) }));
@@ -29,7 +29,7 @@ export const transcribeClipWordTimings = async (item: MediaItem, options: Transc
  */
 export const transcribeForDubbing = async (item: MediaItem, options: TranscribeOptions = {}): Promise<{ words: NonNullable<MediaItem['wordTimings']>; languageCode?: string; provider: string }> => {
   const audio = await getBase64FromUrl(item.url);
-  const result = await transcribeAudioWithSelectedProvider({ ...audio, durationSeconds: item.duration, keyTerms: options.keyTerms ?? keyTermsForTranscription() });
+  const result = await transcribeAudioWithSelectedProvider({ ...audio, durationSeconds: item.duration, keyTerms: options.keyTerms ?? keyTermsForTranscription() }, { fresh: options.fresh === true });
   const words = result.words
     .filter((word) => word && String(word.text || '').trim() && Number.isFinite(word.start) && Number.isFinite(word.end))
     .map((word) => ({ text: word.text, start: word.start, end: word.end, ...(word.speakerId ? { speakerId: word.speakerId } : {}) }));
