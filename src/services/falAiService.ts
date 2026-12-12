@@ -6,7 +6,7 @@ import { checkSpend } from './spendGuard';
 import { providerKeyHint } from './providerKeyHint.ts';
 import { getVideoDuration } from '../utils/helpers';
 import { recordUsage } from '../utils/usageTracker';
-import { getFalVideoCatalogEntry, pickCatalogAspect, pickCatalogDuration } from './falVideoCatalog';
+import { buildCatalogRequestInput, getFalVideoCatalogEntry, pickCatalogDuration } from './falVideoCatalog';
 import { byokProxyJson, shouldUseByokProxy } from './byokProxyClient';
 import { startTask, type TaskKind } from './taskCenter';
 import { assertProviderOutputReady } from './providerOutputPreflight';
@@ -3090,15 +3090,11 @@ export const generateVideoWithFalCatalog = async (
     if (!path) throw new Error(`${entry.label} needs ${hasImage ? 'a text-to-video' : 'an image-to-video'} endpoint, which it does not have.`);
 
     const duration = pickCatalogDuration(entry, opts?.duration);
-    const input: Record<string, any> = { prompt, ...(entry.extra || {}) };
-    if (hasImage) input[entry.imageField] = toDataUri(opts!.image!);
-    if (hasImage && entry.endField && opts?.endImage?.base64) input[entry.endField] = toDataUri(opts.endImage);
-    if (!entry.aspectOnlyForText || !hasImage) input.aspect_ratio = pickCatalogAspect(entry, opts?.aspectRatio);
-    if (entry.resolutions) input.resolution = opts?.resolution && entry.resolutions.includes(opts.resolution) ? opts.resolution : entry.defaultResolution || entry.resolutions[0];
-    if (!entry.noDuration) input.duration = entry.durationAsString ? String(duration) : duration;
-    if (entry.audioField) input[entry.audioField.name] = entry.audioField.kind === 'onoff' ? (opts?.audio === false ? 'off' : 'on') : opts?.audio !== false;
-    if (entry.supportsNegativePrompt && opts?.negativePrompt) input.negative_prompt = opts.negativePrompt;
-
+    const input = buildCatalogRequestInput(entry, prompt, {
+        imageUri: hasImage ? toDataUri(opts!.image!) : undefined,
+        endImageUri: opts?.endImage?.base64 ? toDataUri(opts.endImage) : undefined,
+        duration: opts?.duration, aspectRatio: opts?.aspectRatio, resolution: opts?.resolution, audio: opts?.audio, negativePrompt: opts?.negativePrompt,
+    });
     const output = await runFalQueue(path, input, { pollIntervalMs: 5000, maxChecks: 360 });
     const urls = Array.from(new Set(collectFalVideoUrls(output)));
     if (urls.length === 0) throw new Error(`${entry.label} returned no video.`);

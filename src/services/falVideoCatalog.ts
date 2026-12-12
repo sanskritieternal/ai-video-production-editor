@@ -98,6 +98,17 @@ export const FAL_VIDEO_CATALOG: FalVideoCatalogEntry[] = [
     resolutions: ['480p', '720p', '1080p'], defaultResolution: '1080p', durations: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30], defaultDuration: 5,
     audioField: { name: 'audio', kind: 'boolean' }, extra: { enable_prompt_expansion: false }, costPerSecond: 0.3, estimatedMs: 6 * 60 * 1000,
   },
+  {
+    // MAGI-2 (Sand AI) on fal. Fields read from fal's public pages for sand-ai/magi-2/text-to-video and /image-to-video (2026-12-13):
+    // prompt, duration 4-30, generate_audio, aspect_ratio (six values); image-to-video adds image_url and end_image_url. Always 1080p, 25 fps.
+    // costPerSecond 0.10 is fal's listed 1080p price, UNVERIFIED: no run was made, so the first real bill is not checked (O-219).
+    // The reference-to-video endpoint is left out: its field names are not published on the pages that could be read.
+    id: 'magi-2-fal', label: 'MAGI-2 (FAL)', goodFor: 'Long single clips, 4 to 30 s at 1080p with sound; start + optional end frame',
+    paths: { text: 'sand-ai/magi-2/text-to-video', image: 'sand-ai/magi-2/image-to-video' },
+    imageField: 'image_url', endField: 'end_image_url', aspectRatios: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+    durations: [4, 5, 6, 8, 10, 12, 15, 20, 25, 30], defaultDuration: 5,
+    audioField: { name: 'generate_audio', kind: 'boolean' }, costPerSecond: 0.1, estimatedMs: 6 * 60 * 1000,
+  },
 ];
 
 // Models the user added for newer versions (Models page). Read once at start, so they appear after a restart.
@@ -117,6 +128,25 @@ export const pickCatalogAspect = (entry: FalVideoCatalogEntry, requested: string
   if (/^(9:16|3:4|2:3|4:5)$/.test(normalized)) return entry.aspectRatios.find((r) => r === '9:16') || entry.aspectRatios.find((r) => r === '3:4') || entry.aspectRatios[0];
   if (normalized === '1:1') return entry.aspectRatios.find((r) => r === '1:1') || entry.aspectRatios[0];
   return entry.aspectRatios.find((r) => r === '16:9') || entry.aspectRatios[0];
+};
+
+/** The JSON body for one catalog request (pure, so a test can read it without a network). Images are already data addresses. */
+export const buildCatalogRequestInput = (
+  entry: FalVideoCatalogEntry,
+  prompt: string,
+  opts?: { imageUri?: string; endImageUri?: string; duration?: number; aspectRatio?: string; resolution?: string; audio?: boolean; negativePrompt?: string },
+): Record<string, any> => {
+  const hasImage = Boolean(opts?.imageUri);
+  const duration = pickCatalogDuration(entry, opts?.duration);
+  const input: Record<string, any> = { prompt, ...(entry.extra || {}) };
+  if (hasImage) input[entry.imageField] = opts!.imageUri;
+  if (hasImage && entry.endField && opts?.endImageUri) input[entry.endField] = opts.endImageUri;
+  if (!entry.aspectOnlyForText || !hasImage) input.aspect_ratio = pickCatalogAspect(entry, opts?.aspectRatio);
+  if (entry.resolutions) input.resolution = opts?.resolution && entry.resolutions.includes(opts.resolution) ? opts.resolution : entry.defaultResolution || entry.resolutions[0];
+  if (!entry.noDuration) input.duration = entry.durationAsString ? String(duration) : duration;
+  if (entry.audioField) input[entry.audioField.name] = entry.audioField.kind === 'onoff' ? (opts?.audio === false ? 'off' : 'on') : opts?.audio !== false;
+  if (entry.supportsNegativePrompt && opts?.negativePrompt) input.negative_prompt = opts.negativePrompt;
+  return input;
 };
 
 export const pickCatalogDuration = (entry: FalVideoCatalogEntry, requested: number | undefined): number => {
