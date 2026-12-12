@@ -1926,6 +1926,8 @@ export type ShotPrompt = {
   cardPlate?: boolean;
   /** The sound was removed from this shot's clip file (the original is kept next to it as .with-audio). */
   audioRemoved?: boolean;
+  /** The clip was filmed with the prompt asking the video model for no music (plan 70), so it is not asked whether to keep the model's music. */
+  filmedNoMusic?: boolean;
   /** What the picture of this shot must not show, written as things (`text, a logo`); added to the picture prompt as "Do not include: ..." (APP-248). */
   leaveOut?: string;
   /** Planned music for this shot (a note for the edit, not sent to any generator). */

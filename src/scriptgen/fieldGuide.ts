@@ -43,6 +43,7 @@ export const SHOT_GUIDE: Record<keyof ShotPrompt, Entry> = {
   // The frame, the weather, where the subject looks, the numbers of the lens and the audio policy are written in 5_Shots.md as optional lines (APP-322).
   // Where the music comes from decides whether credits are spent after filming, so it is chosen on the Filming page, not in the script (plan 70). The cues themselves (musicCue, sfxCue) are written.
   musicSource: S('set-in-app'),
+  filmedNoMusic: S('runtime'),
   audioPolicy: W('5_Shots.md'), eyelinePresetId: W('5_Shots.md'), screenSideId: W('5_Shots.md'), focusDistanceM: W('5_Shots.md'), compositionPresetId: W('5_Shots.md'), weatherPresetId: W('5_Shots.md'), focalLengthMm: W('5_Shots.md'), apertureStop: W('5_Shots.md'), cameraPresetId: W('5_Shots.md'), lensPresetId: W('5_Shots.md'),
   cameraAngle: W('5_Shots.md'), cameraYaw: W('5_Shots.md'), cameraPitch: W('5_Shots.md'),
   visualTriggers: W('5_Shots.md'), leaveOut: W('5_Shots.md'), analysisNotes: S('runtime'),

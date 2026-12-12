@@ -65,6 +65,8 @@ export type UseBatchRunOptions = {
   retries?: number;
   /** Pause by itself after this many failed items in a row (default 3). */
   pauseAfterFailures?: number;
+  /** Called when the whole batch ran to its end (not stopped); what the page does next, such as building the soundtrack after filming. */
+  onFinished?: (end: { completed: string[]; failed: BatchFailure[] }) => void;
 };
 
 const ACTIVE: BatchSnapshot['status'][] = ['running', 'pausing', 'paused', 'stopping'];
@@ -219,6 +221,9 @@ export const useBatchRun = (options: UseBatchRunOptions) => {
       if (target.settled) notify(`${current.title}: every ${current.nouns.one} now has a result.`, { tone: 'success' });
       else notify(`${current.title} ${end.status === 'stopped' ? 'stopped' : 'finished'}: ${summary}.`, { tone: end.failed.length ? 'warning' : 'success' });
       announce();
+      if (end.status === 'finished' && end.completed.length > 0) {
+        try { current.onFinished?.({ completed: end.completed, failed: end.failed }); } catch (error) { console.warn('The after-batch step failed.', error); }
+      }
     });
   }, [key]);
 

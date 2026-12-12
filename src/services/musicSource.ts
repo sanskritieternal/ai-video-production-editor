@@ -23,18 +23,25 @@ const IDS = new Set<string>(MUSIC_SOURCES.map((entry) => entry.id));
 export const isMusicSource = (value: unknown): value is MusicSource => typeof value === 'string' && IDS.has(value);
 
 /** The whole film is never "auto": with nothing chosen it is the model's own music. */
-export type ProjectMusicSources = { global: Exclude<MusicSource, 'auto'>; scenes: Record<string, Exclude<MusicSource, 'auto'>> };
+export type ProjectMusicSources = {
+  global: Exclude<MusicSource, 'auto'>;
+  scenes: Record<string, Exclude<MusicSource, 'auto'>>;
+  /** When filming ends, put the filmed clips on the Timeline by themselves so the soundtrack can be built (off by default). */
+  placeClips: boolean;
+  /** The person has been told once what the automatic build costs and agreed. */
+  approved: boolean;
+};
 export type ResolvedMusicSource = { source: Exclude<MusicSource, 'auto'>; from: 'shot' | 'scene' | 'project' | 'default' };
 
 const concrete = (value: unknown): value is Exclude<MusicSource, 'auto'> => isMusicSource(value) && value !== 'auto';
 
 /** Reads the saved project fields (`musicSource`, `sceneMusicSources`) into a clean value; unknown entries are dropped. */
-export const normalizeProjectMusicSources = (global: unknown, scenes: unknown): ProjectMusicSources => {
+export const normalizeProjectMusicSources = (global: unknown, scenes: unknown, extras: { placeClips?: unknown; approved?: unknown } = {}): ProjectMusicSources => {
   const cleaned: ProjectMusicSources['scenes'] = {};
   if (scenes && typeof scenes === 'object' && !Array.isArray(scenes)) {
     for (const [key, value] of Object.entries(scenes as Record<string, unknown>)) if (concrete(value)) cleaned[key] = value;
   }
-  return { global: concrete(global) ? global : 'model', scenes: cleaned };
+  return { global: concrete(global) ? global : 'model', scenes: cleaned, placeClips: extras.placeClips === true, approved: extras.approved === true };
 };
 
 export const resolveMusicSource = (
@@ -65,14 +72,16 @@ export const applyMusicSourceToEffects = (effects: AudioPolicyEffects, source: M
 };
 
 // The store the editor fills from the saved project.
-let current: ProjectMusicSources = { global: 'model', scenes: {} };
+let current: ProjectMusicSources = { global: 'model', scenes: {}, placeClips: false, approved: false };
 type Listener = (value: ProjectMusicSources, source: 'project' | 'user') => void;
 const listeners = new Set<Listener>();
 export const getProjectMusicSources = (): ProjectMusicSources => current;
 export const subscribeMusicSources = (listener: Listener): (() => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
-const same = (a: ProjectMusicSources, b: ProjectMusicSources) => a.global === b.global && JSON.stringify(a.scenes) === JSON.stringify(b.scenes);
+const same = (a: ProjectMusicSources, b: ProjectMusicSources) => a.global === b.global && a.placeClips === b.placeClips && a.approved === b.approved && JSON.stringify(a.scenes) === JSON.stringify(b.scenes);
 const apply = (next: ProjectMusicSources, source: 'project' | 'user') => { if (same(current, next)) return; current = next; listeners.forEach((listener) => listener(next, source)); };
-export const setProjectMusicSources = (global: unknown, scenes: unknown): void => apply(normalizeProjectMusicSources(global, scenes), 'project');
+export const setProjectMusicSources = (global: unknown, scenes: unknown, extras: { placeClips?: unknown; approved?: unknown } = {}): void => apply(normalizeProjectMusicSources(global, scenes, extras), 'project');
+export const changePlaceClips = (placeClips: boolean): void => apply({ ...current, placeClips }, 'user');
+export const markMusicAutoApproved = (): void => apply({ ...current, approved: true }, 'user');
 export const changeProjectMusicSource = (global: Exclude<MusicSource, 'auto'>): void => apply({ ...current, global }, 'user');
 export const changeSceneMusicSource = (sceneNumber: number | string, source: MusicSource): void => {
   const scenes = { ...current.scenes };

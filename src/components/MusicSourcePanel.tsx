@@ -1,8 +1,12 @@
 import React, { useSyncExternalStore } from 'react';
 import type { ShotPrompt } from '../types';
 import {
-  MUSIC_SOURCES, changeProjectMusicSource, changeSceneMusicSource, getProjectMusicSources, subscribeMusicSources, type MusicSource,
+  MUSIC_SOURCES, changePlaceClips, changeProjectMusicSource, changeSceneMusicSource, getProjectMusicSources, subscribeMusicSources, type MusicSource,
 } from '../services/musicSource';
+import { ensureAutoApproved } from '../services/musicApproval';
+
+/** Choosing "Build from my cues" is the consent to build by itself after filming, so the first time in a project it says what that costs. */
+export const confirmMusicSource = async (value: MusicSource, shots: ShotPrompt[]): Promise<boolean> => (value === 'cues' ? ensureAutoApproved(shots) : true);
 
 const subscribe = (onChange: () => void) => subscribeMusicSources(() => onChange());
 const snapshot = () => JSON.stringify(getProjectMusicSources());
@@ -31,19 +35,23 @@ const MusicSourcePanel: React.FC<{ shots: ShotPrompt[] }> = ({ shots }) => {
       <summary className="cursor-pointer font-medium text-fg">Music{sources.global !== 'model' ? `: ${filmLabel}` : ''}</summary>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <span className="text-fg-subtle">Whole film</span>
-        <MusicSourceSelect value={sources.global} onChange={(value) => { if (value !== 'auto') changeProjectMusicSource(value); }} label="Music for the whole film" automationId="music.source.global" />
+        <MusicSourceSelect value={sources.global} onChange={(value) => { if (value !== 'auto') void confirmMusicSource(value, shots).then((ok) => { if (ok) changeProjectMusicSource(value); }); }} label="Music for the whole film" automationId="music.source.global" />
       </div>
       {scenes.length > 0 ? (
         <div className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
           {scenes.map((scene) => (
             <div key={scene} className="flex items-center gap-2">
               <span className="w-16 text-fg-subtle">Scene {scene}</span>
-              <MusicSourceSelect value={sources.scenes[String(scene)] ?? 'auto'} onChange={(value) => changeSceneMusicSource(scene, value)} label={`Music for scene ${scene}`} automationId={`music.source.scene.${scene}`} inheritLabel="Like the whole film" />
+              <MusicSourceSelect value={sources.scenes[String(scene)] ?? 'auto'} onChange={(value) => { void confirmMusicSource(value, shots.filter((shot) => shot.sceneNumber === scene)).then((ok) => { if (ok) changeSceneMusicSource(scene, value); }); }} label={`Music for scene ${scene}`} automationId={`music.source.scene.${scene}`} inheritLabel="Like the whole film" />
             </div>
           ))}
         </div>
       ) : null}
-      <p className="mt-2 text-fg-subtle">The most specific setting wins: shot, then scene, then the whole film. It covers the music and the sound effects. <strong>Build from my cues</strong> asks the video model for no music, so the music you build later does not play on top of its own. It changes the prompt for clips filmed after you set it.</p>
+      <label className="mt-2 flex items-center gap-2 text-fg" title="When every shot has been filmed, put the clips on the Timeline by themselves so the soundtrack can be built. Off: you put them there yourself (Export to Timeline, or Assemble rough cut), and a notice reminds you.">
+        <input type="checkbox" data-automation-id="music.source.placeClips" checked={sources.placeClips} onChange={(event) => changePlaceClips(event.target.checked)} />
+        Put the clips on the Timeline when filming finishes
+      </label>
+      <p className="mt-2 text-fg-subtle">The most specific setting wins: shot, then scene, then the whole film. It covers the music and the sound effects. <strong>Build from my cues</strong> asks the video model for no music, so the music you build later does not play on top of its own. It changes the prompt for clips filmed after you set it. When filming finishes, shots set to <strong>Build from my cues</strong> have their music and sound effects made by themselves (each spends credits) and the planned transitions are set; stop it from the task list.</p>
     </details>
   );
 };

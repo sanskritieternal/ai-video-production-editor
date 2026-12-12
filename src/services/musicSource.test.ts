@@ -18,10 +18,11 @@ test('the most specific music source wins: shot, then scene, then the whole film
 
 test('with nothing chosen the music is the model\'s own, as before this setting', () => {
   const empty = normalizeProjectMusicSources(undefined, undefined);
-  assert.deepEqual(empty, { global: 'model', scenes: {} });
+  assert.deepEqual(empty, { global: 'model', scenes: {}, placeClips: false, approved: false });
   assert.deepEqual(resolveMusicSource({ sceneNumber: 3 }, empty), { source: 'model', from: 'default' });
-  assert.deepEqual(normalizeProjectMusicSources('auto', { '1': 'auto', '2': 'bogus', '3': 'cues' }), { global: 'model', scenes: { '3': 'cues' } });
-  assert.deepEqual(normalizeProjectMusicSources('cues', ['cues']), { global: 'cues', scenes: {} });
+  assert.deepEqual(normalizeProjectMusicSources('auto', { '1': 'auto', '2': 'bogus', '3': 'cues' }), { global: 'model', scenes: { '3': 'cues' }, placeClips: false, approved: false });
+  assert.deepEqual(normalizeProjectMusicSources('cues', {}, { placeClips: true, approved: 'yes' }), { global: 'cues', scenes: {}, placeClips: true, approved: false });
+  assert.deepEqual(normalizeProjectMusicSources('cues', ['cues']), { global: 'cues', scenes: {}, placeClips: false, approved: false });
 });
 
 test('the dropdown lists every choice once, each with a hint', () => {
@@ -65,6 +66,6 @@ test('the store tells listeners about a person\'s change, and not about a projec
   setProjectMusicSources('model', { '4': 'cues' });
   off();
   assert.deepEqual(seen, ['user:cues:', 'user:cues:2', 'user:cues:', 'project:model:4']);
-  assert.deepEqual(getProjectMusicSources(), { global: 'model', scenes: { '4': 'cues' } });
+  assert.deepEqual(getProjectMusicSources(), { global: 'model', scenes: { '4': 'cues' }, placeClips: false, approved: false });
   setProjectMusicSources(undefined, undefined);
 });

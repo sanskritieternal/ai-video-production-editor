@@ -7,6 +7,11 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 ### Added
 
 - Filming: a new **Music** setting next to Sound policy says where a shot's music and sound effects come from: **Model's own music** (the default, nothing changes), **Build from my cues** or **No music**. It can be set for the whole film, for a scene and in a shot's settings. For the last two choices the clips you film afterwards are asked for no music. Building the music and effects after filming is the next step of plan 70 (APP-728).
+- Filming: shots set to **Build from my cues** now get their music and sound effects made by themselves when filming finishes, and the planned transitions are set (APP-728). The first time you choose it in a project the editor says what it will make and that each piece spends credits. A tick, **Put the clips on the Timeline when filming finishes**, lets it place the clips too. A clip that may already have the video model's music is listed once so you can keep that music or replace it with your cue. **Build soundtrack from cues** works as before and now skips pieces already on the Timeline.
+
+### Fixed
+
+- A project made with the new-project tool no longer starts with the previous project's Sound policy, Music setting and sound mix (APP-729).
 
 ## [3.2.253] - 2026-12-11
 

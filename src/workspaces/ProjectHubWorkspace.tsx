@@ -22,6 +22,9 @@ import { isProtected } from '../services/referenceApproval';
 import AudioPolicyPanel, { PolicySelect } from '../components/AudioPolicyPanel';
 import { applyAudioPolicyToPrompt, audioPolicyEffects, getProjectAudioPolicies, resolveAudioPolicy } from '../services/audioPolicy';
 import { applyMusicSourceToEffects, getProjectMusicSources, resolveMusicSource } from '../services/musicSource';
+import { buildSoundtrackFromCues } from '../services/cueBuild';
+import { shotSpans } from '../services/cueTimeline';
+import { getSoundAudioServices } from './sound-pro/audioServices';
 import { BURST_ASPECT_RATIOS, BURST_FRAME_SETTINGS, BURST_REFERENCE_VIDEO_MODELS, burstPromptFromArgs, checkBurstFramePrompt } from '../services/burstFrame';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import {
@@ -10437,6 +10440,8 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
                         selectedVideoIndex: nextVersions.indexOf(chosenUrl),
                         // A new clip: what was removed from an earlier one says nothing about this one.
                         audioRemoved: silenced?.removed || undefined,
+                        // The prompt asked the model for no music (Music: Build from my cues or No music, or a Sound policy without music).
+                        filmedNoMusic: audioFx.allowModelAudio && !audioFx.music ? true : undefined,
                         motionPrompt: bestAttempt.promptText,
                         isFilming: false,
                         filmingContinuityRefinedPrompt: bestAttempt.promptText !== originalMotionPrompt ? bestAttempt.promptText : undefined,
@@ -10916,9 +10921,10 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         return { generatedCount };
     };
 
-    const handleExportRoughCut = async () => {
+    // The list is a parameter so a step that runs after filming can export the shots as they are then, not as they were when the step began.
+    const exportRoughCutFrom = async (shotList: ShotPrompt[]) => {
         try {
-            const videos = await Promise.all(shotPrompts
+            const videos = await Promise.all(shotList
                 .filter(s => s.videoUrl)
                 .map(async s => ({
                     id: `video-shot-${s.shot}-${Date.now()}`,
@@ -10940,6 +10946,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             setError(error instanceof Error ? error.message : 'Could not export filmed shots to the timeline.');
         }
     };
+    const handleExportRoughCut = () => exportRoughCutFrom(shotPrompts);
 
     const findEnvironmentTargets = (environmentName?: string) => {
         const environments = references.filter((ref) => ref.type === 'environment' && ref.imageUrl);
@@ -11034,7 +11041,42 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             return `${missing.length} ${missing.length === 1 ? 'reference has' : 'references have'} no image yet (${names}${missing.length > 5 ? ', …' : ''}). Frames made now cannot use ${missing.length === 1 ? 'it' : 'them'}, so ${missing.length === 1 ? 'it' : 'they'} may look different from shot to shot. Generate the images in Concept first, or continue without ${missing.length === 1 ? 'it' : 'them'}.`;
         },
     });
+    // When filming ends and a shot's Music is "Build from my cues": put the clips on the Timeline (if the person ticked that), then build the soundtrack (plan 70).
+    const afterFilmingRef = useRef<() => Promise<void>>(async () => {});
+    const soundtrackCancelRef = useRef(false);
+    afterFilmingRef.current = async () => {
+        // The last clip's state lands a moment after the batch reports it.
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        const sources = getProjectMusicSources();
+        const wantsCues = (list: ShotPrompt[]) => list.filter((shot) => resolveMusicSource(shot, sources).source === 'cues' && (shot.musicCue?.trim() || shot.sfxCue?.trim()) && shot.videoUrl);
+        const first = batchLiveRef.current.shotPrompts as ShotPrompt[];
+        if (wantsCues(first).length === 0 || !studioContext) return;
+        if (!sources.approved) {
+            notify('Filming finished. Music is set to Build from my cues, but the soundtrack was not approved to build by itself. Press "Build soundtrack from cues" on this page to build it.', { tone: 'info' });
+            return;
+        }
+        const missingClips = () => wantsCues(batchLiveRef.current.shotPrompts as ShotPrompt[]).some((shot) => !shotSpans(studioContext.getState(), [shot]).has(shot.shot));
+        if (missingClips()) {
+            if (!sources.placeClips) {
+                notify('Filming finished. Put the clips on the Timeline to build the soundtrack.', {
+                    tone: 'info', sticky: true,
+                    actions: [{ label: 'Put the clips on the Timeline, then build', onSelect: () => { void (async () => { await exportRoughCutFrom(batchLiveRef.current.shotPrompts as ShotPrompt[]); for (let i = 0; i < 40 && missingClips(); i += 1) await new Promise((resolve) => setTimeout(resolve, 500)); soundtrackCancelRef.current = false; await buildSoundtrackFromCues({ shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef, makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }) }); })(); } }],
+                });
+                return;
+            }
+            await exportRoughCutFrom(batchLiveRef.current.shotPrompts as ShotPrompt[]);
+            // The export answers a "replace or add" question and then places the clips; wait for them to appear.
+            for (let i = 0; i < 60 && missingClips(); i += 1) await new Promise((resolve) => setTimeout(resolve, 500));
+            if (missingClips()) { notify('The clips are not on the Timeline yet, so the soundtrack was not built. Put them there and press "Build soundtrack from cues".', { tone: 'warning' }); return; }
+        }
+        soundtrackCancelRef.current = false;
+        await buildSoundtrackFromCues({
+            shots: batchLiveRef.current.shotPrompts as ShotPrompt[], context: studioContext, projectPath, setShotPrompts, mode: 'auto', cancel: soundtrackCancelRef,
+            makeSound: (prompt, _kind, seconds) => getSoundAudioServices().lyriaMusic(prompt, { duration: seconds }),
+        });
+    };
     const filmingBatch = useBatchRun({
+        onFinished: () => { void afterFilmingRef.current().catch((error) => notify(`The soundtrack step stopped: ${error instanceof Error ? error.message : String(error)}`, { tone: 'warning' })); },
         page: 'filming', projectKey: batchProjectKey, folderPath: projectPath, items: filmingBatchItems, parallel: 1,
         // A timeout or a busy video server gets 5 more tries per shot; if it still fails the batch pauses at once instead of burning through the shots.
         retries: 5, pauseAfterFailures: 1,

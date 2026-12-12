@@ -1,6 +1,6 @@
 # Plan 70: Where a shot's music comes from, and building the soundtrack right after filming
 
-Status: Stage 1 built on 2026-12-12 (not released); stages 2 to 5 not started. Date: 2026-12-12.
+Status: all five stages built on 2026-12-12 (not released). Not checked: real Lyria music (O-86). Date: 2026-12-12.
 Tracker: APP-728. Owner row: O-86 (needs a paid key for the real check).
 Each stage ends with a gate: the next stage starts only when its gate passes.
 
@@ -21,7 +21,11 @@ Found in a live test of the Cue Plan on 2026-12-12 (3.2.253, isolated copy, thre
 4. If a clip already has the model's music and the mode is "Build from my cues": **ask each time**, in one list of shots, not one question per shot.
 5. When the mode is chosen, the soundtrack is built **automatically after filming**. Picking the mode and the music source in the dropdown is the consent.
 
-## Open question for the owner
+## Answered question
+
+Answered 2026-12-12: the recommendation was taken. The tick is built and off by default.
+
+(The original question, kept for the record:)
 
 Should the automatic step also put the filmed clips on the Timeline by itself? The soundtrack cannot be built until the clips are there, and today the owner presses Export to Timeline or Assemble rough cut first.
 
@@ -138,3 +142,16 @@ Paid part (needs a Replicate key, owner row O-86): one real run of 1 music piece
 ## Size
 
 Medium. Stage 1 small, stage 2 small, stage 3 medium, stage 4 medium. About four pull requests.
+
+## Results (2026-12-12)
+
+Seen in the app (source build run in an isolated profile, with a stand-in for Gemini video that returned a real VEO Studio clip and a stand-in for Lyria that returned a tone):
+
+- Stage 1: the Music panel, the saved choice, reopening. The real video request ends with "No music, no score." for all three shots.
+- Stage 4: after "Film remaining", the clips were put on the Timeline (tick on), 1 music piece and 3 sound effects were made and placed on three audio tracks, and the transitions were set, with no button pressed. Pieces already on the Timeline are skipped on a second run (unit test).
+- Stage 3: with clips that have sound, the list showed the shots with a music cue. Replace on shot 1 removed its clip sound (the original kept as `.with-audio`); Keep on shot 2 saved it as the model's own music and skipped its cues. Only shot 1's music and the sound effects of shots 1 and 3 were made.
+- Stage 2 is the rule in `src/services/musicDetection.ts`, unit-tested only; its effect is what the list in stage 3 shows. A clip filmed after the setting records `filmedNoMusic` and is not asked about.
+
+Bugs found while building, both fixed: the transitions step wrote the old clip list back over the new audio clips (the Timeline is React state that lands late); the doubling warning counted clips whose sound had just been removed. APP-729 (a new project kept the old film-level sound settings) is fixed too.
+
+Not checked: real Lyria music (needs a key), a real video model, the packaged app, dark and light at 1600 and 1024 wide.
