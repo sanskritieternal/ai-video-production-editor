@@ -18,7 +18,7 @@ import { costNote, makePictures, makePlan, pictureTally, picturesToMake, planScr
 import { EXPLAINER_STYLES, getExplainerStyle } from './styles';
 import { clipFile, draftHasWork, draftName, newDraftId, pictureFile, videoFile, type DraftSummary, type ExplainerDraft } from './explainerDraft';
 import { lastFrameOf } from './clipFrame';
-import { clipCostNote, clipTally, clipsToMake, getStickmanStyle, makeClips, stickmanProblems, STICKMAN_STYLES, type ClipResults } from './stickman';
+import { blockedAdvice, clipCostNote, clipTally, clipsToMake, getStickmanStyle, makeClips, stickmanProblems, STICKMAN_STYLES, type ClipResults } from './stickman';
 import { StickmanClipsCard, StickmanScenes } from './StickmanPanels';
 
 const askText = async (prompt: string) => (await import('../services/geminiService')).generateTextWithGemini3Pro(prompt);
@@ -347,9 +347,10 @@ const ExplainerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia }) 
     try {
       const made = await makeClips({
         requests: clipRequests, existing: clipResults, signal: stopRef.current, concurrency: 2,
-        ...(chained ? { frameOf: (bytes: Uint8Array) => lastFrameOf(bytes) } : {}),
+        ...(chained ? { frameOf: (bytes: Uint8Array) => lastFrameOf(bytes, 'video/mp4', stickStyle.background.toUpperCase() === '#FFFFFF') } : {}),
         generate: ({ prompt, aspectRatio, seconds: length, startImage }) => videoRoute.generate({ prompt, aspectRatio, seconds: length, ...(startImage ? { startImage } : {}) }),
         fetchBytes: readBytes,
+        onBlocked: (message, notAsked) => setError(blockedAdvice(message, notAsked)),
         onUpdate: (key, entry) => { setClipWorking((all) => ({ ...all, [key]: entry === null })); if (entry) setClipResults((all) => ({ ...all, [key]: entry })); },
       });
       setClipResults(made);

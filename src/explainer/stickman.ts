@@ -88,11 +88,35 @@ export type ClipResults = Record<string, ClipResult>;
  * Said before the clip's prompt when it starts from the last picture of the clip before: only the stick figure carries on. In a real run the bus of one scene was
  * still blurring past at the start of the next, and a pile of spilled shapes came along into the scene after it.
  */
-export const CHAIN_NOTE = 'The first picture shows the stick figure from the clip before. Keep only that figure, exactly as drawn. Everything else in that picture (any vehicle, bag, building, pile of things or other object) is gone at once, and the new scene below plays on the plain white ground.';
+export const CHAIN_NOTE = 'The first picture shows the stick figure from the clip before. Keep only that figure, exactly as drawn. Everything else in that picture (any vehicle, bag, building, pile of things or other object) is gone at once, and the new scene below plays on the plain white ground. The ground stays the same pure white (#FFFFFF) as in the first clip, never grey, cream or tinted, and without any shading or vignette.';
 export const chainedPrompt = (prompt: string): string => `${CHAIN_NOTE} ${prompt}`;
 
 /** A picture a clip starts from: the last frame of the clip before it, so the figure and the ground carry on. */
 export type StartImage = { base64: string; mimeType: string };
+
+/**
+ * True when a failed request will fail the same way for every other scene, so asking again for each is only noise (APP-760): the account has no access to the model
+ * (HTTP 401 or 403), no credit is left, or the key is wrong. A busy service, a time-out or a bad single clip is not one of these: those can pass on their own.
+ */
+export const isBlockingError = (message: string): boolean => {
+  const text = message.toLowerCase();
+  if (/\b(429|500|502|503|504)\b/.test(text) || /rate limit|too many requests|timed out|time-out|busy|overloaded/.test(text)) return false;
+  return /\b(401|402|403)\b/.test(text)
+    || /does not have access|no access|not allowed to use|permission denied|forbidden|unauthori[sz]ed|invalid api key|incorrect api key|api key (is )?(missing|not set|invalid)/.test(text)
+    || /insufficient (credit|balance|funds)|out of credit|no credits?|credit(s)? (is|are) (used up|exhausted)|payment required/.test(text);
+};
+
+/** What to tell the user once, when a run was stopped by a blocking error: the error itself and what to do about it. */
+export const blockedAdvice = (message: string, stopped: number): string => {
+  const text = message.toLowerCase();
+  const todo = /\b402\b|credit|balance|funds|payment|quota/.test(text)
+    ? 'Add credit to the account of this video model, or pick another video model, then press "Try the failed ones again".'
+    : /key|unauthori|\b401\b/.test(text)
+      ? 'Check the key for this video model in Settings, or pick another video model, then press "Try the failed ones again".'
+      : 'Ask for access to this video model on your account, or pick another video model, then press "Try the failed ones again".';
+  const left = stopped > 0 ? ` The other ${stopped} ${stopped === 1 ? 'scene was' : 'scenes were'} not asked for, so nothing more was used.` : '';
+  return `The video model refused the clip, so the run stopped (the reason is shown under the clip that failed).${left} ${todo}`;
+};
 
 export type MakeClipsInput = {
   requests: ClipRequest[];
@@ -110,6 +134,8 @@ export type MakeClipsInput = {
   /** How many requests run at once; video services are slow and limit bursts. */
   concurrency?: number;
   signal?: { aborted: boolean };
+  /** Called once when a request fails in a way every other request would too (no access, no credit, a wrong key): the rest of the run is not sent. */
+  onBlocked?: (message: string, notAsked: number) => void;
 };
 
 /** Makes the clips that are not made yet. A failed clip is recorded and does not stop the others; running it again asks only for those. */
@@ -125,9 +151,10 @@ export const makeClips = async (input: MakeClipsInput): Promise<ClipResults> => 
     try { return (await input.frameOf(made.bytes)) ?? undefined; } catch { return undefined; }
   };
   let next = 0;
+  let blocked = false;
   const worker = async () => {
     for (;;) {
-      if (input.signal?.aborted) return;
+      if (input.signal?.aborted || blocked) return;
       const index = next++;
       if (index >= todo.length) return;
       const request = todo[index];
@@ -140,6 +167,13 @@ export const makeClips = async (input: MakeClipsInput): Promise<ClipResults> => 
         results[request.key] = { state: 'done', bytes };
       } catch (error) {
         results[request.key] = { state: 'failed', error: plainError(error) };
+        const failed = results[request.key];
+        if (failed.state === 'failed' && isBlockingError(failed.error) && !blocked) {
+          blocked = true;
+          input.onUpdate?.(request.key, failed);
+          input.onBlocked?.(failed.error, Math.max(0, todo.length - Math.min(todo.length, next)));
+          return;
+        }
       }
       input.onUpdate?.(request.key, results[request.key]);
     }
