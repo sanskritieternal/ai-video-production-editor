@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { splitScenes } from './scenePlan.ts';
 import { makePlan } from './explainerSession.ts';
 import { buildStickmanArgs } from './stickmanExport.ts';
-import { CHAIN_NOTE, STICKMAN_STYLES, clipCostNote, clipPrompt, clipSecondsFor, clipTally, clipsToMake, getStickmanStyle, makeClips, sceneDurations, stickmanProblems, type ClipRequest } from './stickman.ts';
+import { levelGroundToWhite } from './clipFrame.ts';
+import { CHAIN_NOTE, STICKMAN_STYLES, blockedAdvice, isBlockingError, clipCostNote, clipPrompt, clipSecondsFor, clipTally, clipsToMake, getStickmanStyle, makeClips, sceneDurations, stickmanProblems, type ClipRequest } from './stickman.ts';
 import { CAPTION_STYLES } from '../captionStyles/captionStyles.ts';
 
 const SCRIPT = 'A boy finds a lost kite in the park. He ties it to a long string.\n\nThe wind lifts the kite high. He runs along the path laughing.\n\nAt dusk he winds the string and walks home.';
@@ -167,4 +168,74 @@ test('the export command: one input for each clip, a plain ground for a scene wi
   assert.ok(silent.includes('-an'));
   assert.match(silent[silent.indexOf('-filter_complex') + 1], /color=c=0xFFFFFF:s=720x1280/, 'a bad ground colour falls back to white');
   assert.throws(() => buildStickmanArgs({ outPath: 'o.mp4', width: 1, height: 1, fps: 30, totalSeconds: 1, background: '#FFFFFF', scenes: [], mix: { totalSeconds: 1, voice: [] } }), /at least one scene/);
+});
+
+test('APP-760: an error that every scene would get (no access, no key, no credit) stops the run after the first request, once; a passing error does not', async () => {
+  assert.equal(isBlockingError('HTTP 403: Your account does not have access to Omni 10'), true);
+  assert.equal(isBlockingError('Invalid API key'), true);
+  assert.equal(isBlockingError('HTTP 402: insufficient credit'), true);
+  assert.equal(isBlockingError('HTTP 429: too many requests'), false);
+  assert.equal(isBlockingError('HTTP 503: service busy'), false);
+  assert.equal(isBlockingError('The clip came back empty.'), false);
+  for (const concurrency of [1, 2, 3]) {
+    let asked = 0;
+    const blocked: Array<[string, number]> = [];
+    const updates: string[] = [];
+    const made = await makeClips({
+      requests: requests(4), concurrency,
+      generate: async () => { asked += 1; throw new Error('HTTP 403: Your account does not have access to Omni 10'); },
+      fetchBytes: async () => new Uint8Array([1]),
+      onBlocked: (message, notAsked) => blocked.push([message, notAsked]),
+      onUpdate: (key, result) => updates.push(`${key}:${result ? result.state : 'working'}`),
+    });
+    // Requests already in flight when the first refusal comes back cannot be taken back; no new one is sent after it.
+    const inFlight = Math.min(concurrency, 3, 4);
+    assert.ok(asked >= 1 && asked <= inFlight, `at most the ${inFlight} already in flight (asked ${asked})`);
+    if (concurrency === 1) assert.equal(asked, 1, 'one request only');
+    assert.equal(blocked.length, 1, 'said once');
+    const failed = Object.values(made).filter((entry) => entry.state === 'failed').length;
+    assert.equal(failed, asked);
+    assert.equal(clipTally(requests(4), made).missing, 4 - asked);
+  }
+  // Chained: same, and a second run (after the user fixed access) asks for all the clips that are not made.
+  let asked = 0;
+  const first = await makeClips({ requests: requests(4), frameOf: async () => null, generate: async () => { asked += 1; throw new Error('HTTP 403: no access'); }, fetchBytes: async () => new Uint8Array([1]) });
+  assert.equal(asked, 1);
+  const log: string[] = [];
+  const again = await makeClips({ requests: requests(4), existing: first, frameOf: async () => null, generate: async ({ prompt }) => { log.push(prompt); return { url: 'u' }; }, fetchBytes: async () => new Uint8Array([1]) });
+  assert.equal(log.length, 4, 'the failed one and the three never asked for are all made on the retry');
+  assert.equal(clipTally(requests(4), again).done, 4);
+  // A passing error does not stop the others.
+  let n = 0;
+  const passing = await makeClips({ requests: requests(3), concurrency: 1, generate: async () => { n += 1; if (n === 1) throw new Error('HTTP 503: busy'); return { url: 'u' }; }, fetchBytes: async () => new Uint8Array([1]) });
+  assert.equal(n, 3);
+  assert.deepEqual(clipTally(requests(3), passing), { total: 3, done: 2, failed: 1, missing: 0 });
+  assert.match(blockedAdvice('HTTP 403: no access', 3), /3 scenes were not asked for.*Ask for access/);
+  assert.match(blockedAdvice('HTTP 402: insufficient credit', 1), /1 scene was not asked for.*Add credit/);
+  assert.doesNotMatch(blockedAdvice('HTTP 403: no access', 0), /not asked for/);
+});
+
+test('APP-761: a chained clip is told to keep the ground the same pure white, and a ground that drifted grey is levelled back to white', () => {
+  assert.match(CHAIN_NOTE, /#FFFFFF/);
+  assert.match(CHAIN_NOTE, /never grey/);
+  const picture = (ground: number, pixels = 100) => {
+    const data = new Uint8ClampedArray(pixels * 4);
+    for (let i = 0; i < pixels; i++) { const v = i < 5 ? 0 : ground; data.set([v, v, v, 255], i * 4); }
+    return data;
+  };
+  const grey = picture(238);
+  const gain = levelGroundToWhite(grey);
+  assert.ok(gain > 1);
+  assert.deepEqual([...grey.slice(40, 44)], [255, 255, 255, 255], 'the ground is pure white again');
+  assert.deepEqual([...grey.slice(0, 4)], [0, 0, 0, 255], 'the black line stays black');
+  const white = picture(255);
+  assert.equal(levelGroundToWhite(white), 1);
+  assert.equal(white[40], 255);
+  const dark = picture(120);
+  assert.equal(levelGroundToWhite(dark), 1, 'a picture that is not mostly bright is left alone');
+  assert.equal(dark[40], 120);
+  const tinted = new Uint8ClampedArray(400);
+  for (let i = 0; i < 100; i++) tinted.set([240, 235, 225, 255], i * 4);
+  levelGroundToWhite(tinted);
+  assert.equal(tinted[2], 255, 'the lowest channel (the tint) sets the scale, so a cream ground also reaches white');
 });
