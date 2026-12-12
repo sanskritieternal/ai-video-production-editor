@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 31 |
+| Tracker rows (APP, GEN) | 29 |
 | Owner list (O-, L-) | 93 |
 | Plans in future-improvements/ | 8 of 78 |
-| Completed or closed tracker rows | 622 (listed at the end) |
+| Completed or closed tracker rows | 624 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -48,8 +48,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (3.2.247): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and kept documents were already here. Left: more… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
-| APP-760 | App | Improvement | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other scene and shows the… | Pending | Not fixed |
-| APP-761 | App | Issue | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 | Pending | Not fixed |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -252,7 +250,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>622 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>624 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -831,6 +829,8 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-733 | Completed | A cartoon end card's title is gone by the middle of the video clip |
 | APP-734 | Completed | Marketing pictures for Social Media and Promo come out 16:9 whatever shape was picked (square, 9:16, banner) |
 | APP-735 | Completed | Guide sync: the Guide's reference pages and the generated field blocks in four guide documents are rebuilt from the source, with a history… |
+| APP-760 | Completed | Explainer stickman clips: when the video model says the account has no access (HTTP 403), the page still sends the request for every other… |
+| APP-761 | Completed | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 |
 | APP-780 | Completed | Offline transcripts kept before the repeat checks are not reused, and a clip can be read again |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
