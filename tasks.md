@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 32 |
-| Owner list (O-, L-) | 88 |
+| Owner list (O-, L-) | 89 |
 | Plans in future-improvements/ | 24 of 78 |
-| Completed or closed tracker rows | 613 (listed at the end) |
+| Completed or closed tracker rows | 614 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -160,6 +160,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
 | O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
 | O-86 | Open | Plan 70 (music source and soundtrack after filming) is built: hear one real music piece | The Music setting and the automatic build were run with a stand-in for Lyria, so the pieces hold a placeholder tone. Wi… |
+| O-218 | Open | Guide sync (APP-731): look at the new Reference group and decide about the committed history | Open the Guide in a development build (`npm run electron:dev`), open **Reference**, then **Timeline**, and try **Run gu… |
 
 ## 3. Plans in future-improvements/
 
@@ -248,7 +249,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>613 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>614 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -819,6 +820,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-728 | Completed | Choose where a shot's music comes from (model's own, built from cues, none) and build the soundtrack automatically after filming |
 | APP-729 | Completed | A project made with the new-project tool starts with the previous project's film-level sound settings (Sound policy, Music, sound mix) |
 | APP-730 | Completed | Guides were behind the app: FIRST_10_MINUTES and the overview named old menus and Settings paths, and the ScriptFlow and Voice guides did n… |
+| APP-731 | Completed | Guide sync: the Guide's reference pages and the generated field blocks in four guide documents are rebuilt from the source, with a history… |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |

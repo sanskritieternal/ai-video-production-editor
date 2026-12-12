@@ -6,11 +6,12 @@
  * A document appears in the Guide only when it opts in with a marker on its first lines:
  *   <!-- guide: writers | title: Production Bible Format | order: 1 | summary: One line. -->
  * "writers" is the Writing a package section, "users" is the Using the app section, "pages" holds one
- * document per sidebar page (docs/pages/, with `page: VOICE` naming it). The marker is an
+ * document per sidebar page (docs/pages/, with `page: VOICE` naming it), "reference" holds the pages the guide sync
+ * generates from the source (docs/reference/, see docs/GUIDE_SYNC.md). The marker is an
  * HTML comment so GitHub shows the file as before.
  */
 
-export type GuideSection = 'writers' | 'users' | 'tutorials' | 'pages';
+export type GuideSection = 'writers' | 'users' | 'tutorials' | 'pages' | 'reference';
 
 export type GuideDocMeta = {
   section: GuideSection;
@@ -36,7 +37,7 @@ export function parseGuideMarker(raw: string, file: string): { meta: GuideDocMet
   const m = MARKER.exec(head);
   if (!m) return null;
   const parts = m[1].split('|').map((p) => p.trim()).filter(Boolean);
-  const section = (['writers', 'users', 'tutorials', 'pages'] as const).find((name) => name === parts[0]) ?? null;
+  const section = (['writers', 'users', 'tutorials', 'pages', 'reference'] as const).find((name) => name === parts[0]) ?? null;
   if (!section) return null;
   const fields: Record<string, string> = {};
   for (const part of parts.slice(1)) {
