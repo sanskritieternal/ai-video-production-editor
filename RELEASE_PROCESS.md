@@ -32,7 +32,11 @@ library file the script does nothing. `--dry-run` shows what it would add.
 
 1. Verify the release contents and checks. The desktop workflow runs `npm test`,
    icon and public-release checks, an npm audit, and platform builds; inspect its
-   current configuration before tagging. Run relevant live Electron/provider
+   current configuration before tagging. The audit step is `npm audit --audit-level=low`;
+   the `overrides` in `package.json` (glob, minimatch, tar) keep the electron-builder
+   build tools clear of advisories, so when the audit fails after an update, first check
+   whether an override can be raised before relaxing the level (never `npm audit fix
+   --force`). Run relevant live Electron/provider
    checks for changed workflows.
 2. Move verified entries from `CHANGELOG.md` **Unreleased** into a section named
    `## [X.Y.Z] - YYYY-MM-DD`. Keep the package version and tag aligned. Do not
