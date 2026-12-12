@@ -99,6 +99,7 @@ import WorkspaceErrorBoundary from './components/WorkspaceErrorBoundary';
 import { earlierRoughCutClips, replaceRoughCutClips, roughCutShotOf } from './services/roughCutReplace';
 import AppDialogHost from './components/AppDialogHost';
 import MusicChoiceDialog from './components/MusicChoiceDialog';
+import GuideSyncPrompt from './components/GuideSyncPrompt';
 import ApiKeyModal, { type SettingsSection } from './components/ApiKeyModal';
 import OnboardingModal from './components/OnboardingModal';
 import FloatingActionButton from './components/FloatingActionButton';
@@ -10251,6 +10252,7 @@ Or add the new clips after the last one?`,
         <div className="app-shell app-frame">
             <AppDialogHost />
             <MusicChoiceDialog />
+            <GuideSyncPrompt />
             <Header
                 onUndo={undo}
                 onRedo={redo}
