@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 35 |
-| Owner list (O-, L-) | 90 |
+| Tracker rows (APP, GEN) | 34 |
+| Owner list (O-, L-) | 89 |
 | Plans in future-improvements/ | 24 of 78 |
-| Completed or closed tracker rows | 614 (listed at the end) |
+| Completed or closed tracker rows | 615 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -64,7 +64,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-102 | App | Issue | The Windows installer is unsigned, so Windows may show a SmartScreen warning | On hold | A code-signing certificate |
 | APP-135 | App | Issue | Local voices follow-ups: check the packaged app, the macOS universal build, no Gujarati voice, slow on this PC | On hold | Only the macOS universal build is left; it waits for a Mac (you have none) |
 | APP-151 | App | Issue | GitHub Actions shows no runs for the release tags (v3.2.123, v3.2.125): the only runs are from 2026-11-18 and ended in startup_failure | On hold | On hold (your choice, 2026-12-03): you will not fix the payment now. Nothing needed from you; if you fix it later, enable the two disabled workflows on the Act… |
-| APP-207 | App | Bug | electron/secure-network-proxy.test.js fails now and then with an EPERM on a temp file after a test ended | On hold | Branch fix/network-proxy-test-flake (unreleased; checked by running the test file 13 times and the whole suite, not in a packaged build) |
 | APP-420 | App | Issue | The first start with a new profile takes a long time before the automation tools answer | On hold | 3.2.214 for the message and log line |
 | APP-549 | App | Suggestion | The Concept page still receives four unused ElevenLabs voice-list props (elevenLabsVoices, handleLoadElevenLabsVoices, voiceListStatus, voiceListError) now tha… | On hold | Later: to be talked over with the owner first; not started |
 | APP-702 | App | Suggestion | Bring upstream OpenEXR support into this app (decoder, layers in the comp, Write EXR) | On hold | See plan 95 (2026-12-10): needs the float compositing nodes first. 5 conflicted files after the others. Not built. |
@@ -163,7 +162,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
 | O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
 | O-86 | Open | Plan 70 (music source and soundtrack after filming) is built: hear one real music piece | The Music setting and the automatic build were run with a stand-in for Lyria, so the pieces hold a placeholder tone. Wi… |
-| O-87 | Open | 3.2.254 (plan 70): tag and branch pushed, release pull request 478 opened, QA copy updated | Done on 2026-12-12 on your word: tag v3.2.254 (on 1dc99f85) and branch release/3.2.254 pushed, PR 478 opened, QA copy u… |
 | O-88 | Open | Plan 52 step 4 (cartoon filming, APP-731) is built on branch claude/plan52-step4, unit-tested only: merge it, then run the live checks | 1) Review and merge the branch (not pushed, no pull request yet). 2) Plan 52 step 3 / step 5: film shot 1.1 of "The Jar… |
 
 ## 3. Plans in future-improvements/
@@ -253,7 +251,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>614 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>615 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -454,6 +452,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-204 | Completed | Genre chips: 12 broad words (Thriller, Action, Adventure, Comedy, Drama, Romance, Horror, Sci-Fi, Fantasy, Crime, Epic, Historical Drama) a… |
 | APP-205 | Completed | Character sheet: personality, gestures, do and do-not rules, backstory, goals and arc are stored but, by a code search, never go into pictu… |
 | APP-206 | Completed | Film look: it reaches prompts only in the Project hub (not the standalone Make Image and Make Video pages), a locked look is read live from… |
+| APP-207 | Completed | electron/secure-network-proxy.test.js fails now and then with an EPERM on a temp file after a test ended |
 | APP-208 | Completed | Burned-in captions put the words of Urdu, Arabic and Hebrew lines in the wrong order (and the highlight sweeps from the wrong end) |
 | APP-209 | Completed | The voice clean timing test ("a long recording is cleaned in a moment") sits close to its own time limit and failed once in a full run |
 | APP-210 | Completed | Text overlays fail to export when the temp folder's path has an apostrophe (for example C:\Users\O'Brien\AppData\Local\Temp) |
