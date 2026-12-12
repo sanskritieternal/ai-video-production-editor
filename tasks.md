@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 31 |
-| Owner list (O-, L-) | 91 |
+| Owner list (O-, L-) | 92 |
 | Plans in future-improvements/ | 8 of 78 |
-| Completed or closed tracker rows | 621 (listed at the end) |
+| Completed or closed tracker rows | 622 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -161,6 +161,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-86 | Open | Plan 70 (music source and soundtrack after filming) is built: hear one real music piece | The Music setting and the automatic build were run with a stand-in for Lyria, so the pieces hold a placeholder tone. Wi… |
 | O-88 | Open | Plan 52 step 4 (cartoon filming, APP-731) is built on branch claude/plan52-step4, unit-tested only: merge it, then run the live checks | 1) Review and merge the branch (not pushed, no pull request yet). 2) Plan 52 step 3 / step 5: film shot 1.1 of "The Jar… |
 | O-218 | Open | Guide sync (APP-735): look at the new Reference group and decide about the committed history | Open the Guide in a development build (`npm run electron:dev`), open **Reference**, then **Timeline**, and try **Run gu… |
+| O-219 | Open | Speaker tools and offline transcription need two real files (APP-137, APP-139) | 1) A recording of 2 or more people talking, 3 to 10 minutes, with the number of speakers and turns known, plus a 10 to… |
 | O-221 | Open | APP-718 3D builder: look at the new set-design tools in the desktop app, then decide on the animation editor UI | 1) Merge claude/app718-3d-builder when you want it (not pushed, no PR). 2) In the desktop app, connect an agent and try… |
 
 ## 3. Plans in future-improvements/
@@ -250,7 +251,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>621 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>622 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -829,6 +830,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-733 | Completed | A cartoon end card's title is gone by the middle of the video clip |
 | APP-734 | Completed | Marketing pictures for Social Media and Promo come out 16:9 whatever shape was picked (square, 9:16, banner) |
 | APP-735 | Completed | Guide sync: the Guide's reference pages and the generated field blocks in four guide documents are rebuilt from the source, with a history… |
+| APP-780 | Completed | Offline transcripts kept before the repeat checks are not reused, and a clip can be read again |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
