@@ -42,3 +42,12 @@ All five clips stay a 2D cartoon with the right characters (Mira with the magnif
 - Result: 20 video clips, 96.2 s, 19 lines on 5 tracks; checked from the Timeline that no line runs past its own shot. Nothing in the project folder was deleted.
 - Not done: listening to the voice, captions, a rendered file.
 - Credits: 7 more clips on VEO Studio (6 of 6 s, 1 of 8 s). Edge voices are free.
+
+## Step 8: review, marketing, publishing (same day; nothing uploaded or posted)
+
+- **Review, free checks:** continuity check: 1 medium defect (shots 16 to 17: Pond Bank - Midday to Pond at Sunset inside one scene). Director review: scene 1 fine; shots 6 to 20 reported as orphans because the script has one scene heading but the storyboard four scenes. Stale shots: 0 of 20. Director review page: no feedback yet. The Gemini video review was not run.
+- **Publish details** (typed into the Marketing page; the Publishing page shows them for copying): `qa-reports/plan52-step8-2026-12-12/publish-details.json`. Chapters come from the cut (0:00, 0:20, 0:48, 1:14).
+- **Poster and thumbnail** made with Nano Banana Pro on VEO Studio hosted: `qa-reports/plan52-step8-2026-12-12/poster.jpg` and `thumbnail.jpg` (reduced copies; the full pictures are in the project). The poster carries a made-up credits line at the bottom.
+- **Side effect:** the project file grew from about 140 KB to about 16 MB, because the editor keeps marketing pictures inside `project.json` as data.
+- **Not done:** made-for-kids and other upload settings (only filled from an imported YouTube metadata file), Gemini video review, social and promo assets, platform ticks, export, any upload.
+- **Credits:** 2 pictures on VEO Studio (poster and thumbnail).

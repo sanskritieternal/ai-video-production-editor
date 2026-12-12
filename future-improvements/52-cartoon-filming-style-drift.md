@@ -97,9 +97,13 @@ Shots 2 to 6, 8, 9, 12 and 13 to 19 filmed: 14 of 15 reported done; shot 8 was r
 - Not done: listening (the agent cannot), captions, a rendered file.
 - Gate: the owner plays the cut and signs it off.
 
-### Step 8: review, marketing, publishing details
+### Step 8: review, marketing, publishing details — DONE 2026-12-12 (nothing uploaded or posted; the owner reviews and decides)
 
-- Review phase, marketing copy and publishing details. Nothing is uploaded or posted without the owner's word.
+- **Review (free checks only):** `project_continuity_check`: 1 medium defect, shots 16 and 17 change location inside one scene (Pond Bank - Midday, then Pond at Sunset). `project_director_review`: scene 1 fine; shots 6 to 20 are reported as "orphans" because the script text has only one scene heading while the storyboard has four scenes. `project_stale_shots`: 0 of 20. `review_get`: no feedback or change requests yet. The Gemini video review was not run (Gemini was over its limit and it spends credits).
+- **Marketing:** publish details written into the Marketing page (title, description with four chapters from the cut at 0:00, 0:20, 0:48 and 1:14, 12 tags, thumbnail text "Mint or nettle?", thumbnail prompt, pinned comment with a "never taste a plant a grown-up has not checked" line). A movie poster (2:3) and a YouTube thumbnail (16:9) were made with Nano Banana Pro on VEO Studio hosted (credits authorised); both are saved in the project under Marketing assets. The poster has a small made-up credits line at the bottom ("Pond Tales production", "Coming soon to theaters"): crop or redo it.
+- **Publishing page:** shows the same details for copying out; 0 of 16 platforms ticked, no schedule, no export folder written.
+- Not done: the made-for-kids and other upload settings (the panel only fills them from an imported YouTube metadata file), the Gemini video review, social and promo assets, any upload.
+- Gate: the owner reviews the copy, poster and thumbnail, and decides what is posted.
 
 ## Acceptance tests (summary)
 
