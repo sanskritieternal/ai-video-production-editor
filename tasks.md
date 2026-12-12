@@ -22,9 +22,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 34 |
-| Owner list (O-, L-) | 87 |
-| Plans in future-improvements/ | 23 of 77 |
+| Tracker rows (APP, GEN) | 35 |
+| Owner list (O-, L-) | 88 |
+| Plans in future-improvements/ | 24 of 78 |
 | Completed or closed tracker rows | 608 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -50,6 +50,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-720 | App | Bug | In a plain browser (not the desktop app), calls to fal and some other providers go through the third-party service corsproxy.io, which can see the API key | Pending | Seen 2026-12-10 in a dev server with a made-up key; the request was stopped before leaving. Code: proxyFalUrl in falAiService.ts and the same pattern in falAud… |
 | APP-727 | App | Issue | A warning notice stays on screen after the problem it reports is fixed (Cue Plan: "No shot has a clip on the Timeline yet" stayed after the clips were exported) | Pending | Not started |
+| APP-728 | App | Improvement | Choose where a shot's music comes from (model's own, built from cues, none) and build the soundtrack automatically after filming | Pending | Plan 70, not started |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -161,6 +162,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-215 | Open | Try the agent tools in the desktop app: ask Claude to look at a Photo picture, select the sky, fill it and paint a line; ask it to slow a timeline clip from 1x to 0.5x. Check Undo and play the clip.… | Check on your machine. |
 | O-216 | Open | In the desktop app, export a short video clip that has a Lens & Film effect, then one with ACES Input and Output around a grade; try Cancel while it renders effects. Then merge branch claude/upstream… | Check on your machine. |
 | O-83 | Open | Auto-chain frames (APP-595): try one scene of 2 or 3 shots with your real video model (released as 3.2.253) | Switch Filming to **Frame mode: Auto-chain**, film a scene, and see whether the cuts flow. It was only run with a stand… |
+| O-86 | Open | Plan 70 (music source and soundtrack after filming): answer whether the automatic step should also put the clips on the Timeline, and later give a Replicate key for one real music run | Read the open question in the plan. Recommendation: a separate tick, off by default. The real music run needs a Replica… |
 
 ## 3. Plans in future-improvements/
 
@@ -229,6 +231,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [57-on-screen-speakers.md](future-improvements/57-on-screen-speakers.md) Plan 57: characters who speak on screen (their voice, their mouth, and dialogue… | Built or merged (check the file for leftovers) | all stages done (2026-12-10) as 3.2.233 on branch claude/plan57-on-screen-speakers, checked by unit tests only; the real-clip checks are owner row O-73. Date: 2026-12-10. |
 | [58-auto-chain-frames.md](future-improvements/58-auto-chain-frames.md) Plan 58: auto-chain frames, the last frame of one clip starts the next | Built or merged (check the file for leftovers) | stages 0-4 done (2026-12-11); stage 5 released as 3.2.253; a try with a real video model is still open (O-83). Date: 2026-12-09. |
 | [69-convert-to-svg.md](future-improvements/69-convert-to-svg.md) Plan 69: Convert to SVG, using the fal.ai key | Open | planned, not started. Date: 2026-12-10. |
+| [70-music-source-and-soundtrack-after-filming.md](future-improvements/70-music-source-and-soundtrack-after-filming.md) Plan 70: Where a shot's music comes from, and building the soundtrack right aft… | Open | planned, not started. Date: 2026-12-12. |
 | [80-upstream-timeline-track-move.md](future-improvements/80-upstream-timeline-track-move.md) Plan 80: bring the upstream timeline track move into this app | Open | not started. Date: 2026-12-09. |
 | [81-upstream-film-emulation-v3.md](future-improvements/81-upstream-film-emulation-v3.md) Plan 81: bring upstream Film Emulation v3 / v3.1 into this app | Open | not started. Date: 2026-12-10. |
 | [82-upstream-vr-360.md](future-improvements/82-upstream-vr-360.md) Plan 82: bring the upstream VR / 360° layer into this app | Built or merged (check the file for leftovers) | Stages 0 to 3 done and Stage 4 written 2026-12-10 on branch claude/upstream-vr360; not released. Date: 2026-12-10. |
