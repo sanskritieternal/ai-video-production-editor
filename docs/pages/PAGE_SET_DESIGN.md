@@ -26,3 +26,4 @@ Set Design is a 3D space for planning a set. Place objects, cameras and lights, 
 - The **Classic** tab holds AI blockout from a reference image, World Labs worlds, Sketchfab search, HDRI and render presets. Things made there appear in the same set.
 - AI features need the matching API keys in Settings and can use provider credits.
 - The set is shared with the camera plan on the Scene Map page.
+- An AI agent connected through MCP can also build in the set: rooms with doors and windows, stairs, furniture, groups, copies in a line or circle, and keyframe animation of objects, cameras and lights. It can check what touches or cuts into what, and what a camera sees. These tools have no buttons on this page yet. What an agent builds shows up here like anything else.

@@ -228,11 +228,19 @@ export const replaceSceneObject = (state: SetDesignState, ref: SceneObjectRef, n
 export const removeSceneObjects = (state: SetDesignState, ids: string[]): SetDesignState => {
   const drop = new Set(ids);
   const cameras = (state.cameras || []).filter((camera) => !drop.has(camera.id));
-  return {
+  const next: SetDesignState = {
     ...state,
     assets: state.assets.filter((asset) => !drop.has(asset.id)),
     lights: state.lights.filter((light) => !drop.has(light.id)),
     cameras,
     activeCameraId: cameras.some((camera) => camera.id === state.activeCameraId) ? state.activeCameraId : cameras[0]?.id || null,
   };
+  // Deleted objects take their animation track and their place in a group with them.
+  if (state.animation?.tracks && Object.keys(state.animation.tracks).some((id) => drop.has(id))) {
+    next.animation = { ...state.animation, tracks: Object.fromEntries(Object.entries(state.animation.tracks).filter(([id]) => !drop.has(id))) };
+  }
+  if (Array.isArray(state.groups) && state.groups.some((group) => group.memberIds.some((id) => drop.has(id)))) {
+    next.groups = state.groups.map((group) => ({ ...group, memberIds: group.memberIds.filter((id) => !drop.has(id)) })).filter((group) => group.memberIds.length > 0);
+  }
+  return next;
 };

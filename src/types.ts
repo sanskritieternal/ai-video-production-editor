@@ -360,6 +360,39 @@ export type SetDesignCameraPath = {
   easing?: 'linear' | 'smooth';
 };
 
+/** One key of an object's animation (set design). Values are three.js space, like the object itself. Only the channels present are animated. */
+export type SetDesignKeyframe = {
+  id: string;
+  /** Seconds from the start of the animation. */
+  time: number;
+  position?: SetDesignTransform;
+  /** Degrees, three.js XYZ Euler. */
+  rotation?: SetDesignTransform;
+  /** Meshes and models only. */
+  scale?: SetDesignTransform;
+  /** Cameras: focal length in millimetres. */
+  lensMm?: number;
+  /** Lights: power as the light stores it. */
+  power?: number;
+  /** How the value travels from this key to the next one. Default smooth. */
+  easing?: 'linear' | 'smooth' | 'step';
+};
+
+/** Keyframe animation of the set: one track per object id (asset, camera or light). */
+export type SetDesignAnimation = {
+  durationS: number;
+  fps: number;
+  loop?: boolean;
+  tracks: Record<string, SetDesignKeyframe[]>;
+};
+
+/** A named set of objects that is moved, turned and scaled together. */
+export type SetDesignGroup = {
+  id: string;
+  name: string;
+  memberIds: string[];
+};
+
 export type SetDesignState = {
   assets: SetDesignAsset[];
   lights: SetDesignLight[];
@@ -367,6 +400,10 @@ export type SetDesignState = {
   /** Viewport ("User Perspective") camera. */
   camera: SetDesignCamera;
   cameraPath?: SetDesignCameraPath;
+  /** Keyframe animation of objects, cameras and lights (see src/setdesign/sceneAnimation.ts). */
+  animation?: SetDesignAnimation;
+  /** Groups of objects that move together (see src/setdesign/sceneGroups.ts). */
+  groups?: SetDesignGroup[];
   /** Scene cameras; the active one is used for camera view and reference frames. */
   cameras?: SetDesignCameraObject[];
   activeCameraId?: string | null;
