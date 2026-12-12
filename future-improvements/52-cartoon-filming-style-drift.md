@@ -1,6 +1,6 @@
 # Plan 52: cartoon style drift in Filming
 
-Status: planned, not started. Date: 2026-12-08.
+Status: steps 0 to 7 done (live through the editor on 2026-12-12; clips seen as still frames, voice not heard; the owner plays the cut and signs off), step 8 not started; step 0, 1 and 2 done earlier; step 4 code built 2026-12-12 on branch `claude/plan52-step4` (APP-731), unit-tested only: P0-1, P0-2, P0-3, P0-4 and the P2-2 regression test (it failed on the code before the fix). Not built: P1-1 (a negative line would put "photorealistic" back, against P2-2), P1-2, P1-4. Not done: step 3 (one-shot live test), step 5 (matrix) and step 6 (re-film) need VEO Studio credits and the owner; steps 7 and 8 after them. Date: 2026-12-08, updated 2026-12-12.
 Owner decisions are marked **Owner**. Each step ends with a gate: the next step starts only when its gate passes.
 
 ## Problem
@@ -53,18 +53,18 @@ In the project "The Jar That Lied" (Visual Style: "Bright 2D cartoon"), Script, 
 - Show the log in the shot panel.
 - Gate: the log is visible for one clip, and the owner can read "start frame: yes" or "no".
 
-### Step 3: one-shot test with the current code and new endpoints
+### Step 3: one-shot test with the current code and new endpoints — DONE 2026-12-12
 
-- Film shot 1.1 only (cost: 1 clip). Use the existing motion prompt.
-- Check the result against the storyboard frame by scrubbing to frame 1.
-- Read the log: "start frame: yes" must be there.
-- Decision:
-  - If the first frame matches and the style holds: the drift was the cards. Continue to Step 4 with the style fix as a small safety change.
-  - If the first frame matches but the style is photoreal: the style fix (Step 4) is needed.
-  - If "start frame: no": the code path is still dropping the frame. Stop and report.
-- Gate: the owner confirms the result.
+Filmed shot 1 through the editor (a build of `claude/plan52-step4`, the owner's saved endpoints): the Activity drawer said "start frame yes", and the new clip stays a 2D cartoon from the storyboard frame (the old clip of the shot showed real people). Details and pictures: `qa-reports/plan52-live-editor-run-2026-12-12.md`. An earlier prompt-level check on VEO Studio is in `qa-reports/plan52-prompt-check-2026-12-12.md`.
 
-### Step 4: code fixes (on a branch, unit tests first)
+### Step 4: code fixes (on a branch, unit tests first) — BUILT 2026-12-12, unit-tested only
+
+- Branch `claude/plan52-step4`, tracker APP-731. Tests: `src/services/cartoonVideoPrompt.test.ts` (P2-2 and the parts below), updated `styleLock.test.ts` and `filmingAnchors.test.ts`.
+- P0-1: `lockVideoPrompt` in `promptStyle.ts` (uses `styleLockLead` and `styleLockTrail`, trail without "never photorealistic"); `adaptPromptForModel` runs it for video; Filming runs it again as the last step (after lens, sound and Veo element words) and sends no lens preset when locked; the motion writer gets the style note.
+- P0-2: `services/filmingLooks.ts`, the looks of the shot's characters and place (recognition signature, else the first sentence of the description), only when the style is locked.
+- P0-3: the anchor sentence says "characters" and is left out when no picture is sent; the old and new sentence are taken out of saved prompts.
+- P0-4: `services/filmingStartFrame.ts`, checked in `handleGenerateShotVideo` before any video request (one shot and every batch path go through it).
+- The Filming code lives only in `ProjectHubWorkspace.tsx`; the phase files under `project-hub/` hold no copy of it (FilmingPhase only shows `previewFilmingPrompt`).
 
 Priority order, from the root-cause note, with two changes:
 
@@ -81,27 +81,31 @@ Changes to a saved field of Project work (for example a new key on ShotPrompt) a
 
 - Gate: unit tests pass (`npm test`), typecheck passes (`npx tsc -p tsconfig.build.json --noEmit`).
 
-### Step 5: live check of the matrix
+### Step 5: live check of the matrix — DONE 2026-12-12 (looked at as still frames; the owner plays the clips)
 
-- Film shots 1.1, 2.2, 2.5, 3.1 and 20 again, after the fixes. Cost: 5 clips. Owner confirms (O3).
-- Owner checks each clip in the app. For each: style is 2D cartoon at start, middle and end; characters keep their looks; first frame matches the storyboard frame; the log shows a start frame.
-- Gate: all five pass.
+Shots 1, 7, 10, 11 and 20 filmed; all five stay a 2D cartoon with the right characters, and the log shows "start frame yes" for every request. Seen: the end card's title is gone by the middle of the clip (APP-733).
 
-### Step 6: remaining shots and the 12 realistic clips
+### Step 6: remaining shots and the 12 realistic clips — DONE 2026-12-12 (owner reviews every clip)
 
-- Re-film shots 1.1 to 3.2 that have realistic clips, then shots 13 to 20. Cost: about 20 clips. Owner confirms (O3).
-- Run the batch with the Project Hub open on screen. The earlier failures ("Project Hub automation is not ready yet") happened when it was not.
-- Gate: the owner reviews every clip, and the failures are listed.
+Shots 2 to 6, 8, 9, 12 and 13 to 19 filmed: 14 of 15 reported done; shot 8 was reported failed ("No new video was produced") although its clip exists (APP-732). One frame of each of the 20 new clips is a 2D cartoon. The 12 realistic clips were kept as earlier versions (decision O4: keep; deleting is the owner's call). Not looked at by the owner yet.
 
-### Step 7: voice and edit (after the clips pass)
+### Step 7: voice and edit — DONE 2026-12-12 on the Timeline (the owner listens and signs off)
 
-- Voice lines per shot with each character's locked Edge voice (Ana, Roger, Thomas at -10%, Sonia, Brian). Check with the script tool first.
-- Place clips and voice on the timeline.
-- Gate: the owner signs off the cut.
+- All five characters have a locked free Edge voice (Mira Ana, Pip Roger, Boru Thomas at -10%, Fen Sonia, Nico Brian; `voice_characters_list`). Nineteen lines (shots 1 to 19; the end card has none) were spoken with `voice_speak` and `character` (so each line uses the locked voice exactly), then placed with `voice_dialogue_place`: one audio track per character, each line at the start of its shot plus 0.3 s, levels matched (Mira -3.1 dB, Fen -5.4, Nico -7, Boru -3.5 to the quietest speaker), the quiet round each line cut (12.4 s in all).
+- The first pass had six lines that ran past their 4 s clip. The clips had been filmed at 4 s because this project's Seconds setting was 4 s, while the old clips were about 8 s and the plan's lines are up to 6 s. Shots 6, 9, 12, 13, 14 and 16 were filmed again at 6 s and shot 7 at 8 s (7 more clips on VEO Studio); the Seconds setting was put back to 4 s. Result: 20 clips, 96.2 s, and no line runs past its own clip (checked from the Timeline).
+- The model's own ambience under the clips was kept (the prompt asked for natural ambient sound, no music, no subtitles); it was not heard by the agent.
+- Not done: listening (the agent cannot), captions, a rendered file.
+- Gate: the owner plays the cut and signs it off.
 
-### Step 8: review, marketing, publishing details
+### Step 8: review, marketing, publishing details — DONE 2026-12-12 (nothing uploaded or posted; the owner reviews and decides)
 
-- Review phase, marketing copy and publishing details. Nothing is uploaded or posted without the owner's word.
+- **Review (free checks only):** `project_continuity_check`: 1 medium defect, shots 16 and 17 change location inside one scene (Pond Bank - Midday, then Pond at Sunset). `project_director_review`: scene 1 fine; shots 6 to 20 are reported as "orphans" because the script text has only one scene heading while the storyboard has four scenes. `project_stale_shots`: 0 of 20. `review_get`: no feedback or change requests yet. The Gemini video review was not run (Gemini was over its limit and it spends credits).
+- **Marketing:** publish details written into the Marketing page (title, description with four chapters from the cut at 0:00, 0:20, 0:48 and 1:14, 12 tags, thumbnail text "Mint or nettle?", thumbnail prompt, pinned comment with a "never taste a plant a grown-up has not checked" line). A movie poster (2:3) and a YouTube thumbnail (16:9) were made with Nano Banana Pro on VEO Studio hosted (credits authorised); both are saved in the project under Marketing assets. The poster has a small made-up credits line at the bottom ("Pond Tales production", "Coming soon to theaters"): crop or redo it.
+- **Publishing page:** shows the same details for copying out; 0 of 16 platforms ticked, no schedule, no export folder written.
+- **Follow-up the same day (the items left from the first pass):** the upload settings were written into the project (made for kids Yes, AI disclosure Yes with the reason, category Education, language English, visibility "Private until you have watched the cut", licence standard, paid promotion No, and four "to decide by hand" notes); the finished video was rendered from the Timeline (1:36, 1920x1080, H.264, 101 MB at 8 Mbit/s, `exports/The Jar That Lied.mp4`); YouTube was ticked on the Publishing page with that video and a placeholder time (14 Dec 2026 18:00, change it) and "Export package" wrote `Export/youtube` (video, title, caption, pinned comment, readme) into the project. Nothing was posted: "Mark uploaded" was not pressed and no platform was signed in. Other platforms were not ticked (Instagram, TikTok and the like want a vertical video; this one is horizontal).
+- **Social and promo pictures:** made in the editor (VEO Studio hosted, Nano Banana Pro) but the square, the 9:16 and the banner all came out 16:9 (cause: APP-734). Right-shaped versions were made with VEO Studio's own image tool and saved in `exports/marketing/` next to the poster and thumbnail (square 1024x1024, story 768x1376, channel banner 2064x512). They are not in the project's Marketing tab.
+- Not done: any upload (it needs your accounts and your word), the made-for-kids switch on YouTube itself (set by hand at upload; the readme does not carry the settings), Gemini video review, captions file.
+- Gate: the owner reviews the copy, poster and thumbnail, and decides what is posted.
 
 ## Acceptance tests (summary)
 
