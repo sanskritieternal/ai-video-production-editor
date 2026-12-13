@@ -8885,3 +8885,17 @@ body[data-theme="light"] .sg { background: rgb(var(--app-bg-rgb) / 0.7); }
 .fl-checkbuttons { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--app-border-subtle); }
 .cp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 /* ==== plan 96 stage 5, agent A END ==== */
+
+/* ===== BEGIN plan 96 stages 8 and 9 (st-): preview-first editors and the Review/Help pages, calm style ===== */
+.st-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.75rem; }
+/* Upscale, Color and Trim give the picture the room: narrower side panels, a taller viewer. Docked layouts stay. */
+body[data-style="calm"] .ups-root { grid-template-columns: 208px minmax(0, 1fr) 284px; }
+body[data-style="calm"] .cp-top { flex-basis: 62%; }
+body[data-style="calm"] .cutp-top { grid-template-columns: minmax(220px, 24%) minmax(0, 1fr); }
+@media (max-width: 1100px) {
+    body[data-style="calm"] .ups-root { grid-template-columns: 168px minmax(0, 1fr) 248px; }
+}
+@media (max-width: 900px) {
+    body[data-style="calm"] .cutp-top { grid-template-columns: minmax(0, 1fr); }
+}
+/* ===== END plan 96 stages 8 and 9 ===== */

@@ -29,3 +29,4 @@ A reference page showing the colors, text sizes, buttons and fields used across 
 - The page is mainly for people who design or build the app. You do not need it to make a video.
 - The sample fields and buttons are for display and do not change your project.
 - It uses no credits.
+- The Dark / Light switch sits in the bar at the top. The list of styles is read from the app, so Calm single sidebar and every future style appear here without a change to this page.
