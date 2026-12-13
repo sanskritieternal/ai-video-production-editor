@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 107 |
+| Owner list (O-, L-) | 108 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 643 (listed at the end) |
 
@@ -180,6 +180,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-240 | Open | Decide what happens to the old root folders and confirm the README wording (APP-800) | Branch claude/batch4a-links-snapshots (not pushed, no PR, no version bump). 1) The root folders components/, services/,… |
 | O-250 | Open | Look at the new Cinematic Warm lighting picture (APP-802) | Branch claude/batch4b-lighting-previews (not pushed, no PR): src/assets/visuals/lighting-cinematic-warm.png is a new AI… |
 | O-251 | Open | Look at the model evidence line (APP-809) and decide on real checks | Branch claude/batch5-model-evidence (not pushed, no PR). In the Images and Video pages open the line under the selected… |
+| O-252 | Open | Update the QA copy and look at 3.2.259 | Release 3.2.259 is packaged unpacked in F:/ai-video-production-editor-build/release-3.2.259/win-unpacked; tag v3.2.259… |
 
 ## 3. Plans in future-improvements/
 

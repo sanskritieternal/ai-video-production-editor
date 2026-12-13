@@ -4,6 +4,22 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.259] - 2026-12-13
+
+### Added
+
+- Model evidence history (APP-809): the engine pickers of Image and Video generation and each row of the Models page can show the last ten checks of a model: date, provider, operation, output type, cost when known, and whether it was a credentials check, a sample that worked, a sample that failed or a fixture test. A check that costs money, or whose cost is unknown, is refused unless you confirm the exact cost shown. Checked and not checked: unit-tested only (9 tests); no button that runs a provider check exists yet, and the new lines were not seen in the running editor.
+- `npm run diag:edit-recovery` (APP-808): one offline command that saves a tiny synthetic project, reopens it, trims one frame, renders and checks the result. Unit-tested only.
+- Doc link checker (`scripts/check-doc-links.mjs`) and a test for it (APP-800); the old root folders are described in `docs/LEGACY_ROOT_FOLDERS.md`.
+
+### Fixed
+
+- Frame-accurate editing outside 24 fps (APP-794): the timecode box, Trim steps, the cut tools and the timeline agent tools now use the project's real frame rate (23.976, 25, 29.97 drop-frame, 30, 50, 59.94, 60) instead of a fixed 24. Checked and not checked: unit-tested only; the timecode box was not hand-checked at 30 and 29.97 drop-frame (O-229).
+- Lighting: Cinematic Warm has its own preview picture; it was a copy of Fantasy / Ethereal (APP-802). A test now fails if two lighting choices share a picture.
+- Tests: five FX test suites read the wrong bytes on Node 24; they share one reader now (APP-799). Test and documentation changes only for APP-799 and APP-800; `layout-white-scroll-review.html` is now a short pointer to `layout-playful-review.html` (APP-803).
+
+Not reproduced on this PC and still open: bold Hindi caption box, ProRes colour metadata and the caption sweep colour test on FFmpeg 7.1.5 (APP-804, 805, 806; run them on Linux, O-231).
+
 ## [3.2.258] - 2026-12-13
 
 ### Changed
