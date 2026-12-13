@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.258] - 2026-12-13
+
 ### Changed
 
 - Look (plan 96, second pass): Storyboard has a shot grid with a sticky inspector; Review, Director and the Scene Wall have their bodies on the shared look (Review moves Re-Film Drift Queue into the inspector); Script has an editor with an inspector beside it; Concept has one tab strip for its areas; Sound, Import, Moodboard and the four Script Generator pages follow the calm look. Every Filming setup chip now opens the right tab of the setup drawer and focuses its control. Every page with the new top bar has a real page heading. The studio MCP tools can now find controls inside a closed drawer or a hidden tab. Research, Export and a few contrast spots were fixed at 1024 wide. No setting or control was removed. Checked and not checked: unit-tested; looked at in the browser (calm style, dark and light at 1600 and 1024 wide, audit script clean on 47 pages and the project steps); not run with real shots from a film, with Review feedback from a model, or in the packaged app.
