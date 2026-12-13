@@ -7,7 +7,8 @@ import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextC
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../../services/referenceTextMatch';
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
-import { SetupChips, type SetupChip } from '../../components/calm/CalmParts';
+import { SetupChips, SplitWithInspector, type SetupChip } from '../../components/calm/CalmParts';
+import './pipelineF.css';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../../services/burstReferences';
 import WindowedGrid from '../../components/WindowedGrid';
@@ -729,8 +730,8 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                     </div>
                                 </div>
                                 <SetupChips chips={setupChips} onChip={onSetupChip} />
-                                <div className="script-page__body">
-                                <aside className="script-page__inspector">
+                                <div className="pf-split">
+                                <SplitWithInspector inspectorTitle="Story, look and moodboard" inspector={<div className="script-page__inspector">
                                     <details className="script-section" open={bibleOpen} onToggle={(event) => setBibleOpen((event.currentTarget as HTMLDetailsElement).open)}>
                                         <summary className="script-section__summary"><span>Story Bible</span><small>Title, logline, personas and style</small></summary>
                                         <div className="space-y-4">
@@ -1215,9 +1216,14 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                             </div>
                                         )}
                                     </details>
-                                </aside>
+                                </div>}>
                                 <div className="script-page__editor">
                                     <div className="bg-card rounded-xl border border-line flex-grow flex flex-col overflow-hidden shadow-xl relative">
+                                        <div className="pf-card-head">
+                                            <h3 className="pf-card-head__title">Script</h3>
+                                            <span className="pf-badge">{scriptInputMode === 'generate' && canGenerateScript ? 'AI Writer' : 'Editor'}</span>
+                                            {!(storyBible.script || '').trim() && scriptInputMode !== 'generate' ? <span className="pf-card-head__hint">Type or paste your script below, or use Import above.</span> : null}
+                                        </div>
 
                                         {scriptInputMode === 'generate' && canGenerateScript && (
                                             <div className="p-4 bg-panel border-b border-line">
@@ -1432,6 +1438,7 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                         </div>
                                     </div>
                                 </div>
+                                </SplitWithInspector>
                                 </div>
                             </div>
 );
