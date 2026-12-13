@@ -8922,3 +8922,11 @@ body[data-style="calm"] .cutp-top { grid-template-columns: minmax(220px, 24%) mi
     body[data-style="calm"] .cutp-top { grid-template-columns: minmax(0, 1fr); }
 }
 /* ===== END plan 96 stages 8 and 9 ===== */
+
+/* Model evidence list (APP-809): compact history under a model status control. */
+.model-evidence { margin-top: 0.35rem; font-size: 0.68rem; color: var(--app-muted); }
+.model-evidence__summary { cursor: pointer; }
+.model-evidence__list { margin: 0.3rem 0; padding-left: 1rem; display: grid; gap: 0.15rem; list-style: disc; }
+.model-evidence__empty { margin: 0.3rem 0; }
+.model-evidence__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.3rem; padding: 0.5rem; border: 1px solid var(--app-border); border-radius: 0.5rem; background: var(--app-surface-inset); }
+.model-evidence__confirm p { flex-basis: 100%; margin: 0; }
