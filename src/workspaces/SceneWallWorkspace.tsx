@@ -449,7 +449,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
           </button>
           <button
             onClick={() => { void resetBoard(); }}
-            className="app-button app-danger"
+            className="app-button app-quiet"
           >
             Reset 6x20
           </button>
