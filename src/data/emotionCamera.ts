@@ -46,7 +46,7 @@ export const EMOTION_CAMERA: EmotionCamera[] = [
   e('wonder', 'Wonder', 'tilt-reveal', 'wide', '20mm', 'Tilt up to uncover something grand that was out of the first frame.', ['amazement']),
   e('mystery', 'Mystery', 'side-tracking', 'frame_within_frame', '40mm', 'Travel sideways and watch through a doorway, gap or branches so part of the scene stays hidden.', ['mysterious']),
   e('suspense', 'Suspense', 'follow-shot', 'medium_long', '35mm', 'Follow closely behind the subject so the viewer sees only what they see.', ['suspenseful']),
-  e('fear', 'Fear', 'handheld', 'medium_closeup', '28mm', 'Keep the camera slightly unsteady and close, as if it shares the fear.', ['afraid', 'scared', 'frightened']),
+  e('fear', 'Fear', 'handheld', 'medium_closeup', '28mm', 'Keep the camera slightly unsteady and close, as if it shares the fear.', ['afraid', 'scared', 'frightened', 'terrified']),
   e('horror', 'Horror', 'dolly-in', 'wide', '20mm', 'Creep forward slowly through a wide frame toward the thing that should not be there.', ['terror']),
   e('dread', 'Dread', 'zoom-in', 'medium', '50mm', 'A very slow zoom in on a steady frame, so the tension builds without any move to relieve it.', ['dreadful']),
   e('shock', 'Shock', 'snap-zoom', 'closeup', '35mm', 'A sudden quick zoom onto the face at the moment of the surprise.', ['shocked', 'surprise']),
@@ -108,15 +108,29 @@ const TERMS: Term[] = EMOTION_CAMERA.flatMap((emotion) =>
   [emotion.id, emotion.label, ...(emotion.aliases ?? [])].map((word) => ({ term: normalize(word), emotion })),
 ).sort((a, b) => b.term.length - a.term.length);
 
+/** A word right before a feeling that turns it round: "not afraid" is not fear. (The apostrophe of "isn't" is stripped, leaving "t".) */
+const NEGATORS = new Set(['not', 'no', 'never', 'without', 'neither', 'nor', 'hardly', 't']);
+
+const termAt = (words: string[], termWords: string[], from: number): boolean => termWords.every((termWord, index) => words[from + index] === termWord);
+
 /** The table entry for an emotion word or phrase, a Creative DNA emotional vector, or text that contains one; `null` when none. */
 export const emotionCameraFor = (text: string | null | undefined): EmotionCamera | null => {
   const written = normalize(text ?? '');
   if (!written) return null;
   const vector = DNA_EMOTION_VECTOR_TO_EMOTION[written];
   if (vector) return EMOTION_CAMERA.find((emotion) => emotion.id === vector) ?? null;
-  const padded = ` ${written} `;
+  const words = written.split(' ');
   // Whole words only, longest term first: "spiritual awakening" before "awakening".
-  return TERMS.find(({ term }) => padded.includes(` ${term} `))?.emotion ?? null;
+  // A match right after "not", "no" or "never" is skipped, so "she is not afraid" does not ask for a fearful camera.
+  for (const { term, emotion } of TERMS) {
+    const termWords = term.split(' ');
+    for (let from = 0; from + termWords.length <= words.length; from += 1) {
+      if (!termAt(words, termWords, from)) continue;
+      if (from > 0 && NEGATORS.has(words[from - 1])) continue;
+      return emotion;
+    }
+  }
+  return null;
 };
 
 /** The one-sentence camera hint for an emotion, or `null` for a word the table does not know. */

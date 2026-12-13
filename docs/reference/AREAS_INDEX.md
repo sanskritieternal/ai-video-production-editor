@@ -7,7 +7,7 @@
 | Area | Source files | Missing sources | Record types named | Agent tools named | Screen fields checked |
 |---|---|---|---|---|---|
 | [Project work](01-project-work.md) | 44 | - | 37 | 4 | 4 |
-| [Script Generator](02-script-generator.md) | 92 | - | 16 | 0 | 8 |
+| [Script Generator](02-script-generator.md) | 93 | - | 16 | 0 | 8 |
 | [Microdrama](03-microdrama.md) | 1 | - | 4 | 0 | 0 |
 | [Dashboard](04-dashboard.md) | 1 | - | 3 | 0 | 0 |
 | [Projects](05-projects.md) | 1 | - | 1 | 0 | 0 |
@@ -34,7 +34,7 @@
 | [Create: Sound](26-sound.md) | 24 | - | 7 | 0 | 1 |
 | [Scene Wall](27-scene-wall.md) | 1 | - | 6 | 0 | 0 |
 | [Edit: Timeline](28-edit.md) | 22 | - | 16 | 0 | 1 |
-| [Edit: Photo](29-photo.md) | 27 | - | 1 | 0 | 0 |
+| [Edit: Photo](29-photo.md) | 28 | - | 1 | 0 | 0 |
 | [Edit: Upscale](30-upscale.md) | 11 | - | 5 | 0 | 0 |
 | [Edit: Composite](31-composite.md) | 24 | - | 4 | 0 | 0 |
 | [Edit: Trim](32-trim.md) | 1 | - | 3 | 0 | 0 |

@@ -52,6 +52,7 @@ export const BUILTIN_PROVIDERS: readonly ModelProviderRecord[] = [
   { id: 'worldlabs', label: 'World Labs', kind: 'direct', media: ['world'], keyStorage: 'worldlabs_api_key', status: 'integrated', aliases: ['world labs'] },
   { id: 'higgsfield', label: 'Higgsfield', kind: 'direct', media: ['image', 'video'], keyStorage: 'higgsfield_api_key', status: 'integrated' },
   { id: 'machgen', label: 'MachGen', kind: 'direct', media: ['video'], keyStorage: 'machgen_api_key', status: 'integrated' },
+  { id: 'byteplus', label: 'BytePlus ModelArk', kind: 'direct', media: ['video'], keyStorage: 'byteplus_api_key', baseUrl: 'https://ark.ap-southeast.bytepluses.com/api/v3', status: 'planned', aliases: ['modelark', 'byteplus modelark', 'seedance'], notes: 'Seedance 2.5 on BytePlus. Key card and request builder exist, built from BytePlus public docs and never run with a real key; Make Video does not offer it yet.' },
   { id: 'veo-studio', label: 'VEO Studio', kind: 'custom', media: ['image', 'video'], status: 'integrated', aliases: ['veo studio'], notes: 'Saved local VEO Studio API connection.' },
   { id: 'custom', label: 'Custom self-hosted video', kind: 'custom', media: ['video'], status: 'integrated' },
   { id: 'local', label: 'Local (ComfyUI, local server)', kind: 'local', media: ['text', 'image', 'video', 'voice'], status: 'integrated', aliases: ['studio', 'comfyui', 'local-server', 'draw things'] },

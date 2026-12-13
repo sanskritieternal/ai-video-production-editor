@@ -13,7 +13,7 @@ const path = require('node:path');
 
 const EXACT_HOSTS = new Set([
   'api.replicate.com', 'replicate.com', 'fal.run', 'queue.fal.run',
-  'api.elevenlabs.io', 'api.higgsfield.ai', 'api.machgen.ai',
+  'api.elevenlabs.io', 'api.higgsfield.ai', 'api.machgen.ai', 'ark.ap-southeast.bytepluses.com',
   'api.sonauto.ai', 'api.sonilo.com', 'api.ltx.video',
   'api.dev.runwayml.com', 'api.sketchfab.com', 'api.search.brave.com',
   'api.worldlabs.ai', 'api.x.ai', 'api.unsplash.com',

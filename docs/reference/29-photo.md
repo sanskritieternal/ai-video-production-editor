@@ -20,6 +20,7 @@
 - `src/workspaces/photo-pro/cloneStamp.ts`
 - `src/workspaces/photo-pro/compositor.ts`
 - `src/workspaces/photo-pro/editorStore.ts`
+- `src/workspaces/photo-pro/fillModels.ts`
 - `src/workspaces/photo-pro/history.ts`
 - `src/workspaces/photo-pro/layerMask.ts`
 - `src/workspaces/photo-pro/layers.ts`

@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 96 |
+| Owner list (O-, L-) | 98 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 625 (listed at the end) |
+| Completed or closed tracker rows | 629 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -100,7 +100,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | L-04 | Later | AAF and Premiere XML export; FCPXML for several tracks | Premiere XML (xmeml) is built (O-12 asks you to open it in Premiere). FCPXML for several tracks is built, unit-tested o… |
 | L-13 | Later | Upstream features not ported: render cache, proxy toggle, dropped-frame meter, Fusion 3D and depth, Photo editor tools, SAM audio, 3D Previs, other provider rows | Done: dropped-frame meter (APP-351), video-prompt tools UP-007 (APP-359), SAM Audio and Mirelo SFX service and tools UP… |
 | L-14 | Later | Windows code signing, auto-update, macOS microphone entitlement; split the 22,000-line `ProjectHubWorkspace`; remove the unreachable root-level legacy folders; strict TypeScript | Platform and maintainability debt. 2026-12-05: macOS microphone permission added (APP-382). Left: code signing (needs y… |
-| L-15 | Later | The rest of the audit backlog (243 findings) | P2 to P5 items not listed above. 2026-12-05: a batch fixed (APP-371 to 381); next candidates in APP-394 |
+| L-15 | Later | The rest of the audit backlog (243 findings) | P2 to P5 items not listed above. 2026-12-05: a batch fixed (APP-371 to 381); next candidates in APP-394. 2026-12-13: B-… |
 | L-17 | Later | Node Space: link graph nodes to shots, store models as ids, make the Sampler node do something, give Tracker/Stabilize/Inpaint real processing | Bigger redesign of the node data model; typed ports, validation, resume and graph files are done; model ids and shot li… |
 | L-19 | Later | Windowed shot lists (only the visible tiles exist) and a split of `ProjectHubWorkspace.tsx` | Windowed tile grids done and seen live at 5,000 shots (APP-353). 2026-12-05: split out to `project-hub/` (APP-390). 202… |
 | L-20 | Later | Chunked shot requests for very long scripts (C-003, C-004, C-022), splitting `project.json`, memory numbers for large projects, and Release 8 differentiators (previs staging, animatic, AI rough-cut a… | Chunked shot requests built and unit-tested (APP-358). Memory measured 2026-12-05 (APP-383). 2026-12-09: splitting `pro… |
@@ -162,10 +162,12 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-218 | Open | Guide sync (APP-735): look at the new Reference group and decide about the committed history | Open the Guide in a development build (`npm run electron:dev`), open **Reference**, then **Timeline**, and try **Run gu… |
 | O-219 | Open | Speaker tools and offline transcription need two real files (APP-137, APP-139) | 1) A recording of 2 or more people talking, 3 to 10 minutes, with the number of speakers and turns known, plus a 10 to… |
 | O-220 | Open | MAGI-2 (APP-711): make one short clip with MAGI-2 (FAL) from text and one from a start frame in Make Video (about $0.50 each at 5 s; costs money). Check that the clip plays, has sound, and that the p… | Check on your machine, with your fal key. |
+| O-224 | Open | BytePlus ModelArk (APP-711): send a BytePlus ModelArk key (or paste it in Settings, AI providers) and say if you want it on Make Video. With the key I run one short Seedance 2.5 clip to confirm the s… | Needs your key and a decision. |
 | O-221 | Open | APP-718 3D builder: look at the new set-design tools in the desktop app, then decide on the animation editor UI | 1) Merge claude/app718-3d-builder when you want it (not pushed, no PR). 2) In the desktop app, connect an agent and try… |
 | O-222 | Open | Plan 96 (new look and one sidebar): the ten decisions are answered; look through the updated mockups and send notes | The ten decisions were answered on 2026-12-13 (listed in plan 96 under "Decisions"). Still yours: (1) the mockups were… |
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
-| O-224 | Open | Release 3.2.257 (calm default look) is packaged: push, QA copy, look it over | Unpacked build `release-3.2.257/win-unpacked` in `F:/ai-video-production-editor-build-257` (branch `release/3.2.257`, r… |
+| O-226 | Open | Release 3.2.257 (calm default look) is packaged: push, QA copy, look it over | Unpacked build `release-3.2.257/win-unpacked` in `F:/ai-video-production-editor-build-257` (branch `release/3.2.257`, r… |
+| O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 
 ## 3. Plans in future-improvements/
 
@@ -255,7 +257,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>625 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>629 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -838,6 +840,10 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-761 | Completed | Explainer stickman, chained clips: the ground drifts from pure white in clip 1 to light grey in clips 2 to 4 |
 | APP-780 | Completed | Offline transcripts kept before the repeat checks are not reused, and a clip can be read again |
 | APP-782 | Completed | The arrow in front of Reference in the Guide sidebar showed as garbled characters in the packaged 3.2.255 build |
+| APP-790 | Completed | The emotion-to-camera hint ignored a denied feeling: "she is not afraid" got the fear camera (audit B-007) |
+| APP-791 | Completed | A niche's "Checklist before finishing" was stored and shown in the Library but no AI prompt carried it (audit C-010) |
+| APP-792 | Completed | The app had no skip link for keyboard users (audit A-018) |
+| APP-793 | Completed | The Script Generator checker did not look at camera grammar (audit B-038) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
