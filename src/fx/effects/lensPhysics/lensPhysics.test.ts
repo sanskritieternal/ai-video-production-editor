@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readF32File } from '../readF32.ts';
 
 import { renderLensPhysicsCpu } from './cpu.ts';
 import { LENS_DEFAULT_CONTROLS, LENS_PRESET_NAMES, controlsFromParams, modelForPreset, prepareLensPhysics } from './model.ts';
@@ -63,7 +64,7 @@ test('Lens Physics param defaults match the OFX descriptor', () => {
 for (const { name, params, frameIndex } of LENS_PHYSICS_PARITY.cases) {
   test(`Lens Physics CPU reference matches the C++ core: ${name}`, () => {
     const output = LENS_PHYSICS_PARITY.cpu(LENS_PHYSICS_PARITY.image(), params, frameIndex);
-    const golden = new Float32Array(readFileSync(join(fixtures, `${name}.f32`)).buffer.slice(0));
+    const golden = readF32File(join(fixtures, `${name}.f32`));
     assert.equal(golden.length, output.data.length);
     let maxError = 0;
     let worst = -1;
