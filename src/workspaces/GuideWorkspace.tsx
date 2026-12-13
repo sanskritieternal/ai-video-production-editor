@@ -72,6 +72,8 @@ const DocBody: React.FC<{ doc: GuideDoc }> = ({ doc }) => {
   }, [drawn, blocks.length]);
   const heading = (tag: 'h1' | 'h2' | 'h3' | 'h4') => ({ children }: { children?: React.ReactNode }) => {
     const text = React.Children.toArray(children).map((c) => (typeof c === 'string' ? c : '')).join('');
+    // The page bar holds the page's one h1, so a document title is drawn as an h2 that looks like the old h1.
+    if (tag === 'h1') return React.createElement('h2', { id: `${doc.id}--${slugify(text)}`, className: 'guide-doc__title' }, children);
     return React.createElement(tag, { id: `${doc.id}--${slugify(text)}` }, children);
   };
   return (

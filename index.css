@@ -8509,7 +8509,8 @@ body[data-theme="light"] :is(
 .guide-badge { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: rgb(var(--app-accent-rgb) / 0.15); color: var(--app-accent-strong); font-size: 0.65rem; font-weight: 600; }
 .guide-main { min-width: 0; padding: 0.9rem 1.1rem; border: 1px solid var(--shell-hairline); border-radius: 0.8rem; background: rgb(var(--app-panel-rgb) / 0.55); }
 .guide-doc { font-size: 0.82rem; line-height: 1.6; }
-.guide-doc h1 { font-size: 1.2rem; margin: 0 0 0.6rem; }
+.guide-doc h1,
+.guide-doc .guide-doc__title { font-size: 1.2rem; margin: 0 0 0.6rem; }
 .guide-doc h2 { font-size: 1rem; margin: 1.4rem 0 0.4rem; }
 .guide-doc h3 { font-size: 0.9rem; margin: 1.1rem 0 0.3rem; }
 .guide-doc h4 { font-size: 0.82rem; margin: 0.8rem 0 0.2rem; }
