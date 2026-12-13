@@ -104,6 +104,15 @@ contextBridge.exposeInMainWorld('electron', {
     read: () => ipcRenderer.invoke('captionFonts:read'),
     measure: (lines) => ipcRenderer.invoke('captionFonts:measure', { lines }),
   },
+  /** Render cache files of the Edit page (electron/playback-cache.js). */
+  playbackCache: {
+    list: () => ipcRenderer.invoke('playbackCache:list'),
+    reserve: (key) => ipcRenderer.invoke('playbackCache:reserve', { key }),
+    commit: (key) => ipcRenderer.invoke('playbackCache:commit', { key }),
+    remove: (keys) => ipcRenderer.invoke('playbackCache:remove', { keys }),
+    clear: () => ipcRenderer.invoke('playbackCache:clear'),
+    setLimit: (bytes) => ipcRenderer.invoke('playbackCache:setLimit', { bytes }),
+  },
   promo: {
     render: (payload) => ipcRenderer.invoke('promo:render', payload),
     cancel: (payload) => ipcRenderer.invoke('promo:cancel', payload),

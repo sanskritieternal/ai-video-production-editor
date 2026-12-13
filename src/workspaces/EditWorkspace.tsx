@@ -1636,20 +1636,23 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
     const [linkedSelection, setLinkedSelection] = useState<boolean>(() => loadJson<boolean>(LINKED_SELECTION_KEY, true) === true);
     useEffect(() => { try { window.localStorage?.setItem(LINKED_SELECTION_KEY, JSON.stringify(linkedSelection)); } catch { /* ignore */ } }, [linkedSelection]);
 
-    const [playbackRes, setPlaybackRes] = useState<{ program: PlaybackResolution; source: PlaybackResolution }>(() => {
-        const raw = loadJson<{ program?: unknown; source?: unknown }>(PLAYBACK_RES_KEY, {});
+    const [playbackRes, setPlaybackRes] = useState<{ program: PlaybackResolution; pause: PlaybackResolution; source: PlaybackResolution }>(() => {
+        const raw = loadJson<{ program?: unknown; pause?: unknown; source?: unknown }>(PLAYBACK_RES_KEY, {});
         return {
             program: isPlaybackResolution(raw?.program) ? raw.program : 'full',
+            pause: isPlaybackResolution(raw?.pause) ? raw.pause : 'full',
             source: isPlaybackResolution(raw?.source) ? raw.source : 'full',
         };
     });
     useEffect(() => { try { window.localStorage?.setItem(PLAYBACK_RES_KEY, JSON.stringify(playbackRes)); } catch { /* ignore */ } }, [playbackRes]);
     const playbackResValue = useMemo<PlaybackResolutionValue>(() => ({
         program: playbackRes.program,
+        pause: playbackRes.pause,
         source: playbackRes.source,
         fxMaxDimension: fxMaxDimensionFor(playbackRes.program, preview.width, preview.height),
+        fxMaxDimensionPaused: fxMaxDimensionFor(playbackRes.pause, preview.width, preview.height),
     }), [playbackRes, preview.width, preview.height]);
-    const renderResolutionSelect = (target: 'program' | 'source') => (
+    const renderResolutionSelect = (target: 'program' | 'pause' | 'source') => (
         <select
             className="ppx-select"
             value={playbackRes[target]}
@@ -1658,11 +1661,13 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                 if (isPlaybackResolution(value)) setPlaybackRes((prev) => ({ ...prev, [target]: value }));
             }}
             title={target === 'program'
-                ? 'Playback resolution: preview GPU effects at full, half, or quarter resolution (export always uses full resolution)'
-                : 'Source playback resolution for the effect preview (export always uses full resolution)'}
+                ? 'Playback resolution: preview GPU effects at full, 1/2, 1/4 or 1/8 resolution while playing (export always uses full resolution)'
+                : target === 'pause'
+                    ? 'Pause resolution: preview GPU effects at this resolution while paused or scrubbing (export always uses full resolution)'
+                    : 'Source playback resolution for the effect preview (export always uses full resolution)'}
             data-automation-id={`pp.${target}.resolution`}
         >
-            {PLAYBACK_RESOLUTIONS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+            {PLAYBACK_RESOLUTIONS.map((entry) => <option key={entry.id} value={entry.id}>{target === 'pause' ? `Paused ${entry.label}` : entry.label}</option>)}
         </select>
     );
 
@@ -1683,6 +1688,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
             source: srcSource ? { id: srcSource.id, name: srcSource.name, type: srcSource.type, kind: srcSource.kind } : null,
             playbackResolution: playbackRes,
             fxMaxDimension: playbackResValue.fxMaxDimension ?? null,
+            fxMaxDimensionPaused: playbackResValue.fxMaxDimensionPaused ?? null,
             linkedSelection,
             shuttleRate,
             markerCount: markers.length,
@@ -1699,10 +1705,15 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
         },
         [EDIT_LIVE.resolution]: (args) => {
             const next = { ...playbackRes };
-            if (args.program !== undefined) { if (!isPlaybackResolution(args.program)) throw new Error('program must be full, half or quarter.'); next.program = args.program; }
-            if (args.source !== undefined) { if (!isPlaybackResolution(args.source)) throw new Error('source must be full, half or quarter.'); next.source = args.source; }
+            if (args.program !== undefined) { if (!isPlaybackResolution(args.program)) throw new Error('program must be full, half, quarter or eighth.'); next.program = args.program; }
+            if (args.pause !== undefined) { if (!isPlaybackResolution(args.pause)) throw new Error('pause must be full, half, quarter or eighth.'); next.pause = args.pause; }
+            if (args.source !== undefined) { if (!isPlaybackResolution(args.source)) throw new Error('source must be full, half, quarter or eighth.'); next.source = args.source; }
             setPlaybackRes(next);
-            return { playbackResolution: next, fxMaxDimension: fxMaxDimensionFor(next.program, preview.width, preview.height) ?? null };
+            return {
+                playbackResolution: next,
+                fxMaxDimension: fxMaxDimensionFor(next.program, preview.width, preview.height) ?? null,
+                fxMaxDimensionPaused: fxMaxDimensionFor(next.pause, preview.width, preview.height) ?? null,
+            };
         },
         [EDIT_LIVE.workspace]: (args) => {
             const id = args.workspace as ProWorkspaceId;
@@ -2143,6 +2154,7 @@ const EditWorkspace: React.FC<EditWorkspaceProps> = (props) => {
                     {MONITOR_ZOOM_OPTIONS.map((option) => <option key={String(option.value)} value={String(option.value)}>{option.label}</option>)}
                 </select>
                 {renderResolutionSelect('program')}
+                {renderResolutionSelect('pause')}
                 <button
                     type="button"
                     className={`ppx-icon ${pro.safeMargins ? 'ppx-icon--on' : ''}`}
