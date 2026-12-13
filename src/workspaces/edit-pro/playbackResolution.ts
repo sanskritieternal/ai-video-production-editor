@@ -1,5 +1,5 @@
 /**
- * Playback resolution of the pro monitors (Full / 1/2 / 1/4), like the
+ * Playback resolution of the pro monitors (Full / 1/2 / 1/4 / 1/8), like the
  * resolution dropdown of an NLE program monitor. Lower resolutions make GPU
  * preview effects cheaper; the final export is never affected.
  *
@@ -9,16 +9,17 @@
  * (src/fx/preview.ts). `undefined` means "renderer default".
  */
 
-export type PlaybackResolution = 'full' | 'half' | 'quarter';
+export type PlaybackResolution = 'full' | 'half' | 'quarter' | 'eighth';
 
 export const PLAYBACK_RESOLUTIONS: Array<{ id: PlaybackResolution; label: string; scale: number }> = [
     { id: 'full', label: 'Full', scale: 1 },
     { id: 'half', label: '1/2', scale: 0.5 },
     { id: 'quarter', label: '1/4', scale: 0.25 },
+    { id: 'eighth', label: '1/8', scale: 0.125 },
 ];
 
 export const isPlaybackResolution = (value: unknown): value is PlaybackResolution =>
-    value === 'full' || value === 'half' || value === 'quarter';
+    value === 'full' || value === 'half' || value === 'quarter' || value === 'eighth';
 
 export const playbackScale = (resolution: PlaybackResolution): number =>
     PLAYBACK_RESOLUTIONS.find((entry) => entry.id === resolution)?.scale ?? 1;
@@ -35,9 +36,13 @@ export function fxMaxDimensionFor(resolution: PlaybackResolution, frameWidth: nu
 
 export type PlaybackResolutionValue = {
     program: PlaybackResolution;
+    /** Resolution used while the program monitor is paused (a still frame can afford more). */
+    pause: PlaybackResolution;
     source: PlaybackResolution;
-    /** For the program monitor's FX preview: pass to applyFxStack(..., { maxDimension }). */
+    /** For the program monitor's FX preview while playing: pass to applyFxStack(..., { maxDimension }). */
     fxMaxDimension: number | undefined;
+    /** Same, while paused or scrubbing. */
+    fxMaxDimensionPaused: number | undefined;
 };
 
-export const DEFAULT_PLAYBACK_RESOLUTION_VALUE: PlaybackResolutionValue = { program: 'full', source: 'full', fxMaxDimension: undefined };
+export const DEFAULT_PLAYBACK_RESOLUTION_VALUE: PlaybackResolutionValue = { program: 'full', pause: 'full', source: 'full', fxMaxDimension: undefined, fxMaxDimensionPaused: undefined };

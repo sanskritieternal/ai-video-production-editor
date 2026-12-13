@@ -310,9 +310,10 @@ const PreviewPlayer = forwardRef<PreviewPlayerHandle, PreviewPlayerProps>(({
     const brandKit = useActiveBrandKit();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     // Monitor playback resolution (Voll/½/¼) caps the FX preview size; undefined = default.
-    const { fxMaxDimension } = useContext(PlaybackResolutionContext);
+    // While paused or scrubbing the separate pause resolution applies (fxMaxDimensionPaused).
+    const { fxMaxDimension, fxMaxDimensionPaused } = useContext(PlaybackResolutionContext);
     const fxMaxDimensionRef = useRef(fxMaxDimension);
-    fxMaxDimensionRef.current = fxMaxDimension;
+    fxMaxDimensionRef.current = isPlaying ? fxMaxDimension : fxMaxDimensionPaused;
     const audioContextRef = useRef<AudioContext | null>(null);
     const mediaElementsRef = useRef<Map<string, HTMLVideoElement | HTMLImageElement | HTMLAudioElement>>(new Map());
     const mediaMapRef = useRef<Map<string, MediaItem>>(new Map());

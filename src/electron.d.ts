@@ -89,6 +89,16 @@ declare global {
                 /** Measures lines of caption text in a look's font, for the rounded boxes of a caption file made in the page (the Voice page). */
                 measure: (lines: Array<{ text: string; family: string; bold: boolean; italic: boolean; size: number }>) => Promise<{ ok: boolean; metrics?: Array<{ width: number; baseline: number; ascent: number; descent: number } | null>; error?: string }>;
             };
+            /** Render cache files of the Edit page, one H.264 file per timeline section, named by its content key (electron/playback-cache.js). Export never reads them. */
+            playbackCache?: {
+                list: () => Promise<{ ok: boolean; dir?: string; files?: Array<{ key: string; bytes: number; mtimeMs: number }>; totalBytes?: number; limitBytes?: number; error?: string }>;
+                /** A ".part" path to render into; call commit(key) when the file is finished. */
+                reserve: (key: string) => Promise<{ ok: boolean; path?: string; error?: string }>;
+                commit: (key: string) => Promise<{ ok: boolean; bytes?: number; removed?: string[]; error?: string }>;
+                remove: (keys: string[]) => Promise<{ ok: boolean; removed?: number; error?: string }>;
+                clear: () => Promise<{ ok: boolean; removed?: number; error?: string }>;
+                setLimit: (bytes: number) => Promise<{ ok: boolean; limitBytes?: number; removed?: string[]; error?: string }>;
+            };
             /** Promo templates: the template, what the user typed and the pictures go to the main process, which renders the MP4 (electron/promo-ipc.js). */
             promo?: {
                 render: (payload: { jobId: string; template: unknown; values: Record<string, string>; images: Record<string, Uint8Array>; audio?: { track?: unknown; clipBytes?: Uint8Array[]; music?: { bytes: Uint8Array; mime?: string; level?: number }; captionStyleId?: string }; suggestedName: string }) => Promise<{ ok: boolean; path?: string; seconds?: number; captions?: boolean; sound?: boolean; canceled?: boolean; error?: string }>;
