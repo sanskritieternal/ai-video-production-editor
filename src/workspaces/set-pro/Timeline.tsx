@@ -79,7 +79,7 @@ const Timeline: React.FC<Props> = ({ scene, ui, onError, onClose }) => {
     if (event.button !== 0) return;
     stop();
     const lane = event.currentTarget;
-    lane.setPointerCapture(event.pointerId);
+    try { lane.setPointerCapture(event.pointerId); } catch { /* no active pointer to capture */ }
     seek(timeFromPointer(event, lane));
     const move = (e: PointerEvent) => seek(timeFromPointer(e, lane));
     const up = () => { lane.removeEventListener('pointermove', move); lane.removeEventListener('pointerup', up); lane.removeEventListener('pointercancel', up); };
@@ -97,7 +97,7 @@ const Timeline: React.FC<Props> = ({ scene, ui, onError, onClose }) => {
     seek(keyTime);
     const button = event.currentTarget;
     const lane = button.parentElement as HTMLElement;
-    button.setPointerCapture(event.pointerId);
+    try { button.setPointerCapture(event.pointerId); } catch { /* no active pointer to capture */ }
     let state: DragState = { objectId, keyId, time: keyTime, moved: false };
     const move = (e: PointerEvent) => {
       const next = timeFromPointer(e, lane);
