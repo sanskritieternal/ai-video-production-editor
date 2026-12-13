@@ -177,6 +177,18 @@ Every browser panel is assembled from the same few parts, so new panels look fin
 - Avoid putting every expert option above the fold
 
 
+### Calm page parts (`ck-*` classes, plan 96)
+
+Shared parts of the new page anatomy, in one block at the end of `index.css` and as small components in `src/components/calm/CalmParts.tsx`. They add no colour tokens: everything reads `--app-*`, `--radius-*` and `--fs-*`, so every style follows. A test (`src/components/calm/ckParts.test.ts`) fails on a duplicate selector, a hex colour, `!important` or a ck- class defined outside the block.
+
+- `ck-bar`: sticky action bar with title, hint and actions (`ck-bar__end`). One filled main button (`app-primary`) per bar; the rest are `app-secondary` or `app-quiet`
+- `ck-setup`: setup chips (`ck-setup__chip`, `--on`) and a folded drawer (`ck-setup__drawer`, `ck-setup__body`) for the other settings
+- `ck-split` + `ck-insp`: main area and a sticky inspector panel; stacks under 1100 px
+- `ck-group` + `ck-tool`: a tool group with rows of name (`ck-tool__name`), one-line reason (`ck-tool__why`) and a button
+- `ck-credits`: small pill inside a button that spends credits
+- `ck-empty`: empty state that says what to do next
+- `ck-confirm-bg` + `ck-confirm`: look of the confirm dialog
+
 ### Steps and tools (Project Hub)
 
 The left navigation lists **steps** in production order: Script → World (optional) → Concept → Storyboard → Filming → Review → Marketing. Everything else is a **tool** that opens from a step and never gets a step number: Projects and Team from the header, Director and Scene Wall from the Storyboard bar. A tool page shows "Storyboard · tool" and one "‹ Back to Storyboard" control instead of prev/next. Checkmarks come from content (script written, references with images, frames, videos, review, promo assets), never from position.
