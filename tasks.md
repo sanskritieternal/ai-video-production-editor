@@ -22,10 +22,10 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 37 |
-| Owner list (O-, L-) | 104 |
+| Tracker rows (APP, GEN) | 36 |
+| Owner list (O-, L-) | 105 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 639 (listed at the end) |
+| Completed or closed tracker rows | 640 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -50,7 +50,6 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
 | APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-800 | App | Issue | Old entry points and broken relative links cause maintenance errors (review 07 / MEDIUM) | Pending | — |
-| APP-802 | App | Bug | Two lighting choices (Cinematic Warm, Fantasy / Ethereal) share one preview picture (review 10 / LOW) | Pending | — |
 | APP-803 | App | Improvement | Review snapshots duplicate large files: layout-playful-review.html and layout-white-scroll-review.html are identical, 43,536,966 bytes each (review 11 / LOW) | Pending | — |
 | APP-804 | App | Bug | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) | Pending | — |
 | APP-805 | App | Issue | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) | Pending | — |
@@ -181,6 +180,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-228 | Open | Publishing batch (APP-795 to 798, 801, 807): look at it in the running editor and confirm two choices | 1) Branch claude/batch1-publishing-delivery (not pushed, no PR): in the desktop app open a saved project, Publishing st… |
 | O-229 | Open | Look at frame-accurate editing in the desktop app at 30 and 29.97 DF (APP-794) and decide on the batch branch | Branch claude/batch2-editing-frames (APP-794, APP-808), not pushed, no PR, no version bump. Unit-tested and run by the… |
 | O-231 | Open | Run the caption and ProRes tests on Linux with FFmpeg 7.1.5 (APP-804, APP-805, APP-806 did not reproduce on Windows) | On this PC (Windows, Node 24.15, bundled ffmpeg-static 6.1.1) `node --test electron/caption-devanagari-lines.test.js el… |
+| O-250 | Open | Look at the new Cinematic Warm lighting picture (APP-802) | Branch claude/batch4b-lighting-previews (not pushed, no PR): src/assets/visuals/lighting-cinematic-warm.png is a new AI… |
 
 ## 3. Plans in future-improvements/
 
@@ -270,7 +270,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>639 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>640 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -864,6 +864,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-798 | Completed | A ready caption can exceed its limit: readiness counts the description only (review 05 / MEDIUM) |
 | APP-799 | Completed | Five FX test suites read unrelated bytes on Node 24 (review 06 / MEDIUM) |
 | APP-801 | Completed | Package instructions can name a nonexistent file: the readme names café.mp4 while the file is copied as caf_.mp4 (review 08 / MEDIUM) |
+| APP-802 | Completed | Two lighting choices (Cinematic Warm, Fantasy / Ethereal) share one preview picture (review 10 / LOW) |
 | APP-807 | Completed | Delivery review: file list, final caption, measured duration, missing facts and changes since last export in the publishing panel (review r… |
 | APP-808 | Completed | Edit and recovery diagnostic: one offline command over a tiny synthetic colour-bar and click-track project (review roadmap 02) |
 | APP-810 | Completed | The state and handlers of ProjectHubWorkspace.tsx moved out of the main component, 12,904 to 5,691 lines (audit A-007, L-19) |
