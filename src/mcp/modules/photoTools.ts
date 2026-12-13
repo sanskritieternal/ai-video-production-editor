@@ -253,12 +253,12 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
     },
     {
       name: 'photo_selection_set',
-      description: 'Change the selection: mode "all", "none", "invert", "reselect", "rect" / "ellipse" (rect required, combine new/add/subtract/intersect, feather px), "magic-wand" (x, y in document px, tolerance 0-255, contiguous, sampleAllLayers, combine), "color-range" (color #rrggbb anywhere in the image, fuzziness 0-255, combine), "grow" / "shrink" (the current selection by pixels) or "subject" (AI subject selection via Replicate, spends credits). All but "subject" run locally.',
+      description: 'Change the selection: mode "all", "none", "invert", "reselect", "rect" / "ellipse" (rect required, combine new/add/subtract/intersect, feather px), "magic-wand" (x, y in document px, tolerance 0-255, contiguous, sampleAllLayers, combine), "color-range" (color #rrggbb anywhere in the image, fuzziness 0-255, combine), "grow" / "shrink" / "border" / "smooth" (the current selection by pixels; border makes a ring of that width on the edge, smooth rounds corners and drops specks), "tonal-range" (shadows, midtones, highlights or a custom low to high brightness, local) or "subject" (AI subject selection via Replicate, spends credits). All but "subject" run locally.',
       writes: true,
       parameters: {
         type: 'object',
         properties: {
-          mode: { type: 'string', enum: ['all', 'none', 'invert', 'reselect', 'rect', 'ellipse', 'magic-wand', 'color-range', 'grow', 'shrink', 'subject'] },
+          mode: { type: 'string', enum: ['all', 'none', 'invert', 'reselect', 'rect', 'ellipse', 'magic-wand', 'color-range', 'grow', 'shrink', 'border', 'smooth', 'tonal-range', 'subject'] },
           rect,
           combine: { type: 'string', enum: ['new', 'add', 'subtract', 'intersect'] },
           feather: { type: 'number', minimum: 0, description: 'rect / ellipse: soft edge in px.' },
@@ -269,7 +269,11 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
           sampleAllLayers: { type: 'boolean', description: 'magic-wand: read all visible layers instead of the active one (default false).' },
           color: { type: 'string', description: 'color-range: #rrggbb.' },
           fuzziness: { type: 'number', minimum: 0, maximum: 255, description: 'color-range: default 40.' },
-          pixels: { type: 'number', minimum: 1, maximum: 500, description: 'grow / shrink: by how many px.' },
+          pixels: { type: 'number', minimum: 1, maximum: 500, description: 'grow / shrink / border / smooth: by how many px (border: ring width).' },
+          range: { type: 'string', enum: ['shadows', 'midtones', 'highlights', 'custom'], description: 'tonal-range: which tones (default custom with low and high).' },
+          low: { type: 'number', minimum: 0, maximum: 255, description: 'tonal-range custom: darkest brightness (default 0).' },
+          high: { type: 'number', minimum: 0, maximum: 255, description: 'tonal-range custom: brightest brightness (default 255).' },
+          softness: { type: 'number', minimum: 0, maximum: 255, description: 'tonal-range: fade-out in brightness levels (default 20).' },
         },
         required: ['mode'],
       },
@@ -278,8 +282,9 @@ export const PHOTO_TOOL_MODULE: StudioToolModule = {
         if ((mode === 'rect' || mode === 'ellipse') && !args.rect) throw new Error('rect is required for rect/ellipse selections.');
         if (mode === 'magic-wand' && !(Number.isFinite(args.x) && Number.isFinite(args.y))) throw new Error('x and y are required for magic-wand.');
         if (mode === 'color-range' && !/^#?[0-9a-f]{6}$/i.test(String(args.color ?? ''))) throw new Error('color (#rrggbb) is required for color-range.');
-        if ((mode === 'grow' || mode === 'shrink') && !(Number(args.pixels) >= 1)) throw new Error('pixels (1 or more) is required for grow/shrink.');
-        const local = mode === 'magic-wand' || mode === 'color-range' || mode === 'grow' || mode === 'shrink';
+        if (['grow', 'shrink', 'border', 'smooth'].includes(mode) && !(Number(args.pixels) >= 1)) throw new Error('pixels (1 or more) is required for grow/shrink/border/smooth.');
+        if (mode === 'tonal-range' && args.range !== undefined && !['shadows', 'midtones', 'highlights', 'custom'].includes(String(args.range))) throw new Error('range must be shadows, midtones, highlights or custom.');
+        const local = ['magic-wand', 'color-range', 'grow', 'shrink', 'border', 'smooth', 'tonal-range'].includes(mode);
         return live(ctx, PHOTO_LIVE.selectionSet, args, mode === 'subject' ? 120000 : local ? 60000 : 5000);
       },
     },

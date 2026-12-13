@@ -7,8 +7,9 @@
 import { createLivePageModule } from '../livePageTools.ts';
 import { CONFIRM_PROP, requireConfirm } from '../paidGuard.ts';
 import { registerStudioToolModule, type StudioToolModule } from '../toolModules.ts';
+import { availableFillModels } from '../../workspaces/photo-pro/fillModels.ts';
 
-const INPAINT_MODELS = ['nano-banana-pro', 'nano-banana-2-fal', 'flux-2-pro', 'z-turbo-inpaint'];
+const INPAINT_MODELS = availableFillModels().map((model) => model.id);
 const RESOLUTIONS = ['1K', '2K', '4K', 'match_input_image', '0.5 MP', '1 MP', '2 MP', '4 MP'];
 const NEURAL_PRESETS = ['harmonize', 'portrait_balance', 'cinematic_pop', 'dehaze', 'soft_skin', 'custom_prompt'];
 const FREE_PRESETS = new Set(['dehaze', 'soft_skin']);

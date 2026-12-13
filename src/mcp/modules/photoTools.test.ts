@@ -135,10 +135,10 @@ test('open, layers, adjustments, smart filters, history and export over MCP', as
     const sel = await mcp.call('photo_selection_set', { mode: 'rect', rect: { x: 1, y: 2, width: 10, height: 5 }, combine: 'add' });
     assert.deepEqual((sel.selection as any).bounds, { x: 1, y: 2, width: 10, height: 5 });
     assert.equal((await mcp.call('photo_selection_set', { mode: 'rect' })).ok, false, 'rect required');
-    for (const bad of [{ mode: 'magic-wand', x: 1 }, { mode: 'color-range', color: 'red' }, { mode: 'grow' }, { mode: 'shrink', pixels: 0 }]) {
+    for (const bad of [{ mode: 'magic-wand', x: 1 }, { mode: 'color-range', color: 'red' }, { mode: 'grow' }, { mode: 'shrink', pixels: 0 }, { mode: 'border' }, { mode: 'smooth', pixels: 0 }, { mode: 'tonal-range', range: 'purple' }]) {
       assert.equal((await mcp.call('photo_selection_set', bad)).ok, false, JSON.stringify(bad));
     }
-    for (const good of [{ mode: 'magic-wand', x: 1, y: 2, tolerance: 10 }, { mode: 'color-range', color: '#ff0000' }, { mode: 'grow', pixels: 3 }]) {
+    for (const good of [{ mode: 'magic-wand', x: 1, y: 2, tolerance: 10 }, { mode: 'color-range', color: '#ff0000' }, { mode: 'grow', pixels: 3 }, { mode: 'border', pixels: 6 }, { mode: 'smooth', pixels: 2 }, { mode: 'tonal-range', range: 'shadows' }, { mode: 'tonal-range', low: 10, high: 90, softness: 5 }]) {
       assert.equal((await mcp.call('photo_selection_set', good)).ok, true, JSON.stringify(good));
       assert.deepEqual(page.calls.at(-1)!.args, good);
     }
