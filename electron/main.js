@@ -1081,6 +1081,7 @@ require('./explainer-ipc').registerExplainerIpc({ ipcMain, app, dialog, BrowserW
 require('./stickman-ipc').registerStickmanIpc({ ipcMain, app, dialog, BrowserWindow });
 require('./explainer-drafts').register({ ipcMain, app });
 require('./caption-fonts-ipc').registerCaptionFontsIpc({ ipcMain });
+require('./playback-cache').registerPlaybackCacheIpc({ ipcMain, getDir: () => path.join(app.getPath('userData'), 'playback-cache') });
 require('./site-reader').register({ ipcMain });
 require('./site-capture').register({ ipcMain, BrowserWindow, session });
 require('./voice-history').register({ ipcMain, app });

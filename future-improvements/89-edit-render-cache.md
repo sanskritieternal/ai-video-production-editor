@@ -1,6 +1,6 @@
 # Plan 89: render cache for the Edit page
 
-Status: planned 2026-12-10, not started, waiting for the owner's go. Tracker: APP-712.
+Status: planned 2026-12-10. 2026-12-13: stages 2 and 3 built as groundwork (`src/playback/renderSegments.ts`, `electron/playback-cache.js`, unit-tested, not wired to the monitor); stages 0, 1 and 4 to 7 not started. Tracker: APP-712.
 Background and the choice between parts: [plan 88](88-upstream-edit-pipeline-compare.md). Upstream source: commit `c3555d9a`.
 
 ## Goal

@@ -410,9 +410,9 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
         },
         {
             name: 'timeline_set_playback_resolution',
-            description: 'Playback resolution of the program / source monitor: full, half, quarter (GPU effect preview only; export stays full).',
-            parameters: { type: 'object', properties: { program: { type: 'string', enum: ['full', 'half', 'quarter'] }, source: { type: 'string', enum: ['full', 'half', 'quarter'] } } },
-            handler: (args, ctx) => live(EDIT_LIVE.resolution, { program: args.program, source: args.source }, ctx),
+            description: 'Playback resolution of the program / source monitor: full, half, quarter, eighth (GPU effect preview only; export stays full). pause is the resolution used while the program monitor is paused or scrubbing.',
+            parameters: { type: 'object', properties: { program: { type: 'string', enum: ['full', 'half', 'quarter', 'eighth'] }, pause: { type: 'string', enum: ['full', 'half', 'quarter', 'eighth'] }, source: { type: 'string', enum: ['full', 'half', 'quarter', 'eighth'] } } },
+            handler: (args, ctx) => live(EDIT_LIVE.resolution, { program: args.program, pause: args.pause, source: args.source }, ctx),
         },
         {
             name: 'timeline_shuttle',
