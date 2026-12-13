@@ -11,11 +11,12 @@ import type { SetDesignAsset, SetDesignCameraObject, SetDesignKeyframe, SetDesig
 import type { CommandContext, ParamSpec, SetDesignCommand } from './commands.ts';
 import { fromBlenderLocation, fromBlenderRotation, fromBlenderScale, toBlenderLocation, toBlenderRotation, type RotationKind } from './coords.ts';
 import { KEY_EASINGS, allKeyTimes, applyAnimationAt, getAnimation, moveKeyframe, normalizeAnimation, removeKeyframes, sortKeys, upsertKeyframe, type KeyInput } from './sceneAnimation.ts';
-import { createGroup, dissolveGroup, findGroup, getGroups, groupCentre, groupMembers, groupOf, setGroupParent, transformGroup } from './sceneGroups.ts';
+import { createGroup, dissolveGroup, findGroup, getGroups, groupCentre, groupMembers, groupOf, setGroupParent, transformGroup, uniqueGroupName } from './sceneGroups.ts';
+import { ALIGN_MODES, LAYOUT_AXES, alignMoves, distributeMoves, intervalOf, restMove, type AlignMode, type LayoutAxis, type Move } from './sceneLayout.ts';
 import { MAX_REPEAT, MIN_REPEAT, TEXTURE_PRESETS, isTexturePreset } from './sceneTextures.ts';
-import { findSceneObject, getActiveCamera, uniqueName, type SceneObjectRef } from './sceneModel.ts';
+import { findSceneObject, getActiveCamera, replaceSceneObject, uniqueName, type SceneObjectRef } from './sceneModel.ts';
 import { FURNITURE_TYPES, WALL_SIDES, arrayPlacements, buildFurniture, buildRoom, buildStairs, type Opening, type Part, type Shape } from './sceneShapes.ts';
-import { camerasView, findCollisions, relateObjects, type ModelBounds } from './sceneSpatial.ts';
+import { camerasView, findCollisions, objectBox, relateObjects, type ModelBounds } from './sceneSpatial.ts';
 
 const asString = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
 const asNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : typeof value === 'string' && value.trim() && Number.isFinite(Number(value)) ? Number(value) : undefined);
@@ -68,6 +69,37 @@ const modelBoundsFrom = (ctx: CommandContext): ModelBounds | undefined => {
 };
 
 const blenderVec = (v: SetDesignTransform) => toBlenderLocation(v);
+
+/** The movable meshes and models of a layout command (given, or the selection). */
+const layoutObjects = (ctx: CommandContext, given: unknown): Array<SceneObjectRef & { kind: 'asset' }> => {
+  const keys = strings(given);
+  const wanted = keys.length ? keys : ctx.ui.selectedIds;
+  if (!wanted.length) throw new Error('Nothing to lay out: pass objects or select some.');
+  const seen = new Set<string>();
+  const out: Array<SceneObjectRef & { kind: 'asset' }> = [];
+  for (const key of wanted) {
+    const ref = findSceneObject(ctx.scene, key);
+    if (!ref) throw new Error(`No object "${key}" in the set.`);
+    if (ref.kind !== 'asset') continue;
+    if (ref.object.locked) throw new Error(`${ref.object.name} is locked.`);
+    if (seen.has(ref.object.id)) continue;
+    seen.add(ref.object.id);
+    out.push(ref as SceneObjectRef & { kind: 'asset' });
+  }
+  if (!out.length) throw new Error('Only meshes and models can be laid out; cameras and lights were left out.');
+  return out;
+};
+
+const applyMoves = (scene: SetDesignState, moves: Move[]): SetDesignState => {
+  const byId = new Map(moves.map((m) => [m.id, m.delta]));
+  return {
+    ...scene,
+    assets: scene.assets.map((asset) => {
+      const d = byId.get(asset.id);
+      return d ? { ...asset, position: { x: asset.position.x + d.x, y: asset.position.y + d.y, z: asset.position.z + d.z } } : asset;
+    }),
+  };
+};
 
 // ---------------------------------------------------------------------------
 // Parts → scene objects
@@ -438,6 +470,107 @@ export const BUILDER_COMMANDS: SetDesignCommand[] = [
       const group = groupOf(scene, ref.object.id);
       if (group) scene = { ...scene, groups: getGroups(scene).map((g) => (g.id === group.id ? { ...g, memberIds: [...g.memberIds, ...created.map((c) => c.id)] } : g)) };
       return { scene, ui: { selectedIds: created.map((c) => c.id), activeId: created[created.length - 1].id }, result: { created } };
+    },
+  },
+  // ---- layout
+  {
+    id: 'object.place_on',
+    label: 'Rest on floor or object',
+    menu: ['Object'],
+    description: 'Move a mesh or model straight down or up so it rests on the floor (default) or on top of another object. With on set, it is also centred over that object. Uses boxes around the objects; a model with unknown size counts as 1 m (approximate=true).',
+    params: {
+      object: OBJECT_PARAM,
+      on: { type: 'string', description: 'Object id or name to rest on; omit for the floor (Z = 0).' },
+      center: { type: 'boolean', description: 'With on: also centre over it (default true).' },
+    },
+    run: (ctx, args) => {
+      const ref = requireObject(ctx, args.object);
+      if (ref.kind !== 'asset') throw new Error('Only meshes and models can be rested on something.');
+      if (ref.object.locked) throw new Error(`${ref.object.name} is locked.`);
+      const bounds = modelBoundsFrom(ctx);
+      const box = objectBox(ref, bounds);
+      const onKey = asString(args.on);
+      const target = onKey ? findSceneObject(ctx.scene, onKey) : null;
+      if (onKey && !target) throw new Error(`No object "${onKey}" in the set.`);
+      if (target && target.object.id === ref.object.id) throw new Error('An object cannot rest on itself.');
+      const targetBox = target ? objectBox(target, bounds) : undefined;
+      const delta = restMove(box, targetBox ? targetBox.max.y : 0, targetBox && (asBool(args.center) ?? true) ? targetBox : undefined);
+      const asset = { ...ref.object, position: { x: ref.object.position.x + delta.x, y: ref.object.position.y + delta.y, z: ref.object.position.z + delta.z } };
+      const scene = replaceSceneObject(ctx.scene, ref, asset);
+      return { scene, result: { object: asset.name, on: target ? (target.object.name || target.object.id) : 'floor', moved: blenderVec(delta), location: blenderVec(asset.position), approximate: box.approximate || !!(targetBox && targetBox.approximate) } };
+    },
+  },
+  {
+    id: 'object.align',
+    label: 'Align objects',
+    menu: ['Object'],
+    description: 'Line up meshes and models on one axis (Blender axes, Z up): their lowest side (min), middle (center) or highest side (max) go to the same value, by default the extreme or middle of all of them, or to a value you give in metres, or to the same place as a reference object. Only the chosen axis changes. Objects in a group move alone; use group.transform to move a whole group.',
+    params: {
+      objects: { type: 'array', description: 'Object ids or names (default: the selection).', items: { type: 'string' } },
+      axis: { type: 'string', description: 'x, y or z.', enum: [...LAYOUT_AXES] },
+      mode: { type: 'string', description: 'min, center or max (default center).', enum: [...ALIGN_MODES] },
+      to: { type: 'string', description: 'Reference object id or name: the others go to its min/center/max. It does not move.' },
+      value: { type: 'number', description: 'Metres on that axis to go to (instead of to).' },
+    },
+    required: ['axis'],
+    run: (ctx, args) => {
+      const axis = asString(args.axis)?.toLowerCase() as LayoutAxis | undefined;
+      if (!axis || !LAYOUT_AXES.includes(axis)) throw new Error('axis must be x, y or z.');
+      const mode = (asString(args.mode)?.toLowerCase() || 'center') as AlignMode;
+      if (!ALIGN_MODES.includes(mode)) throw new Error('mode must be min, center or max.');
+      const refs = layoutObjects(ctx, args.objects);
+      const bounds = modelBoundsFrom(ctx);
+      const toKey = asString(args.to);
+      const value = asNumber(args.value);
+      if (toKey && value !== undefined) throw new Error('Pass to or value, not both.');
+      let target: number | null = null;
+      if (value !== undefined) target = value;
+      if (toKey) {
+        const reference = findSceneObject(ctx.scene, toKey);
+        if (!reference) throw new Error(`No object "${toKey}" in the set.`);
+        const range = intervalOf(objectBox(reference, bounds), axis);
+        target = mode === 'min' ? range.lo : mode === 'max' ? range.hi : (range.lo + range.hi) / 2;
+      }
+      const moves = alignMoves(refs.map((ref) => ({ id: ref.object.id, box: objectBox(ref, bounds) })), axis, mode, target);
+      const scene = applyMoves(ctx.scene, moves);
+      return { scene, result: { aligned: moves.length, axis, mode, moves: moves.map((m) => ({ id: m.id, by: blenderVec(m.delta) })) } };
+    },
+  },
+  {
+    id: 'object.distribute',
+    label: 'Spread objects evenly',
+    menu: ['Object'],
+    description: 'Spread three or more meshes and models along one axis (Blender axes, Z up) so the gaps between neighbours are equal. The two outermost objects stay where they are.',
+    params: {
+      objects: { type: 'array', description: 'Object ids or names (default: the selection).', items: { type: 'string' } },
+      axis: { type: 'string', description: 'x, y or z.', enum: [...LAYOUT_AXES] },
+    },
+    required: ['axis'],
+    run: (ctx, args) => {
+      const axis = asString(args.axis)?.toLowerCase() as LayoutAxis | undefined;
+      if (!axis || !LAYOUT_AXES.includes(axis)) throw new Error('axis must be x, y or z.');
+      const refs = layoutObjects(ctx, args.objects);
+      const bounds = modelBoundsFrom(ctx);
+      const moves = distributeMoves(refs.map((ref) => ({ id: ref.object.id, box: objectBox(ref, bounds) })), axis);
+      const scene = applyMoves(ctx.scene, moves);
+      return { scene, result: { distributed: moves.length, axis, moves: moves.map((m) => ({ id: m.id, by: blenderVec(m.delta) })) } };
+    },
+  },
+  {
+    id: 'group.rename',
+    label: 'Rename group',
+    menu: ['Object', 'Group'],
+    description: 'Give a group a new name (made unique among the groups).',
+    params: { group: { type: 'string', description: 'Group id or name.' }, name: { type: 'string', description: 'New name.' } },
+    required: ['group', 'name'],
+    run: (ctx, args) => {
+      const group = findGroup(ctx.scene, String(args.group));
+      if (!group) throw new Error(`No group "${String(args.group)}". Call setdesign_get_scene for the groups.`);
+      const wanted = asString(args.name);
+      if (!wanted) throw new Error('name must not be empty.');
+      const others = { ...ctx.scene, groups: getGroups(ctx.scene).filter((g) => g.id !== group.id) };
+      const name = uniqueGroupName(others, wanted);
+      return { scene: { ...ctx.scene, groups: getGroups(ctx.scene).map((g) => (g.id === group.id ? { ...g, name } : g)) }, result: { id: group.id, was: group.name, name } };
     },
   },
   // ---- animation

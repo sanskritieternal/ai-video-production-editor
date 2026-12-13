@@ -4,6 +4,9 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Set Design agent tools: `setdesign_place_on` (rest an object on the floor or on top of another), `setdesign_align_objects`, `setdesign_distribute_objects` (equal gaps) and `setdesign_rename_group` (APP-714). Unit-tested only; not tried from Claude or Codex.
 ### Fixed
 
 - Publishing: an export is now made aside and swapped in only after every file is checked, so a failed copy, a full disk or a cancel leaves the last good package as it was (APP-795). A re-export removes the files the app wrote earlier and no longer needs and keeps files you added (APP-796). A replaced video or an edited caption no longer counts as exported or uploaded: exports and upload marks are tied to the video and text they were made from (APP-797). Readiness counts the caption the package really holds (description, blank line, hashtags) and the title limit (APP-798). The readme names the file that is really copied, and accented, Hindi and CJK file names are kept (APP-801). Each platform has a delivery review: files, final caption, measured length, missing facts, and what changed since the last export (APP-807). Checked and not checked: unit-tested only (write, swap, cancel and failure cases on real folders; receipts; caption limits); not yet seen in the running editor.
