@@ -486,6 +486,23 @@ html[data-platform="mac"][data-runtime="electron"] {
   min-height: 0;
 }
 
+/* Skip link (audit A-018): the first stop of the Tab key, hidden until it has focus. */
+.app-skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10000;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--app-border);
+  background: var(--app-card);
+  color: var(--app-text);
+  font-size: var(--fs-sm);
+  transform: translateY(-300%);
+}
+.app-skip-link:focus, .app-skip-link:focus-visible { transform: none; }
+.app-main-surface:focus { outline: none; }
+
 .app-main-surface {
   flex: 1 1 auto;
   min-height: 0;
