@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 95 |
+| Owner list (O-, L-) | 96 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 625 (listed at the end) |
 
@@ -165,6 +165,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-221 | Open | APP-718 3D builder: look at the new set-design tools in the desktop app, then decide on the animation editor UI | 1) Merge claude/app718-3d-builder when you want it (not pushed, no PR). 2) In the desktop app, connect an agent and try… |
 | O-222 | Open | Plan 96 (new look and one sidebar): the ten decisions are answered; look through the updated mockups and send notes | The ten decisions were answered on 2026-12-13 (listed in plan 96 under "Decisions"). Still yours: (1) the mockups were… |
 | O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
+| O-224 | Open | Release 3.2.257 (calm default look) is packaged: push, QA copy, look it over | Unpacked build `release-3.2.257/win-unpacked` in `F:/ai-video-production-editor-build-257` (branch `release/3.2.257`, r… |
 
 ## 3. Plans in future-improvements/
 
