@@ -35,3 +35,4 @@ Nothing is posted from this page. You upload each item yourself, or post it from
 - A project that cannot be read is named at the top of the page. Its items are not shown.
 - No platform accounts are connected yet. Posting straight from the app is planned for later.
 - Limits for each platform come from memory and are marked "not known" where unknown. Check them before you post.
+- The bar at the top names the page and counts the items. The list is the same table as before, and an empty queue tells you what to do next.

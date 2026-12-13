@@ -27,3 +27,4 @@ A brand kit holds the logos stamped on a finished video, plus an opening and a c
 - PNG logos with a clear background work best.
 - On export, the opening clip is joined before the film and the closing clip after it, each with its own sound. A clip with another shape is fitted inside the frame with black bars. Corner logos do not show over these clips.
 - Deleting a kit removes its logos from the app and cannot be undone.
+- The bar above the editor shows the kit name and holds "Use in this project" (or "Stop using") and "Delete kit". The kit name is still changed in the "Kit name" box.

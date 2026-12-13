@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Distribution</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.sum .badge{font-size:12px;padding:4px 11px}
+.sw2{font-weight:600}.muted{color:var(--fg2)}
+.scroll-x{overflow-x:auto}
+.conf2{color:var(--warn);font-size:12px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (list/table). Read-only queue of every platform each project posts to. -->
+<div class="card" style="margin-bottom:14px">
+ <div class="t-over">Workspace</div><div class="t-page">Distribution</div>
+ <p class="t-muted" style="max-width:760px">Every platform your projects are set to post to, with its time and state. Nothing is posted from here: upload each item by hand (or post it from the platform), then mark it uploaded in the project's Publishing step.</p>
+ <div class="callout info" style="max-width:760px"><span>ⓘ</span><span>No platform accounts are connected. Posting straight from the app is not available yet.</span></div>
+ <div class="sum" aria-label="Queue summary"><span class="badge neutral">9 items</span><span class="badge info">2 ready to export</span><span class="badge acc">2 exported</span><span class="badge ok">2 uploaded</span><span class="badge bad">1 overdue</span><span class="badge warn">2 not ready</span></div></div>
+
+<div class="row" style="margin-bottom:10px"><span class="t-small" id="load">Reading the other projects…</span><span class="t-small" style="color:var(--warn)" id="fail">Could not read: Heron Hours, Old Pond Test. Their items are not shown.</span>
+ <span class="sp" style="margin-left:auto"></span><button class="btn sm quiet" id="toggleEmpty">Show empty state</button></div>
+
+<div class="card" style="padding:0" id="tcard"><div class="scroll-x"><table class="tbl" aria-label="Distribution queue"><thead><tr><th>When</th><th>Film</th><th>Platform</th><th>State</th><th><span style="position:absolute;left:-9999px">Actions</span></th></tr></thead><tbody>
+ <tr><td>12 Dec 2026, 18:00<div class="conf2">same time as another item on this platform</div></td><td>The Jar That Lied</td><td>YouTube</td><td class="sw2" style="color:var(--bad)">Overdue</td><td><button class="btn sm" aria-label="Open The Jar That Lied for YouTube">Open project</button></td></tr>
+ <tr><td>12 Dec 2026, 18:00<div class="conf2">same time as another item on this platform</div></td><td>Pip's First Market</td><td>YouTube</td><td class="muted">Ready to export</td><td><button class="btn sm" aria-label="Open Pip's First Market for YouTube">Open project</button></td></tr>
+ <tr><td>13 Dec 2026, 09:30</td><td>The Jar That Lied</td><td>Instagram Reels</td><td class="muted">Not ready</td><td><button class="btn sm" aria-label="Open The Jar That Lied for Instagram Reels">Open project</button></td></tr>
+ <tr><td>13 Dec 2026, 12:00</td><td>The Jar That Lied</td><td>TikTok</td><td class="muted">Not ready</td><td><button class="btn sm" aria-label="Open The Jar That Lied for TikTok">Open project</button></td></tr>
+ <tr><td>14 Dec 2026, 17:00</td><td>Lantern Night</td><td>YouTube Shorts</td><td class="muted">Ready to export</td><td><button class="btn sm" aria-label="Open Lantern Night for YouTube Shorts">Open project</button></td></tr>
+ <tr><td>10 Dec 2026, 20:00</td><td>The Tide Clock</td><td>Facebook</td><td class="muted">Exported</td><td><button class="btn sm" aria-label="Open The Tide Clock for Facebook">Open project</button></td></tr>
+ <tr><td>09 Dec 2026, 19:00</td><td>The Tide Clock</td><td>YouTube</td><td class="muted">Exported</td><td><button class="btn sm" aria-label="Open The Tide Clock for YouTube">Open project</button></td></tr>
+ <tr><td>05 Dec 2026, 10:00</td><td>Moss Orchestra</td><td>Vimeo</td><td class="muted">Uploaded</td><td><button class="btn sm" aria-label="Open Moss Orchestra for Vimeo">Open project</button></td></tr>
+ <tr><td>No time set</td><td>Moss Orchestra</td><td>Instagram Reels</td><td class="muted">Uploaded</td><td><button class="btn sm" aria-label="Open Moss Orchestra for Instagram Reels">Open project</button></td></tr>
+</tbody></table></div></div>
+<div class="t-small" style="margin-top:8px">"Open project" opens that project, not the Publishing step directly. The table scrolls sideways when narrow. States: Not ready, Ready to export, Exported, Uploaded, Overdue (shown bold). Film is the story title or project name. Data: the open project from memory plus up to 50 other recent projects read from disk. The browser build shows only the open project. No sorting, filtering, tabs or inputs on this page.</div>
+
+<div class="card" id="empty" style="display:none;margin-top:14px"><b>Nothing scheduled yet.</b><div class="t-muted">Open a project, go to its Publishing step and tick the platforms the film goes to. Each one shows up here with its time.</div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory:</b> 02 DISTRIBUTION (all six points).</p>
+<p><b>Where things went:</b> header card with the exact explanation, the "no accounts" note and the six summary badges; the two status lines ("Reading the other projects…", "Could not read: ...") sit above the table; the table has the four columns plus the hidden Actions column; the empty-state card is behind the "Show empty state" button.</p>
+<p><b>Simple / Standard:</b> no difference, identical in all modes.</p>
+<p><b>Not placed:</b> nothing. The page has no controls beyond "Open project" in the real app, so none were invented.</p></div></details>
+</template>
+<script>window.PAGE={slug:'distribution',title:'Distribution',crumb:'Workspace'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var l=document.getElementById('load');setTimeout(function(){l.style.display='none'},1500);
+ document.getElementById('toggleEmpty').addEventListener('click',function(){var e=document.getElementById('empty'),t=document.getElementById('tcard'),f=e.style.display==='none';e.style.display=f?'':'none';t.style.display=f?'none':'';this.textContent=f?'Show queue':'Show empty state'});
+})();
+</script>
+</body></html>

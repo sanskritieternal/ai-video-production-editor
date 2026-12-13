@@ -21,6 +21,7 @@ The Avatar page keeps a library of characters and presenters and makes videos fr
 6. Find the finished video in the Media Bin.
 
 ## Good to know
+- The preview of the chosen avatar is at the top of the settings, and **Generate** is in the bar above the page. The settings for the chosen model are below the preview.
 - The video models run through Replicate or FAL, so the matching key must be set in Settings.
 - Voiceover uses ElevenLabs and needs an ElevenLabs API key, or one of your own voice endpoints from Settings, AI providers (shown in the **Voice Model** list). The avatar video models need an audio track, and an endpoint cannot take audio in, so only the voiceover step can use your endpoint.
 - Generating video or voice can use provider credits.

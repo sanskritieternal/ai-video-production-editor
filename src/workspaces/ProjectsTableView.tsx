@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { RecentProject } from '../types';
 import { statProjectSummary, selectProjectFolder } from '../services/projectService';
 import { FolderIcon, AddIcon, SearchIcon, TrashIcon, EditIcon, CheckCircleIcon, XIcon } from '../components/icons';
+import { ActionBar, EmptyState } from '../components/calm/CalmParts';
+import './calmPages.css';
 
 interface ProjectsTableViewProps {
     recentProjects: RecentProject[];
@@ -252,20 +254,14 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
 
     return (
         <div className="h-full overflow-y-auto custom-scrollbar p-6 space-y-4">
-            <div className="phase-bar phase-bar__row">
-                <div>
-                    <h2 className="text-2xl font-semibold" style={cellStyle}>Projects</h2>
-                    <p className="text-sm" style={mutedStyle}>Open a saved workspace or switch to a different project folder.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <button onClick={() => { setCreateError(null); setNewProjectOpen(true); }} className="app-button app-secondary">
-                        <AddIcon className="w-4 h-4" /> New Project
-                    </button>
-                    <button onClick={onOpenProjectPicker} className="app-button app-primary">
-                        <FolderIcon className="w-4 h-4" /> Open Project Folder
-                    </button>
-                </div>
-            </div>
+            <ActionBar title="Projects" hint="Open a saved workspace or switch to a different project folder.">
+                <button onClick={() => { setCreateError(null); setNewProjectOpen(true); }} className="app-button app-secondary">
+                    <AddIcon className="w-4 h-4" /> New Project
+                </button>
+                <button onClick={onOpenProjectPicker} className="app-button app-primary">
+                    <FolderIcon className="w-4 h-4" /> Open Project Folder
+                </button>
+            </ActionBar>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -376,10 +372,7 @@ const ProjectsTableView: React.FC<ProjectsTableViewProps> = ({
             )}
 
             {rows.length === 0 ? (
-                <div className="app-panel flex flex-col items-center justify-center py-20 border-2 border-dashed" style={{ borderColor: 'var(--app-border)' }}>
-                    <span className="mb-4" style={mutedStyle}><FolderIcon className="w-12 h-12" /></span>
-                    <p className="text-sm" style={mutedStyle}>No recent projects yet. Save a project to see it here.</p>
-                </div>
+                <EmptyState title="No recent projects yet" text="Save a project to see it here." />
             ) : filteredRows.length === 0 ? (
                 <p className="text-sm py-8 text-center" style={mutedStyle}>No projects match this filter.</p>
             ) : (

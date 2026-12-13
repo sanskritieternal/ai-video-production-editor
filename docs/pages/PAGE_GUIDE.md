@@ -29,3 +29,4 @@ The built-in help for the app: how to use its pages, how script packages are wri
 - **Reference** pages are built from the app's source when the app is built, so they list what that version contains. The **Timeline** inside Reference shows every sync and whether it worked. A failed sync never removes anything: the last good pages stay.
 - In a development build, **Reference** also has a **Run guide sync** button and a badge that says when the pages are out of date. Installed apps do not have them.
 - For the full release list, use the **Changelog** page.
+- The title and search sit in a bar at the top that stays in view while you scroll.

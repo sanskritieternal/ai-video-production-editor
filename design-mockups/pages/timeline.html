@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Timeline</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* ===== studio shell (full-bleed) ===== */
+.ppx{margin:-20px -28px 0;height:calc(100vh - 56px);display:flex;flex-direction:column;overflow:hidden;background:var(--bg);font-size:12px;position:relative}
+.ppx .btn{padding:3px 9px;font-size:12px}.ppx .btn.ic{padding:3px 7px}
+.ppx select,.ppx input[type=text],.ppx input[type=number],.ppx input[type=search],.ppx textarea{padding:4px 7px;font-size:12px}
+.hide{display:none !important}
+.modebar{display:flex;gap:10px;align-items:center;padding:5px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.modebar nav{display:flex;gap:2px}.modebar nav button{border:0;background:transparent;padding:5px 14px;border-radius:var(--r1);cursor:pointer;color:var(--fg2);font-weight:500}.modebar nav button.on{background:var(--acc-soft);color:var(--acc);font-weight:700}.modebar nav button[disabled]{opacity:.4;cursor:not-allowed}
+.modebar .ttl{flex:1;text-align:center;font-weight:600}
+.wsbar{display:flex;gap:6px;align-items:center;padding:4px 12px;background:var(--surface2);border-bottom:1px solid var(--line);position:relative;flex-wrap:wrap}
+.wsbar .ws{border:1px solid transparent;background:transparent;border-radius:var(--r1);padding:3px 11px;cursor:pointer;color:var(--fg2)}.wsbar .ws.on{background:var(--surface);border-color:var(--line2);color:var(--fg);font-weight:600}
+.wsbar .sp{margin-left:auto}
+.safebox{display:none;position:absolute;border:1px dashed var(--acc);pointer-events:auto;z-index:2}.safeon .safebox{display:block}.dvh{position:absolute;left:4px;right:4px;top:calc(46% + 2px);height:4px;z-index:3;cursor:row-resize;opacity:0}.ppx.classic .dvh{display:none}
+.dock{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,46fr) minmax(0,54fr);gap:4px;padding:4px;position:relative}
+.dtop{display:grid;grid-template-columns:var(--ta,1fr 1fr);gap:4px;min-height:0}
+.bot{display:grid;grid-template-columns:var(--pw,30%) 38px minmax(0,1fr) var(--mw,64px);gap:4px;min-height:0}
+.dk{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--r1)}
+.dk.mx{position:absolute;inset:4px;z-index:25}
+.dk-h{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--line);background:var(--surface2);padding:0 4px 0 2px;min-height:28px}
+.dk-h .tabs{border:0;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.dk-h .tab{padding:5px 9px;font-size:12px;position:relative}.dk-h .tab .pm{margin-left:5px;opacity:.7;font-size:11px;cursor:pointer}
+.dk-h .tl2{display:flex;gap:2px;align-items:center}
+.dk-b{flex:1;min-height:0;overflow:auto;padding:8px 10px;position:relative}
+.dk-b.flush{padding:0}
+.pmenu{position:absolute;right:4px;top:30px;z-index:40;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);padding:3px;min-width:200px;display:none}.pmenu.on{display:block}
+.pmenu div{padding:5px 10px;border-radius:5px;cursor:pointer}.pmenu div:hover{background:var(--sunken)}.pmenu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:4px 8px;align-items:center}.kv .k{color:var(--fg3);font-size:11px}
+.mon-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 8px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.stage{position:relative;flex:1;min-height:60px;background:#000;display:grid;place-items:center;color:#cfcfe0;text-align:center;overflow:hidden}
+.stage .pic{position:absolute;inset:0;background:linear-gradient(#bcd9f2,#e6d9b8 58%,#9a8a6a)}
+.stage .pic i{position:absolute;bottom:14%;width:8%;height:40%;border-radius:45% 45% 10% 10%}
+.stage .ov{position:absolute;inset:0;pointer-events:none}
+.stage .drop{position:absolute;top:6px;right:8px;background:#000a;border-radius:99px;padding:1px 9px;color:#7ee0a8;font-size:11px;cursor:pointer;pointer-events:auto}
+.stage .brush{position:absolute;left:8px;bottom:8px}
+.tbar{display:flex;gap:4px;align-items:center;padding:4px 8px;border-top:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+.tbar input[type=range]{flex:1;min-width:80px;accent-color:var(--acc)}
+.tbar .pl{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid var(--acc);color:var(--acc)}
+.tc{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace;cursor:text;border:1px solid transparent;border-radius:5px;padding:1px 5px}.tc:hover{border-color:var(--line2)}
+.mark{color:var(--acc);font-weight:700}
+.sw2{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:middle}
+.chipset{display:flex;gap:5px;flex-wrap:wrap}
+.mi{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.mi .c{position:relative;aspect-ratio:1;border-radius:var(--r1);border:1px solid var(--line);overflow:hidden;cursor:pointer;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);color:#fff}
+.mi .c.a{background:linear-gradient(135deg,#2d9d78,#14513c)}.mi .c.v2{background:linear-gradient(135deg,#f0a35e,#8f3b3b)}.mi .c.img{background:linear-gradient(135deg,#4aa3d8,#1b4f73)}
+.mi .c .n{position:absolute;left:5px;bottom:4px;right:5px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi .c .d{position:absolute;right:5px;top:4px;font-size:10px;background:#0008;border-radius:99px;padding:0 6px}
+.mi .c .tg{position:absolute;left:5px;top:4px;font-size:10px;background:#0008;border-radius:99px;padding:0 6px}
+.mi .c .hv{position:absolute;inset:0;background:#000c;display:none;flex-direction:column;gap:3px;padding:5px;font-size:10px}.mi .c:hover .hv{display:flex}
+.row-i{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);cursor:pointer}.row-i:hover{background:var(--surface2)}
+.tree .f{font-weight:650;padding:5px 4px;cursor:pointer;display:flex;gap:6px;align-items:center}.tree .f::before{content:"›";color:var(--fg3);transition:.15s}.tree .f.open::before{transform:rotate(90deg)}.tree .ch{display:none;padding:2px 0 6px 16px}.tree .ch.open{display:block}
+.tree .it{padding:3px 8px;border-radius:5px;cursor:grab;display:flex;gap:6px;align-items:center}.tree .it:hover{background:var(--sunken)}.tree .it.off{opacity:.45}
+.sect{border:1px solid var(--line);border-radius:var(--r1);margin-bottom:6px}.sect>summary{padding:5px 9px;cursor:pointer;font-weight:650;list-style:none;display:flex;gap:6px;align-items:center}.sect>summary::before{content:"›";color:var(--fg3);transition:.15s}.sect[open]>summary::before{transform:rotate(90deg)}.sect>.in{padding:2px 9px 8px}
+.num{display:grid;grid-template-columns:90px 1fr 54px 20px;gap:5px;align-items:center;margin:3px 0}.num input[type=range]{accent-color:var(--acc);width:100%}
+.mixer{display:flex;gap:6px;height:100%}.strip2{width:62px;border:1px solid var(--line);border-radius:var(--r1);display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 2px;background:var(--surface2)}
+.strip2 input[type=range]{writing-mode:vertical-lr;direction:rtl;height:92px;accent-color:var(--acc)}.strip2 .mt{width:6px;height:92px;background:var(--line);border-radius:3px;position:relative;overflow:hidden}.strip2 .mt i{position:absolute;bottom:0;left:0;right:0;background:var(--ok)}
+.ibtn{width:22px;height:22px;padding:0 !important;border-radius:5px;font-size:11px}.ibtn.on{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
+.itabs{display:flex;gap:2px;padding:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}.itabs button{border:0;background:transparent;border-radius:6px;padding:3px 8px;cursor:pointer;color:var(--fg2);font-size:12px}.itabs button.on{background:var(--acc-soft);color:var(--acc);font-weight:650}
+.seg.s2 button{padding:3px 10px;font-size:12px}
+.finding{border:1px solid var(--line);border-radius:var(--r1);padding:6px 9px;margin-bottom:5px}
+.ptile{border:1px solid var(--line);border-radius:var(--r1);padding:6px;cursor:pointer;background:var(--surface)}.ptile:hover{border-color:var(--acc)}.ptile .im{aspect-ratio:16/9;border-radius:5px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);margin-bottom:4px;position:relative;color:#fff;display:grid;place-items:end start;padding:3px 6px;font-size:10px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.step{display:flex;gap:8px;margin-bottom:10px}.step .n{width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--acc-fg);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.opr{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--r1);padding:6px 8px;margin-bottom:4px}
+/* ===== timeline ===== */
+.tlr{display:flex;flex-direction:column;height:100%;min-height:0}
+.tl-h{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:4px 8px;border-bottom:1px solid var(--line);background:var(--surface2)}
+.tl-h .vr{width:1px;height:18px;background:var(--line2);margin:0 4px}
+.tl-h input[type=range]{width:90px;accent-color:var(--acc)}
+.tl-scroll{flex:1;overflow:auto;position:relative;min-height:0}
+.tl-in{position:relative;min-width:100%}
+.tl-row{display:flex;border-bottom:1px solid var(--line)}
+.tl-hd{width:156px;flex:none;position:sticky;left:0;z-index:6;background:var(--surface);border-right:1px solid var(--line);padding:3px 6px;display:flex;flex-direction:column;gap:2px;justify-content:center}
+.tl-hd .r1{display:flex;gap:4px;align-items:center}.tl-hd .tg2{width:22px;height:18px;border-radius:4px;border:1px solid var(--line2);text-align:center;cursor:pointer;font-size:10px;font-weight:700;background:var(--surface2);display:grid;place-items:center}.tl-hd .tg2.on{background:var(--acc);color:var(--acc-fg);border-color:var(--acc)}
+.tl-ln{position:relative;flex:1}
+.tl-ruler{height:24px;background:var(--surface2);cursor:pointer;position:relative}
+.tl-ruler span{position:absolute;top:5px;font-size:10px;color:var(--fg3);border-left:1px solid var(--line2);padding-left:3px;height:16px}
+.clip{position:absolute;top:3px;bottom:3px;border-radius:5px;border:1px solid var(--acc);background:var(--acc-soft);color:var(--fg);overflow:hidden;padding:2px 6px;cursor:pointer;font-size:11px;white-space:nowrap}
+.clip.audio{background:var(--ok-soft);border-color:var(--ok)}.clip.title{background:var(--warn-soft);border-color:var(--warn)}.clip.image{background:var(--info-soft);border-color:var(--info)}
+.clip.sel{box-shadow:0 0 0 2px var(--acc);z-index:2}.clip.dis{opacity:.4}.clip .mt{font-size:10px;color:var(--fg2);margin-left:5px}
+.clip .wf{position:absolute;left:0;right:0;bottom:2px;height:12px;opacity:.55;background:repeating-linear-gradient(90deg,var(--ok) 0 2px,transparent 2px 5px)}
+.phd{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);z-index:8;pointer-events:none}
+.gapb{position:absolute;top:3px;bottom:3px;border:1px dashed var(--warn);border-radius:5px;color:var(--warn);background:var(--warn-soft);font-size:10px;padding:2px 6px;overflow:hidden;white-space:nowrap}.gapb button{display:none;margin-left:6px}.gapb:hover button{display:inline}
+.cover{position:absolute;top:3px;height:16px;border-radius:99px;background:var(--warn-soft);color:var(--warn);font-size:10px;padding:0 8px;cursor:pointer;border:0}
+.emptyc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:var(--fg3);display:none}
+.mk{position:absolute;top:0;width:10px;height:14px;background:var(--warn);clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%);cursor:pointer;z-index:5}
+.tlmenu{position:fixed;z-index:60;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);padding:3px;min-width:230px;display:none}.tlmenu.on{display:block}
+.tlmenu div{display:flex;padding:4px 10px;border-radius:5px;cursor:pointer}.tlmenu div:hover{background:var(--sunken)}.tlmenu div kbd{margin-left:auto;color:var(--fg3);font-size:10px}.tlmenu div.dg{color:var(--bad)}.tlmenu div.ds{opacity:.4;cursor:not-allowed}.tlmenu hr{border:0;border-top:1px solid var(--line);margin:3px 0}.tlmenu .hd{font-weight:700;padding:4px 10px;color:var(--fg3)}
+.tools{display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 0}.tools button{width:30px;height:30px;border:1px solid transparent;border-radius:6px;background:transparent;cursor:pointer;color:var(--fg2);font-size:14px}.tools button.on{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}.tools button:hover{background:var(--sunken)}
+.meters{display:flex;gap:6px;justify-content:center;align-items:flex-end;height:calc(100% - 20px);padding:6px 8px}.meters .bar{width:10px;height:100%;background:linear-gradient(to top,var(--ok) 60%,var(--warn) 60% 85%,var(--bad) 85%);border-radius:3px;position:relative;opacity:.85}.meters .bar::after{content:"";position:absolute;left:0;right:0;top:0;height:var(--lv,35%);background:var(--sunken)}
+/* classic layout: CSS only */
+.ppx.classic .dock{grid-template-rows:auto minmax(0,1fr) minmax(120px,38%);grid-template-columns:20% minmax(0,1fr) 20%}
+.ppx.classic .dtop,.ppx.classic .bot{display:contents}
+.ppx.classic #g-p{grid-column:1;grid-row:1/4}.ppx.classic #g-a{grid-column:3;grid-row:1/4}
+.ppx.classic #cbar{display:flex !important;grid-column:2;grid-row:1}.ppx.classic #g-pr{grid-column:2;grid-row:2}.ppx.classic #g-tl{grid-column:2;grid-row:3}
+.ppx.classic #g-tools,.ppx.classic #g-mt,.ppx.classic #modebar,.ppx.classic .proonly{display:none !important}
+.ppx:not(.classic) .classonly{display:none !important}
+.cbar{display:none;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r1)}
+/* overlays */
+.ovl{position:absolute;inset:0;z-index:80;background:#000a;display:none;place-items:center;padding:20px}.ovl.on{display:grid}
+.ovl .dlg{background:var(--surface);border-radius:var(--r2);box-shadow:var(--sh);padding:16px 18px;max-width:760px;width:100%;max-height:100%;overflow:auto}
+.kb{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}.kb h4{margin:8px 0 3px;font-size:12px}.kb div.r{display:flex;justify-content:space-between;gap:10px}.kb kbd{border:1px solid var(--line2);border-radius:4px;padding:0 5px;font-size:11px;background:var(--surface2)}
+.toast2{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:var(--r1);padding:7px 14px;z-index:90;display:none}.toast2.on{display:block}
+.fs{position:absolute;inset:0;z-index:95;background:#000;color:#ddd;display:none;flex-direction:column;align-items:center;justify-content:center}.fs.on{display:flex}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D (studio/editor). Pro "Edit" dock layout: Source group + Program top, Project group + Tools + Timeline + Meters bottom. Classic layout is a CSS-only reflow. -->
+<div class="ppx" id="ppx">
+ <header class="modebar" id="modebar"><button class="btn quiet ic" title="Project overview">⌂</button>
+  <nav aria-label="Workspace"><button title="Review and import media">Import</button><button class="on" aria-current="page" title="Cut, color, effects, and audio">Edit</button><button title="Render the sequence">Export</button></nav>
+  <span class="ttl">The Jar That Lied</span><span class="badge acc" id="shuttle" style="visibility:hidden">◂ 2×</span></header>
+ <div class="wsbar" id="wsbar">
+  <button class="ws on" data-ws="editing" title="Source, Program, Project, and Timeline">Edit</button><button class="ws" data-ws="color" title="Large program monitor with effect controls">Color</button><button class="ws" data-ws="effects" title="Effect browser and effect controls in focus">Effects</button><button class="ws" data-ws="audio" title="Audio mixer and meters in focus">Audio</button><button class="ws" data-ws="classic" title="Traditional browser, monitor, and inspector layout">Classic</button>
+  <span class="sp"></span>
+  <span class="proonly row" style="gap:6px"><select id="aspect" aria-label="Sequence aspect ratio" style="width:130px"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option><option>1.85:1</option><option>2.35:1</option><option>2.39:1 (Scope)</option><option>Custom…</option></select>
+   <span id="cust" class="row hide" style="gap:4px"><input type="text" placeholder="2.39:1" style="width:60px"><span>or</span><input type="number" value="1280" aria-label="Width" style="width:62px"><span>×</span><input type="number" value="720" style="width:62px"></span></span>
+  <button class="btn quiet ic" title="Keyboard shortcuts (?)" onclick="ov('ovKeys',1)">⌨</button>
+  <span class="proonly" style="position:relative"><button class="btn sm" id="winBtn">Window ▾</button>
+   <div class="pmenu" id="winMenu" style="right:0;top:28px;width:210px;max-height:340px;overflow:auto"></div></span>
+  <button class="btn sm proonly" id="resetBtn" title="Reset the saved layout for this workspace">↺ Reset</button>
+ </div>
+
+ <div class="dock" id="dock"><div class="dvh" title="Drag to resize · Double-click to reset"></div>
+  <div class="cbar" id="cbar">
+   <span class="t-label">Monitor view</span><div class="seg s2"><button class="on">Program</button><button>Source</button><button disabled title="Hide both side panels to use split view">Split</button></div>
+   <select aria-label="Sequence aspect ratio" style="width:100px"><option>16:9</option><option>9:16</option><option>Custom…</option></select>
+   <select aria-label="Panel layout" style="width:140px"><option>Layout…</option><option>Default</option><option>Wide Monitor</option><option>Edit Focus</option><option>Color Review</option><option>Media Import</option></select>
+   <button class="btn sm" title="Save the current panel arrangement as a layout">Save</button><button class="btn sm" title="Delete this saved layout" disabled>Delete</button>
+   <select aria-label="Overlay guides" title="Overlay guides" style="width:100px"><option>No guides</option><option>Thirds</option><option>Safe areas</option></select><select aria-label="Aspect mask" title="Aspect mask" style="width:84px"><option>No mask</option><option>2.39:1</option><option>1.85:1</option><option>16:9</option></select>
+   <nav class="row" aria-label="Browser panels" style="gap:2px"><button class="btn quiet sm" title="Source files and generated assets">Media</button><button class="btn quiet sm" title="References, characters, environments">Lookbook</button><button class="btn quiet sm" title="Lower thirds, subtitles, kinetic text">Titles</button><button class="btn quiet sm" title="Visual effects and generators">Effects</button><button class="btn quiet sm" title="Cut, fade and wipe transitions">Transitions</button><button class="btn quiet sm" title="Music prompt analysis and generation">Music</button><button class="btn quiet sm" title="AI segment selection and verification">Auto Cut</button><button class="btn quiet sm" title="Plan and apply safe AI edit suggestions">Agent</button></nav>
+   <span style="flex:1"></span><button class="btn sm" title="Hide side panels and enlarge the timeline (F)">Focus</button><button class="btn quiet ic" title="Keyboard shortcuts (?)" onclick="ov('ovKeys',1)">⌨</button>
+  </div>
+  <div class="dtop" id="top">
+   <!-- GROUP A -->
+   <section class="dk" id="g-a" data-g="a"><div class="dk-h"><div class="tabs" id="tabs-a"></div><div class="tl2"><button class="btn quiet ic" data-mx="g-a" title="Maximize (`)">⤢</button></div></div>
+    <div class="pmenu" id="pm-a"></div>
+    <div class="dk-b flush" id="body-a">
+     <!-- SOURCE -->
+     <div data-p="source" style="display:flex;flex-direction:column;height:100%">
+      <div class="mon-bar"><b>Source</b><span class="t-small" id="srcInfo"></span>
+       <select id="srcLoad" aria-label="Load project media into the source monitor" style="width:170px"><option value="">Load media…</option><option>pond-market-wide.mp4</option><option>mira-finds-jar.mp4</option><option>pip-peeks.mp4</option><option>narration-take3.wav</option></select>
+       <button class="btn sm hide" id="srcClear">Clear</button>
+       <select class="proonly" aria-label="Source playback resolution" title="Source playback resolution for the effect preview (export always uses full resolution)" style="width:70px"><option>Full</option><option>1/2</option><option>1/4</option></select></div>
+      <div class="stage" id="srcStage"><div id="srcEmpty"><b>No source loaded</b><div style="max-width:300px;margin:4px auto 0">Pick a clip from the menu above or double-click media in the Browser to review it here and mark in and out points.</div></div><div class="hide" id="srcAudio" style="max-width:300px;margin:4px auto 0;text-align:center"><b>pond-market-ambience.wav</b><div>Audio source · use the transport below to audition and mark a range.</div></div><div class="pic hide" id="srcPic"><i style="left:44%;background:#f76b15"></i></div></div>
+      <div class="tbar" id="srcT"></div>
+      <div class="tbar" style="justify-content:flex-end;border-top:0"><button class="btn primary" id="srcIns" disabled title="Insert the marked range at the playhead, pushing later clips back">Insert</button><button class="btn" id="srcOvw" disabled title="Overwrite the timeline at the playhead with the marked range">Overwrite</button></div>
+     </div>
+     <!-- EFFECT CONTROLS -->
+     <div data-p="fxc" class="hide" style="padding:8px 10px">
+      <div id="fxcEmpty" class="empty hide"><b>No clip selected</b><div>Select a clip in the timeline to adjust motion, opacity, and effects. Effects from the Effects panel can be dragged here.</div></div>
+      <div id="fxcMain">
+       <div class="row" style="margin-bottom:6px"><div class="tabs" style="border:0"><span class="tab">Source · pond-market-wide.mp4</span><span class="tab on">Sequence · <span id="fxcName">Shot 2</span></span></div><span class="t-small">00:00:04 – 00:00:09</span><button class="btn quiet ic" style="margin-left:auto" title="Hide keyframe timeline" onclick="this.classList.toggle('on')">◫</button></div>
+       <div class="t-small" style="margin-bottom:6px">Keyframe lane (video): 2 keyframes</div>
+       <div class="row" style="margin-bottom:6px;gap:6px"><span class="t-small">2 selected</span><button class="btn sm" title="Interpolation for selected keyframes">Interpolation ▾</button><span class="t-small">menu title: Interpolation (2)</span></div>
+       <details class="sect" open><summary>Motion <button class="btn quiet ic" style="margin-left:auto" title="Reset Motion">↺</button></summary><div class="in">
+        <div class="num"><span>Position X</span><input type="range" min="-100" max="200" value="50"><input type="number" value="50" title="Drag to change (Shift: coarse, Alt: fine) · Click to enter a value · Double-click to reset"><button class="btn quiet ibtn" title="Keyframe">⏱</button></div>
+        <div class="num"><span>Position Y</span><input type="range" min="-100" max="200" value="50"><input type="number" value="50"><button class="btn quiet ibtn">⏱</button></div>
+        <div class="num"><span>Scale</span><input type="range" min="10" max="300" value="100"><input type="number" value="100"><button class="btn quiet ibtn">⏱</button></div>
+        <div class="num"><span>Rotation</span><input type="range" min="-180" max="180" value="0"><input type="number" value="0"><button class="btn quiet ibtn">⏱</button></div>
+        <div class="t-small">Rotation appears in the preview; HQ export does not apply it yet.</div></div></details>
+       <details class="sect" open><summary>Opacity <button class="btn quiet ic" style="margin-left:auto">↺</button></summary><div class="in">
+        <div class="num"><span>Opacity %</span><input type="range" value="100"><input type="number" value="100"><button class="btn quiet ibtn">⏱</button></div>
+        <div class="kv"><span class="k">Blend mode</span><select><option>Normal</option><option>Darken</option><option>Multiply</option><option>Lighten</option><option>Screen</option><option>Color dodge</option><option>Overlay</option><option>Soft light</option><option>Difference</option></select></div></div></details>
+       <details class="sect"><summary>Volume <button class="btn quiet ic" style="margin-left:auto">↺</button></summary><div class="in"><div class="num"><span>Level %</span><input type="range" max="200" value="100"><input type="number" value="100"><span class="t-small">0 dB</span></div></div></details>
+       <details class="sect" open><summary>GPU effects (Buckswood Post Plugins FX) <span class="badge neutral">1</span></summary><div class="in">
+        <div class="opr"><input type="checkbox" checked><div style="flex:1"><b>Film Emulation</b><div class="kv" style="margin-top:4px"><span class="k">Preset</span><select><option>Kodak 5219</option></select><span class="k">Opacity (Mix)</span><input type="range" value="80"></div></div><span class="row" style="gap:2px"><button class="btn quiet ibtn">↑</button><button class="btn quiet ibtn">↓</button><button class="btn quiet ibtn" title="Reset all">↺</button><button class="btn quiet ibtn">✕</button></span></div>
+        <div class="t-small">Empty: "No GPU effects yet. Add an effect or drag one here from the Effects panel."</div>
+        <button class="btn sm" style="margin-top:6px" onclick="el('fxPick').classList.toggle('hide')">+ Add effect</button>
+        <div id="fxPick" class="hide" style="border:1px solid var(--line);border-radius:var(--r1);padding:6px;margin-top:6px"><input type="search" placeholder="Search effects…"><div class="chipset" style="margin:6px 0"><span class="chip on">All</span><span class="chip">Optics Lab</span><span class="chip">Film</span></div><div class="row"><button class="btn sm">Rescan OFX plugins</button><button class="btn sm" onclick="el('fxPick').classList.add('hide')">Cancel</button></div></div></div></details>
+       <details class="sect"><summary>Video effects (Looks)</summary><div class="in"><div class="num"><span>Warm Tone</span><input type="range" value="60"><span>Intensity 60 %</span></div><div class="t-small">Edit and remove looks in the Properties tab.</div></div></details>
+      </div>
+     </div>
+     <!-- AUDIO MIXER -->
+     <div data-p="mixer" class="hide" style="padding:8px 10px"><div id="mixerStrips" class="mixer"></div><div class="t-small" style="margin-top:6px">Faders control the volume of the clip at the playhead. Levels are estimated from the waveform; video clips without a waveform show no level.</div></div>
+     <!-- PROPERTIES / INSPECTOR -->
+     <div data-p="props" class="hide" style="display:flex;flex-direction:column;height:100%">
+      <div class="row" style="padding:6px 10px;border-bottom:1px solid var(--line)"><b class="t-section" id="inspH">Inspector</b><span class="badge acc">V</span><span id="inspSub">Shot 2 · Mira finds the jar</span></div>
+      <div class="itabs" role="tablist" aria-label="Inspector sections" id="itabs"><button class="on" data-i="clip">Clip</button><button data-i="transform">Transform</button><button data-i="motion">Motion</button><button data-i="keys">Keyframes</button><button data-i="fx">Effects</button><button data-i="lens">Lens &amp; Film FX</button><button data-i="color">Color</button><button data-i="trans">Transition</button><button data-i="text">Text</button><button data-i="ai">Assistant</button></div>
+      <div style="flex:1;overflow:auto;padding:8px 10px" id="ibody">
+       <div data-i="clip"><div class="kv" style="margin-bottom:8px"><span class="k">Name</span>Shot 2 · Mira finds the jar<span class="k">Type</span>Video<span class="k">On timeline</span>4.0 s<span class="k">In · out</span>0.0 s · 5.0 s</div>
+        <div class="num"><span>Speed</span><input type="range" min="0.25" max="4" step="0.05" value="1"><span>1.0×</span><span></span></div>
+        <label class="row" style="margin:6px 0"><input type="checkbox" id="ramp"> Speed ramp (speed changes across the clip)</label>
+        <div id="rampBox" class="hide"><div class="num"><span>Start speed</span><input type="range" min="0.1" max="4" step="0.1" value="1"><span>1.0×</span><span></span></div><div class="num"><span>End speed</span><input type="range" min="0.1" max="4" step="0.1" value="2"><span>2.0×</span><span></span></div>
+         <div class="kv"><span class="k">Shape</span><select><option>Even</option><option>Late (changes most near the end)</option><option>Early (changes most near the start)</option></select></div><button class="btn sm" style="margin-top:6px">Set clip length to 3.0 s</button><div class="callout warn" style="margin-top:6px"><span>⚠</span><span>Longer clip would collide with the next clip.</span></div></div>
+        <div class="kv" style="margin-top:6px"><span class="k">Blend</span><select><option>Normal</option><option>Screen · lighten</option><option>Overlay · contrast</option><option>Multiply · darken</option><option>Darken</option><option>Lighten</option><option>Color dodge</option><option>Soft light</option><option>Difference</option></select></div></div>
+       <div data-i="transform" class="hide"><div class="num"><span>Scale</span><input type="range" min="10" max="300" value="100"><span>100%</span><span></span></div><div class="num"><span>Opacity</span><input type="range" value="100"><span>100%</span><span></span></div><div class="num"><span>Position X</span><input type="range" value="50"><span>50%</span><span></span></div><div class="num"><span>Position Y</span><input type="range" value="50"><span>50%</span><span></span></div>
+        <div class="card flat" style="padding:8px;margin-top:8px"><b>Follow a point</b><div class="t-small">Make this clip track a point on the video clip beneath it.</div><button class="btn sm" style="margin-top:6px" onclick="ov('ovTrack',1)" title="Put this clip over a video clip first">Follow a point…</button></div><div class="t-small" style="margin-top:6px">Double-click a value to reset it.</div></div>
+       <div data-i="motion" class="hide"><label class="switch on" onclick="this.classList.toggle('on')"><i></i>Ken Burns</label><div class="t-small">Slow push and pan from a start to an end framing.</div>
+        <div class="t-over" style="margin:8px 0 2px">Start framing</div><div class="num"><span>Scale</span><input type="range" min="1" max="3" step="0.05" value="1"><span>1.0×</span><span></span></div><div class="num"><span>Pan X</span><input type="range" min="-50" max="50" value="0"><span>0</span><span></span></div><div class="num"><span>Pan Y</span><input type="range" min="-50" max="50" value="0"><span>0</span><span></span></div>
+        <div class="t-over" style="margin:8px 0 2px">End framing</div><div class="num"><span>Scale</span><input type="range" min="1" max="3" step="0.05" value="1.4"><span>1.4×</span><span></span></div><div class="num"><span>Pan X</span><input type="range" min="-50" max="50" value="10"><span>10</span><span></span></div><div class="num"><span>Pan Y</span><input type="range" min="-50" max="50" value="-5"><span>-5</span><span></span></div></div>
+       <div data-i="keys" class="hide"><div class="t-small">Park the playhead where the value should land, then add a key for that property.</div><div class="chipset" style="margin:6px 0"><span class="chip">+ Scale</span><span class="chip">+ Opacity</span><span class="chip">+ Pos X</span><span class="chip">+ Pos Y</span><span class="chip">+ Volume</span><span class="chip">+ FX · Film Emulation</span></div>
+        <div class="t-over">Keys · 2</div><div class="row-i"><span>1.2 s</span><b>Scale</b><span>100%</span><button class="btn quiet ibtn" style="margin-left:auto">✕</button></div><div class="row-i"><span>3.8 s</span><b>Scale</b><span>120%</span><button class="btn quiet ibtn" style="margin-left:auto">✕</button></div><div class="t-small">Empty: "No keyframes / Add one above — it is placed at the current playhead."</div></div>
+       <div data-i="fx" class="hide"><div class="t-over">Effect stack · 1</div><div class="opr"><div style="flex:1"><b>Warm Tone</b><div class="num" style="grid-template-columns:70px 1fr 40px"><span>Intensity</span><input type="range" value="60"><span>60%</span></div></div><span class="row" style="gap:3px"><button class="btn sm" title="Add an intensity keyframe at the playhead">Key</button><button class="btn sm" title="20-frame burst: 0 → 100 → 0 around the playhead">Burst</button><button class="btn quiet ibtn">✕</button></span></div>
+        <div class="t-small">Empty: "No effects yet / Pick one from the Effects browser on the left — it lands here."</div>
+        <div class="t-over" style="margin-top:8px">Chroma key</div><div class="t-small">Add "Chroma Key" from the Effects browser, then set:</div><div class="kv"><span class="k">Key colour</span><span class="row"><input type="color" value="#00ff00" style="width:36px;padding:0"><input type="text" value="#00FF00" style="width:80px"></span><span class="k">Tolerance</span><input type="range" value="30"></div></div>
+       <div data-i="lens" class="hide"><div class="t-small">GPU effects from Buckswood Post Plugins (Optics Lab, Film Emulation…). Identical in preview and export.</div><div class="opr" style="margin-top:6px"><input type="checkbox" checked><b>Film Emulation</b></div></div>
+       <div data-i="color" class="hide"><div class="kv"><span class="k">Look preset</span><select><option>Choose a look…</option><optgroup label="Film Stock"><option>Kodak Portra</option></optgroup><optgroup label="Clean Cinematic"><option>Teal and Orange</option></optgroup><optgroup label="Vintage/Lo-fi"><option>VHS</option></optgroup></select></div>
+        <div class="t-over" style="margin:8px 0 2px">Primaries</div><div class="num"><span>Brightness</span><input type="range" max="200" value="100"><span>100%</span><span></span></div><div class="num"><span>Contrast</span><input type="range" max="200" value="105"><span>105%</span><span></span></div><div class="num"><span>Saturation</span><input type="range" max="200" value="110"><span>110%</span><span></span></div><div class="num"><span>Hue</span><input type="range" max="360" value="0"><span>0°</span><span></span></div>
+        <div class="t-over" style="margin:8px 0 2px">Film</div><div class="kv"><span class="k">Emulation</span><select><option>Kodak 5219</option><option>Custom .cube</option></select><span class="k">Strength</span><input type="range" value="70"><span class="k">Grain</span><input type="range" value="25"></div><div class="row" style="margin-top:4px"><button class="btn sm">Import .cube</button><button class="btn sm">Clear custom</button></div>
+        <div class="t-over" style="margin:8px 0 2px">Glow &amp; lens</div><div class="kv"><span class="k">Halation</span><input type="range" value="10"><span class="k">Bloom</span><input type="range" value="15"><span class="k">Vignette</span><input type="range" value="20"></div></div>
+       <div data-i="trans" class="hide"><div class="empty">No transition<div>Choose one in the Transitions browser — it is added at the end of this clip.</div></div><div class="card flat" style="padding:8px;margin-top:8px"><div class="row"><b>Outgoing</b><button class="btn sm" style="margin-left:auto">Remove</button></div><div class="kv" style="margin-top:6px"><span class="k">Type</span><select><option>Cross Fade</option><option>Fade to Black</option><option>… 14 transitions</option></select><span class="k">Duration (s)</span><input type="number" min="0.1" step="0.1" value="1.0"></div></div></div>
+       <div data-i="text" class="hide"><div class="field"><label class="t-label">Text</label><textarea rows="3">Mira finds the jar</textarea></div><div class="kv"><span class="k">Font</span><select><option>Inter</option></select><span class="k">Colour</span><span class="row"><input type="color" value="#ffffff" style="width:36px;padding:0"><input type="text" value="#FFFFFF" style="width:80px"></span><span class="k">Size</span><input type="range" min="12" max="128" value="48"><span class="k">Position</span><div style="display:grid;grid-template-columns:repeat(3,22px);gap:3px"><i class="chip" title="top left"></i><i class="chip" title="top"></i><i class="chip" title="top right"></i><i class="chip" title="left"></i><i class="chip" title="center"></i><i class="chip" title="right"></i><i class="chip" title="bottom left"></i><i class="chip on" title="bottom"></i><i class="chip" title="bottom right"></i></div></div>
+        <details class="sect" style="margin-top:8px"><summary>Font library <span class="t-small">12 fonts</span></summary><div class="in"><input type="search" placeholder="Search fonts"><div class="row" style="margin:6px 0"><input type="text" placeholder="Add a font family by name" style="flex:1"><button class="btn sm">Add</button></div><div class="row"><button class="btn sm">Upload font file</button><button class="btn sm">Scan local fonts</button></div></div></details></div>
+       <div data-i="ai" class="hide"><div class="t-small">Select a clip to edit it here. Until then, ask the assistant anything about the cut.</div><div class="card flat" style="padding:8px;margin-top:6px"><div class="row"><select style="flex:1"><option>Conversation 1</option></select><button class="btn sm">New chat</button></div><div class="row" style="margin:4px 0;gap:4px"><button class="btn sm">Rename</button><button class="btn sm">Archive</button><button class="btn sm">Delete</button><button class="btn sm">Export</button></div><input type="search" placeholder="Search"><div class="row" style="margin:4px 0"><select><option>Provider</option></select><select><option>Model</option></select></div><textarea rows="2" placeholder="Ask about this cut…"></textarea><button class="btn sm" style="margin-top:4px">Clear chat</button></div></div>
+      </div>
+     </div>
+     <!-- TRANSITIONS (not docked by default) -->
+     <div data-p="transitions" class="hide" style="padding:8px 10px"><div class="row"><b>Transitions</b><span class="badge neutral">14</span></div><input type="search" placeholder="Search transitions" style="margin:6px 0"><div class="itabs" style="padding:0 0 6px"><button class="on">All</button><button>Dissolves</button><button>Motion</button><button>Cinematic</button></div>
+      <div class="pgrid" id="trGrid"></div><div class="t-small" style="margin-top:6px">No clip: "Select a clip on the timeline — the transition is added at its end." With clip: "Hover to preview · click to add at the end of the selected clip".</div></div>
+    </div>
+   </section>
+
+   <!-- PROGRAM -->
+   <section class="dk" id="g-pr"><div class="dk-h"><div class="tabs"><span class="tab on" style="cursor:default">Program</span></div><div class="tl2"><button class="btn quiet ic" data-mx="g-pr" title="Maximize (`)">⤢</button></div></div>
+    <div class="stage" id="progStage" ondblclick="fs(1)" title="Double-click for fullscreen"><div class="safebox" title="Action safe" style="inset:5%"></div><div class="safebox" title="Title safe" style="inset:10%"></div>
+     <div class="pic" id="progPic"><i style="left:38%;background:#f76b15"></i><i style="left:54%;background:#3a86ff;height:32%"></i></div>
+     <div class="ov"><div class="drop" id="drop" title="Click to reset" onclick="this.textContent='24 fps · 0 dropped'">24 fps · 2 dropped</div><button class="btn sm brush hide" style="pointer-events:auto" title="Open image editor" onclick="ov('ovLook',1)">🖌</button></div>
+     <div id="progEmpty" class="hide" style="position:relative"><b>Your sequence is empty</b><div>Drag media from the Project panel onto a track, or set In/Out in the Source monitor and press Insert.</div></div></div>
+    <div class="mon-bar" style="border-top:1px solid var(--line);border-bottom:0">
+     <span class="tc" title="Click to type" aria-label="Enter timecode" id="progTc">00:00:04:08</span>
+     <select aria-label="Zoom level" title="Zoom level" style="width:70px"><option>Fit</option><option>25 %</option><option>50 %</option><option>75 %</option><option>100 %</option><option>150 %</option><option>200 %</option></select>
+     <select aria-label="Playback resolution" style="width:62px"><option>Full</option><option>1/2</option><option>1/4</option></select>
+     <button class="btn quiet ic" title="Toggle safe margins (Action safe, Title safe)" onclick="this.classList.toggle('on');document.getElementById('progStage').classList.toggle('safeon')">▣</button>
+     <select aria-label="Guides" title="Overlay guides" style="width:110px"><option>No guides</option><option>Thirds</option><option>Safe areas</option><option>Thirds + safe areas</option></select>
+     <select aria-label="Mask" title="Aspect-ratio mask" style="width:80px"><option>No mask</option><option>2.39:1</option><option>1.85:1</option><option>16:9</option><option>4:3</option><option>1:1</option><option>9:16</option></select>
+     <select aria-label="Frame rate" style="width:66px"><option>24</option><option>25</option><option>30</option><option>60</option></select>
+     <span style="flex:1"></span><span class="t-small">Untitled Sequence</span><button class="btn quiet ic" title="Full screen (P / F11)" onclick="fs(1)">⛶</button><span class="t-small" title="Sequence duration">0:42:00</span></div>
+    <div class="tbar" id="progT"></div>
+    <div class="tbar" style="justify-content:flex-end;border-top:0"><span class="t-small" style="margin-right:auto">Markers ▾ <span id="mkTicks"></span></span>
+     <button class="btn ic" id="lift" title="Lift: remove the target-track In/Out range and leave a gap (;)">⇥ Lift</button><button class="btn ic" id="extract" title="Extract: remove the In/Out range and close the gap (')">⇤ Extract</button><button class="btn ic" title="Insert: place the source range at the playhead (,)" aria-label="Insert the source range at the playhead">Insert</button><button class="btn ic" title="Overwrite: replace at the playhead with the source range (.)" aria-label="Overwrite at the playhead with the source range">Overwrite</button></div>
+   </section>
+  </div>
+
+  <div class="bot" id="bot">
+   <!-- GROUP P -->
+   <section class="dk" id="g-p" data-g="p"><div class="dk-h"><div class="tabs" id="tabs-p"></div><div class="tl2" id="pTools"><span class="seg s2" id="viewSeg" aria-label="View"><button data-v="list" title="List view">☰</button><button data-v="icon" class="on" title="Icon view">▦</button></span><button class="btn quiet ic" data-mx="g-p" title="Maximize (`)">⤢</button></div></div>
+    <div class="pmenu" id="pm-p"></div>
+    <div class="dk-b" id="body-p">
+     <!-- PROJECT / MEDIA BIN -->
+     <div data-p="project">
+      <div class="row" style="margin-bottom:6px"><b class="t-section">Media Bin</b><div class="seg s2" id="binSeg" style="margin-left:auto"><button class="on" data-b="project">Project</button><button data-b="library">Library</button></div></div>
+      <div id="bin-project">
+       <div class="t-small">Smart bins are ranked against the current cut. · 8 clips in timeline · current gap 2.0s</div>
+       <input type="search" placeholder="Search current project media, prompts, generators..." style="margin:6px 0">
+       <div class="chipset" id="smart" style="margin-bottom:8px"></div>
+       <div class="mi" id="miIcon"></div>
+       <div id="miList" class="hide"><table class="tbl"><thead><tr><th>Name</th><th>Type</th><th>Duration</th><th>Status</th></tr></thead><tbody id="miRows"></tbody></table></div>
+       <div class="t-small" style="margin-top:8px">Empty: "Your media will appear here. / Upload files or collect footage from the library." · No match: "No media matches this smart bin."</div>
+      </div>
+      <div id="bin-library" class="hide">
+       <div class="t-small">Collect copies the file into the project; import by reference keeps it where it is.</div>
+       <input type="search" placeholder="Search library footage, projects, prompts..." style="margin:6px 0">
+       <div class="chipset" style="margin-bottom:8px"><span class="chip on">Footage</span><span class="chip">Audio</span><span class="chip">Stills</span><span class="chip">All</span></div>
+       <div class="mi"><div class="c"><span class="tg">Pond Market · video</span><span class="d">Queued</span><span class="n">fen-tower-establish.mp4</span><div class="hv"><b>Hover-scrub + clip picker</b><input type="range"><div>In/Out 0.0–6.0</div><button class="btn sm">Load to Source</button><button class="btn sm">Collect into Project</button><button class="btn sm">Collect + Add to Timeline</button></div></div>
+        <div class="c v2"><span class="tg">Old reel · video</span><span class="d">Collected</span><span class="n">nico-hedgehog-walk.mp4</span></div></div>
+       <div class="t-small" style="margin-top:6px">Other states: "Loading library assets..." · "No matching library assets found." · "Copying…" · "Copy Failed" · "Import by Reference" without a project path.</div>
+      </div>
+      <div class="row" style="margin-top:10px"><label class="btn">⇧ Upload Media<input type="file" multiple accept="video/*,image/*,audio/*" hidden></label></div>
+     </div>
+     <!-- EFFECTS -->
+     <div data-p="effects" class="hide"><input type="search" placeholder="Search effects" style="margin-bottom:6px"><div class="t-small" id="fxHint">Select a clip in the timeline to apply effects, or drag an effect onto a clip.</div><div class="tree" id="fxTree"></div></div>
+     <!-- MARKERS -->
+     <div data-p="markers" class="hide"><div class="row"><button class="btn sm" title="Add a marker at the playhead (M)" id="addMk">Add marker</button><span class="t-small" id="mkCount">2 markers</span></div>
+      <div id="mkList" style="margin:6px 0"></div>
+      <div id="mkEd" class="card flat" style="padding:8px"><div class="kv"><span class="k">Name</span><input type="text" placeholder="Marker 1"><span class="k">Position</span><span class="tc">00:00:05:00</span><span class="k" title="Marker duration (0 = point marker)">Duration</span><input type="number" value="0"><span class="k">Color</span><span class="row" role="radiogroup" aria-label="Marker color" style="gap:4px"><i class="sw2" title="Green" style="background:#12805c"></i><i class="sw2" title="Red" style="background:#c2410c"></i><i class="sw2" title="Violet" style="background:#7c6cf0"></i><i class="sw2" title="Orange" style="background:#e5a548"></i><i class="sw2" title="Yellow" style="background:#e9d85d"></i><i class="sw2" title="White" style="background:#eee;border:1px solid var(--line2)"></i><i class="sw2" title="Blue" style="background:#3a86ff"></i><i class="sw2" title="Cyan" style="background:#4cc2ff"></i></span><span class="k">Comment</span><textarea rows="2"></textarea></div><button class="btn sm danger" style="margin-top:6px">Delete marker</button></div>
+      <div class="t-over" style="margin:8px 0 2px">Program marks <span class="t-small">(Program In/Out)</span></div><div class="row-i"><span>In</span><span class="tc">00:00:02:00</span></div><div class="row-i"><span>Out</span><span class="tc">00:00:09:12</span></div><a href="#" onclick="return false" class="t-small">Clear In/Out</a>
+      <div class="t-over" style="margin:8px 0 2px">Source marks <span class="t-small">(Source In/Out)</span></div><div class="t-small">static: 0:00 – 0:06</div>
+      <div class="t-over" style="margin:8px 0 2px">Edit points (6)</div><div class="row-i"><span>▸</span><span class="tc">00:00:00:00</span></div><div class="row-i" style="background:var(--acc-soft)"><span>▸</span><span class="tc">00:00:04:00</span></div><div class="row-i"><span>◂</span><span class="tc">00:00:09:00</span></div>
+      <div class="t-small" style="margin-top:6px">No markers yet: "No sequence markers yet. M adds a marker at the playhead; Shift+M jumps to the next marker." · "Markers are saved with the project after a project folder is selected." · max 2000.</div></div>
+     <!-- HISTORY -->
+     <div data-p="history" class="hide"><div class="row"><button class="btn sm" title="Undo (Cmd/Ctrl+Z)">Undo</button><button class="btn sm" title="Redo (Cmd/Ctrl+Shift+Z)">Redo</button><a href="#" onclick="return false" style="margin-left:auto" class="t-small">Clear list</a></div>
+      <div class="row-i"><span class="t-small">— </span>Session start</div><div class="row-i"><span class="t-small">14:02:11</span>Insert Shot 1</div><div class="row-i"><span class="t-small">14:02:40</span>Split at playhead</div><div class="row-i"><span class="t-small">14:03:05</span>Add marker</div>
+      <div class="t-small" style="margin-top:6px">Log for this session (view only; jumping to a step is not available). Undo and Redo use the app history.</div></div>
+     <!-- INFO -->
+     <div data-p="info" class="hide"><div class="t-over">Selection</div><div class="kv" id="infoSel"></div><div class="t-over" style="margin-top:8px">Source</div><div class="kv"><span class="k">Media</span>pond-market-wide.mp4<span class="k">Duration</span>0:08.0</div><div class="t-small">Empty: "No media in the Source monitor."</div>
+      <div class="t-over" style="margin-top:8px">Sequence</div><div class="kv"><span class="k">Playhead</span>00:00:04:08<span class="k">Duration</span>0:42:00<span class="k">Format</span>1920×1080<span class="k">Tracks</span>2 Video · 2 Audio<span class="k">Clips</span>8</div></div>
+     <!-- TITLES -->
+     <div data-p="titles" class="hide"><div class="row"><b class="t-section">Titles</b><div class="seg s2" id="titSeg" style="margin-left:auto"><button class="on" data-t="presets">Presets</button><button data-t="style">Style</button><button data-t="subs">Subtitles</button><button data-t="review">Review · 2 findings</button></div></div>
+      <div id="tit-presets" style="margin-top:8px"><div class="itabs" style="padding:0 0 6px" aria-label="Preset family"><button class="on">All</button><button>Lower thirds</button><button>Kinetic</button><button>Subtitles</button></div>
+       <div class="pgrid"><div class="ptile"><div class="im">Mira<span style="margin-left:auto">3.0s</span></div><b>Clean Lower Third</b><div class="row"><button class="btn sm">Add</button><button class="btn sm" title="Apply this style to the selected clip">To selected</button></div></div><div class="ptile"><div class="im">Pip</div><b>Bold Lower Third</b></div><div class="ptile"><div class="im">POP</div><b>Kinetic Punch</b></div><div class="ptile"><div class="im">Rise</div><b>Kinetic Rise</b></div><div class="ptile"><div class="im">…</div><b>Subtitle Clean</b></div><div class="ptile"><div class="im">…</div><b>Subtitle Doc</b></div></div>
+       <div class="t-small" style="margin-top:6px">Click a preset to add it as a new clip at the playhead · hover for "To selected"</div></div>
+      <div id="tit-style" class="hide" style="margin-top:8px"><div class="viewfinder" style="aspect-ratio:16/9;background:linear-gradient(#bcd9f2,#9a8a6a);border-radius:6px;position:relative;border:1px solid var(--line2)"><div style="position:absolute;inset:8%;border:1px dashed #fff8"></div><span class="t-small" style="position:absolute;left:8px;top:4px;color:#fff">Safe area · Shot 2</span></div>
+       <div class="empty hide">Select a title clip<div>Treatments, motion and legibility apply to the text clip selected on the timeline.</div></div>
+       <div class="card flat" style="padding:8px;margin-top:6px"><b>Background</b><div class="seg s2" style="display:flex"><button>None</button><button class="on">Subtitle plate</button><button>Lower-third bar</button></div></div>
+       <div class="card flat" style="padding:8px;margin-top:6px"><b>Motion</b><div class="seg s2" style="display:flex"><button>None</button><button>Slide in</button><button class="on">Soft fade</button><button>Blur settle</button></div></div>
+       <div class="card flat" style="padding:8px;margin-top:6px"><label class="switch on" onclick="this.classList.toggle('on')"><i></i>Auto contrast</label><div class="t-small">Flips the text colour when the frame behind it is too bright or too dark.</div></div>
+       <div class="t-small" style="margin-top:6px">Changes apply instantly to the selected title</div></div>
+      <div id="tit-subs" class="hide" style="margin-top:8px"><div class="card flat" style="padding:8px"><div class="row"><b>From the selected clip</b><span class="badge neutral" style="margin-left:auto">video</span></div><div class="t-small" style="margin:4px 0">Transcribes with ElevenLabs Scribe and lays subtitle cards across the clip range. Provider failures stop here; the Studio never switches providers silently.</div>
+        <div class="t-small">Estimated Scribe usage: 0.1 minutes (about $0.01 USD at the current published base rate; your plan may differ).</div>
+        <div class="row" style="margin-top:6px"><button class="btn primary cost" id="genSubs">Generate subtitles</button></div>
+        <div class="callout warn" style="margin-top:6px"><span>⚠</span><span>Other states: "The offline transcription needs the desktop app and its model (Voice page, Offline transcription)." · "Add a &lt;provider&gt; API key in Settings first." · "Select a video or audio clip on the timeline."</span></div></div>
+       <details class="sect" style="margin-top:6px"><summary>Transcript</summary><div class="in t-small">Oh! A jar. Why is it glowing, Pip? — I don't think we should touch it.</div></details>
+       <div class="t-over" style="margin:8px 0 2px">Segments · 2 · ElevenLabs / scribe_v1</div>
+       <div class="opr"><span class="chip">0:00–0:02</span><textarea rows="1" style="flex:1" aria-label="Subtitle text 1">Oh! A jar. Why is it glowing, Pip?</textarea><span class="row" style="gap:3px"><button class="btn sm" title="Split at the midpoint">Split</button><button class="btn sm">‹ Merge</button><button class="btn sm">Merge ›</button></span></div>
+       <div class="opr"><span class="chip">0:02–0:04</span><textarea rows="1" style="flex:1" aria-label="Subtitle text 2">I don't think we should touch it.</textarea><span class="row" style="gap:3px"><button class="btn sm">Split</button><button class="btn sm">‹ Merge</button><button class="btn sm">Merge ›</button></span></div>
+       <div class="t-small">Empty: "Generated segments show up here for editing, splitting and merging." · Subtitle cards are regular text clips — edit them here or in the Inspector</div></div>
+      <div id="tit-review" class="hide" style="margin-top:8px"><div class="t-small">A quick pass over every title on the timeline: safe margins, line length, timing and readability.</div>
+       <div class="finding" style="margin-top:6px"><div class="row"><b>Lower third · Mira</b><span class="badge bad" style="margin-left:auto">high</span></div><div class="t-small">Text crosses the bottom safe margin.</div><div>Move it up by 4% or reduce the size.</div></div>
+       <div class="finding"><div class="row"><b>Subtitle 2</b><span class="badge warn" style="margin-left:auto">medium</span></div><div class="t-small">Line is 52 characters; 42 reads better.</div></div>
+       <div class="empty" style="margin-top:6px">All titles look good<div>No margin, length, timing or readability issues found.</div></div><div class="t-small">Click a finding to jump to the clip</div></div>
+     </div>
+     <!-- LOOKBOOK -->
+     <div data-p="lookbook" class="hide"><b class="t-section">Lookbook</b><input type="search" placeholder="Search references" style="margin:6px 0"><div class="itabs" style="padding:0 0 6px" aria-label="Reference type"><button class="on">All</button><button>Characters</button><button>Environments</button><button>Products</button><button>Props</button></div>
+      <div class="mi"><div class="c"><span class="n">Mira</span><div class="hv"><button class="btn sm" title="Edit this reference image">✎ Edit</button><button class="btn sm" title="Generate a video from this reference">▶ Video</button></div></div><div class="c v2"><span class="n">Pip</span></div><div class="c a"><span class="n">Pond market</span></div><div class="c img"><span class="n">The jar</span></div></div>
+      <div class="empty" style="margin-top:8px">No references yet<div>Run the production pipeline in the Project workspace to create characters, environments and props.</div></div></div>
+     <!-- MUSIC -->
+     <div data-p="music" class="hide"><div class="row"><b class="t-section">Music</b><span class="badge ok">AI ready</span><span class="badge neutral">No API key</span></div>
+      <div class="step" style="margin-top:8px"><span class="n">1</span><div><b>Read the cut</b><div><button class="btn sm">Analyze timeline</button> <span class="t-small">Reading… / Read again</span></div><div class="t-small">The timeline is empty — you can still write a brief by hand below.</div></div></div>
+      <div class="step"><span class="n">2</span><div style="flex:1"><b>Refine the brief</b><textarea rows="3" aria-label="Music brief" placeholder="Warm acoustic guitar, slow build, hopeful — or let step 1 write it for you."></textarea><div class="chipset" style="margin-top:4px"><span class="chip">Mood · hopeful</span><span class="chip">Tempo 84 bpm</span><span class="chip">Cut 42 s</span><span class="chip">guitar</span><span class="chip">glockenspiel</span></div><div class="t-small">Mix notes: keep it under the narration.</div></div></div>
+      <div class="step"><span class="n">3</span><div style="flex:1"><b>Generate</b><div class="row" style="margin:4px 0"><span>Length (s)</span><input type="number" min="4" max="120" value="42" style="width:70px"><button class="btn sm">Match cut (42s)</button></div><button class="btn cost">Generate music · Lyria 2</button>
+       <details class="sect" style="margin-top:6px"><summary>Read the brief as a voiceover — ElevenLabs</summary><div class="in kv"><span class="k">Voice ID</span><input type="text" value="JBFqnCBsd6RMkjVDRZzb"><span class="k">Model</span><input type="text" value="eleven_multilingual_v2"><span class="k">Output</span><input type="text" value="mp3_44100_128"></div><button class="btn sm cost" style="margin:0 0 6px 9px">Generate voiceover</button></details></div></div>
+      <div class="t-small">Generated audio lands in the media pool, ready to drag onto an audio track. Errors: "Add a Google Gemini API key in Settings first." · "Put some clips on the timeline first." · "Connect your API keys to generate music."</div></div>
+     <!-- AUTO CUT -->
+     <div data-p="autocut" class="hide"><div class="row"><b class="t-section">Auto Cut</b><span class="chip" id="acChip">8 clips · 4 in pool</span></div>
+      <div id="ac-setup"><div class="card flat" style="padding:8px;margin-top:6px"><b>What to analyze</b><div class="seg s2" style="display:flex;margin:6px 0" id="acSeg"><button data-s="clip">Clip</button><button data-s="timeline">Timeline</button><button data-s="pool" class="on">Media pool</button></div>
+        <div id="acClip" class="hide"><select aria-label="Clip to analyze"><option>Choose a clip…</option><option>Shot 2 · Mira finds the jar</option></select></div><div id="acTl" class="t-small hide">Finds the best moments in every video clip on the timeline and appends them as new clips.</div>
+        <div id="acPool"><label class="row"><input type="checkbox" checked> Only footage not yet in the cut <span class="chip">3/4</span></label><div class="t-small">Builds a rough cut from the strongest takes… Import video on the Media page first.</div></div>
+        <button class="btn cost" style="margin-top:8px" id="acGo">Analyze media pool</button><div id="acProg" class="t-small hide"><span class="spin"></span> Analyzing…</div></div>
+       <details class="sect" style="margin-top:6px"><summary>Quick cut · offline <span class="t-small">Silence/Scenes/Fillers</span></summary><div class="in"><div class="seg s2" style="display:flex"><button class="on">Silence</button><button>Scenes</button><button>Fillers</button></div><div class="t-small" style="margin:4px 0">Only when scope is Clip and a clip is selected.</div><div class="kv"><span class="k">Margin s</span><input type="number" value="0.1"><span class="k">Min cut s</span><input type="number" value="0.4"><span class="k">Min clip s</span><input type="number" value="0.8"><span class="k">Threshold dB</span><input type="number" value="-40"><span class="k">Sensitivity ×</span><input type="number" value="1"><span class="k">Min scene s</span><input type="number" value="1"><span class="k">Cut pauses over (s)</span><input type="number" value="0.6"></div><div class="row" style="margin-top:6px"><button class="btn sm">Detect</button><button class="btn sm">Apply 3 segment(s)</button></div><div class="callout info" style="margin-top:6px"><span>ⓘ</span><span>Removes 4.2 s of 12.0 s.</span></div></div></details>
+       <details class="sect"><summary>Analysis settings <span class="t-small">Quality · 70%</span></summary><div class="in"><div class="row">Judge by <label><input type="checkbox" checked> Technical</label><label><input type="checkbox" checked> Content</label><label><input type="checkbox"> Emotion</label></div><div class="kv" style="margin-top:6px"><span class="k">Model</span><select><option>Quality · Gemini 3.1 Pro</option><option>Fast · Gemini 3.1 Flash</option><option>Custom model ID</option></select><span class="k">Custom</span><input type="text" placeholder="e.g. gemini-3.1-pro-preview"><span class="k">Keep ≥ 70%</span><input type="range" min="50" max="100" value="70"><span class="k">Min / Max (s)</span><span class="row"><input type="number" value="1" style="width:60px"><input type="number" value="8" style="width:60px"></span><span class="k">Top (1–12)</span><input type="number" value="6"></div><label class="row" style="margin-top:4px"><input type="checkbox" checked> Verify cuts</label></div></details>
+       <details class="sect"><summary>Script guidance <span class="t-small">on · 35%</span></summary><div class="in"><div class="seg s2" style="display:flex"><button class="on">Project script</button><button>Custom script</button></div><div class="row" style="margin:6px 0"><label class="btn sm">Import file<input type="file" hidden></label><button class="btn sm">Clear</button></div><textarea rows="2" placeholder="Paste a shooting script, transcript, beat sheet or…"></textarea><div class="t-small">Import error appears here.</div><label class="switch on" style="margin:6px 0" onclick="this.classList.toggle('on')"><i></i>Script-aware ranking</label><div class="num"><span>Script weight</span><input type="range" max="80" value="35"><span>35%</span><span></span></div><div class="t-small">Embedding model: text-embedding-004</div></div></details>
+       <div class="t-small" style="margin-top:6px">Auto Cut never changes the timeline until you apply a result. <a href="#" onclick="el('ac-res').classList.toggle('hide');return false">Preview results view</a></div></div>
+      <div id="ac-res" class="hide"><div class="row"><a href="#" onclick="el('ac-res').classList.add('hide');return false">‹ New analysis</a><b style="margin-left:auto">6 segments in 3 files · score 82/100</b></div><div class="row" style="margin:4px 0"><span>4 selected</span><button class="btn sm">All</button><button class="btn sm">None</button></div>
+       <details class="sect" open><summary>Scene coverage <span class="t-small">4/6 scenes</span></summary><div class="in"><button class="btn sm">Select the best take per scene</button><div class="opr" style="margin-top:6px"><div><b>Scene 1</b> · Pond market stall<div class="t-small">"Oh! A jar…" · Best · take 3 · 0:02–0:06</div></div><span class="chip">3 takes</span><span class="chip">1 picked</span></div><div class="opr"><div><b>Scene 4</b><div class="t-small">Night at the pond</div></div><span class="chip">No matching footage yet</span></div></div></details>
+       <div class="opr"><input type="checkbox" aria-label="Segment 1" checked><div style="flex:1">0:02–0:06 · 91/100</div><button class="btn sm" title="Trim the clip to just this segment">Trim to</button></div>
+       <div class="empty">No usable segments<div>Lower the threshold and analyze again.</div></div>
+       <div class="row" style="margin-top:6px"><span class="t-small" style="flex:1">Splits the clip into the chosen segments / Appends to the end of the active video track / Appends to the first unlocked video track, in script order</span><button class="btn primary">Build rough cut · 4</button></div></div>
+     </div>
+     <!-- AGENT -->
+     <div data-p="agent" class="hide"><div class="row"><b class="t-section">Edit Agent</b><span class="badge acc" title="Plan made by the AI model">AI plan</span><span class="badge neutral" title="Plan made by simple rules">Heuristic plan</span></div>
+      <div class="field" style="margin-top:6px"><label class="t-label">Goal</label><textarea rows="3" placeholder="What should the agent improve? e.g. tighten pacing, remove dead air…">Tighten pacing, reduce dead air, and improve continuity without changing the story.</textarea></div>
+      <div class="row"><button class="btn cost">Generate plan</button><button class="btn cost" title="Render a draft and let the agent review it">Review draft</button><span class="t-small">Planning… · Plan again · Needs an API key</span></div>
+      <div class="chipset" style="margin:6px 0"><span class="chip">8 clips</span><span class="chip">4 tracks</span><span class="chip">00:04:08</span><span class="chip">1 selected</span></div>
+      <div class="empty hide">Nothing to plan yet<div>Add clips to the timeline and the agent will propose trims, moves, transitions and text.</div></div>
+      <div class="callout ok"><span>✓</span><span>Applied 3 change(s) as one undo step. Skipped: 1 blocked move.</span></div>
+      <div class="card flat" style="padding:8px;margin:6px 0"><div class="row"><b>Last agent batch</b><span class="t-small">tighten pacing · 3 ops</span><button class="btn sm" style="margin-left:auto">Undo</button></div></div>
+      <div class="card flat" style="padding:8px;margin:6px 0"><div class="row"><b>Draft review</b><span class="badge ok" style="margin-left:auto">7.5/10</span></div><div class="t-small">Pacing improves after shot 3. Weak spots: shot 5 holds too long.</div></div>
+      <div class="card flat" style="padding:8px"><div class="row"><b>Plan</b><span class="chip">AI</span><span class="chip">2 ready</span><span class="chip">1 blocked</span><span style="margin-left:auto"><button class="btn sm">All</button> <button class="btn sm">None</button></span></div><div class="t-small">Tighten the opening; risks: audio sync on shot 2.</div>
+       <div class="opr" style="margin-top:6px"><input type="checkbox" checked><div style="flex:1">Trim Shot 1 by 1.0 s<details><summary class="t-small">Before / after</summary><div class="t-small">4.0 s → 3.0 s</div></details></div><span class="t-small">92%</span><button class="btn sm">Show</button></div>
+       <div class="opr"><input type="checkbox"><div style="flex:1;color:var(--warn)">Move Shot 4 up (blocked: track locked)</div></div></div>
+      <div class="row" style="margin-top:6px"><span class="t-small" style="flex:1">1 of 2 selected. Every applied plan is one undo step — nothing changes until you press Apply.</span><button class="btn primary">Apply 1</button></div></div>
+    </div>
+   </section>
+
+   <!-- TOOLS -->
+   <section class="dk" id="g-tools"><div class="dk-b flush tools" id="toolsCol"></div></section>
+
+   <!-- TIMELINE -->
+   <section class="dk" id="g-tl"><div class="tlr">
+    <div class="tl-h">
+     <span class="tc proonly" title="Playhead position" id="tlTc">00:00:04:08</span>
+     <span class="seg s2 classonly" role="tablist" aria-label="Trim mode"><button class="on" title="Trim a clip edge without touching its neighbors">Trim [V]</button><button title="Trim and shift everything after the edit">Ripple [R]</button><button title="Move the cut between two clips">Roll [O]</button><button title="Change the source frames without moving the clip">Slip [Y]</button><button title="Move a clip while trimming its neighbors">Slide [U]</button></span>
+     <span class="t-small" title="Playhead position / sequence duration"><span id="tlNow">4.3</span> / 42.0 s</span>
+     <span style="flex:1"></span>
+     <button class="btn ic" id="splitBtn" title="Split clip at playhead (Cmd/Ctrl+K)">✂</button>
+     <button class="btn ic on" id="snapBtn" title="Snapping on (N)">🧲</button>
+     <button class="btn ic proonly" title="Linked selection on: move the video and audio clips from the same media together" onclick="this.classList.toggle('on')">⛓</button>
+     <button class="btn ic proonly" title="Add marker at the playhead (M)" id="tlMk">🔖</button>
+     <span class="vr"></span><button class="btn" title="Add video track (Alt+V)" id="addV">+ Video</button><button class="btn" title="Add audio track (Alt+A)" id="addA">+ Audio</button>
+     <button class="btn ic" id="trkH" title="Track height: medium (click to change)">≡</button><span class="vr"></span>
+     <span class="row" style="gap:3px" title="Zoom (Ctrl/Cmd + scroll wheel)"><button class="btn ic" id="zOut">−</button><input type="range" id="zoom" aria-label="Timeline zoom" min="3" max="120" value="25"><button class="btn ic" id="zIn">+</button><button class="btn ic" id="zFit" title="Fit sequence to view">⤢</button><span class="t-small" id="zPct">25%</span></span>
+    </div>
+    <div class="tl-scroll" id="tlScroll"><div class="tl-in" id="tlIn"></div></div>
+   </div></section>
+
+   <!-- METERS -->
+   <section class="dk" id="g-mt" title="Levels estimated from the waveform envelope at the playhead (not a calibrated dBFS measurement)"><div class="meters"><div class="bar" style="--lv:30%"></div><div class="bar" style="--lv:38%"></div></div><div class="t-small" style="text-align:center">L R</div></section>
+  </div>
+  <div class="tlmenu" id="tlMenu" role="menu"></div>
+ </div>
+
+ <!-- overlays -->
+ <div class="ovl" id="ovKeys" onclick="if(event.target===this)ov('ovKeys',0)"><div class="dlg"><div class="row"><h3>Keyboard shortcuts</h3><button class="btn" style="margin-left:auto" onclick="ov('ovKeys',0)">Close</button></div>
+  <div class="kb"><div><h4>Playback</h4><div class="r">Play / pause<kbd>Space</kbd></div><div class="r">Shuttle back / forward<kbd>J / L</kbd></div><div class="r">Pause<kbd>K</kbd></div><div class="r">Go to start / end<kbd>Home / End</kbd></div>
+   <h4>Editing</h4><div class="r">Split at playhead<kbd>Ctrl+K</kbd></div><div class="r">Copy / cut / paste<kbd>Ctrl+C / X / V</kbd></div><div class="r">Duplicate<kbd>Ctrl+D</kbd></div><div class="r">Delete / ripple delete<kbd>Del / Shift+Del</kbd></div><div class="r">Disable clip<kbd>D</kbd></div>
+   <h4>Trim Modes</h4><div class="r">Trim / Ripple / Roll / Slip / Slide<kbd>V R O Y U</kbd></div></div>
+   <div><h4>Tracks &amp; Media</h4><div class="r">Solo / mute / lock track<kbd>Alt+S / M / L</kbd></div><div class="r">Target first V / A track<kbd>Alt+V / A</kbd></div><div class="r">Move clip up / down<kbd>Alt+↑ / ↓</kbd></div>
+   <h4>Monitors</h4><div class="r">Mark in / out<kbd>I / O</kbd></div><div class="r">Full screen<kbd>P / F11</kbd></div>
+   <h4>Pro layout: markers, editing, shuttle</h4><div class="r">Add / next / previous marker<kbd>M / Shift+M / Cmd+Shift+M</kbd></div><div class="r">Lift / extract<kbd>; / '</kbd></div><div class="r">Insert / overwrite<kbd>, / .</kbd></div>
+   <h4>Pro layout (Edit/Color/Effects/Audio)</h4><div class="r">Tools<kbd>V A B C Y P H T</kbd></div><div class="r">Zoom in / out / fit<kbd>= - \</kbd></div><div class="r">Maximize panel<kbd>`</kbd></div>
+   <h4>Layout</h4><div class="r">Focus mode (classic)<kbd>F</kbd></div></div></div>
+  <div class="row" style="margin-top:10px"><span>Full screen key:</span><input type="text" maxlength="1" value="P" style="width:38px;text-align:center" title="Click the box and press a new key (a letter or F1 to F24). F11 always works."><span class="t-small">(F11 always works)</span><span class="t-small" style="margin-left:auto">Press ? to toggle this sheet</span></div></div></div>
+ <div class="ovl" id="ovLook" onclick="if(event.target===this)ov('ovLook',0)"><div class="dlg" style="display:grid;grid-template-columns:1fr 300px;gap:14px"><div><div class="stage" style="aspect-ratio:16/9;border-radius:8px"><div class="pic"></div></div><div class="t-small" style="margin-top:4px">mira-reference.png · Edit · Gemini</div></div>
+  <div><b class="t-section">Look Agent</b><div class="t-small">Controlled edit, relight and critique tools.</div>
+   <div class="pgrid" style="grid-template-columns:1fr 1fr;margin:8px 0"><div class="ptile"><b>Edit</b><div class="t-small">General image surgery.</div></div><div class="ptile"><b>Inpaint</b><div class="t-small">Targeted region-style fixes.</div></div><div class="ptile"><b>Style</b><div class="t-small">Reference-led transfer.</div></div><div class="ptile"><b>Relight</b><div class="t-small">Lighting and mood pass.</div></div><div class="ptile"><b>Analyze</b><div class="t-small">Critique and shot notes.</div></div></div>
+   <div class="seg s2" style="display:flex"><button class="on">Gemini</button><button>Replicate</button></div>
+   <div class="field" style="margin-top:8px"><label class="t-label">Instruction</label><textarea rows="5"></textarea></div>
+   <label class="btn sm" style="display:block;text-align:center">Upload style or content reference<input type="file" hidden></label><button class="btn quiet sm">Remove reference</button>
+   <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" onclick="ov('ovLook',0)">Cancel</button><button class="btn primary cost">Run</button></div></div></div></div>
+ <div class="ovl" id="ovTrack" onclick="if(event.target===this)ov('ovTrack',0)"><div class="dlg" style="max-width:480px"><div class="row"><b class="t-section">Follow a point</b><button class="btn quiet" style="margin-left:auto" onclick="ov('ovTrack',0)">×</button></div><div class="t-small">Click the spot on the picture the clip should stick to.</div>
+  <div class="stage" style="aspect-ratio:16/9;margin:8px 0;border-radius:8px"><div class="pic"></div><span style="position:absolute;left:46%;top:50%;width:12px;height:12px;border-radius:50%;background:var(--bad);border:2px solid #fff"></span></div>
+  <div class="t-small">Loading the picture… · Reading frame 3 of 12… · Followed 11 of 12 frames. · Error text appears here.</div>
+  <div class="field" style="margin-top:6px"><label class="t-label">Move the follower up or down (percent)</label><input type="number" min="-50" max="50" value="0" aria-label="Move the follower up or down (percent)"></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" onclick="ov('ovTrack',0)">Cancel</button><button class="btn">Track</button><button class="btn primary" disabled title="Needs a tracking result with at least 2 good frames">Make the clip follow</button></div></div></div>
+ <div class="ovl" id="ovColor" onclick="if(event.target===this)ov('ovColor',0)"><div class="dlg" style="max-width:380px"><b>Color (for example, #RRGGBB):</b><input type="text" value="#2563eb" style="margin:8px 0"><div class="row" style="justify-content:flex-end"><button class="btn" onclick="ov('ovColor',0)">Cancel</button><button class="btn primary" onclick="ov('ovColor',0)">Add</button></div></div></div>
+ <div class="fs" id="fsMon"><div style="width:70%;aspect-ratio:16/9;background:linear-gradient(#bcd9f2,#9a8a6a);border-radius:6px"></div><div class="row" style="margin-top:12px;color:#ddd"><button class="btn pl" style="background:#fff2;color:#fff;border-color:#fff">▶</button><span>0:04.3 / 0:42.0</span><span>8 Clips • Canvas Renderer</span></div><div style="margin-top:6px;color:#aaa">Double-click, P or Esc leaves full screen</div><button class="btn" style="margin-top:10px" onclick="fs(0)">Leave full screen</button></div>
+ <div class="toast2" id="toast2" role="status"></div>
+</div>
+
+<details class="acc" style="margin:20px 28px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory section:</b> 04 EDIT (Timeline) sections 0 to 17, from the Pro "Edit" workspace; code checked: edit-pro/*, EditWorkspace.tsx.</p>
+ <ul>
+  <li><b>Layouts</b>: Pro dock (default), the Color / Effects / Audio workspaces (switch the tabs above to see the active panel and column sizes change) and Classic (CSS reflow: Browser left, monitor and timeline centre, Inspector right; shows the classic centre toolbar with Monitor view, aspect, Panel layout + Save/Delete, Focus, shortcuts, and the Trim mode control in the timeline header; hides Mode bar, Tools, Meters, eye, linked and marker buttons).</li>
+  <li><b>Mode bar and Workspace bar</b>: Home, Import / Edit / Export, title, shuttle badge (shown while J/L shuttle runs; kept hidden), five workspace tabs, sequence aspect with Custom inputs, shortcuts, Window ▾ (all 19 panels as checkboxes; closing a panel hides its tab or section; Reset restores).</li>
+  <li><b>Docks</b>: tab strips, ≡ panel menu on the active tab (Maximize, Close, Move to…), Maximize and Restore icon, Project List/Icon toggle. Dragging tabs between groups and divider resizing are not built (named only).</li>
+  <li><b>Panels</b>: Source, Program, Timeline, Tools (8, Pen shows "not available yet"), Meters, Project (Project and Library, smart bins, list and icon, hover actions, upload), Effects (7 folders), Markers, History, Info, Effect Controls, Audio Mixer, Properties (10 icon tabs), Titles (Presets, Style, Subtitles, Review), Transitions, Lookbook, Music, Auto Cut (setup folds and results view), Agent.</li>
+  <li><b>Dialogs</b>: Keyboard shortcuts overlay (rows are a sample of the real 8 sections), full screen monitor, Look Agent, Follow a point, Solid Color prompt (Effects &gt; Tools). The "Save layout" prompt is represented by the Save button only.</li>
+  <li><b>Credits</b>: the real page shows none. Buttons that call paid AI are marked <code>cost</code> (Generate music, voiceover, Generate subtitles, Auto Cut analysis, Edit Agent, Look Agent Run); only Scribe shows a USD estimate in the app.</li>
+  <li><b>Not placed or simplified</b>: Classic left rail (the Project group shows as tabs instead of an icon rail); Classic saved layouts list; Gap-fill wand (never rendered in the app); full list of effects and 14 transitions (partial lists with a note); persistence keys and MCP automation ids (not visible UI); keyframe lane drawing (text only).</li>
+  <li><b>Gap pass</b>: 35 strings added, 3 judged noise (code fragments such as clip.start + 1e-4, args: Record, laneRef). Added: classic Browser panels rail with its 8 descriptions (Source files and generated assets / References, characters, environments / Lower thirds, subtitles, kinetic text / Visual effects and generators / Cut, fade and wipe transitions / Music prompt analysis and generation / AI segment selection and verification / Plan and apply safe AI edit suggestions), classic Overlay guides and Aspect mask, Action safe and Title safe boxes (toggle the safe margins button), Save and Delete layout tooltips, Insert and Overwrite tooltips, Program marks and Source marks, Undo and Redo tooltips, Interpolation menu button, scrub tooltip, Mute and Solo track tooltips, clip volume tooltip, timecode field label, audio source state in the Source monitor, resize divider tooltip. Panel menu items (static list of the real menu): Maximize panel, Restore, Close panel, Move to. Empty Program state: Nothing on the timeline yet (Drag media from the Browser onto a track, or mark a range in the Source monitor and press Insert.).</li>
+  <li><b>Simple / Standard</b>: no layout change inside the page. Simple calls it "Edit Video" and the bottom Post bar shows Media, Edit, Fairlight, Deliver; Standard and Pro show all 8 (Media, Cut, Edit, Fusion, Color, Fairlight, Photo, Deliver).</li>
+ </ul></div></details>
+
+<div class="row" style="margin:0 28px 20px"><span class="t-over">Post page bar</span>
+ <div class="tabs" style="flex:1" role="tablist"><span class="tab" title="IMPORT (⇧1)">Media</span><span class="tab" title="TRIM (⇧2)">Cut</span><span class="tab on" title="EDIT (⇧3)">Edit</span><span class="tab" title="COMPOSITING (⇧4)">Fusion</span><span class="tab" title="POST (⇧5)">Color</span><span class="tab" title="SOUND (⇧6)">Fairlight</span><span class="tab" title="PHOTO (⇧7)">Photo</span><span class="tab" title="EXPORT (⇧8)">Deliver</span></div><span class="t-small">8 clips · 8 media · clip selected</span></div>
+</template>
+<script>window.PAGE={slug:'timeline',title:'Timeline',crumb:'Edit'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+ window.el=function(i){return document.getElementById(i)};
+ window.ov=function(i,on){el(i).classList.toggle('on',!!on)};
+ window.fs=function(on){el('fsMon').classList.toggle('on',!!on)};
+ var tt;function toast(t){var e=el('toast2');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('on')},2600)}
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'){['ovKeys','ovLook','ovTrack','ovColor'].forEach(function(i){ov(i,0)});fs(0)}if(e.key==='?'&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')){el('ovKeys').classList.toggle('on')}});
+
+ /* ---------- transport bars ---------- */
+ function tbar(id,cls){return '<button class="btn ic" title="Go to start (Home)">⏮</button><button class="btn ic" title="Step back one frame (Left)">◂</button><button class="btn pl" title="Play / Pause (Space)">▶</button><button class="btn ic" title="Step forward one frame (Right)">▸</button><button class="btn ic" title="Go to end (End)">⏭</button>'
+  +'<input type="range" aria-label="Scrub"><span class="tc" title="Click to type a position">00:00:04:08</span><span>/</span><span class="t-small">0:42:00</span>'
+  +'<span style="flex:1"></span><button class="btn ic" title="Mark in (I)">I</button><button class="btn ic" title="Mark out (O)">O</button><span class="mark t-small">in 0:02 – out 0:09</span><button class="btn sm" title="Clear in and out marks">Clear</button>'}
+ el('srcT').innerHTML=tbar('src');el('progT').innerHTML=tbar('prog');
+ $$('.tbar .pl').forEach(function(b){b.addEventListener('click',function(){b.textContent=b.textContent==='▶'?'⏸':'▶'})});
+ $$('#srcT button,#srcT input').forEach(function(b){b.disabled=true});
+
+ /* ---------- panel registry / docks ---------- */
+ var PANELS={source:['Source','a','Source monitor: review media, set In/Out, insert'],fxc:['Effect Controls','a','Clip motion, opacity, and GPU effects'],mixer:['Audio Mixer','a','Per-track clip volume at the playhead'],props:['Properties','a','Complete clip inspector'],
+  project:['Project','p','Project media'],effects:['Effects','p','Effects, transitions, and titles'],markers:['Markers','p','In/Out marks and edit points'],history:['History','p','Changes in this session'],info:['Info','p','Selection details'],titles:['Titles','p','Titles, lower thirds, and subtitles'],transitions:['Transitions','p','Transition library'],lookbook:['Lookbook','p','References, characters, and environments'],music:['Music','p','Music Assistant'],autocut:['Auto Cut','p','AI segment selection'],agent:['Agent','p','Plan and apply AI edit suggestions']};
+ var SINGLE=[['program','Program','g-pr'],['timeline','Timeline','g-tl'],['tools','Tools','g-tools'],['meters','Meters','g-mt']];
+ var open={},active={a:'source',p:'project'};Object.keys(PANELS).forEach(function(k){open[k]=k!=='transitions'});SINGLE.forEach(function(s){open[s[0]]=true});
+ var LAY={editing:{a:'source',p:'project',ta:'1fr 1fr',pw:'30%',mw:'64px'},color:{a:'fxc',p:'project',ta:'.32fr .68fr',pw:'26%',mw:'64px'},effects:{a:'fxc',p:'effects',ta:'.3fr .45fr',pw:'26%',mw:'64px'},audio:{a:'mixer',p:'music',ta:'.45fr .55fr',pw:'24%',mw:'96px'}};
+ var ws='editing',menuFor=null;
+ function drawTabs(){['a','p'].forEach(function(g){
+  var ids=Object.keys(PANELS).filter(function(k){return PANELS[k][1]===g&&open[k]});
+  if(ids.indexOf(active[g])<0)active[g]=ids[0];
+  el('tabs-'+g).innerHTML=ids.map(function(k){return '<span class="tab '+(k===active[g]?'on':'')+'" data-k="'+k+'" title="'+PANELS[k][2]+' · drag to dock, double-click to maximize">'+PANELS[k][0]+(k===active[g]?'<span class="pm" data-pm="'+k+'" title="Menu: '+PANELS[k][0]+'">≡</span>':'')+'</span>'}).join('');
+  $$('#body-'+g+' [data-p]').forEach(function(p){p.classList.toggle('hide',p.dataset.p!==active[g])});
+  $$('#tabs-'+g+' .tab').forEach(function(t){t.addEventListener('click',function(e){var pm=e.target.closest('[data-pm]');if(pm){e.stopPropagation();showPm(g,pm.dataset.pm);return}active[g]=t.dataset.k;hidePm();drawTabs();extra()});t.addEventListener('dblclick',function(){el(g==='a'?'g-a':'g-p').classList.toggle('mx')})});
+  if(g==='a'){var pb=el('body-a');pb.classList.toggle('flush',active.a==='source'||active.a==='props')}
+ });el('pTools').style.visibility=active.p==='project'?'':'hidden';el('pTools').firstElementChild.style.display=active.p==='project'?'':'none'}
+ function extra(){if(active.a==='props')el('inspH').textContent=sel?'Inspector':'Assistant'}
+ function showPm(g,k){var m=el('pm-'+g),other=g==='a'?'Effects group':'Source group';m.innerHTML='<div data-a="max">'+(el(g==='a'?'g-a':'g-p').classList.contains('mx')?'Restore':'Maximize panel')+'</div><div data-a="close">Close panel</div><hr><div data-a="move">Move to "'+(g==='a'?'Project':'Source')+'"</div>';m.classList.add('on');
+  $$('div',m).forEach(function(d){d.addEventListener('click',function(){var a=d.dataset.a;if(a==='max')el(g==='a'?'g-a':'g-p').classList.toggle('mx');if(a==='close'){open[k]=false;drawWin()}if(a==='move'){PANELS[k][1]=g==='a'?'p':'a'}hidePm();drawTabs()})})}
+ function hidePm(){$$('.pmenu').forEach(function(m){if(m.id!=='winMenu')m.classList.remove('on')})}
+ function drawWin(){var m=el('winMenu');m.innerHTML=Object.keys(PANELS).map(function(k){return '<div data-k="'+k+'">'+(open[k]?'✓ ':'&nbsp;&nbsp;&nbsp;')+PANELS[k][0]+'</div>'}).concat(SINGLE.map(function(s){return '<div data-s="'+s[0]+'">'+(open[s[0]]?'✓ ':'&nbsp;&nbsp;&nbsp;')+s[1]+'</div>'})).join('');
+  $$('div',m).forEach(function(d){d.addEventListener('click',function(){if(d.dataset.k){open[d.dataset.k]=!open[d.dataset.k];if(open[d.dataset.k])active[PANELS[d.dataset.k][1]]=d.dataset.k}else{var s=SINGLE.filter(function(x){return x[0]===d.dataset.s})[0];open[s[0]]=!open[s[0]];el(s[2]).classList.toggle('hide',!open[s[0]])}drawWin();drawTabs()})})}
+ el('winBtn').addEventListener('click',function(e){e.stopPropagation();el('winMenu').classList.toggle('on')});
+ document.addEventListener('click',function(e){if(!e.target.closest('#winMenu'))el('winMenu').classList.remove('on');if(!e.target.closest('.pmenu'))hidePm();el('tlMenu').classList.remove('on')});
+ $$('[data-mx]').forEach(function(b){b.addEventListener('click',function(){var g=el(b.dataset.mx);g.classList.toggle('mx');b.textContent=g.classList.contains('mx')?'⤡':'⤢'})});
+ function applyWs(w){ws=w;$$('#wsbar .ws').forEach(function(b){b.classList.toggle('on',b.dataset.ws===w)});var cl=w==='classic';el('ppx').classList.toggle('classic',cl);
+  if(!cl){var L=LAY[w];active.a=L.a;active.p=L.p;open[L.a]=true;open[L.p]=true;var d=el('dock');d.style.setProperty('--ta',L.ta);d.style.setProperty('--pw',L.pw);d.style.setProperty('--mw',L.mw)}
+  else{active.a='props';active.p='project';open.props=true}
+  drawWin();drawTabs();extra()}
+ $$('#wsbar .ws').forEach(function(b){b.addEventListener('click',function(){applyWs(b.dataset.ws)})});
+ el('resetBtn').addEventListener('click',function(){Object.keys(PANELS).forEach(function(k){open[k]=k!=='transitions'});SINGLE.forEach(function(s){open[s[0]]=true;el(s[2]).classList.remove('hide')});$$('.dk').forEach(function(d){d.classList.remove('mx')});applyWs(ws==='classic'?'editing':ws);toast('Layout reset')});
+ el('aspect').addEventListener('change',function(){el('cust').classList.toggle('hide',this.value!=='Custom…')});
+
+ /* ---------- source monitor ---------- */
+ el('srcLoad').addEventListener('change',function(){var on=!!this.value;el('srcEmpty').classList.toggle('hide',on);el('srcPic').classList.toggle('hide',!on);el('srcClear').classList.remove('hide');el('srcClear').classList.toggle('hide',!on);
+  el('srcInfo').textContent=on?this.value+' · 0:08':'';$$('#srcT button,#srcT input').forEach(function(b){b.disabled=!on});el('srcIns').disabled=!on;el('srcOvw').disabled=!on;
+  if(!on)toast('Load media into the Source monitor first.')});
+ el('srcClear').addEventListener('click',function(){el('srcLoad').value='';el('srcLoad').dispatchEvent(new Event('change'))});
+ el('srcIns').addEventListener('click',function(){toast('Inserted '+el('srcLoad').value+'.')});el('srcOvw').addEventListener('click',function(){toast('Overwrote '+el('srcLoad').value+'.')});
+ el('lift').addEventListener('click',function(){toast('Lifted (gap remains)')});el('extract').addEventListener('click',function(){toast('Extracted (gap closed)')});
+
+ /* ---------- project / media bin ---------- */
+ var MEDIA=[['pond-market-wide.mp4','Video','0:08','in edit','',''],['mira-finds-jar.mp4','Video','0:05','in edit','',''],['pip-peeks.mp4','Video','0:04','unused','v2',''],['pip-peeks-alt.mp4','Video','0:04','unused','v2',''],['narration-take3.wav','Audio','0:42','in edit','a',''],['market-ambience.wav','Audio','1:00','unused','a',''],['mira-reference.png','Image','','unused','img',''],['jar-glow-frames.exr','EXR','0:02','unused','img','']];
+ var SB=[['All',8,'All project media'],['Best B-roll',3,'Ranked against the current cut'],['Unused Takes',4,'Not placed on the timeline'],['Generated Shots',5,'Made with a generator'],['Needs Coverage',2,'Fits a gap in the cut'],['Alt Angles',2,'Another angle of a used shot'],['Best Match for Current Gap',1,'Fits the gap at the playhead'],['Voiceover',1,''],['Music',1,'']];
+ el('smart').innerHTML=SB.map(function(s,i){return '<span class="chip '+(i===0?'on':'')+'" title="'+s[2]+'">'+s[0]+' <span class="k">'+s[1]+'</span></span>'}).join('');
+ $$('#smart .chip').forEach(function(c){c.addEventListener('click',function(){$$('#smart .chip').forEach(function(x){x.classList.toggle('on',x===c)})})});
+ el('miIcon').innerHTML=MEDIA.map(function(m,i){return '<div class="c '+m[4]+'" draggable="true"><span class="tg">'+(i===0?'Proxy ready · 0:08':(i===2?'VEO':''))+'</span><span class="d">'+(m[2]||'img')+'</span><span class="n">'+m[0]+'</span><div class="hv"><b>'+m[0]+'</b><div>'+(m[1]==='EXR'?'Download HDR frames':'Drag or Click to add')+'</div><div class="t-small" style="color:#ccc">prompt: Mira finds a glowing jar…</div><a href="#" onclick="return false" style="color:#9fc">Download</a><button class="btn sm">Load to Source</button></div></div>'}).join('');
+ el('miRows').innerHTML=MEDIA.map(function(m){return '<tr draggable="true"><td>'+m[0]+'</td><td>'+m[1]+'</td><td>'+m[2]+'</td><td><span class="badge '+(m[3]==='in edit'?'ok':'neutral')+'">'+m[3]+'</span></td></tr>'}).join('');
+ $$('#viewSeg button').forEach(function(b){b.addEventListener('click',function(){$$('#viewSeg button').forEach(function(x){x.classList.toggle('on',x===b)});el('miIcon').classList.toggle('hide',b.dataset.v==='list');el('miList').classList.toggle('hide',b.dataset.v!=='list')})});
+ $$('#binSeg button').forEach(function(b){b.addEventListener('click',function(){$$('#binSeg button').forEach(function(x){x.classList.toggle('on',x===b)});el('bin-project').classList.toggle('hide',b.dataset.b!=='project');el('bin-library').classList.toggle('hide',b.dataset.b!=='library')})});
+
+ /* ---------- effects tree ---------- */
+ var FX=[['Buckswood Post Plugins FX',['Film Emulation','Optics Lab · Halation','Optics Lab · Bloom','Lens Distortion'],'GPU',1],['Video effects',['Grayscale','Sepia','Invert','Blur','Vibrant','Warm Tone','Cool Tone','Noir High Contrast','VHS Texture','Van Gogh Stylize','Anime Stylize','Watercolor Stylize','Comic Ink Stylize','Fire Overlay','Lightning Overlay','Explosion Burst','Glitch Distortion'],'',1],['Look presets',['Cinematic Punch','Noir Detective','Anime Pop','Oil Canvas','Thunder Impact','Fire Storm'],'',1],['Video transitions',['Cross Fade','Fade to Black','Fade to White','Dip to White','Zoom In','Swipe Left','… 14 in total'],'⇄',1],['Titles',['Clean Lower Third','Bold Lower Third','Kinetic Punch','Kinetic Rise','Subtitle Clean','Subtitle Doc'],'T',0],['Tools',['Solid Color','Chroma Key (Green Screen)','Text Overlay'],'',0],['AI generators',['Generate Video (Veo)','Generate Image (Imagen / Gemini 3 Pro / Flux Pro / Seedream 4.5 / Nano Banana 2)','Edit Image (Flux Fill / Qwen / Nano Banana 2)','Clarity Upscaler','Avatar Video (OmniHuman)','Avatar Replace (Wan Animate)','Animate Image (Wan 2.2)','Generate Video (Kling 2.6)','Motion Control (Kling 2.6)','Generate Video from Image','Generate Speech (TTS)'],'AI',0]];
+ el('fxTree').innerHTML=FX.map(function(f,i){return '<div class="f '+(i===0?'open':'')+'" data-i="'+i+'">'+f[0]+' <span class="badge neutral" style="margin-left:auto">'+f[1].length+'</span></div><div class="ch '+(i===0?'open':'')+'">'+f[1].map(function(n){var need=f[3]&&!sel;return '<div class="it '+(need?'off':'')+'" '+(need?'title="'+n+' · select a clip first"':'')+' data-n="'+n+'">'+(f[2]||'✦')+' '+n+(f[2]==='AI'?' <span class="badge warn">paid</span>':'')+'</div>'}).join('')+'</div>'}).join('');
+ $$('#fxTree .f').forEach(function(f){f.addEventListener('click',function(){f.classList.toggle('open');f.nextElementSibling.classList.toggle('open')})});
+ $$('#fxTree .it').forEach(function(i){i.addEventListener('click',function(){if(i.dataset.n==='Solid Color')ov('ovColor',1);else if(!i.classList.contains('off'))toast('Applied '+i.dataset.n)})});
+ el('trGrid').innerHTML=['Cross Fade 1.0s','Fade to Black 1.5s','Fade to White 1.2s','Dip to White 1.0s','Zoom In 0.8s','Swipe Left 0.7s','Glitch Cut','Whip Pan','Whip Pan Left','Whip Pan Right','Push Up','Push Down','Lightning Flash','Film Burn'].map(function(t){return '<div class="ptile"><div class="im">⇄</div><b>'+t+'</b></div>'}).join('');
+
+ /* ---------- tools strip ---------- */
+ var TOOLS=[['Selection','V','Select, move, and trim clips','⌖'],['Track Select Forward','A','Click and drag to move every later clip on the track','⇉'],['Ripple Edit','B','Trim a clip edge and move following clips','⇤'],['Razor','C','Click a clip to split it at that point','✂'],['Slip','Y','Drag a clip to change its source range without changing position or length','⇔'],['Pen','P','Draw track keyframes — not available yet','✎'],['Hand','H','Drag to pan the timeline','✋'],['Text','T','Click the program monitor to add a text clip at the playhead','T']];
+ el('toolsCol').innerHTML=TOOLS.map(function(t,i){return '<button class="'+(i===0?'on':'')+'" aria-pressed="'+(i===0)+'" title="'+t[0]+' ('+t[1]+') – '+t[2]+'" data-t="'+t[0]+'">'+t[3]+'</button>'}).join('');
+ $$('#toolsCol button').forEach(function(b){b.addEventListener('click',function(){if(b.dataset.t==='Pen'){toast('Pen: not available yet');return}$$('#toolsCol button').forEach(function(x){x.classList.toggle('on',x===b)});el('tlIn').dataset.tool=b.dataset.t})});
+
+ /* ---------- mixer ---------- */
+ el('mixerStrips').innerHTML=['A1','A2','V1','V2'].map(function(n,i){return '<div class="strip2"><b>'+n+'</b><span class="row" style="gap:2px"><button class="btn ibtn" title="Mute track">M</button><button class="btn ibtn" title="Solo track">S</button></span><div class="row" style="gap:4px"><input type="range" '+(i>1?'disabled':'')+' min="0" max="200" value="100" title="Drag: clip volume · Double-click: 0 dB"><div class="mt"><i style="height:'+(i<2?40-i*10:0)+'%"></i></div></div><span class="t-small">'+(i<2?(i?'-6.0 dB':'0.0 dB'):'')+'</span><span class="t-small">'+(i===0?'Narration':(i===1?'Market music':'no clip'))+'</span></div>'}).join('')+'<div class="strip2" style="margin-left:auto"><b>Master</b><span class="t-small">(estimated)</span><div class="row" style="gap:4px"><input type="range" min="0" max="200" value="100"><div class="mt"><i style="height:48%"></i></div></div><span class="t-small">0.0 dB</span></div>';
+
+ /* ---------- inspector tabs ---------- */
+ $$('#itabs button').forEach(function(b){b.addEventListener('click',function(){$$('#itabs button').forEach(function(x){x.classList.toggle('on',x===b)});$$('#ibody>[data-i]').forEach(function(p){p.classList.toggle('hide',p.dataset.i!==b.dataset.i)})})});
+ el('ramp').addEventListener('change',function(){el('rampBox').classList.toggle('hide',!this.checked)});
+
+ /* ---------- titles / autocut tabs ---------- */
+ $$('#titSeg button').forEach(function(b){b.addEventListener('click',function(){$$('#titSeg button').forEach(function(x){x.classList.toggle('on',x===b)});['presets','style','subs','review'].forEach(function(k){el('tit-'+k).classList.toggle('hide',k!==b.dataset.t)})})});
+ $$('#acSeg button').forEach(function(b){b.addEventListener('click',function(){$$('#acSeg button').forEach(function(x){x.classList.toggle('on',x===b)});el('acClip').classList.toggle('hide',b.dataset.s!=='clip');el('acTl').classList.toggle('hide',b.dataset.s!=='timeline');el('acPool').classList.toggle('hide',b.dataset.s!=='pool');el('acGo').textContent=b.dataset.s==='clip'?'Analyze clip':(b.dataset.s==='timeline'?'Analyze timeline':'Analyze media pool')})});
+ el('acGo').addEventListener('click',function(){var p=el('acProg');p.classList.remove('hide');setTimeout(function(){p.classList.add('hide');el('ac-setup').classList.add('hide');el('ac-res').classList.remove('hide')},900)});
+ el('ac-res').querySelector('a').addEventListener('click',function(){el('ac-setup').classList.remove('hide')});
+ el('genSubs').addEventListener('click',function(){this.textContent='Transcribing…';var b=this;setTimeout(function(){b.textContent='Generate subtitles';toast('2 subtitle segments created')},900)});
+
+ /* ---------- timeline ---------- */
+ var DUR=42,pps=25,ph=4.3,sel=null,hv=1,hmode=1,snap=true,H=[44,64,96];
+ var TR=[{id:'V2',name:'Titles',kind:'video',clips:[{id:'t1',n:'Lower third · Mira',s:5,e:9,k:'title'},{id:'t2',n:'Subtitle 1',s:2,e:4,k:'title'},{id:'i1',n:'mira-reference.png',s:20,e:24,k:'image'}]},
+  {id:'V1',name:'Video 1',kind:'video',clips:[{id:'c1',n:'Shot 1 · Pond market wide',s:0,e:4,k:'video',m:'FX 1'},{id:'c2',n:'Shot 2 · Mira finds the jar',s:4,e:9,k:'video',m:'1.25× · GPU 1 · Cross Fade 1.0s'},{id:'c3',n:'Shot 3 · Pip peers in',s:11,e:17,k:'video'},{id:'c4',n:'Shot 4 · Fen watches',s:17,e:22,k:'video'}]},
+  {id:'A1',name:'Voice',kind:'audio',clips:[{id:'a1',n:'narration-take3.wav',s:0,e:22,k:'audio'}]},
+  {id:'A2',name:'Music',kind:'audio',clips:[{id:'a2',n:'market-ambience.wav',s:0,e:30,k:'audio'}]}];
+ var flags={};
+ function tc(s){var f=Math.round((s%1)*24),t=Math.floor(s);return '00:'+('0'+Math.floor(t/60)).slice(-2)+':'+('0'+t%60).slice(-2)+':'+('0'+f).slice(-2)}
+ function drawTl(){var W=DUR*pps+30,h=H[hmode],h2='';
+  var rul='<div class="tl-row"><div class="tl-hd" style="height:24px;font-size:11px">'+TR.length+' tracks</div><div class="tl-ln tl-ruler" id="ruler" style="width:'+W+'px">';
+  for(var t=0;t<=DUR;t+=(pps>40?1:pps>14?5:10))rul+='<span style="left:'+t*pps+'px">'+t+'s</span>';
+  rul+='<span style="left:'+2*pps+'px;border:0;background:var(--acc-soft);width:'+7*pps+'px;height:6px;top:0;padding:0" title="Program in/out range"></span>';
+  [[5,'Pond reveal'],[18,'Fen enters']].forEach(function(m){rul+='<i class="mk proonly" style="left:'+m[0]*pps+'px" title="'+m[1]+' · '+tc(m[0])+'"></i>'});rul+='</div></div>';
+  h2+=rul;
+  h2+='<div class="tl-row"><div class="tl-hd" style="height:22px;font-size:11px;color:var(--fg3)">Coverage</div><div class="tl-ln" style="height:22px;width:'+W+'px"><button class="cover" style="left:'+9*pps+'px" title="insert needed around 10 s" data-gap="9">'+(pps*2>80?'Need b-roll':'')+'</button><button class="cover" style="left:'+22*pps+'px" title="alt-angle needed around 23 s">'+(pps*3>80?'Need alt-angle':'')+'</button></div></div>';
+  TR.forEach(function(tr){var fl=flags[tr.id]||{};
+   h2+='<div class="tl-row" data-tr="'+tr.id+'"><div class="tl-hd" style="height:'+h+'px"><div class="r1"><span class="tg2 '+(fl.tgt!==false&&(tr.id==='V1'||tr.id==='A1')?'on':'')+'" data-f="tgt" title="Target '+tr.id+' for inserts and overwrites">'+tr.id+'</span><b style="font-size:11px">'+tr.name+'</b></div>'
+    +'<div class="r1">'+(tr.kind==='video'?'<span class="tg2 proonly '+(fl.eye?'':'on')+'" data-f="eye" title="Hide track in the Program monitor (preview only, not export)">👁</span>':'')+'<span class="tg2 '+(fl.solo?'on':'')+'" data-f="solo" title="Solo (Alt+S)">S</span><span class="tg2 '+(fl.mute?'on':'')+'" data-f="mute" title="Mute (Alt+M)">M</span><span class="tg2 '+(fl.lock?'on':'')+'" data-f="lock" title="Lock (Alt+L)">🔒</span></div></div>'
+    +'<div class="tl-ln" style="height:'+h+'px;width:'+W+'px" title="Drop media here">';
+   if(tr.id==='V1')h2+='<div class="gapb" style="left:'+9*pps+'px;width:'+2*pps+'px" title="insert needed around 10 s">'+(2*pps>90?'Need B-roll':'')+'<button class="btn sm" style="padding:0 5px">Match gap</button></div>';
+   tr.clips.forEach(function(c){h2+='<div class="clip '+c.k+(sel===c.id?' sel':'')+(c.dis?' dis':'')+'" data-c="'+c.id+'" style="left:'+c.s*pps+'px;width:'+(c.e-c.s)*pps+'px" title="'+c.n+' · '+c.s+'s → '+c.e+'s">'+(c.k==='audio'?'<span class="wf"></span>':'')+c.n+(c.m?'<span class="mt">'+c.m+'</span>':'')+'</div>'});
+   h2+='</div></div>'});
+  h2+='<div class="phd" id="phd" style="left:'+(156+ph*pps)+'px"></div>';
+  el('tlIn').innerHTML=h2;el('tlIn').style.width=(156+W)+'px';
+  $$('#tlIn .clip').forEach(function(c){c.addEventListener('click',function(e){e.stopPropagation();select(c.dataset.c)});c.addEventListener('contextmenu',function(e){e.preventDefault();select(c.dataset.c);menu(e.clientX,e.clientY,c.dataset.c)})});
+  $$('#tlIn .tg2').forEach(function(t){t.addEventListener('click',function(){var id=t.closest('[data-tr]').dataset.tr;flags[id]=flags[id]||{};var f=t.dataset.f;flags[id][f]=f==='eye'?!(flags[id].eye):f==='tgt'?(flags[id].tgt===false):!flags[id][f];if(f==='eye'&&flags[id].eye===undefined)flags[id].eye=true;drawTl()})});
+  $$('#tlIn .cover,#tlIn .gapb button').forEach(function(b){b.addEventListener('click',function(){ph=9;drawTl();toast('No suitable clip was found for the gap — select one manually in the Project panel.')})});
+  el('ruler').addEventListener('click',function(e){var r=this.getBoundingClientRect();ph=Math.max(0,Math.min(DUR,(e.clientX-r.left)/pps));upd();el('phd').style.left=(156+ph*pps)+'px'});
+  el('zPct').textContent=Math.round(pps/25*100)+'%'}
+ function upd(){el('tlTc').textContent=tc(ph);el('progTc').textContent=tc(ph);el('tlNow').textContent=ph.toFixed(1)}
+ function find(id){var r=null;TR.forEach(function(t){t.clips.forEach(function(c){if(c.id===id)r=[t,c]})});return r}
+ function select(id){sel=id;var f=find(id),c=f[1];drawTl();el('fxcName').textContent=c.n;el('inspSub').textContent=c.n;el('inspH').textContent='Inspector';
+  el('fxcEmpty').classList.add('hide');el('fxcMain').classList.remove('hide');
+  el('infoSel').innerHTML='<span class="k">Clip</span>'+c.n+'<span class="k">Type</span>'+c.k+'<span class="k">Track</span>'+f[0].id+'<span class="k">Start</span>'+tc(c.s)+'<span class="k">End</span>'+tc(c.e)+'<span class="k">Duration</span>'+(c.e-c.s).toFixed(1)+' s<span class="k">Source In/Out</span>0.0 / '+(c.e-c.s).toFixed(1)+'<span class="k">Speed</span>1×<span class="k">GPU effects</span>'+(c.m&&/GPU/.test(c.m)?1:0);
+  el('fxHint').style.display='none';$$('#fxTree .it').forEach(function(i){var cat=i.parentNode.previousElementSibling.textContent;i.classList.remove('off')});
+  $$('.brush').forEach(function(b){b.classList.toggle('hide',c.k!=='image')})}
+ el('tlScroll').addEventListener('click',function(e){if(!e.target.closest('.clip')&&!e.target.closest('.tl-hd')&&!e.target.closest('#ruler')){sel=null;drawTl();el('infoSel').innerHTML='<span class="k" style="grid-column:1/3">No clip selected.</span>';el('fxcEmpty').classList.remove('hide');el('fxcMain').classList.add('hide');el('inspH').textContent='Assistant';el('fxHint').style.display=''}});
+ function menu(x,y,id){var c=find(id)[1],lk=(flags[find(id)[0].id]||{}).lock,m=el('tlMenu');
+  var it=function(l,k,cls){return '<div class="'+(cls||'')+(lk&&/Disable|Enable|Move|Duplicate|Delete|Ripple/.test(l)?' ds':'')+'">'+l+(k?'<kbd>'+k+'</kbd>':'')+'</div>'};
+  m.innerHTML='<div class="hd">'+c.n+'</div>'+it('Split at playhead','C')+it('Go to start')+it('Go to end')+it('Zoom to clip')+'<hr>'+it(c.dis?'Enable clip':'Disable clip','D')+it('Move up one track','Alt+↑')+it('Move down one track','Alt+↓')+it('Duplicate','Ctrl+D')+it('Copy','Ctrl+C')+'<div class="ds">Paste at playhead<kbd>Ctrl+V</kbd></div><hr>'+it('Delete','Del','dg')+it('Ripple delete','Shift+Del','dg');
+  m.style.left=Math.min(x,window.innerWidth-250)+'px';m.style.top=Math.min(y,window.innerHeight-330)+'px';m.classList.add('on');
+  $$('div:not(.hd):not(.ds)',m).forEach(function(d){d.addEventListener('click',function(){var t=d.textContent;if(/Disable|Enable/.test(t)){c.dis=!c.dis;drawTl()}else if(/Delete/.test(t))toast('Deleted '+c.n)})})}
+ el('zoom').addEventListener('input',function(){pps=+this.value;drawTl()});el('zIn').addEventListener('click',function(){el('zoom').value=Math.min(120,pps*1.4);pps=+el('zoom').value;drawTl()});el('zOut').addEventListener('click',function(){el('zoom').value=Math.max(3,pps/1.4);pps=+el('zoom').value;drawTl()});el('zFit').addEventListener('click',function(){pps=Math.max(3,Math.floor((el('tlScroll').clientWidth-190)/DUR));el('zoom').value=pps;drawTl()});
+ el('snapBtn').addEventListener('click',function(){snap=!snap;this.classList.toggle('on',snap);this.title='Snapping '+(snap?'on':'off')+' (N)'});
+ el('trkH').addEventListener('click',function(){hmode=(hmode+1)%3;this.title='Track height: '+['small','medium','large'][hmode]+' (click to change)';drawTl()});
+ el('addV').addEventListener('click',function(){TR.unshift({id:'V'+(TR.filter(function(t){return t.kind==='video'}).length+1),name:'Video '+(TR.filter(function(t){return t.kind==='video'}).length+1),kind:'video',clips:[]});drawTl()});
+ el('addA').addEventListener('click',function(){TR.push({id:'A'+(TR.filter(function(t){return t.kind==='audio'}).length+1),name:'Audio '+(TR.filter(function(t){return t.kind==='audio'}).length+1),kind:'audio',clips:[]});drawTl()});
+ el('splitBtn').addEventListener('click',function(){var done=false;TR.forEach(function(t){t.clips.slice().forEach(function(c){if(!done&&c.k==='video'&&ph>c.s&&ph<c.e){t.clips.push({id:c.id+'b',n:c.n+' (b)',s:ph,e:c.e,k:c.k});c.e=ph;done=true}})});if(done)drawTl();else toast('No clip at the playhead.')});
+ function addMarker(){toast('Marker set · '+tc(ph));var n=$$('#mkList .row-i').length+1;el('mkList').insertAdjacentHTML('beforeend','<div class="row-i"><i class="sw2" style="background:#12805c"></i><span class="tc">'+tc(ph)+'</span><b>Marker '+n+'</b></div>');el('mkCount').textContent=n+' markers'}
+ el('tlMk').addEventListener('click',addMarker);el('addMk').addEventListener('click',addMarker);
+ el('mkList').innerHTML='<div class="row-i"><i class="sw2" style="background:#12805c"></i><span class="tc">00:00:05:00</span><b>Pond reveal</b><span class="t-small">first look at the jar</span></div><div class="row-i"><i class="sw2" style="background:#c2410c"></i><span class="tc">00:00:18:00</span><b>Fen enters</b></div>';
+ el('mkTicks').textContent='▾ 00:05 · ▾ 00:18';
+ el('tlScroll').addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey){e.preventDefault();pps=Math.max(3,Math.min(120,pps*(e.deltaY<0?1.15:.87)));el('zoom').value=pps;drawTl()}},{passive:false});
+ var iv=null;$$('#progT .pl').forEach(function(b){b.addEventListener('click',function(){clearInterval(iv);if(b.textContent==='⏸')iv=setInterval(function(){ph=(ph+.1)%DUR;upd();var p=el('phd');if(p)p.style.left=(156+ph*pps)+'px'},100)})});
+ select('c2');drawWin();applyWs('editing');upd();
+})();
+</script>
+</body></html>

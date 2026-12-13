@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Workspace, StoryBible, ShotPrompt, ReferenceItem, MediaItem } from '../types';
 import { confirmAction, notify } from '../services/appDialogs';
+import { ActionBar } from '../components/calm/CalmParts';
+import { BeatBar, PhonePreview } from './MicrodramaParts';
+import './calmPages.css';
 
 interface MicrodramaWorkspaceProps {
     storyBible: StoryBible;
@@ -348,35 +351,38 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
 
     return (
         <div className="studio-workspace microdrama-workspace h-full flex flex-col bg-surface text-fg overflow-hidden">
-            {/* Workspace Header banner */}
-            <div className="px-6 py-4 bg-gradient-to-r from-accent/10 via-accent/5 to-panel border-b border-line flex justify-between items-center">
-                <div>
-                    <h1 className="text-2xl font-bold flex items-center gap-2 text-accent">
-                        <FireIcon />
-                        Microdrama Studio Workspace
-                    </h1>
-                    <p className="text-xs text-fg-muted mt-0.5">Automated 9:16 Mobile-First Production & Screenplay Pipeline (Hook Formula)</p>
-                </div>
-                <div className="flex gap-2">
+            <div className="ws-pad">
+                <ActionBar title="Microdrama Studio Workspace" hint="Automated 9:16 Mobile-First Production & Screenplay Pipeline (Hook Formula)">
+                    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Microdrama sections">
                     <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'script'}
                         onClick={() => setActiveTab('script')}
-                        className={`px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-2 transition ${activeTab === 'script' ? 'bg-action text-white' : 'bg-card hover:bg-raised text-fg-muted'}`}
+                        className={`ck-setup__chip${activeTab === 'script' ? ' ck-setup__chip--on' : ''}`}
                     >
                         <ScriptIcon /> Screenplay (Hook Formula)
                     </button>
                     <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'video'}
                         onClick={() => setActiveTab('video')}
-                        className={`px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-2 transition ${activeTab === 'video' ? 'bg-action text-white' : 'bg-card hover:bg-raised text-fg-muted'}`}
+                        className={`ck-setup__chip${activeTab === 'video' ? ' ck-setup__chip--on' : ''}`}
                     >
                         <VideoIcon /> Video Prompt Formula
                     </button>
                     <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'audio'}
                         onClick={() => setActiveTab('audio')}
-                        className={`px-4 py-2 text-xs font-semibold rounded-lg flex items-center gap-2 transition ${activeTab === 'audio' ? 'bg-action text-white' : 'bg-card hover:bg-raised text-fg-muted'}`}
+                        className={`ck-setup__chip${activeTab === 'audio' ? ' ck-setup__chip--on' : ''}`}
                     >
                         <AudioIcon /> Mobile EQ & Audio
                     </button>
-                </div>
+                    </div>
+                </ActionBar>
             </div>
 
             {/* Main Content Area */}
@@ -384,6 +390,8 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
 
                 {/* TAB 1: SCREENPLAY PLANNER */}
                 {activeTab === 'script' && (
+                    <>
+                    <BeatBar pass={{ hook: scriptValidations[0].pass, escalation: scriptValidations[1].pass, freeze: scriptValidations[2].pass }} onPick={(id) => document.getElementById(`microdrama-beat-${id}`)?.focus()} />
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Interactive Editor Form */}
                         <div className="lg:col-span-2 space-y-4 bg-panel/40 border border-line rounded-xl p-5">
@@ -411,6 +419,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                             <div className="space-y-1">
                                 <label className="block text-xs font-medium text-accent">Phase 1: The Hook (0 - 15 Seconds) — Immediate high crisis / betrayal</label>
                                 <textarea
+                                    id="microdrama-beat-hook"
                                     value={hookText}
                                     onChange={(e) => setHookText(e.target.value)}
                                     placeholder="Enter mid-crisis (in media res). No setup. e.g., SLAP! 'You betrayed our contract marriage!'"
@@ -422,6 +431,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                             <div className="space-y-1">
                                 <label className="block text-xs font-medium text-accent">Phase 2: The Escalation (15 - 60 Seconds) — Mini-conflicts & 40s Climax Reversal</label>
                                 <textarea
+                                    id="microdrama-beat-escalation"
                                     value={escalationText}
                                     onChange={(e) => setEscalationText(e.target.value)}
                                     placeholder="Layer intense mini-conflicts. REMEMBER to specify a major climax twist/reversal at precisely the 40-second mark!"
@@ -444,6 +454,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                                     ))}
                                 </div>
                                 <textarea
+                                    id="microdrama-beat-freeze"
                                     value={freezeText}
                                     onChange={(e) => setFreezeText(e.target.value)}
                                     placeholder="Withhold resolution completely. Freeze characters at a devastating decision point, reveal, or sudden physical threat!"
@@ -489,6 +500,7 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
                             </div>
                         </div>
                     </div>
+                    </>
                 )}
 
                 {/* TAB 2: VIDEO PROMPT ENGINE */}
@@ -634,6 +646,15 @@ const MicrodramaWorkspace: React.FC<MicrodramaWorkspaceProps> = ({
 
                         {/* Presets and Guidance Sidebar */}
                         <div className="space-y-4">
+                            <div className="bg-panel/40 border border-line rounded-xl p-5 flex justify-center">
+                                <PhonePreview
+                                    character={characterName}
+                                    action={shotDescription}
+                                    subgenre={(SUBGENRE_PRESETS.find((preset) => preset.id === selectedSubgenre) || SUBGENRE_PRESETS[0]).name}
+                                    engine={selectedEngine}
+                                    lens={focalLength}
+                                />
+                            </div>
                             <div className="bg-panel/40 border border-line rounded-xl p-5">
                                 <h3 className="text-sm font-bold text-fg mb-3">Engine Highlights</h3>
                                 <ul className="space-y-3 text-xs text-fg-muted">

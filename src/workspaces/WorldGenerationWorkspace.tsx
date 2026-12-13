@@ -23,7 +23,9 @@ import {
   getWorldModelOptionsForProvider,
 } from '../services/worldModelProviderRegistry';
 import { addWorldEntry, buildWorldEntry, worldMeshToSetDesignAsset } from '../services/worldHistory';
-import { MagicWandIcon, MapIcon, UploadIcon } from '../components/icons';
+import { MagicWandIcon, UploadIcon } from '../components/icons';
+import './generatorsCalm.css';
+import { ActionBar } from '../components/calm/CalmParts';
 import { defineModelCatalog } from '../services/modelCapabilityRegistry';
 import { triggerDownload } from '../utils/helpers';
 import { isWorldViewerUrl } from '../services/worldViewerUrl';
@@ -259,13 +261,16 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
   return (
     <div className="studio-workspace p-6 h-full overflow-auto">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold">World Generation</h2>
-            <p className="text-fg-muted">Generate explorable environments with World Model providers, manage results, and save assets.</p>
-          </div>
-          <MapIcon className="w-8 h-8 text-accent" />
-        </div>
+        <ActionBar title="World Generation" hint="Generate explorable environments with World Model providers, manage results, and save assets.">
+          <button
+            className="app-button app-primary text-sm"
+            onClick={handleGenerate}
+            disabled={isGenerating}
+          >
+            <MagicWandIcon className="w-4 h-4" />
+            {isGenerating ? 'Generating World...' : 'Generate World'}
+          </button>
+        </ActionBar>
 
         {!hasKey && (
           <div className="app-panel p-3 text-sm text-warn border border-warn/40 bg-warn/10">
@@ -379,15 +384,6 @@ const WorldGenerationWorkspace: React.FC<WorldGenerationWorkspaceProps> = ({
                 <p className="text-[10px] text-fg-subtle">Video uploads are not supported yet, use a URL.</p>
               </div>
             )}
-
-            <button
-              className="app-button app-primary text-sm w-full"
-              onClick={handleGenerate}
-              disabled={isGenerating}
-            >
-              <MagicWandIcon className="w-4 h-4" />
-              {isGenerating ? 'Generating World...' : 'Generate World'}
-            </button>
 
             {status && <p className="text-xs text-fg-muted">{status}</p>}
           </section>

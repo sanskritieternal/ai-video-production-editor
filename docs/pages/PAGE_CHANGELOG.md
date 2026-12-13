@@ -26,3 +26,4 @@ The version history of the app. It shows which version you are on and what each 
 - The notes are taken from the app's changelog file when the app is built. A release made after your version will not appear until you update.
 - Headings that are not Added, Changed, Fixed or Removed are counted as **Other**.
 - This page only shows information. It does not install updates and does not use credits.
+- The title, version note and search sit in a bar at the top that stays in view while you scroll.

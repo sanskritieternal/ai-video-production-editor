@@ -13,7 +13,9 @@ import {
   getBulkRunProgress, getBulkRunState, pauseBulkQueue, resumeBulkQueue, runBulkQueue, stopBulkQueue, cancelRunningBulkRows, subscribeBulkRun,
 } from '../services/bulkQueueRunner';
 import { getSpendSettings, setSpendSettings } from '../services/spendGuard';
-import { ListIcon, PlayIcon, PauseIcon, UploadIcon, TrashIcon, VideoIcon, ImageIcon, FolderIcon } from '../components/icons';
+import './generatorsCalm.css';
+import { ActionBar, CreditsMark } from '../components/calm/CalmParts';
+import { PlayIcon, PauseIcon, UploadIcon, TrashIcon, VideoIcon, ImageIcon, FolderIcon } from '../components/icons';
 
 type Props = {
   onAddGeneratedMedia: (item: MediaItem) => void;
@@ -146,23 +148,20 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
 
   return (
     <div className="studio-workspace bulk-queue-workspace w-full h-full bg-surface text-fg flex flex-col overflow-hidden" data-testid="bulk-queue-workspace">
-      <div className="flex flex-wrap items-center gap-3 border-b border-fg/10 px-4 py-3">
-        <ListIcon className="h-5 w-5 text-accent" />
-        <div className="min-w-0">
-          <h1 className="text-base font-semibold leading-tight">Bulk queue</h1>
-          <p className="text-xs text-fg-muted">Many prompts → many videos or images, a few at a time. The queue is kept when you close the app.</p>
-        </div>
-        <span className="ml-auto text-[11px] text-fg-subtle" aria-label="Queue summary">
+      <div className="gn-bar-wrap px-3 pt-3">
+      <ActionBar title="Bulk queue" hint="Many prompts → many videos or images, a few at a time. The queue is kept when you close the app.">
+        <span className="text-[11px] text-fg-subtle" aria-label="Queue summary">
           {counts.total} rows · {counts.queued} queued · {counts.running} running · {counts.done} done · {counts.error} failed
         </span>
         <div className="flex flex-wrap items-center gap-1">
-          {runState === 'idle' && <button type="button" className="app-button app-primary text-xs" disabled={!counts.queued} onClick={() => void run()}><PlayIcon className="h-3.5 w-3.5" /> Run {counts.queued || ''} queued</button>}
+          {runState === 'idle' && <button type="button" className="app-button app-primary text-xs" disabled={!counts.queued} onClick={() => void run()}><PlayIcon className="h-3.5 w-3.5" /> Run {counts.queued || ''} queued <CreditsMark /></button>}
           {runState === 'running' && <button type="button" className="app-button app-secondary text-xs" onClick={pauseBulkQueue}><PauseIcon className="h-3.5 w-3.5" /> Pause</button>}
           {runState === 'paused' && <button type="button" className="app-button app-primary text-xs" onClick={resumeBulkQueue}><PlayIcon className="h-3.5 w-3.5" /> Resume</button>}
           {(runState === 'running' || runState === 'paused') && <button type="button" className="app-button app-secondary text-xs text-danger" onClick={stopBulkQueue} title="No new row starts; rows already running finish">Stop</button>}
           {(runState === 'running' || runState === 'paused' || runState === 'stopping') && <button type="button" className="app-button app-secondary text-xs text-danger" onClick={() => { void confirmAction('Stop waiting for the rows that are running now? The provider may still finish them and charge for them, and their results will not come into the project.', { confirmLabel: 'Cancel running rows', danger: true }).then((yes) => { if (yes) cancelRunningBulkRows(); }); }} title="Stops waiting for running rows at once; the provider may still bill them">Cancel running</button>}
           {runState === 'stopping' && <span className="text-xs text-fg-muted">Stopping after the running rows…</span>}
         </div>
+      </ActionBar>
       </div>
       {running && (
         <div className="border-b border-fg/10 bg-accent/5 px-4 py-1.5 text-xs text-accent" role="status">
@@ -227,6 +226,9 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!rows.some((row) => row.status === 'queued' || row.status === 'error')} onClick={applyDefaults}
             title="Give every queued and failed row this kind, model, aspect and length">Apply to queued rows</button>
 
+          <details className="ck-setup__drawer" data-testid="bulk-run-settings">
+          <summary>Run settings<small>{settings.concurrency} at a time · {settings.retries ?? 0} retries</small></summary>
+          <div className="ck-setup__body">
           <span className={labelClass}>Run</span>
           <label className="flex items-center justify-between gap-2 text-xs text-fg-muted">At a time
             <input type="number" min={1} max={MAX_CONCURRENCY} className="app-input w-16 text-xs" value={settings.concurrency} aria-label="Rows at a time"
@@ -249,6 +251,8 @@ const BulkQueueWorkspace: React.FC<Props> = ({ onAddGeneratedMedia, studioContex
             <input type="number" min={0} className="app-input w-16 text-xs" value={spendLimits.maxItemsPerSession} aria-label="Most paid items in one session (0 = no limit)"
               onChange={(event) => setSpendLimits(setSpendSettings({ maxItemsPerSession: Number(event.target.value) || 0 }))} />
           </label>
+          </div>
+          </details>
           <p className="text-[11px] text-fg-subtle">Files are named 001_first-words-of-the-prompt. A row that was running when the app closed is not run again by itself (the provider may have charged for it); use Retry. Limits are counted in items, since the editor does not know a provider's prices.</p>
         </section>
 

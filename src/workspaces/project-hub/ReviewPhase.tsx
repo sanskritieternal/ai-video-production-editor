@@ -406,6 +406,8 @@ import { DEFAULT_RELIGHT_SETTINGS, RelightModal } from './RelightModal';
 import { ShotTile } from './ShotTile';
 import { StyleReferencePicker } from './StyleReferencePicker';
 import MarketingPhase from './MarketingPhase';
+import { ActionBar, EmptyState, ToolGroup, ToolRow } from '../../components/calm/CalmParts';
+import './pipelineB.css';
 import type { ReviewRenderedContinuityResult } from '../../services/geminiEmbeddingService';
 
 export type ReviewPhaseProps = {
@@ -450,36 +452,35 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
   shotPrompts,
 }) => (
 <div className="space-y-6">
-                                <div className="phase-bar flex justify-between items-center">
-                                    <div>
-                                        <h2 className="text-2xl font-bold text-fg">Project Review & Analysis</h2>
-                                        <p className="text-fg-muted text-sm mt-1">AI-powered continuity checks and quality assurance.</p>
-                                    </div>
-                                    <div className="flex gap-3">
+<ActionBar title="Project Review & Analysis" hint="AI-powered continuity checks and quality assurance.">
+                                    <button
+                                        onClick={() => { void handleRunGeminiContinuityReview().catch((error) => setError(error instanceof Error ? error.message : 'Continuity review failed.')); }}
+                                        disabled={geminiContinuityReviewRunning || shotPrompts.every((shot) => !shot.videoUrl && !shot.imageUrl && !shot.startFrameUrl)}
+                                        className="app-button app-secondary"
+                                    >
+                                        <BrainIcon className="w-5 h-5" /> {geminiContinuityReviewRunning ? 'Reviewing...' : 'Gemini Continuity Review'}
+                                    </button>
+                                    {canGenerateFilming && (
                                         <button
-                                            onClick={() => { void handleRunGeminiContinuityReview().catch((error) => setError(error instanceof Error ? error.message : 'Continuity review failed.')); }}
-                                            disabled={geminiContinuityReviewRunning || shotPrompts.every((shot) => !shot.videoUrl && !shot.imageUrl && !shot.startFrameUrl)}
+                                            onClick={() => handleRefilmContinuityPriorityShots()}
+                                            disabled={continuityPriorityQueue.length === 0}
                                             className="app-button app-secondary"
                                         >
-                                            <BrainIcon className="w-5 h-5" /> {geminiContinuityReviewRunning ? 'Reviewing...' : 'Gemini Continuity Review'}
+                                            <PlayIcon className="w-5 h-5" /> Re-Film Drift Queue
                                         </button>
-                                        {canGenerateFilming && (
-                                            <button
-                                                onClick={() => handleRefilmContinuityPriorityShots()}
-                                                disabled={continuityPriorityQueue.length === 0}
-                                                className="app-button app-secondary"
-                                            >
-                                                <PlayIcon className="w-5 h-5" /> Re-Film Drift Queue
-                                            </button>
-                                        )}
-                                        {canAnalyzeReview && (
-                                            <button
-                                                onClick={handleAnalyzeDraft}
-                                                className="app-button app-primary"
-                                            >
-                                                <MagicWandIcon className="w-5 h-5" /> Analyze Project
-                                            </button>
-                                        )}
+                                    )}
+                                    {canAnalyzeReview && (
+                                        <button
+                                            onClick={handleAnalyzeDraft}
+                                            className="app-button app-primary"
+                                        >
+                                            <MagicWandIcon className="w-5 h-5" /> Analyze Project
+                                        </button>
+                                    )}
+                                </ActionBar>
+
+                                <ToolGroup title="Send the cut on" count={`${shotPrompts.filter(s => s.videoUrl).length} filmed clips`}>
+                                    <ToolRow name="Timeline" why="Put the filmed clips on the Edit timeline, in shot order.">
                                         <button
                                             onClick={handleExportRoughCut}
                                             disabled={shotPrompts.filter(s => s.videoUrl).length === 0}
@@ -487,6 +488,8 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                         >
                                             <ListIcon className="w-5 h-5" /> Export to Timeline
                                         </button>
+                                    </ToolRow>
+                                    <ToolRow name="Premiere" why="Write an XML file of the filmed clips for Adobe Premiere.">
                                         <button
                                             onClick={() => handleExportXml('premiere')}
                                             disabled={shotPrompts.filter(s => s.videoUrl).length === 0}
@@ -494,6 +497,8 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                         >
                                             <PdfIcon className="w-5 h-5" /> XML for Premiere
                                         </button>
+                                    </ToolRow>
+                                    <ToolRow name="DaVinci Resolve" why="Write an XML file of the filmed clips for DaVinci Resolve.">
                                         <button
                                             onClick={() => handleExportXml('resolve')}
                                             disabled={shotPrompts.filter(s => s.videoUrl).length === 0}
@@ -501,10 +506,10 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                         >
                                             <PdfIcon className="w-5 h-5" /> XML for Resolve
                                         </button>
-                                    </div>
-                                </div>
+                                    </ToolRow>
+                                </ToolGroup>
 
-                                <div className="pk-card pk-card--accent mb-6">
+                                <div className="pk-card pk-card--accent">
                                     <div className="flex flex-wrap items-start justify-between gap-4">
                                         <div className="max-w-2xl">
                                             <div className="flex items-center gap-2 text-accent">
@@ -525,27 +530,27 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                                 </p>
                                             )}
                                         </div>
-                                        <div className="flex flex-wrap gap-2">
-                                            <div className="rounded-xl border border-line/60 bg-panel/70 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-fg-subtle">Average</div>
-                                                <div className="mt-1 text-xl font-black text-fg">{continuityReviewStats.averageScore ?? '--'}</div>
+                                        <div className="pp-stats">
+                                            <div className="pp-stat">
+                                                <div className="pp-stat__label">Average</div>
+                                                <div className="pp-stat__value">{continuityReviewStats.averageScore ?? '--'}</div>
                                             </div>
-                                            <div className="rounded-xl border border-success/20 bg-success/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-success">Aligned</div>
-                                                <div className="mt-1 text-xl font-black text-success">{continuityReviewStats.aligned}</div>
+                                            <div className="pp-stat pp-stat--ok">
+                                                <div className="pp-stat__label">Aligned</div>
+                                                <div className="pp-stat__value">{continuityReviewStats.aligned}</div>
                                             </div>
-                                            <div className="rounded-xl border border-warn/20 bg-warn/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-warn">Watch</div>
-                                                <div className="mt-1 text-xl font-black text-warn">{continuityReviewStats.watch}</div>
+                                            <div className="pp-stat pp-stat--warn">
+                                                <div className="pp-stat__label">Watch</div>
+                                                <div className="pp-stat__value">{continuityReviewStats.watch}</div>
                                             </div>
-                                            <div className="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-center min-w-[88px]">
-                                                <div className="text-[10px] uppercase tracking-wide text-danger">Drift</div>
-                                                <div className="mt-1 text-xl font-black text-danger">{continuityReviewStats.drift}</div>
+                                            <div className="pp-stat pp-stat--bad">
+                                                <div className="pp-stat__label">Drift</div>
+                                                <div className="pp-stat__value">{continuityReviewStats.drift}</div>
                                             </div>
                                         </div>
                                     </div>
                                     {continuityPriorityQueue.length > 0 && (
-                                        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+                                        <div className="pp-queue">
                                             {continuityPriorityQueue.slice(0, 3).map((shot) => (
                                                 <div key={`continuity-priority-${shot.shot}`} className="rounded-xl border border-warn/20 bg-panel/70 px-4 py-3">
                                                     <div className="flex items-center justify-between gap-2">
@@ -650,24 +655,19 @@ const ReviewPhase: React.FC<ReviewPhaseProps> = ({
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="flex flex-col items-center justify-center py-16 border border-dashed border-line/60 rounded-2xl bg-gradient-to-b from-card/20 to-panel/40">
-                                        <div className="pk-card pk-card--accent mb-5">
-                                            <MagicWandIcon className="w-10 h-10 text-accent" />
-                                        </div>
-                                        <h3 className="text-xl font-bold text-fg mb-2">Ready for Review</h3>
-                                        <p className="text-fg-muted max-w-md text-center text-sm mb-2">Let the AI Producer analyze your project draft for continuity, pacing, and visual consistency before export.</p>
-                                        <div className="flex flex-wrap gap-2 text-[10px] text-fg-subtle mb-6">
-                                            <span className="px-2 py-1 rounded-full bg-card/60 border border-line/50">Continuity Check</span>
-                                            <span className="px-2 py-1 rounded-full bg-card/60 border border-line/50">Pacing Analysis</span>
-                                            <span className="px-2 py-1 rounded-full bg-card/60 border border-line/50">Visual Consistency</span>
-                                            <span className="px-2 py-1 rounded-full bg-card/60 border border-line/50">Shot-by-Shot Feedback</span>
+                                    <EmptyState title="Ready for Review" text="Let the AI Producer analyze your project draft for continuity, pacing, and visual consistency before export.">
+                                        <div className="pp-chips">
+                                            <span>Continuity Check</span>
+                                            <span>Pacing Analysis</span>
+                                            <span>Visual Consistency</span>
+                                            <span>Shot-by-Shot Feedback</span>
                                         </div>
                                         {canAnalyzeReview && (
-                                            <button onClick={handleAnalyzeDraft} className="bg-action hover:brightness-110 text-white font-bold py-2.5 px-8 rounded-lg shadow-lg shadow-indigo-500/20 transition-all hover:shadow-indigo-500/30 hover:scale-[1.02]">
+                                            <button onClick={handleAnalyzeDraft} className="app-button app-primary">
                                                 Run Analysis
                                             </button>
                                         )}
-                                    </div>
+                                    </EmptyState>
                                 )}
                             </div>
 );

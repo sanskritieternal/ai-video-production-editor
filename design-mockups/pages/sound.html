@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Sound</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.snd{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:1150px){.snd{grid-template-columns:minmax(0,1fr)}}
+.stack>*+*{margin-top:12px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:10px 14px;margin-bottom:14px;box-shadow:var(--sh)}
+.bar .tc{font:600 15px ui-monospace,Consolas,monospace;background:var(--sunken);border-radius:var(--r1);padding:4px 10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.pill{display:inline-flex;border:1px solid var(--line2);border-radius:99px;padding:2px 11px;font-size:12px;cursor:pointer;background:var(--surface)}.pill.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.lanes{position:relative;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface2);overflow:hidden}
+.ruler{height:22px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 10%);position:relative;font-size:10px;color:var(--fg3)}
+.ruler span{position:absolute;top:3px}
+.lane{height:38px;border-bottom:1px solid var(--line);position:relative;display:flex}
+.lane .lh{width:120px;flex:none;padding:4px 8px;font-size:12px;border-right:1px solid var(--line);background:var(--surface);display:flex;gap:6px;align-items:center}
+.lane .lh .tg{margin-left:auto;display:flex;gap:3px}
+.lane .body{position:relative;flex:1}
+.clip{position:absolute;top:5px;height:28px;border-radius:6px;font-size:11px;padding:4px 7px;color:#fff;overflow:hidden;white-space:nowrap}
+.c-d{background:#3b82c4}.c-m{background:#6d5fe8}.c-e{background:#c27a14}.c-a{background:#2e9b78}
+.play{position:absolute;left:calc(120px + 31%);top:0;bottom:0;width:2px;background:var(--bad);z-index:3}
+.tg b,.tgl{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;font-size:11px;font-weight:700;background:var(--sunken);color:var(--fg2);cursor:pointer;border:0}
+.tg b.on,.tgl.on{color:#fff}.tg b.r.on,.tgl.r.on{background:#d33}.tg b.s.on,.tgl.s.on{background:#c9a400}.tg b.m.on,.tgl.m.on{background:var(--acc)}.tgl.l.on,.tgl.p.on{background:var(--fg2)}
+.strips{display:flex;gap:8px;overflow:auto;padding:4px 2px 8px}
+.strip{width:128px;flex:none;border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);padding:8px;font-size:11px}
+.strip .nm{font-weight:700;font-size:12px;padding:4px 0;margin-bottom:6px;box-shadow:inset 0 -2px 0 var(--rc,var(--acc));cursor:pointer}
+.strip .lb{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);margin:8px 0 3px}
+.slot{display:block;width:100%;text-align:left;border:1px solid var(--line2);border-radius:5px;background:var(--surface2);padding:2px 6px;margin-bottom:2px;cursor:pointer;font-size:11px;color:var(--fg)}.slot.empty{color:var(--fg3);border-style:dashed}.slot.byp{opacity:.5;text-decoration:line-through}
+.strip select{padding:2px 4px;font-size:11px}
+.fader{display:flex;gap:6px;align-items:flex-end;height:110px;margin-top:8px}
+.fader .tr{flex:1;height:100%;background:var(--sunken);border-radius:5px;position:relative}.fader .tr i{position:absolute;left:-2px;right:-2px;height:10px;border-radius:3px;background:var(--fg2);bottom:62%}
+.fader .mt{width:10px;height:100%;background:linear-gradient(0deg,var(--ok) 0 60%,var(--warn) 60% 85%,var(--bad) 85%);border-radius:3px;opacity:.85;clip-path:inset(35% 0 0 0)}
+.eq{height:34px;border-radius:5px;background:var(--sunken)}.eq svg{width:100%;height:100%}
+.knob{display:flex;justify-content:space-between;color:var(--fg2)}
+.loud{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:12px}
+.bar2{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar2 i{display:block;height:100%;background:var(--ok)}
+.vf{aspect-ratio:16/9;border-radius:8px;background:var(--sunken);display:grid;place-items:center;color:var(--fg3);font-size:12px}
+.mw{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#0008;padding:30px}.mw .modal{width:520px;max-height:86vh;overflow:auto}
+.irow{display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center;margin:6px 0;font-size:12px}.irow input[type=range]{width:100%}
+.pv{background:var(--sunken);border:1px dashed var(--line2);border-radius:var(--r1);padding:8px 10px;font-size:12px;color:var(--fg2)}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0;cursor:pointer}
+input[type=range]{width:100%}
+.tt td{vertical-align:middle}
+.card-h .t-section{white-space:nowrap}.card-h{flex-wrap:wrap}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D/E (studio editor with a generator browser). Three views: Fairlight, Pro Tools, Studio. Pro version shown. -->
+<div class="row" style="margin-bottom:10px"><div><div class="t-over">Create · Audio</div><div class="t-page">Sound</div><div class="t-muted">Make voice, music, effects and stems, then mix and master them.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge info">Sidebar label: Simple "Music" · Standard/Pro "Sound"</span></span></div>
+
+<div class="bar">
+ <b style="font-size:15px">♫ Sound</b>
+ <div class="seg" role="group" aria-label="View"><button class="on" data-g="view" data-t="fair" title="Console with EQ, dynamics, bus assignment, and loudness">Fairlight</button><button data-g="view" data-t="pt" title="Edit and Mix windows, tools, edit modes, automation">Pro Tools</button><button data-g="view" data-t="studio" title="Dedicated view for AI audio, stems, mix checks, and output">Studio</button></div>
+ <button class="btn" id="playBtn" title="Play / Stop (Space)">▶</button><span class="tc" id="tc">00:00:12:05</span>
+ <button class="btn sm">+ Track</button><span class="t-small">Loading audio…</span>
+ <span class="sp"></span><span class="t-small" id="viewHint">Console with EQ, dynamics, bus assignment, and loudness</span><button class="btn sm">Edit page</button></div>
+<div class="callout bad" id="err" style="margin-bottom:12px;cursor:pointer" title="Click to clear"><span>⚠</span><span>2 audio file(s) could not be loaded. · <span class="t-small">Other errors: "audio error", last error (role=alert, click to clear).</span></span></div>
+
+<div class="snd">
+<!-- ================= BROWSER (all views) ================= -->
+<aside class="stack">
+ <div class="card"><div class="tabs" role="tablist" aria-label="Sound browser" style="margin:-6px 0 12px"><div class="tab on" data-g="br" data-t="gen">Generate</div><div class="tab" data-g="br" data-t="lib">Library</div><div class="tab" data-g="br" data-t="mast">Mastering</div></div>
+
+  <div data-g="br" data-p="gen">
+   <div class="seg" role="tablist" aria-label="Generate" style="margin-bottom:12px"><button class="on" data-g="gk" data-t="voice">Voice</button><button data-g="gk" data-t="music">Music</button><button data-g="gk" data-t="sfx">SFX</button><button data-g="gk" data-t="stems">Stems</button></div>
+
+   <div data-g="gk" data-p="voice">
+    <div class="field"><label class="t-label">Voice provider</label><select aria-label="Voice provider"><option>ElevenLabs</option><option>Minimax Speech 02 HD</option><option>Your voice endpoint</option></select></div>
+    <details class="acc"><summary>Voice settings</summary><div class="in"><div class="field"><label class="t-label">Voice ID</label><input type="text" placeholder="Voice ID"></div><div class="field"><label class="t-label">Model</label><input type="text" placeholder="eleven_multilingual_v2"></div><div class="field"><label class="t-label">Output / Voice (optional)</label><input type="text"></div></div></details>
+    <textarea rows="3" placeholder="What should the voice say?" style="width:100%;margin-top:8px"></textarea>
+    <label class="chk"><input type="checkbox" checked> Place result at the playhead in the timeline</label>
+    <button class="btn primary cost" style="width:100%;margin-top:8px">Generate voice</button><div class="t-small">Reads "Generating…" while it runs.</div></div>
+
+   <div data-g="gk" data-p="music" style="display:none">
+    <div class="field"><label class="t-label">Music provider</label><select aria-label="Music provider"><option>Google Lyria 2 · short cue</option><option>Sonauto v3 · full song</option></select></div>
+    <div class="field"><label class="t-label">Duration</label><select><option>15 s</option><option>30 s</option><option>60 s</option><option>2 min</option></select></div>
+    <textarea rows="3" placeholder="Style, tempo, mood, instruments…" style="width:100%"></textarea>
+    <label class="chk"><input type="checkbox" checked> Instrumental</label>
+    <button class="btn primary cost" style="width:100%;margin-top:8px">Generate music</button></div>
+
+   <div data-g="gk" data-p="sfx" style="display:none">
+    <div class="field"><label class="t-label">Sound effects model</label><select aria-label="Sound effects model"><option>Lyria 2 · from a description</option><option>Mirelo SFX 1.5 · follows the selected video clip</option></select></div>
+    <div class="g2"><div class="field"><label class="t-label">Duration</label><select><option>3 s</option><option>5 s</option><option>10 s</option></select></div><div class="field"><label class="t-label">Variants</label><select><option>1</option><option>2</option><option>4</option></select></div></div>
+    <textarea rows="3" placeholder="Whoosh, impact, rain on a tin roof…" style="width:100%;margin-bottom:6px"></textarea>
+    <textarea rows="2" placeholder="Optional: steer the effects (footsteps on gravel, distant thunder…)" style="width:100%;margin-bottom:6px"></textarea>
+    <button class="btn primary cost" style="width:100%">Generate sound effect(s)</button>
+    <button class="btn cost" style="width:100%;margin-top:8px" disabled>Mirelo</button><div class="t-small">Mirelo is disabled until a video clip is selected on the timeline.</div></div>
+
+   <div data-g="gk" data-p="stems" style="display:none">
+    <div class="field"><label class="t-label">Separation model</label><select aria-label="Separation model"><option>Demucs · vocals, drums, bass, other</option><option>SAM Audio · one sound you name</option></select></div>
+    <div class="t-small" style="margin:-6px 0 8px">Split a mix into vocals, drums, bass and other with Demucs.</div>
+    <div class="field"><label class="t-label">Quality</label><div class="seg"><button>Fast</button><button class="on">Balanced</button><button>Quality</button></div></div>
+    <label class="chk"><input type="checkbox"> Also return everything else</label>
+    <button class="btn" style="width:100%;margin:6px 0">Use selected clip · market-ambience.wav</button>
+    <input type="text" placeholder="Which sound? (dog barking, footsteps…)" aria-label="Sound to isolate" style="width:100%;margin-top:6px">
+    <input type="text" placeholder="…or paste an audio URL" style="width:100%;margin-top:6px">
+    <div class="t-label" style="margin-top:6px">SAM presets</div><div class="row" aria-label="Sound presets" style="margin:4px 0 8px"><span class="pill">Voices</span><span class="pill">Footsteps</span><span class="pill">Frogs</span><span class="pill">Water</span></div>
+    <div class="row"><button class="btn primary cost">Separate</button><button class="btn cost">Isolate</button></div><div class="t-small">Demucs shows "Separate", SAM Audio shows "Isolate".</div></div>
+  </div>
+
+  <div data-g="br" data-p="lib" style="display:none">
+   <b class="t-section">Project</b>
+   <div class="t-over" style="margin-top:8px">Timeline</div>
+   <div class="act"><div class="tx"><b>narration-mira-01.wav</b><span>Dialogue · 0:08</span></div><button class="btn sm" title="Add to timeline">＋</button></div>
+   <input type="search" placeholder="Search audio" aria-label="Search audio" style="width:100%;margin-top:8px">
+   <div class="t-over" style="margin-top:8px">Stems</div>
+   <div class="act"><div class="tx"><b>market-ambience · other</b><span>Demucs stem</span></div><button class="btn sm">＋</button><button class="btn sm quiet" title="Use as stem source">Use as source</button></div>
+   <div class="empty" style="padding:12px;margin-top:6px">No audio in this project yet - generate some or import it on the Media page.</div>
+   <b class="t-section" style="display:block;margin-top:12px">Library</b>
+   <div class="act"><div class="tx"><b>Pond ambience loop</b><span>Library · 0:30</span></div><button class="btn sm">＋</button></div>
+   <div class="t-small">No library audio found. · Loading library…</div></div>
+
+  <div data-g="br" data-p="mast" style="display:none">
+   <b class="t-section">Mastering</b><div class="t-small" style="margin-bottom:8px">Fix the loudness of a finished mix.</div>
+   <div class="field"><label class="t-label">Source</label><select><option>Full mix (timeline)</option><option>narration-mira-01.wav</option></select></div>
+   <div class="field"><label class="t-label">Target</label><select><option>−23 LUFS · Broadcast EU (EBU R128)</option><option>−24 LKFS · Film/TV US (ATSC A/85)</option><option>−27 LUFS · Netflix dialogue target</option><option>−16 LUFS · Podcast</option><option>−14 LUFS · Streaming (YouTube, Spotify)</option></select></div>
+   <button class="btn primary" style="width:100%">Master</button><div class="t-small">The mastering panel is its own component; the controls here are a plausible set.</div></div>
+
+  <div class="pv" role="status" style="margin-top:12px">Ready. Generated audio lands in Library › Project.</div>
+ </div>
+</aside>
+
+<!-- ================= MAIN (per view) ================= -->
+<main>
+ <!-- ---------- FAIRLIGHT ---------- -->
+ <div data-g="view" data-p="fair" class="stack">
+  <div class="card"><div class="card-h"><b class="t-section">Timeline</b><span class="sp row"><button class="btn sm quiet" data-toggle="#emptyTl">Preview empty state</button></span></div>
+   <div id="emptyTl" class="empty" style="display:none;margin-bottom:8px">No audio tracks. Use "+ Track" or create audio in the Studio browser.</div>
+   <div class="lanes" id="lanes"></div></div>
+
+  <div class="card"><div class="card-h"><b class="t-section">Channel strips</b><span class="sp t-small">Click an insert to edit · ⌘-click bypass · ⌥-click remove</span></div><div class="strips" id="strips"></div></div>
+
+  <div class="g2" style="gap:12px;align-items:start">
+   <div class="card"><div class="card-h"><b class="t-section">Loudness (EBU R128)</b><select style="width:auto" class="sp"><option>−23 LUFS (Broadcast)</option><option>−24 LUFS (ATSC)</option><option>−27 LUFS (cinema dialogue)</option><option>−16 LUFS (Podcast)</option><option>−14 LUFS (Streaming)</option></select></div>
+    <div class="loud"><span>LUFS</span><div class="bar2"><i style="width:62%"></i></div><b>−22.8</b><span>LRA</span><div class="bar2"><i style="width:30%;background:var(--info)"></i></div><b>6.1 LU</b><span>True Peak</span><div class="bar2"><i style="width:80%;background:var(--warn)"></i></div><b>−1.4 dBTP</b></div></div>
+   <div class="card"><div class="card-h"><b class="t-section">Picture monitor</b></div><div class="vf">No image at this position</div></div></div>
+  <div class="card"><div class="card-h"><b class="t-section">ADR-Cues</b><button class="btn sm sp">+ Cue</button></div>
+   <table class="tbl tt"><tr><th>Done</th><th>Role</th><th>Text</th><th>Time</th></tr><tr><td><input type="checkbox" aria-label="ADR cue done"></td><td><input type="text" style="width:80px" value="Mira" aria-label="ADR cue role"></td><td><input type="text" value="The jar is warm." aria-label="ADR cue text"></td><td>00:00:08</td></tr></table>
+   <div class="t-small" style="margin-top:6px">Empty: No cues yet. Select a range with the Selector and choose + Cue.</div></div>
+ </div>
+
+ <!-- ---------- PRO TOOLS ---------- -->
+ <div data-g="view" data-p="pt" class="stack" style="display:none">
+  <div class="card"><div class="row">
+   <div class="seg" title="Windows"><button class="on" data-g="ptw" data-t="edit">Edit</button><button data-g="ptw" data-t="mix">Mix</button></div>
+   <span class="t-small">Edit mode</span><div class="seg"><button class="on">Shuffle</button><button>Slip</button><button>Spot</button><button>Grid</button></div>
+   <span class="t-small">Tool</span><div class="seg"><button>Trimmer</button><button class="on">Selector</button><button>Grabber</button><button>Smart</button></div></div>
+   <div class="row" style="margin-top:10px"><select style="width:auto" data-testid="sound-grid"><option>Grid: 1 s</option><option>Grid: 1/2 s</option><option>Grid: 1 frame</option><option>Grid: off</option></select>
+    <label class="switch"><i></i><span>Automation</span></label><button class="btn sm">−</button><button class="btn sm">＋</button>
+    <span class="badge neutral">Selection 00:00:08 – 00:00:12</span><button class="btn sm">Delete selection</button><button class="btn sm">Crossfade</button><button class="btn sm">Split</button><button class="btn sm" data-open="spot">Spot…</button>
+    <span class="sp"></span><select style="width:auto"><option>Dialogue preset: Natural</option><option>Cinema</option><option>Broadcast / Interview</option></select><button class="btn sm cost">Polish dialogue</button></div>
+   <div class="t-small" style="margin-top:6px">Preset hint: "Natural: gentle clean-up, keeps the room." Keys: F1–F4 modes, F6/F7/F8/F10 tools, Ctrl/Cmd+= switches Edit/Mix, B splits, A toggles automation.</div></div>
+  <div data-g="ptw" data-p="edit"><div class="card"><div class="card-h"><b class="t-section">Edit window</b><button class="btn sm sp">+ Aux</button></div>
+   <table class="tbl tt"><tr><th>Track</th><th>S / M / lock</th><th>Role</th></tr>
+    <tr><td><b>Dialogue</b></td><td><span class="tgl s">S</span> <span class="tgl m on">M</span> <span class="tgl l">🔒</span></td><td><select style="width:130px"><option>Dialogue</option><option>Music</option><option>Effects</option><option>Ambience</option></select></td></tr>
+    <tr><td><b>Music</b></td><td><span class="tgl s">S</span> <span class="tgl m">M</span> <span class="tgl l on">🔒</span></td><td><select style="width:130px"><option>Music</option></select></td></tr>
+    <tr><td><b>Pond ambience</b></td><td><span class="tgl s">S</span> <span class="tgl m">M</span> <span class="tgl l">🔒</span></td><td><select style="width:130px"><option>Ambience</option></select></td></tr></table>
+   <div class="lanes" style="margin-top:10px" id="lanes2"></div></div></div>
+  <div data-g="ptw" data-p="mix" style="display:none"><div class="card"><div class="card-h"><b class="t-section">Mix window</b></div><div class="strips" id="strips2"></div></div></div>
+ </div>
+
+ <!-- ---------- STUDIO ---------- -->
+ <div data-g="view" data-p="studio" class="stack" style="display:none">
+  <div class="card"><div class="card-h"><b class="t-section">Tracks</b><span class="sp row"><button class="btn sm">Assign Stems</button><button class="btn sm">Duck Music Under Dialog −10 dB</button></span></div>
+   <table class="tbl tt"><tr><th>#</th><th>Track</th><th>Bus</th><th>Fader</th><th>Clips</th><th>S / M / lock</th><th>Role</th></tr>
+    <tr><td>1</td><td><b>Dialogue</b></td><td><select style="width:120px"><option>Dialogue Bus</option></select></td><td><input type="range" value="75" style="width:90px"></td><td>6</td><td><span class="tgl s">S</span> <span class="tgl m">M</span> <span class="tgl l">🔒</span></td><td><select style="width:110px"><option>Dialogue</option></select></td></tr>
+    <tr><td>2</td><td><b>Music</b></td><td><select style="width:120px"><option>Music Bus</option></select></td><td><input type="range" value="45" style="width:90px"></td><td>2</td><td><span class="tgl s">S</span> <span class="tgl m">M</span> <span class="tgl l">🔒</span></td><td><select style="width:110px"><option>Music</option></select></td></tr>
+    <tr><td>3</td><td><b>Stem · other</b></td><td><select style="width:120px"><option>— none —</option></select> <span class="badge warn">Bus missing – "Assign Stems" creates it.</span></td><td><input type="range" value="60" style="width:90px"></td><td>1</td><td><span class="tgl s">S</span> <span class="tgl m">M</span> <span class="tgl l">🔒</span></td><td><select style="width:110px"><option>Role –</option></select></td></tr></table></div>
+  <div class="g2" style="gap:12px;align-items:start">
+   <div class="card"><div class="card-h"><b class="t-section">Mix Check</b></div><div class="t-small" style="margin-bottom:8px">Measures the whole mix against the target.</div><button class="btn">Mix Check</button><div class="loud" style="margin-top:10px"><span>LUFS</span><div class="bar2"><i style="width:62%"></i></div><b>−22.8</b><span>True Peak</span><div class="bar2"><i style="width:80%;background:var(--warn)"></i></div><b>−1.4</b></div></div>
+   <div class="card"><div class="card-h"><b class="t-section">Output</b></div>
+    <label class="chk"><input type="checkbox" checked> Normalize to −23 LUFS</label><label class="chk"><input type="checkbox"> Include stems (dialogue, music, effects, ambience)</label>
+    <button class="btn primary" style="margin-top:8px">Mixdown</button><div class="t-small" style="margin-top:6px">After it runs: "Placed in the media pool."</div></div></div>
+ </div>
+</main>
+</div>
+
+<!-- insert editor dialog -->
+<div class="mw" id="insEd"><div class="modal"><div class="card-h"><b class="t-section" id="insTitle">Dialogue · Compressor</b><button class="btn sm quiet sp" data-close>×</button></div>
+ <div class="seg" style="margin-bottom:10px" id="insKinds"></div><div id="insBody"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sm">Bypass</button><button class="btn sm danger">Remove</button><button class="btn primary" data-close>Done</button></div></div></div>
+<div class="mw" id="spot"><div class="modal" style="width:380px"><div class="card-h"><b class="t-section">Spot</b></div><div class="field"><label class="t-label">Place at</label><input type="text" value="00:00:12:05"></div><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Place</button></div></div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Gap pass:</b> 10 strings added, 0 judged noise (prompt boxes for voice, music, effects and stems, the Place result at the playhead tick, Search audio, Use as stem source tooltip).</p>
+<p><b>Covers:</b> inventory 03 section SOUND (top bar, keyboard, browser, Fairlight, Pro Tools, Studio, empty state) plus ChannelStrip.tsx and InsertEditor.tsx read from the code.</p>
+<p><b>Where things went:</b> the three views are the segmented switch in the top bar; the shared browser (Generate: Voice, Music, SFX, Stems; Library; Mastering) stays on the left in all views. Fairlight: timeline, channel strips (Inserts A–E, EQ, Dynamics, Sends, Auto, Role, Bus, record/solo/mute/phase, fader), Loudness, picture monitor, ADR-Cues. Insert slots open the Insert editor dialog (EQ, Compressor, Gate, Limiter, Delay, Dialog Pro). Pro Tools: window switch Edit | Mix, modes, tools, grid, automation, zoom, selection actions, Spot dialog, dialogue preset, "+ Aux". Studio: track table, Assign Stems, Duck, Mix Check, Output and mixdown. Keyboard shortcuts are written as a hint line, error states as one callout.</p>
+<p><b>Mode differences:</b> none inside the page; Simple shows the sidebar label "Music".</p>
+<p><b>Not exact or not placed:</b> the Mastering panel is a separate component the inventory only names, so its controls are plausible, not read. Studio's Mix Check is "primary" in the real app; here Mixdown holds the one filled button. The mixdown button label ("Mixdown"), Loudness numbers, EQ band details and send names are samples. Channel-strip knobs beyond the insert sliders (pan, send levels) are shown as simple tiles.</p>
+</div></details>
+</template>
+<script>window.PAGE={slug:'sound',title:'Sound',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var T=[{n:'Dialogue',c:'c-d',col:'#3b82c4',role:'Dialogue',bus:'Dialogue Bus',ins:['Dialog Pro','Compressor','','',''],clips:[[2,22,'Mira line 1'],[26,18,'Pip line'],[46,20,'Fen line']]},
+        {n:'Music',c:'c-m',col:'#6d5fe8',role:'Music',bus:'Music Bus',ins:['Limiter','','','',''],clips:[[0,70,'Pond market theme']]},
+        {n:'Effects',c:'c-e',col:'#c27a14',role:'Effects',bus:'Effects Bus',ins:['Gate','Delay','','',''],clips:[[30,6,'Jar hum'],[58,8,'Splash']]},
+        {n:'Ambience',c:'c-a',col:'#2e9b78',role:'Ambience',bus:'Ambience Bus',ins:['','','','',''],clips:[[0,95,'Pond ambience loop']]}];
+ var L='ABCDE';
+ function lanes(el,withTg){
+  var h='<div class="ruler" style="margin-left:120px"><span style="left:0">0:00</span><span style="left:20%">0:10</span><span style="left:40%">0:20</span><span style="left:60%">0:30</span><span style="left:80%">0:40</span></div>';
+  T.forEach(function(t){h+='<div class="lane"><div class="lh"><b>'+t.n+'</b><span class="tg"><b class="r">R</b><b class="s">S</b><b class="m">M</b></span></div><div class="body">'+t.clips.map(function(c){return '<div class="clip '+t.c+'" style="left:'+c[0]+'%;width:'+c[1]+'%">'+c[2]+'</div>'}).join('')+'</div></div>'});
+  h+='<div class="play"></div>';el.innerHTML=h;
+ }
+ function strips(el,out){
+  var h=T.map(function(t){
+   return '<div class="strip" style="--rc:'+t.col+'"><div class="nm">'+t.n+'</div>'+
+   '<div class="lb">Inserts</div>'+t.ins.map(function(s,i){return s?'<button class="slot" data-ins="'+s+'" data-trk="'+t.n+'" title="Click: edit · ⌘-click: bypass · ⌥-click: remove">'+L[i]+' '+s+'</button>':'<button class="slot empty" data-ins="Compressor" data-trk="'+t.n+'" aria-label="Add insert '+L[i]+'">'+L[i]+' +</button>'}).join('')+
+   '<div class="lb">EQ</div><div class="eq"><svg viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 20 C20 20 25 10 45 14 S75 26 100 14" fill="none" stroke="var(--acc)" stroke-width="2"/></svg></div>'+
+   '<div class="lb">Dynamics</div><div class="knob"><span>Thr</span><b>−18</b></div><div class="knob"><span>Ratio</span><b>3:1</b></div>'+
+   '<div class="lb">Sends</div><select class="slot empty"><option>＋ Send</option><option>Reverb (pond)</option></select>'+
+   '<div class="lb">Auto</div><select><option>Off</option><option>Read</option><option>Touch</option><option>Latch</option><option>Write</option></select>'+
+   '<div class="lb">Role</div><select><option>'+t.role+'</option><option>Dialogue</option><option>Music</option><option>Effects</option><option>Ambience</option><option>None</option></select>'+
+   '<div class="lb">'+(out?'Out':'Bus')+'</div><select><option>'+t.bus+'</option><option>Master</option></select>'+
+   '<div class="row" style="gap:3px;margin-top:8px"><span class="tgl r" title="Record arm">R</span><span class="tgl s" title="Solo">S</span><span class="tgl m" title="Mute">M</span><span class="tgl p" title="Toggle phase">Ø</span></div>'+
+   '<div class="fader"><div class="tr"><i></i></div><div class="mt"></div></div></div>'}).join('');
+  h+='<div class="strip" style="--rc:var(--fg2)"><div class="nm">Master</div><div class="lb">Inserts</div><button class="slot" data-ins="Limiter" data-trk="Master">A Limiter</button><button class="slot empty" data-ins="Compressor" data-trk="Master">B +</button><div class="lb">Out</div><select><option>Studio out 1-2</option></select><div class="fader"><div class="tr"><i></i></div><div class="mt"></div></div></div>';
+  el.innerHTML=h;
+ }
+ lanes(document.getElementById('lanes'));lanes(document.getElementById('lanes2'));
+ strips(document.getElementById('strips'),false);strips(document.getElementById('strips2'),true);
+
+ /* insert editor */
+ function R(l,min,max,v,u){return '<div class="irow"><span>'+l+'</span><input type="range" min="'+min+'" max="'+max+'" step="'+((max-min)/200)+'" value="'+v+'"><b>'+v+u+'</b></div>'}
+ var K={
+  'Equalizer':'<div class="eq" style="height:60px;margin-bottom:8px"><svg viewBox="0 0 100 34" preserveAspectRatio="none"><path d="M0 20 C20 20 25 8 45 14 S75 26 100 14" fill="none" stroke="var(--acc)" stroke-width="1.5"/></svg></div>'+[['Low shelf',80,2],['Bell',320,-3],['Bell',3800,2.5],['High shelf',11000,1.5]].map(function(b,i){return '<div class="card flat" style="padding:8px;margin-bottom:6px"><div class="row"><b>Band '+(i+1)+'</b><select style="width:auto"><option>'+b[0]+'</option><option>Low shelf</option><option>Bell</option><option>High shelf</option><option>Low cut</option></select><label class="t-small row"><input type="checkbox" checked> On</label></div>'+R('Frequency',20,20000,b[1],' Hz')+R('Gain',-18,18,b[2],' dB')+R('Q',0.2,10,1,'')+'</div>'}).join(''),
+  'Compressor':R('Threshold',-60,0,-18,' dB')+R('Ratio',1,20,3,':1')+R('Attack',0.1,200,12,' ms')+R('Release',5,2000,180,' ms')+R('Knee',0,24,6,' dB')+R('Make-up',-12,24,3,' dB'),
+  'Gate':R('Threshold',-90,0,-55,' dB')+R('Range',-90,0,-30,' dB')+R('Attack',0.1,100,2,' ms')+R('Release',5,2000,120,' ms'),
+  'Limiter':R('Ceiling',-12,0,-1,' dB')+R('Release',1,1000,80,' ms'),
+  'Delay':R('Time',1,2000,320,' ms')+R('Feedback',0,0.95,0.3,'')+R('Mix',0,1,0.25,''),
+  'Dialog Pro':'<div class="irow"><span>Preset</span><select class="snd-select"><option>Natural</option><option>Cinema</option><option>Broadcast / Interview</option><option>Custom</option></select><span></span></div>'+[['Noise reduction',0,30,6,' dB'],['De-reverb',0,1,0.2,''],['Low Cut',20,300,80,' Hz'],['Warmth 160 Hz',-12,12,1,' dB'],['Mud 320 Hz',-12,12,-2,' dB'],['Presence 3.8 kHz',-12,12,2,' dB'],['Air 11 kHz',-12,12,1,' dB'],['De-Esser',0,18,4,' dB'],['S frequency',3000,12000,7000,' Hz'],['Leveler ±',0,18,6,' dB'],['Compression',0,1,0.3,''],['Output',-24,24,0,' dB'],['Dry/Wet',0,1,1,'']].map(function(r){return R(r[0],r[1],r[2],r[3],r[4])}).join('')
+ };
+ var kinds=document.getElementById('insKinds'),body=document.getElementById('insBody');
+ var map={'Equalizer':'Equalizer','Compressor':'Compressor','Gate':'Gate','Limiter':'Limiter','Delay':'Delay','Dialog Pro':'Dialog Pro'};
+ Object.keys(K).forEach(function(k){var b=document.createElement('button');b.textContent=k;b.setAttribute('data-k',k);kinds.appendChild(b)});
+ function show(k,trk){kinds.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-k')===k)});body.innerHTML=K[k];document.getElementById('insTitle').textContent=(trk||'Dialogue')+' · '+k}
+ var cur='Dialogue';
+ kinds.addEventListener('click',function(e){var b=e.target.closest('button');if(b)show(b.getAttribute('data-k'),cur)});
+
+ document.addEventListener('click',function(e){
+  var s=e.target.closest('[data-ins]');
+  if(s){if(e.metaKey||e.ctrlKey){s.classList.toggle('byp');return}if(e.altKey){s.className='slot empty';s.textContent='+';return}cur=s.getAttribute('data-trk');show(s.getAttribute('data-ins'),cur);document.getElementById('insEd').style.display='grid';return}
+  var t=e.target.closest('[data-t]');
+  if(t){var g=t.getAttribute('data-g');
+   document.querySelectorAll('[data-t][data-g="'+g+'"]').forEach(function(x){x.classList.toggle('on',x===t)});
+   document.querySelectorAll('[data-p][data-g="'+g+'"]').forEach(function(p){p.style.display=p.getAttribute('data-p')===t.getAttribute('data-t')?'':'none'});
+   if(g==='view')document.getElementById('viewHint').textContent=t.getAttribute('title');}
+  var o=e.target.closest('[data-toggle]');if(o){var el=document.querySelector(o.getAttribute('data-toggle'));if(el)el.style.display=el.style.display==='none'?'':'none';}
+  var op=e.target.closest('[data-open]');if(op){document.getElementById(op.getAttribute('data-open')).style.display='grid';}
+  var cl=e.target.closest('[data-close]');if(cl){cl.closest('.mw').style.display='none';}
+  var sw=e.target.closest('.switch');if(sw)sw.classList.toggle('on');
+  var tg=e.target.closest('.tgl,.tg b');if(tg)tg.classList.toggle('on');
+  var pl=e.target.closest('.pill');if(pl)pl.classList.toggle('on');
+  var sg=e.target.closest('.seg button');if(sg&&!sg.hasAttribute('data-t')&&sg.closest('.content')){sg.parentNode.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===sg)});}
+  if(e.target.closest('#err'))document.getElementById('err').style.display='none';
+ });
+ var pb=document.getElementById('playBtn');pb.addEventListener('click',function(){pb.textContent=pb.textContent==='▶'?'■':'▶'});
+ document.querySelectorAll('.mw').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.style.display='none'})});
+})();
+</script>
+</body></html>

@@ -7,6 +7,7 @@ import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextC
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../../services/referenceTextMatch';
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
+import { ActionBar, SetupChips, type SetupChip } from '../../components/calm/CalmParts';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../../services/burstReferences';
 import WindowedGrid from '../../components/WindowedGrid';
@@ -654,19 +655,20 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
   veoJobStatus,
   voiceListError,
   voiceListStatus,
-}) => (
-<div className="space-y-8">
-                                <div className="phase-bar phase-bar--stack">
-                                    <div className="phase-bar__row">
-                                    <div className="phase-bar__title">
-                                        <h2 className="text-2xl font-bold text-fg">Concept & Casting</h2>
-                                        <p className="text-fg-muted text-sm mt-1">Review extracted assets and generate visual references.</p>
+}) => {
+    const [setupOpen, setSetupOpen] = useState(false);
+    const modelLabel = referenceModelOptions().find(o => o.id === referenceImageModel)?.label || referenceImageModel;
+    const setupChips: SetupChip[] = [
+        { id: 'aspect', label: 'Aspect', value: referenceAspectRatio, on: setupOpen },
+        { id: 'model', label: 'Model', value: modelLabel, on: setupOpen },
+    ];
+    return (
+<div className="space-y-8 cp-page">
+                                <ActionBar title="Concept & Casting" hint="Review extracted assets and generate visual references.">
                                             {referenceImageModel === 'veo-studio-image' && <>
                                                 <button type="button" className="text-xs app-button app-secondary mt-2" onClick={() => { void getVeoStudioJobSummary().then(setVeoJobStatus).catch(handleError); }}>VEO job status</button>
                                                 {veoJobStatus && <p role="status" className="text-xs mt-2 break-words">{veoJobStatus}</p>}
                                             </>}
-                                    </div>
-                                        <div className="phase-bar__actions">
                                         {canGenerateConcepts && (
                                             <>
                                                 <button
@@ -689,9 +691,12 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                         >
                                             Next: Storyboard <span aria-hidden="true">→</span>
                                         </button>
-                                        </div>
-                                    </div>
-                                    <div className="phase-bar__tools">
+                                </ActionBar>
+                                <SetupChips chips={setupChips} onChip={() => setSetupOpen(true)} />
+                                <details className="ck-setup__drawer" open={setupOpen} onToggle={(event) => setSetupOpen((event.currentTarget as HTMLDetailsElement).open)}>
+                                    <summary>Image setup<small>{referenceAspectRatio} · {modelLabel}</small></summary>
+                                    <div className="ck-setup__body">
+                                        <div className="cp-tools">
                                         <AspectRatioPicker value={referenceAspectRatio} onChange={setReferenceAspectRatio} />
                                         {styleRefsButton}
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
@@ -795,8 +800,9 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                                 />
                                             </div>
                                         )}
+                                        </div>
                                     </div>
-                                </div>
+                                </details>
 
                                 {styleSuggestions.length > 0 && (
                                     <div className="flex gap-2 overflow-x-auto pb-2">
@@ -2199,5 +2205,6 @@ const ConceptPhase: React.FC<ConceptPhaseProps> = ({
                                 )}
                             </div>
 );
+};
 
 export default ConceptPhase;
