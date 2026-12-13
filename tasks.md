@@ -22,7 +22,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 
 | Source | Open |
 |---|---|
-| Tracker rows (APP, GEN) | 33 |
+| Tracker rows (APP, GEN) | 37 |
 | Owner list (O-, L-) | 107 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 643 (listed at the end) |
@@ -52,6 +52,10 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-804 | App | Bug | Bold Hindi captions extend outside their background box in a Linux render test (review 12 / HIGH) | Pending | — |
 | APP-805 | App | Issue | ProRes colour metadata is lost on FFmpeg 7.1.5 (review 13 / MEDIUM) | Pending | — |
 | APP-806 | App | Issue | Caption sweep test loses its colour signal (review 14 / MEDIUM) | Pending | — |
+| APP-811 | App | Issue | Program monitor picture lags one frame behind the timecode box at some frames (29.97 DF) | Pending | — |
+| APP-812 | App | Improvement | Model evidence line (APP-809): small text, no disclosure triangle on the Models page, long notes break the list | Pending | — |
+| APP-813 | App | Bug | Relight picker: tile labels such as "Cinematic Warm", "Fantasy" and "Rembrandt" are almost unreadable on the dark tiles (light theme) | Pending | — |
+| APP-814 | App | Issue | Publishing failures show the raw Electron text ("Error invoking remote method 'publish:writePackage': Error: ...") and a raw temp path | Pending | — |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
