@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import { ActionBar } from '../components/calm/CalmParts';
 import StudioConnectPanel from '../components/StudioConnectPanel';
 import { listStudioToolModules, subscribeStudioToolModules } from '../mcp/toolModules';
 import { ASSISTANT_GROUP_ID, buildMcpCatalog, filterMcpCatalog, type McpFlagFilter } from '../services/mcpCatalog';
@@ -37,12 +38,7 @@ const McpWorkspace: React.FC<McpWorkspaceProps> = ({ otherTools }) => {
   return (
     <div className="app-page-scroll">
       <section className="app-page">
-        <header className="app-page__head">
-          <div>
-            <h2>MCP</h2>
-            <p className="app-page__note">Connect Claude, Codex or any MCP client to this editor, and see what it can do here.</p>
-          </div>
-        </header>
+        <ActionBar title="MCP" hint="Connect Claude, Codex or any MCP client to this editor, and see what it can do here." />
 
         <div className="app-card p-4"><StudioConnectPanel /></div>
 
