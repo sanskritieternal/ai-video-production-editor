@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 98 |
+| Owner list (O-, L-) | 99 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 629 (listed at the end) |
 

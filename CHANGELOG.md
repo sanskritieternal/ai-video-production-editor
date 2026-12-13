@@ -4,6 +4,10 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+### Added
+
+- Set Design agent tools: `setdesign_place_on` (rest an object on the floor or on top of another), `setdesign_align_objects`, `setdesign_distribute_objects` (equal gaps) and `setdesign_rename_group` (APP-714). Unit-tested only; not tried from Claude or Codex.
+
 ## [3.2.257] - 2026-12-13
 
 ### Added
