@@ -14,7 +14,7 @@ The dedicated Assistant page now displays project and session identity more prom
 
 Rebuild with `node future-improve/build-layout-white-scroll.mjs`. Artifact verification is `node future-improve/verify-layout-white-scroll.mjs`; interactive Chrome checks for the five workspaces are `node future-improve/verify-design-interactions.mjs`.
 
-Reviewed on 7 November 2026. The comparison preview is `layout-playful-review.html`, labelled **V5 White Studio**. The same output is also saved as `layout-white-scroll-review.html`. The V4 purple version remains available in the Layout selector and as `layout-playful-review-v4.html`.
+Reviewed on 7 November 2026. The comparison preview is `layout-playful-review.html`, labelled **V5 White Studio**. The same output was also saved as `layout-white-scroll-review.html`; that byte-identical copy is now a small stub that links to `layout-playful-review.html` (APP-803). The V4 purple version remains available in the Layout selector and as `layout-playful-review-v4.html`.
 
 This review covers the complete captured desktop suite: **28 workspaces and 159 views**. Every main workspace was opened and visually inspected in maximized Chrome. Every captured view received browser checks at a **1440 × 850 content viewport** for overflowing scroll regions, clipped form areas and computed text contrast. This is an HTML presentation review; the working Electron app was not modified.
 

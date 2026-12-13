@@ -215,7 +215,7 @@ That’s why I’m opening the AI Video Production Editor core:
 
 ## GitHub README Hero Copy
 
-Use this near the top of the README if you want a stronger launch-style intro:
+Use this near the top of the README if you want a stronger launch-style intro (the image path below is written for the repository README at the root, so it is not a link from this file):
 
 ```md
 ![AI Video Production Editor launch preview](docs/assets/marketing/github-social-preview.png)

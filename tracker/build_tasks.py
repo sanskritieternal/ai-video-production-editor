@@ -44,6 +44,18 @@ def owner_rows():
     return rows
 
 
+def plan_links_to_root(text):
+    """A plan's status line links relative to future-improvements/; tasks.md sits in the repository root."""
+    def fix(m):
+        target = m.group(1)
+        if re.match(r'([a-z][a-z0-9+.-]*:|#|/)', target, re.I) or target.startswith('future-improvements/'):
+            return m.group(0)
+        if target.startswith('../'):
+            return '](' + target[3:] + ')'
+        return '](future-improvements/' + target + ')'
+    return re.sub(r'\]\(([^)\s]+)\)', fix, text)
+
+
 def plans():
     out = []
     for p in sorted(glob.glob(os.path.join(ROOT, 'future-improvements', '[0-9]*.md'))):
@@ -59,6 +71,7 @@ def plans():
                     status = re.sub(r'^[\s:*]+', '', status)
                 if title != name and status:
                     break
+        status = plan_links_to_root(status)
         if not status:
             kind = 'No status line: read the file'
         elif re.match(r'(built|first version built|decided)\b', status, re.I) or (DONE.search(status) and not re.search(r'not (yet )?(built|started)', status, re.I)):

@@ -68,6 +68,12 @@ npx remotion render src/index.ts Tutorial ../build/tutorial.mp4 --browser-execut
 cd .. && script/master.sh build/tutorial.mp4 build/tutorial-master.mp4
 ```
 
+**`remotion/src/data.generated.json` is not in git.** `remotion/src/timeline.ts` imports it, so the edit
+(and a type check of the `remotion/` folder) fails with "cannot find module" until you create it. It is
+written by `node scripts/prep.mjs` (run inside `remotion/`), which reads `script/scenes.json` plus the
+narration timings in `build/timings/` (step 1 above) and, when present, the screen marks in `build/screen/`.
+The file is listed in this folder's `.gitignore` on purpose: it is rebuilt from the recordings every time.
+
 ### Narration through the ElevenLabs connector (used for the published version)
 
 When `api.elevenlabs.io` is not reachable from the machine (Claude Code cloud
