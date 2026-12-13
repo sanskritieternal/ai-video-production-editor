@@ -7,6 +7,8 @@ import { isLocalAgentConnected, isLocalAgentsAvailable, listLocalAgents, type Lo
 import { TaskRecord } from '../services/taskCenter';
 import { useDesignLayout } from '../services/designStyle';
 import VividHome from './VividHome';
+import { ActionBar, EmptyState, ToolGroup } from '../components/calm/CalmParts';
+import './calmPages.css';
 import {
     FolderIcon,
     AddIcon,
@@ -184,15 +186,8 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
         }
     };
 
-    const recentProjectsBlock = (
-            <div className="mb-6">
-                <div className="text-xs mb-2" style={mutedStyle}>Recent projects</div>
-                {otherProjects.length === 0 ? (
-                    <p className="text-sm" style={mutedStyle}>Projects you open appear here.</p>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        {otherProjects.map((project) => (
-                            <div key={project.path} className="border rounded-xl p-3" style={cardStyle}>
+    const renderRecentCard = (project: RecentProject) => (
+                            <div key={project.path} className="ws-card">
                                 <div className="font-bold text-sm truncate mb-1" style={textStyle}>{project.name || basename(project.path)}</div>
                                 <div className="text-xs truncate mb-3" style={mutedStyle} title={project.path}>{basename(project.path)}</div>
                                 {deleteError?.path === project.path && (
@@ -240,16 +235,22 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                                     </div>
                                 )}
                             </div>
-                        ))}
+    );
+
+    const recentProjectsBlock = (
+            <div className="mb-6">
+                <div className="text-xs mb-2" style={mutedStyle}>Recent projects</div>
+                {otherProjects.length === 0 ? (
+                    <p className="text-sm" style={mutedStyle}>Projects you open appear here.</p>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {otherProjects.map((project) => renderRecentCard(project))}
                     </div>
                 )}
             </div>
     );
 
-    const providersBlock = (
-                <div>
-                    <div className="text-xs mb-2" style={mutedStyle}>Provider health</div>
-                    <div className="border rounded-xl p-3" style={cardStyle}>
+    const providersBody = (
                         <button type="button" onClick={onOpenSettings} className="w-full flex flex-col gap-2 text-left">
                             {localAgents.map((agent) => {
                                 const ok = isLocalAgentConnected(agent);
@@ -278,7 +279,12 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
                                 );
                             })}
                         </button>
-                    </div>
+    );
+
+    const providersBlock = (
+                <div>
+                    <div className="text-xs mb-2" style={mutedStyle}>Provider health</div>
+                    <div className="border rounded-xl p-3" style={cardStyle}>{providersBody}</div>
                 </div>
     );
 
@@ -303,96 +309,97 @@ const DashboardWorkspace: React.FC<DashboardWorkspaceProps> = ({
     }
 
     return (
-        <div className="h-full overflow-y-auto custom-scrollbar p-6">
-            <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-bold" style={textStyle}>Dashboard</h2>
-                <div className="flex gap-2">
-                    <button type="button" onClick={onOpenProjectPicker} className="app-button app-tertiary text-sm">
-                        <FolderIcon className="w-4 h-4" />
-                        Open project folder
-                    </button>
-                    <button type="button" onClick={onNavigateToProjects} className="app-button app-primary text-sm">
-                        <AddIcon className="w-4 h-4" />
-                        New project
-                    </button>
+        <div className="ws-page custom-scrollbar" data-dashboard>
+            <ActionBar title="Dashboard" hint="Recent projects, jobs and provider health in one place.">
+                <button type="button" onClick={onOpenProjectPicker} className="app-button app-secondary text-sm">
+                    <FolderIcon className="w-4 h-4" />
+                    Open project folder
+                </button>
+                <button type="button" onClick={onNavigateToProjects} className="app-button app-primary text-sm">
+                    <AddIcon className="w-4 h-4" />
+                    New project
+                </button>
+            </ActionBar>
+
+            <div className="ws-stats">
+                <div className="ws-stat">
+                    <div className="ws-stat__label">Recent projects</div>
+                    <div className="ws-stat__value">{recentProjects.length}</div>
+                </div>
+                <div className="ws-stat">
+                    <div className="ws-stat__label">Shots filmed</div>
+                    <div className="ws-stat__value">{shotsFilmed}<small> / {shotPrompts.length}</small></div>
+                </div>
+                <div className="ws-stat">
+                    <div className="ws-stat__label">Active jobs</div>
+                    <div className="ws-stat__value">{activeJobs.length}</div>
+                </div>
+                <div className="ws-stat">
+                    <div className="ws-stat__label">Providers connected</div>
+                    <div className="ws-stat__value">{connectedProviders.size + connectedAgentCount}<small> / {PROVIDER_CHECKS.length + localAgents.length}</small></div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-                <div className="border rounded-xl p-4" style={cardStyle}>
-                    <div className="text-xs mb-1" style={mutedStyle}>Recent projects</div>
-                    <div className="text-2xl font-bold" style={textStyle}>{recentProjects.length}</div>
-                </div>
-                <div className="border rounded-xl p-4" style={cardStyle}>
-                    <div className="text-xs mb-1" style={mutedStyle}>Shots filmed</div>
-                    <div className="text-2xl font-bold" style={textStyle}>{shotsFilmed}<span className="text-sm font-normal" style={mutedStyle}> / {shotPrompts.length}</span></div>
-                </div>
-                <div className="border rounded-xl p-4" style={cardStyle}>
-                    <div className="text-xs mb-1" style={mutedStyle}>Active jobs</div>
-                    <div className="text-2xl font-bold" style={textStyle}>{activeJobs.length}</div>
-                </div>
-                <div className="border rounded-xl p-4" style={cardStyle}>
-                    <div className="text-xs mb-1" style={mutedStyle}>Providers connected</div>
-                    <div className="text-2xl font-bold" style={textStyle}>{connectedProviders.size + connectedAgentCount}<span className="text-sm font-normal" style={mutedStyle}> / {PROVIDER_CHECKS.length + localAgents.length}</span></div>
-                </div>
-            </div>
-
-            <div className="border rounded-xl p-4 mb-6" style={cardStyle}>
-                <div className="text-xs mb-2" style={mutedStyle}>Continue working on</div>
-                <div className="flex items-start justify-between gap-4">
+            <ToolGroup title="Continue working on">
+                <div className="ws-continue">
                     <div className="min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center gap-2">
                             <span className="flex-shrink-0" style={mutedStyle}><ClapperboardIcon className="w-4 h-4" /></span>
                             <div className="font-bold truncate" style={textStyle}>{projectName}</div>
                         </div>
-                        <div className="text-xs mb-3" style={mutedStyle}>
+                        <div className="ws-continue__meta">
                             {formatPhase(currentPhase) ? `${formatPhase(currentPhase)} · ` : ''}
                             {projectPath ? basename(projectPath) : 'Not saved to a folder yet'}
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="ws-meters">
                             {([['Setup', progress.setup], ['Production', progress.production], ['Delivery', progress.delivery]] as const).map(([label, metric]) => (
-                                <div key={label} className="w-28">
-                                    <div className="flex items-center justify-between text-[11px] mb-1" style={mutedStyle}>
+                                <div key={label} className="ws-meter">
+                                    <div className="ws-meter__row">
                                         <span>{label}</span>
                                         <span>{metric.percent === null ? '—' : `${metric.percent}%`}</span>
                                     </div>
-                                    <div className="h-1.5 rounded-full overflow-hidden" style={trackStyle}>
-                                        <div className="h-full rounded-full" style={{ width: `${metric.percent ?? 0}%`, ...metricBarStyle(metric) }} />
+                                    <div className="ws-meter__track">
+                                        <div className="ws-meter__fill" style={{ width: `${metric.percent ?? 0}%`, ...metricBarStyle(metric) }} />
                                     </div>
                                 </div>
                             ))}
                         </div>
                     </div>
-                    <button type="button" onClick={() => onOpenWorkspace('PROJECT')} className="app-button app-primary text-sm flex-shrink-0">Resume</button>
+                    <button type="button" onClick={() => onOpenWorkspace('PROJECT')} className="app-button app-secondary text-sm flex-shrink-0">Resume</button>
                 </div>
-            </div>
+            </ToolGroup>
 
-            {recentProjectsBlock}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {providersBlock}
-                <div>
-                    <div className="text-xs mb-2" style={mutedStyle}>Recent activity</div>
-                    <div className="border rounded-xl p-3" style={cardStyle}>
-                        {recentTasks.length === 0 ? (
-                            <p className="text-sm" style={mutedStyle}>Generations and exports appear here.</p>
-                        ) : (
-                            <div className="flex flex-col gap-2.5">
-                                {recentTasks.map((task) => {
-                                    const Icon = TASK_ICON[task.kind] || BoxIcon;
-                                    const iconStyle = task.status === 'failed' ? { color: 'var(--app-danger)' } : mutedStyle;
-                                    return (
-                                        <div key={task.id} className="flex items-start gap-2 text-sm">
-                                            <span className="flex-shrink-0" style={iconStyle}><Icon className="w-4 h-4 mt-0.5" /></span>
-                                            <span className="truncate" style={textStyle}>{task.label}</span>
-                                            <span className="text-[11px] flex-shrink-0 ml-auto" style={mutedStyle}>{timeAgo(new Date(task.updatedAt).toISOString())}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
+            <ToolGroup title="Recent projects" count={String(otherProjects.length)}>
+                {otherProjects.length === 0 ? (
+                    <EmptyState title="No other projects yet" text="Projects you open appear here." />
+                ) : (
+                    <div className="ws-cards">
+                        {otherProjects.map((project) => renderRecentCard(project))}
                     </div>
-                </div>
+                )}
+            </ToolGroup>
+
+            <div className="ws-cols">
+                <ToolGroup title="Provider health">{providersBody}</ToolGroup>
+                <ToolGroup title="Recent activity">
+                    {recentTasks.length === 0 ? (
+                        <p className="text-sm" style={mutedStyle}>Generations and exports appear here.</p>
+                    ) : (
+                        <div className="flex flex-col gap-2.5">
+                            {recentTasks.map((task) => {
+                                const Icon = TASK_ICON[task.kind] || BoxIcon;
+                                const iconStyle = task.status === 'failed' ? { color: 'var(--app-danger)' } : mutedStyle;
+                                return (
+                                    <div key={task.id} className="flex items-start gap-2 text-sm">
+                                        <span className="flex-shrink-0" style={iconStyle}><Icon className="w-4 h-4 mt-0.5" /></span>
+                                        <span className="truncate" style={textStyle}>{task.label}</span>
+                                        <span className="text-[11px] flex-shrink-0 ml-auto" style={mutedStyle}>{timeAgo(new Date(task.updatedAt).toISOString())}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </ToolGroup>
             </div>
         </div>
     );

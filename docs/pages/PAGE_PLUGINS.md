@@ -27,3 +27,4 @@ Plugins lets you add effect packs, LUTs, DCTLs and presets straight from GitHub.
 - If a plugin is turned off, its LUTs are not offered in Color.
 - Check each license before using a pack in published work.
 - To make your own plugin, add a studio-plugin.json file to a public repository with a name, description, version and asset list. Without it, the editor still scans releases and files.
+- Before you open a plugin, the page starts with a bar that shows how many plugins are installed, then the address box and the featured list.
