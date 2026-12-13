@@ -3881,8 +3881,8 @@ Tag `v3.2.1` (commit `d291647`). Everything between the 3.2.0 release of 2026-10
 
 - The Studio and storyboard PDF windows now run with browser web security enabled; the PDF renderer is sandboxed and isolated.
 - Studio Tailwind styles are compiled into the app, so the Studio no longer runs the Tailwind CDN script.
-- The shared Studio shell now uses paired Light/Dark semantic roles for overlay and inset surfaces, separators, disabled text and focus rings; the existing two-theme selector and stored preference remain unchanged. Initial evidence is recorded in [the P1-03 shared-shell audit](docs/ui-audit/shared-shell-p1-03.md).
-- The installed Windows app now retains the chosen Light/Dark appearance after a normal close and reopen; final P1-03 evidence is recorded in the [workspace theme audit](docs/ui-audit/p1-03-workspace-theme-audit.md).
+- The shared Studio shell now uses paired Light/Dark semantic roles for overlay and inset surfaces, separators, disabled text and focus rings; the existing two-theme selector and stored preference remain unchanged. Initial evidence is recorded in the P1-03 shared-shell audit (that note was never committed, so it has no link).
+- The installed Windows app now retains the chosen Light/Dark appearance after a normal close and reopen; final P1-03 evidence is recorded in the workspace theme audit (that note was never committed, so it has no link).
 - Integration test files that create local HTTP servers or FFmpeg processes now run serially on Windows. Final verification: 977 tests, 976 passed, zero failed, and one intentional native-host skip.
 - The Production Bible and Scene templates and [PRODUCTION_BIBLE_FORMAT.md](docs/PRODUCTION_BIBLE_FORMAT.md) were rewritten to one exact, machine-readable format.
 - Package metadata (author, repository, issues and homepage links) now points at this repository.
