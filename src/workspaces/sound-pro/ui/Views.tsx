@@ -208,7 +208,7 @@ export const DialoguePanel: React.FC<{ mix: SoundMix; run: RunCommand }> = ({ mi
     <div className="snd-panel" data-automation-id="sound-dialogue">
       <div className="snd-panel__head">Polish dialogue</div>
       <div className="snd-check">
-        <select className="snd-select" value={preset} data-automation-id="sound-dialogue-preset" onChange={(e) => setPreset(e.target.value as DialoguePresetId)}>
+        <select aria-label="Dialogue preset" className="snd-select" value={preset} data-automation-id="sound-dialogue-preset" onChange={(e) => setPreset(e.target.value as DialoguePresetId)}>
           {DIALOGUE_PRESET_IDS.map((id) => <option key={id} value={id}>{DIALOGUE_PRESETS[id].label}</option>)}
         </select>
         <span className="snd-hint" style={{ whiteSpace: 'normal' }}>{DIALOGUE_PRESETS[preset].hint}</span>

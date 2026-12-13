@@ -130,6 +130,8 @@ import type { PrevisState } from './previs/types.ts';
 
 /** Pages that edit the shared sequence and therefore share the editor shortcuts. */
 const EDITOR_PAGE_WORKSPACES: Workspace[] = ['EDIT', 'TRIM', 'POST', 'COMPOSITING'];
+/** Pages whose body draws no heading of its own (plan 96 leftovers, L-31): the shell adds a hidden one, so every page has exactly one h1. */
+const PAGES_WITHOUT_OWN_HEADING: ReadonlySet<Workspace> = new Set<Workspace>(['EDIT', 'PHOTO', 'UPSCALE', 'COMPOSITING', 'TRIM', 'POST', 'NODES', 'SET_DESIGN', 'SCENE_MAP', 'PREVIS', 'EXPORT']);
 import { useAutonomousRun } from './hooks/useAutonomousRun';
 import { setActiveBrandKitId } from './services/brandKitStore';
 import StudioToolHost from './workspaces/StudioToolHost';
@@ -10466,6 +10468,7 @@ Or add the new clips after the last one?`,
                         </div>
                     )}
                     <main id="app-main" tabIndex={-1} ref={mainSurfaceRef} className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
+                        {!showSettings && PAGES_WITHOUT_OWN_HEADING.has(activeWorkspace) && workspaceNav.activeItem && <h1 className="sr-only">{workspaceNav.activeItem.name}</h1>}
                         <WorkspaceErrorBoundary
                             name="This page"
                             resetKey={`${activeWorkspace}:${showSettings}`}
