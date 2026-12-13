@@ -7,6 +7,7 @@ import { baseImageForRegeneration, forObjectLook, forObjectPicture, withoutTextC
 import { buildObjectPicturePrompt } from '../../services/objectPicturePrompt';
 import { handAddedContext, matchesReferenceInText, mergeShotContext, normalizeSearchText, tokenize } from '../../services/referenceTextMatch';
 import React, { useState, useRef, useEffect, useMemo, useCallback, useSyncExternalStore } from 'react';
+import { SetupChips, type SetupChip } from '../../components/calm/CalmParts';
 import BurstFrameShotModal, { shotStartFrame, type BurstSave } from '../../components/BurstFrameShotModal';
 import { conceptReferenceToBurst, sceneConceptReferences, type BurstReference } from '../../services/burstReferences';
 import WindowedGrid from '../../components/WindowedGrid';
@@ -625,7 +626,22 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
   updateBible,
   visualStyle,
   worldLook,
-}) => (
+}) => {
+    const [bibleOpen, setBibleOpen] = useState(true);
+    const [moodboardOpen, setMoodboardOpen] = useState(false);
+    const setupChips: SetupChip[] = [
+        { id: 'persona', label: 'Persona', value: directorPersona && directorPersona !== 'none' ? directorPersona : 'None' },
+        { id: 'art', label: 'Art style', value: (visualStyle || '').trim() ? (visualStyle.length > 28 ? `${visualStyle.slice(0, 28)}…` : visualStyle) : 'not set' },
+        { id: 'film', label: 'Film look', value: isFilmLookEmpty(storyBible.filmLook) ? 'none' : 'set' },
+        { id: 'moodboard', label: 'Moodboard', value: `${moodboardItems.length} ${moodboardItems.length === 1 ? 'item' : 'items'}` },
+    ];
+    const onSetupChip = (id: string) => {
+        if (id === 'moodboard') { setMoodboardOpen(true); return; }
+        if (id === 'art') setStyleTab('art');
+        if (id === 'film') setStyleTab('film');
+        setBibleOpen(true);
+    };
+    return (
 <div className="script-page">
                                 <div className="script-page__bar">
                                     <div className="script-page__bar-left">
@@ -712,9 +728,10 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                         )}
                                     </div>
                                 </div>
+                                <SetupChips chips={setupChips} onChip={onSetupChip} />
                                 <div className="script-page__body">
                                 <aside className="script-page__inspector">
-                                    <details className="script-section" open>
+                                    <details className="script-section" open={bibleOpen} onToggle={(event) => setBibleOpen((event.currentTarget as HTMLDetailsElement).open)}>
                                         <summary className="script-section__summary"><span>Story Bible</span><small>Title, logline, personas and style</small></summary>
                                         <div className="space-y-4">
                                             <div>
@@ -1059,7 +1076,7 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                             )}
                                         </div>
                                     </details>
-                                    <details className="script-section">
+                                    <details className="script-section" open={moodboardOpen} onToggle={(event) => setMoodboardOpen((event.currentTarget as HTMLDetailsElement).open)}>
                                         <summary className="script-section__summary"><span>Moodboard</span><small>Style references for preproduction</small></summary>
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
@@ -1418,5 +1435,6 @@ const ScriptPhase: React.FC<ScriptPhaseProps> = ({
                                 </div>
                             </div>
 );
+};
 
 export default ScriptPhase;
