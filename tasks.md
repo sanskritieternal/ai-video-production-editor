@@ -23,9 +23,9 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
-| Owner list (O-, L-) | 98 |
+| Owner list (O-, L-) | 99 |
 | Plans in future-improvements/ | 8 of 79 |
-| Completed or closed tracker rows | 629 (listed at the end) |
+| Completed or closed tracker rows | 630 (listed at the end) |
 
 ## 1. Open tracker rows
 
@@ -258,7 +258,7 @@ The status is read from each plan's own status line; open the file to see what i
 
 ## 4. Completed and closed tracker rows
 
-<details><summary>629 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
+<details><summary>630 rows (full detail in [tracker/MASTER.md](tracker/MASTER.md))</summary>
 
 | ID | Status | Title |
 |---|---|---|
@@ -845,6 +845,7 @@ The status is read from each plan's own status line; open the file to see what i
 | APP-791 | Completed | A niche's "Checklist before finishing" was stored and shown in the Library but no AI prompt carried it (audit C-010) |
 | APP-792 | Completed | The app had no skip link for keyboard users (audit A-018) |
 | APP-793 | Completed | The Script Generator checker did not look at camera grammar (audit B-038) |
+| APP-794 | Completed | The state and handlers of ProjectHubWorkspace.tsx moved out of the main component, 12,904 to 5,691 lines (audit A-007, L-19) |
 | GEN-001 | Completed | Narrator voice gender missing from the bible |
 | GEN-002 | Completed | Look style ids, shotTypePresetId and lightingPresetId not set on shots |
 | GEN-003 | Closed | cameraPresetId and lensPresetId not set on shots |
