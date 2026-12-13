@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Publishing</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* page-only CSS, kit variables only */
+.ov{position:fixed;inset:0;z-index:90;display:none;border-radius:0}.ov.show{display:grid}
+.mh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.warnline{font-size:12px;color:var(--warn);margin-top:3px}
+.plat{border-top:1px solid var(--line);padding:9px 0}.plat:first-child{border-top:0}
+.plat .hd{display:flex;gap:10px;align-items:center}
+.plat .bd{margin:8px 0 4px 28px;padding:10px 12px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--r1);display:none}
+.plat.open .bd{display:block}
+.chk{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}.chk span{font-size:12px;border-radius:99px;padding:2px 9px;background:var(--sunken);color:var(--fg2)}.chk span.ok{background:var(--ok-soft);color:var(--ok)}
+.prow{border-top:1px solid var(--line);padding:8px 0}.prow:first-child{border-top:0}
+.prow .prl{display:flex;align-items:center;gap:8px}.prow .prl .t-over{flex:1}
+.prow pre{white-space:pre-wrap;margin:4px 0 0;padding:8px 10px;background:var(--sunken);border-radius:var(--r1);font:inherit;font-size:13px}
+.toast{position:fixed;left:24px;bottom:24px;z-index:120;display:none}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step). Publishing = Step 8 of 9 (new page, owner decision 2026-12-13). Moved here whole from the old Marketing "Publishing" tab: Platforms and schedule, Publishing: YouTube, one card per Script Generator extra (real PublishingView + PublishPlanPanel). -->
+
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Step 8 of 9</div><div class="t-page">Publishing</div><div class="t-muted">YouTube details and finished extras · copy out</div></div>
+ <span style="margin-left:auto" class="row"><a class="btn" href="marketing.html">‹ Marketing</a><a class="btn" href="export.html">Next: Export →</a></span></div>
+
+<div class="actionbar">
+ <div><b>2 of 16 platforms chosen · YouTube details 13 rows · 1 extra</b><div class="t-small">Nothing is posted from the app. You copy each field where it goes, or export a package per platform.</div></div>
+</div>
+
+ <div class="card" style="margin-bottom:14px" aria-label="Platforms and schedule">
+  <div class="card-h"><div><b class="t-section">Platforms and schedule</b><div class="t-muted" style="font-size:13px">Tick the platforms this film goes to, set a time, and choose the finished video. Export writes a folder per platform into the project (Export/…) with the caption, tags and a readme. Nothing is posted from here.</div></div><span class="badge acc" style="margin-left:auto" id="pcount">2 of 16 chosen</span></div>
+  <div class="callout warn" style="margin-bottom:8px"><span>Save the project first: an export package is written into its folder. <span class="t-small">(shown when there is no project folder)</span></span></div>
+  <div class="callout warn" style="margin-bottom:10px"><span>No description yet. Write it on the Marketing step, then export. <span class="t-small">(shown when there is no description; the Marketing step is where the Publish details tab is)</span></span></div>
+  <div id="plats"></div>
+ </div>
+
+ <div class="card" style="margin-bottom:14px" aria-label="Publishing">
+  <div class="card-h"><div><b class="t-section">Publishing: YouTube</b><div class="t-muted" style="font-size:13px">What the Script Generator wrote for the upload. Nothing is posted from here: copy each field into YouTube.</div></div><span class="row" style="margin-left:auto"><a class="btn" href="marketing.html" title="Opens the Marketing step">Edit in Marketing</a><button class="btn primary" onclick="cp('All publish details')">Copy all</button></span></div>
+  <div id="yt"></div>
+  <div class="callout warn" style="margin-top:8px"><b>To decide by hand</b><ul style="margin:4px 0 0;padding-left:18px"><li>Whether to add end-screen cards</li><li>Playlist to put the video in</li></ul></div>
+  <details class="acc"><summary>Empty state <span class="meta">when nothing was written yet</span></summary><div class="in"><div class="empty">Nothing here yet. Make the YouTube extra (or an extra of your own) in step 6 of the Script Generator and import the run in step 7, or type the YouTube details on the Marketing tab.</div></div></details>
+  <div class="t-small">This card shows when YouTube details exist, or when the project has no extras at all. Rows with no value are left out.</div>
+ </div>
+
+ <details class="acc" open aria-label="Publishing: Pond Lullaby Pack"><summary>Publishing: Pond Lullaby Pack <span class="meta">made 2026-12-08 · from the run "Pond songs"</span></summary><div class="in">
+  <div class="row"><span class="t-muted" style="font-size:13px">What the Script Generator wrote (pond-lullaby-pack.md). Nothing is posted from here: copy each field where it goes.</span><span style="margin-left:auto" class="row"><button class="btn sm" onclick="cp('All of Pond Lullaby Pack')" aria-label="Copy all of Pond Lullaby Pack">Copy all</button><button class="btn sm danger" onclick="document.getElementById('m-rm').classList.add('show')">Remove</button></span></div>
+  <div class="prow"><div class="prl"><span class="t-over">Section: Song title</span><button class="btn sm" onclick="cp('Song title')">Copy</button></div><pre>The Pond Lullaby</pre></div>
+  <div class="prow"><div class="prl"><span class="t-over">Section: Lyrics</span><button class="btn sm" onclick="cp('Lyrics')">Copy</button></div><pre>Little jar, little jar, tell me true…</pre><div class="t-small">Optional note under a row.</div></div>
+ </div></details>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>New page (owner decision 2026-12-13):</b> the real app's steps are Script, World, Concept, Storyboard, Filming, Review, Marketing, Publishing, then Export as step 9. Publishing is step 8. This page holds exactly what was the "Publishing" tab of the old marketing mockup, moved here without changes to the controls: it is what the real <code>PublishingView.tsx</code> mounts. Director and Scene Wall are tools under Storyboard, not steps.</p>
+ <p><b>Sources:</b> inventory 01 section Publishing (A Platforms and schedule = PublishPlanPanel, B Publishing: YouTube, C extra cards = ExtraCard); code PublishingView.tsx and PublishPlanPanel.tsx.</p>
+ <p><b>Where things went.</b> Card <i>Platforms and schedule</i>: counter, both conditional notes (no project folder, no description), 16 platform rows (export-only tags, "uploaded" date), and per ticked row: When, Choose video / Choose another video, checklist, problems list, Export package / Export again, Mark uploaded / Not uploaded yet, "Not ready yet" line (tick or untick rows to try it). Card <i>Publishing: YouTube</i>: Edit in Marketing (now a link to the Marketing step), Copy all (the one filled button), 13 read-only rows with Copy and notes, "To decide by hand", the empty state in a folded block. Extra card <i>Publishing: Pond Lullaby Pack</i>: Copy all, Remove with the confirm dialog, rows per section.</p>
+ <p><b>Stays on Marketing, not here:</b> the Publish details fields (title options, title, description, tags, thumbnail text and prompt, pinned comment, upload settings, chapter rebuild, Copy everything) are PublishPanel, which the real app mounts on Marketing; the image model card and the posters and thumbnails are Marketing too. The YouTube rows here are the read-only copy list of those same values.</p>
+ <p><b>Simple / Standard:</b> no page content differs by mode in the inventory.</p>
+ <p><b>Notes:</b> the "uploaded by hand" check is hidden in the real checklist, so it is not shown. The Copy toast is simulated; the video picker and Export package do nothing in this mockup beyond the states drawn.</p>
+ <p><b>Not placed:</b> nothing from the Publishing section was left out.</p>
+</div></details>
+
+<div class="modal-bg ov" id="m-rm"><div class="modal"><div class="mh"><b class="t-section">Remove extra</b></div><p>Remove "Pond Lullaby Pack" from this project's Publishing tab? The run in the Script Generator keeps its own copy.</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="document.getElementById('m-rm').classList.remove('show')">Cancel</button><button class="btn danger" onclick="document.getElementById('m-rm').classList.remove('show')">Remove</button></div></div></div>
+<div class="toast" id="toast"></div>
+</template>
+<script>window.PAGE={slug:'publishing',title:'Publishing',crumb:'Project work'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ function $(i){return document.getElementById(i)}
+ var tt;window.toast=function(m){var t=$('toast');t.textContent=m;t.className='toast badge neutral';t.style.display='inline-flex';t.style.padding='10px 14px';t.style.background='var(--fg)';t.style.color='var(--bg)';clearTimeout(tt);tt=setTimeout(function(){t.style.display='none'},1800)};
+ window.cp=function(w){toast(w+' copied.')};
+ /* platforms */
+ var P=[['YouTube',0],['Vimeo',0],['Telegram (channel)',0],['Facebook Pages',0],['Instagram (Reels)',0],['Threads',0],['TikTok',0],['X (Twitter)',0],['Pinterest',0],['Dailymotion',0],['LinkedIn',0],['Snapchat',1],['WhatsApp',1],['WeChat',1],['Bilibili',1],['Rumble',1]];
+ var on={'YouTube':'full','Instagram (Reels)':'none'};
+ function plats(){var h='';P.forEach(function(p){var n=p[0],st=on[n];h+='<div class="plat'+(st?' open':'')+'"><div class="hd"><input type="checkbox" aria-label="Post to '+n+'" '+(st?'checked':'')+' data-n="'+n+'"><b>'+n+'</b>'+(p[1]?'<span class="badge neutral">export only</span>':'')+(n==='YouTube'?'<span class="t-small">uploaded 2026-12-09</span>':'')+'</div>';
+   if(st){var ok=st==='full';h+='<div class="bd"><div class="row2"><div class="field" style="margin:0"><label class="t-label">When</label><input type="datetime-local" aria-label="'+n+' time" value="2026-12-20T18:00"></div><div><label class="t-label">Video</label><button class="btn sm">'+(ok?'Choose another video':'Choose video')+'</button><div class="t-small">'+(ok?'jar-final.mp4 · 214 s · horizontal':'Needs the desktop app, else: "Choosing a video needs the desktop app."')+'</div></div></div>'+
+   '<div class="chk" aria-label="'+n+' checklist"><span class="'+(ok?'ok':'')+'" title="'+(ok?'':'Choose a video')+'">'+(ok?'✓':'○')+' Video chosen</span><span class="ok">✓ Caption written</span><span class="ok">✓ Within limits</span><span class="'+(ok?'ok':'')+'">'+(ok?'✓':'○')+' Time set</span></div>'+(ok?'':'<ul class="mini" style="margin:4px 0;padding-left:18px;font-size:12px;color:var(--warn)"><li>Videos for Reels must be vertical (9:16).</li></ul>')+
+   '<div class="row"><button class="btn sm" '+(ok?'':'disabled title="Choose a video first"')+'>'+(ok?'Export again':'Export package')+'</button><span class="t-small">Other states: "Writing…" while busy. Disabled without a project folder, writer, or video. After: in Export/'+n.split(' ')[0].toLowerCase()+' · 2026-12-12 14:20</span><button class="btn sm quiet" style="margin-left:auto">'+(ok?'Not uploaded yet':'Mark uploaded')+'</button></div>'+(ok?'':'<div class="t-small" style="margin-top:4px">Not ready yet: Video chosen</div>')+'</div>'}
+   h+='</div>'});
+  $('plats').innerHTML=h;$('pcount').textContent=Object.keys(on).length+' of 16 chosen';$('plats').querySelectorAll('input[type=checkbox]').forEach(function(c){c.onchange=function(){if(c.checked)on[c.dataset.n]='none';else delete on[c.dataset.n];plats()}})}
+ plats();
+ /* youtube rows */
+ var Y=[['Title 1 (recommended)','The Jar That Lied: A Pond Market Mystery',''],['Title 2','Mira and the Jar That Lied (Full Animated Short)',''],['Title 3','Why Did the Jar Lie? A Fox Girl, an Otter and a Heron Find Out',''],['Why the recommended title','It names the mystery and the setting in 6 words.',''],['Description','Mira the fox girl finds a glass jar at Boru\'s stall that seems to know a little too much…',''],['Tags','animated short, fox girl, pond market, mystery, family',''],['Thumbnail text','THE JAR LIED',''],['Thumbnail picture prompt','Fox girl holding a glowing glass jar, shocked face, pond market at dusk.','Based on shot 8'],['Pinned comment','Which friend would you trust with the jar? Tell us below!',''],['Video language','English',''],['Category','Film & Animation',''],['Made for kids','yes','Stories with animals, no scary scenes'],['AI disclosure','yes','Pictures and voices are AI-made']];
+ $('yt').innerHTML=Y.map(function(r){return '<div class="prow"><div class="prl"><span class="t-over">'+r[0]+'</span><button class="btn sm" aria-label="Copy '+r[0]+'" onclick="cp(\''+r[0].replace(/'/g,'')+'\')">Copy</button></div><pre>'+r[1]+'</pre>'+(r[2]?'<div class="t-small">'+r[2]+'</div>':'')+'</div>'}).join('');
+})();
+</script>
+</body></html>

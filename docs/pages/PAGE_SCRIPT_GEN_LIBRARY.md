@@ -21,6 +21,7 @@ This Library holds the rules the Script Generator works from. It sits under Scri
 5. Press "Save".
 
 ## Good to know
+- The tabs and **Import from D:** are in the bar at the top.
 - A Library made before the cinematic genres gets them once, the next time it opens. Your own items with the same name are never replaced.
 - A run that uses one of these niches gets its camera notes in the shot prompts.
 - Everything is kept in the app on this computer. Files are not read while you work.

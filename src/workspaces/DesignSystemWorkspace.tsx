@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Theme } from '../types';
 import { CLASSIC_DESIGN_STYLE, DEFAULT_DESIGN_STYLE, DESIGN_STYLES, type DesignStyleId } from '../config/designStyles';
+import { ActionBar } from '../components/calm/CalmParts';
 import { applyDesignStyle, readDesignStyle, saveDesignStyle } from '../services/designStyle';
 
 interface DesignSystemWorkspaceProps {
@@ -78,11 +79,7 @@ const DesignSystemWorkspace: React.FC<DesignSystemWorkspaceProps> = ({ theme, on
   return (
     <div className="app-page-scroll">
       <div className="app-page">
-        <header className="app-page__head">
-          <div>
-            <h2>Design system</h2>
-            <p className="app-page__note">The colours, type and controls the app is built from. Values are read from the running app, so they match this version.</p>
-          </div>
+        <ActionBar title="Design system" hint="The colours, type and controls the app is built from. Values are read from the running app, so they match this version.">
           <div className="app-filter-row" role="group" aria-label="Theme">
             {(['dark', 'light'] as const).map((option) => (
               <button key={option} type="button" className={`app-filter${theme === option ? ' is-active' : ''}`} aria-pressed={theme === option} onClick={() => onSelectTheme(option)}>
@@ -90,9 +87,9 @@ const DesignSystemWorkspace: React.FC<DesignSystemWorkspaceProps> = ({ theme, on
               </button>
             ))}
           </div>
-        </header>
+        </ActionBar>
 
-        <Section title="Style" note="Try a style on the whole app. It is saved on this computer; Vivid cards is the look the app ships with. Some editing pages still use their own fixed colours.">
+        <Section title="Style" note="Try a style on the whole app. It is saved on this computer; the style marked default is the look the app ships with. Calm single sidebar is the new look (plan 96): one sidebar for the whole app. The big editing pages follow every style through their own colour variables.">
           <div className="ds-styles">
             {STYLE_CHOICES.map((choice) => (
               <button key={choice.id} type="button" className={`ds-style${style === choice.id ? ' is-active' : ''}`} aria-pressed={style === choice.id} onClick={() => pickStyle(choice.id)}>

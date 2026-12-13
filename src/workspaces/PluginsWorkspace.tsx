@@ -16,6 +16,8 @@ import {
 } from '../services/pluginService';
 import { describePluginAsset, pluginGroupNote, pluginLutId } from '../services/pluginAssetState';
 import { notify } from '../services/appDialogs';
+import { ActionBar } from '../components/calm/CalmParts';
+import './calmPages.css';
 import { BoxIcon, DownloadIcon, SearchIcon, TrashIcon, XIcon } from '../components/icons';
 
 const ASSET_KIND_LABELS: Record<PluginAsset['kind'], string> = {
@@ -303,8 +305,8 @@ const PluginsWorkspace: React.FC<{ onOpenGrading?: () => void }> = ({ onOpenGrad
           </section>
         ) : (
           <section className="plugin-install">
+            <ActionBar title="Plugins" hint={`${installed.length} installed · packs, LUTs and host plugins from GitHub`} />
             <div className="plugin-install__hero">
-              <h2>Plugins</h2>
               <p>Install effect packs, LUTs, DCTLs and presets straight from GitHub. .cube LUTs are added to Color when you install a pack, and you can add or remove single LUTs afterwards. DCTL and OpenFX files do not run in this editor: they are saved for DaVinci Resolve, Premiere or Nuke.</p>
             </div>
             <form

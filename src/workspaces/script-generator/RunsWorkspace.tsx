@@ -6,6 +6,8 @@ import { RUN_STATES, checkText, duplicateRun, filterRuns, importedText, nicheNam
 import { setCurrentRunId } from './currentRun';
 import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrary';
 import { StatusLine } from './StatusLine';
+import { ActionBar } from '../../components/calm/CalmParts';
+import '../generatorsCalm.css';
 
 type Props = { onOpenWizard: () => void };
 
@@ -47,13 +49,9 @@ const ScriptGeneratorRunsWorkspace: React.FC<Props> = ({ onOpenWizard }) => {
 
   return (
     <div className="sg-page">
-      <header className="sg-page__head">
-        <div>
-          <h1>Script Generator runs</h1>
-          <p className="sg-hint">One run is one film: the brief, the research, the bible, the script and the shots, the check, the extras and the import into a project. Open a run to carry on where it stopped.</p>
-        </div>
+      <ActionBar title="Script Generator runs" hint="One run is one film: the brief, the research, the bible, the script and the shots, the check, the extras and the import into a project. Open a run to carry on where it stopped.">
         <button type="button" className="app-button app-primary" onClick={() => setCreating(true)}>New run</button>
-      </header>
+      </ActionBar>
       {library.loaded && library.niches.length === 0 && <p className="sg-notice" role="status">The Library has no niches yet. You can still start a run with the niche General, or import the old folder in Generator settings first.</p>}
       {creating && (
         <section className="sg-card" aria-label="New run">

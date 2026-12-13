@@ -25,3 +25,4 @@ The Dashboard gives a quick view of your current project and recent activity. Us
 - Local agents show "Signed in", "Sign-in not found" or "Not installed".
 - When you delete a project, "Remove from list" keeps the folder and its files on disk. "Delete files too" moves the folder to the app's DeletedProjects recovery folder.
 - The Dashboard itself does not use any credits.
+- In the Calm style the page opens with a bar at the top ("Open project folder" and "New project"), then four counts, "Continue working on", "Recent projects", "Provider health" and "Recent activity". The Vivid style keeps its card layout.

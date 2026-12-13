@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SetupChips } from './calm/CalmParts';
 import type {
   WorldbuildingCustomLook,
   WorldbuildingEnvironment,
@@ -1405,6 +1406,12 @@ export const ProjectWorldbuildingPanel: React.FC<ProjectWorldbuildingPanelProps>
           <button type="button" className="wb-btn wb-btn--primary" onClick={onNext}>Next: {nextLabel}<ChevronRightIcon className="w-4 h-4" /></button>
         </div>
       </div>
+
+      <SetupChips chips={[
+        { id: 'template', label: 'Template', value: activeTemplate ? activeTemplate.name : 'Not using a template' },
+        { id: 'look', label: 'Looks', value: `${(world.lookStyleIds || []).length} chosen` },
+        { id: 'script', label: 'Script', value: scriptReady ? 'loaded' : 'none yet' },
+      ]} onChip={(id) => setSection(id === 'look' ? 'look' : 'overview')} />
 
       {section === 'overview' && renderOverview()}
       {section === 'map' && renderMap()}

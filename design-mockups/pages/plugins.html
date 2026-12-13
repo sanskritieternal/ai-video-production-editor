@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Plugins</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.plg{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+.pi{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:var(--r1);cursor:pointer;border:1px solid transparent}
+.pi:hover{background:var(--sunken)}.pi.on{background:var(--acc-soft);border-color:var(--acc)}.pi.off{opacity:.55}
+.pi b{display:block;font-size:13px}.pi span{font-size:12px;color:var(--fg3)}
+.ico{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);color:#fff;display:grid;place-items:center;flex:none}
+.grp{margin-top:12px}.grp h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);margin-bottom:4px}
+.as{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r1);margin-bottom:6px;background:var(--surface)}
+.as.rec{border-color:var(--ok);background:var(--ok-soft)}.as .tx{flex:1;min-width:0}.as b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis}.as span{font-size:12px;color:var(--fg3)}
+.hero{background:linear-gradient(135deg,var(--acc-soft),var(--surface));border:1px solid var(--line);border-radius:var(--r2);padding:20px}
+@media(max-width:1100px){.plg{grid-template-columns:1fr}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (list + detail). Installed plugins on the left; install view or plugin detail on the right. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-page">Plugins</div><div class="t-muted">Install packs, LUTs and host plugins from GitHub.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge neutral">Network, no credits</span></span></div>
+
+<div class="plg">
+ <aside class="card">
+  <div class="card-h"><b class="t-section">Installed</b><span class="sp badge neutral" id="cnt">2</span></div>
+  <div class="pi" id="home" style="margin-bottom:6px"><span class="ico" style="background:var(--sunken);color:var(--fg2)">＋</span><div><b>Install a plugin</b><span>Back to the install view</span></div></div>
+  <div id="inst">
+   <div class="pi" data-p="a"><span class="ico">▣</span><div><b>Buckswood Post Plugins</b><span>v1.4.0 · 12 LUTs</span></div></div>
+   <div class="pi off" data-p="b"><span class="ico">▣</span><div><b>Cartoon Ink Pack</b><span>latest · 0 LUTs · off</span></div></div>
+  </div>
+  <div class="empty" style="display:none;margin-top:8px" id="inEmpty">Nothing installed yet. Add a plugin from GitHub on the right.</div>
+  <div class="callout info" style="margin-top:12px"><div>12 plugin LUTs available in Color.<div><button class="btn sm" style="margin-top:6px">Open Color</button></div><div class="t-small">Footer shows only when an enabled plugin has LUTs; the button goes to the Color page. Disabled plugins are dimmed.</div></div></div>
+ </aside>
+
+ <section>
+  <!-- A: install view -->
+  <div id="vInstall">
+   <div class="hero">
+    <div class="t-page" style="font-size:22px">Plugins</div>
+    <p class="t-muted">Install effect packs, LUTs, DCTLs and presets straight from GitHub. .cube LUTs are added to Color when you install a pack, and you can add or remove single LUTs afterwards. DCTL and OpenFX files do not run in this editor: they are saved for DaVinci Resolve, Premiere or Nuke.</p>
+    <div class="row"><span style="flex:1;min-width:260px"><input type="text" id="repo" placeholder="https://github.com/owner/repo  or  owner/repo"></span><button class="btn primary" id="inspect" disabled>Inspect</button></div>
+    <div class="t-small" id="status" style="margin-top:8px">Inspect is disabled when the box is empty or busy ("Reading…").</div>
+    <div class="t-small">Status messages: "Found N file(s), including N LUT(s) that can be used directly in Color." · "Could not read that repository." · "Install failed." · "&lt;name&gt; installed with N LUT(s)."</div>
+   </div>
+
+   <div class="card" id="preview" style="margin-top:14px;display:none">
+    <div class="card-h"><b class="t-section">Buckswood Post Plugins</b><span class="sp row"><button class="btn primary" id="instBtn">Install</button><button class="btn quiet sm" aria-label="Dismiss" id="dismiss">✕</button></span></div>
+    <div class="t-muted">Buckswood Post · v1.4.0 · MIT · ★ 214 · manifest found</div>
+    <div class="t-small">The last part reads "manifest found" or "derived from repository". The button reads "Reinstall" when already installed, disabled while busy.</div>
+    <p>Film LUTs, a halation DCTL and two Resolve presets for storybook looks.</p>
+    <div class="row"><span class="chip">lut</span><span class="chip">dctl</span><span class="chip">film</span></div>
+    <div id="assetsP"></div>
+   </div>
+
+   <div style="margin-top:16px"><div class="t-over" style="margin-bottom:6px">Featured</div>
+    <div class="grid2">
+     <div class="card"><div class="row"><span class="ico">▣</span><div><b>Buckswood Post Plugins</b><div class="t-small">LUTs, DCTLs and presets for film looks.</div></div></div>
+      <div class="row" style="margin-top:8px"><span class="chip">lut</span><span class="chip">dctl</span><span class="chip">preset</span></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" id="get">Get</button><button class="btn sm" disabled>Installed</button><a class="btn quiet sm" href="#">GitHub ↗</a></div>
+      <div class="t-small" style="margin-top:6px">"Get" fills the box and inspects (disabled while busy). Once installed the button reads "Installed" and opens the plugin. Currently one featured entry.</div></div>
+    </div></div>
+
+   <details class="acc" style="margin-top:14px" open><summary>Make your own plugin</summary><div class="in t-muted">
+    <p style="margin:0">Add a <code>studio-plugin.json</code> to a public repository with <code>name</code>, <code>description</code>, <code>version</code>, and an <code>assets</code> list (<code>url</code>, <code>kind</code>: lut / dctl / ofx / installer / preset, optional <code>platform</code> and <code>host</code>). Without a manifest the studio still scans releases and files.</p></div></details>
+  </div>
+
+  <!-- B: detail -->
+  <div id="vDetail" style="display:none">
+   <div class="card">
+    <div class="row"><div><div class="t-page" style="font-size:22px" id="dn">Buckswood Post Plugins</div><div class="t-muted">Buckswood Post · v1.4.0 · MIT · ★ 214</div></div>
+     <span class="row" style="margin-left:auto"><label class="switch on" id="en"><i></i><span id="enl">Enabled</span></label><button class="btn sm">Check for updates</button><a class="btn sm" href="#">GitHub ↗</a><button class="btn quiet sm" title="Uninstall" aria-label="Uninstall">🗑</button></span></div>
+    <div class="t-small" style="margin-top:4px">Check for updates is disabled while busy. Uninstall has no confirm.</div>
+    <p>Film LUTs, a halation DCTL and two Resolve presets for storybook looks.</p>
+    <div class="row"><span class="chip">lut</span><span class="chip">dctl</span><span class="chip">film</span></div>
+    <div class="row" style="margin-top:10px"><b>In Color now</b><span class="badge ok">12</span><span class="chip">Pond Dusk</span><span class="chip">Lantern Warm</span><span class="chip">Heron Mist</span></div>
+    <div id="assetsD"></div>
+    <details class="acc"><summary>README</summary><div class="in t-muted"># Buckswood Post Plugins<br>Install the LUT pack, then pick a look in Color.</div></details>
+   </div>
+  </div>
+ </section>
+</div>
+
+<div style="margin-top:12px"><div class="toast">Pond Dusk is now in Color, under the plugin LUTs.</div>
+ <div class="t-small" style="margin-top:6px">Other toasts: "…was added, but this plugin is turned off. Turn it on to see its LUTs in Color." · "&lt;LUT&gt; removed from Color."</div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory:</b> PLUGINS in 02-project-group-pages.md (Template B). Left: Installed list and Color footer. Right: Install view by default, plugin detail when a plugin is clicked.</p>
+ <p><b>Placed:</b> Installed header + count, empty text, dimmed disabled plugins, "Open Color" footer; hero text, repository box with Inspect, status messages, preview card (Install/Reinstall, dismiss, tags, assets), Featured with Get/Installed/GitHub, "Make your own plugin"; detail head (Enabled/Disabled toggle, Check for updates, GitHub, Uninstall), description, tags, "In Color now" chips, README accordion; asset list with groups Installer, LUT, DCTL, OpenFX, Preset, Docs, Script, File, row meta (host, platform, size, SHA-256, "for this PC"), recommended installer highlight, Add to Color / Remove, save link, empty "No downloadable files detected in this repository."; toasts.</p>
+ <p><b>Gap pass 2:</b> "Make your own plugin" now shows the real hint sentence whole, including the line about repositories without a manifest.</p>
+ <p><b>Simple / Standard:</b> none, shown in every mode.</p>
+ <p><b>Not placed:</b> nothing. Asset lists are shortened (real list: 6 per group in preview, 40 per group in detail with "+N more").</p></div></details>
+</template>
+<script>window.PAGE={slug:'plugins',title:'Plugins',crumb:'Assets'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var G=[['Installer',[['Buckswood-Installer-win.exe','This studio','Windows','48 MB','a41f09c2d1',1,'']]],['LUT',[['Pond Dusk.cube','This studio','Any','1.2 MB','9be31d77aa',0,'lut'],['Lantern Warm.cube','This studio','Any','1.2 MB','3c7a90e5b2',0,'lut']]],['DCTL',[['Halation.dctl','DaVinci Resolve','Any','6 KB','77d0e1a9c3',0,'']]],['OpenFX',[['Grain.ofx.bundle','Nuke','macOS','2 MB','5d11c8f0e7',0,'']]],['Preset',[['Storybook.drx','DaVinci Resolve','Any','14 KB','e902b4a6d1',0,'']]],['Docs',[['README.md','Any host','Any','3 KB','1ab2c3d4e5',0,'']]],['Script',[['batch-install.ps1','Any host','Windows','2 KB','8f7e6d5c4b',0,'']]],['File',[['license.txt','Any host','Any','1 KB','0a9b8c7d6e',0,'']]]];
+ function render(el,full){el.innerHTML=G.map(function(g){return '<div class="grp"><h4>'+g[0]+' · '+g[1].length+'</h4>'+g[1].map(function(a){
+  var btn=full&&a[6]==='lut'?'<button class="btn primary sm add">Add to Color</button>':'';
+  return '<div class="as'+(a[5]?' rec':'')+'"><div class="tx"><b title="path/'+a[0]+'">'+a[0]+(a[5]?' <span class="badge ok">recommended for this PC</span>':'')+'</b><span>'+a[1]+' · '+a[2]+' · '+a[3]+' · SHA-256 '+a[4]+'… · for this PC</span></div>'+btn+'<a href="#" class="t-small">Save '+a[0].split('.').pop().toUpperCase()+' ↓</a></div>'}).join('')+'</div>'}).join('')+'<div class="t-small" style="margin-top:6px">'+(full?'"Add to Color" becomes "Remove" once added; shows "Adding…" while busy.':'Preview list is compact: 6 per group.')+'</div>'}
+ render($('assetsP'),false);render($('assetsD'),true);
+ $('repo').addEventListener('input',function(){$('inspect').disabled=!this.value.trim()});
+ function inspect(){$('status').textContent='Found 8 file(s), including 2 LUT(s) that can be used directly in Color.';$('preview').style.display=''}
+ $('inspect').onclick=inspect;$('get').onclick=function(){$('repo').value='buckswood/post-plugins';$('inspect').disabled=false;inspect()};
+ $('dismiss').onclick=function(){$('preview').style.display='none'};
+ $('instBtn').onclick=function(){this.textContent='Reinstall';$('status').textContent='Buckswood Post Plugins installed with 2 LUT(s).'};
+ function show(p){$('vInstall').style.display=p?'none':'';$('vDetail').style.display=p?'':'none';document.querySelectorAll('#inst .pi').forEach(function(x){x.classList.toggle('on',x===p)});$('home').classList.toggle('on',!p);if(p)$('dn').textContent=p.querySelector('b').textContent}
+ document.querySelectorAll('#inst .pi').forEach(function(p){p.onclick=function(){show(p)}});$('home').onclick=function(){show(null)};show(null);
+ $('en').onclick=function(){this.classList.toggle('on');$('enl').textContent=this.classList.contains('on')?'Enabled':'Disabled'};
+ document.addEventListener('click',function(e){if(e.target.classList.contains('add')){e.target.textContent=e.target.textContent==='Add to Color'?'Remove':'Add to Color';e.target.classList.toggle('primary')}});
+})();
+</script>
+</body></html>

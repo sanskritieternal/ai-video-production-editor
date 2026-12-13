@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Voice</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.v3{display:grid;grid-template-columns:minmax(280px,1fr) minmax(360px,1.4fr) minmax(280px,1fr);gap:16px;align-items:start}
+@media(max-width:1350px){.v3{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.v3 .colC{grid-column:1/-1}}
+.stack>*+*{margin-top:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
+.vl{list-style:none;margin:0;padding:0;max-height:250px;overflow:auto}
+.vl li{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid transparent;border-radius:var(--r1);font-size:13px;cursor:pointer}.vl li:hover{background:var(--sunken)}.vl li.sel{background:var(--acc-soft);border-color:var(--acc)}
+.vl li .tx{flex:1;min-width:0}.vl li small{display:block;color:var(--fg3);font-size:11px}
+.star{color:var(--fg3);cursor:pointer}.star.on{color:var(--warn)}
+.sub{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r2);padding:12px}
+.pv{background:var(--sunken);border:1px dashed var(--line2);border-radius:var(--r1);padding:8px 10px;font-size:12px;color:var(--fg2)}
+.clip{border:1px solid var(--line);border-radius:var(--r2);padding:12px;background:var(--surface)}
+.clip .wave{height:30px;border-radius:6px;background:repeating-linear-gradient(90deg,var(--acc) 0 3px,transparent 3px 7px);opacity:.55}
+.sp-chip{display:inline-flex;gap:5px;align-items:center;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:600}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:99px;padding:3px 11px;font-size:12px;background:var(--surface)}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0;cursor:pointer}
+input[type=range]{width:100%}
+.mw{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#0008;padding:30px}.mw .modal{width:640px;max-height:86vh;overflow:auto}
+.tag{font-size:11px;border:1px solid var(--line2);border-radius:99px;padding:0 7px;color:var(--fg2)}
+.warnline{color:var(--warn);font-size:12px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: E (generator: voice + text + options left/middle, clips = results right). Real order kept: Voices | Text | Clips. Pro version shown. -->
+<div class="row" style="margin-bottom:10px"><div><div class="t-over">Create · Audio</div><h1 class="t-page" style="margin:0">Voice</h1><div class="t-muted">Text to speech: pick a voice, speak a script, put it on the Timeline or under your shots.</div></div>
+ <span style="margin-left:auto" class="row">
+  <button class="pill" id="edgeHealth" title="Click to check again" style="cursor:pointer" data-state="0">● Edge voices: not checked</button>
+  <span class="pill" id="busy" style="display:none"><span class="dot" style="background:var(--acc)"></span>Speaking clip 2 of 5…</span><button class="btn sm danger" id="stopBusy" style="display:none">Stop</button>
+  <button class="btn" data-open="charModal" title="Give each character one voice that the Voice page and the storyboard use">Character voices</button></span></div>
+
+<div data-tabs>
+<div class="tabs" role="tablist" aria-label="Voice engine" style="margin-bottom:14px">
+ <div class="tab on" data-tab="edge">Edge neural voices (free)</div><div class="tab" data-tab="azure">Azure neural voices</div><div class="tab" data-tab="windows">Windows voices</div><div class="tab" data-tab="local">Local voices (offline)</div><div class="tab" data-tab="gemini">Gemini voices</div><div class="tab" data-tab="eleven">ElevenLabs</div><div class="tab" data-tab="minimax">MiniMax</div><div class="tab" data-tab="custom">Custom server</div></div>
+
+<div class="v3">
+<!-- ================= COLUMN 1: VOICES ================= -->
+<section aria-label="Voices" class="stack">
+ <div class="card"><div class="card-h"><b class="t-section">Voice</b><span class="sp badge neutral" id="engBadge">free engine</span></div>
+  <div class="field"><label class="t-label">Sample</label><select aria-label="What a voice sample reads"><option>A standard sentence in the voice's language</option><option>The first line of my text</option></select></div>
+
+  <details class="acc" style="margin-top:0"><summary>Compare voices <span class="meta">2 of up to 4</span></summary><div class="in">
+   <div class="row" style="flex-wrap:nowrap"><input type="text" placeholder="Line to compare" aria-label="Line to hear the voices on" value="The jar was never empty." style="flex:1"><button class="btn sm quiet">Clear</button></div>
+   <div class="act"><div class="tx"><b>Swara · Hindi, female</b></div><button class="btn sm" title="Play this voice">▶</button><select style="width:130px"><option>Use for…</option><option>The main voice</option><option>Mira</option><option>Pip</option><option>Fen</option></select><button class="btn sm quiet" title="Remove from the tray">×</button></div>
+   <div class="act"><div class="tx"><b>Madhur · Hindi, male</b></div><button class="btn sm" title="Play this voice">▶</button><select style="width:130px"><option>Use for…</option><option>The main voice</option><option>Mira</option><option>Pip</option><option>Fen</option></select><button class="btn sm quiet" title="Remove from the tray">×</button></div>
+   <div class="t-small">The play button and "Use for…" appear after "Hear all" has made the recordings. A voice that fails shows its error in red on its row. While recording the button reads "Making the recordings…"; with fewer than two voices: "Add one more voice."; otherwise "One line, each voice after the other."</div>
+   <div class="row" style="margin-top:6px"><button class="btn sm">Hear all</button><button class="btn sm quiet">Stop</button></div></div></details>
+
+  <!-- engine panes -->
+  <div data-pane="edge" style="margin-top:10px">
+   <div class="field"><input type="search" placeholder="Search name, language, style" aria-label="Search voices"></div>
+   <div class="g2"><div class="field"><label class="t-label">Language</label><select><option>All languages (142)</option><option>Hindi (India)</option><option>English (US)</option><option>English (UK)</option><option>German</option></select></div>
+    <div class="field"><label class="t-label">Gender</label><select><option>Any voice</option><option>Female</option><option>Male</option></select></div></div>
+   <label class="chk"><input type="checkbox"> Favorites only</label>
+   <ul class="vl" aria-label="Edge voices" data-pick>
+    <li class="sel"><span class="tx">Swara<small>Hindi (India) · Female · warm</small></span><button class="btn sm" title="Play a sample">▶</button><span class="star on" title="Favorite">★</span></li>
+    <li><span class="tx">Madhur<small>Hindi (India) · Male</small></span><button class="btn sm">▶</button><span class="star">★</span></li>
+    <li><span class="tx">Jenny<small>English (US) · Female · friendly</small></span><button class="btn sm">▶</button><span class="star">★</span></li>
+    <li><span class="tx">Ryan<small>English (UK) · Male</small></span><button class="btn sm">▶</button><span class="star">★</span></li></ul>
+   <div class="t-small" style="margin-top:6px">Other states: "Loading voices…" · "No voice matches." · error line with a "Try again" button · "Open the desktop app to use the Microsoft neural voices." (browser only).</div>
+  </div>
+
+  <div data-pane="azure" style="display:none;margin-top:10px">
+   <div class="field"><label class="t-label">Key</label><input type="text" placeholder="Key" aria-label="Azure Speech key" value="••••••••••••••••"></div>
+   <div class="field"><label class="t-label">Region</label><input type="text" placeholder="Region, e.g. centralindia" aria-label="Azure Speech region"></div>
+   <div class="row"><button class="btn sm">Test</button><span class="badge ok">Key works</span><span class="t-small">Your own Azure key: billed by Microsoft, not by credits.</span></div>
+   <ul class="vl" style="margin-top:8px" data-pick><li class="sel"><span class="tx">Swara Neural<small>hi-IN · Female</small></span><button class="btn sm">▶</button></li><li><span class="tx">Madhur Neural<small>hi-IN · Male</small></span><button class="btn sm">▶</button></li></ul>
+  </div>
+
+  <div data-pane="windows" style="display:none;margin-top:10px">
+   <div class="warnline" style="margin-bottom:6px">Windows voices need the desktop app. <span class="t-small">(shown in the browser)</span></div>
+   <ul class="vl" aria-label="Windows voices" data-pick><li class="sel"><span class="tx">Zira<small>English (US) · Female</small></span><button class="btn sm">▶</button></li><li><span class="tx">David<small>English (US) · Male</small></span><button class="btn sm">▶</button></li><li><span class="tx">Hemant<small>Hindi (India) · Male</small></span><button class="btn sm">▶</button></li></ul>
+   <div class="t-small" style="margin-top:6px">More languages: Windows Settings → Time &amp; language → Speech → Add voices.</div>
+  </div>
+
+  <div data-pane="local" style="display:none;margin-top:10px">
+   <div class="callout info" style="margin-bottom:8px"><span>The offline voices need the desktop app. They run on this computer, so a first sentence takes a moment.</span></div>
+   <ul class="vl" aria-label="Local voices" data-pick><li class="sel"><span class="tx">Piper · Hindi (Pratham)<small>installed · 62 MB</small></span><button class="btn sm" title="Play a sample (runs on this computer, so it takes a moment)">▶</button></li><li><span class="tx">Piper · English (Lessac)<small>not installed · 63 MB</small></span><button class="btn sm" title="Install the offline voice">Install</button></li><li><span class="tx">Kokoro · English<small>not installed · 310 MB</small></span><button class="btn sm">Install</button></li></ul>
+  </div>
+
+  <div data-pane="gemini" style="display:none;margin-top:10px">
+   <div class="callout warn" style="margin-bottom:8px;font-size:12px"><span>Paid engine: a sample uses credits.</span></div>
+   <div class="g2" data-pick style="gap:6px"><div class="chip on" style="justify-content:space-between;border-radius:var(--r1)">Kore <button class="btn sm cost" title="Play a sample (uses credits)">▶</button></div><div class="chip" style="justify-content:space-between;border-radius:var(--r1)">Puck <button class="btn sm cost">▶</button></div><div class="chip" style="justify-content:space-between;border-radius:var(--r1)">Charon <button class="btn sm cost">▶</button></div><div class="chip" style="justify-content:space-between;border-radius:var(--r1)">Aoede <button class="btn sm cost">▶</button></div></div>
+   <div class="t-small" style="margin-top:6px">All Gemini voices in the real list (30).</div>
+  </div>
+
+  <div data-pane="eleven" style="display:none;margin-top:10px">
+   <div class="field"><label class="t-label">Model</label><select aria-label="ElevenLabs model"><option>Default (Multilingual v2)</option><option>Turbo v2.5</option><option>Flash v2.5</option><option>Monolingual v1</option></select></div>
+   <button class="btn sm" style="width:100%;margin-bottom:8px">Load my ElevenLabs voices</button><span class="t-small">After loading it reads "Reload my voices".</span>
+   <div class="field" style="margin-top:8px"><label class="t-label">Voice ID</label><input type="text" placeholder="Voice ID" aria-label="ElevenLabs voice ID"></div>
+   <details class="acc"><summary>Voice settings <span class="meta">stability, similarity, style</span></summary><div class="in">
+    <div class="t-small" style="margin-bottom:6px">Choose a voice first: its own settings are the starting point.</div>
+    <div class="seg" style="margin-bottom:8px" aria-label="Which voices the settings are for"><button class="on">Every voice</button><button>This voice only</button></div>
+    <div class="field"><label class="t-label">Stability <span class="t-small">0.50</span></label><input type="range" value="50"></div><div class="field"><label class="t-label">Similarity <span class="t-small">0.75</span></label><input type="range" value="75"></div><div class="field"><label class="t-label">Style <span class="t-small">0.00</span></label><input type="range" value="0"></div>
+    <label class="chk" title="Makes the voice more like the original, at a little more delay."><input type="checkbox" checked aria-label="ElevenLabs speaker boost"> Speaker boost</label>
+    <div class="t-small">"This voice only" keeps what makes each voice of a cast different, on top of the shared settings.</div></div></details>
+   <ul class="vl" style="margin-top:8px" data-pick><li class="sel"><span class="tx">Aria<small>American · young · expressive</small></span><button class="btn sm" title="Play the free preview">▶</button></li><li><span class="tx">Bill<small>American · mature · documentary</small></span><button class="btn sm">▶</button></li></ul>
+  </div>
+
+  <div data-pane="minimax" style="display:none;margin-top:10px">
+   <div class="field"><label class="t-label">MiniMax voice ID (empty = default)</label><input type="text" placeholder="e.g. Wise_Woman" aria-label="MiniMax voice ID"></div>
+  </div>
+
+  <div data-pane="custom" style="display:none;margin-top:10px">
+   <div class="g2"><div class="field"><label class="t-label">Saved voice endpoint</label><select aria-label="Saved voice endpoint"><option>My local XTTS</option><option>Studio server</option></select></div><div class="field"><label class="t-label">Preset</label><select aria-label="Voice server preset"><option>XTTS server</option><option>OpenAI-compatible</option><option>Your own</option></select></div></div>
+   <div class="field"><label class="t-label">Server address</label><input type="text" placeholder="http://127.0.0.1:3900" aria-label="Voice server address"></div>
+   <div class="g2"><div class="field"><label class="t-label">Request style</label><select aria-label="Voice server request style"><option>None: use the server below</option><option>OpenAI-style (POST /v1/audio/speech)</option><option>My own request (template)</option></select></div><div class="field"><label class="t-label">Speech route</label><input type="text" value="/tts" aria-label="Speech route"></div>
+    <div class="field"><label class="t-label">API key</label><input type="text" aria-label="Voice server API key" value="••••••••"></div><div class="field"><label class="t-label">Model</label><input type="text" placeholder="tts-1" aria-label="Voice server model"></div>
+    <div class="field"><label class="t-label">Voice</label><input type="text" placeholder="a voice name or id (empty = the server's default)" aria-label="Voice server voice"></div><div class="field"><label class="t-label">Language</label><input type="text" placeholder="e.g. hi, de" aria-label="Voice server language"></div></div>
+   <div class="row"><button class="btn sm">Load voices</button><button class="btn sm" title="Speaks one short sentence. A server outside your network may charge a little for it.">Test</button><span class="t-small">Uses no credits; a server outside your network may charge.</span></div>
+   <details class="acc"><summary>Advanced <span class="meta">routes, headers, template</span></summary><div class="in">
+    <div class="g2"><div class="field"><label class="t-label">Voice list route</label><input type="text" value="/voices" aria-label="Voice list route"></div><div class="field"><label class="t-label">Audio format</label><select aria-label="Audio format"><option>WAV (best)</option><option>MP3</option></select></div>
+     <div class="field"><label class="t-label">Key header</label><input type="text" value="Authorization" aria-label="Key header"></div><div class="field"><label class="t-label">Text before the key</label><input type="text" value="Bearer " aria-label="Text before the key"></div>
+     <div class="field"><label class="t-label">Timeout (seconds)</label><input type="number" value="120" aria-label="Timeout in seconds"></div><div class="field"><label class="t-label">Longest text per clip</label><input type="number" value="400" aria-label="Longest text per clip"></div>
+     <div class="field"><label class="t-label">Where the audio is in the answer</label><input type="text" placeholder="e.g. data.audio (empty = the whole answer)" aria-label="Response path"></div><div class="field"><label class="t-label">Template route</label><input type="text" aria-label="Template route"></div></div>
+    <div class="field"><label class="t-label">Request body (JSON)</label><textarea rows="3" aria-label="Template request body">{ "text": "{{text}}", "voice": "{{voice}}" }</textarea></div>
+    <label class="chk"><input type="checkbox" aria-label="Allow this outside service"> Allow this outside service <span class="t-small">(a server beyond your own network)</span></label></div></details>
+   <details class="acc"><summary>Voice models <span class="meta">find a model to run on your PC</span></summary><div class="in">
+    <div class="field"><input type="search" placeholder="Search models" aria-label="Search voice models"></div>
+    <div class="g3"><div class="field"><select aria-label="Task filter"><option>Any task</option><option>Text to speech</option><option>Voice cloning</option></select></div><div class="field"><select aria-label="Language filter"><option>Any language</option><option>Hindi</option><option>English</option></select></div><div class="field"><select aria-label="Licence filter"><option>Any licence</option><option>Commercial use OK</option><option>Commercial, or with conditions</option></select></div></div>
+    <label class="chk" title="By the projects' own estimate, often measured on a bigger card"><input type="checkbox" aria-label="Needs 4 GB of video memory or less"> Needs 4 GB of video memory or less</label>
+    <div class="field"><label class="t-label">Models folder</label><input type="text" placeholder="e.g. F:\voice-models" aria-label="Voice models folder"></div>
+    <div class="empty" style="padding:12px">No model matches these filters.</div></div></details>
+  </div>
+
+  <div class="row" style="margin-top:10px;display:none" id="keysLink"><a href="settings.html" class="t-small">API keys in Settings</a><span class="t-small">(shown on paid engines)</span></div>
+ </div>
+</section>
+
+<!-- ================= COLUMN 2: TEXT ================= -->
+<section aria-label="Text" class="stack">
+ <div class="card"><div class="card-h"><b class="t-section">Text</b><span class="sp t-small">142 characters · 26 words · ~9 s</span></div>
+  <textarea rows="7" aria-label="Text to speak" placeholder="Type or paste what the voice should say. Blank lines split it into separate clips. Write [pause 1s] for silence.">Mira: The jar is warm. [pause 1s] Why is the jar warm?
+
+Pip: Because someone is inside it.
+
+Fen: Or something.</textarea>
+  <div id="langNote" class="warnline" style="margin-top:6px">Language check: the text looks Hindi but the voice is English. <span class="t-small">(voice-language note)</span></div>
+  <div class="row" style="margin-top:10px">
+   <div class="field" style="margin:0"><label class="t-label">Make</label><select aria-label="Clip split" title="With several speakers every line is its own clip."><option>One clip</option><option>One clip per paragraph</option><option>One clip per line</option></select></div>
+   <button class="btn sm" style="margin-top:18px">Import script file</button><button class="btn sm" style="margin-top:18px">Use storyboard narration</button>
+   <span class="sp"></span><button class="btn primary cost" style="margin-top:18px" id="speak">Speak 3 clips</button></div>
+  <div class="t-small" style="margin-top:4px">"Make" is disabled in speaker mode; the button reads "Speak" for one piece and is disabled while busy or when there is nothing to speak. Free engines show no credit chip.</div></div>
+
+ <div class="card"><div class="card-h"><b class="t-section">Speakers (3)</b><span class="sp t-small">The script has Name: lines.</span></div>
+  <label class="chk" title="A speaker who is a character with a locked voice is spoken in that voice."><input type="checkbox" checked aria-label="Use character voices"> Use character voices</label>
+  <label class="chk"><input type="checkbox"> Read speaker names as text</label><div class="t-small" style="margin:-2px 0 6px 26px">The names and colons are read as written, with the main voice.</div>
+  <div role="list" aria-label="Speaker voices">
+  <div class="act"><div class="tx"><b>Mira</b></div><span class="t-small">1 line</span><span class="badge acc" title="Mira's locked voice">Character voice · Aria (ElevenLabs)</span><button class="btn sm">▶</button></div>
+  <div class="act"><div class="tx"><b>Pip</b></div><span class="t-small">1 line</span><select style="width:170px" aria-label="Voice for Pip"><option>Madhur (Edge)</option><option>The main voice</option><optgroup label="Other languages"><option>Jenny (English, US)</option><option>Ryan (English, UK)</option></optgroup></select><button class="btn sm">▶</button></div>
+  <div class="act"><div class="tx"><b>Fen</b></div><span class="t-small">1 line</span><input type="text" placeholder="Voice ID (empty = main voice)" aria-label="Voice for Fen" style="width:170px"><button class="btn sm">▶</button></div></div>
+  <div class="t-small">Voices of other languages sit under "Other languages" in the list. The play button is not shown on ElevenLabs or MiniMax. One clip per line, each in its speaker's voice; the names are not read aloud. A line without a name continues the previous speaker; lines before the first name use the main voice.</div>
+  <div class="t-over" style="margin-top:8px" title="How All to Timeline places this script">On the Timeline:</div>
+  <div class="g2" title="How All to Timeline places this script"><label class="chk"><input type="checkbox" checked aria-label="A track per speaker"> a track per speaker</label><label class="chk"><input type="checkbox" checked aria-label="Natural gaps between turns"> natural gaps between turns</label><label class="chk" title="Cuts the quiet at the start and end of each line (the audio is not changed), so the gaps are measured from speech."><input type="checkbox" aria-label="Cut the quiet round each line"> cut the quiet round each line</label><label class="chk" title="Turns the louder speakers down to the quietest. Nothing is made louder."><input type="checkbox" aria-label="Level the speakers"> level the speakers</label></div></div>
+
+ <details class="acc"><summary>Pronunciation <span class="meta">words the voice gets wrong</span></summary><div class="in">
+  <table class="tbl" aria-label="Pronunciation list"><tr><th>Write</th><th>Say as</th><th>Used for</th><th>Match case</th></tr><tr><td>Boru</td><td>BOH-roo</td><td>All voices</td><td><input type="checkbox"></td></tr><tr><td>Nico</td><td>NEE-ko</td><td>All voices</td><td><input type="checkbox" checked></td></tr>
+   <tr title="A new row, empty"><td><input type="text" placeholder="Ekadashi" aria-label="Write 3"></td><td><input type="text" placeholder="Eka-dashi" aria-label="Say as 3"></td><td><select aria-label="Used for 3"><option>All voices</option><option>Hindi voices</option><option>Swara only</option><option>Swara, in Hindi only</option></select></td><td><input type="checkbox"></td></tr></table>
+  <div class="t-small" style="margin-top:6px">Changes only what the voice reads, with every engine; the text here and in the clip list stays as written. Whole words only, the longest match first. A row can be for every voice, for the voices of one language, for one voice, or for one voice in one language; for the same word the narrowest row wins. A row that does not apply to the voice chosen now is faded: "Not used with the voice chosen now".</div>
+  <div class="row" style="margin-top:8px"><button class="btn sm">Add word</button><button class="btn sm">Import</button><button class="btn sm">Export</button></div>
+  <label class="chk"><input type="checkbox" checked> Give these words to transcription</label></div></details>
+
+ <details class="acc"><summary>Script tools <span class="meta">pauses, long lines, warnings</span></summary><div class="in">
+  <div class="callout warn" style="font-size:12px" role="status" aria-label="Script warnings"><span>Script warnings: line 4 is long (210 characters); "Fen:" has no voice. Shows 4, then "…and N more."</span></div>
+  <div class="row" style="margin:8px 0"><button class="btn sm">Pause 1 s</button><button class="btn sm">Beat</button><button class="btn sm">Long pause</button><button class="btn sm">Interrupt</button><button class="btn sm">Shown | spoken</button></div>
+  <details class="acc"><summary>What the brackets do <span class="meta">script syntax</span></summary><div class="in t-small">
+   <p style="margin:0 0 4px"><code>[pause 500ms]</code> <code>[pause 1.5s]</code> <code>[pause 2]</code> silence of that length (<code>[pause]</code> 0.6 s, at most 10 s; a bare number is seconds, over 10 it is read as milliseconds).</p>
+   <p style="margin:0 0 4px"><code>[short pause]</code> 0.3 s · <code>[beat]</code> 0.4 s · <code>[long pause]</code> 1.2 s.</p>
+   <p style="margin:0 0 4px"><code>// a note</code> a line that starts with // is a comment for you: it is not spoken, not shown in captions, not a clip and not translated.</p>
+   <p style="margin:0 0 4px"><code>[interrupt]</code> at the start of a line: with several speakers, All to Timeline starts it 0.3 s before the line before it ends.</p>
+   <p style="margin:0 0 4px"><code>[[NPX|N P X]]</code> captions show NPX, the voice says N P X. <code>[[(laughs)|]]</code> is shown but not spoken.</p>
+   <p style="margin:0">Other text in [ ] that looks like a tag is not spoken, and a warning says so. A line that is only a pause becomes a silent clip.</p></div></details>
+  <div class="field"><label class="t-label">Longest piece</label><select aria-label="Longest piece"><option>Automatic</option><option>200 characters</option><option>400 characters</option><option>800 characters</option></select></div>
+  <div class="act"><div class="tx"><b>Line memory</b><span>Remembers which lines were already spoken, so a re-run speaks only the changed ones.</span></div><button class="btn sm">Clear memory</button></div></div></details>
+
+ <details class="acc"><summary>Tuning <span class="meta">speed, pitch, volume</span></summary><div class="in">
+  <div class="field"><label class="t-label">Speed <span class="t-small">+0 %</span></label><input type="range" min="-50" max="50" value="0"></div>
+  <div class="field"><label class="t-label">Pitch <span class="t-small">+0 Hz</span></label><input type="range" min="-50" max="50" value="0"></div>
+  <div class="field"><label class="t-label">Volume <span class="t-small">+0 %</span></label><input type="range" min="-50" max="50" value="0"></div>
+  <div class="t-small">Edge, Azure and Windows get all three. MiniMax and Custom get Speed only. Local and Gemini get Speed and Volume ranges.</div></div></details>
+
+ <details class="acc"><summary>If the free Edge voices fail <span class="meta">backup engine</span></summary><div class="in">
+  <div class="g3"><div class="field"><label class="t-label">When they fail</label><select aria-label="When the free voices fail"><option>Ask me</option><option>Switch automatically</option><option>Stop</option></select></div><div class="field"><label class="t-label">Backup engine</label><select><option>Automatic</option><option>Windows voices</option><option>Local voices</option><option>ElevenLabs</option></select></div><div class="field"><label class="t-label">Backup voice for Hindi</label><select aria-label="Backup voice"><option>Automatic</option><option>Hemant</option></select></div></div>
+  <div class="g2"><div class="field"><label class="t-label">Backup voice (Windows voices as backup)</label><select aria-label="Backup voice"><option>Automatic (matching language)</option><option>Hemant · hi-IN</option><option>Zira · en-US</option></select></div><div class="field"><label class="t-label">Backup voice (Local voices as backup)</label><select aria-label="Backup voice"><option>Automatic (English or Hindi, matching the batch)</option><option>Piper · Hindi (Pratham)</option></select></div></div>
+  <div class="t-small">For ElevenLabs or MiniMax as backup the voice is typed: placeholders "ElevenLabs voice ID" / "MiniMax voice ID (empty = default)".</div></div></details>
+
+ <details class="acc"><summary>Test the voices <span class="meta">uses credits on paid engines</span></summary><div class="in"><div class="t-small" style="margin-bottom:8px">Speaks a short test with the voices you picked and writes a report you can copy.</div><div class="row"><button class="btn sm cost">Test</button><button class="btn sm">Copy report</button></div></div></details>
+
+ <details class="acc"><summary>Dub a clip <span class="meta">new voices on an existing video</span></summary><div class="in">
+  <label class="chk"><input type="checkbox" checked> Use these lines</label><label class="chk"><input type="checkbox"> Keep each speaker's own voice</label><button class="btn sm" style="margin:4px 0 8px">Make voices from the clip…</button>
+  <label class="chk"><input type="checkbox" checked> Place the dub on the Timeline</label>
+  <div class="row" style="margin-top:6px"><button class="btn sm cost">Dub</button><div class="seg"><button class="on">Subtitles…</button><button>SRT</button><button>WebVTT</button><button>ASS (words highlighted)</button></div></div></div></details>
+
+ <details class="acc"><summary>Translate <span class="meta">English ↔ Hindi</span></summary><div class="in">
+  <div class="row"><label class="chk"><input type="checkbox" checked> Match the time</label><label class="chk"><input type="checkbox"> Same meaning</label></div>
+  <div class="row" style="margin:6px 0"><button class="btn sm">Translate</button><button class="btn sm">Stop</button><button class="btn sm">Use this translation</button><button class="btn sm">Shorter</button></div>
+  <div class="pv">जार गर्म है। जार गर्म क्यों है?</div></div></details>
+</section>
+
+<!-- ================= COLUMN 3: CLIPS ================= -->
+<section aria-label="Clips" class="stack colC">
+ <div class="card"><div class="card-h"><b class="t-section">Clips</b><span class="sp badge neutral">3</span></div>
+  <div class="row" style="margin-bottom:8px"><select style="width:auto" aria-label="Caption shape"><option>Caption shape: lines</option><option>Caption shape: words</option></select><select style="width:auto" aria-label="Picture shape for ASS captions" title="The picture an ASS caption file is made for: its size sets the size and place of the text"><option>Landscape 16:9</option><option>Vertical 9:16</option><option>Square 1:1</option></select><select style="width:auto" aria-label="Save captions for all clips" title="Subtitles or word timings for every clip, one after another"><option>All captions…</option><option>SRT</option><option>WebVTT</option><option>ASS</option></select><button class="btn sm" disabled title="Needs a plan">Convert all</button></div>
+  <div class="row" style="margin-bottom:8px"><button class="btn sm">Check all</button><button class="btn sm">All to Timeline</button><button class="btn sm">Check voices</button><button class="btn sm danger">Clear</button></div>
+  <details class="acc" style="margin:0 0 8px"><summary>Caption look for ASS files: Storybook</summary><div class="in t-small">Font, size, colour and outline used when captions are written as ASS.</div></details>
+  <div class="callout warn" style="font-size:12px;margin-bottom:8px"><span>Clip 2 is 1.4 s longer than the shot. <span class="t-small">(drift note)</span></span><button class="btn sm quiet" style="margin-left:auto">Hide</button></div>
+
+  <div class="clip"><div class="row"><span class="sp-chip" style="background:var(--acc-soft);color:var(--acc)" title="clip-speaker">Mira</span><span class="badge ok">done</span><span class="badge neutral" title="clip-drift">+0.2 s</span><span class="badge info">word times</span></div>
+   <div style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0">The jar is warm. Why is the jar warm?</div>
+   <div class="clip" style="padding:6px;border-style:dashed"><div class="wave"></div></div>
+   <div class="row" style="margin-top:8px"><select style="width:auto;padding:4px" aria-label="Save captions for this clip"><option>Captions…</option></select><button class="btn sm" title="Previous take">←</button><span class="t-small">take 2 of 3</span><button class="btn sm" title="Next take">→</button><button class="btn sm">Clean voice</button><button class="btn sm" title="Make a new take">New take</button></div>
+   <div class="row" style="margin-top:6px"><button class="btn sm" disabled>Add to Media</button><button class="btn sm" data-toggle="#chk1">Check</button><button class="btn sm" data-toggle="#conv1">Change voice</button><button class="btn sm">Timeline</button><button class="btn sm" title="Download">⬇</button><button class="btn sm quiet" title="Remove">×</button></div>
+   <div class="sub" id="chk1" style="display:none;margin-top:8px;font-size:12px"><div><b>Heard:</b> the jar is warm why is the jar warm</div><div><b>Meant:</b> The jar is warm. Why is the jar warm?</div><div><b>Not heard:</b> <span class="chip">none</span> <span class="chip" title="Add this word to the pronunciation list">+ add word "Boru"</span></div></div>
+   <div class="sub" id="conv1" style="display:none;margin-top:8px"><div class="field"><label class="t-label">Change into</label><select aria-label="Change the voice into"><option>Mira (locked voice)</option><option>Pip (locked voice)</option><option>An ElevenLabs voice id…</option></select></div>
+    <div class="field"><label class="t-label">ElevenLabs voice id</label><input type="text" aria-label="ElevenLabs voice id"></div><label class="chk"><input type="checkbox"> Remove background noise first (ElevenLabs)</label><button class="btn sm primary cost" style="margin-top:6px">Change voice</button></div></div>
+
+  <div class="clip" style="margin-top:10px"><div class="row"><span class="sp-chip" style="background:var(--warn-soft);color:var(--warn)">Pip</span><span class="badge warn">Speaking…</span></div><div style="margin:6px 0">Because someone is inside it.</div><div class="t-small">Other state: "Waiting…" for queued clips.</div></div>
+
+  <div class="empty" style="margin-top:10px;padding:16px">Clips you make appear here. Play them, then add them to Media or the Timeline. <span class="t-small">(empty state)</span></div>
+ </div>
+ <div class="card"><div class="card-h"><b class="t-section">Storyboard narration</b><span class="sp t-small">Lines written on the storyboard shots</span></div>
+  <div class="row"><button class="btn sm">Record missing lines</button><button class="btn sm">Record all again</button><button class="btn sm">Place under shots</button><button class="btn sm">Open Timeline</button></div>
+  <div class="t-small" style="margin-top:6px">"Place under shots" is disabled until a shot has a voice-over.</div></div>
+</section>
+</div></div>
+
+<!-- ============ Dialogs ============ -->
+<div class="mw" id="charModal"><div class="modal"><div class="card-h"><b class="t-section">Character voices</b><span class="sp row"><button class="btn sm">Export voices</button><button class="btn sm">Import voices…</button></span></div>
+ <div class="t-muted" style="margin-bottom:10px">One voice per character: the Voice page and the storyboard both use it.</div>
+ <div class="act"><div class="tx"><b>Mira</b><span>Aria · ElevenLabs · reference voice set</span></div><button class="btn sm">▶</button></div><div class="act"><div class="tx"><b>Pip</b><span>Madhur · Edge</span></div><button class="btn sm">▶</button></div>
+ <details class="acc"><summary>Reference voice</summary><div class="in"><button class="btn sm">Choose a clip from the Media Bin…</button> <button class="btn sm quiet">Remove the reference</button></div></details>
+ <details class="acc"><summary>Design a voice from a description</summary><div class="in"><div class="callout warn" style="font-size:12px;margin-bottom:6px"><span>Needs an ElevenLabs key. Uses ElevenLabs credits. Nothing stays in your account until you choose a voice.</span></div><textarea rows="2" placeholder="A small, quick fox girl, bright and a little cheeky"></textarea><button class="btn sm cost" style="margin-top:6px">Design voices</button></div></details>
+ <details class="acc"><summary>Make a voice from samples</summary><div class="in"><div class="row"><button class="btn sm">Add from Media…</button><span class="badge neutral">Reading…</span></div><div class="act"><div class="tx"><b>mira-line-01.wav</b></div><button class="btn sm">▶</button><button class="btn sm quiet">Remove</button></div><div class="t-small">No clips yet. · Uses your ElevenLabs plan. To remove the voice later, delete it in your ElevenLabs account.</div></div></details>
+ <details class="acc"><summary>Compare the voices</summary><div class="in t-small">Plays the same line in each character's voice, one after the other.</div></details>
+ <details class="acc"><summary>Replace with the Voice page voice</summary><div class="in"><button class="btn sm">Use Swara for Mira</button></div></details>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Close</button></div></div></div>
+
+<div class="mw" id="impModal"><div class="modal"><div class="card-h"><b class="t-section">Import script</b></div><div class="t-muted">Imported script: purpose "one batch of voice clips".</div><div class="pv" style="margin:10px 0">Mira: The jar is warm. …  (3 speakers, 3 lines)</div><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Use as the text</button></div></div></div>
+<div class="row" style="margin-top:12px"><button class="btn sm" data-open="impModal">Preview: Import script dialog</button></div>
+
+<details class="acc" style="margin-top:20px"><summary>Questions the page asks before it spends credits <span class="meta">8 confirmation dialogs</span></summary><div class="in">
+ <div class="g2" style="gap:10px">
+  <div class="sub"><b>Make the voice clips?</b><p class="t-small" style="margin:4px 0 8px">3 of the 5 clips use paid engines. Each one uses provider credits. About 420 characters are sent. One was already made earlier and is reused.</p><div class="row"><button class="btn sm">Cancel</button><button class="btn sm primary cost">Make 5</button></div></div>
+  <div class="sub"><b>Voice the storyboard?</b><p class="t-small" style="margin:4px 0 8px">12 storyboard lines will be recorded: 8 with Edge (Swara) and 4 in their character's voice. One recording uses provider credits.</p><div class="row"><button class="btn sm">Cancel</button><button class="btn sm primary cost">Record 12</button></div></div>
+  <div class="sub"><b>Hear all the voices?</b><p class="t-small" style="margin:4px 0 8px">2 short recordings will use ElevenLabs credits, one for each voice not heard on this line yet.</p><div class="row"><button class="btn sm">Cancel</button><button class="btn sm primary cost">Hear 2</button></div></div>
+  <div class="sub"><b>Speak this line again?</b><p class="t-small" style="margin:4px 0 8px">One new recording will use provider credits.</p><div class="row"><button class="btn sm">Cancel</button><button class="btn sm primary cost">New take</button></div></div>
+  <div class="sub"><b>Get word timings?</b><p class="t-small" style="margin:4px 0 8px">The audio of this clip is sent to ElevenLabs once, to get the time of every word. This can use ElevenLabs credits.</p><div class="row"><button class="btn sm">Cancel</button><button class="btn sm primary cost">Get word timings</button></div></div>
+  <div class="sub"><b>Check what was said?</b><p class="t-small" style="margin:4px 0 8px">3 clips are sent to ElevenLabs, one request for each, to hear what was said and compare it with the text. This can use ElevenLabs credits.</p><div class="row"><button class="btn sm">Cancel</button><button class="btn sm primary cost">Check 3</button></div></div>
+  <div class="sub"><b>Change the voice?</b><p class="t-small" style="margin:4px 0 8px">2 clips are sent to ElevenLabs' voice changer, one request each, and changed into Mira's locked voice. The words, timing and delivery stay; the voice changes. This uses ElevenLabs credits. The clips you have now stay as earlier takes.</p><div class="row"><button class="btn sm">Cancel</button><button class="btn sm primary cost">Change 2</button></div></div>
+  <div class="sub"><b>The free Edge voices are down</b><p class="t-small" style="margin:4px 0 8px">Asked when "If the free Edge voices fail" is set to "Ask me": switch to the backup engine for the missing clips, or stop. Afterwards: "The free Edge voices are down, so the missing ones were made with Windows voices in the same voice. 4 of 5 ready."</p><div class="row"><button class="btn sm">Stop</button><button class="btn sm primary">Use the backup</button></div></div>
+ </div>
+ <div class="t-small" style="margin-top:8px">Free engines skip most of these questions. The wording of the sentences follows the real dialogs; the numbers are examples.</div></div></details>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Gap pass:</b> 45 strings added (script-bracket help, the compare-tray details, speaker rows, pronunciation hints, backup-voice options, caption picture shape, eight confirmation dialogs), 4 judged noise (code fragments "| null, fixed: Array", "): Promise", "F): Promise", and the fallback label "the ElevenLabs voice"). Nothing real left unplaced.</p>
+<p><b>Covers:</b> inventory 03 section VOICE (header, three columns, modals) plus ElevenVoiceSettingsBox, VoiceServerBox, VoiceModelsPanel and LocalVoicePanel read from the code.</p>
+<p><b>Where things went:</b> the eight engines are the page tabs under the header; each tab swaps the engine form in the Voices column (Edge, Azure, Windows, Local, Gemini, ElevenLabs, MiniMax, Custom server with Advanced and Voice models folded). Real column order kept: Voices | Text | Clips. Rare tools in the Text column (Pronunciation, Script tools, Tuning, Edge failover, Test the voices, Dub a clip, Translate) are folded into accordions with a one-line meta; Speakers and the Timeline options stay open because they affect every Speak. Character voices and the script import are dialogs.</p>
+<p><b>Mode differences:</b> none; Voice is the same in Simple, Standard and Pro.</p>
+<p><b>Not exact or not placed:</b> the real "Speak" button counter and credit chips depend on the engine; here it carries the credit badge as a worst case. Gemini, ElevenLabs sliders (stability, similarity, style) and the Azure voice list are plausible fills: the code names only the speaker boost box and the shared/own switch. Caption-shape and Convert-all labels are paraphrased. The "Design voices" and "Use Swara for Mira" button labels are not in the inventory. Dub and Translate bodies are shown only by their listed buttons.</p>
+</div></details>
+</template>
+<script>window.PAGE={slug:'voice',title:'Voice',crumb:'Create'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var paid={gemini:1,eleven:1,minimax:1,azure:1};
+ var names={edge:'free engine',azure:'your Azure key',windows:'free, on this PC',local:'free, offline',gemini:'paid: uses credits',eleven:'paid: uses credits',minimax:'paid: uses credits',custom:'your own server'};
+ document.addEventListener('click',function(e){
+  var t=e.target.closest('.tab[data-tab]');
+  if(t){var k=t.getAttribute('data-tab');document.getElementById('engBadge').textContent=names[k];document.getElementById('speak').classList.toggle('cost',!!(paid[k]||k==='custom'&&false));document.getElementById('keysLink').style.display=(paid[k]&&k!=='azure')?'':'none';}
+  var o=e.target.closest('[data-toggle]');if(o){var el=document.querySelector(o.getAttribute('data-toggle'));if(el)el.style.display=el.style.display==='none'?'':'none';}
+  var op=e.target.closest('[data-open]');if(op){document.getElementById(op.getAttribute('data-open')).style.display='grid';}
+  var cl=e.target.closest('[data-close]');if(cl){cl.closest('.mw').style.display='none';}
+  var pk=e.target.closest('[data-pick] > *');if(pk){pk.parentNode.querySelectorAll(':scope > *').forEach(function(b){b.classList.toggle('sel',b===pk)});}
+  var st=e.target.closest('.star');if(st){st.classList.toggle('on');e.stopPropagation();}
+  var sg=e.target.closest('.seg button');if(sg&&sg.closest('.content')){sg.parentNode.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b===sg)});}
+  var eh=e.target.closest('#edgeHealth');if(eh){var s=(+eh.getAttribute('data-state')+1)%3;eh.setAttribute('data-state',s);eh.textContent=['● Edge voices: not checked','● Edge voices: working','● Edge voices: down since 10 Dec'][s];}
+ });
+ var sp=document.getElementById('speak');
+ sp.addEventListener('click',function(){var b=document.getElementById('busy'),s=document.getElementById('stopBusy');var on=b.style.display==='none';b.style.display=on?'':'none';s.style.display=on?'':'none';});
+ document.getElementById('stopBusy').addEventListener('click',function(){this.style.display='none';document.getElementById('busy').style.display='none'});
+ document.querySelectorAll('.mw').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.style.display='none'})});
+})();
+</script>
+</body></html>

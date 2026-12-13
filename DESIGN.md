@@ -2,7 +2,7 @@
 
 ## 1. Visual Theme & Atmosphere
 
-Since 2026-12-05 the default look is **Vivid cards**: colourful, card based, with an icon rail and coloured icons (see section 2). The notes below on a calm, quiet interface describe the Classic style and still guide wording and density.
+Since 2026-12-13 (plan 96, stage 10) the default look is **Calm single sidebar**: one grouped sidebar, a step panel inside the Project work pages, a neutral base with one indigo accent. **Vivid cards** and **Classic** stay selectable on the Design system page. From 2026-12-05 to 2026-12-13 the default was **Vivid cards**: colourful, card based, with an icon rail and coloured icons (see section 2). The notes below on a calm, quiet interface describe the Classic style and still guide wording and density.
 
 This product should feel like a calm creative workspace rather than a technical control panel.
 
@@ -35,24 +35,30 @@ These are the tokens of the current look in `index.css`. `src/config/designToken
 | `--app-warm` | `#d8b46a` | `#8a5a00` | Warning, costs credits |
 | `--app-danger` | `#f08a8a` | `#b42318` | Delete, failed |
 
-### Vivid cards (the default look)
+### Calm single sidebar (the default look)
 
-The app opens in this style (`vivid` in `src/config/designStyles.ts`). The table above is the Classic style. The same test checks this one.
+The app opens in this style (`calm` in `src/config/designStyles.ts`, plan 96). The table further up is the Classic style. The same test checks this one.
 
-| Vivid token | Dark | Light |
+| Calm token | Dark | Light |
 |---|---|---|
-| `bg` | `#0c0d11` | `#eef0f4` |
-| `panel` | `#14161b` | `#ffffff` |
-| `card` | `#1a1d24` | `#ffffff` |
-| `inset` | `#111318` | `#f4f5f8` |
-| `border` | `#2b2f3a` | `#e5e7ee` |
-| `text` | `#f3f4f7` | `#15161a` |
-| `muted` | `#b3b9c7` | `#4f5461` |
-| `accent` | `#a995ff` | `#5b3fd0` |
-| `action` | `#5b3fd0` | `#17181d` |
-| `success` | `#55d391` | `#066a41` |
-| `warm` | `#f4b948` | `#845000` |
-| `danger` | `#ff8f92` | `#a91d27` |
+| `bg` | `#0f0f16` | `#f6f6f9` |
+| `panel` | `#171722` | `#ffffff` |
+| `card` | `#1c1c29` | `#ffffff` |
+| `inset` | `#12121b` | `#f0f0f5` |
+| `border` | `#2a2a3b` | `#e4e4ec` |
+| `text` | `#ececf6` | `#16161f` |
+| `muted` | `#a8a8bf` | `#555568` |
+| `accent` | `#8b83ff` | `#4f46e5` |
+| `action` | `#4f46e5` | `#4f46e5` |
+| `success` | `#4cc79a` | `#0f6e4e` |
+| `warm` | `#e9b85d` | `#8a5200` |
+| `danger` | `#ff8a5c` | `#b23a0a` |
+
+Font: the app's own (Instrument Sans). One grouped sidebar, 8/12/16 px corners, neutral base, one indigo accent; status colours only for status.
+
+### Vivid cards (selectable)
+
+Vivid was the default from 2026-12-05 to 2026-12-13 (`vivid` in `src/config/designStyles.ts`). Colours: dark bg `#0c0d11`, accent `#a995ff`, action `#5b3fd0`; light bg `#eef0f4`, accent `#5b3fd0`, action `#17181d`.
 
 Font: Plus Jakarta Sans (from Google Fonts; a system font without a network). Cards have 20px corners and a soft shadow.
 
@@ -176,6 +182,18 @@ Every browser panel is assembled from the same few parts, so new panels look fin
 - Prefer progressive disclosure for technical controls
 - Avoid putting every expert option above the fold
 
+
+### Calm page parts (`ck-*` classes, plan 96)
+
+Shared parts of the new page anatomy, in one block at the end of `index.css` and as small components in `src/components/calm/CalmParts.tsx`. They add no colour tokens: everything reads `--app-*`, `--radius-*` and `--fs-*`, so every style follows. A test (`src/components/calm/ckParts.test.ts`) fails on a duplicate selector, a hex colour, `!important` or a ck- class defined outside the block.
+
+- `ck-bar`: sticky action bar with title, hint and actions (`ck-bar__end`). One filled main button (`app-primary`) per bar; the rest are `app-secondary` or `app-quiet`
+- `ck-setup`: setup chips (`ck-setup__chip`, `--on`) and a folded drawer (`ck-setup__drawer`, `ck-setup__body`) for the other settings
+- `ck-split` + `ck-insp`: main area and a sticky inspector panel; stacks under 1100 px
+- `ck-group` + `ck-tool`: a tool group with rows of name (`ck-tool__name`), one-line reason (`ck-tool__why`) and a button
+- `ck-credits`: small pill inside a button that spends credits
+- `ck-empty`: empty state that says what to do next
+- `ck-confirm-bg` + `ck-confirm`: look of the confirm dialog
 
 ### Steps and tools (Project Hub)
 

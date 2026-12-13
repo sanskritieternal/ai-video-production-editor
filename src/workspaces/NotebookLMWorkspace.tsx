@@ -4,6 +4,8 @@ import ProjectResearchPanel from '../components/ProjectResearchPanel';
 import KnowledgeGraphPanel from '../components/KnowledgeGraphPanel';
 import NotebookLMPanel from '../components/NotebookLMPanel';
 import { BrainCircuitIcon, SearchIcon, GridIcon } from '../components/icons';
+import { ActionBar } from '../components/calm/CalmParts';
+import './calmPages.css';
 
 type NotebookLMWorkspaceProps = {
     storyBible: StoryBible;
@@ -21,46 +23,45 @@ const NotebookLMWorkspace: React.FC<NotebookLMWorkspaceProps> = ({
     const [tab, setTab] = useState<'internal' | 'graph' | 'notebooklm'>('internal');
 
     return (
-        <div className="studio-workspace research-workspace w-full h-full bg-surface text-fg">
-            <div className="border-b border-fg/10 px-4 pt-4">
-                <div className="flex flex-wrap items-center gap-2">
+        <div className="studio-workspace research-workspace ws-research w-full h-full bg-surface text-fg">
+            <div className="ws-pad">
+                <ActionBar title="Research" hint="Source notes, the knowledge graph and NotebookLM for this story.">
+                    <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Research views">
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={tab === 'internal'}
                         onClick={() => setTab('internal')}
-                        className={`inline-flex items-center gap-2 rounded-t-xl border px-4 py-2 text-sm font-medium transition ${tab === 'internal'
-                            ? 'border-accent/30 bg-accent/10 text-accent'
-                            : 'border-fg/10 bg-fg/5 text-fg-muted hover:border-accent/20 hover:text-fg'
-                            }`}
+                        className={`ck-setup__chip${tab === 'internal' ? ' ck-setup__chip--on' : ''}`}
                     >
                         <SearchIcon className="h-4 w-4" />
                         Internal Research
                     </button>
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={tab === 'graph'}
                         onClick={() => setTab('graph')}
-                        className={`inline-flex items-center gap-2 rounded-t-xl border px-4 py-2 text-sm font-medium transition ${tab === 'graph'
-                            ? 'border-accent/30 bg-accent/10 text-accent'
-                            : 'border-fg/10 bg-fg/5 text-fg-muted hover:border-accent/20 hover:text-fg'
-                            }`}
+                        className={`ck-setup__chip${tab === 'graph' ? ' ck-setup__chip--on' : ''}`}
                     >
                         <GridIcon className="h-4 w-4" />
                         Knowledge Graph
                     </button>
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={tab === 'notebooklm'}
                         onClick={() => setTab('notebooklm')}
-                        className={`inline-flex items-center gap-2 rounded-t-xl border px-4 py-2 text-sm font-medium transition ${tab === 'notebooklm'
-                            ? 'border-accent/30 bg-accent/10 text-accent'
-                            : 'border-fg/10 bg-fg/5 text-fg-muted hover:border-accent/20 hover:text-fg'
-                            }`}
+                        className={`ck-setup__chip${tab === 'notebooklm' ? ' ck-setup__chip--on' : ''}`}
                     >
                         <BrainCircuitIcon className="h-4 w-4" />
                         NotebookLM MCP
                     </button>
-                </div>
+                    </div>
+                </ActionBar>
             </div>
 
-            <div className="h-[calc(100%-65px)]">
+            <div className="ws-research__body">
                 {tab === 'internal' ? (
                     <ProjectResearchPanel
                         storyBible={storyBible}

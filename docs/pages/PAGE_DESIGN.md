@@ -21,6 +21,7 @@ The Design page is a canvas for thumbnails, title cards, posters, lower thirds a
 5. Press **Export** to save a PNG to the media bin, or **Timeline** to save it and add it to the timeline.
 
 ## Good to know
+- The canvas shapes, **Export** and **Timeline** are in the bar at the top. **Timeline** is the main button.
 - **Generate Layer** needs a Gemini API key. Making an image is a paid request to the provider.
 - Text, shapes, templates and project images do not need a key.
 - Generated and imported images appear under **Project Assets**.

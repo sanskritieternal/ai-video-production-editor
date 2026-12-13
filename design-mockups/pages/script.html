@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Script</title>
+<link rel="stylesheet" href="../kit.css">
+<style>.ov{position:fixed;inset:0;z-index:60;border-radius:0;display:none;overflow:auto;padding:24px}.ov.show{display:grid}
+.ov .modal{width:640px;max-height:calc(100vh - 56px);overflow:auto}.ov .modal.w{width:820px}.ov .modal.xw{width:1080px}
+.mh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.mh .sp{margin-left:auto}.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.g2>*,.g3>*,.g4>*{min-width:0}
+.stk>*+*{margin-top:12px}.wrapr{flex-wrap:wrap}
+.dd{position:relative;display:inline-block}.dd>summary{list-style:none;cursor:pointer}.dd>summary::-webkit-details-marker{display:none}
+.dd .pop{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:300px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r2);box-shadow:var(--sh);padding:10px}.dd .pop.l{left:0;right:auto}
+.mi{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;text-align:left;border:0;background:transparent;border-radius:var(--r1);padding:7px 10px;cursor:pointer;color:var(--fg)}.mi:hover{background:var(--sunken)}.mi small{color:var(--fg3);font-size:11px}.mi[disabled]{opacity:.45;cursor:not-allowed}
+.sep{height:1px;background:var(--line);margin:6px 0}
+.tabs.sm .tab{padding:7px 9px;font-size:13px}
+.ph{aspect-ratio:16/9;border-radius:8px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);display:grid;place-items:center;color:#fff;font-size:11px;position:relative}
+.ph.p34{aspect-ratio:3/4}.ph.sq{aspect-ratio:1/1}.ph.g1{background:linear-gradient(135deg,#f4a259,#bc4b51)}.ph.g2{background:linear-gradient(135deg,#5b8e7d,#2a4d45)}.ph.g3{background:linear-gradient(135deg,#8cb369,#3f6b3a)}.ph.g4{background:linear-gradient(135deg,#6aa0d8,#2d4f87)}.ph.g5{background:linear-gradient(135deg,#d49cc4,#7a3f6e)}.ph.g6{background:linear-gradient(135deg,#e9c46a,#8a6a1d)}.ph.g7{background:linear-gradient(135deg,#9aa0a6,#3c4043)}
+.ph.none{background:var(--sunken);color:var(--fg3);border:1px dashed var(--line2)}
+.tile{border:2px solid transparent;border-radius:10px;padding:3px;background:var(--surface);cursor:pointer;text-align:left;display:block}.tile.on{border-color:var(--acc)}.tile small{display:block;padding:3px 3px 0;font-size:11px;color:var(--fg2)}
+.tile.dash,.addtile{border:2px dashed var(--line2);background:transparent;display:grid;place-items:center;min-height:90px;color:var(--fg2);cursor:pointer;border-radius:10px;font-weight:500}.addtile:hover{border-color:var(--acc);color:var(--acc)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.scroll-y{overflow:auto;max-height:240px}
+.stat{border:1px solid var(--line);border-radius:var(--r1);padding:8px 12px;min-width:88px;background:var(--surface2)}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--fg3)}
+.ring{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0)}.ring i{width:66px;height:66px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:20px}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;background:var(--surface2)}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);margin:10px 0 6px;display:block}
+.box{border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;background:var(--surface2)}
+.rowx{display:flex;gap:8px;align-items:center}.rowx>.sp{margin-left:auto}
+.lnk{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;font-size:12px;text-decoration:underline}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer}.chk input{margin-top:3px}
+.hidden{display:none!important}
+.insp{max-height:calc(100vh - 110px);overflow:auto}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.mini-in{width:auto;display:inline-block}
+.num{width:78px}
+.callout{display:block}
+@media (max-width:1180px){.split{grid-template-columns:minmax(0,1fr)!important}.insp{position:static;max-height:none}.g3,.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr 1fr}.ov .modal.xw,.ov .modal.w{width:100%}}
+
+#scriptText{min-height:430px;resize:vertical;line-height:1.55}
+.fl-tile{border:2px solid transparent;border-radius:8px;padding:3px;background:var(--surface);cursor:pointer;text-align:left}.fl-tile.on{border-color:var(--acc)}.fl-tile i{display:block;height:34px;border-radius:5px}.fl-tile small{display:block;font-size:11px;color:var(--fg2);padding-top:2px}
+.pop-edit{position:sticky;bottom:8px;margin-top:10px;border:1px solid var(--acc);box-shadow:var(--sh)}
+.qs{border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;margin-top:6px;background:var(--surface2)}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step 1 of 9). Content = script editor; right inspector = Story Bible, looks, moodboard. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Step 1 of 9</div><div class="t-page">Script</div><div class="t-muted">Write the story base</div></div>
+ <span style="margin-left:auto" class="row"><button class="btn quiet">World ›</button></span></div>
+
+<div class="actionbar">
+ <div><b id="stats">1,284 words · 9 scenes</b><div class="t-small" id="statsSub" title="Scenes are lines starting INT. / EXT. / INT/EXT. / I/E.">Script mode</div></div>
+ <div class="seg" id="modeSeg" data-one role="radiogroup" aria-label="Script mode"><button class="on" data-mode="paste">Editor</button><button data-mode="generate">✎ AI Writer</button></div>
+ <span class="sp"></span>
+ <details class="dd"><summary class="btn sm" title="Choose a text connection for this project">✦ Text: Project</summary>
+  <div class="pop"><div class="field"><label class="t-label">Project text connection</label><select aria-label="Project text provider"><option>Use global setting</option><option selected>Claude (Anthropic) · cloud API</option><option>Gemini 3 Pro · cloud API</option><option>Local text model · local-server</option></select><div class="t-small">One option per text provider, shown as "{label} · {connection type}". Choosing "Use global setting" clears the override; a local server also stores its model.</div></div>
+   <div class="box t-small">Status: Using Claude for this project's text. <div class="callout warn" style="margin-top:6px">Shown when the provider is unavailable: the reason is written here.</div></div>
+   <div class="t-small" style="margin-top:6px">Saved with this project without credentials. Image and video providers are unchanged. No automatic paid fallback. (Setting only, free.)</div></div></details>
+ <details class="dd"><summary class="btn sm">⇪ Import ▾</summary>
+  <div class="pop" role="menu"><button class="mi" role="menuitem">Script file (PDF, DOCX, TXT…)<small>.pdf .docx .xlsx .xls .csv .txt .md .json · parsed into the editor · free</small></button>
+   <button class="mi" role="menuitem" data-open="dlgPkg">Script package folder…<small>desktop app only · reads .md .txt .markdown .fountain and Extras/ · "Reading the folder…" while busy · free</small></button>
+   <button class="mi" role="menuitem">PDF → Scene Wall (1 click)<small>shown only when Scene Wall is on · scene analysis, may use credits</small></button>
+   <button class="mi" role="menuitem" disabled>Images → Script<small>needs script generation switched on · uses a vision model, credits</small></button>
+   <button class="mi" role="menuitem">PDF → Moodboard<small>extracts the page pictures into the moodboard · free</small></button></div></details>
+ <button class="btn sm cost" title="Suggest the next story beats" data-show="plotCard" id="btnNext">🧠 What's next?</button>
+ <button class="btn sm cost" title="Plot holes, dialogue notes, golden shots" data-open="dlgDoctor" id="btnDoctor">📋 Script Doctor</button>
+ <button class="btn primary cost" title="Extract characters, locations and assets from the script" id="btnAnalyze">✦ Analyze Script</button>
+</div>
+
+<div class="row" style="margin-bottom:14px"><b>Setup</b>
+ <span class="chip" data-goto="story"><span class="k">Format</span> Animated Series</span>
+ <span class="chip" data-goto="story"><span class="k">Persona</span> None</span>
+ <span class="chip" data-goto="art"><span class="k">Art style</span> Watercolour storybook</span>
+ <span class="chip" data-goto="film"><span class="k">Film look</span> Soft Kodak ●</span>
+ <span class="chip" data-goto="mood"><span class="k">Moodboard</span> 5 items</span>
+ <button class="btn sm" style="margin-left:auto" data-openacc="hub">Setup &amp; tools ▾</button></div>
+<details class="acc" id="hub"><summary>Project hub: step rules, banners and dialogs <span class="meta">format, progress, checklist, chat and team are in the step panel</span></summary><div class="in">
+ <details class="acc"><summary>Steps, hints and what counts as done <span class="meta">the sidebar lists these</span></summary><div class="in"><table class="tbl"><thead><tr><th>Step</th><th>Hint</th><th>Counts as done when</th></tr></thead><tbody>
+  <tr><td>1 Script</td><td>Write the story base</td><td>script has text</td></tr>
+  <tr><td>2 World</td><td>World rules and lore · optional</td><td>world has any content</td></tr>
+  <tr><td>3 Concept</td><td>Cast, sets, props and style</td><td>any reference has an image</td></tr>
+  <tr><td>4 Storyboard</td><td>Shots and frames, scene by scene</td><td>any shot has an image</td></tr>
+  <tr><td>5 Filming</td><td>Film the frames, scene by scene</td><td>any shot has a video</td></tr>
+  <tr><td>6 Review</td><td>Continuity check and approval</td><td>review has feedback</td></tr>
+  <tr><td>7 Marketing</td><td>Posters, thumbnails, promo</td><td>any extra asset has an image</td></tr>
+  <tr><td>8 Publishing</td><td>YouTube details and finished extras · copy out</td><td>titles, description or extra docs exist</td></tr>
+  <tr><td>Tool: Director</td><td>Shot list with cinematic direction</td><td>parent Storyboard, not numbered</td></tr>
+  <tr><td>Tool: Scene Wall</td><td>Reels and scene cards for long scripts</td><td>parent Storyboard; only if Scene Wall is on</td></tr>
+  <tr><td>Tool: Team</td><td>Sync, chat and meetings</td><td>parent Script; the only step in team mode</td></tr></tbody></table>
+  <div class="t-small">A small dot marks a step the format stresses ("Key phase for this format"). Done steps show ✓. Clicking a step closes the chat and switches step. Header: kicker "Step {n} of {total}" or "{Parent} · tool"; buttons "‹ {Previous step}" and "{Next step} ›", or "‹ Back to {Parent}" in a tool.</div></div></details>
+ <details class="acc"><summary>Hub banners and hub dialogs <span class="meta">samples</span></summary><div class="in stk">
+  <div class="callout info" role="status"><span>⏳</span><span>Generating required character angles… <button class="btn sm" style="margin-left:8px">Run in background</button> <span class="t-small">(the button appears only for this message; the default text is "Working…")</span></span></div>
+  <div class="callout bad" role="alert"><span>⚠</span><span>The text model did not return a usable list. Try again, or pick another text model in Settings. <button class="btn sm quiet" style="margin-left:8px">×</button> <span class="t-small">(Dismiss; message cut to 400 characters)</span></span></div>
+  <div class="row"><button class="btn sm" data-open="dlgPlan">Review shot-plan changes</button><button class="btn sm" data-open="dlgCompare">Compare Versions</button><button class="btn sm" data-open="dlgNewProject">New Project</button><button class="btn sm" data-open="dlgFull">Full View</button><button class="btn sm" data-open="dlgLib">Asset Library</button></div>
+  <div class="t-small">Also mounted by the hub: Style references picker (Concept), Inpaint, Relight (Concept and Storyboard), Character sheet (Concept), Director voice (Storyboard).</div></div></details>
+</div></details>
+
+
+<div class="split"><div>
+ <div class="card">
+  <div class="card-h"><b class="t-section">Script</b><span class="sp badge neutral" id="modeBadge">Editor</span></div>
+  <div id="aiw" class="hidden box" style="margin-bottom:12px">
+   <div class="t-over" style="margin-bottom:6px">AI Writer</div>
+   <div class="stk">
+    <input type="text" placeholder="Describe your story idea..." value="A fox girl finds a jar at the pond market that tells lies">
+    <div class="g2"><div class="field" style="margin:0"><label class="t-label">Script length</label><select aria-label="Script length"><option>Teaser (30s)</option><option>Social / Reels Short (15-60s)</option><option>Micro Drama (45-120s)</option><option>ReelShort Episode (2-4m)</option><option>Commercial / Ad (30-60s)</option><option>Trailer (60s)</option><option>Explainer / Educational (2-5m)</option><option selected>Short (5-10m)</option><option>Documentary Treatment (5-20m)</option><option>Audiobook / Narration</option><option>Feature Treatment</option><option>Series Pilot</option></select></div>
+    <div class="field" style="margin:0"><label class="t-label">Writing mode</label><select id="wmode"><option>Fast Mode</option><option>Slow Quality</option></select></div></div>
+    <button class="btn cost" style="width:100%" id="btnGen">Generate (Fast)</button>
+    <div class="t-small">Tip: use Image -&gt; Script above to generate from visual references. (Not disabled when the prompt is empty; the handler decides. The real tip text says "Image -&gt; Script" while the menu item reads "Images → Script".)</div></div></div>
+  <div style="position:relative">
+   <textarea id="scriptText" class="mono" spellcheck="false" placeholder="INT. SCENE - DAY...">INT. POND MARKET - DAWN
+
+Mist lifts off the water. Stalls unfold on stilts. MIRA (10, fox girl, a red scarf too big for her) weaves between baskets, PIP (11, otter boy) chasing behind.
+
+PIP
+You promised you wouldn't touch anything today.
+
+MIRA
+I didn't touch it. It touched me.
+
+She crouches. Under FEN'S stall, half hidden in reeds, a brass-lidded jar hums.
+
+EXT. REED BRIDGE - MORNING
+
+FEN (heron, tall, patient) watches the pond. NICO (hedgehog) hurries past with a cart of lanterns.
+
+FEN
+Whatever it says, little fox, it is only half true.
+
+INT. BORU'S TEA HUT - DAY
+
+BORU (tortoise, ancient) pours tea at a speed that suggests the day can wait.
+
+BORU
+Every jar lies once. The trick is knowing which sentence.</textarea>
+   <div id="editPop" class="card pop-edit hidden"><div class="rowx"><b>✎ Edit Selection</b><button class="btn sm quiet sp" data-show="editPop">×</button></div>
+    <div class="t-small" id="editSel" style="font-style:italic;margin:6px 0">"…"</div>
+    <div class="row"><input type="text" placeholder="e.g., Make dialogue funnier, add more tension..." style="flex:1"><button class="btn sm cost">Rewrite</button></div>
+    <div class="t-small">Appears when you select text in the script. Enter submits. Rewrite uses the text model.</div></div>
+  </div>
+  <div id="plotCard" class="card flat hidden" style="margin-top:10px;max-width:420px"><div class="rowx"><b>Plot Suggestions</b><button class="btn sm quiet sp" data-show="plotCard">×</button></div>
+   <div class="t-small">Click a suggestion to append it to the script (free once shown).</div>
+   <button class="mi">Mira tests the jar with a question she already knows the answer to.</button><button class="mi">Nico offers to buy the jar for a lantern cart.</button><button class="mi">The jar tells Pip something true, and he does not believe it.</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn sm quiet" id="btnEmpty">Preview empty script state</button><span class="t-small">Empty: stats read "No script yet"; What's next? and Script Doctor are hidden; Analyze Script is disabled.</span></div>
+ </div>
+</div>
+
+<aside class="card insp" id="insp">
+ <div class="card-h"><b class="t-section">Story Bible</b><span class="sp t-small">Title, logline, personas and style</span></div>
+ <div data-tabs>
+  <div class="tabs sm"><div class="tab on" data-tab="story">Story</div><div class="tab" data-tab="art">Art style</div><div class="tab" data-tab="film">Film look ●</div><div class="tab" data-tab="mood">Moodboard</div></div>
+
+  <div data-pane="story" style="padding-top:12px">
+   <div class="field"><label class="t-label">Project Title</label><input type="text" placeholder="Enter project title..." value="The Jar That Lied"></div>
+   <div class="field"><label class="t-label">Logline</label><textarea rows="3" placeholder="In a world where...">In a pond market where every jar tells one lie, a fox girl must find which sentence to doubt.</textarea></div>
+   <div class="field"><label class="t-label">Director Persona</label><select id="persona" aria-label="Director persona"><option>None</option><option>Large-Format Realist</option><option>Kinetic Dialogue</option><option>Symmetric Pastel</option><option>Classic Suspense</option><option>Warm Adventure</option><option>George Lucas</option><option value="custom">Custom</option></select><div class="t-small">Style inspiration only. No persona applied.</div></div>
+   <details class="acc"><summary>Persona import, stacks and custom prompt</summary><div class="in stk">
+    <div class="row"><button class="btn sm quiet" data-show="impPanel">Import Personas (JSON)</button><button class="btn sm quiet">Clear Custom</button><span class="t-small">Clear Custom shows only when custom personas exist. The first button reads "Hide JSON Import" while open.</span></div>
+    <div id="impPanel" class="hidden box"><textarea rows="4" placeholder='Paste JSON: {"id":"precision-thriller",...}'></textarea><div class="callout bad" style="margin-top:6px">No valid personas found. Ensure label + prompt are set. <span class="t-small">(or: Invalid JSON. Paste an object or array.)</span></div><button class="btn sm" style="margin-top:6px">Add Personas</button></div>
+    <div id="customPrompt" class="hidden field"><label class="t-label">Custom Persona Prompt</label><textarea rows="3" placeholder="e.g., minimalist framing, clinical lighting, slow push-ins, restrained color"></textarea><div class="t-small">Shown when the persona is Custom.</div></div>
+    <div class="box"><div class="rowx"><span class="t-over">Persona Stacks</span><button class="btn sm quiet sp">Use Current</button></div>
+     <div class="g2" style="margin-top:6px"><input type="text" placeholder="Stack name" style="grid-column:1/-1"><select aria-label="Stack persona"><option>None</option><option>Warm Adventure</option></select><select aria-label="Stack camera"><option>ARRI Alexa 35</option><option>RED V-Raptor</option><option>Sony Venice 2</option></select><select aria-label="Stack lens"><option>35 mm anamorphic</option><option>50 mm prime</option></select><select aria-label="Stack lighting"><option>Golden Hour</option><option>Studio</option><option>Cinematic Warm</option></select></div>
+     <button class="btn sm" style="margin-top:6px">Save Stack</button>
+     <div class="qs"><b>Pond Dawn</b><div class="t-small">Director: Warm Adventure · Camera: ARRI Alexa 35 · Lens: 35 mm anamorphic · Light: Golden Hour</div><div class="row" style="margin-top:4px"><button class="btn sm" style="color:var(--ok)">Apply to All Shots</button><button class="btn sm quiet">Load</button><button class="btn sm quiet">Delete</button></div></div>
+     <div class="t-small">With no saved stacks the list is simply absent. Apply to All Shots rewrites every shot (free). The real camera, lens and lighting lists are long; all options in the real list.</div>
+     <details class="acc"><summary>Project group and subgroup</summary><div class="in"><div class="field"><label class="t-label">Project Group</label><input type="text" placeholder="Client / Show / Franchise"></div><div class="field"><label class="t-label">Subgroup</label><input type="text" placeholder="Campaign / Season / Batch"></div></div></details></div>
+   </div></details>
+  </div>
+
+  <div data-pane="art" style="display:none;padding-top:12px">
+   <div class="callout info" style="margin-bottom:8px"><span>Film look: soft, warm Kodak stock, gentle grain.</span></div>
+   <div class="rowx"><label class="t-label">Visual Style</label><button class="btn sm quiet sp" data-show="presetGrid">🎨 Presets</button></div>
+   <div id="presetGrid" class="hidden box" style="margin:6px 0"><div class="t-over">Visual Style Presets</div><div class="thumbs scroll-y" style="grid-template-columns:repeat(3,1fr)"><button class="tile" data-close><div class="ph g2">Watercolour</div></button><button class="tile"><div class="ph g1">Neo-Noir</div></button><button class="tile"><div class="ph g4">Cyberpunk</div></button><button class="tile"><div class="ph g5">Claymation</div></button><button class="tile"><div class="ph g6">Ghibli-like</div></button><button class="tile"><div class="ph g7">Ink wash</div></button></div><div class="t-small">Click adds the preset, sets the visual style and closes the grid (free). The real grid has image thumbnails and scrolls (max 300 px).</div></div>
+   <textarea rows="3" placeholder="e.g., Cyberpunk, Neo-Noir...">Watercolour storybook, soft edges, warm paper grain</textarea>
+   <div class="callout info" style="margin-top:8px">Style lock on: watercolour. Photo wording (camera body, lens, “studio”, “photo of”) is left out of image prompts.</div>
+   <div class="callout info" style="margin-top:6px">World → Look is added to every image prompt, with 2 things to keep out.</div>
+   <span class="lbl">AI Suggested Styles:</span><div class="row wrapr"><button class="chip">✦ Gouache pond-light</button><button class="chip">✦ Paper-cut folk tale</button><button class="chip">✦ Soft pastel storybook</button></div>
+   <div class="t-small">Suggestions appear only when the AI has made some. Clicking one adds it to the style.</div>
+  </div>
+
+  <div data-pane="film" style="display:none;padding-top:12px">
+   <div class="t-small" style="margin-bottom:8px">The art style says what the picture is made of. The film look says how it is rendered: colour, tone, texture, air and lens. It is added to every picture and video prompt of this project.</div>
+   <div data-testid="film-look-panel" class="stk">
+    <div class="rowx"><label class="chk"><input type="checkbox"> Lock film look</label></div>
+    <div class="box t-small">Locked: the film look stays the same for every shot, even if a later version of the editor changes the wording of a look. Unlock it to change it. The art style is not affected by this lock.<br>The look library has changed since you locked this film look. Your project still uses the text it had when you locked it. <button class="lnk">Refresh from library</button><div>(Shown only when locked; the second line only when the library changed.)</div></div>
+    <label class="chk" title="Adds one sentence to each shot that says how the look adapts to its scene. Not frozen by the lock."><input type="checkbox" checked> Adapt the film look to each scene (night, day, inside, outside)</label>
+    <div><label class="t-label">Blend</label><input type="range" min="0" max="100" value="30" aria-label="Share of the secondary look" title="Share of the secondary look"><div class="t-small">Share of the secondary look</div><div class="t-small">70% primary, 30% secondary · <button class="lnk">Back to a lighter touch</button> (shown only with a secondary look; disabled when locked; otherwise "Primary with a lighter touch of the secondary")</div></div>
+    <div><div class="rowx"><label class="t-label">Strength</label><span class="sp t-small">60% · Clearly visible</span></div><input type="range" min="0" max="100" step="5" value="60" aria-label="Film look strength" title="Film look strength"><div class="t-small">Film look strength</div><div class="rowx"><button class="btn sm quiet">Clear film look</button><span class="t-small">disabled when locked or nothing chosen</span></div></div>
+    <div class="row wrapr"><span class="chip on">Primary Soft Kodak ×</span><span class="chip on">Secondary Warm dusk ×</span><span class="chip on">Layer Fine grain ×</span></div><div class="t-small">Empty state: "No film look chosen." The × is hidden when locked.</div>
+    <div class="row wrapr" data-one><button class="chip on" aria-pressed="true">Complete looks</button><button class="chip">Palettes</button><button class="chip">Atmosphere</button><button class="chip">Film and medium</button><button class="chip">Tonal</button><button class="chip">Optical</button><button class="chip">All</button></div>
+    <input type="search" placeholder="Search film looks" aria-label="Search film looks"><div class="t-small">A whole look. Pick one as the primary and, if you like, one lighter secondary.</div>
+    <div class="thumbs scroll-y" style="grid-template-columns:repeat(3,1fr)" data-one><button class="fl-tile on"><i style="background:linear-gradient(135deg,#e9b87a,#9c5a3c)"></i><small>Soft Kodak · Primary</small></button><button class="fl-tile"><i style="background:linear-gradient(135deg,#6e8aa6,#e0a96d)"></i><small>Teal and orange <span class="badge neutral" title="Make secondary">2nd</span></small></button><button class="fl-tile"><i style="background:linear-gradient(135deg,#888,#222)"></i><small>Bleach bypass <span class="badge neutral">Not 2nd</span></small></button><button class="fl-tile"><i style="background:linear-gradient(135deg,#f0d9b5,#b5835a)"></i><small>Sepia memory</small></button><button class="fl-tile"><i style="background:linear-gradient(135deg,#a7c4a0,#3e5c47)"></i><small>Green forest</small></button><button class="fl-tile"><i style="background:linear-gradient(135deg,#cbb5ff,#4b3b8f)"></i><small>Dream haze</small></button></div>
+    <div class="t-small">Tiles disabled when locked; in the All view the type name is shown beside the role. Empty: "No film look matches." Real list has many more looks.</div>
+    <div class="callout warn"><span>Advice: Soft Kodak plus Warm dusk push the same warm tones.</span></div><div class="t-small">These are advice only. You can keep the combination if it is what you want.</div>
+    <details class="acc"><summary>Prompt preview · Soft Kodak, 60%</summary><div class="in t-small">warm filmic stock, gentle halation, lifted blacks, fine grain… <br>(When nothing is chosen: "Nothing is added to the prompts.")</div></details>
+    <div class="box"><div class="t-small" style="margin-bottom:6px">Measures the colour cast and colour strength of every shot picture and lists the ones that stand out from the others. A hint only: pictures of very different scenes can differ for honest reasons.</div><button class="btn sm" id="driftBtn">Check the pictures for look drift</button> <span class="t-small">20 shot pictures to compare</span><div class="t-small" id="driftOut" style="margin-top:6px">Busy: "Measuring pictures…". Disabled while busy or with 0 shot pictures. Result paragraph appears here (plus "Could not read the picture of shot N." when a picture fails). Free: measured on this computer. Shown only when a film look is set.</div></div>
+   </div>
+  </div>
+
+  <div data-pane="mood" style="display:none;padding-top:12px">
+   <div class="rowx"><span class="t-muted">Collect style references for preproduction.</span><button class="btn sm quiet sp" data-show="mbBody">Create / Hide</button></div>
+   <div class="t-small">Hidden state: "Add a moodboard when you want visual direction before concepting."</div>
+   <div id="mbBody" class="stk" style="margin-top:8px">
+    <div class="row wrapr"><button class="btn sm">⇧ Upload Images</button><button class="btn sm cost">Auto-Link to Concept</button><button class="btn sm danger">🗑 Clear</button><span class="t-small">5 items</span></div>
+    <div class="t-small">Auto-Link is disabled with no items or no key. Clear shows only with items.</div>
+    <div class="callout ok">Linked 3 references, created 1 new (moodboardLinkSummary).</div>
+    <div class="callout info">Analyzing 3/5 <span class="t-small">(or "Mapping")</span></div>
+    <span class="lbl">Auto-Link Report</span>
+    <div class="scroll-y" style="max-height:160px"><div class="qs"><b>pond-dawn.jpg</b><div class="t-small">environment -&gt; Pond Market (92%) · linked · matches the market stalls</div><div class="row" style="margin-top:4px"><button class="btn sm" data-decide="approved">Approve</button><button class="btn sm quiet" data-decide="rejected">Reject</button></div></div>
+     <div class="qs"><b>red-scarf.jpg</b><div class="t-small">prop -&gt; Mira's scarf (81%) · created · new prop reference</div><div class="row" style="margin-top:4px"><button class="btn sm" data-decide="approved">Approve</button><button class="btn sm quiet" data-decide="rejected">Reject</button></div></div></div>
+    <div class="empty">Upload references if you want a moodboard.</div>
+    <div class="g2"><div class="ph g2"><button class="btn sm" style="position:absolute;right:4px;top:4px">Remove</button></div><div class="ph g1"><button class="btn sm" style="position:absolute;right:4px;top:4px">Remove</button></div></div>
+   </div>
+  </div>
+ </div>
+</aside></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Template A.</b> Covers inventory sections Hub shell, Script, Modals (hub-level ones) of <code>01-pipeline-steps.md</code>, checked against ScriptPhase.tsx and PackageImportButton.tsx.</p>
+ <ul>
+  <li><b>Top bar</b> → sticky action bar: mode seg (Editor / AI Writer, default Editor; shown here in Editor), stats, Text menu, Import menu, What's next?, Script Doctor, Analyze Script (the one filled button). Credit-spending ones carry the credits tag. "Preview empty script state" shows the empty-script rules.</li>
+  <li><b>Gap pass 2:</b> the Film look tab sliders now carry their real names, "Share of the secondary look" (Blend) and "Film look strength" (Strength), as slider labels and small captions.</li>
+  <li><b>Story Bible section</b> → inspector tabs "Story", "Art style", "Film look ●". The real section has Art style and Film look as two tabs inside Story Bible; here they are inspector tabs. Persona import, stacks and group/subgroup sit in one folded block. Moodboard section → inspector tab "Moodboard".</li>
+  <li><b>Right editor</b> → main card: AI Writer panel (appears when AI Writer is picked), script textarea, Edit Selection popup (appears when you select text), Plot Suggestions card, Script Doctor Report dialog.</li>
+  <li><b>Hub shell</b> (rail: Project head, progress cards, Format, Commercial subject, AI Chat, steps, Next step, Setup checklist, Tips, Team and sync, banners, hub dialogs) → the step panel at the left of the page (built by shell.js, shared by every pipeline page); only the step rules, banners and hub dialogs stay in the "Project hub" drawer. The step list itself is the single sidebar. Same drawer is on World and Concept.</li>
+  <li><b>Dialogs</b>: Script Doctor Report, Import this package?, Review shot-plan changes, Compare Versions, New Project, Full View, Asset Library. Inpaint, Relight and Director voice belong to Storyboard/Concept pages.</li>
+  <li><b>Simple / Standard</b>: the inventory names no per-mode differences for this step; only feature flags (script generation, script analysis, Scene Wall) hide AI Writer, What's next?, Script Doctor, Analyze Script, Images → Script and PDF → Scene Wall.</li>
+  <li>The camera, lens and lighting lists and the persona-stack option lists show a realistic subset. Not placed: nothing known. The inventory says the stale tip text ("Image -> Script") is kept as written.</li></ul></div></details>
+
+<div class="modal-bg ov" id="dlgDoctor"><div class="modal xw" role="dialog" aria-label="Script Doctor Report"><div class="mh"><b class="t-section">📋 Script Doctor Report</b><span class="sp row"><button class="btn primary cost">Apply Improvements</button><button class="btn sm quiet" data-close>×</button></span></div>
+ <div class="t-small" style="margin-bottom:8px">Button reads "Applying..." and is disabled while the rewrite runs.</div>
+ <div class="g2" style="grid-template-columns:230px 1fr"><div class="stk"><div class="box"><div class="t-label">Overall Quality</div><div class="ring" style="--p:76"><i>76</i></div><div class="t-small">Green above 80, amber above 60, red otherwise.</div></div><div class="box"><div class="t-label">Pacing</div><div class="t-muted">Brisk first half, a slow middle at the tea hut.</div></div><div class="box"><div class="t-label">Consistency</div><div class="t-muted">Pip's age changes between scenes 1 and 4.</div></div></div>
+  <div class="stk"><div class="callout info">Status: Report ready. 3 improvements can be applied.</div>
+   <div><b>Plot Holes &amp; Logic Gaps</b><ul class="t-muted"><li>The jar hums, but no one else hears it.</li><li class="t-small">Empty list reads "No major plot holes detected."</li></ul></div>
+   <div><b>Golden Shots (Visual Enhancements)</b><div class="box"><b>INT. BORU'S TEA HUT</b><div class="t-muted">Tea poured in slow motion.</div><div>✨ Steam forms the shape of the jar.</div></div></div>
+   <div><b>Dialogue Notes</b><ul class="t-muted"><li>Fen's line could be shorter.</li></ul></div>
+   <div><b>Applied Changes</b><ul class="t-muted"><li>Trimmed Fen's line.</li></ul><div class="rowx"><b>Diff</b><button class="lnk sp">Copy Diff</button></div><pre class="box mono" style="margin:4px 0 0;overflow:auto">- Whatever it says, little fox, it is only half true.
++ Half of what it says is true, little fox.</pre></div></div></div></div></div>
+<div class="modal-bg ov" id="dlgPkg"><div class="modal w" role="dialog" aria-label="Import preview"><b class="t-section">Import this package?</b><div class="t-small">F:\Scripts\The Jar That Lied</div>
+ <ul class="t-muted"><li>Title: The Jar That Lied</li><li>1,284 words of script (replaces the current script; the old one is kept as a revision)</li><li>20 shots in 4 scenes (14 new, 6 updated), 12 with narration</li><li>5 characters, 4 places, 3 props (6 new, 6 updated)</li><li>3 chapters</li><li>2 extra assets (thumbnails, posters; the pictures are made later)</li><li>4 research sources, 12 glossary terms</li><li>Film look: Soft Kodak; 2 shots with their own film look setting</li><li>YouTube publish details (title options, description, tags, settings)</li><li>Finished extras for the Publishing tab: YouTube, Shorts</li><li>5 moodboard notes</li><li>Read as: script (script.md), bible (bible.md), shots (shots.md)</li></ul>
+ <b>These will be replaced:</b><ul class="t-muted"><li><em>title</em>: "Untitled" → "The Jar That Lied"</li></ul><b>Notes (1):</b><ul class="t-muted"><li>Extras/poster.txt could not be read.</li></ul>
+ <div class="t-small">Generated images and clips are kept. Nothing is generated by the import.</div>
+ <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close>Import into this project</button></div></div></div>
+<div class="modal-bg ov" id="dlgPlan"><div class="modal xw" role="dialog" aria-label="Review shot-plan changes"><div class="mh"><div><b class="t-section">Review shot-plan changes</b><div class="t-small">Nothing changes until you apply this validated preview.</div></div><button class="btn sm sp" data-close>Close</button></div>
+ <div class="row wrapr"><div class="stat"><b>6</b><span>proposed shots</span></div><div class="stat"><b>3</b><span>existing affected</span></div><div class="stat"><b>3</b><span>media records preserved</span></div><div class="stat"><b>All</b><span>scene coverage</span></div></div>
+ <div class="callout info" style="margin-top:10px"><span>ⓘ</span><span>3 affected existing shots will get a new plan; their pictures and clips are kept as earlier versions (shown only when media is replaced).</span></div>
+ <div class="callout warn" style="margin-top:8px"><span>⚠</span><span><b>Camera notes</b> (shown when rule findings exist): Shot 4 uses a 14 mm lens for a close-up; consider 50 mm.</span></div>
+ <div class="g2" style="margin-top:10px"><div class="box"><b>Shot 1</b> <span class="badge acc">Wide</span><div class="t-muted">Dawn over the pond market; stalls unfold.</div><div class="t-small">Prompt: wide establishing shot, mist on water…</div><span class="badge ok">Existing frame/video retained</span></div><div class="box"><b>Shot 2</b> <span class="badge acc">Medium</span><div class="t-muted">Mira finds the jar under the stall.</div><div class="t-small">Prompt: medium shot, fox girl crouching…</div></div></div>
+ <div class="mf"><button class="btn">Keep current plan</button><button class="btn primary" data-close>Apply validated plan</button></div></div></div>
+<div class="modal-bg ov" id="dlgCompare"><div class="modal xw" role="dialog" aria-label="Compare Versions"><div class="mh"><div><b class="t-section">Compare Versions — Shot 3</b><div class="t-small">Pick two versions to compare side by side.</div></div><span class="sp row"><button class="btn sm">Swap</button><button class="btn sm quiet" data-close>×</button></span></div>
+ <div class="g2"><div class="stk"><div class="field"><label class="t-label">Version</label><select><option>Version 2 (current)</option><option>Version 1</option></select></div><div class="ph g1">image</div><div class="row"><button class="btn sm">Set Current</button><button class="btn sm" data-open="dlgFull">Full View</button></div></div>
+ <div class="stk"><div class="field"><label class="t-label">Version</label><select><option>Version 1</option><option>Version 2 (current)</option></select></div><div class="ph none">No image</div><div class="row"><button class="btn sm">Set Current</button><button class="btn sm" disabled>Full View</button></div></div></div><div class="t-small">Shown when a shot has more than one version.</div></div></div>
+<div class="modal-bg ov" id="dlgNewProject"><div class="modal" role="dialog" aria-label="New Project"><div class="mh"><div><b class="t-section">New Project</b><div class="t-small">Name it, then choose where to save it.</div></div><button class="btn sm quiet sp" data-close>×</button></div>
+ <div class="field"><label class="t-label">Project name</label><input type="text" placeholder="Untitled Project"></div><div class="t-small">You'll be asked to pick or create a folder to save it in.</div><div class="callout warn hidden" style="margin-top:8px">Error text appears here.</div>
+ <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn primary">Choose Folder &amp; Create</button></div><div class="t-small">While busy the button reads "Creating…", the × and backdrop close are disabled. Enter creates. No credits.</div></div></div>
+<div class="modal-bg ov" id="dlgFull"><div class="modal w" role="dialog" aria-label="Full View"><div class="mh"><b class="t-section">Full View</b><button class="btn sm quiet sp" data-close>×</button></div><div class="ph g2" style="aspect-ratio:16/9">full-size picture</div><div class="t-small">Click the backdrop to close. No other controls.</div></div></div>
+<div class="modal-bg ov" id="dlgLib"><div class="modal xw" role="dialog" aria-label="Asset Library"><div class="mh"><div><b class="t-section">Asset Library</b><div class="t-small">Pick an image from recent projects.</div></div><button class="btn sm quiet sp" data-close>×</button></div>
+ <div class="row"><input type="search" placeholder="Search assets or project names..." style="flex:1"><span class="t-small">6 items</span></div>
+ <div class="g4" style="margin-top:10px"><button class="tile" data-close><div class="ph g1"></div><small><b>Pond at dawn</b><br>The Jar That Lied<br>Environment</small></button><button class="tile" data-close><div class="ph g2"></div><small><b>Mira base</b><br>The Jar That Lied</small></button><button class="tile" data-close><div class="ph g4"></div><small><b>Market stall</b><br>Night Bazaar</small></button><button class="tile" data-close><div class="ph g5"></div><small><b>Heron portrait</b><br>Reed Tales</small></button></div>
+ <div class="t-small" style="margin-top:8px">Other states: "Loading assets...", a warning line on error, "No assets found." A click picks the asset for the target shot or reference.</div></div></div>
+
+</template>
+<script>window.PAGE={slug:'script',title:'Script',crumb:'Project work'}</script>
+<script src="../shell.js"></script>
+<script>
+function openDlg(id){var e=document.getElementById(id);if(e)e.classList.add('show')}
+function closeDlg(id){var e=document.getElementById(id);if(e)e.classList.remove('show')}
+document.addEventListener('click',function(e){
+ var t=e.target;
+ if(t.classList&&t.classList.contains('ov')){t.classList.remove('show');return}
+ var o=t.closest('[data-open]');if(o){openDlg(o.dataset.open)}
+ var c=t.closest('[data-close]');if(c){var ov=c.closest('.ov');if(ov)ov.classList.remove('show')}
+ var g=t.closest('[data-show]');if(g){var el=document.getElementById(g.dataset.show);if(el)el.classList.toggle('hidden')}
+ var tg=t.closest('[data-tog]');if(tg&&!tg.closest('[data-one]'))tg.classList.toggle('on');
+ var one=t.closest('[data-one] > *');if(one){var p=one.parentNode;[].forEach.call(p.children,function(x){x.classList.toggle('on',x===one)})}
+ var gt=t.closest('[data-goto]');if(gt){var b=document.querySelector('[data-tab="'+gt.dataset.goto+'"]');if(b)b.click();var ins=document.getElementById('insp');if(ins)ins.scrollIntoView({block:'nearest'})}
+ var op=t.closest('[data-openacc]');if(op){var d=document.getElementById(op.dataset.openacc);if(d){d.open=!d.open;if(d.open)d.scrollIntoView({block:'nearest'})}}
+ var dec=t.closest('[data-decide]');if(dec){var tx=dec.dataset.decide;var par=dec.parentNode;par.innerHTML='<span class="t-small">'+tx+'</span>'}
+ var mi=t.closest('.mi');if(mi){var md=mi.closest('details.dd');if(md)md.open=false}
+ document.querySelectorAll('details.dd[open]').forEach(function(d){if(!d.contains(t))d.open=false});
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.ov.show').forEach(function(x){x.classList.remove('show')})});
+
+(function(){var m={feature:['Long-form narrative','Widescreen, scene-driven storytelling with a full script-to-storyboard-to-filming loop.',6],short:['Festival-ready 16:9','Short, festival-style storytelling.',6],microdrama:['Vertical episodic, 9:16','Fast vertical episodes.',4],commercial:['Product-led, 15–60 s','Brand and product spots where the hero object, tagline and end card matter most.',4],'music-video':['Beat-driven visuals','Visuals cut to the music.',3],documentary:['Observational, natural','Natural, observational footage.',6],social:['Short vertical or square','Short social clips.',3],explainer:['Narration-led teaching','Narration-led teaching.',5],audiobook:['Narration-first, visuals illustrate','Visuals illustrate the narration.',6],'animated-series':['Stylized episodic animation','Stylised episodic animation.',5],podcast:['Static or two-camera conversation','Conversation set-ups.',8],corporate:['Clean, professional, instructional','Clean and instructional.',6],'game-trailer':['High-intensity cinematic action','High-intensity cinematic action.',3],'arch-viz':['Slow, clean, no people','Slow, clean walkthroughs.',6],travel:['Places, people, journey','Places, people, journey.',5],devotional:['Calm, reverent, unhurried','Calm, reverent, unhurried.',8]};
+var f=document.getElementById('hubFormat');if(!f)return;f.addEventListener('change',function(){var x=m[f.value];document.getElementById('hubFormatHint').textContent=x[0]+' — '+x[1]+' Typical shot: about '+x[2]+' s.';document.getElementById('hubSubjectWrap').classList.toggle('hidden',f.value!=='commercial')})})()
+;
+
+(function(){
+ var seg=document.getElementById('modeSeg');
+ seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var gen=b.dataset.mode==='generate';document.getElementById('aiw').classList.toggle('hidden',!gen);document.getElementById('modeBadge').textContent=gen?'AI Writer':'Editor'});
+ document.getElementById('wmode').addEventListener('change',function(e){document.getElementById('btnGen').firstChild.nodeValue=e.target.selectedIndex?'Generate (Quality)':'Generate (Fast)'});
+ var persona=document.getElementById('persona');persona.addEventListener('change',function(){document.getElementById('customPrompt').classList.toggle('hidden',persona.value!=='custom')});
+ var ta=document.getElementById('scriptText'),pop=document.getElementById('editPop');
+ ta.addEventListener('select',function(){var s=ta.value.substring(ta.selectionStart,ta.selectionEnd);if(s.trim()){document.getElementById('editSel').textContent='"'+s.slice(0,160)+'"';pop.classList.remove('hidden')}});
+ var empty=false,orig=ta.value;
+ function words(){var t=ta.value.trim();var w=t?t.split(/\s+/).length:0;var sc=(ta.value.match(/^(INT\.|EXT\.|INT\/EXT\.|EXT\/INT\.|I\/E\.?)/gm)||[]).length;return w+' words · '+sc+' scenes'}
+ function refresh(){var e=!ta.value.trim();document.getElementById('stats').textContent=e?'No script yet':words();document.getElementById('btnAnalyze').disabled=e;document.getElementById('btnNext').classList.toggle('hidden',e);document.getElementById('btnDoctor').classList.toggle('hidden',e)}
+ ta.addEventListener('input',refresh);
+ document.getElementById('btnEmpty').addEventListener('click',function(){empty=!empty;ta.value=empty?'':orig;refresh()});
+ refresh();
+ document.getElementById('driftBtn').addEventListener('click',function(){document.getElementById('driftOut').textContent='3 of 20 pictures drift from Soft Kodak (shots 7, 11, 16). Re-render them or relax the strength.'});
+})();
+</script>
+</body></html>

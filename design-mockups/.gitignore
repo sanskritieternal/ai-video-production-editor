@@ -1,0 +1,5 @@
+# screenshots and scratch data from the quality passes (about 34 MB); regenerate with qa/audit.cjs and a Playwright run
+qa/*.png
+qa/*.json
+qa/*.bak
+compare-data.json

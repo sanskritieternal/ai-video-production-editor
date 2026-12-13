@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Upscale</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.stu{display:grid;grid-template-columns:260px minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;background:var(--surface);box-shadow:var(--sh)}
+.q{border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.q .h{display:flex;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.in-row{display:flex;gap:10px;align-items:center;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}.in-row:hover{background:var(--sunken)}.in-row.on{background:var(--acc-soft)}
+.in-row .th{width:52px;height:34px;border-radius:5px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);flex:none;display:grid;place-items:center;color:#fff;font-size:15px}
+.in-row .nm{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.in-row .x{margin-left:auto;color:var(--fg3);cursor:pointer}
+.ico{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:3px 7px;font-size:12px;cursor:pointer}.ico:hover{background:var(--sunken)}.ico.on{background:var(--acc-soft);color:var(--acc);border-color:var(--acc)}
+.drop{margin:10px;padding:14px;text-align:center;font-size:12px;color:var(--fg2);border:1px dashed var(--line2);border-radius:var(--r1)}
+.stage{display:flex;flex-direction:column;min-width:0;background:var(--sunken)}
+.vh{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.vwp{position:relative;aspect-ratio:16/9;max-height:62vh;width:100%;overflow:hidden;background:#111}
+.pa{position:absolute;inset:0;background:linear-gradient(180deg,#f6c58a,#9ec9d8 45%,#3f7f74 46%,#2b5d57);display:grid;place-items:center;font-size:96px}
+.pa.orig{filter:blur(3px) saturate(.8);image-rendering:pixelated}
+.lbl{position:absolute;top:10px;padding:2px 8px;border-radius:99px;background:#000a;color:#fff;font-size:11px;z-index:3}
+.wipe{position:absolute;top:0;bottom:0;width:3px;background:#fff;z-index:2;box-shadow:0 0 6px #0008}.wipe::after{content:"⇆";position:absolute;top:50%;left:-11px;width:25px;height:25px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-size:13px;transform:translateY(-50%)}
+.zb{display:flex;gap:6px;align-items:center;justify-content:center;padding:6px;background:var(--surface);border-top:1px solid var(--line)}
+.tp{padding:10px 12px;background:var(--surface);border-top:1px solid var(--line)}.track{position:relative;height:22px;background:var(--sunken);border-radius:5px;margin-bottom:8px}.track .span{position:absolute;left:18%;width:44%;top:0;bottom:0;background:var(--acc-soft);border:1px solid var(--acc);border-radius:5px}.track .ph{position:absolute;left:34%;top:-3px;bottom:-3px;width:2px;background:var(--bad)}.track .hd{position:absolute;top:0;bottom:0;width:6px;background:var(--acc);border-radius:2px}
+.rc{display:flex;flex-direction:column;min-width:0}.set{border-top:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.set .in{padding:2px 12px 12px}.setgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start;padding:0 0 6px}@media(min-width:1100px){.setgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}.setgrid>details.acc{margin:6px 12px!important;min-width:0}
+.sum{background:var(--surface);border-top:1px solid var(--line);padding:12px}.sum .r{display:flex;font-size:13px;padding:2px 0}.sum .r b{margin-left:auto}
+.sub-card{border:1px solid var(--line);border-radius:var(--r1);padding:10px;margin:8px 0;background:var(--surface2)}
+.job{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}.job:first-of-type{border-top:0}
+.job .nm{font-weight:600;font-size:13px}
+.kbd{display:inline-block;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:11px;background:var(--surface);font-family:ui-monospace,Consolas,monospace}
+.hid{display:none}.modal-bg.show{display:grid}
+.zb{flex-wrap:wrap}.zb .ico,.zb button{white-space:nowrap}.job{grid-template-columns:minmax(0,1fr) 90px auto}@media(max-width:1280px){.job{grid-template-columns:minmax(0,1fr)}.job .prog{max-width:none}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: D (studio/editor with canvas, input queue on the left, settings inspector on the right, job strip below) -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Edit · Standard and Pro</div><div class="t-page">Upscale <span class="t-muted" style="font-size:16px;font-weight:500" id="crumb">› fox-and-jar_shot04.mp4</span></div><div class="t-muted">Make pictures and clips bigger and sharper, compare before and after, and see what it costs before you export.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge warn" title="Shown when the app runs with mock rendering">🧪 Test mode — no credits</span><span class="badge bad hid" id="nokeys">API keys missing</span><span class="seg" id="viewseg"><button title="Single view (1)">Single</button><button title="Side by side (2)">Side by side</button><button class="on" title="Split view with divider (3)">Split</button></span><span class="seg hid" id="oriseg"><button>Original</button><button class="on">Result</button></span></span></div>
+<div class="callout warn" id="notice" style="margin-bottom:12px">Skipped 1 file(s); only images and videos are supported. <span class="t-small" style="margin-left:auto">notice text (truncated in the real header)</span></div>
+
+<div class="stu">
+ <aside class="q" id="upscale-input-queue">
+  <div class="h"><b>Inputs (<span id="cnt">4</span>)</b><span style="margin-left:auto" class="row" style="gap:4px"><button class="ico" title="Add files (video/*, image/*, multiple)">⬆</button><button class="ico" id="pbin" title="From Media Bin">＋</button><button class="ico" id="plib" title="From Library">▥</button></span></div>
+  <div id="picker" class="hid" style="padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface2)">
+   <div class="row" style="margin-bottom:6px"><b id="ptitle">Media Bin</b><button class="ico" style="margin-left:auto" onclick="document.getElementById('picker').classList.add('hid')">Close</button></div>
+   <input type="search" id="psearch" placeholder="Search library…" class="hid"><div class="thumbs" style="grid-template-columns:repeat(2,1fr);margin-top:6px"><div class="thumb"><div class="im"></div><small>market-wide.png</small></div><div class="thumb"><div class="im" style="background:linear-gradient(135deg,#f6c58a,#c05050)"></div><small>mira-turnaround.png</small></div></div>
+   <div class="t-small" style="margin-top:6px">Library shows the first 60 results · “Loading library…” · empty: “No images or videos in the Media Bin.” / “No matching assets.”</div></div>
+  <div style="flex:1;overflow:auto;max-height:400px" id="inputs">
+   <div class="in-row on"><div class="th">🎞</div><div style="min-width:0"><div class="nm">fox-and-jar_shot04.mp4</div><div class="t-small">1280×720 · ~24 fps · 0:06</div></div><span class="badge info" style="margin-left:auto">running</span><span class="x" title="Remove from list">✕</span></div>
+   <div class="in-row"><div class="th">🖼</div><div style="min-width:0"><div class="nm">pond-market-wide.png</div><div class="t-small">1920×1080</div></div><span class="badge ok" style="margin-left:auto">done</span><span class="x">✕</span></div>
+   <div class="in-row"><div class="th">🎞</div><div style="min-width:0"><div class="nm">pip-at-the-stall.mp4</div><div class="t-small">⟳ Reading…</div></div><span class="badge neutral" style="margin-left:auto">queued</span><span class="x">✕</span></div>
+   <div class="in-row"><div class="th">🖼</div><div style="min-width:0"><div class="nm" style="color:var(--bad)">broken-scan.tiff</div><div class="t-small" style="color:var(--bad)">▲ Could not read this file</div></div><span class="badge bad" style="margin-left:auto">failed</span><span class="x">✕</span></div>
+  </div>
+  <div class="drop"><b>Drag videos and images here</b><br>from Finder, Media Bin, or Library<div class="t-small">Accepts files, Media Bin items and Library assets</div></div>
+ </aside>
+
+ <div class="rc">
+ <main class="stage">
+  <div class="vwp" id="vwp">
+   <div class="pa" style="font-size:90px">🦊🏺</div>
+   <div class="pa orig" id="orig" style="clip-path:inset(0 50% 0 0)">🦊🏺</div>
+   <div class="lbl" id="l1" style="left:10px">Original · 1280×720</div><div class="lbl" id="l2" style="right:10px">Simulation (local, no AI) · 2560×1440</div>
+   <div class="wipe" id="wipe" style="left:50%"></div>
+  </div>
+  <div class="zb"><button class="ico">−</button><button class="ico on" title="Fit">Fit</button><button class="ico">100 %</button><button class="ico">200 %</button><button class="ico">＋</button><span class="t-small">38 %</span><input type="range" id="wr" min="0" max="100" value="50" style="width:140px;margin-left:12px" aria-label="Compare divider"><span class="t-small">drag to pan · double-click toggles Fit / 100 % · zoom 5 %–1600 %</span></div>
+  <div class="tp" id="upscale-transport">
+   <div class="track"><div class="span"></div><div class="hd" style="left:18%" title="Drag in point"></div><div class="hd" style="left:62%" title="Drag out point"></div><div class="ph"></div></div>
+   <div class="row"><button class="ico" title="Previous frame (←)">◀</button><button class="ico" title="Play / Pause (Space)">▶</button><button class="ico" title="Next frame (→)">▶|</button><span style="font-family:ui-monospace,Consolas,monospace">00:00:02:08</span><span class="t-small">Frame 56 / 144</span><button class="btn sm">In (I)</button><span class="t-small">00:00:01:02</span><button class="btn sm">Out (O)</button><span class="t-small">00:00:04:00</span>
+    <span style="margin-left:auto" class="row"><label class="t-small">Preview length <select style="width:auto"><option>Single frame</option><option>1 s</option><option>2 s</option><option>3 s</option></select></label><span class="t-small">approx. $0.18</span><button class="btn cost">✦ Render preview</button></span></div>
+   <div class="t-small" style="margin-top:6px">Image input: “Image · no timeline”, no preview-length select. No input: “No input selected”. Render preview is disabled unless an input is ready, the plan has no errors, and keys are present or Test mode is on. Preview cost reads “Test mode” in test mode.</div>
+  </div>
+ </main>
+
+ <aside class="set" id="upscale-settings">
+  <div class="row" style="padding:12px 12px 4px"><b class="t-section">Settings</b><span class="badge warn" style="margin-left:auto">Test mode</span></div>
+  <div class="setgrid">
+  <details class="acc" open style="margin:6px 12px"><summary>Output size <span class="meta">2× → 2560×1440</span></summary><div class="in" data-tabs>
+   <div class="seg" style="margin:6px 0"><button class="on" data-tab="f">Factor</button><button data-tab="p">Preset</button><button data-tab="c">Custom</button></div>
+   <div data-pane="f"><div class="seg" style="margin-bottom:8px"><button>1×</button><button class="on">2×</button><button>4×</button></div><div class="field"><label class="t-label">Factor <span class="t-small">2.00 (1–8, step 0.25)</span></label><input type="range" min="1" max="8" step="0.25" value="2"></div></div>
+   <div data-pane="p" style="display:none"><div class="field"><label class="t-label">Target</label><select><option>720p HD (1280×720)</option><option>1080p Full HD (1920×1080)</option><option>1440p QHD (2560×1440)</option><option selected>4K UHD (3840×2160)</option><option>8K UHD (7680×4320)</option></select></div><span class="switch"><i></i>Crop to fill</span><div class="t-small">Portrait sources swap width and height.</div></div>
+   <div data-pane="c" style="display:none"><div class="row"><div class="field" style="flex:1"><label class="t-label">W</label><input type="number" value="3840" min="2" max="16384"></div><span>×</span><div class="field" style="flex:1"><label class="t-label">H</label><input type="number" value="2160" min="2" max="16384"></div></div><span class="switch"><i></i>Crop to fill</span><div class="t-small">2–16384 px. Crop to fill is off by default and only for Preset / Custom.</div></div>
+   <div class="callout info" style="margin-top:8px">1280×720 → 2560×1440 (2×) <span class="t-small" style="margin-left:auto">no input: “Select an input to see the target size.”</span></div>
+  </div></details>
+
+  <details class="acc" open style="margin:6px 12px"><summary>Frame Rate <span class="meta">video only</span></summary><div class="in"><div class="sub-card"><div class="row"><b>Frame Interpolation</b><span class="switch" style="margin-left:auto"><i></i></span></div><div class="t-small">RIFE: smooth motion by adding in-between frames.</div><div class="t-small">Output: 24 fps</div></div></div></details>
+
+  <details class="acc" open style="margin:6px 12px"><summary>AI Models <span class="meta">Crystal Video · sharpen 0 · grain 0</span></summary><div class="in">
+   <div class="sub-card"><div class="row"><b>✦ Enhancement</b><span class="switch on" style="margin-left:auto"><i></i></span></div>
+    <div class="field" style="margin-top:8px"><label class="t-label">Enhancement model</label><select><optgroup label="Video"><option selected>Topaz Video (Cloud)</option><option>Bria Video (up to 8K)</option><option>Crystal Video</option></optgroup><optgroup label="Image"><option>Crystal</option><option>Clarity</option><option>Topaz Image (Cloud)</option><option>Real-ESRGAN</option></optgroup></select></div>
+    <div class="t-small">Model description. Max. 4× / 8192 px. The cloud API for these models does not offer detail/denoise controls in the app. Default is Topaz Video for clips and Crystal for pictures.</div></div>
+   <div class="sub-card"><b>Post-processing (local)</b><div class="field" style="margin-top:6px"><label class="t-label">Sharpen <span class="t-small">0 (0–1)</span></label><input type="range" min="0" max="1" step="0.05" value="0"></div><div class="field"><label class="t-label">Grain <span class="t-small">0 (0–1)</span></label><input type="range" min="0" max="1" step="0.05" value="0"></div><div class="field"><label class="t-label">Grain size <span class="t-small">1 (0.5–4)</span></label><input type="range" min="0.5" max="4" step="0.1" value="1"></div><div class="t-small">Grain: Optics Lab sensor grain (GPU). Preview only for video. (Image: “Baked into the image.”)</div></div>
+   <div class="sub-card"><div class="row"><b>SDR → HDR</b><span class="badge neutral">video only</span><span class="switch" style="margin-left:auto"><i></i></span></div><div class="seg" style="margin:8px 0"><button class="on">LTX ACES HDR</button><button>Runway Ruby</button></div><div class="t-small">Engine description. Ruby only, shown when selected:</div>
+    <div class="field" style="margin-top:6px"><label class="t-label">HDR format</label><select><option>HDR10 (HEVC 10-bit)</option><option>HLG (HEVC 10-bit)</option><option>ProRes HDR (BT.2020 PQ)</option><option>EXR sequence (linear BT.2020)</option><option>EXR sequence (ACEScg 1.3)</option></select></div>
+    <div class="field"><label class="t-label">ProRes profile</label><select><option>ProRes 422</option><option selected>ProRes 422 HQ</option><option>ProRes 4444</option></select><span class="t-small">only for ProRes HDR</span></div><div class="callout warn">Add a Runway API key in Settings. <span class="t-small">(shown when no key)</span></div></div>
+  </div></details>
+
+  <details class="acc" open style="margin:6px 12px"><summary>Export <span class="meta">H.264 · High · audio on</span></summary><div class="in">
+   <div class="t-label" style="margin:6px 0">Video</div>
+   <div class="field"><label class="t-label">Codec</label><select><option>H.264 (MP4)</option><option>H.265 / HEVC (MP4)</option><option>ProRes 422 (MOV)</option></select></div>
+   <div class="field"><label class="t-label">Quality</label><div class="seg"><button>Low</button><button>Medium</button><button class="on">High</button></div></div>
+   <span class="switch on"><i></i>Pass audio through</span>
+   <div class="t-label" style="margin:12px 0 6px">Image</div>
+   <div class="row"><div class="field" style="flex:1"><label class="t-label">Format</label><select><option>PNG</option><option>JPEG</option><option>WebP</option></select></div><div class="field" style="flex:1"><label class="t-label">Quality</label><div class="seg"><button>Low</button><button>Medium</button><button class="on">High</button></div><span class="t-small">not for PNG</span></div></div>
+   <div class="field"><label class="t-label">Output</label><div class="row"><span class="chip">Media Bin (Project)</span><button class="ico" title="Remove folder">✕</button><button class="btn sm" disabled title="Desktop app only">Choose folder</button></div></div>
+  </div></details>
+
+  </div>
+  <div class="sum" id="upscale-summary">
+   <div class="r"><span class="t-muted">Output</span><b>2560×1440 · 24 fps</b></div>
+   <div class="r"><span class="t-muted">Range</span><b>00:00:01:02 – 00:00:04:00</b></div>
+   <div class="r"><span class="t-muted">Estimated file size</span><b>≈ 38 MB</b></div>
+   <div class="r"><span class="t-muted">Cost (approx.)</span><b style="color:var(--warn)">$1.42</b></div>
+   <div class="t-small">Variants: “+ ?” when a step price is unknown · “Test mode · 0 credits” in test mode · price includes the hosted margin.</div>
+   <div class="callout bad" style="margin:6px 0">Error messages (red) appear here.</div><div class="callout warn" style="margin:6px 0">Warnings (amber) appear here.</div>
+   <div class="t-small" id="blk">Info: Select an input. · Input is still being read. · Connect API keys to render, or enable Test mode.</div>
+   <button class="btn primary cost" style="width:100%;margin-top:8px">Export</button><div class="t-small" style="margin-top:4px">Label is “Export (test mode)” in test mode; disabled unless an input is ready, the plan is error-free and keys are present or test mode is on.</div>
+  </div>
+ </aside>
+</div>
+</div>
+
+<div class="card" style="margin-top:16px;padding:0" id="upscale-job-queue"><div class="row" style="padding:10px 12px"><b class="t-section">Jobs (3)</b><button class="btn sm" style="margin-left:auto" disabled title="Disabled while only queued or running jobs exist">Clear completed</button></div>
+ <div class="job"><div><div class="nm">fox-and-jar_shot04.mp4 · Export <span class="badge acc">Export</span> <span class="badge warn">Test mode</span> <span class="t-small">ca. $1.42</span></div><div class="t-small">Running · Enhancement (Topaz Video)</div></div><div class="prog"><i style="width:46%"></i></div><button class="btn sm danger">Cancel</button></div>
+ <div class="job"><div><div class="nm">pond-market-wide.png · 2 s preview <span class="badge info">Preview</span> <span class="t-small">ca. $0.18</span></div><div class="t-small">Done · saved to D:\Jar\upscale\pond-preview.mp4</div></div><div class="prog"><i style="width:100%"></i></div><span class="row" style="gap:4px"><button class="btn sm">Open in comparison</button><button class="btn sm">Add to Media Bin</button><button class="btn sm">Open folder</button><button class="btn sm quiet">Remove</button></span></div>
+ <div class="job"><div><div class="nm">pip-at-the-stall.mp4 · Still @ 00:00:02:08 <span class="badge info">Preview</span></div><div class="t-small">Failed · Provider timed out · Queued / Cancelled are the other states</div></div><div class="prog"><i style="width:12%;background:var(--bad)"></i></div><button class="btn sm quiet">Remove</button></div>
+ <div class="empty" style="margin:10px 12px;padding:14px">Empty list: “No jobs yet. Render Preview or Export will create one here.” Exports are added to the Media Bin automatically.</div></div>
+
+<details class="acc" style="margin-top:16px"><summary>Hotkeys</summary><div class="in"><span class="kbd">Space</span> play/pause (video) · <span class="kbd">←</span> <span class="kbd">→</span> frame step · <span class="kbd">I</span> / <span class="kbd">O</span> set In / Out · <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> view mode (single, side by side, split) · <span class="kbd">Z</span> toggle fit / 100 %. Not active inside text inputs. Compare divider: arrow keys move it 2 %.</div></details>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Layout: preview first, settings below (requested).</b> The compare viewport, zoom bar and transport are now one wide column; the settings (four accordions in two columns, one column under about 1100 px) and the summary with Export sit below it. The input queue stays on the left.</p>
+<p><b>Inventory section:</b> 04 · UPSCALE (Regions 1–6, Mode-dependent) and the cross-page facts (Standard/Pro only, seed from other pages).</p>
+<p><b>Where things went:</b> header (title, active-input crumb, view mode, Original/Result when Single, notice, Test mode and API keys badges) = top row; input queue (add, Media Bin, Library picker with search, rows, statuses, drop zone) = left column; compare viewport, zoom bar, transport (In/Out, preview length, cost hint, Render preview) = centre; the five settings groups = right inspector as accordions with the current choice shown when closed (the real panel opens all of them); cost summary and the one primary Export = sticky footer of the inspector; job queue = strip below. <b>Credit cost</b> is shown in the transport hint, the summary footer (Cost (approx.)) and per job (“ca. $x.xx”); Render preview and Export carry the credits badge.</p>
+<p><b>Simple / Standard:</b> hidden in Simple; same page in Standard and Pro. Test mode is a runtime flag, not a UI mode: its badge and “(test mode)” labels are shown here as the default view; “API keys missing” badge is present but hidden (toggle on by editing: shown only when keys are missing and not test mode). Seed from “Send to” (adds the media as input and sets the preset) is not drawn.</p>
+<p><b>Merged / not placed:</b> Wipe, Side and Single are one segmented control (with Original / Result shown for Single in the real app; the control is present but hidden). The wipe slider here is a simple stand-in for dragging the divider. Settings persist in localStorage (not shown). Video and image export options both listed together since the real panel switches by input type.</p></div></details>
+</template>
+<script>window.PAGE={slug:'upscale',title:'Upscale',crumb:'Edit'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+var wr=document.getElementById('wr'),orig=document.getElementById('orig'),wipe=document.getElementById('wipe');
+function upd(){var v=wr.value;orig.style.clipPath='inset(0 '+(100-v)+'% 0 0)';wipe.style.left=v+'%'}
+wr.oninput=upd;
+var seg=document.getElementById('viewseg'),os=document.getElementById('oriseg'),l1=document.getElementById('l1'),l2=document.getElementById('l2');
+seg.querySelectorAll('button').forEach(function(b,i){b.onclick=function(){seg.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
+ if(i===0){os.classList.remove('hid');wipe.style.display='none';orig.style.clipPath='inset(0 100% 0 0)';l1.style.display='none'}
+ if(i===1){os.classList.add('hid');wipe.style.display='none';orig.style.clipPath='inset(0 50% 0 0)';l1.style.display='';wr.value=50}
+ if(i===2){os.classList.add('hid');wipe.style.display='';l1.style.display='';upd()}}});
+function pk(t,s){document.getElementById('picker').classList.remove('hid');document.getElementById('ptitle').textContent=t;document.getElementById('psearch').classList.toggle('hid',!s)}
+document.getElementById('pbin').onclick=function(){pk('Media Bin',false)};document.getElementById('plib').onclick=function(){pk('Library',true)};
+document.querySelectorAll('.in-row').forEach(function(r){r.onclick=function(){document.querySelectorAll('.in-row').forEach(function(x){x.classList.remove('on')});r.classList.add('on');var n=r.querySelector('.nm').textContent;document.getElementById('crumb').textContent='› '+n}});
+document.querySelectorAll('.switch').forEach(function(s){s.onclick=function(){s.classList.toggle('on')}});
+document.querySelectorAll('.seg').forEach(function(sg){if(sg.id)return;sg.querySelectorAll('button:not([data-tab])').forEach(function(b){b.addEventListener('click',function(){sg.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});b.classList.add('on')})})});
+})();
+</script>
+</body></html>

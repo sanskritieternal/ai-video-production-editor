@@ -27,3 +27,4 @@ The Library collects reusable material from the open project and your recent pro
 - Check the license shown on each asset pack before you use it.
 - Keys: arrows move the selection, Space opens a preview, Escape closes it.
 - In an asset pack, the item button says "Search", "Download" or "Open", depending on the item.
+- The bar above the grid shows the name of the shelf and how many items it holds. "Upload files" is the main button; sorting and the thumbnail size sit next to it.

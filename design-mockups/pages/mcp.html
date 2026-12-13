@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>MCP</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.prov{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.dot2{width:10px;height:10px;border-radius:50%;display:inline-block}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.kv:first-of-type{border-top:0}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+pre.mono{background:var(--sunken);padding:10px;border-radius:var(--r1);margin:6px 0;white-space:pre-wrap}
+.grp{margin:8px 0}.trow{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);flex-wrap:wrap}.trow code{font-weight:600}.trow .d{color:var(--fg2);font-size:13px;flex-basis:100%}
+.hide{display:none}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: G (settings/docs). Help group "MCP". Tools list is read from the running app, no hand-written rows. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Help</div><div class="t-page">MCP</div><div class="t-muted">Connect Claude, Codex or any MCP client to this editor, and see what it can do here.</div></div></div>
+
+<div class="callout info" style="margin-bottom:12px"><span>ⓘ</span><div>Browser or no desktop app: "Connecting Claude and Codex works in the desktop app only." (shown instead of the card below).</div></div>
+
+<div class="card"><div class="card-h"><div><b class="t-section">Claude &amp; Codex</b><div class="t-muted">Work on this project from Claude Code, Codex or Claude Desktop. They read and write the script, cast, locations and storyboard and can start generations — every change shows up here while you watch.</div></div></div>
+ <div class="callout ok" style="margin-bottom:12px"><span class="dot2" style="background:var(--ok)"></span><div>Editor tools are available on this computer · <b>412 tools</b> <span class="t-small">(or: "The tool server is not running. Restart the app.")</span></div></div>
+ <div class="prov">
+  <div class="card flat"><div class="row"><span class="dot2" style="background:var(--ok)"></span><b>Claude Code</b><span class="badge ok">connected</span><button class="btn sm" style="margin-left:auto" onclick="this.textContent=this.textContent==='Disconnect'?'Connect':'Disconnect'">Disconnect</button></div><div class="t-muted" style="margin:6px 0">Terminal agent that edits your project through the editor's tools.</div><div class="t-small">Registered in C:\Users\Dana\.claude.json</div></div>
+  <div class="card flat"><div class="row"><span class="dot2" style="background:var(--fg3)"></span><b>Codex</b><span class="badge warn">not installed</span><button class="btn sm" style="margin-left:auto" disabled title="Install Codex first">Connect</button></div><div class="t-muted" style="margin:6px 0">Coding agent from OpenAI.</div><div class="t-small">Connect is disabled while the client is not installed, and while working ("Working…").</div></div>
+  <div class="card flat"><div class="row"><span class="dot2" style="background:var(--ok)"></span><b>Claude Desktop</b><span class="badge ok">connected</span><button class="btn sm" style="margin-left:auto">Disconnect</button></div><div class="t-muted" style="margin:6px 0">Chat app with tools.</div><div class="t-small">Registered in claude_desktop_config.json</div></div>
+ </div>
+ <div class="callout ok" style="margin-top:12px"><span>✓</span><div>Claude Code is connected. Then just ask, e.g. "Break the script into 12 storyboard shots and generate the frames". <span class="t-small">(A failed attempt shows a red notice.)</span></div></div>
+
+ <div class="act" style="margin-top:8px"><div class="tx"><b>Check the connection</b><span>Sends a test call and shows what came back. Free.</span></div><button class="btn">Test connection</button></div>
+ <div class="callout ok" style="margin-bottom:8px"><span>✓</span><div>Connection works: 412 tools answered in 0.3 s. <span class="t-small">Button reads "Testing…" while running; failures show a red result.</span></div></div>
+
+ <details class="acc" open><summary>Recent agent actions <span class="meta">last 6, shown only when there are any</span></summary><div class="in">
+  <div class="trow"><code>storyboard_add_shots</code><span class="badge ok">done</span><span class="t-small" style="margin-left:auto">2 min ago</span></div>
+  <div class="trow"><code>image_generate</code><span class="badge bad">failed: key missing</span><span class="t-small" style="margin-left:auto">5 min ago</span></div>
+  <div class="trow"><code>script_get</code><span class="badge ok">done</span><span class="t-small" style="margin-left:auto">6 min ago</span></div></div></details>
+
+ <details class="acc"><summary>Set up any other MCP client <span class="meta">copy the config, or the pieces</span></summary><div class="in">
+  <button class="btn" style="margin-bottom:8px">Copy config</button>
+  <div class="kv"><b>Bridge script</b><span class="mono">C:\Users\Dana\AppData\Roaming\ai-video-studio\bridge.js</span><button class="btn sm">Copy</button><button class="btn sm">Show in folder</button></div>
+  <div class="kv"><b>Connection file</b><span class="mono">C:\Users\Dana\AppData\Roaming\ai-video-studio\connection.json</span><button class="btn sm">Copy</button><button class="btn sm">Show in folder</button></div>
+  <div class="kv"><b>Runs with</b><span class="mono">node bridge.js</span><button class="btn sm">Copy</button><span></span></div>
+  <div class="t-small" style="margin-top:6px">The bridge script is written when you copy, show or connect. The connection file holds the address and a token; treat it like a password.</div></div></details>
+
+ <details class="acc"><summary>Direct HTTP access for scripts (MCP URL / REST / token)</summary><div class="in">
+  <div class="kv"><b>MCP URL</b><span class="mono">http://127.0.0.1:47321/mcp</span><button class="btn sm">Copy</button><span></span></div>
+  <div class="kv"><b>REST URL</b><span class="mono">http://127.0.0.1:47321/api</span><button class="btn sm">Copy</button><span></span></div>
+  <div class="kv"><b>Token</b><span class="mono" id="tk">••••••••••••••••••••</span><button class="btn sm" onclick="var t=document.getElementById('tk');var h=t.dataset.h!=='0';t.dataset.h=h?'0':'1';t.textContent=h?'e7c1-52ab-9f40-ad13-77be':'••••••••••••••••••••';this.textContent=h?'Hide':'Show'">Show</button><button class="btn sm">Copy</button></div>
+  <div class="row" style="margin:6px 0"><button class="btn sm danger" title="Apps you connected keep working">New token</button><span class="t-small">Connected apps keep working after a new token.</span></div>
+  <div class="t-small">Send the token in the Authorization header: <span class="mono">Authorization: Bearer &lt;token&gt;</span></div>
+  <pre class="mono">curl -H "Authorization: Bearer &lt;token&gt;" http://127.0.0.1:47321/api/project</pre><button class="btn sm">Copy</button></div></details>
+</div>
+
+<div class="row" style="margin:22px 0 8px"><div><b class="t-section">Tools</b><div class="t-muted"><span id="tot">13</span> tools in this version, <span id="mat">13</span> shown. <span class="t-small">(Real list: 412)</span></div></div>
+ <span style="margin-left:auto;min-width:320px"><input type="search" id="q" aria-label="Search tools" placeholder="Search tools (for example timeline, voice, export)"></span></div>
+<div class="row" role="group" aria-label="Kind of tool" style="margin-bottom:10px"><span class="t-label">Kind of tool</span><span class="chip on" data-k="all">All</span><span class="chip" data-k="read">Read only</span><span class="chip" data-k="chg">Changes the project</span><span class="chip" data-k="cost">Costs credits</span><span class="chip" data-k="del">Deletes</span></div>
+
+<div id="groups">
+ <details class="acc grp" data-g><summary>Storyboard <span class="meta">4 tools</span></summary><div class="in">
+  <div class="trow" data-k="read"><code>storyboard_list_shots</code><span class="d">Lists every shot with its prompt and status.</span></div>
+  <div class="trow" data-k="chg"><code>storyboard_add_shots</code><span class="badge acc">changes</span><span class="d">Adds shots to a scene.</span></div>
+  <div class="trow" data-k="chg cost"><code>storyboard_generate_frames</code><span class="badge acc">changes</span><span class="badge warn">costs credits</span><span class="d">Makes start and end frames for chosen shots.</span></div>
+  <div class="trow" data-k="chg del"><code>storyboard_delete_shots</code><span class="badge acc">changes</span><span class="badge bad">deletes</span><span class="d">Removes shots from the storyboard.</span></div></div></details>
+ <details class="acc grp" data-g><summary>Timeline <span class="meta">3 tools</span></summary><div class="in">
+  <div class="trow" data-k="read"><code>timeline_get</code><span class="d">Reads clips, tracks and markers.</span></div>
+  <div class="trow" data-k="chg"><code>timeline_split_clip</code><span class="badge acc">changes</span><span class="d">Splits a clip at a time.</span></div>
+  <div class="trow" data-k="chg del"><code>timeline_remove_clip</code><span class="badge acc">changes</span><span class="badge bad">deletes</span><span class="d">Takes a clip off the timeline.</span></div></div></details>
+ <details class="acc grp" data-g><summary>Voice <span class="meta">3 tools</span></summary><div class="in">
+  <div class="trow" data-k="read"><code>voice_list_voices</code><span class="d">Lists voices the project can use.</span></div>
+  <div class="trow" data-k="chg cost"><code>voice_generate_line</code><span class="badge acc">changes</span><span class="badge warn">costs credits</span><span class="d">Speaks one line in a chosen voice.</span></div>
+  <div class="trow" data-k="chg cost"><code>voice_generate_scene</code><span class="badge acc">changes</span><span class="badge warn">costs credits</span><span class="d">Speaks every line of a scene.</span></div></div></details>
+ <details class="acc grp" data-g><summary>Export <span class="meta">2 tools</span></summary><div class="in">
+  <div class="trow" data-k="read"><code>export_get_presets</code><span class="d">Lists delivery presets.</span></div>
+  <div class="trow" data-k="chg cost"><code>export_render</code><span class="badge acc">changes</span><span class="badge warn">costs credits</span><span class="d">Renders the film with a preset.</span></div></div></details>
+ <details class="acc grp" data-g><summary>Assistant and project tools <span class="meta">1 tool, not marked by kind</span></summary><div class="in">
+  <div class="trow" data-k="none"><code>assistant_note</code><span class="d">Saves a note to the assistant memory. Always listed last.</span></div></div></details>
+ <div class="t-small">One closed group per tool module, alphabetical; groups open while you search. Rows come from the running app.</div>
+</div>
+<div class="empty hide" id="none">No tool matches.</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory covered:</b> 04 "MCP" M1 to M3.</p>
+<ul><li>M1 header; M2: desktop-only notice, server status (both texts), provider cards for connected, not installed and busy states, notice text, Recent agent actions, Test connection, Set up any other client (Copy config, three path rows), Direct HTTP access (URLs, token Show/Hide, Copy, New token, header hint, curl example); M3: count line, search, the five filter chips, empty text and grouped rows with the changes, costs credits and deletes chips. Search and chips work on the sample rows.</li>
+<li>Only 13 sample tools are shown; the real list is read from the app (about 400) and nothing is typed by hand.</li>
+<li>No filled button: every action here is secondary. Costs: Test connection is free; credit chips apply to the tools listed, not to buttons.</li>
+<li><b>Simple / Standard:</b> not mode-dependent.</li><li>Nothing left unplaced.</li></ul></div></details>
+</template>
+<script>window.PAGE={slug:'mcp',title:'MCP',crumb:'Help'}</script>
+<script src="../shell.js"></script>
+<script>
+var kind='all';
+function f(){var w=document.getElementById('q').value.toLowerCase().split(/\s+/).filter(Boolean),shown=0;
+ document.querySelectorAll('#groups [data-g]').forEach(function(g){var n=0;g.querySelectorAll('.trow').forEach(function(r){var ok=(kind==='all'||r.dataset.k.indexOf(kind)>-1)&&w.every(function(x){return (g.querySelector('summary').textContent+' '+r.textContent).toLowerCase().indexOf(x)>-1});r.classList.toggle('hide',!ok);if(ok)n++});
+  g.classList.toggle('hide',n===0);if(w.length)g.open=n>0;shown+=n});
+ document.getElementById('mat').textContent=shown;document.getElementById('none').classList.toggle('hide',shown>0)}
+document.getElementById('q').addEventListener('input',f);
+document.querySelectorAll('[data-k]').forEach(function(c){if(!c.classList.contains('chip'))return;c.addEventListener('click',function(){document.querySelectorAll('.chip[data-k]').forEach(function(x){x.classList.remove('on')});c.classList.add('on');kind=c.dataset.k;f()})});
+</script>
+</body></html>

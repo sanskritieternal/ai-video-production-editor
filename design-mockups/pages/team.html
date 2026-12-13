@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Team</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.head{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start;margin-bottom:16px}
+.pres .ti{display:flex;gap:8px;align-items:center}.dg{width:9px;height:9px;border-radius:50%;background:var(--ok)}.dg.l{background:var(--fg3)}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--acc-soft);color:var(--acc);flex:none;position:relative}
+.av i{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;border:2px solid var(--surface);background:var(--ok)}
+.av i.idle{background:var(--fg3)}.av i.rev{background:var(--info)}.av i.rnd{background:var(--warn)}.av i.syn{background:var(--acc)}
+.person{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.person:first-child{border-top:0}.person .tx{flex:1;min-width:0}.person b{font-size:13px}.person span{display:block;font-size:12px;color:var(--fg3)}
+.lock{display:inline-flex;gap:6px;border-radius:99px;padding:2px 10px;font-size:11px;background:var(--warn-soft);color:var(--warn);margin:2px 4px 2px 0}
+.spaces{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.sp2{border:1px solid var(--line);background:var(--surface);border-radius:var(--r2);padding:10px 12px;text-align:left;cursor:pointer}.sp2:hover{border-color:var(--acc)}.sp2 b{display:block}.sp2 span{font-size:12px;color:var(--fg3)}
+.lay{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.rail .pc{border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;margin-bottom:8px;cursor:pointer;background:var(--surface)}.rail .pc:hover{border-color:var(--acc)}.rail .pc .h{display:flex;justify-content:space-between;font-size:12px;font-weight:600}
+.phase{display:flex;gap:10px;align-items:center;border:1px solid var(--acc);background:var(--acc-soft);color:var(--acc);border-radius:var(--r1);padding:8px 12px;font-weight:600;margin:10px 0}
+.phase .n{width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-fg);display:grid;place-items:center;font-size:11px}
+.pth{border:1px solid var(--line2);background:var(--sunken);border-radius:var(--r1);padding:8px 11px;color:var(--fg2);width:100%}
+.irow{display:grid;grid-template-columns:minmax(0,1.2fr) 150px auto;gap:8px;margin-top:8px;align-items:center}.irow3{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,.8fr) auto;gap:8px;margin-top:8px;align-items:center}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.lrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.lrow .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat{height:224px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface2);padding:10px}
+.msg{margin-bottom:10px}.msg .m{font-size:11px;color:var(--fg3)}.msg .m b{color:var(--fg);font-size:12px}.msg .att{display:inline-flex;gap:6px;margin-top:4px}
+.att .im{width:54px;height:36px;border-radius:5px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f)}.att .fl{border:1px solid var(--line2);border-radius:5px;padding:4px 8px;font-size:11px;background:var(--surface)}
+.sug{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.status{border:1px solid var(--line);background:var(--surface2);border-radius:var(--r1);padding:10px 12px;margin:10px 0;font-size:13px}.status .t-small{display:block}
+@media(max-width:1200px){.irow3{grid-template-columns:150px minmax(0,1fr) auto}.irow3 input:nth-of-type(2){grid-column:1/3;grid-row:2}.cols{grid-template-columns:1fr}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B/G. Presence bar + shared spaces on top; below, the project hub in team mode (only the Team phase) and the Team phase page. -->
+<div class="head">
+ <div><div class="t-over">Workspace</div><div class="t-page">Team</div><div class="t-muted">Who is here, what is shared, and how the crew talks. This layer sits next to the project, not inside it.</div>
+  <div style="margin-top:16px"><div class="t-label" style="margin-bottom:8px">Shared spaces</div>
+   <div class="spaces"><button class="sp2"><b>The Jar That Lied</b><span>Open now · synced via Dropbox</span></button><button class="sp2"><b>Lantern Night</b><span>Open</span></button><button class="sp2"><b>Moss Orchestra</b><span>Open</span></button><button class="sp2"><b>The Tide Clock</b><span>Open</span></button></div>
+   <div class="t-small" style="margin-top:6px">Up to 8 recent projects. Click one to open it. "synced via <provider>" shows on the open project when a sync provider is set.</div>
+   <details class="acc"><summary>Empty state</summary><div class="in"><div class="empty">Projects you open appear here; the ones with a sync provider are shared with the crew.</div></div></details></div></div>
+
+ <aside class="card pres" aria-label="Collaboration"><div class="card-h"><div class="ti"><span class="dg" id="pdot"></span><b class="t-section" id="ptitle">Live session</b></div><span class="sp t-small" id="pmeta">3 online · Sync via Dropbox</span></div>
+  <div class="seg" style="margin-bottom:10px"><button class="on" data-ps="live">Live</button><button data-ps="local">Local</button></div>
+  <div class="t-small">Now</div><div style="font-size:13px;margin-bottom:6px">Filming · Production · Shot 7 · Clip a41f9c2e</div>
+  <div class="callout info" style="margin-bottom:8px;padding:6px 10px"><span>🤖</span><span><b>Claude agent:</b> rendering 3 clips for Shot 7</span></div>
+  <div style="margin-bottom:8px"><span class="lock">Shot · 7 · Priya</span><span class="lock">Script · scene 2 · You</span></div>
+  <div id="plive"><div class="person"><span class="av">DE<i></i></span><div class="tx"><b>Dev (you)</b><span>Filming · Shot 7</span></div><span class="badge ok">Active</span></div>
+   <div class="person"><span class="av">PR<i class="rnd"></i></span><div class="tx"><b>Priya</b><span>Rendering clip, Shot 7</span></div><span class="badge warn">Rendering</span></div>
+   <div class="person"><span class="av">KO<i class="rev"></i></span><div class="tx"><b>Kofi</b><span>Review · Storyboard</span></div><span class="badge info">Reviewing</span></div>
+   <div class="person"><span class="av">LI<i class="idle"></i></span><div class="tx"><b>Lian</b><span>Idle for 12 min</span></div><span class="badge neutral">Idle</span></div>
+   <div class="person"><span class="av">SA<i class="syn"></i></span><div class="tx"><b>Sam</b><span>Syncing the project folder</span></div><span class="badge acc">Syncing</span></div></div>
+  <div id="ploc" style="display:none"><div class="person"><span class="av">DE<i></i></span><div class="tx"><b>Dev (you)</b><span>Active</span></div><span class="badge ok">Active</span></div></div>
+  <div class="t-small" style="margin-top:6px">Live = realtime connected. Local = just you; the list shows you as "Active". Up to 4 lock chips.</div></aside>
+</div>
+
+<div class="lay">
+ <aside class="card rail"><div class="t-over">Project</div><h3 style="margin-bottom:10px">The Jar That Lied</h3>
+  <div class="pc" title="Go to the Concept phase"><div class="h"><span>Setup</span><span>100%</span></div><div class="prog" style="margin:4px 0"><i style="width:100%"></i></div><span class="t-small">All setup items done</span></div>
+  <div class="pc" title="Go to Filming"><div class="h"><span>Production</span><span>60%</span></div><div class="prog" style="margin:4px 0"><i style="width:60%;background:var(--acc)"></i></div><span class="t-small">12/20</span></div>
+  <div class="pc" title="Go to the Export page"><div class="h"><span>Delivery</span><span>-</span></div><div class="prog" style="margin:4px 0"><i style="width:0"></i></div><span class="t-small">not started</span></div>
+  <div class="field"><label class="t-label">Format</label><select><option>Short film</option><option>Commercial</option><option>Music video</option><option>Series episode</option></select><span class="t-small">Tagline, description and the typical shot length of the format appear here.</span></div>
+  <div class="field"><label class="t-label">Commercial subject</label><select disabled><option>None (general commercial)</option><option>Product</option><option>Food and drink</option></select><span class="t-small">Only when Format is Commercial.</span></div>
+  <div class="phase"><span class="n">✓</span>Team</div>
+  <div class="card flat" style="padding:10px"><div class="t-over">Next step</div><b style="font-size:13px">Film 8 more shots</b><div class="t-small">Ready to produce when all shots have a clip.</div></div>
+  <details class="acc"><summary>Tips for Short film</summary><div class="in t-small">Short tips for the chosen format, one per line.</div></details>
+  <div class="t-small" style="margin-top:6px">In team mode the hub shows only the Team phase. The "Switch project" link, AI Chat button and "Team &amp; sync" tool button are hidden.</div></aside>
+
+ <div>
+  <div class="row" style="margin-bottom:6px"><div><div class="t-over">Step 1 of 1</div><div class="t-section" style="font-size:20px">Team</div><div class="t-muted">Keep the crew in sync: shared folder, collaborators, chat and meeting links live here instead of the script.</div></div></div>
+
+  <details class="acc" open><summary>Cloud Sync <span class="meta">Shared folder and collaborators · <span class="badge neutral">You: Dev</span> <span class="t-small">(or "No profile")</span></span></summary><div class="in">
+   <p class="t-muted">Link a shared folder to keep everyone up to date.</p>
+   <div class="cols"><div class="field"><label class="t-label">Provider</label><select aria-label="Cloud sync provider"><option>Not configured</option><option selected>Dropbox</option><option>Google Drive</option></select></div>
+    <div class="field"><label class="t-label">Sync Folder</label><div class="row" style="flex-wrap:nowrap"><input class="pth" readonly placeholder="Choose a shared folder" value="D:\Dropbox\PondTales"><button class="btn sm" title="Disabled when the desktop folder picker is unavailable">Browse</button></div></div></div>
+   <label class="switch on" onclick="this.classList.toggle('on')"><i></i>Auto-sync in the background</label>
+   <div class="row" style="margin:10px 0"><span class="chip on">Dropbox</span><span class="chip on">Project in sync folder</span>
+    <span class="t-small">Other states: "Project outside sync folder", "No sync folder selected", "Save the project to enable sync". Provider chip can read "Google Drive" or "Not configured".</span></div>
+   <div class="status"><b>Status</b> <span>Up to date</span><span class="t-small">(or "Checking for updates..." / "Sync not configured")</span>
+    <span class="t-small">Last saved by Priya - 14:21</span><span class="t-small">Cloud updated - 14:22</span><span class="t-small">Editing lock: Priya - 14:20 <i>(or "Your editing lock is active - 14:20")</i></span><span class="t-small">Latest: Priya - 14:22</span>
+    <div class="row" style="margin-top:8px"><button class="btn sm" title="Only when an incoming change exists and the project is saved">Reload</button><button class="btn sm">Push</button><button class="btn sm">Pull</button><span class="t-small">Push and Pull are disabled without a saved project or provider.</span></div></div>
+   <div class="row" style="margin-top:12px"><b class="t-section">Collaborators</b><span class="badge neutral">3 people</span></div>
+   <div class="crow"><input type="text" value="Dev"><select aria-label="Collaborator role"><option selected>Owner</option><option>Admin</option><option>Editor</option><option>Viewer</option></select><button class="btn sm quiet">Remove</button></div>
+   <div class="crow"><input type="text" value="Priya"><select aria-label="Collaborator role"><option>Owner</option><option>Admin</option><option selected>Editor</option><option>Viewer</option></select><button class="btn sm quiet">Remove</button></div>
+   <div class="crow"><input type="text" value="Kofi"><select aria-label="Collaborator role"><option>Owner</option><option>Admin</option><option>Editor</option><option selected>Viewer</option></select><button class="btn sm quiet">Remove</button></div>
+   <div class="crow" style="border-top:1px dashed var(--line2)"><input type="text" placeholder="Add name or email"><select aria-label="New collaborator role"><option>Owner</option><option>Admin</option><option selected>Editor</option><option>Viewer</option></select><button class="btn sm">Add</button></div>
+   <div class="t-small">Empty list: "Add collaborators to share this project."</div></div></details>
+
+  <details class="acc" open><summary>Team Chat <span class="meta">Updates, meeting links, shared drives</span></summary><div class="in">
+   <p class="t-muted">Save quick updates, meeting links, and shared drives inside the project.</p>
+   <div class="row"><b class="t-section">Meeting Links</b><span class="badge neutral">2 links</span></div>
+   <div class="lrow"><span class="badge info">Google Meet</span><span class="tx">Daily stand-up</span><span class="t-small">12 Dec 09:00</span><button class="btn sm quiet">Remove</button></div>
+   <div class="lrow"><span class="badge info">Zoom</span><span class="tx">https://zoom.us/j/123456789</span><span class="t-small">11 Dec 16:30</span><button class="btn sm quiet">Remove</button></div>
+   <div class="irow3"><select aria-label="Meeting provider"><option>Google Meet</option><option>Zoom</option><option>Microsoft Teams</option></select><input type="text" placeholder="https://..."><input type="text" placeholder="Label (optional)"><button class="btn sm">Add</button></div>
+   <div class="t-small">Empty list: "Add Zoom, Google Meet, or Microsoft Teams links."</div>
+
+   <div class="row" style="margin-top:16px"><b class="t-section">Shared Storage Links</b><span class="badge neutral">1 link</span></div>
+   <div class="lrow"><span class="badge neutral">Dropbox</span><span class="tx">Pond Tales raw footage</span><span class="t-small">10 Dec 11:05</span><button class="btn sm quiet">Remove</button></div>
+   <div class="irow3"><select aria-label="Shared folder provider"><option>OneDrive</option><option>Google Drive</option><option>Dropbox</option><option>Other</option></select><input type="text" placeholder="Shared folder link"><input type="text" placeholder="Label (optional)"><button class="btn sm">Add</button></div>
+   <div class="t-small">Empty list: "Add a shared Dropbox, Google Drive, or OneDrive folder link."</div>
+
+   <div class="row" style="margin-top:16px"><b class="t-section">Project Chat</b><select aria-label="Shared folder scope" style="width:150px;margin-left:auto"><option>Project</option><option>Shot 1</option><option>Shot 2</option><option>Shot 3</option><option>Shot 7</option></select></div>
+   <div class="chat" id="chat">
+    <div class="msg"><div class="m"><b>Priya</b> · 14:02 · Mentions: Dev</div><div>@Dev the jar glass looks too clean in shot 7, can you redo it?</div><div class="att"><span class="im"></span><span class="fl">📎 jar-ref.pdf</span></div></div>
+    <div class="msg"><div class="m"><b>Dev (you)</b> · 14:10</div><div>On it. New clip in a few minutes.</div></div></div>
+   <div class="t-small">Empty thread: "Start the conversation for this thread."</div>
+   <div class="row" style="margin-top:6px"><span class="chip">📎 reed-sketch.png <button class="btn quiet sm" style="padding:0 4px">Remove</button></span><span class="t-small">pending attachment chips</span></div>
+   <textarea id="msgbox" rows="2" placeholder="Write a message, use @ to mention"></textarea>
+   <div class="sug"><span class="chip">@Priya</span><span class="chip">@Kofi</span><span class="chip">@Lian</span><span class="chip">@Sam</span></div>
+   <div class="row" style="justify-content:flex-end"><button class="btn sm">📎 Attach</button><button class="btn sm primary" id="send">Send</button></div></div></details>
+ </div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory:</b> 02 TEAM (all six points: head and presence bar, shared spaces, hub in team mode, Team phase with Cloud Sync and Team Chat).</p>
+<p><b>Where things went:</b> top row: description and Shared spaces on the left, the presence card on the right (the Live/Local toggle is added here only to show both states). Below: the hub rail in team mode (Setup / Production / Delivery cards, Format, Commercial subject, Team phase button, Next step, Tips) and the Team phase page with two open sections, Cloud Sync and Team Chat. All empty states are written as captions under each list.</p>
+<p><b>Merged:</b> the possible status lines of the sync box are shown as one sample with the alternatives in captions.</p>
+<p><b>Simple / Standard:</b> shown in all modes (Simple files it under the "Start" group). No credits: sync uses the user's own Dropbox or Drive folder.</p>
+<p><b>Without a saved project:</b> Push and Pull are disabled and the hub progress cards show "-" (caption only).</p>
+<p><b>Not placed:</b> nothing known. The hub is simplified to the team-mode shell; the full hub belongs to the Project work page.</p></div></details>
+</template>
+<script>window.PAGE={slug:'team',title:'Team',crumb:'Workspace'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var segs=document.querySelectorAll('[data-ps]');
+ function set(m){segs.forEach(function(b){b.classList.toggle('on',b.dataset.ps===m)});var live=m==='live';
+  document.getElementById('ptitle').textContent=live?'Live session':'Local session';document.getElementById('pdot').className='dg'+(live?'':' l');
+  document.getElementById('pmeta').textContent=live?'5 online · Sync via Dropbox':'Just you';
+  document.getElementById('plive').style.display=live?'':'none';document.getElementById('ploc').style.display=live?'none':'';}
+ segs.forEach(function(b){b.addEventListener('click',function(){set(b.dataset.ps)})});set('live');
+ document.getElementById('send').addEventListener('click',function(){var t=document.getElementById('msgbox');if(!t.value.trim())return;var d=document.createElement('div');d.className='msg';d.innerHTML='<div class="m"><b>Dev (you)</b> · now</div>';var p=document.createElement('div');p.textContent=t.value;d.appendChild(p);document.getElementById('chat').appendChild(d);t.value=''});
+})();
+</script>
+</body></html>
