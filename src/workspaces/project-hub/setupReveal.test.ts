@@ -25,12 +25,12 @@ test('focusing scrolls to the box, opens its folds and focuses the control insid
   assert.deepEqual(calls, ['scroll', 'focus', 'attr:data-setup-flash']);
 });
 
-test('a disabled control is scrolled to but not focused, and a missing one is reported', () => {
+test('a disabled control is not focused: the box takes the focus instead, and a missing one is reported', () => {
   const calls: string[] = [];
-  const select = node('SELECT', null, { focus: () => calls.push('focus'), disabled: true });
-  const box = node('DIV', null, { scrollIntoView: () => calls.push('scroll'), querySelector: () => select });
+  const select = node('SELECT', null, { focus: () => calls.push('select-focus'), disabled: true });
+  const box = node('DIV', null, { scrollIntoView: () => calls.push('scroll'), querySelector: () => select, focus: () => calls.push('box-focus'), setAttribute: (name) => calls.push(`attr:${name}`) });
   assert.equal(focusSetupTarget(box), true);
-  assert.deepEqual(calls, ['scroll']);
+  assert.deepEqual(calls, ['scroll', 'attr:tabindex', 'box-focus', 'attr:data-setup-flash']);
   assert.equal(focusSetupTarget(null), false);
 });
 

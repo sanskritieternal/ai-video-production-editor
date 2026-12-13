@@ -61,7 +61,13 @@ export const focusSetupTarget = (node: FoldNode | null | undefined): boolean => 
   const tag = String(node.tagName || '').toUpperCase();
   const own = ['SELECT', 'INPUT', 'BUTTON', 'TEXTAREA'].includes(tag);
   const inner = own ? node : node.querySelector?.(FOCUSABLE) || null;
-  if (inner && !inner.disabled && inner.focus) inner.focus({ preventScroll: true });
+  if (inner && !inner.disabled && inner.focus) {
+    inner.focus({ preventScroll: true });
+  } else if (node.focus) {
+    // nothing inside can take focus (a disabled or fixed setting): focus the box so the keyboard continues from here
+    node.setAttribute?.('tabindex', '-1');
+    node.focus({ preventScroll: true });
+  }
   // a short outline tells the eye where the page jumped to; the page's own css draws it
   node.setAttribute?.('data-setup-flash', '1');
   return true;
