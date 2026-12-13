@@ -6,6 +6,7 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ### Fixed
 
+- Timeline: the playback resolution of the Program monitor now also has **1/8**, and a separate **Paused** resolution for a still or scrubbed picture (APP-712). Export always uses full size. The agent tool `timeline_set_playback_resolution` takes `pause` and `eighth` too. Groundwork for the render cache (plan 89) is in but not switched on: the code that cuts the timeline into sections with content keys, and a cache file store with a 10 GB limit. Unit-tested only; not seen in the running app.
 - Filming: the camera hint for a feeling no longer fires on a denied one ("she is not afraid" gave the fear camera), and "terrified" counts as fear (audit B-007, APP-790). Unit-tested only.
 - Script Generator: a niche's "Checklist before finishing" is now sent to the model in the plan, chapter and shot steps (audit C-010, APP-791). Unit-tested only; no model was asked.
 - Script Generator: the checker now also warns about camera grammar in the shots, such as opposite moves in a row or a jump cut (audit B-038, APP-793). Unit-tested only.
