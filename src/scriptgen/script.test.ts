@@ -141,6 +141,14 @@ test('a slugline is normalised to the generator\'s form or refused', () => {
   for (const bad of ['ROOFTOP - DAWN', 'EXT.', 'EXT. ' + 'X'.repeat(90), '']) assert.equal(normalizeSlugline(bad), null, bad);
 });
 
+test('the niche checklist is in the plan and chapter prompts (audit C-010)', () => {
+  const withList: Niche = { ...niche, sections: { ...niche.sections, checklist: ['Every chapter names one concrete place.'] } };
+  const run = readyRun('120');
+  const script = startScript(run);
+  assert.match(buildPlanPrompt(run, script, { niche: withList }), /Check each of these before you answer:\r?\n- Every chapter names one concrete place\./);
+  assert.doesNotMatch(buildPlanPrompt(run, script, { niche }), /Check each of these before you answer/);
+});
+
 test('the prompts carry the brief, the niche rules, the references, the facts, the budget and the allowed forms', () => {
   const run = readyRun('120');
   const script = startScript(run);

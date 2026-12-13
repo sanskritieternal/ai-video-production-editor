@@ -280,6 +280,8 @@ const head = (run: Run, context: ScriptAiContext): string[] => [
   context.niche ? bullets('The content must', context.niche.sections.must) : '',
   context.niche ? bullets('The content never', context.niche.sections.never) : '',
   context.niche ? bullets('Disclaimers', context.niche.sections.disclaimers) : '',
+  // The niche's own checklist was stored and shown in the Library but no prompt ever carried it (audit C-010).
+  context.niche ? bullets('Check each of these before you answer', context.niche.sections.checklist) : '',
 ];
 
 export const buildPlanPrompt = (run: Run, script: Script, context: ScriptAiContext): string => {

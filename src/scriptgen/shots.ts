@@ -456,6 +456,7 @@ export const buildShotsPrompt = (run: Run, chapterIndex: number, context: ShotsA
     'Return only the JSON asked for. Write single lines of plain text. Do not invent characters, places or props that are not listed.',
     '', `Topic: ${run.brief.topic}`, `Look: ${bible.basics.selectedStyle || run.brief.visualStyle}. Tone: ${run.brief.tone}.`,
     context.niche && context.niche.sections.scriptAndShots.length ? `Niche (${context.niche.name}) rules for the script and shots — follow them:\n${context.niche.sections.scriptAndShots.map((i) => `- ${i}`).join('\n')}` : '',
+    context.niche && context.niche.sections.checklist.length ? `Check each of these before you answer (${context.niche.name} checklist):\n${context.niche.sections.checklist.map((i) => `- ${i}`).join('\n')}` : '',
     '', `Chapter ${chapterIndex + 1}: "${chapter?.title ?? ''}" — ${chapter?.summary ?? ''}`, '', 'The shots to write:', ...lines, '',
     CAMERA_RULES_BLOCK, '',
     'For every shot write:',

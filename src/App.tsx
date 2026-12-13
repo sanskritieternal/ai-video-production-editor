@@ -10251,6 +10251,16 @@ Or add the new clips after the last one?`,
 
     return (
         <div className="app-shell app-frame">
+            <a
+                className="app-skip-link"
+                href="#app-main"
+                onClick={(event) => {
+                    event.preventDefault();
+                    mainSurfaceRef.current?.focus();
+                }}
+            >
+                Skip to the page
+            </a>
             <AppDialogHost />
             <MusicChoiceDialog />
             <GuideSyncPrompt />
@@ -10455,7 +10465,7 @@ Or add the new clips after the last one?`,
                             </div>
                         </div>
                     )}
-                    <main ref={mainSurfaceRef} className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
+                    <main id="app-main" tabIndex={-1} ref={mainSurfaceRef} className={`app-main-surface ${blockForBilling ? 'pointer-events-none opacity-45' : ''}`}>
                         <WorkspaceErrorBoundary
                             name="This page"
                             resetKey={`${activeWorkspace}:${showSettings}`}

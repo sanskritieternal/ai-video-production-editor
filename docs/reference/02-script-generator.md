@@ -17,6 +17,7 @@
 - `src/scriptgen/brief.ts`
 - `src/scriptgen/briefAi.ts`
 - `src/scriptgen/checker/appQa.ts`
+- `src/scriptgen/checker/cameraGrammar.ts`
 - `src/scriptgen/checker/core.ts`
 - `src/scriptgen/checker/filmLook.ts`
 - `src/scriptgen/checker/filmLookCases.ts`

@@ -29,6 +29,7 @@ const RULES = {
   unsplash_access_key: ['api.unsplash.com'],
   sketchfab_token: ['api.sketchfab.com'],
   machgen_api_key: ['api.machgen.ai'],
+  byteplus_api_key: ['ark.ap-southeast.bytepluses.com'],
   brave_search_api_key: ['api.search.brave.com'],
   runway_api_key: ['api.dev.runwayml.com'],
   higgsfield_api_key: ['api.higgsfield.ai'],
