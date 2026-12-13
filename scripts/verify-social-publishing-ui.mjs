@@ -76,6 +76,11 @@ const stub = ({ alpha, beta, nowMs, storyAlpha, storyBeta }) => {
     publishFiles: {
       pickVideo: async () => ({ path: `${alpha}/final.mp4`, name: 'final.mp4', bytes: 80_000_000 }),
       copyIntoProject: async (payload) => { copies.push(payload.relativePath); return { ok: true, bytes: 80_000_000 }; },
+      writePackage: async (payload) => {
+        for (const file of payload.files) writes.push(payload.folder + '/' + file.name);
+        if (payload.video) copies.push(payload.folder + '/' + payload.video.name);
+        return { ok: true, folder: payload.folder, revision: 1, files: payload.files.map((file) => ({ name: file.name, bytes: file.text.length, sha256: 'x' })), video: payload.video ? { name: payload.video.name, bytes: 80_000_000, mtimeMs: 1, sha256: 'y' } : null, kept: [] };
+      },
     },
     analysisTools: {
       probeVideo: async () => ({ ok: true, duration: 60, width: 1920, height: 1080, fps: 25 }),
