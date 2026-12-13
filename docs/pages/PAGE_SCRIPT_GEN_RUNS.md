@@ -18,6 +18,7 @@ A run is one film in the Script Generator: brief, research, bible, script, shots
 5. Press "Start the brief". The Wizard opens.
 
 ## Good to know
+- The title and **New run** are in the bar at the top.
 - Runs are saved in the app's data on this computer. Export a backup from Generator settings.
 - "Run all" lets the app's model draft and approve the steps. It stops at the research sources, because you must open and tick each one. It also stops if the model fails or an approval is refused, and before the import into a project.
 - AI steps need a working text model or a connected MCP agent. A paid model uses your provider's credits.

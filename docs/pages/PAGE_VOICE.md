@@ -23,6 +23,7 @@ The Voice page turns text into speech. You can add the clips to Media, to the ti
 6. For storyboard shots, use **Record missing lines**, then **Place under shots**.
 
 ## Good to know
+- The bar at the top holds the engine tabs, **Character voices** and **Speak**, so the main button is always in the same place.
 - Edge, Windows, Local, speaker tools and offline transcription need the desktop app.
 - Edge voices need no key but use an unofficial Microsoft service that can change.
 - Local voices are installed once, about 126 MB.

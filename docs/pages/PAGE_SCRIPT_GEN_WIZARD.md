@@ -22,6 +22,7 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 7. At step 7, choose the target and import.
 
 ## Good to know
+- The run name and **Back to Runs** are in the bar at the top. The steps and their approve buttons are unchanged.
 - Each step opens only after the earlier one is approved. "Reopen it" lets you change an approved step.
 - AI buttons need a working text model, or the MCP agent route set in Generator settings.
 - Web search in Research needs a Brave Search key. In the same card, tick "Add" for the results you trust and "I opened it" for the ones you opened and checked, then press "Add the ticked". The app never ticks "I opened it" for you.

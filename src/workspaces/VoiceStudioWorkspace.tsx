@@ -80,7 +80,9 @@ import { fetchLocalVoiceStatus, localVoiceLocale, type LocalVoiceStatus } from '
 import { transcriptionIsFree } from '../services/transcriptionService';
 import CharacterVoicesDialog from '../components/CharacterVoicesDialog';
 import { describeProfile, profileSettings, referenceVoicesForGroups, voiceForShot, voiceForSpeaker, type CharacterVoiceMatch } from '../services/characterVoice';
-import { AudioIcon, DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
+import './generatorsCalm.css';
+import { ActionBar } from '../components/calm/CalmParts';
+import { DownloadIcon, PlayIcon, SearchIcon, TrashIcon } from '../components/icons';
 
 type Props = {
   shotPrompts: ShotPrompt[];
@@ -1275,19 +1277,15 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
 
   return (
     <div className="studio-workspace voice-studio-workspace w-full h-full bg-surface text-fg flex flex-col overflow-hidden" data-testid="voice-studio-workspace">
-      <div className="flex flex-wrap items-center gap-3 border-b border-fg/10 px-4 py-3">
-        <AudioIcon className="h-5 w-5 text-accent" />
-        <div>
-          <h1 className="text-base font-semibold leading-tight">Voice</h1>
-          <p className="text-xs text-fg-muted">Text to speech: pick a voice, speak a script, put it on the Timeline or under your shots.</p>
-        </div>
+      <div className="gn-bar-wrap px-3 pt-3">
+      <ActionBar title="Voice" hint="Text to speech: pick a voice, speak a script, put it on the Timeline or under your shots.">
         {edgeReady && (
           <button type="button" onClick={() => void recheckEdge()} title={health?.error ? `${health.error}\nClick to check again.` : 'Click to check the free Edge voices again.'}
-            className={`ml-auto rounded-full px-3 py-1 text-[11px] ${!health ? 'bg-fg/5 text-fg-muted' : health.ok ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`} data-testid="edge-health">
+            className={`rounded-full px-3 py-1 text-[11px] ${!health ? 'bg-fg/5 text-fg-muted' : health.ok ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`} data-testid="edge-health">
             {!health ? 'Edge voices: not checked' : health.ok ? 'Edge voices: working' : `Edge voices: down since ${formatDay(health.failingSince || health.checkedAt)}`}
           </button>
         )}
-        <div className={`${edgeReady ? '' : 'ml-auto '}flex flex-wrap gap-1`} role="tablist" aria-label="Voice engine">
+        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Voice engine">
           {VOICE_ENGINES.map((engine) => (
             <button key={engine} type="button" role="tab" aria-selected={settings.engine === engine}
               className={`rounded-lg border px-3 py-1.5 text-xs transition ${settings.engine === engine ? 'border-accent/40 bg-accent/10 text-accent' : 'border-fg/10 bg-fg/5 text-fg-muted hover:text-fg'}`}
@@ -1302,6 +1300,10 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
             {busy}<button type="button" className="underline" onClick={() => { cancelRef.current = true; }}>Stop</button>
           </span>
         )}
+        <button type="button" className="app-button app-primary" disabled={Boolean(busy) || !pieces.length} onClick={() => void generate()}>
+          Speak {pieces.length > 1 ? `${pieces.length} clips` : ''}
+        </button>
+      </ActionBar>
       </div>
 
       <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 gap-3 overflow-auto p-3 xl:auto-rows-auto xl:grid-cols-[minmax(280px,1fr)_minmax(360px,1.4fr)_minmax(280px,1fr)] xl:overflow-hidden">
@@ -1492,9 +1494,6 @@ const VoiceStudioWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, on
               if (file) void file.text().then((content) => setText(scriptFileToText(file.name, content))).catch(() => notify('Could not read that file.', { tone: 'error' }));
             }} />
             {narratedShots.length > 0 && <button type="button" className="app-button app-secondary text-xs" onClick={() => setText(narratedShots.map((shot) => String(shot.voiceoverText).trim()).join('\n\n'))}>Load storyboard narration ({narratedShots.length})</button>}
-            <button type="button" className="app-button app-primary ml-auto" disabled={Boolean(busy) || !pieces.length} onClick={() => void generate()}>
-              Speak {pieces.length > 1 ? `${pieces.length} clips` : ''}
-            </button>
           </div>
           {speakers.length > 0 && (
             <div className="flex flex-col gap-2 rounded-lg border border-fg/10 p-2" data-testid="voice-speakers">
