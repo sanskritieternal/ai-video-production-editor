@@ -24,7 +24,7 @@ export const subscribeDesignStyle = (listener: () => void): (() => void) => {
   return () => { listeners.delete(listener); };
 };
 
-export const useDesignLayout = (): 'rail' | 'list' =>
+export const useDesignLayout = (): 'rail' | 'list' | 'single' =>
   findDesignStyle(useSyncExternalStore(subscribeDesignStyle, getAppliedDesignStyle, getAppliedDesignStyle))?.layout ?? 'list';
 
 export function applyDesignStyle(id: DesignStyleId): void {
