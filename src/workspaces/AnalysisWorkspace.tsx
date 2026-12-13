@@ -517,7 +517,7 @@ const ViewerReactionAnalysis: React.FC<AnalysisWorkspaceProps> = ({
         <div className="studio-workspace analysis-workspace flex h-full bg-panel text-fg overflow-hidden" onDragOver={e => e.preventDefault()} onDrop={handleFileDrop}>
             {/* Left Panel: Video & Upload */}
             <div className="w-1/2 flex flex-col p-6 border-r border-line">
-                <h2 className="text-2xl font-bold mb-4 bg-gradient-to-r from-sky-300 to-amber-300 bg-clip-text text-transparent">
+                <h2 className="text-2xl font-bold mb-4 text-fg">
                     Neurocinematics Analysis
                 </h2>
 
