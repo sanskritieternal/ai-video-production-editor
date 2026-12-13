@@ -24,3 +24,4 @@ A run is one film in the Script Generator: brief, research, bible, script, shots
 - AI steps need a working text model or a connected MCP agent. A paid model uses your provider's credits.
 - If the Library has no niches, you can still start with General, or import the old generator folder first.
 - Deleting a run also deletes its brief.
+- Panels, the filter boxes and the runs table use the same look as the other pages. Nothing was removed.

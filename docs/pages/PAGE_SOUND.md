@@ -29,3 +29,4 @@ The Sound page mixes the audio on your timeline and creates new sound. One mix i
 - **SAM Audio** (under **Stems**) and **Mirelo** run on fal with your fal key and ask before spending. If a run stops while fal is still working, run the same request again within a few hours: the result is fetched without a new charge or a second count against your spending limit.
 - In Studio view, **Polish dialogue** cleans up speech on your computer, for free. Give a track the role **Dialogue**, pick a preset such as Cinema or Rescue, and press **Put on dialogue tracks**. **A: Original / B: Polished** lets you compare before and after.
 - **Edit page** takes you to the editing timeline.
+- The top bar is the same bar as on the other pages: the view buttons (Fairlight, Pro Tools, Studio), play, the time, **+ Track** and **Edit page**. The panels below keep their docked layout and follow the app colours in light and dark.

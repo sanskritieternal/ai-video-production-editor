@@ -12,6 +12,8 @@ import {
 } from '../data/moodboardTypes';
 import { extractFramesFromVideoUrl, isLikelyVideoUrl, resolveImageFromWebUrl, searchWikimediaCommonsImages } from '../services/moodboardResearchService';
 import { UploadIcon, TrashIcon, AddIcon, SearchIcon, ImageIcon, TextIcon, GridIcon, XIcon } from '../components/icons';
+import { ActionBar } from '../components/calm/CalmParts';
+import './calmBodiesH.css';
 
 /**
  * Moodboard — an infinite canvas in the spirit of PureRef and Miro.
@@ -982,17 +984,13 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
             )}
 
             <div className="mood-main">
-                <div className="mood-topbar">
-                    <div className="mood-topbar__left">
-                        <button className="toolbar-button toolbar-button--icon" onClick={() => setSidebarOpen((v) => !v)} title={sidebarOpen ? 'Hide boards' : 'Show boards'}>
-                            <GridIcon className="w-4 h-4" />
-                        </button>
-                        <div className="mood-topbar__title">
-                            <span className="mood-topbar__icon">{selectedCategory?.icon}</span>
-                            <span>{selectedCategory?.label || 'Moodboard'}</span>
-                            <span className="mood-topbar__meta">{items.length} item{items.length === 1 ? '' : 's'}</span>
-                        </div>
-                    </div>
+                <ActionBar
+                    title={`${selectedCategory?.icon ?? ''} ${selectedCategory?.label || 'Moodboard'}`.trim()}
+                    hint={`${items.length} item${items.length === 1 ? '' : 's'}`}
+                >
+                    <button className="toolbar-button toolbar-button--icon" onClick={() => setSidebarOpen((v) => !v)} title={sidebarOpen ? 'Hide boards' : 'Show boards'} aria-label={sidebarOpen ? 'Hide boards' : 'Show boards'}>
+                        <GridIcon className="w-4 h-4" />
+                    </button>
                     <div className="mood-toolbar" role="toolbar" aria-label="Board tools">
                         {toolButtons.map((button) => (
                             <button
@@ -1017,27 +1015,25 @@ const MoodboardWorkspace: React.FC<MoodboardWorkspaceProps> = ({ storyBible, set
                             <span className="mood-tool__label">Tidy</span>
                         </button>
                     </div>
-                    <div className="mood-topbar__right">
-                        {selectedIds.size > 0 && (
-                            <select
-                                className="app-select app-select--compact"
-                                onChange={(e) => { if (e.target.value) { moveSelectionToCategory(e.target.value); e.target.value = ''; } }}
-                                defaultValue=""
-                                title="Move selection to another board"
-                            >
-                                <option value="" disabled>Move {selectedIds.size} to…</option>
-                                {board.categories.filter((c) => c.id !== selectedCategoryId).map((c) => (
-                                    <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
-                                ))}
-                            </select>
-                        )}
-                        <div className="mood-zoom">
-                            <button type="button" className="toolbar-button toolbar-button--icon" onClick={() => zoomAround(1 / 1.2)} title="Zoom out (⌘−)">−</button>
-                            <button type="button" className="toolbar-button mood-zoom__value" onClick={fitToContent} title="Fit to content (⌘0)">{Math.round(viewport.zoom * 100)}%</button>
-                            <button type="button" className="toolbar-button toolbar-button--icon" onClick={() => zoomAround(1.2)} title="Zoom in (⌘+)">+</button>
-                        </div>
+                    {selectedIds.size > 0 && (
+                        <select
+                            className="app-select app-select--compact"
+                            onChange={(e) => { if (e.target.value) { moveSelectionToCategory(e.target.value); e.target.value = ''; } }}
+                            defaultValue=""
+                            title="Move selection to another board"
+                        >
+                            <option value="" disabled>Move {selectedIds.size} to…</option>
+                            {board.categories.filter((c) => c.id !== selectedCategoryId).map((c) => (
+                                <option key={c.id} value={c.id}>{c.icon} {c.label}</option>
+                            ))}
+                        </select>
+                    )}
+                    <div className="mood-zoom">
+                        <button type="button" className="toolbar-button toolbar-button--icon" onClick={() => zoomAround(1 / 1.2)} title="Zoom out (⌘−)">−</button>
+                        <button type="button" className="toolbar-button mood-zoom__value" onClick={fitToContent} title="Fit to content (⌘0)">{Math.round(viewport.zoom * 100)}%</button>
+                        <button type="button" className="toolbar-button toolbar-button--icon" onClick={() => zoomAround(1.2)} title="Zoom in (⌘+)">+</button>
                     </div>
-                </div>
+                </ActionBar>
 
                 <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) void addImagesFromFiles(e.target.files); e.target.value = ''; }} />
 

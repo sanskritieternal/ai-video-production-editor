@@ -1,0 +1,100 @@
+/* ==== Plan 96 follow-up, agent H: page BODIES in the calm look ====
+ * Moodboard, Sound, Import (Media) and the four Script Generator pages. Tokens only (--app-*, --radius-*, --fs-*);
+ * no hex colours and no !important. Every rule is scoped by a page class so nothing leaks to other pages. */
+
+/* ---- Moodboard: action bar over the canvas, panels on the shared look ---- */
+.mood-workspace .mood-main > .ck-bar { flex: none; margin: 0.6rem 0.75rem 0.5rem; padding: 0.5rem 0.75rem; }
+.mood-workspace .ck-bar .mood-toolbar { box-shadow: none; background: var(--app-inset); border-color: var(--app-border); border-radius: var(--radius-md); }
+.mood-workspace .ck-bar .mood-zoom { border-color: var(--app-border); background: var(--app-inset); border-radius: var(--radius-md); }
+.mood-workspace .mood-sidebar { background: var(--app-panel); border-right-color: var(--app-border); }
+.mood-workspace .mood-sidebar__item { border-radius: var(--radius-md); }
+.mood-workspace .mood-sidebar__item--active { background: rgb(var(--app-accent-rgb) / 0.14); color: var(--app-accent-strong); }
+.mood-workspace .mood-sidebar__title { font-size: var(--fs-sm); font-weight: 650; }
+.mood-workspace .mood-sidebar__section { border-top-color: var(--app-border); }
+
+/* ---- Sound: the docked layout stays; its bar is the calm bar and its surfaces read the app tokens ---- */
+.snd > .ck-bar { flex: none; margin: 0.5rem 0.5rem 0.4rem; padding: 0.4rem 0.75rem; }
+.snd > .ck-bar .snd-bar__tc { margin: 0; }
+body[data-style="calm"][data-theme] .snd {
+  --snd-bg: var(--app-bg);
+  --snd-panel: var(--app-panel);
+  --snd-panel-2: var(--app-card);
+  --snd-line: var(--app-border);
+  --snd-text: var(--app-text);
+  --snd-dim: var(--app-muted);
+  --snd-accent: var(--app-accent);
+  --snd-warn: var(--app-warm);
+  --snd-hot: var(--app-danger);
+}
+body[data-style="calm"][data-theme] .snd--protools,
+body[data-style="calm"][data-theme] .snd--studio { --snd-accent: var(--app-accent); }
+body[data-style="calm"][data-theme] .snd .snd-btn--on,
+body[data-style="calm"][data-theme] .snd .snd-btn--primary,
+body[data-style="calm"][data-theme] .snd .snd-seg > button[aria-pressed='true'] { background: var(--app-action-bg); border-color: transparent; color: white; }
+body[data-style="calm"][data-theme] .snd .snd-bar__tc { color: var(--app-accent-strong); background: var(--app-inset); border-radius: var(--radius-sm); }
+body[data-style="calm"][data-theme] .snd .snd-panel,
+body[data-style="calm"][data-theme] .snd .snd-strip { border-radius: var(--radius-md); }
+body[data-style="calm"][data-theme] .snd .snd-btn,
+body[data-style="calm"][data-theme] .snd .snd-seg { border-radius: var(--radius-sm); }
+body[data-style="calm"][data-theme] .snd .snd-panel__head { font-size: var(--fs-2xs); font-weight: 650; }
+
+/* ---- Import (Media page): the header is the calm bar; the dark chrome reads the app tokens ---- */
+.mpx-root > .mpx-head { display: block; padding: 0; background: transparent; border-bottom: 0; }
+.mpx-root > .mpx-head > .ck-bar { position: static; margin: 0.5rem 0.5rem 0.25rem; padding: 0.5rem 0.9rem; }
+body[data-style="calm"][data-theme] .mpx-root {
+  --app-bg: inherit; --app-panel: inherit; --app-card: inherit; --app-border: inherit; --app-border-strong: inherit; --app-text: inherit; --app-muted: inherit;
+  --app-bg-rgb: inherit; --app-panel-rgb: inherit; --app-card-rgb: inherit; --app-muted-rgb: inherit;
+  --mpx-gap: var(--app-bg);
+  --mpx-panel: var(--app-panel);
+  --mpx-well: var(--app-inset);
+  --mpx-head: var(--app-bg);
+  --mpx-line: var(--app-border-subtle);
+  --mpx-line-strong: var(--app-border);
+  --mpx-text: var(--app-text);
+  --mpx-dim: var(--app-muted);
+  --mpx-hover: rgb(var(--app-accent-rgb) / 0.08);
+  color-scheme: inherit;
+}
+body[data-style="calm"][data-theme] .mpx-root .mpx-places,
+body[data-style="calm"][data-theme] .mpx-root .mpx-side { border-radius: var(--radius-md); }
+
+/* ---- Script Generator: Runs, Wizard, Library, Settings bodies ---- */
+.sg-page .sg-card,
+.sg-page .sg-editor,
+.sg-page .sg-list { border-color: var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
+.sg-page .sg-card { padding: 0.9rem 1rem; }
+.sg-page .sg-card > h2,
+.sg-page .sg-card > h3 { font-size: var(--fs-md); font-weight: 650; }
+.sg-page .sg-preview-box { border-color: var(--app-border-strong); border-radius: var(--radius-md); background: var(--app-inset); }
+.sg-page .sg-input { border-color: var(--app-border-strong); border-radius: var(--radius-md); background: var(--app-inset); }
+.sg-page .sg-input:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 1px; }
+.sg-page .sg-pre { border: 1px solid var(--app-border); border-radius: var(--radius-md); background: var(--app-inset); }
+.sg-page .sg-field__label { color: var(--app-text); }
+.sg-page .sg-notice { border-color: var(--app-border); border-radius: var(--radius-md); background: var(--app-panel); color: var(--app-text); }
+.sg-page .sg-warning { border-color: var(--app-warm); border-radius: var(--radius-md); background: rgb(var(--app-warm-rgb) / 0.14); color: var(--app-text); }
+.sg-page .sg-issue-error { color: var(--app-danger); }
+.sg-page .sg-issue-warning { color: var(--app-warm); }
+.sg-page .sg-checks .is-bad { color: var(--app-danger); }
+.sg-page .sg-chip { border-color: var(--app-border); background: var(--app-inset); color: var(--app-text); }
+.sg-page .sg-table-wrap { border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
+.sg-page .sg-table th { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--app-border); }
+.sg-page .sg-table td { padding: 0.5rem 0.7rem; border-top: 1px solid var(--app-border-subtle); }
+.sg-page .sg-table tbody tr:first-child td { border-top: 0; }
+.sg-page .sg-table tbody tr:hover { background: rgb(var(--app-accent-rgb) / 0.06); }
+.sg-page .sg-list__item { border-radius: var(--radius-md); }
+.sg-page .sg-list__item.is-selected { border-color: var(--app-accent); background: rgb(var(--app-accent-rgb) / 0.12); }
+.sg-page .sg-list__item:hover { background: rgb(var(--app-accent-rgb) / 0.08); }
+.sg-page .sg-tab { border-color: var(--app-border); border-radius: 999px; background: var(--app-inset); color: var(--app-muted); font-weight: 600; }
+.sg-page .sg-tab:hover { border-color: var(--app-border-strong); background: var(--app-inset); color: var(--app-text); }
+.sg-page .sg-tab.is-active { border-color: var(--app-accent); background: rgb(var(--app-accent-rgb) / 0.14); color: var(--app-accent-strong); }
+.sg-page .sg-steps { padding: 0.25rem; border: 1px solid var(--app-border); border-radius: 999px; background: var(--app-panel); }
+.sg-page .sg-step { border-color: transparent; }
+.sg-page .sg-step.is-active { border-color: var(--app-accent); background: rgb(var(--app-accent-rgb) / 0.14); color: var(--app-accent-strong); }
+.sg-page .sg-step.is-done { border-color: var(--app-success); }
+.sg-page .sg-step:not(.is-off):hover { background: rgb(var(--app-accent-rgb) / 0.08); }
+.sg-page .sg-status { border-top-color: var(--app-border); }
+.sg-page .sg-status__warn { color: var(--app-warm); }
+.sg-page .sg-link { color: var(--app-accent-strong); }
+.sg-page .sg-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); align-items: start; gap: 0.9rem; }
+.sg-page .sg-settings > .sg-card:first-child { grid-column: 1 / -1; }
+.sg-page .sg-wizard__side .sg-card { padding: 0.8rem 0.9rem; }
