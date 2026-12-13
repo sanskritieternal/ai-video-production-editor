@@ -8,6 +8,7 @@ import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrar
 import { StatusLine } from './StatusLine';
 import { ActionBar } from '../../components/calm/CalmParts';
 import '../generatorsCalm.css';
+import '../calmBodiesH.css';
 
 const ScriptGeneratorSettingsWorkspace: React.FC = () => {
   const library = useLibrary();

@@ -20,6 +20,8 @@ import type { MediaPagePrefs } from './mediaStore';
 import { EntryThumb, MediaCard, MediaRow, Waveform, entryKindLabel } from './MediaCard';
 import type { EntryMeta } from './MediaCard';
 import { registerLiveCommands } from '../../mcp/liveCommands';
+import { ActionBar } from '../../components/calm/CalmParts';
+import '../calmBodiesH.css';
 import './mediaPro.css';
 
 export interface MediaImportPageProps {
@@ -970,12 +972,8 @@ const MediaImportPage: React.FC<MediaImportPageProps> = ({
             data-automation-id="media.page"
             onKeyDown={handleKeyDown}
         >
-            <header className="mpx-head">
-                <div className="mpx-head__title"><Upload className="w-4 h-4" /><strong>Import</strong></div>
-                <div className="mpx-head__project" title={currentProjectPath || undefined}>
-                    <span>Project</span><strong>{projectLabel}</strong>
-                    <small>{currentProjectPath || 'No project folder selected'}</small>
-                </div>
+            <header className="mpx-head" title={currentProjectPath || undefined}>
+                <ActionBar title="Import" hint={`Project ${projectLabel} · ${currentProjectPath || 'No project folder selected'}`} />
             </header>
 
             {/* ── Left: places ── */}

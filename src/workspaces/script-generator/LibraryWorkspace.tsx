@@ -11,6 +11,7 @@ import { useLibrary } from './useLibrary';
 import { StatusLine } from './StatusLine';
 import { ActionBar } from '../../components/calm/CalmParts';
 import '../generatorsCalm.css';
+import '../calmBodiesH.css';
 import { REIMPORT_KINDS, type ReimportKind } from '../../scriptgen/folderReimport.ts';
 
 type TabKey = 'niches' | 'structures' | 'styles' | 'presets' | 'music' | 'extras';

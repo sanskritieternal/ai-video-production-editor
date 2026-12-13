@@ -31,3 +31,4 @@ The Wizard works on the run you have open. Its steps are Brief, Research, Bible,
 - Paid models use your provider's credits.
 - Writing files as a folder and creating a new project folder need the desktop app.
 - Import brings in text and plans. Reference pictures and shot frames that do not exist yet are made later in the project.
+- The steps bar, the brief form and the Check panel use the same look as the other pages. Nothing was removed; each step still opens only after the one before is approved.
