@@ -27,3 +27,4 @@ The Projects page lists your saved projects. Use it to start a new project or sw
 - The app runs one window and one project at a time. Starting it a second time brings the open window forward instead of opening another. To work on another project, open it from here.
 - **Earlier versions** (project menu) has a name box and **Keep this version**. It keeps a copy of the project as it was last saved; a change you made a moment ago may not be in it yet. The editor keeps its own automatic copies and throws the oldest away; the copies you name are kept (up to 50).
 - The Activity drawer lists **Recent messages** under the tasks: the last 200 notices the editor showed, so a message that faded away can be read again.
+- The bar at the top holds "New Project" and "Open Project Folder". With no recent projects the page tells you to save a project first.
