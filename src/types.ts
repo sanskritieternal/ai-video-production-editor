@@ -276,6 +276,14 @@ export type SetDesignAsset = {
     roughness?: number;
     opacity?: number;
     transparent?: boolean;
+    /** Simple pattern drawn over the colour (see src/setdesign/sceneTextures.ts). No picture file, no paid generation. */
+    texture?: {
+      preset: 'checker' | 'stripes' | 'bricks' | 'planks' | 'dots' | 'grid' | 'noise';
+      /** Second colour of the pattern; default a darker shade of the base colour. */
+      color2?: string;
+      /** How many times the pattern repeats across the surface, 1..32. */
+      repeat?: number;
+    };
   };
 };
 
@@ -391,6 +399,8 @@ export type SetDesignGroup = {
   id: string;
   name: string;
   memberIds: string[];
+  /** The group this one sits inside (a tree in the outliner; moving the parent moves this group too). */
+  parentId?: string;
 };
 
 export type SetDesignState = {

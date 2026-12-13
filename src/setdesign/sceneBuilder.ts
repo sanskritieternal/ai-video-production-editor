@@ -18,6 +18,7 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 import type { SetDesignAsset, SetDesignCameraObject, SetDesignLight, SetDesignShading, SetDesignState } from '../types';
 import { verticalFovDeg, viewOffsetForShift } from './cameraMath.ts';
+import { TEXTURE_SIZE, drawTexture, normalizeTexture, textureKey, type TextureSpec } from './sceneTextures.ts';
 
 const DEG = Math.PI / 180;
 
@@ -106,13 +107,52 @@ const depthMaterial = () => new THREE.ShaderMaterial({
   fragmentShader: 'uniform float near; uniform float far; varying float vDepth; void main() { float d = clamp((vDepth - near) / max(far - near, 1e-4), 0.0, 1.0); gl_FragColor = vec4(vec3(1.0 - d), 1.0); }',
 });
 
-const assetMaterial = (asset: SetDesignAsset) => new THREE.MeshStandardMaterial({
-  color: new THREE.Color(asset.material?.color || '#b4b4b8'),
-  roughness: asset.material?.roughness ?? 0.8,
-  metalness: asset.material?.metalness ?? 0,
-  transparent: (asset.material?.opacity ?? 1) < 1,
-  opacity: asset.material?.opacity ?? 1,
-});
+const textureCache = new Map<string, THREE.CanvasTexture>();
+
+/** A pattern drawn from the base colour (sceneTextures.ts); null where there is no canvas (tests). */
+const patternTexture = (base: string, spec: TextureSpec): THREE.CanvasTexture | null => {
+  if (typeof document === 'undefined') return null;
+  const key = textureKey(base, spec);
+  let texture = textureCache.get(key);
+  if (!texture) {
+    const canvas = document.createElement('canvas');
+    canvas.width = TEXTURE_SIZE;
+    canvas.height = TEXTURE_SIZE;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    drawTexture(context, TEXTURE_SIZE, base, spec);
+    texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    textureCache.set(key, texture);
+  }
+  return texture;
+};
+
+const assetMaterial = (asset: SetDesignAsset) => {
+  const spec = normalizeTexture(asset.material?.texture);
+  const base = asset.material?.color || '#b4b4b8';
+  const material = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(base),
+    roughness: asset.material?.roughness ?? 0.8,
+    metalness: asset.material?.metalness ?? 0,
+    transparent: (asset.material?.opacity ?? 1) < 1,
+    opacity: asset.material?.opacity ?? 1,
+  });
+  const pattern = spec ? patternTexture(base, spec) : null;
+  if (spec && pattern) {
+    // The pattern carries the colours, so the material colour is white. Each material gets its
+    // own texture object so the repeat can differ between objects that share a pattern.
+    const own = pattern.clone();
+    own.needsUpdate = true;
+    own.repeat.set(spec.repeat ?? 4, spec.repeat ?? 4);
+    material.map = own;
+    material.color.set('#ffffff');
+  }
+  return material;
+};
 
 /** Signature of everything that requires rebuilding an asset's meshes. */
 const assetSignature = (asset: SetDesignAsset) => JSON.stringify([asset.kind, asset.primitive, asset.url, asset.format, asset.material]);
@@ -278,6 +318,7 @@ export const createSetScene = (options: SetSceneOptions) => {
       if (mesh.userData.styleKey === key) continue;
       mesh.userData.styleKey = key;
       const previous = mesh.userData.styledMaterial as THREE.Material | undefined;
+      (previous as THREE.MeshStandardMaterial | undefined)?.map?.dispose();
       previous?.dispose();
       mesh.userData.styledMaterial = undefined;
       if (pass === 'depth') mesh.material = depth;

@@ -11,6 +11,7 @@
 - `src/workspaces/set-pro/Outliner.tsx`
 - `src/workspaces/set-pro/PropertiesEditor.tsx`
 - `src/workspaces/set-pro/SetProWorkspace.tsx`
+- `src/workspaces/set-pro/Timeline.tsx`
 - `src/workspaces/set-pro/Viewport3D.tsx`
 - `src/workspaces/set-pro/ui.tsx`
 
@@ -70,7 +71,7 @@ Record types from `src/types.ts` and the service files that this area names. Int
 | `rotation` | SetDesignTransform |  |
 | `scale` | SetDesignTransform |  |
 | `attribution?` | { author: string; license: string; url?: string; } |  |
-| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; } |  |
+| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; texture?: { preset: 'checker' \| 'stripes' \| 'bricks' \| 'planks' \| 'dots' \| 'grid' \| 'noise'; color2?: string; repeat?: number; }; } | How many times the pattern repeats across the surface, 1..32. |
 
 #### `SetDesignLight`
 

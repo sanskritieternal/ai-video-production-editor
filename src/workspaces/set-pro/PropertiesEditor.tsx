@@ -3,7 +3,7 @@
  * Object Data (Camera/Light) and Material. Every field runs a command, so it is undoable
  * and reachable by agents with the same names.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box, Clapperboard, Copy, Globe, Lightbulb, Monitor, Paintbrush, Video } from 'lucide-react';
 import type { SetDesignCameraObject, SetDesignLight, SetDesignState } from '../../types';
 import type { SetDesignUiState } from '../../setdesign/commands.ts';
@@ -12,6 +12,7 @@ import { describeCamera, horizontalFovDeg, LENS_PRESETS_MM, SENSOR_PRESETS } fro
 import { findSceneObject, getActiveCamera, type SceneObjectRef } from '../../setdesign/sceneModel.ts';
 import { kelvinToHex } from '../../setdesign/sceneBuilder.ts';
 import { setDesignBus } from '../../setdesign/bus.ts';
+import { DEFAULT_REPEAT, DEFAULT_SURFACE_COLOUR, MAX_REPEAT, MIN_REPEAT, TEXTURE_PRESETS, drawTexture, normalizeTexture, secondColour, type TexturePreset } from '../../setdesign/sceneTextures.ts';
 import { NumberField, ObjectIcon, Panel, Prop, runCommand } from './ui.tsx';
 
 type Tab = 'output' | 'scene' | 'world' | 'object' | 'data' | 'material';
@@ -307,10 +308,22 @@ const LightTab: React.FC<{ light: SetDesignLight; onError: (m: string) => void }
   );
 };
 
+/** A small picture of a pattern, drawn with the same code that paints the surface. */
+const TexturePreview: React.FC<{ preset: TexturePreset; base: string; color2?: string }> = ({ preset, base, color2 }) => {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const context = ref.current?.getContext('2d');
+    if (context) drawTexture(context, 64, base, { preset, ...(color2 ? { color2 } : {}) });
+  }, [preset, base, color2]);
+  return <canvas ref={ref} width={64} height={64} style={{ width: '100%', height: '100%', display: 'block', position: 'absolute', inset: 0 }} aria-hidden="true" />;
+};
+
 const MaterialTab: React.FC<{ objectRef: Extract<SceneObjectRef, { kind: 'asset' }>; onError: (m: string) => void }> = ({ objectRef, onError }) => {
   const asset = objectRef.object;
   const material = asset.material || {};
   const update = (patch: Record<string, unknown>) => runCommand('object.update', { object: asset.id, ...patch }, onError);
+  const texture = normalizeTexture(material.texture);
+  const setTexture = (patch: { preset: TexturePreset | 'none'; color2?: string; repeat?: number }) => runCommand('material.texture', { objects: [asset.id], ...patch }, onError);
   return (
     <>
       <Crumb type={asset.kind === 'model' ? 'model' : asset.primitive || 'box'} name={asset.name} />
@@ -320,6 +333,25 @@ const MaterialTab: React.FC<{ objectRef: Extract<SceneObjectRef, { kind: 'asset'
         <Prop label="Roughness"><NumberField value={material.roughness ?? 0.8} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ roughness: v })} automationId="setdesign-material-roughness" /></Prop>
         <Prop label="Metalness"><NumberField value={material.metalness ?? 0} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ metalness: v })} /></Prop>
         <Prop label="Opacity"><NumberField value={material.opacity ?? 1} digits={3} step={0.01} min={0} max={1} slider {...edit('Material')} onChange={(v) => update({ opacity: v })} /></Prop>
+      </Panel>
+      <Panel title="Pattern" automationId="setdesign-props-pattern">
+        <div className="sdx-note">A simple pattern over the base color. It needs no picture file and costs nothing. It shows in Material Preview, Rendered and reference frames (not in Solid or Clay).</div>
+        <div className="sdx-texture-grid">
+          <button type="button" className={`sdx-texture-tile${texture ? '' : ' is-on'}`} title="No pattern" onClick={() => setTexture({ preset: 'none' })} data-automation-id="setdesign-texture-none"><span>None</span></button>
+          {TEXTURE_PRESETS.map((preset) => (
+            <button key={preset.id} type="button" className={`sdx-texture-tile${texture?.preset === preset.id ? ' is-on' : ''}`} title={preset.hint} onClick={() => setTexture({ preset: preset.id })} style={{ position: 'relative' }} data-automation-id={`setdesign-texture-${preset.id}`}>
+              <TexturePreview preset={preset.id} base={material.color || DEFAULT_SURFACE_COLOUR} color2={texture?.color2} />
+              <span style={{ position: 'relative' }}>{preset.label}</span>
+            </button>
+          ))}
+        </div>
+        {texture && (
+          <>
+            <Prop label="Second color"><input aria-label="Second pattern color" type="color" value={texture.color2 || secondColour(material.color || DEFAULT_SURFACE_COLOUR, texture)} onChange={(event) => setTexture({ preset: texture.preset, color2: event.target.value })} style={{ width: '100%', height: 22 }} data-automation-id="setdesign-texture-color2" /></Prop>
+            <Prop label="Repeat"><NumberField value={texture.repeat ?? DEFAULT_REPEAT} digits={0} step={1} min={MIN_REPEAT} max={MAX_REPEAT} {...edit('Pattern')} onChange={(v) => setTexture({ preset: texture.preset, repeat: Math.round(v) })} automationId="setdesign-texture-repeat" /></Prop>
+          </>
+        )}
+        {asset.kind === 'model' && <div className="sdx-note">Imported models keep their own look; the pattern is meant for shapes you add here.</div>}
       </Panel>
     </>
   );

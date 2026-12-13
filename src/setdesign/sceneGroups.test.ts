@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { SetDesignState } from '../types';
-import { createGroup, dissolveGroup, findGroup, groupCentre, groupOf, removeGroupMembers, transformGroup, uniqueGroupName } from './sceneGroups.ts';
+import { allMemberIds, createGroup, dissolveGroup, findGroup, groupCentre, groupOf, groupTree, removeGroupMembers, setGroupParent, transformGroup, uniqueGroupName } from './sceneGroups.ts';
 import { createDefaultSetDesignState } from './sceneModel.ts';
 
 let n = 0;
@@ -85,4 +85,61 @@ test('ungroup and delete cleanup', () => {
   assert.deepEqual(left.groups![0].memberIds, ['b']);
   assert.deepEqual(removeGroupMembers(left, ['b']).groups, []);
   assert.equal(removeGroupMembers(scene(), ['a']).groups, undefined);
+});
+
+test('a group can sit inside another group and the outer one moves everything', () => {
+  let s = createGroup(scene(), 'Left', ['a'], makeId).scene;
+  s = createGroup(s, 'Right', ['b'], makeId).scene;
+  s = createGroup(s, 'Outer', ['c'], makeId).scene;
+  s = setGroupParent(s, 'Left', 'Outer').scene;
+  s = setGroupParent(s, 'Right', 'Outer').scene;
+  const tree = groupTree(s);
+  assert.equal(tree.length, 1);
+  assert.equal(tree[0].group.name, 'Outer');
+  assert.deepEqual(tree[0].children.map((n) => n.group.name), ['Left', 'Right']);
+  assert.equal(tree[0].children[0].depth, 1);
+  assert.deepEqual(allMemberIds(s, findGroup(s, 'Outer')!).sort(), ['a', 'b', 'c']);
+  const moved = transformGroup(s, 'Outer', { translate: v(0, 0, 2) });
+  assert.equal(moved.assets.find((a) => a.id === 'a')!.position.z, 2);
+  assert.equal(moved.assets.find((a) => a.id === 'b')!.position.z, 2);
+  assert.equal(moved.assets.find((a) => a.id === 'c')!.position.z, 6);
+  // moving only the inner group leaves the others
+  const inner = transformGroup(s, 'Left', { translate: v(0, 0, 1) });
+  assert.equal(inner.assets.find((a) => a.id === 'b')!.position.z, 0);
+});
+
+test('a group cannot go inside itself or below itself', () => {
+  let s = createGroup(scene(), 'Outer', ['a'], makeId).scene;
+  s = createGroup(s, 'Inner', ['b'], makeId).scene;
+  s = setGroupParent(s, 'Inner', 'Outer').scene;
+  assert.throws(() => setGroupParent(s, 'Outer', 'Outer'), /inside itself/);
+  assert.throws(() => setGroupParent(s, 'Outer', 'Inner'), /inside itself or inside a group below/);
+  assert.throws(() => setGroupParent(s, 'Inner', 'Nope'), /No group "Nope"/);
+  const out = setGroupParent(s, 'Inner', null).scene;
+  assert.equal(findGroup(out, 'Inner')!.parentId, undefined);
+});
+
+test('dissolving a group lifts its child groups; emptied groups keep their children', () => {
+  let s = createGroup(scene(), 'Top', ['a'], makeId).scene;
+  s = createGroup(s, 'Mid', ['b'], makeId).scene;
+  s = createGroup(s, 'Low', ['c'], makeId).scene;
+  s = setGroupParent(s, 'Mid', 'Top').scene;
+  s = setGroupParent(s, 'Low', 'Mid').scene;
+  const lifted = dissolveGroup(s, 'Mid').scene;
+  assert.equal(findGroup(lifted, 'Low')!.parentId, findGroup(lifted, 'Top')!.id);
+  // Mid has no direct member left but still holds Low, so it stays
+  const emptied = removeGroupMembers(s, ['b']);
+  assert.ok(findGroup(emptied, 'Mid'));
+  // once Low is empty too, both go
+  const gone = removeGroupMembers(emptied, ['c']);
+  assert.equal(findGroup(gone, 'Mid'), null);
+  assert.equal(findGroup(gone, 'Low'), null);
+  assert.ok(findGroup(gone, 'Top'));
+});
+
+test('a loop in stored data does not hang the tree', () => {
+  const s = createGroup(scene(), 'A', ['a'], makeId).scene;
+  const looped: SetDesignState = { ...s, groups: [{ id: 'g1', name: 'One', memberIds: ['a'], parentId: 'g2' }, { id: 'g2', name: 'Two', memberIds: ['b'], parentId: 'g1' }] };
+  assert.equal(groupTree(looped).length, 1);
+  assert.equal(allMemberIds(looped, looped.groups![0]).length, 2);
 });
