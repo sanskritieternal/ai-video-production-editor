@@ -24,6 +24,8 @@ const SingleSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwit
 
   const groups = useMemo(() => buildSingleSidebar(nav, String(activeWorkspace), pinned, folded), [nav, activeWorkspace, pinned, folded]);
   const entries = useMemo(() => buildPaletteEntries(nav), [nav]);
+  // On the Edit page Ctrl K splits the clip (see shouldOpenPalette), so the hint is not shown there.
+  const keyOpensPalette = shouldOpenPalette({ key: 'k', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, String(activeWorkspace));
   const hasDeliver = nav.items.some((item) => item.id === 'EXPORT');
 
   useEffect(() => {
@@ -59,10 +61,10 @@ const SingleSidebar: React.FC<AppSidebarProps> = ({ nav, activeWorkspace, onSwit
             <span className="sg__project-status">{projectStatus.label}</span>
           </span>
         </button>
-        <button type="button" className="sg__find" onClick={() => setPaletteOpen(true)} title="Find a page or tool (Ctrl K)">
+        <button type="button" className="sg__find" onClick={() => setPaletteOpen(true)} title={keyOpensPalette ? 'Find a page or tool (Ctrl K)' : 'Find a page or tool (on the Edit page Ctrl K splits the clip)'}>
           <SearchIcon className="w-4 h-4" />
           <span className="sg__find-text">Find a page or tool…</span>
-          <kbd>Ctrl K</kbd>
+          {keyOpensPalette ? <kbd>Ctrl K</kbd> : null}
         </button>
       </div>
 
