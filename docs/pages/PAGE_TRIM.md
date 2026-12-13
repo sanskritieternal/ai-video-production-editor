@@ -28,3 +28,4 @@ Use this page to assemble a rough cut fast and fine tune where clips meet. The p
 - Drag the divider to resize the timelines.
 - Cutting here does not use credits.
 - In the Calm single sidebar style the media pool is narrower, so the viewer is larger. Nothing else changes.
+- A one-frame trim and the arrow keys move by one frame of the project frame rate (for example 1/30 s at 30 fps), not always 1/24 s.

@@ -3,13 +3,14 @@
  * Click (or Enter when focused) to type: "00:00:05:12", "512", "+12" (frames),
  * "-1:00", "2.5s". Enter commits, Esc cancels. See timecodeInput.ts.
  */
-import React, { useEffect, useRef, useState } from 'react';
-import { formatTimecode, DEFAULT_TIMELINE_FPS } from '../../utils/timecode';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { formatTimecode, getActiveFrameRate, isActiveDropFrame, subscribeFrameRate } from '../../utils/timecode';
 import { parseTimecodeInput } from './timecodeInput';
 
 type Props = {
     value: number;
     onCommit: (seconds: number) => void;
+    /** Leave out to count in the project's frame rate (drop-frame included); a number counts at that whole rate. */
     fps?: number;
     max?: number;
     disabled?: boolean;
@@ -18,7 +19,12 @@ type Props = {
     title?: string;
 };
 
-const TimecodeField: React.FC<Props> = ({ value, onCommit, fps = DEFAULT_TIMELINE_FPS, max, disabled, className = '', automationId, title }) => {
+// A stable snapshot of the project rate, so the readout follows a rate change without reopening the project.
+const rateSnapshot = () => `${getActiveFrameRate().id}|${isActiveDropFrame() ? 'df' : 'ndf'}`;
+const subscribeRate = (onChange: () => void) => subscribeFrameRate(() => onChange());
+
+const TimecodeField: React.FC<Props> = ({ value, onCommit, fps, max, disabled, className = '', automationId, title }) => {
+    useSyncExternalStore(subscribeRate, rateSnapshot, rateSnapshot);
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState('');
     const [invalid, setInvalid] = useState(false);

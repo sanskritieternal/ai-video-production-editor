@@ -2,7 +2,7 @@
  * Timecode helpers shared by the editor monitors and the timeline.
  */
 
-import { getFrameRate, secondsToTimecode, timecodeToSeconds, type FrameRate } from './frameRate.ts';
+import { getFrameRate, secondsToTimecode, timecodeBaseFromFps, timecodeToSeconds, type FrameRate, type TimecodeBase } from './frameRate.ts';
 
 export const DEFAULT_TIMELINE_FPS = 24;
 
@@ -25,6 +25,8 @@ export const setActiveFrameRate = (id: unknown, dropFrame = false): void => appl
 export const changeFrameRate = (id: unknown, dropFrame = false): void => applyRate(id, dropFrame, 'user');
 export const getActiveFrameRate = (): FrameRate => activeRate;
 export const isActiveDropFrame = (): boolean => activeDropFrame;
+/** The open project's rate and drop-frame mode as one value, for code that parses typed timecode. */
+export const getActiveTimecodeBase = (): TimecodeBase => ({ rate: activeRate, dropFrame: activeDropFrame });
 /** The exact frames per second of the open project (23.976 is 24000/1001). */
 export const timelineFps = (): number => activeRate.fps;
 
@@ -33,16 +35,10 @@ const pad = (value: number, size = 2) => Math.floor(Math.max(0, value)).toString
 /** Formats seconds as HH:MM:SS:FF. Returns a dashed placeholder for empty values. */
 export const formatTimecode = (seconds: number | null | undefined, fps?: number): string => {
     if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return '--:--:--:--';
-    // Without a rate the project's rate is used, drop-frame included; a rate that is passed in is counted as before.
+    // Without a rate the project's rate is used, drop-frame included. A rate that is passed in is counted in the frame-rate model too
+    // (29.97 is counted at 30 frames a second on the real clock, not at a fractional frame count), without drop-frame.
     if (fps === undefined) return secondsToTimecode(seconds, activeRate, activeDropFrame);
-    const safe = Math.max(0, seconds);
-    const totalFrames = Math.round(safe * fps);
-    const frames = totalFrames % fps;
-    const totalSeconds = Math.floor(totalFrames / fps);
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const secs = totalSeconds % 60;
-    return `${pad(hours)}:${pad(minutes)}:${pad(secs)}:${pad(frames)}`;
+    return secondsToTimecode(seconds, timecodeBaseFromFps(fps > 0 ? fps : 24).rate, false);
 };
 
 /** Short label for ruler ticks: "0:05", "1:30", or "0.5s" for sub-second steps. */
