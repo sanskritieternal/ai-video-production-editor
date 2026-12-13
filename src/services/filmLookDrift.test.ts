@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DEFAULT_DRIFT_METRICS, describeDriftReport, findLookDrift, frameStats, MIN_SHOTS_FOR_DRIFT, type FrameStats } from './filmLookDrift.ts';
+import { hubLogicFileNames } from '../workspaces/project-hub/hubSource.ts';
 
 const flat = (r: number, g: number, b: number, width = 20, height = 20): Uint8ClampedArray => {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -11,7 +12,7 @@ const flat = (r: number, g: number, b: number, width = 20, height = 20): Uint8Cl
 
 const hubWithPhases = () => {
   const dir = new URL('../workspaces/project-hub/', import.meta.url);
-  const files = [new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), ...readdirSync(dir).filter((name) => /Phase\.tsx$/.test(name)).map((name) => new URL(name, dir))];
+  const files = [new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), ...readdirSync(dir).filter((name) => /Phase\.tsx$/.test(name)).map((name) => new URL(name, dir)), ...hubLogicFileNames().map((name) => new URL(name, dir))];
   return files.map((url) => readFileSync(url, 'utf8').replace(/\r\n/g, '\n')).join('\n');
 };
 test('a flat grey picture has no contrast, no warmth and no colour (APP-150, part 4)', () => {

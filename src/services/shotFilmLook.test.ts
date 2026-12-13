@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildFilmLookPrompt, normalizeFilmLook, setFilmLookLocked } from './filmLook.ts';
 import { buildShotFilmLookPrompt, describeFilmLookOverride, normalizeFilmLookOverride, resolveShotFilmLook } from './shotFilmLook.ts';
+import { readHubSource } from '../workspaces/project-hub/hubSource.ts';
 
 const project = { primaryId: 'amber', layerIds: ['optical-vignette'], intensity: 70 };
 
@@ -67,7 +68,7 @@ test('the shot card line says what the shot does and why', () => {
 });
 
 test('the workspace builds the storyboard, angle and motion-writer styles per shot (APP-150)', () => {
-  const source = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const source = readHubSource();
   assert.match(source, /const buildStoryboardPrompt = \(promptCore: string\) => \[\n\s+stylePromptForShot\(shot\),/);
   assert.match(source, /const anglePrompt = \[\n\s+stylePromptForShot\(shot\),/);
   assert.match(source, /const buildShotStylePrompt = \(shot: ShotPrompt\) =>\n\s+\[projectStyleForShot\(shot\)/);
@@ -75,7 +76,7 @@ test('the workspace builds the storyboard, angle and motion-writer styles per sh
 });
 
 test('a shot whose film look differs from the shot before it does not use the previous picture as a reference, unless forced on (APP-150)', () => {
-  const source = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const source = readHubSource();
   assert.match(source, /if \(previousShot && shot\.usePreviousShotContext !== true && usePreviousShotContext !== false\) \{\n\s+const filmLookOf = \(candidate: ShotPrompt\) => buildShotFilmLookPrompt\(storyBible\.filmLook, candidate\.filmLookOverride, candidate\);\n\s+if \(filmLookOf\(previousShot\) !== filmLookOf\(shot\)\) \{\n\s+usePreviousShotContext = false;/);
   // The two looks that decide it: a shot with its own setting differs from one that follows the project, and two that follow it do not.
   const project = { primaryId: 'amber', intensity: 70 };

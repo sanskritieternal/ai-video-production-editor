@@ -6,6 +6,7 @@ import {
   CAMERA_MOVEMENT_PRESETS, CAMERA_PRESET_OPTIONS, describeUnknownPresets, LENS_PRESET_OPTIONS, LIGHTING_PRESET_OPTIONS,
   normalizeShotPresetFields, resolvePresetId, SHOT_TYPE_PRESET_OPTIONS,
 } from './shotPresetIds.ts';
+import { readHubSource } from '../workspaces/project-hub/hubSource.ts';
 
 // APP-187, list part: movements added without a video-model test.
 const NEW_ORBITS = ['orbit-clockwise', 'orbit-counter-clockwise', 'orbit-quarter', 'orbit-half', 'spiral-up', 'spiral-in'];
@@ -21,7 +22,7 @@ const block = (source: string, start: string) => {
 };
 
 test('the id lists match the presets the editor renders', () => {
-  const hub = readFileSync(new URL('../workspaces/ProjectHubWorkspace.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const hub = readHubSource();
   // The camera and lens lists are read from cameraData.ts directly (B-003); the editor's own lists are built from it.
   assert.deepEqual(CAMERA_PRESET_OPTIONS, CAMERA_BODIES.map(({ id, label }) => ({ id, label })));
   assert.deepEqual(LENS_PRESET_OPTIONS, LENS_SPECS.map(({ id, label }) => ({ id, label })));
