@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LudwigKienle/ai-video-production-editor/releases/latest"><img src="https://img.shields.io/badge/Download-macOS%20DMG%20%7C%20Windows%20EXE-238636?style=for-the-badge&logo=github&logoColor=white" alt="Download the desktop app" /></a>
+  <a href="https://github.com/LudwigKienle/ai-video-production-editor/releases/latest"><img src="https://img.shields.io/badge/Download%20upstream-macOS%20DMG%20%7C%20Windows%20EXE-238636?style=for-the-badge&logo=github&logoColor=white" alt="Download the upstream desktop app (builds published by the original project, LudwigKienle)" /></a>
   <a href="https://youtu.be/p99IG1m5ybU"><img src="https://img.shields.io/badge/Watch-Getting%20started%20%284%20min%29-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the getting-started tutorial" /></a>
   <a href="https://youtu.be/-6jo636vRSw?si=v5XSwSIz4WfLtE9z"><img src="https://img.shields.io/badge/Watch-Launch%20trailer-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the launch trailer" /></a>
   <a href="https://github.com/LudwigKienle/ai-video-production-editor/stargazers"><img src="https://img.shields.io/badge/%E2%AD%90-Star%20the%20repo-0969DA?style=for-the-badge" alt="Star the repository" /></a>
@@ -153,8 +153,8 @@ open-weights models for images and video.
 **New here?** Follow the [First 10 Minutes Walkthrough](docs/FIRST_10_MINUTES.md) or watch the [4-minute setup video](https://youtu.be/p99IG1m5ybU).
 
 **Just want the app?** Download the newest installer from
-[GitHub Releases](https://github.com/LudwigKienle/ai-video-production-editor/releases/latest)
-(signed macOS `.dmg`, Windows `.exe`), open it, add at least one provider key
+[upstream GitHub Releases](https://github.com/LudwigKienle/ai-video-production-editor/releases/latest)
+(signed macOS `.dmg` and Windows `.exe`, published by the original project; this link goes to the upstream repository, not to this fork), open it, add at least one provider key
 in Settings, choose a project folder.
 
 **Developers:**
