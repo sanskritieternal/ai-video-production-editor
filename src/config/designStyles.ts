@@ -1,7 +1,7 @@
 /**
  * The visual styles of the app, in one place. The Design system page applies them to the running app
  * and scripts/build-style-mockups.mjs draws the HTML samples from the same values, so the two cannot
- * differ. "vivid" is the default (owner, 2026-12-05); "classic" is the look from before it and adds
+ * differ. "calm" is the default (owner, 2026-12-13; "vivid" was the default from 2026-12-05); "classic" is the look from before Vivid and adds
  * nothing to the page. No imports here: Node tests and the mockup script read this file directly.
  */
 
@@ -231,7 +231,7 @@ export const DESIGN_STYLES: DesignStyle[] = [
 export const DESIGN_STYLE_STORAGE_KEY = 'ui_style_v1';
 /** The look before Vivid: no style sheet at all, the list sidebar and the plain Home. */
 export const CLASSIC_DESIGN_STYLE: DesignStyleId = 'classic';
-export const DEFAULT_DESIGN_STYLE: DesignStyleId = 'vivid';
+export const DEFAULT_DESIGN_STYLE: DesignStyleId = 'calm';
 
 export const findDesignStyle = (id: string | null | undefined): DesignStyle | undefined =>
   DESIGN_STYLES.find((style) => style.id === id);

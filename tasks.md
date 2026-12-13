@@ -24,7 +24,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 |---|---|
 | Tracker rows (APP, GEN) | 30 |
 | Owner list (O-, L-) | 95 |
-| Plans in future-improvements/ | 9 of 79 |
+| Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 624 (listed at the end) |
 
 ## 1. Open tracker rows
@@ -48,7 +48,7 @@ Status "Needs you" or "Blocked (key)" means an agent cannot finish it alone: ask
 | APP-715 | App | Suggestion | Upstream Photo editor core: selection brush, 14 masked inpaint models, SAM 3, Copilot, Shot-Matcher, clone stamp, kept documents | Pending | Done 2026-12-10 (3.2.247): selection brush and Shot-Matcher, checked in a dev server. Magic wand, clone stamp and kept documents were already here. Left: more… |
 | APP-716 | App | Suggestion | Upstream Photo generative fill: non-destructive with layer masks, reference images, fixes | Pending | Done 2026-12-10 (3.2.247): layer masks, non-destructive fill, the result goes to the document it started in. Mask and brush checked in a dev server; no fill wa… |
 | APP-718 | App | Suggestion | Upstream 3D: agentic 3D builder, 3D Previs (storyboard to animated 3D, Mixamo), Set Design animation, MAGI-2 | Pending | Done 2026-12-10 (3.2.247): 3D Previs page and the free 3D libraries (models and HDRI). Libraries use the app's own request bridge, not upstream's separate down… |
-| APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 (default flip… |
+| APP-781 | App | Improvement | A calmer look and one sidebar, built page by page from the 54 design mockups | Pending | Stages 1 to 9 built on branch claude/plan96-redesign-mockups (2026-12-13), unit-tested and typechecked, not yet seen in the desktop app; stage 10 done 2026-12-… |
 | APP-054 | App | Improvement | One narrator voice across every clip (03) | Blocked (key) | You: a valid ElevenLabs key (the saved one is refused as invalid, 401); Gemini voice works as the alternative |
 | APP-062 | App | Issue | Features that cannot be tested without keys: real music and effects, Record narrator, Marketing images | Blocked (key) | You: a valid ElevenLabs key; a Replicate key for Lyria music and effects |
 | APP-283 | App | Improvement | Image, video and sound makers that are listed but not wired: Recraft, Luma, SkyReels, Decart, Topaz Labs, Bria AI, VEED, HeyGen, Mirelo AI, MAGI | Blocked (key) | Needs a fal or Replicate key and your say-so to spend credits: each endpoint's exact input fields must be read and one test run made before it is wired |
@@ -250,7 +250,7 @@ The status is read from each plan's own status line; open the file to see what i
 | [93-upstream-models-compare.md](future-improvements/93-upstream-models-compare.md) 93. Upstream models and providers: compare report | Open | option A built 2026-12-10 and released in 3.2.247 (merged to main). Options B and C not built. Tracker: APP-711. |
 | [94-upstream-mcp-compare.md](future-improvements/94-upstream-mcp-compare.md) 94. Upstream MCP (agent tools): compare report | Built or merged (check the file for leftovers) | option B built 2026-12-10 on branch claude/upstream-mcp, on top of claude/upstream-photo (not merged). Tracker: APP-714. |
 | [95-upstream-compositing-compare.md](future-improvements/95-upstream-compositing-compare.md) 95. Upstream compositing (Fusion, Nuke view, ACES, OpenEXR): compare report | Open | option A built 2026-12-10 (the ACES Transform effect and the export fix) and released in 3.2.247 (merged to main). Items 2 to 4 not built (float nodes, 3D and depth, OpenEXR). Tracker: APP-713, APP-7… |
-| [96-redesign-new-look-and-single-sidebar.md](future-improvements/96-redesign-new-look-and-single-sidebar.md) Plan 96: a calmer look and one sidebar, page by page | Open | stages 1 to 9 built 2026-12-13 on branch claude/plan96-redesign-mockups (page chrome on the calm parts; some page bodies, Moodboard, Sound, Import and the Script Generator bodies not redone), unit-te… |
+| [96-redesign-new-look-and-single-sidebar.md](future-improvements/96-redesign-new-look-and-single-sidebar.md) Plan 96: a calmer look and one sidebar, page by page | Built or merged (check the file for leftovers) | stages 1 to 9 built 2026-12-13 on branch claude/plan96-redesign-mockups (page chrome on the calm parts; some page bodies, Moodboard, Sound, Import and the Script Generator bodies not redone), unit-te… |
 
 ## 4. Completed and closed tracker rows
 
