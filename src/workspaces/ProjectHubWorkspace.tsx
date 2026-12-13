@@ -469,6 +469,7 @@ import WorldbuildingPhase from './project-hub/WorldbuildingPhase';
 import TeamPhase from './project-hub/TeamPhase';
 import { useTeamPhase } from './project-hub/useTeamPhase';
 import DirectorPhase from './project-hub/DirectorPhase';
+import { useLibraryPicker } from './project-hub/useLibraryPicker';
 import { useMoodboard } from './project-hub/useMoodboard';
 import { useProjectExports } from './project-hub/useProjectExports';
 import { useMarketingImages } from './project-hub/useMarketingImages';
@@ -1524,11 +1525,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         setNewCollaboratorName, setNewCollaboratorRole, setStorageLabel, setStorageProvider, setStorageUrl,
         storageLabel, storageLinks, storageProvider, storageUrl, syncProviderLabel, updateCollaborator,
     } = useTeamPhase({ projectPath, projectSync, setProjectSync, projectCollaboration, setProjectCollaboration, activeProfileName });
-    const [libraryPicker, setLibraryPicker] = useState<{ isOpen: boolean; target: LibraryTarget | null }>({ isOpen: false, target: null });
-    const [libraryAssets, setLibraryAssets] = useState<LibraryAsset[]>([]);
-    const [libraryStatus, setLibraryStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-    const [libraryError, setLibraryError] = useState<string | null>(null);
-    const [librarySearch, setLibrarySearch] = useState('');
     const [directorTreatment, setDirectorTreatment] = useState<DirectorTreatment | null>(null);
     const [pendingDirectorApply, setPendingDirectorApply] = useState<{
         shots: ShotPrompt[];
@@ -1657,16 +1653,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
         }
     }, [activeCharacter, activeCharacterSheetId]);
 
-    const openLibraryPicker = (target: LibraryTarget) => {
-        setLibrarySearch('');
-        setLibraryError(null);
-        setLibraryPicker({ isOpen: true, target });
-    };
-
-    const closeLibraryPicker = () => {
-        setLibraryPicker({ isOpen: false, target: null });
-    };
-
     const handleReferenceUpload = async (id: string, file: File) => {
         const base64 = await fileToBase64(file);
         const mime = file.type || 'image/png';
@@ -1676,126 +1662,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             : ref
         ));
     };
-
-    const handleLibrarySelect = (asset: LibraryAsset) => {
-        const target = libraryPicker.target;
-        if (!target) return;
-        if (target.kind === 'reference') {
-            setReferences(prev => prev.map(ref => ref.id === target.id
-                ? { ...ref, ...applyReferenceVersion(ref, asset.url, [], null) }
-                : ref
-            ));
-        } else {
-            setShotPrompts(prev => prev.map(shot => shot.shot === target.shot
-                ? { ...shot, ...applyShotVersion(shot, asset.url, null) }
-                : shot
-            ));
-        }
-        closeLibraryPicker();
-    };
-
-    useEffect(() => {
-        if (!libraryPicker.isOpen) return;
-        let isActive = true;
-
-        const loadLibraryAssets = async () => {
-            if (recentProjects.length === 0) {
-                setLibraryAssets([]);
-                setLibraryStatus('ready');
-                setLibraryError(null);
-                return;
-            }
-            if (typeof window !== 'undefined' && !window.electron?.project) {
-                setLibraryAssets([]);
-                setLibraryStatus('error');
-                setLibraryError('Asset library is available in the desktop app.');
-                return;
-            }
-
-            setLibraryStatus('loading');
-            setLibraryError(null);
-
-            const candidates = recentProjects.filter(project => project.path);
-            const results = await Promise.allSettled(
-                candidates.map(async project => {
-                    const loaded = await loadProjectFromFolder(project.path);
-                    const projectName = loaded.name || project.name || 'Untitled Project';
-                    const assets: LibraryAsset[] = [];
-
-                    (loaded.mediaItems || [])
-                        .filter(item => item.type === 'image' && item.url)
-                        .forEach((item, index) => {
-                            assets.push({
-                                id: `media-${project.path}-${item.id || index}`,
-                                name: item.name || 'image',
-                                url: item.url,
-                                projectName,
-                                source: item.source,
-                            });
-                        });
-
-                    (loaded.references || [])
-                        .filter(ref => ref.imageUrl)
-                        .forEach((ref, index) => {
-                            assets.push({
-                                id: `ref-${project.path}-${ref.id || index}`,
-                                name: ref.name || 'reference',
-                                url: ref.imageUrl!,
-                                projectName,
-                                detail: ref.type,
-                            });
-                        });
-
-                    (loaded.projectHub?.shotPrompts || [])
-                        .filter(shot => shot.imageUrl || shot.sketchUrl || shot.startFrameUrl)
-                        .forEach((shot, index) => {
-                            const url = shot.imageUrl || shot.sketchUrl || shot.startFrameUrl;
-                            if (!url) return;
-                            assets.push({
-                                id: `shot-${project.path}-${shot.shot}-${index}`,
-                                name: `Shot ${shot.shot}`,
-                                url,
-                                projectName,
-                                detail: 'storyboard',
-                            });
-                        });
-
-                    return assets;
-                })
-            );
-
-            if (!isActive) return;
-
-            const nextAssets: LibraryAsset[] = [];
-            let failures = 0;
-            results.forEach(result => {
-                if (result.status === 'fulfilled') {
-                    nextAssets.push(...result.value);
-                } else {
-                    failures += 1;
-                }
-            });
-
-            if (failures > 0 && nextAssets.length === 0) {
-                setLibraryError('Could not load assets from recent projects.');
-                setLibraryStatus('error');
-            } else {
-                setLibraryStatus('ready');
-            }
-            setLibraryAssets(nextAssets);
-        };
-
-        loadLibraryAssets().catch(error => {
-            if (!isActive) return;
-            setLibraryAssets([]);
-            setLibraryStatus('error');
-            setLibraryError(error instanceof Error ? error.message : 'Failed to load assets.');
-        });
-
-        return () => {
-            isActive = false;
-        };
-    }, [libraryPicker.isOpen, recentProjects]);
 
     const generatedVideos: MediaItem[] = shotPrompts
         .filter(s => s.videoUrl)
@@ -1807,15 +1673,6 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             source: 'generated',
             duration: 5
         }));
-    const filteredLibraryAssets = libraryAssets.filter(asset => {
-        const query = librarySearch.trim().toLowerCase();
-        if (!query) return true;
-        return (
-            asset.name.toLowerCase().includes(query) ||
-            asset.projectName.toLowerCase().includes(query) ||
-            (asset.detail || '').toLowerCase().includes(query)
-        );
-    });
     const activeInpaintShot = activeInpaintShotId
         ? shotPrompts.find(s => s.shot === activeInpaintShotId) || null
         : null;
@@ -3038,6 +2895,7 @@ const ProjectHubWorkspace: React.FC<ProjectHubWorkspaceProps> = ({
             generatedBy,
         };
     };
+    const { libraryAssets, libraryPicker, libraryStatus, libraryError, librarySearch, setLibrarySearch, filteredLibraryAssets, openLibraryPicker, closeLibraryPicker, handleLibrarySelect } = useLibraryPicker({ setReferences, applyReferenceVersion, setShotPrompts, applyShotVersion, recentProjects });
     const buildShotVersionList = (shot: ShotPrompt) => buildVersionList(shot.imageVersions, shot.imageUrl);
     const openShotCompare = (shot: ShotPrompt) => {
         const versions = buildShotVersionList(shot);
