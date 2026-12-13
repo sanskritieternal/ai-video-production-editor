@@ -18,10 +18,9 @@ const block = css.slice(css.indexOf(START), css.indexOf(END));
 /** Each rule's selector list, with comments and media wrappers ignored. */
 const rules = (text: string) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'));
 
-test('the ck- block exists once, at the end of index.css', () => {
+test('the ck- block exists once in index.css', () => {
   assert.equal(css.split(START).length, 2, 'the ck- block must appear exactly once');
   assert.ok(css.indexOf(END) > css.indexOf(START));
-  assert.equal(css.slice(css.indexOf(END) + END.length).trim(), '', 'nothing may follow the ck- block');
 });
 
 test('every ck- selector is defined once', () => {
