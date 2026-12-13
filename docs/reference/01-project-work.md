@@ -39,9 +39,11 @@
 - `src/workspaces/project-hub/anglePresets.ts`
 - `src/workspaces/project-hub/aspectRatio.ts`
 - `src/workspaces/project-hub/cameraPresets.ts`
+- `src/workspaces/project-hub/conceptMatching.ts`
 - `src/workspaces/project-hub/directorPersonas.ts`
 - `src/workspaces/project-hub/formatting.ts`
 - `src/workspaces/project-hub/hubPrefs.ts`
+- `src/workspaces/project-hub/hubSource.ts`
 - `src/workspaces/project-hub/modelCatalogs.ts`
 - `src/workspaces/project-hub/outfitAngleModels.ts`
 - `src/workspaces/project-hub/phases.ts`
@@ -50,6 +52,17 @@
 - `src/workspaces/project-hub/shotPresetAliases.ts`
 - `src/workspaces/project-hub/stepPanel.ts`
 - `src/workspaces/project-hub/types.ts`
+- `src/workspaces/project-hub/useConceptPhase.ts`
+- `src/workspaces/project-hub/useDirectorPhase.ts`
+- `src/workspaces/project-hub/useLibraryPicker.ts`
+- `src/workspaces/project-hub/useMarketingImages.ts`
+- `src/workspaces/project-hub/useMoodboard.ts`
+- `src/workspaces/project-hub/useProjectExports.ts`
+- `src/workspaces/project-hub/useScriptBreakdown.ts`
+- `src/workspaces/project-hub/useShotImageGeneration.ts`
+- `src/workspaces/project-hub/useShotVideoGeneration.ts`
+- `src/workspaces/project-hub/useTeamPhase.tsx`
+- `src/workspaces/project-hub/useWardrobeMatching.ts`
 
 ## Records and fields
 
@@ -684,6 +697,27 @@ Several takes of one shot watched side by side; the reviewer picks the one to cu
 | `treatment` | DirectorTreatment |  |
 
 > 1 internal state field is not listed here. See generated/PRODUCTION_BIBLE_MASTER.md, section 2.
+
+#### `SceneWallSceneCard`
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | string |  |
+| `sceneNumber` | number |  |
+| `sceneCode` | string |  |
+| `reelId?` | string |  |
+| `order` | number |  |
+| `slugline` | string |  |
+| `imageUrl?` | string |  |
+| `notes?` | string |  |
+| `vfxLabel?` | string |  |
+| `shotCards` | SceneWallShotCard[] |  |
+| `linkedShotNumbers?` | number[] |  |
+| `linkedReferenceIds?` | string[] |  |
+| `parked?` | boolean |  |
+| `parkedReason?` | string |  |
+| `originalReelId?` | string |  |
+| `sourceSlugline?` | string | Last screenplay heading associated with this card. Used to keep identity stable across inserts and reordering. |
 
 #### `SceneWallState`
 
