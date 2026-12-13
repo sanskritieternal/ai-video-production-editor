@@ -1,6 +1,6 @@
 # Plan 96: a calmer look and one sidebar, page by page
 
-Status: planned 2026-12-13, decisions answered and mockups updated 2026-12-13, not started; next is stage 1 on the owner's word. Tracker: APP-781. Owner decisions: O-222 (answered 2026-12-13, see "Decisions").
+Status: stages 1 to 9 built 2026-12-13 on branch claude/plan96-redesign-mockups (page chrome on the calm parts; some page bodies, Moodboard, Sound, Import and the Script Generator bodies not redone), unit-tested and typechecked, not yet seen live in the desktop app; stage 10 (default flip) waits for the owner. Tracker: APP-781. Owner: O-222, O-223.
 Mockups (the design to build from): `design-mockups/` (untracked on 2026-12-13): `00-design-kit.html`, `kit.css`, `shell.js`, `pages/index.html` (54 pages), `PAGE_SPEC.md`, `inventory/` (what the real pages hold), `qa/AUDIT.md` (completeness check).
 
 ## Goal
