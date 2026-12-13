@@ -96,3 +96,20 @@ export const frameDurationFraction = (frameRate: FrameRate): string => {
   const ntsc = Math.abs(frameRate.fps * 1.001 - frameRate.nominal) < 1e-9;
   return ntsc ? `1001/${frameRate.nominal * 1000}s` : `1/${frameRate.nominal}s`;
 };
+
+/** A frame rate and whether its timecode drops frame numbers: the pair a project saves as timelineFrameRate and timelineDropFrame. */
+export type TimecodeBase = { rate: FrameRate; dropFrame: boolean };
+
+/** The base a project's saved settings describe (an unknown id is 24 fps; drop-frame only counts where the rate allows it). */
+export const timecodeBaseFromSettings = (id: unknown, dropFrame: unknown): TimecodeBase => {
+  const rate = getFrameRate(id);
+  return { rate, dropFrame: dropFrame === true && rate.canDropFrame };
+};
+
+/** A measured or typed whole frames-per-second value as a base: a known rate (29.97, 23.976 ...) is used exactly, any other rate is counted at its rounded whole number. */
+export const timecodeBaseFromFps = (fps: number): TimecodeBase => {
+  const known = nearestFrameRate(fps);
+  if (Number.isFinite(fps) && fps > 0 && Math.abs(known.fps - fps) < 0.01) return { rate: known, dropFrame: false };
+  const whole = Number.isFinite(fps) && fps >= 1 ? Math.round(fps) : 24;
+  return { rate: { id: `custom-${whole}`, label: `${whole} fps`, fps: whole, nominal: whole, canDropFrame: false }, dropFrame: false };
+};

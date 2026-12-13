@@ -23,12 +23,12 @@ import {
 import { adjacentEditPoint, editPoints, extractRange, liftRange, rangeEditTracks, rippleDeleteLinkedClips } from '../../workspaces/edit-pro/editOps.ts';
 import { isLinkedSelectionEnabled } from '../../workspaces/edit-pro/linkedSelection.ts';
 import { parseTimecodeInput } from '../../workspaces/edit-pro/timecodeInput.ts';
+import { timecodeBaseFromSettings } from '../../utils/frameRate.ts';
 import { clipIdsForEnableToggle, isClipEnabled, setClipsEnabled, toggleClipsEnabled } from '../../workspaces/edit-pro/clipEnable.ts';
 import { invokeLiveCommand } from '../liveCommands.ts';
 import { findClip, numArg, registerStudioToolModule, str, type StudioToolContext, type StudioToolModule } from '../toolModules.ts';
 import type { Workspace } from '../../types.ts';
 
-export const TIMELINE_FPS = 24;
 const COLOR_IDS = MARKER_COLORS.map((entry) => entry.id);
 
 /** Live command names (registered by EditWorkspace / Timeline). */
@@ -44,6 +44,10 @@ export const EDIT_LIVE = {
     trackHeight: 'timeline.view.trackHeight',
 } as const;
 
+/** The frame rate and drop-frame mode the project has right now. Read on every call, so a rate changed while the editor is open applies at once. */
+const baseOf = (ctx: StudioToolContext) => timecodeBaseFromSettings(ctx.getState().extras.timelineFrameRate, ctx.getState().extras.timelineDropFrame);
+const fpsOf = (ctx: StudioToolContext): number => baseOf(ctx).rate.fps;
+
 const markersOf = (ctx: StudioToolContext): SequenceMarker[] => normalizeMarkers(ctx.getState().extras.markers);
 const saveMarkers = (ctx: StudioToolContext, markers: SequenceMarker[]) => ctx.actions.setExtra('markers', markers);
 const sequenceEnd = (ctx: StudioToolContext) => ctx.getState().timelineClips.reduce((max, clip) => Math.max(max, clip.end), 0);
@@ -56,8 +60,8 @@ const timeArg = (args: Record<string, unknown>, key: string, ctx: StudioToolCont
         // Agents send "16" or "5.5" meaning seconds. The timecode field would read bare digits as
         // typed frames ("16" = 16 frames, "5.5" = 5 s 5 frames), so plain numbers are seconds here.
         const plain = /^\s*(\d+(?:[.,]\d+)?)\s*$/.exec(value);
-        if (plain) return Math.max(0, Math.round(Number(plain[1].replace(',', '.')) * TIMELINE_FPS) / TIMELINE_FPS);
-        const parsed = parseTimecodeInput(value, TIMELINE_FPS, ctx.getState().playheadPosition);
+        if (plain) return Math.max(0, Math.round(Number(plain[1].replace(',', '.')) * fpsOf(ctx)) / fpsOf(ctx));
+        const parsed = parseTimecodeInput(value, baseOf(ctx), ctx.getState().playheadPosition);
         if (parsed === null) throw new Error(`Cannot read time "${value}" (use seconds or hh:mm:ss:ff).`);
         return parsed;
     }
@@ -98,7 +102,7 @@ async function rangeEdit(mode: 'lift' | 'extract', args: Record<string, unknown>
         ? (args.trackIds as unknown[]).filter((id): id is string => typeof id === 'string')
         : rangeEditTracks(state.timelineTracks);
     const op = mode === 'lift' ? liftRange : extractRange;
-    const result = op(state.timelineClips, trackIds, start, end, { makeId, minLength: 1 / TIMELINE_FPS });
+    const result = op(state.timelineClips, trackIds, start, end, { makeId, minLength: 1 / fpsOf(ctx) });
     if (result.changed) {
         ctx.actions.setTimelineClips(result.clips);
         if (mode === 'extract') saveMarkers(ctx, rippleMarkers(markersOf(ctx), start, end));
@@ -121,7 +125,7 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
             name: 'timeline_marker_list',
             description: `List sequence markers (id, time in seconds, name, color, comment, duration). Colors: ${COLOR_IDS.join(', ')}.`,
             parameters: { type: 'object', properties: {} },
-            handler: (_args, ctx) => ({ fps: TIMELINE_FPS, markers: markersOf(ctx) }),
+            handler: (_args, ctx) => ({ fps: fpsOf(ctx), dropFrame: baseOf(ctx).dropFrame, markers: markersOf(ctx) }),
         },
         {
             name: 'timeline_marker_add',
@@ -140,13 +144,13 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
             handler: (args, ctx) => {
                 const time = timeArg(args, 'time', ctx, ctx.getState().playheadPosition);
                 const result = addMarker(markersOf(ctx), time, {
-                    fps: TIMELINE_FPS,
+                    fps: fpsOf(ctx),
                     name: typeof args.name === 'string' ? args.name : undefined,
                     color: colorArg(args),
                     comment: typeof args.comment === 'string' ? args.comment : undefined,
                 });
                 let markers = result.markers;
-                if (args.duration !== undefined) markers = updateMarker(markers, result.marker.id, { duration: numArg(args, 'duration') }, TIMELINE_FPS);
+                if (args.duration !== undefined) markers = updateMarker(markers, result.marker.id, { duration: numArg(args, 'duration') }, fpsOf(ctx));
                 saveMarkers(ctx, markers);
                 return { created: result.created, marker: markers.find((marker) => marker.id === result.marker.id) ?? result.marker };
             },
@@ -177,7 +181,7 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
                     color: colorArg(args),
                     time: args.time !== undefined ? timeArg(args, 'time', ctx) : undefined,
                     duration: args.duration !== undefined ? numArg(args, 'duration') : undefined,
-                }, TIMELINE_FPS);
+                }, fpsOf(ctx));
                 saveMarkers(ctx, next);
                 return { marker: next.find((marker) => marker.id === markerId) };
             },
@@ -205,7 +209,7 @@ export const TIMELINE_TOOL_MODULE: StudioToolModule = {
                 const time = ctx.getState().playheadPosition;
                 const target = typeof args.markerId === 'string'
                     ? markers.find((marker) => marker.id === args.markerId) ?? null
-                    : args.direction === 'previous' ? previousMarker(markers, time, TIMELINE_FPS) : nextMarker(markers, time, TIMELINE_FPS);
+                    : args.direction === 'previous' ? previousMarker(markers, time, fpsOf(ctx)) : nextMarker(markers, time, fpsOf(ctx));
                 if (!target) return { moved: false, playhead: time };
                 ctx.actions.setPlayhead(target.time);
                 return { moved: true, playhead: target.time, marker: target };

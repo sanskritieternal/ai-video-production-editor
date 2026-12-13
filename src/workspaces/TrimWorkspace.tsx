@@ -8,10 +8,10 @@
  * tools in src/mcp/modules/cutTools.ts. The editing maths lives in
  * cut-pro/editOps.ts; this file only wires state and UI.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { TransitionType, type MediaItem, type TimelineClip, type TimelineTrack } from '../types';
 import type { SharedSequenceProps, TrimMode } from '../components/EditorPageShell';
-import { DEFAULT_TIMELINE_FPS, formatTimecode } from '../utils/timecode';
+import { formatTimecode, getActiveFrameRate, isActiveDropFrame, subscribeFrameRate, timelineFps } from '../utils/timecode';
 import { registerLiveCommands } from '../mcp/liveCommands';
 import {
     adjacentEdit, appendToEnd, applyTrim, isEditFailure, bladeAt, buildSourceTape, closeUp, editPoints, fastReviewRate,
@@ -40,8 +40,10 @@ interface TrimWorkspaceProps extends SharedSequenceProps {
     onAddMedia?: (files: FileList) => void | Promise<void>;
 }
 
-const FPS = DEFAULT_TIMELINE_FPS;
-const FRAME = 1 / FPS;
+// The project's exact frame rate (23.976 is 24000/1001), read when it is used: it can change while this page is open.
+const rateSnapshot = () => `${getActiveFrameRate().id}|${isActiveDropFrame() ? 'df' : 'ndf'}`;
+const subscribeRate = (onChange: () => void) => subscribeFrameRate(() => onChange());
+const frameLength = () => 1 / timelineFps();
 const STATE_KEY = 'cut_page_state_v1';
 
 const TOOLS: Array<{ mode: TrimMode; label: string; key: string; hint: string }> = [
@@ -70,6 +72,7 @@ let idCounter = 0;
 const makeId = () => `clip-${Date.now()}-${(idCounter += 1)}`;
 
 const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
+    useSyncExternalStore(subscribeRate, rateSnapshot, rateSnapshot);
     const {
         mediaItems, timelineClips, timelineTracks, activeTrackId, selectedClipId, playheadPosition, isPlaying, waveformCache, trimMode,
         onSelectClip, onBatchUpdateClips, onTrimModeChange, onPlayheadUpdate, onTogglePlayback, onAddTrack, onSetActiveTrack, onDropMedia,
@@ -256,7 +259,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
             const outgoing = outgoingId ? timelineClips.find((clip) => clip.id === outgoingId) : null;
             if (!outgoing) { say('Select an edit point or clip first.'); return; }
             const after = neighbours(timelineClips, outgoing).adjacentAfter;
-            const length = quickTransitionDuration(kind, outgoing.end - outgoing.start, after ? after.end - after.start : null, FPS);
+            const length = quickTransitionDuration(kind, outgoing.end - outgoing.start, after ? after.end - after.start : null, timelineFps());
             onBatchUpdateClips(setTransitionOut(timelineClips, outgoing.id, length === null ? null : { type: TransitionType.CROSS_FADE, duration: length }) as TimelineClip[]);
             say(kind === 'cut' ? 'Hard cut' : kind === 'dissolve' ? 'Dissolve applied' : 'Smooth cut applied');
         },
@@ -273,15 +276,15 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
             const target = ui.trimTarget;
             if (!target) {
                 // Without a trim selection , and . step the playhead.
-                onPlayheadUpdate(Math.max(0, Math.min(duration, playheadPosition + frames * FRAME)));
+                onPlayheadUpdate(Math.max(0, Math.min(duration, playheadPosition + frames * frameLength())));
                 return;
             }
-            const result = applyTrim(timelineClips, target, tool, frames * FRAME, mediaLength);
+            const result = applyTrim(timelineClips, target, tool, frames * frameLength(), mediaLength);
             if (Math.abs(result.applied) < 1e-6) { say('At the limit: no more material, or a neighbor is in the way.'); return; }
             onBatchUpdateClips(result.clips);
             const next = retarget(result.clips, target);
             update({ trimTarget: next });
-            setTrimOffset((value) => value + Math.round(result.applied * FPS));
+            setTrimOffset((value) => value + Math.round(result.applied * timelineFps()));
             if (next.kind === 'edit') onPlayheadUpdate(next.time);
         },
         jumpEdit: (direction: -1 | 1) => {
@@ -321,7 +324,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
         const base = dragBase.current;
         if (!base || !target) return;
         if (phase === 'move') {
-            const next = applyTrim(base, target, tool, Math.round(delta * FPS) / FPS, mediaLength);
+            const next = applyTrim(base, target, tool, Math.round(delta * timelineFps()) / timelineFps(), mediaLength);
             previewRef.current = next;
             setPreview(next);
             return;
@@ -334,7 +337,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
             onBatchUpdateClips(last.clips);
             const next = retarget(last.clips, target);
             update({ trimTarget: next });
-            setTrimOffset((value) => value + Math.round(last.applied * FPS));
+            setTrimOffset((value) => value + Math.round(last.applied * timelineFps()));
             if (next.kind === 'edit') onPlayheadUpdate(next.time);
         }
     }, [timelineClips, tool, mediaLength, onBatchUpdateClips, update, onPlayheadUpdate]);
@@ -388,7 +391,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
             const hit = locateTape(playRef.current.tape, playRef.current.ui.tapeTime);
             if (!hit) return;
             const segment = playRef.current.tape[hit.index];
-            if (time >= segment.length - FRAME / 2) {
+            if (time >= segment.length - frameLength() / 2) {
                 const nextSegment = playRef.current.tape[hit.index + 1];
                 if (nextSegment) update({ tapeTime: nextSegment.tapeStart }); else setShuttle(0);
                 return;
@@ -433,7 +436,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
                 case key === 'ArrowDown': claim(); run.jumpEdit(1); return;
                 case key === 'ArrowLeft' || key === 'ArrowRight': {
                     claim();
-                    const delta = (event.shiftKey ? 1 : FRAME) * (key === 'ArrowLeft' ? -1 : 1);
+                    const delta = (event.shiftKey ? 1 : frameLength()) * (key === 'ArrowLeft' ? -1 : 1);
                     const state = playRef.current.ui;
                     if (state.viewerMode === 'timeline') onPlayheadUpdate(Math.max(0, Math.min(playRef.current.duration, playRef.current.playheadPosition + delta)));
                     else if (state.viewerMode === 'tape') update({ tapeTime: Math.max(0, Math.min(tapeLength(playRef.current.tape), state.tapeTime + delta)) });
@@ -497,7 +500,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
         if (!target) return null;
         const find = (id: string | null) => (id ? shownClips.find((clip) => clip.id === id) || null : null);
         const mediaOf = (clip: TimelineClip | null) => (clip ? mediaItems.find((item) => item.id === clip.mediaId) || null : null);
-        const lastFrame = (clip: TimelineClip) => Math.max(clip.sourceIn ?? 0, (clip.sourceOut ?? (clip.sourceIn ?? 0) + (clip.end - clip.start)) - FRAME * (clip.speed || 1));
+        const lastFrame = (clip: TimelineClip) => Math.max(clip.sourceIn ?? 0, (clip.sourceOut ?? (clip.sourceIn ?? 0) + (clip.end - clip.start)) - frameLength() * (clip.speed || 1));
         const frameOf = (clip: TimelineClip | null, which: 'first' | 'last', label: string, active: boolean): TrimFrame => ({
             media: mediaOf(clip),
             time: clip ? (which === 'first' ? clip.sourceIn ?? 0 : lastFrame(clip)) : 0,
@@ -523,7 +526,7 @@ const TrimWorkspace: React.FC<TrimWorkspaceProps> = (props) => {
             right = frameOf(find(target.incomingId), 'first', 'Incoming', target.side !== 'out');
         }
         const label = target.kind === 'clip' ? (tool === 'slide' ? 'Slide' : 'Slip') : target.side === 'both' || tool === 'roll' ? 'Roll' : TOOL_LABEL[tool];
-        const offset = trimOffset + (preview ? Math.round(preview.applied * FPS) : 0);
+        const offset = trimOffset + (preview ? Math.round(preview.applied * timelineFps()) : 0);
         return <TrimFrames left={left} right={right} tool={label} offsetFrames={offset} onClose={() => commandsRef.current.selectTrim(null)} />;
     }, [ui.trimTarget, shownClips, mediaItems, tool, trimOffset, preview]);
 
