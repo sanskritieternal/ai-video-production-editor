@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 33 |
-| Owner list (O-, L-) | 109 |
+| Owner list (O-, L-) | 108 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 643 (listed at the end) |
 
@@ -173,7 +173,6 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-30 | Later | Engineering review of 2026-12-13 (v3.2.254): which of its findings to take first, and the transcript-quality item | The review (review.pdf, 14 findings, 5 high) is now tracker rows APP-794 to APP-809. Its own ids APP-781 to 797 clashed… |
 | L-31 | Later | Plan 96 second pass: what was left on purpose | (1) Concept: the card grid with a sticky per-reference inspector from the mockup, and a Size chip. (2) Script: the insp… |
-| O-227 | Open | 3.2.256 was superseded by 3.2.257 and never released; the QA copy was briefly on my 3.2.256 build | On 2026-12-13 I built 3.2.256 (the first build with the guide sync, APP-735, and the arrow fix, APP-782): full suite 55… |
 | O-228 | Open | Publishing batch (APP-795 to 798, 801, 807): look at it in the running editor and confirm two choices | 1) Branch claude/batch1-publishing-delivery (not pushed, no PR): in the desktop app open a saved project, Publishing st… |
 | O-229 | Open | Look at frame-accurate editing in the desktop app at 30 and 29.97 DF (APP-794) and decide on the batch branch | Branch claude/batch2-editing-frames (APP-794, APP-808), not pushed, no PR, no version bump. Unit-tested and run by the… |
 | O-231 | Open | Run the caption and ProRes tests on Linux with FFmpeg 7.1.5 (APP-804, APP-805, APP-806 did not reproduce on Windows) | On this PC (Windows, Node 24.15, bundled ffmpeg-static 6.1.1) `node --test electron/caption-devanagari-lines.test.js el… |
