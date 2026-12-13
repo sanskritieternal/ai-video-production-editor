@@ -11,11 +11,14 @@ export const CreditsMark: React.FC<{ label?: string }> = ({ label = 'credits' })
   <span className="ck-credits">{label}</span>
 );
 
-/** Sticky bar at the top of a page: title and hint on the left, actions on the right (one filled main button). */
-export const ActionBar: React.FC<Children & { title: string; hint?: string }> = ({ title, hint, children }) => (
+/**
+ * Sticky bar at the top of a page: title and hint on the left, actions on the right (one filled main button).
+ * The title is a real heading: h1 for a page-level bar (a page has one), `as="h2"` where the page already has an h1.
+ */
+export const ActionBar: React.FC<Children & { title: string; hint?: string; as?: 'h1' | 'h2' }> = ({ title, hint, as: Heading = 'h1', children }) => (
   <div className="ck-bar" role="toolbar" aria-label={title}>
     <div>
-      <div className="ck-bar__title">{title}</div>
+      <Heading className="ck-bar__title">{title}</Heading>
       {hint ? <div className="ck-bar__hint">{hint}</div> : null}
     </div>
     <div className="ck-bar__end">{children}</div>

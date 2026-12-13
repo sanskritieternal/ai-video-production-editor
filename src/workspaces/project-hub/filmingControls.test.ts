@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { SETUP_CHIP_TARGETS, setupTargetForChip } from './setupReveal.ts';
 
 const source = readFileSync(fileURLToPath(new URL('./FilmingPhase.tsx', import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
 
@@ -86,4 +87,37 @@ test('the hidden-when-off rule is kept: filming tools show only when generation 
   assert.match(sound, /canGenerateFilming \?/);
   const voice = source.slice(source.indexOf('id="fl-pane-voice"'), source.indexOf('id="fl-pane-sound"'));
   assert.match(voice, /canGenerateFilming \?/);
+});
+
+test('plan 96 follow-up: every setup chip opens the drawer on its tab and focuses its control', () => {
+  for (const id of ['model', 'seconds', 'resolution', 'frames', 'voice', 'characters', 'memory']) {
+    assert.ok(setupTargetForChip(id), `chip ${id} has a target`);
+  }
+  assert.equal(setupTargetForChip('seconds')?.tab, 'model');
+  assert.equal(setupTargetForChip('memory')?.target, 'filming.setup.contextMemory');
+  assert.equal(setupTargetForChip('director'), null, 'the Director chip opens the Director page, not the drawer');
+  // each target id is on a control in the source, and the chips go through the map
+  for (const target of Object.values(SETUP_CHIP_TARGETS)) {
+    assert.ok(source.includes(`data-automation-id="${target.target}"`), `no control carries ${target.target}`);
+  }
+  assert.match(source, /setupTargetForChip\(id\)/);
+  assert.match(source, /openSetup\(target\?\.tab \|\| 'model', target\?\.target\)/);
+});
+
+test('the section that holds a control is opened by its chip, so Context memory shows the Continuity section', () => {
+  assert.match(source, /data-automation-id="filming\.setup\.continuity"/);
+  const continuity = source.slice(source.indexOf('data-automation-id="filming.setup.continuity"'));
+  assert.ok(continuity.indexOf('data-automation-id="filming.setup.contextMemory"') > 0, 'the memory control sits inside the Continuity section');
+});
+
+test('automation can reach the drawer: ids on the drawer, the four tabs and the four panes', () => {
+  assert.match(source, /data-automation-id="filming\.setup\.drawer"/);
+  assert.match(source, /data-automation-id=\{`filming\.setup\.tab\.\$\{tab\.id\}`\}/);
+  for (const id of ['model', 'voice', 'sound', 'checks']) assert.ok(source.includes(`data-automation-id="filming.pane.${id}"`), `pane ${id}`);
+  // the panels the sound and checks tabs hold carry their own ids, so a hidden pane is still found by id
+  const panelIds = ['audio.policy.panel', 'music.source.panel'];
+  for (const id of panelIds) {
+    const file = readFileSync(fileURLToPath(new URL(`../../components/${id.startsWith('audio') ? 'AudioPolicyPanel' : 'MusicSourcePanel'}.tsx`, import.meta.url)), 'utf8');
+    assert.ok(file.includes(`data-automation-id="${id}"`), id);
+  }
 });

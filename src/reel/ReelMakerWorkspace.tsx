@@ -414,7 +414,7 @@ const ReelMakerWorkspace: React.FC<StudioToolProps> = ({ onAddGeneratedMedia, on
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4 lg:flex-row" data-testid="reel-maker">
       <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[26rem] lg:shrink-0">
         <header>
-          <h2 className="text-base font-semibold text-fg">Reel Maker</h2>
+          <h1 className="text-base font-semibold text-fg">Reel Maker</h1>
           <p className="text-xs text-fg-muted">A voiced, captioned video (vertical, square or wide) from a topic, your own script or a website. Check every fact before you post it: the writer is told not to invent numbers, prices or offers, but it can still be wrong.</p>
         </header>
 

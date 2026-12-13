@@ -114,7 +114,7 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
     return (
       <div className="brand-kit brand-kit--empty">
         <TagIcon className="w-8 h-8" />
-        <h2>Brand Kit</h2>
+        <h1>Brand Kit</h1>
         <p>Brand kits keep their files on this computer, so they are available in the desktop app only.</p>
       </div>
     );
@@ -124,7 +124,8 @@ const BrandKitWorkspace: React.FC<Props> = ({ projectKitId, projectName, onUseIn
     <div className="brand-kit">
       <aside className="brand-kit__list" aria-label="Brand kits">
         <div className="brand-kit__list-head">
-          <h2>Brand Kit</h2>
+          {/* the page bar of a selected kit carries the h1; without a kit this is the page's h1 */}
+          {kit ? <h2>Brand Kit</h2> : <h1>Brand Kit</h1>}
           <button type="button" className="app-button app-primary" onClick={() => { void addKit(); }}><AddIcon className="w-4 h-4" /> New kit</button>
         </div>
         <p className="brand-kit__hint">One kit per channel: the logos stamped on the finished video, and its opening and closing clips. A project chooses its kit in Concept → Brand Kit.</p>

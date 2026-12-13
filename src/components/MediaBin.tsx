@@ -622,7 +622,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     title={bin.hint}
                     className={`px-2.5 py-1 min-h-[22px] rounded border text-[11px] ${
                       projectBin === bin.id
-                        ? 'border-accent bg-accent/20 text-accent'
+                        ? 'border-accent bg-accent/20 text-fg'
                         : 'border-line text-fg-muted hover:text-fg'
                     }`}
                   >
@@ -837,7 +837,7 @@ const MediaBin: React.FC<MediaBinProps> = ({
                     onClick={() => setLibraryFilter(option.id as typeof libraryFilter)}
                     className={`px-2.5 py-1 min-h-[22px] rounded border text-[11px] ${
                       libraryFilter === option.id
-                        ? 'border-accent bg-accent/20 text-accent'
+                        ? 'border-accent bg-accent/20 text-fg'
                         : 'border-line text-fg-muted hover:text-fg'
                     }`}
                   >

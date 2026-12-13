@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { confirmAction } from '../services/appDialogs';
+import './project-hub/pipelineB.css';
 import {
   ReferenceItem,
   SceneWallSceneCard,
@@ -415,40 +416,40 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
   };
 
   return (
-    <div className="h-full bg-surface text-fg flex flex-col">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+    <div className="pp-sw">
+      <div className="pp-sw__head">
         <div>
-          <h2 className="text-lg font-semibold tracking-wide">Scene Wall Pro</h2>
-          <p className="text-xs text-fg-muted">Organize reels, plan story flow and discuss the edit.</p>
+          <h2 className="pp-sw__title">Scene Wall Pro</h2>
+          <p className="pp-sw__sub">Organize reels, plan story flow and discuss the edit.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="pp-sw__actions">
           <button
             onClick={handleApplyFromStoryBible}
-            className="rounded border border-accent/40 bg-accent/20 px-3 py-1.5 text-xs text-accent hover:bg-accent/30"
+            className="app-button app-secondary"
           >
             Sluglines from Story Bible
           </button>
           <button
             onClick={handleSyncFromProjectContext}
-            className="rounded border border-success/40 bg-success/20 px-3 py-1.5 text-xs text-success hover:bg-success/35"
+            className="app-button app-secondary"
           >
             Sync Storyboard + Concept
           </button>
           <button
             onClick={renumberByBoardOrder}
-            className="rounded border border-line bg-panel px-3 py-1.5 text-xs text-fg hover:border-line-strong"
+            className="app-button app-secondary"
           >
             Renumber
           </button>
           <button
             onClick={addReel}
-            className="rounded border border-accent/40 bg-accent/20 px-3 py-1.5 text-xs text-accent hover:bg-accent/35"
+            className="app-button app-secondary"
           >
             + Reel
           </button>
           <button
             onClick={() => { void resetBoard(); }}
-            className="rounded border border-danger/40 bg-danger/20 px-3 py-1.5 text-xs text-danger hover:bg-danger/35"
+            className="app-button app-quiet"
           >
             Reset 6x20
           </button>
@@ -530,40 +531,40 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
         </div>
       )}
 
-      <div className="flex-1 min-h-0 flex">
-        <div className="flex-1 min-w-0 overflow-x-auto overflow-y-auto p-3">
+      <div className="pp-sw__body">
+        <div className="pp-sw__reels">
           <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${orderedReels.length + 1}, minmax(260px, 1fr))` }}>
             {orderedReels.map((reel) => {
               const reelScenes = activeScenesByReel.get(reel.id) || [];
               return (
                 <div
                   key={reel.id}
-                  className="rounded-lg border border-line bg-panel/60 flex flex-col min-h-[260px]"
+                  className="pp-sw-reel"
                   onDragOver={(event) => event.preventDefault()}
                   onDrop={(event) => handleDropOnReel(event, reel.id)}
                 >
-                  <div className="border-b border-line px-3 py-2" style={{ borderTop: `2px solid ${reel.color || '#334155'}` }}>
+                  <div className="pp-sw-reel__head" style={{ borderTop: `2px solid ${reel.color || 'var(--app-border-strong)'}` }}>
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <input
                           value={reel.name}
                           onChange={(event) => updateReel(reel.id, { name: event.target.value })}
-                          className="w-full bg-transparent text-xs uppercase tracking-widest text-fg-muted outline-none focus:text-fg"
+                          className="pp-sw-reel__name"
                         />
                         <p className="text-[11px] text-fg-subtle">Sc {String(reel.sceneRange.start).padStart(3, '0')} - {String(reel.sceneRange.end).padStart(3, '0')}</p>
                       </div>
                       <button
                         onClick={() => addScene(reel.id)}
-                        className="rounded border border-line bg-panel px-2 py-0.5 text-[11px] text-fg-muted hover:border-accent"
+                        className="app-button app-quiet"
                       >
                         + Scene
                       </button>
                     </div>
                   </div>
 
-                  <div className="p-2 space-y-2">
+                  <div className="pp-sw-reel__cards">
                     {reelScenes.length === 0 && (
-                      <div className="rounded border border-dashed border-line bg-panel/30 p-3 text-center text-xs text-fg-subtle">
+                      <div className="pp-sw-drop">
                         Drop scene here
                       </div>
                     )}
@@ -582,7 +583,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
                         onDrop={(event) => handleDropOnReel(event, reel.id, scene.id)}
                         onClick={() => normalizeAndUpdate({ selectedSceneId: scene.id })}
                         onDoubleClick={() => onOpenSceneInStoryboard?.(scene.id)}
-                        className={`rounded border bg-surface/90 p-2 cursor-grab active:cursor-grabbing ${selectedScene?.id === scene.id ? 'border-accent' : 'border-line hover:border-line-strong'}`}
+                        className={`pp-sw-card${selectedScene?.id === scene.id ? ' pp-sw-card--on' : ''}`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
@@ -610,17 +611,17 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
             })}
 
             <div
-              className="rounded-lg border border-line bg-panel/40 flex flex-col min-h-[260px]"
+              className="pp-sw-reel pp-sw-reel--parked"
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => handleDropOnParked(event)}
             >
-              <div className="border-b border-line px-3 py-2">
-                <p className="text-xs uppercase tracking-widest text-fg-muted">Parked / Omitted</p>
+              <div className="pp-sw-reel__head">
+                <p className="pp-sw-reel__name">Parked / Omitted</p>
                 <p className="text-[11px] text-fg-subtle">Scenes parked outside the structure</p>
               </div>
-              <div className="p-2 space-y-2">
+              <div className="pp-sw-reel__cards">
                 {parkedScenes.length === 0 && (
-                  <div className="rounded border border-dashed border-line bg-panel/30 p-3 text-center text-xs text-fg-subtle">
+                  <div className="pp-sw-drop">
                     Park removed scenes here
                   </div>
                 )}
@@ -639,7 +640,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
                     onDrop={(event) => handleDropOnParked(event, scene.id)}
                     onClick={() => normalizeAndUpdate({ selectedSceneId: scene.id })}
                     onDoubleClick={() => onOpenSceneInStoryboard?.(scene.id)}
-                    className={`rounded border bg-surface/90 p-2 cursor-grab ${selectedScene?.id === scene.id ? 'border-accent' : 'border-line hover:border-line-strong'}`}
+                    className={`pp-sw-card${selectedScene?.id === scene.id ? ' pp-sw-card--on' : ''}`}
                   >
                     <p className="text-[11px] font-semibold text-accent">{scene.sceneCode} · {String(scene.sceneNumber).padStart(3, '0')}</p>
                     <p className="text-[11px] text-fg-muted truncate">{scene.slugline}</p>
@@ -651,7 +652,7 @@ const SceneWallWorkspace: React.FC<SceneWallWorkspaceProps> = ({
           </div>
         </div>
 
-        <div className="w-[380px] max-w-[42vw] border-l border-line bg-panel/70 p-3 overflow-y-auto">
+        <div className="pp-sw__insp">
           {!selectedScene ? (
             <div className="text-xs text-fg-subtle">No scene selected.</div>
           ) : (

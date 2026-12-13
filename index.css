@@ -8291,6 +8291,8 @@ body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }
 :is(.bg-action, .bg-accent-fill, .bg-success-fill, .bg-danger-fill, .bg-warn-fill):is(button, label, a, div, span, summary) { color: #fff; }
 /* A disabled button that swaps its fill for a neutral one must not keep white text on it. */
 :is(.bg-action, .bg-accent-fill, .bg-success-fill, .bg-danger-fill, .bg-warn-fill)[class*="disabled:bg-"]:disabled { color: rgb(var(--c-fg-subtle)); }
+/* "bg-accent-fill/80" under white text measures 4.2:1 on a light page; the selected chip keeps the full fill. */
+body .bg-accent-fill\/80 { background-color: rgb(var(--c-action)); }
 
 /* Surfaces that stay dark in the light theme (video/image viewers, scopes, 3D and photo canvases): inside them the
    translucent "white wash" and the text colours must be the dark palette's, otherwise empty-state text, overlays and
@@ -8315,6 +8317,7 @@ body[data-theme="light"] :is(
 
 .brand-kit { display: grid; grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); gap: 1rem; height: 100%; padding: 1rem; color: var(--app-text); overflow: hidden; }
 .brand-kit--empty { display: grid; place-content: center; justify-items: center; gap: 0.5rem; text-align: center; color: var(--app-muted); }
+.brand-kit h1,
 .brand-kit h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
 .brand-kit h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
 .brand-kit__hint { margin: 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--app-muted); }
@@ -8509,7 +8512,8 @@ body[data-theme="light"] :is(
 .guide-badge { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: rgb(var(--app-accent-rgb) / 0.15); color: var(--app-accent-strong); font-size: 0.65rem; font-weight: 600; }
 .guide-main { min-width: 0; padding: 0.9rem 1.1rem; border: 1px solid var(--shell-hairline); border-radius: 0.8rem; background: rgb(var(--app-panel-rgb) / 0.55); }
 .guide-doc { font-size: 0.82rem; line-height: 1.6; }
-.guide-doc h1 { font-size: 1.2rem; margin: 0 0 0.6rem; }
+.guide-doc h1,
+.guide-doc .guide-doc__title { font-size: 1.2rem; margin: 0 0 0.6rem; }
 .guide-doc h2 { font-size: 1rem; margin: 1.4rem 0 0.4rem; }
 .guide-doc h3 { font-size: 0.9rem; margin: 1.1rem 0 0.3rem; }
 .guide-doc h4 { font-size: 0.82rem; margin: 0.8rem 0 0.2rem; }
@@ -8750,7 +8754,9 @@ body[data-style="vivid"][data-hue] .app-button.app-primary svg { color: inherit;
    tool-group rows, credits marker, empty state, confirm dialog. Every class starts with ck- and is
    defined only in this block. Colours and sizes come from the existing tokens, so every style follows. */
 .ck-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
-.ck-bar__title { font-size: var(--fs-md); font-weight: 650; color: var(--app-text); }
+.ck-bar__title { margin: 0; font-family: inherit; font-size: var(--fs-md); font-weight: 650; line-height: inherit; letter-spacing: normal; color: var(--app-text); }
+/* a style may set h1 tracking (calm does); the bar title keeps its plain look */
+body[data-style] .ck-bar .ck-bar__title { letter-spacing: normal; }
 .ck-bar__hint { font-size: var(--fs-xs); color: var(--app-muted); }
 .ck-bar__end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 

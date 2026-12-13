@@ -376,7 +376,7 @@ const PrevisWorkspace: React.FC<Props> = ({ previs, onChange, shotPrompts, refer
         <div ref={hostRef} className="relative w-full rounded-xl overflow-hidden bg-black" style={{ aspectRatio: '16 / 9', maxHeight: 'calc(100vh - 260px)' }}>
           <canvas ref={canvasRef} className="w-full h-full block" />
           {!scene && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-sm text-fg-muted gap-2 p-6">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-sm text-white/75 gap-2 p-6">
               <Clapperboard size={28} />
               Build the previs from your storyboard. Each scene is set up in 3D and played shot by shot as an animatic.
             </div>

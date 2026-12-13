@@ -90,3 +90,9 @@ test('the single sidebar component keeps the Studio Agent hooks and is used for 
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   assert.match(app, /designLayout === 'single' \? SingleSidebar/);
 });
+
+test('the find box shows its Ctrl K hint only where Ctrl K opens the palette', () => {
+  const sidebar = readFileSync(new URL('../components/SingleSidebar.tsx', import.meta.url), 'utf8');
+  assert.match(sidebar, /keyOpensPalette \? <kbd>Ctrl K<\/kbd> : null/);
+  assert.match(sidebar, /shouldOpenPalette\(\{ key: 'k'/);
+});

@@ -27,3 +27,4 @@ These settings apply to the Script Generator. You choose the AI route, handle ba
 - Folder import, folder check and run-as-folder export need the desktop app.
 - The import never changes the source folder. Items you edited are left alone unless you tick overwrite.
 - "Back up a run before Redo all with AI" saves a copy of the run first.
+- The cards sit side by side on a wide window and stack on a narrow one. Nothing was removed.

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MediaItem, RecentProject, ReferenceItem, ShotPrompt, TimelineTrack } from '../types';
 import type { SharedSequenceProps } from '../components/EditorPageShell';
-import { MusicNoteIcon, PlayIcon, PauseIcon } from '../components/icons';
+import { PlayIcon, PauseIcon } from '../components/icons';
+import { ActionBar } from '../components/calm/CalmParts';
 import SoundBrowser from './sound-pro/SoundBrowser';
 import { normalizeSoundMix, type SoundMix, type SoundView } from './sound-pro/model';
 import { useSoundCommands } from './sound-pro/useSoundCommands';
@@ -14,6 +15,7 @@ import '../mcp/modules/soundMediaTools';
 import type { StudioToolContext } from '../mcp/toolModules';
 import { SOUND_EXTRA_KEY, SOUND_TOOLS } from '../mcp/modules/soundTools';
 import './sound-pro/sound.css';
+import './calmBodiesH.css';
 
 /**
  * Sound page — one mix document, three views:
@@ -204,8 +206,7 @@ const SoundWorkspace: React.FC<SoundWorkspaceProps> = (props) => {
 
   return (
     <div className={`snd snd--${view} studio-workspace`} data-automation-id="sound-workspace" data-sound-view={view}>
-      <div className="snd-bar">
-        <span className="snd-bar__title"><MusicNoteIcon className="w-4 h-4" />Sound</span>
+      <ActionBar title="Sound" hint={VIEWS.find(([id]) => id === view)?.[2]}>
         <div className="snd-seg" role="group" aria-label="View">
           {VIEWS.map(([id, label, hint]) => (
             <button key={id} type="button" aria-pressed={view === id} title={hint} data-automation-id={`sound-view-${id}`} onClick={() => run('view.set', { view: id })}>{label}</button>
@@ -220,10 +221,8 @@ const SoundWorkspace: React.FC<SoundWorkspaceProps> = (props) => {
         {loading.missing.length > 0 && <span className="snd-error" title={loading.missing.join(', ')}>{loading.missing.length} audio file(s) could not be loaded</span>}
         {audioError && <span className="snd-error">{audioError}</span>}
         {lastError && <span className="snd-error" role="alert" onClick={clearError} title={lastError}>{lastError}</span>}
-        <span className="snd-bar__spacer" />
-        <span className="snd-hint">{VIEWS.find(([id]) => id === view)?.[2]}</span>
-        {props.onSwitchToEdit && <button type="button" className="snd-btn" onClick={props.onSwitchToEdit}>Edit page</button>}
-      </div>
+        {props.onSwitchToEdit && <button type="button" className="app-button app-secondary" onClick={props.onSwitchToEdit}>Edit page</button>}
+      </ActionBar>
       {view === 'fairlight' && <FairlightView {...viewProps} />}
       {view === 'protools' && <ProToolsView {...viewProps} />}
       {view === 'studio' && <StudioView {...viewProps} />}
