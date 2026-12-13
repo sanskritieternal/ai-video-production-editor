@@ -164,7 +164,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-220 | Open | MAGI-2 (APP-711): make one short clip with MAGI-2 (FAL) from text and one from a start frame in Make Video (about $0.50 each at 5 s; costs money). Check that the clip plays, has sound, and that the p… | Check on your machine, with your fal key. |
 | O-221 | Open | APP-718 3D builder: look at the new set-design tools in the desktop app, then decide on the animation editor UI | 1) Merge claude/app718-3d-builder when you want it (not pushed, no PR). 2) In the desktop app, connect an agent and try… |
 | O-222 | Open | Plan 96 (new look and one sidebar): the ten decisions are answered; look through the updated mockups and send notes | The ten decisions were answered on 2026-12-13 (listed in plan 96 under "Decisions"). Still yours: (1) the mockups were… |
-| O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13, unit-tested and typechecked only. (1) Open the app, Design system, pick **Calm single si… |
+| O-223 | Open | Plan 96 (new look and one sidebar): look at stages 1 to 9 in the desktop app, then decide on stage 10 | Built by agents on 2026-12-13. Seen live in the browser pane (light, 1600 and 1024, no project folder): sidebar, Ctrl K… |
 
 ## 3. Plans in future-improvements/
 
