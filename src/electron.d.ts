@@ -48,8 +48,22 @@ declare global {
             };
             /** The publishing plan (plan 51): pick the finished video and copy it into a project's Export folder (electron/publish-files.js). */
             publishFiles?: {
-                pickVideo: () => Promise<{ path: string; name: string; bytes: number } | null>;
+                pickVideo: () => Promise<{ path: string; name: string; bytes: number; modifiedMs?: number } | null>;
                 copyIntoProject: (payload: { folderPath: string; sourcePath: string; relativePath: string }) => Promise<{ ok: boolean; bytes: number }>;
+                /** Writes a package into a staging folder, checks it, and swaps it in; the earlier package stays until then (APP-795/796). */
+                writePackage: (payload: {
+                    folderPath: string;
+                    folder: string;
+                    files: Array<{ name: string; text: string }>;
+                    video?: { sourcePath: string; name: string };
+                }) => Promise<{
+                    ok: boolean;
+                    folder: string;
+                    revision: number;
+                    files: Array<{ name: string; bytes: number; sha256: string }>;
+                    video: { name: string; bytes: number; mtimeMs: number; sha256: string } | null;
+                    kept: string[];
+                }>;
             };
             /** Analysis tools (APP-158): pictures read and checked in the main process, and a local video read with ffmpeg (electron/analysis-tools.js). */
             analysisTools?: {

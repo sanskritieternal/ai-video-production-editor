@@ -79,12 +79,29 @@ export const videoProblems = (profile: PlatformProfile, video: VideoFacts): stri
   return problems;
 };
 
-/** The problems a caption has for one platform: too long, or too many hashtags. */
+/** Characters as a platform counts them: one per code point (an emoji is one). Not the same as String.length. */
+const countCharacters = (text: string): number => Array.from(text).length;
+
+/** The problems a title has for one platform: too long. Platforms with no title (titleMax null) never have one. */
+export const titleProblems = (profile: PlatformProfile, title: string): string[] => {
+  const text = title.trim();
+  const length = countCharacters(text);
+  if (profile.titleMax !== null && length > profile.titleMax) {
+    return [`The title is ${length} characters; ${profile.name} allows ${profile.titleMax}.`];
+  }
+  return [];
+};
+
+/**
+ * The problems a caption has for one platform: too long, or too many hashtags. `caption` must be the text the package really
+ * carries (the description with its hashtags, see serializedCaption), `hashtags` the normalized hashtags.
+ */
 export const captionProblems = (profile: PlatformProfile, caption: string, hashtags: string[]): string[] => {
   const problems: string[] = [];
   const text = caption.trim();
-  if (profile.captionMax !== null && text.length > profile.captionMax) {
-    problems.push(`The caption is ${text.length} characters; ${profile.name} allows ${profile.captionMax}.`);
+  const length = countCharacters(text);
+  if (profile.captionMax !== null && length > profile.captionMax) {
+    problems.push(`The caption is ${length} characters; ${profile.name} allows ${profile.captionMax}.`);
   }
   if (profile.hashtagMax !== null && hashtags.length > profile.hashtagMax) {
     problems.push(`${hashtags.length} hashtags; ${profile.name} allows ${profile.hashtagMax}.`);

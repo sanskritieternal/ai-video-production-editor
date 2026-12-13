@@ -126,6 +126,7 @@ export const DistributionWorkspace: React.FC<Props> = ({ recentProjects, current
                     <td className="p-2 text-fg">{item.platformName}</td>
                     <td className="p-2">
                       <span className={item.state === 'overdue' ? 'text-fg font-semibold' : 'text-fg-muted'}>{STATE_LABEL[item.state]}</span>
+                      {item.detail && <span className="text-fg-muted" data-queue-detail> · {item.detail}</span>}
                     </td>
                     <td className="p-2 text-right">
                       {item.projectPath && (
