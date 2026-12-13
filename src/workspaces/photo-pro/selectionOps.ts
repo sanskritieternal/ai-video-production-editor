@@ -211,6 +211,75 @@ export function alphaBounds(mask: Alpha, width: number, height: number, threshol
 }
 
 /**
+ * Border: turns the selection into a ring of `ringWidth` px centred on its
+ * edge (half outside, half inside, like Select > Modify > Border).
+ */
+export function borderSelectionAlpha(mask: Alpha, width: number, height: number, ringWidth: number): Alpha {
+  assertSize(mask.length, width * height);
+  const total = Math.max(1, Math.round(ringWidth));
+  const outside = Math.ceil(total / 2);
+  const inside = total - outside;
+  const outer = growSelectionAlpha(mask, width, height, outside);
+  const inner = shrinkSelectionAlpha(mask, width, height, inside);
+  const out = new Uint8ClampedArray(mask.length);
+  for (let p = 0; p < out.length; p += 1) {
+    const inOuter = outer[p] >= SELECTED;
+    const inInner = inner[p] >= SELECTED;
+    out[p] = inOuter && !inInner ? 255 : 0;
+  }
+  return out;
+}
+
+/**
+ * Smooth: rounds corners and drops specks. Grows then shrinks by `radius` to
+ * close small holes, then shrinks and grows to remove isolated bits.
+ */
+export function smoothSelectionAlpha(mask: Alpha, width: number, height: number, radius: number): Alpha {
+  assertSize(mask.length, width * height);
+  const r = Math.round(radius);
+  const solid = new Uint8ClampedArray(mask.length);
+  for (let p = 0; p < solid.length; p += 1) solid[p] = mask[p] >= SELECTED ? 255 : 0;
+  if (r <= 0) return solid;
+  const closed = shrinkSelectionAlpha(growSelectionAlpha(solid, width, height, r), width, height, r);
+  return growSelectionAlpha(shrinkSelectionAlpha(closed, width, height, r), width, height, r);
+}
+
+export type TonalRange = 'shadows' | 'midtones' | 'highlights' | 'custom';
+export const TONAL_RANGES: Record<Exclude<TonalRange, 'custom'>, [number, number]> = {
+  shadows: [0, 85],
+  midtones: [86, 170],
+  highlights: [171, 255],
+};
+
+/** Rec. 709 luma of an RGB pixel, 0..255. */
+const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+/**
+ * Selects by brightness (shadows, midtones, highlights or a custom low..high).
+ * Inside the range a pixel is fully selected; `softness` (0..255) fades it out
+ * over that many brightness levels on each side. Transparent pixels are never
+ * selected, half transparent ones only in part.
+ */
+export function luminosityRange(data: Pixels, width: number, height: number, low: number, high: number, softness = 0): Alpha {
+  assertSize(data.length, width * height * 4);
+  const out = new Uint8ClampedArray(width * height);
+  const lo = Math.max(0, Math.min(255, Math.min(low, high)));
+  const hi = Math.max(0, Math.min(255, Math.max(low, high)));
+  const soft = Math.max(0, Math.min(255, softness));
+  for (let p = 0; p < out.length; p += 1) {
+    const i = p * 4;
+    const alpha = data[i + 3];
+    if (!alpha) continue;
+    const l = luma(data[i], data[i + 1], data[i + 2]);
+    let strength = 1;
+    if (l < lo) strength = soft > 0 ? 1 - (lo - l) / soft : 0;
+    else if (l > hi) strength = soft > 0 ? 1 - (l - hi) / soft : 0;
+    if (strength > 0) out[p] = Math.round(strength * alpha);
+  }
+  return out;
+}
+
+/**
  * Grow (radius > 0) or shrink (radius < 0) a 0..255 alpha mask by |radius| px
  * (square structuring element, separable min/max filter). Used by layer masks.
  */

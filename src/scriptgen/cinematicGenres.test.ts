@@ -92,3 +92,13 @@ test('a fresh install already has the genres, so adding them later adds nothing'
   await seedLibraryIfEmpty(store, async () => seed);
   assert.deepEqual(await addCinematicGenresIfNeeded(store, async () => seed), { niches: 0, structures: 0 });
 });
+
+test('a niche checklist reaches the shots prompt (audit C-010)', () => {
+  const horror = nicheOf('Horror');
+  assert.ok(horror.sections.checklist.length >= 3);
+  const shots = buildShotsPrompt(scriptedRun(), 0, { niche: horror } as ShotsAiContext);
+  assert.match(shots, /Check each of these before you answer \(Horror checklist\)/);
+  assert.ok(shots.includes(`- ${horror.sections.checklist[0]}`));
+  const without = buildShotsPrompt(scriptedRun(), 0, { niche: { ...horror, sections: { ...horror.sections, checklist: [] } } } as ShotsAiContext);
+  assert.doesNotMatch(without, /Check each of these before you answer/);
+});

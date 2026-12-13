@@ -13,6 +13,7 @@ export const contextFromLibrary = (library: { niches: Pick<Niche, 'id'>[]; struc
   structures: library.structures.map((structure) => ({ id: structure.id, beats: structure.beats })),
   frameMinSeconds: library.settings.frameRules.minSeconds,
   presetAliases: library.settings.presetAliases ?? {},
+  cameraGrammar: true,
   youtubeLimits: youtubeLimitsOf(library.extras),
   youtubeLimitsCheckedOn: youtubeDefinitionOf(library.extras)?.checkedOn ?? '',
 });
