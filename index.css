@@ -8077,7 +8077,7 @@ body[data-theme="light"] .app-button.app-primary, body[data-theme="light"] .app-
 .snd .snd-btn--primary,
 .snd .snd-btn--on,
 .snd .fl-gen__tool--active,
-.snd .edit-seg__item--active { background: #b87322; border-color: #b87322; color: #111; }
+.snd .edit-seg__item--active { background: var(--snd-accent); border-color: var(--snd-accent); color: #0d1012; }
 .node-workspace .react-flow__attribution { background: transparent; }
 .analysis-workspace .analysis-workspace__empty { color: var(--app-muted); }
 
@@ -8095,7 +8095,7 @@ body[data-theme="light"] .image-quick-flow { background: var(--app-panel) !impor
 .scene-map-workspace .toolbar-segmented__item { color: var(--app-muted); }
 
 .snd .fl-gen__tool--active,
-.snd .edit-seg__item--active { background: #b87322 !important; color: #111 !important; }
+.snd .edit-seg__item--active { background: var(--snd-accent) !important; color: #0d1012 !important; }
 .snd .fl-form__advanced summary,
 .snd .fl-form__advanced label { color: var(--snd-dim) !important; }
 .snd .fl-form__check { color: var(--snd-text) !important; }
