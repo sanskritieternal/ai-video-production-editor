@@ -8,6 +8,7 @@ A layer-based image editor for retouching stills and preparing pictures for your
 - Open an image or start a **New file**.
 - Use the menus **File**, **Edit**, **Image**, **Layer**, **Select**, **Filter**, **View** and **Window**.
 - Select, crop, paint, clone, erase and add text with the tool bar. The **Selection Brush** (under the wand, key W) lets you paint the area you want to change; hold Alt to paint it away.
+- **Select > Tonal Range** picks the shadows, the midtones, the highlights or a brightness range you type. **Select > Modify** can grow, shrink, make a **Border** ring around the edge, or **Smooth** the edge (rounds corners and removes tiny specks). All of this runs on your computer and is free.
 - Give a layer a **layer mask** (button under the Layers list, or **Layer > Layer Mask**). White shows, black hides, and the picture underneath is never lost.
 - **Image > Shot-Matcher** changes the colours of your picture to look like a reference picture. It runs on your computer and is free.
 - Work with layers, properties, adjustments, colors and history.

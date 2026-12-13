@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  alphaBounds, colourRange, combineAlpha, growSelectionAlpha, magicWand, parseHexColour, shrinkSelectionAlpha,
+  TONAL_RANGES, alphaBounds, borderSelectionAlpha, colourRange, combineAlpha, growSelectionAlpha, luminosityRange, magicWand, parseHexColour, shrinkSelectionAlpha, smoothSelectionAlpha,
 } from './selectionOps.ts';
 
 /** One character per pixel: r red, s slightly darker red, b blue, . transparent. */
@@ -71,6 +71,39 @@ test('grow matches a brute force distance on a scattered mask', () => {
       assert.equal(out[p] === 255, near, `radius ${radius} pixel ${p}`);
     }
   }
+});
+
+test('border: a ring centred on the edge', () => {
+  const block = mask(['.......', '.#####.', '.#####.', '.#####.', '.#####.', '.#####.', '.......']);
+  assert.deepEqual(show(borderSelectionAlpha(block, 7, 7, 2), 7), ['#######', '#######', '##...##', '##...##', '##...##', '#######', '#######']);
+  assert.deepEqual(show(borderSelectionAlpha(block, 7, 7, 1), 7), ['#######', '#.....#', '#.....#', '#.....#', '#.....#', '#.....#', '#######']);
+  assert.ok(borderSelectionAlpha(new Uint8ClampedArray(9), 3, 3, 3).every((v) => v === 0));
+});
+
+test('smooth removes specks and closes pinholes', () => {
+  const w = 9; const h = 9;
+  const m = new Uint8ClampedArray(w * h);
+  for (let y = 2; y <= 6; y += 1) for (let x = 2; x <= 6; x += 1) m[y * w + x] = 255;
+  m[4 * w + 4] = 0;
+  m[0] = 255;
+  const out = smoothSelectionAlpha(m, w, h, 1);
+  assert.equal(out[4 * w + 4], 255, 'hole closed');
+  assert.equal(out[0], 0, 'speck gone');
+  assert.equal(out[4 * w + 2], 255, 'body kept');
+});
+
+test('luminosity range: shadows, highlights, custom and softness', () => {
+  const px = (v: number, a = 255) => [v, v, v, a];
+  const data = new Uint8ClampedArray([...px(10), ...px(128), ...px(240), ...px(10, 0), ...px(100)]);
+  const sel = (low: number, high: number, soft = 0) => [...luminosityRange(data, 5, 1, low, high, soft)];
+  assert.deepEqual(sel(...TONAL_RANGES.shadows), [255, 0, 0, 0, 0]);
+  assert.deepEqual(sel(...TONAL_RANGES.midtones), [0, 255, 0, 0, 255]);
+  assert.deepEqual(sel(...TONAL_RANGES.highlights), [0, 0, 255, 0, 0]);
+  assert.deepEqual(sel(200, 100), [0, 255, 0, 0, 255], 'reversed bounds are sorted');
+  const soft = sel(130, 255, 60);
+  assert.ok(soft[1] > 0 && soft[1] < 255, `soft edge: ${soft[1]}`);
+  assert.equal(soft[0], 0);
+  assert.equal(luminosityRange(new Uint8ClampedArray(px(50, 100)), 1, 1, 0, 255)[0], 100);
 });
 
 test('combine modes and bounds', () => {
