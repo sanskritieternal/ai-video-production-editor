@@ -8291,6 +8291,8 @@ body[data-theme="light"] .analysis-route--blocked { color: #8a5a00; }
 :is(.bg-action, .bg-accent-fill, .bg-success-fill, .bg-danger-fill, .bg-warn-fill):is(button, label, a, div, span, summary) { color: #fff; }
 /* A disabled button that swaps its fill for a neutral one must not keep white text on it. */
 :is(.bg-action, .bg-accent-fill, .bg-success-fill, .bg-danger-fill, .bg-warn-fill)[class*="disabled:bg-"]:disabled { color: rgb(var(--c-fg-subtle)); }
+/* "bg-accent-fill/80" under white text measures 4.2:1 on a light page; the selected chip keeps the full fill. */
+body .bg-accent-fill\/80 { background-color: rgb(var(--c-action)); }
 
 /* Surfaces that stay dark in the light theme (video/image viewers, scopes, 3D and photo canvases): inside them the
    translucent "white wash" and the text colours must be the dark palette's, otherwise empty-state text, overlays and
