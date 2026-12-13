@@ -391,7 +391,7 @@ Every exported object type in `src/types.ts`. A field marked `?` is optional.
 | `rotation` | SetDesignTransform |  | field |
 | `scale` | SetDesignTransform |  | field |
 | `attribution?` | { author: string; license: string; url?: string; } |  | field |
-| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; } |  | field |
+| `material?` | { color?: string; metalness?: number; roughness?: number; opacity?: number; transparent?: boolean; texture?: { preset: 'checker' \| 'stripes' \| 'bricks' \| 'planks' \| 'dots' \| 'grid' \| 'noise'; color2?: string; repeat?: number; }; } | How many times the pattern repeats across the surface, 1..32. | field |
 
 #### `SetDesignLight`
 
@@ -509,6 +509,7 @@ A named set of objects that is moved, turned and scaled together.
 | `id` | string |  | field |
 | `name` | string |  | field |
 | `memberIds` | string[] |  | field |
+| `parentId?` | string | The group this one sits inside (a tree in the outliner; moving the parent moves this group too). | field |
 
 #### `SetDesignState`
 
