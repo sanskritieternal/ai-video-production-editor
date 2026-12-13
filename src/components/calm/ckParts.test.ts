@@ -57,3 +57,13 @@ test('every ck- class used in a component is defined in the block', () => {
   assert.deepEqual(missing, [], `classes used but not defined: ${missing.join(', ')}`);
   assert.ok(defined.size >= 20);
 });
+
+test('the action bar title is a real heading (h1 by default, h2 on request) and keeps its look', () => {
+  const parts = read('src/components/calm/CalmParts.tsx');
+  assert.match(parts, /as\??: Heading = 'h1'|as: Heading = 'h1'/);
+  assert.match(parts, /<Heading className="ck-bar__title">/);
+  assert.ok(!/<div className="ck-bar__title">/.test(parts));
+  const rule = block.match(/\.ck-bar__title \{([^}]*)\}/)?.[1] ?? '';
+  assert.match(rule, /margin: 0/, 'heading margin is reset');
+  assert.match(rule, /font-size: var\(--fs-md\)/);
+});
