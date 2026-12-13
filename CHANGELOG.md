@@ -4,6 +4,8 @@ User-visible changes to AI Video Production Editor are recorded here. Keep the n
 
 ## [Unreleased]
 
+## [3.2.257] - 2026-12-13
+
 ### Added
 
 - Composite, Nuke view: **float compositing nodes** (APP-713, plan 95). About 99 Nuke-style nodes (Grade, Merge with 30 operations, Premult, Shuffle, keyers, Blur, Defocus, Glow, Transform, Expression, Lens looks and more) that calculate in 32-bit float, scene-linear and premultiplied, so values above white and below black survive from node to node. The viewer gets exposure, gamma, a clipping warning and a pixel readout, and a **Learn** tab holds nine exercises that check your graph. Eight new agent tools (`fusion_nk_nodes_list`, `nuke_exercise_*`, `fusion_lens_preset_from_json`). Checked and not checked: unit-tested at pixel level (grade and merge maths, premult, blur energy, 8-bit round trip, every node on a small picture, all exercises); not yet looked at in the running editor. 3D nodes, depth and OpenEXR are not built.
