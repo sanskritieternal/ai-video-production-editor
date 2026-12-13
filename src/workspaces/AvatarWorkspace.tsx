@@ -5,7 +5,9 @@ import { AvatarProfile, MediaItem } from '../types';
 import { generateAvatarVideo, type AvatarModelMode } from '../services/avatarGeneration';
 import { ElevenLabsVoice, fetchElevenLabsVoices, generateSpeechWithElevenLabs } from '../services/elevenLabsService';
 import { fileToBase64, getBase64FromUrl } from '../utils/helpers';
-import { AddIcon, UploadIcon, UserCircleIcon, WandSparklesIcon } from '../components/icons';
+import { AddIcon, UploadIcon, UserCircleIcon } from '../components/icons';
+import { ActionBar } from '../components/calm/CalmParts';
+import './generatorsCalm.css';
 import { defineModelCatalog, describeModelStatus, findModelCapability } from '../services/modelCapabilityRegistry';
 import { confirmAction, notify } from '../services/appDialogs';
 import { isEndpointModelId, subscribeCustomEndpoints } from '../services/customEndpoints';
@@ -339,7 +341,17 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
   return (
     <div className="studio-workspace avatar-workspace h-full p-6 bg-panel text-fg overflow-auto">
-      <div className="flex flex-col lg:flex-row gap-6 h-full">
+      <ActionBar title="AI Avatar Studio" hint="Generate lectures, podcasts, and animated scenes.">
+        {status && <span className="text-xs text-accent" role="status">{status}</span>}
+        <button
+          onClick={handleGenerate}
+          disabled={isGenerating || !selectedAvatar}
+          className="app-button app-primary disabled:opacity-50"
+        >
+          {isGenerating ? 'Generating...' : 'Generate'}
+        </button>
+      </ActionBar>
+      <div className="flex flex-col lg:flex-row gap-6">
         <div className="lg:w-80 w-full flex-shrink-0 space-y-6">
           <div className="bg-card/70 border border-line rounded-2xl p-4">
             <div className="flex items-center gap-2 mb-4">
@@ -364,7 +376,7 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               )}
               <button
                 onClick={handleCreateAvatar}
-                className="w-full bg-action hover:brightness-110 text-white font-semibold py-2 rounded-lg flex items-center justify-center gap-2"
+                className="app-button app-secondary w-full justify-center gap-2"
               >
                 <AddIcon className="w-4 h-4" /> Create Avatar
               </button>
@@ -414,12 +426,16 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
 
         <div className="flex-1 min-w-0 space-y-6">
           <div className="bg-card/70 border border-line rounded-2xl p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <WandSparklesIcon className="w-6 h-6 text-accent" />
-              <div>
-                <h2 className="text-xl font-semibold">AI Avatar Studio</h2>
-                <p className="text-sm text-fg-muted">Generate lectures, podcasts, and animated scenes.</p>
-              </div>
+            <div className="gn-preview mb-5" data-testid="avatar-preview" aria-label="Avatar preview">
+              {selectedAvatar?.imageUrl ? (
+                <img src={selectedAvatar.imageUrl} alt={selectedAvatar.name} className="gn-preview__img" />
+              ) : (
+                <div className="gn-preview__empty">
+                  <UserCircleIcon className="w-10 h-10 text-fg-muted" />
+                  <span>{selectedAvatar ? selectedAvatar.name : 'Create or pick an avatar to see it here.'}</span>
+                </div>
+              )}
+              <div className="gn-preview__caption">Output will appear in the Media Bin for editing.</div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
@@ -748,19 +764,6 @@ const AvatarWorkspace: React.FC<AvatarWorkspaceProps> = ({ avatars, onUpdateAvat
               )}
             </div>
 
-            <div className="mt-6 flex items-center justify-between">
-              <div className="text-xs text-fg-muted">
-                Output will appear in the Media Bin for editing.
-                {status && <span className="block text-accent mt-1">{status}</span>}
-              </div>
-              <button
-                onClick={handleGenerate}
-                disabled={isGenerating || !selectedAvatar}
-                className="bg-action hover:brightness-110 text-white font-semibold px-6 py-2 rounded-lg disabled:opacity-50"
-              >
-                {isGenerating ? 'Generating...' : 'Generate'}
-              </button>
-            </div>
           </div>
         </div>
       </div>

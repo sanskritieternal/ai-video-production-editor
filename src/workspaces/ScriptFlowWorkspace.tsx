@@ -23,7 +23,9 @@ import {
   sceneLine, scenesToShotInputs, scenesToVoiceText, splitScript, templatesToFile, wordCount,
   type ExportFormat, type PromptTemplate, type ScriptFlowScene, type ScriptFlowSplitMode,
 } from '../services/scriptFlow';
-import { ScriptIcon, SparklesIcon, VideoIcon, UploadIcon, ExportIcon, ClapperboardIcon, MusicNoteIcon } from '../components/icons';
+import './generatorsCalm.css';
+import { ActionBar, CreditsMark } from '../components/calm/CalmParts';
+import { SparklesIcon, VideoIcon, UploadIcon, ExportIcon, ClapperboardIcon, MusicNoteIcon } from '../components/icons';
 
 type Props = {
   shotPrompts: ShotPrompt[];
@@ -405,19 +407,17 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
 
   return (
     <div className="studio-workspace scriptflow-workspace w-full h-full bg-surface text-fg flex flex-col overflow-hidden" data-testid="scriptflow-workspace">
-      <div className="flex flex-wrap items-center gap-3 border-b border-fg/10 px-4 py-3">
-        <ScriptIcon className="h-5 w-5 text-accent" />
-        <div className="min-w-0">
-          <h1 className="text-base font-semibold leading-tight">ScriptFlow</h1>
-          <p className="text-xs text-fg-muted">Script → scenes → one video prompt per scene → film, voice or storyboard.</p>
-        </div>
-        <span className="ml-auto text-[11px] text-fg-subtle" title="Change it in Settings → Text model">Text model: {describePipelineTextSelection()}</span>
+      <div className="gn-bar-wrap px-3 pt-3">
+      <ActionBar title="ScriptFlow" hint="Script → scenes → one video prompt per scene → film, voice or storyboard.">
+        <span className="text-[11px] text-fg-subtle" title="Change it in Settings → Text model">Text model: {describePipelineTextSelection()}</span>
         {busy && (
           <span className="flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs text-accent" role="status">
             {busy}
             <button type="button" className="underline" onClick={() => { cancelRef.current = true; }}>Stop</button>
           </span>
         )}
+        <button type="button" className="app-button app-primary" disabled={Boolean(busy) || !withPrompt} onClick={() => void film(scenes)}><VideoIcon className="h-4 w-4" /> Film all scenes <CreditsMark /></button>
+      </ActionBar>
       </div>
 
       <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 gap-3 overflow-auto p-3 xl:auto-rows-auto xl:grid-cols-[minmax(260px,1fr)_minmax(380px,1.6fr)_minmax(260px,1fr)] xl:overflow-hidden">
@@ -442,7 +442,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
             </select>
           </label>
           {settings.splitMode === 'words' && <div className="text-[11px] text-fg-subtle">Pieces of about {targetWords} words, to match {settings.clipSeconds} s clips.</div>}
-          <button type="button" className="app-button app-primary justify-center" onClick={() => void doSplit()} disabled={Boolean(busy)}>
+          <button type="button" className="app-button app-secondary justify-center" onClick={() => void doSplit()} disabled={Boolean(busy)}>
             Split into {preview.length || ''} scene{preview.length === 1 ? '' : 's'}
           </button>
         </section>
@@ -500,7 +500,7 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
                   <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !textReady.available}
                     onClick={() => void writePrompt(scene, index, scenes).catch((error) => notify(errorText(error), { tone: 'warning' }))}>{scene.prompt ? 'Write again' : 'Write prompt'}</button>
                   <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !scene.prompt.trim()} onClick={() => void rewrite([scene])}>Vary</button>
-                  <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !scene.prompt.trim()} onClick={() => void film([scene])}><VideoIcon className="h-3 w-3" /> Film</button>
+                  <button type="button" className="app-button app-secondary text-[11px]" disabled={Boolean(busy) || !scene.prompt.trim()} onClick={() => void film([scene])}><VideoIcon className="h-3 w-3" /> Film <CreditsMark /></button>
                   <button type="button" className="app-button app-secondary text-[11px]" onClick={() => onOpenVoice(scenesToVoiceText([scene]))} title="Open the Voice page with this scene's text"><MusicNoteIcon className="h-3 w-3" /> Voice</button>
                   {scene.videoUrl && <video src={scene.videoUrl} className="ml-auto h-12 rounded border border-fg/10" muted loop onMouseEnter={(event) => void event.currentTarget.play().catch(() => undefined)} onMouseLeave={(event) => event.currentTarget.pause()} />}
                 </div>
@@ -581,7 +581,6 @@ const ScriptFlowWorkspace: React.FC<Props> = ({ shotPrompts, setShotPrompts, onA
           )}
 
           <span className={`${labelClass} mt-2`}>4 · Use the scenes</span>
-          <button type="button" className="app-button app-primary justify-center" disabled={Boolean(busy) || !withPrompt} onClick={() => void film(scenes)}><VideoIcon className="h-4 w-4" /> Film all scenes</button>
           <button type="button" className="app-button app-secondary justify-center text-xs" disabled={!scenes.some((scene) => scene.videoUrl)} onClick={() => void addFilmedToTimeline()}>Put filmed clips on the Timeline</button>
           <div className="rounded-lg border border-accent/30 bg-accent/5 p-2" data-testid="assemble-panel">
             <div className="flex items-center gap-2">
