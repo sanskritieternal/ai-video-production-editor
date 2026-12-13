@@ -10,7 +10,7 @@ The artist's list of changes the director asked for, broken into one task for ea
 - Set each shot task to **open**, **in progress** or **done**.
 - See which assets a shot is missing.
 - Save the list with **Export JSON** or **Export PDF**.
-
+- Filter the list by status with the chips at the top: **All**, **Open**, **In progress** or **Done**. Each chip shows how many tasks have that status. A status chip shows only the tasks with that status.
 ## Steps
 1. Use a profile that does not have the Director role.
 2. Open **Requests** in the sidebar.
@@ -26,3 +26,4 @@ The artist's list of changes the director asked for, broken into one task for ea
 - Setting a task to done does not change the shot itself.
 - **Export JSON** downloads a file. **Export PDF** opens a printable report.
 - Nothing on this page uses credits.
+- Requests with no tasks yet show only under **All**.

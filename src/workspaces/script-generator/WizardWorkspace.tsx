@@ -25,6 +25,8 @@ import { getScriptGenStore, notifyLibraryChanged, useLibrary } from './useLibrar
 import { StatusLine } from './StatusLine';
 import { useAgentRoute } from './AgentRouteNotice';
 import RunAllPanel from './RunAllPanel';
+import { ActionBar } from '../../components/calm/CalmParts';
+import '../generatorsCalm.css';
 
 type Props = { onOpenRuns: () => void; /** The open project, for step 7. */ project?: ProjectLink | null; /** Opens the Project page on one of its tabs (step 7, after the import). */ onOpenProject?: (area: ProjectArea) => void };
 
@@ -232,13 +234,9 @@ const ScriptGeneratorWizardWorkspace: React.FC<Props> = ({ onOpenRuns, project, 
   };
   return (
     <div className="sg-page">
-      <header className="sg-page__head">
-        <div>
-          <h1>{draft.name}</h1>
-          <p className="sg-hint">Script Generator wizard · run created {new Date(draft.createdAt).toLocaleDateString()}</p>
-        </div>
+      <ActionBar title={draft.name} hint={`Script Generator wizard · run created ${new Date(draft.createdAt).toLocaleDateString()}`}>
         <button type="button" className="app-button app-secondary" onClick={() => { void flush().then(onOpenRuns); }}>Back to Runs</button>
-      </header>
+      </ActionBar>
       <ol className="sg-steps" aria-label="Steps">
         {STEPS.map((name, index) => {
           const number = index + 1;

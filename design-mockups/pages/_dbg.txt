@@ -1,0 +1,3 @@
+ missing its audio file.</li><li>Clip 12 is 1280 × 720 and is scaled up.</li><li>Loudness is above -14 LUFS in the last scene.</li></ul>… 1 weitere</div>
+   <div class="t-small">Only shown when there are warnings: the first 4 bullets plus "… N weitere" (German in the real app; kept as is).</div>
+ 

@@ -1,5 +1,6 @@
 // Extracted from ProjectHubWorkspace.tsx (audit A-007, L-19): the FilmingPhase block of the render. Everything it reads comes in as props.
 import RankingWeightsPanel from './RankingWeightsPanel';
+import { ActionBar, SetupChips, ToolGroup, ToolRow, type SetupChip } from '../../components/calm/CalmParts';
 import { RANKING_MODELS, describeRankingSelection, rankingOptionValueToSelection, rankingSelectionToOptionValue, writeRankingDefault, type RankingSelection } from '../../services/rankingChoice';
 import { VISION_REVIEW_MODELS, describeVisionReviewSelection, optionValueToSelection, selectionToOptionValue, writeVisionReviewDefault, type VisionReviewSelection } from '../../services/visionReviewChoice';
 import { generateVeoStudioImage, getVeoStudioJobSummary } from '../../services/veoStudioImage';
@@ -695,48 +696,59 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
   veoElementsText,
   videoDurationSeconds,
   videoModel,
-}) => (
-<div className="space-y-6">
-                                <div className="phase-bar phase-bar--stack">
-                                    <div className="phase-bar__row">
-                                    <div className="phase-bar__title">
-                                        <h2 className="text-2xl font-bold text-fg">Principal Photography</h2>
-                                        <p className="text-fg-muted text-sm mt-1">Turn your storyboard visuals into high-quality video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.</p>
-                                        <div className="mt-2 flex items-center gap-2 text-[10px] text-fg-subtle uppercase tracking-wider">
-                                            <span>Director</span>
-                                            <span className="text-xs font-bold text-accent bg-card/80 px-2 py-1 rounded normal-case tracking-normal">
-                                                {directorPersonaMeta.label}
-                                            </span>
-                                            <button
-                                                onClick={() => setActivePhase('director')}
-                                                className="text-[10px] text-accent hover:text-fg normal-case tracking-normal"
-                                            >
-                                                Edit
-                                            </button>
-                                        </div>
-                                    </div>
-                                        <div className="phase-bar__actions">
-                                        {canGenerateFilming && (
-                                            <>
-                                                <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />
-                                                <AudioPolicyPanel shots={shotPrompts} />
-                                                <MusicSourcePanel shots={shotPrompts} />
-                                                <ShotReviewButton shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
-                                                <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
-                                                <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />
-                                                <DialogueRoutePanel shots={shotPrompts} storyBible={storyBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} projectPath={projectPath} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} modelId={endpointSpeakingModel(videoModel)} modelName={filmingModelOptions().find((option) => option.id === videoModel)?.label || videoModel} references={references} speakingOptions={{ customProtocol: videoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined, klingAudio: klingGenerateAudio, ltxAudio: ltxGenerateAudio, catalogAudio: Boolean(getFalVideoCatalogEntry(videoModel)?.audioField) }} />
-                                                <NarratorPanel film={projectPath || storyBible.title || ''} shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} clipOptions={getVideoDurationConfig(videoModel).supported ? [...getVideoDurationConfig(videoModel).options] : []} onSetClipSeconds={(seconds) => setVideoDurationSeconds(seconds)} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
-                                            </>
-                                        )}
-                                        <button
-                                            onClick={() => setActivePhase('review')}
-                                            className="app-button app-secondary phase-next"
-                                        >
-                                            Next: Review <span aria-hidden="true">→</span>
-                                        </button>
-                                        </div>
-                                    </div>
-                                    <div className="phase-bar__tools">
+}) => {
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    const [setupTab, setSetupTab] = useState<'model' | 'voice' | 'sound' | 'checks'>('model');
+    const openSetup = (tab: 'model' | 'voice' | 'sound' | 'checks') => { setSetupTab(tab); setDrawerOpen(true); };
+    const resolvedSeconds = resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5);
+    const modelLabel = filmingModelOptions().find(o => o.id === videoModel)?.label || videoModel;
+    const voiceSourceLabel = VOICE_SOURCE_LABELS[resolveVoiceSource(undefined, storyBible.voiceSource)];
+    const dialogueVoiceLabel = DIALOGUE_VOICE_LABELS[resolveDialogueVoice(undefined, storyBible.dialogueVoice)];
+    const frameModeLabel = storyBible.frameMode === 'auto-chain' ? 'Auto-chain' : 'Manual';
+    const setupChips: SetupChip[] = [
+        { id: 'model', label: 'Model', value: modelLabel, on: drawerOpen && setupTab === 'model' },
+        { id: 'seconds', label: 'Seconds', value: getVideoDurationConfig(videoModel).supported ? `${resolvedSeconds}s` : `${resolvedSeconds}s (fixed)` },
+        { id: 'resolution', label: 'Resolution', value: storyBible.videoResolution ? String(storyBible.videoResolution) : 'engine default' },
+        { id: 'frames', label: 'Frame mode', value: frameModeLabel },
+        { id: 'voice', label: 'Voice', value: voiceSourceLabel, on: drawerOpen && setupTab === 'voice' },
+        { id: 'characters', label: 'Characters on screen', value: dialogueVoiceLabel },
+        { id: 'memory', label: 'Context memory', value: useGeminiContextMemory && isGeminiEmbedding2Configured() ? 'on' : 'off' },
+        { id: 'director', label: 'Director', value: `${directorPersonaMeta.label} · edit` },
+    ];
+    const onSetupChip = (id: string) => {
+        if (id === 'director') { setActivePhase('director'); return; }
+        openSetup(id === 'voice' || id === 'characters' ? 'voice' : 'model');
+    };
+    const setupTabs = [
+        { id: 'model', label: 'Model & frames' },
+        { id: 'voice', label: 'Voice & dialogue' },
+        { id: 'sound', label: 'Sound & music' },
+        { id: 'checks', label: 'Checks' },
+    ] as const;
+    return (
+<div className="space-y-6 fl-page">
+    <ActionBar title="Principal Photography" hint="Turn your storyboard visuals into high-quality video clips using Veo, Grok (text), Seedance, Wan, Kling, or LTX.">
+        {canGenerateFilming && <BatchControls batch={filmingBatch} items={filmingBatchItems} verb="Film" scope={batchSceneScope} />}
+        <button
+            onClick={() => setActivePhase('review')}
+            className="app-button app-secondary phase-next"
+        >
+            Next: Review <span aria-hidden="true">→</span>
+        </button>
+    </ActionBar>
+    <SetupChips chips={setupChips} onChip={onSetupChip} />
+    {renderSceneStrip('filming')}
+    <details className="ck-setup__drawer fl-drawer" open={drawerOpen} onToggle={(event) => setDrawerOpen((event.currentTarget as HTMLDetailsElement).open)}>
+        <summary>Setup and tools<small>{modelLabel} · {resolvedSeconds}s · {frameModeLabel}</small></summary>
+        <div className="ck-setup__body fl-body">
+            <div className="settings-tabs" role="tablist" aria-label="Filming setup and tools">
+                {setupTabs.map((tab) => (
+                    <button key={tab.id} type="button" role="tab" id={`fl-tab-${tab.id}`} aria-selected={setupTab === tab.id} aria-controls={`fl-pane-${tab.id}`} className={`settings-tab ${setupTab === tab.id ? 'settings-tab--on' : ''}`} onClick={() => setSetupTab(tab.id)}>{tab.label}</button>
+                ))}
+            </div>
+            <div className="fl-pane" role="tabpanel" id="fl-pane-model" aria-labelledby="fl-tab-model" hidden={setupTab !== 'model'}>
+                <div className="fl-cols">
+                    <div className="fl-col">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line">
                                             <span className="text-xs font-bold text-fg-muted px-2">Video Model:</span>
                                             <div className="relative z-10 w-full min-w-[260px]">
@@ -828,6 +840,8 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 <span className="text-[10px] text-fg-subtle px-1">fixed</span>
                                             )}
                                         </div>
+                    </div>
+                    <div className="fl-col">
                                         <div className="flex items-center gap-2 bg-card p-1 rounded-lg border border-line mr-2" title={VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]}>
                                             <span className="text-xs font-bold text-fg-muted px-2">Voice:</span>
                                             <select
@@ -850,10 +864,10 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 {DIALOGUE_VOICES.map((choice) => <option key={choice} value={choice}>{DIALOGUE_VOICE_LABELS[choice]}</option>)}
                                             </select>
                                         </div>
-                                    </div>
                                     <p className="text-[11px] text-fg-subtle -mt-1">Voice: {VOICE_SOURCE_HINTS[resolveVoiceSource(undefined, storyBible.voiceSource)]} A shot can choose its own under its voiceover text.</p>
-                                    {renderSceneStrip('filming')}
-                                    <FrameModeSwitch mode={storyBible.frameMode} onChange={(frameMode) => setStoryBible((previous) => ({ ...previous, frameMode }))} />
+                        <FrameModeSwitch mode={storyBible.frameMode} onChange={(frameMode) => setStoryBible((previous) => ({ ...previous, frameMode }))} />
+                    </div>
+                </div>
                                     <details className="phase-settings">
                                         <summary>Model options<small>{filmingModelOptions().find(o => o.id === videoModel)?.label}{shotPersonaFilter !== "all" ? " · persona filter" : ""}</small></summary>
                                         <div className="phase-settings__body">
@@ -1174,7 +1188,45 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                     : 'Add a Gemini API key in Settings to enable multimodal filming context.'}
                                             </span>
                                         </div>
-                                            <div className="pk-actions">
+                </div>
+            </details>
+            </div>
+            <div className="fl-pane" role="tabpanel" id="fl-pane-voice" aria-labelledby="fl-tab-voice" hidden={setupTab !== 'voice'}>
+                {canGenerateFilming ? (
+                    <div className="fl-cols">
+                        <div className="fl-col">
+                            <NarratorPanel film={projectPath || storyBible.title || ''} shots={shotPrompts} storyBible={storyBible} setStoryBible={setStoryBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} references={references} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} clipOptions={getVideoDurationConfig(videoModel).supported ? [...getVideoDurationConfig(videoModel).options] : []} onSetClipSeconds={(seconds) => setVideoDurationSeconds(seconds)} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} clipSourceUrl={(shot) => (shot.videoUrl && /^data:/i.test(shot.videoUrl) ? savedClipFileUrl(projectPath, shot.shot, clipVersionsOf(shot)) : undefined)} />
+                        </div>
+                        <div className="fl-col">
+                            <DialogueRoutePanel shots={shotPrompts} storyBible={storyBible} setShotPrompts={setShotPrompts} setMediaItems={setMediaItems} context={studioContext} clipSeconds={resolveVideoDurationSeconds(videoModel, Number(videoDurationSeconds) || 5)} projectPath={projectPath} onOpenShotText={(shotNumber) => { setStoryboardFocusShot(shotNumber); setActivePhase('storyboard'); }} modelId={endpointSpeakingModel(videoModel)} modelName={filmingModelOptions().find((option) => option.id === videoModel)?.label || videoModel} references={references} speakingOptions={{ customProtocol: videoModel === 'custom-video' ? getCustomVideoAdapterConfig().protocol : undefined, klingAudio: klingGenerateAudio, ltxAudio: ltxGenerateAudio, catalogAudio: Boolean(getFalVideoCatalogEntry(videoModel)?.audioField) }} />
+                        </div>
+                    </div>
+                ) : <p className="pk-hint">Filming is switched off here, so the voice tools are hidden.</p>}
+            </div>
+            <div className="fl-pane" role="tabpanel" id="fl-pane-sound" aria-labelledby="fl-tab-sound" hidden={setupTab !== 'sound'}>
+                {canGenerateFilming ? (
+                    <div className="fl-cols">
+                        <div className="fl-col">
+                            <h4 className="fl-h">Sound policy and music</h4>
+                            <AudioPolicyPanel shots={shotPrompts} />
+                            <MusicSourcePanel shots={shotPrompts} />
+                        </div>
+                        <div className="fl-col">
+                            <CuePlanPanel shots={shotPrompts} context={studioContext} projectPath={projectPath} setShotPrompts={setShotPrompts} />
+                        </div>
+                    </div>
+                ) : <p className="pk-hint">Filming is switched off here, so the sound tools are hidden.</p>}
+            </div>
+            <div className="fl-pane" role="tabpanel" id="fl-pane-checks" aria-labelledby="fl-tab-checks" hidden={setupTab !== 'checks'}>
+                <div className="fl-cols">
+                    <div className="fl-col">
+                        <ToolGroup title="Quality checks">
+                            {canGenerateFilming && (
+                                <ToolRow name="Review grid" why="See every shot as a thumbnail with its progress, and compare a frame with its clip.">
+                                    <ShotReviewButton label="Open Review grid" shots={shotPrompts} mode="clips" snapshot={filmingBatch.snapshot} title="Filming review" onRemoveSound={(shot) => { void removeShotClipSound(shot); }} onRetry={(shot) => { void filmingBatch.start('selected', { selectedIds: [String(shot)] }); }} />
+                                </ToolRow>
+                            )}
+                            <div className="fl-checkbuttons">
                                         <button
                                             onClick={() => { void handleRunGeminiContinuityReview(filmingVisibleShots.map((shot) => shot.shot)).catch((error) => setError(error instanceof Error ? error.message : 'Continuity review failed.')); }}
                                             disabled={geminiContinuityReviewRunning || filmingVisibleShots.every((shot) => !shot.videoUrl && !shot.imageUrl && !shot.startFrameUrl)}
@@ -1201,10 +1253,16 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                                 <PlayIcon className="w-5 h-5" /> Re-Film Drift Queue
                                             </button>
                                         )}
-                                            </div>
-                                        </div>
-                                    </details>
-                                </div>
+                            </div>
+                        </ToolGroup>
+                    </div>
+                    <div className="fl-col">
+                        {canGenerateFilming && <QaPanel shots={shotPrompts} references={references} projectPath={projectPath} setShotPrompts={setShotPrompts} />}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </details>
 
                                 <div className="shot-page">
                                     {shotPrompts.length > 0 ? (
@@ -1992,5 +2050,6 @@ const FilmingPhase: React.FC<FilmingPhaseProps> = ({
                                 </div>
                             </div>
 );
+};
 
 export default FilmingPhase;

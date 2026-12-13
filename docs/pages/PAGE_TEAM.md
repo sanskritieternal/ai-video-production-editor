@@ -27,3 +27,4 @@ The Team page shows who is here, what is shared and how the crew talks. It works
 - If newer changes arrive, a "Reload" button appears.
 - Adding a collaborator or a meeting link here does not send an invitation.
 - Chat, links and collaborators are saved with the project.
+- The bar at the top names the page, and the crew panel sits right under it. "Shared spaces" and the project tools below did not change.

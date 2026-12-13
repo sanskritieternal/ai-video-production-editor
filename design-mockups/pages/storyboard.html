@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Storyboard</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+/* page-only CSS, kit variables only */
+.sb-view{display:none}.sb-view.on{display:block}
+.ov{position:fixed;inset:0;z-index:90;display:none;border-radius:0}.ov.show{display:grid}
+.ov .modal{width:560px;max-height:86vh;overflow:auto}.ov .modal.wide{width:860px}.ov .modal.xl{width:1040px}
+.mh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.mh .sp{margin-left:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{border:2px solid transparent;border-radius:10px;padding:4px;background:var(--surface);cursor:pointer;text-align:left;box-shadow:var(--sh);width:100%}
+.tile.sel{border-color:var(--acc)}
+.tile .im{aspect-ratio:var(--ar,16/9);border-radius:7px;position:relative;overflow:hidden;display:grid;place-items:center;color:#ffffffcc;font-size:22px}
+.tile .im.none{background:var(--sunken)!important;color:var(--fg3)}
+.tile .lab{position:absolute;left:6px;top:6px;background:#000a;color:#fff;font-size:11px;padding:1px 7px;border-radius:99px}
+.tile .chs{position:absolute;left:5px;bottom:5px;right:5px;display:flex;gap:4px;flex-wrap:wrap}
+.tile .chs .badge{font-size:10px;padding:1px 6px}
+.tile b{display:block;font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{display:block;font-size:11px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .shim{position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff55,transparent);animation:shim 1.2s infinite}
+@keyframes shim{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.frame{aspect-ratio:var(--ar,16/9);border-radius:10px;position:relative;overflow:hidden;color:#fff}
+.frame .ov-hover{position:absolute;inset:auto 0 0 0;padding:8px;display:flex;flex-wrap:wrap;gap:4px;background:linear-gradient(transparent,#000b)}
+.frame .ov-hover .btn{padding:2px 8px;font-size:11px}.frame .btn{color:var(--fg)}
+.frame .tl{position:absolute;left:6px;top:6px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.frame .tr{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.frame .badge{background:#000a;color:#fff}
+.frame .sug{position:absolute;left:0;right:0;bottom:44px;background:#000c;font-size:11px;padding:3px 8px}
+.pop{position:absolute;right:0;top:100%;z-index:25;min-width:260px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);box-shadow:var(--sh);padding:6px;margin-top:4px}
+details.menu{position:relative;display:inline-block}details.menu>summary{list-style:none;cursor:pointer}details.menu>summary::-webkit-details-marker{display:none}
+.pop .it{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:6px;padding:7px 10px;cursor:pointer}.pop .it:hover{background:var(--sunken)}.pop .it small{display:block;color:var(--fg3);font-size:11px}
+.chiprow{display:flex;gap:6px;flex-wrap:wrap}
+.sc-strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.sc-strip .chip small{color:var(--fg3)}
+.drawer{display:none;margin-bottom:14px}.drawer.show{display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.mini{font-size:12px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.lbl{display:block;font-size:12px;font-weight:600;color:var(--fg2);margin-bottom:3px}
+textarea{resize:vertical}
+.hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.ref{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r1);padding:6px;margin:6px 0}
+.ref .pic{width:44px;height:44px;border-radius:6px;background:linear-gradient(135deg,#e9a86a,#a8552f);flex:none;display:grid;place-items:center;font-size:10px;color:#fff}
+.ref .pic.no{background:var(--sunken);color:var(--fg3)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(200px,1fr));gap:10px;overflow:auto}
+.reel{background:var(--sunken);border-radius:var(--r2);padding:8px;min-height:240px}
+.reel input[type=text]{font-weight:600;margin-bottom:4px}
+.scard{background:var(--surface);border:2px solid var(--line);border-radius:var(--r1);padding:6px 8px;margin:6px 0;cursor:grab;font-size:12px}
+.scard.sel{border-color:var(--acc)}
+.scard .still{height:46px;border-radius:5px;margin:4px 0;background:linear-gradient(135deg,#7c6cf0,#3b3a8f)}
+.scard .still.ph{background:var(--sunken);color:var(--fg3);display:grid;place-items:center;font-size:11px}
+.pose{width:100%;aspect-ratio:16/9;border-radius:8px;background:var(--sunken);display:grid;place-items:center;color:var(--fg3);font-size:12px;border:1px dashed var(--line2)}
+.stepbar{display:flex;gap:4px;align-items:center}
+.ratio{display:flex;gap:2px;flex-wrap:wrap}
+.sg4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.still4{border:1px solid var(--line);border-radius:var(--r1);padding:4px}.still4 .im{aspect-ratio:16/9;border-radius:5px;background:linear-gradient(135deg,#6b8fd6,#2d3f78);margin-bottom:4px}
+.cell{border:1px solid var(--line);border-radius:var(--r1);padding:4px;cursor:pointer}.cell .im{aspect-ratio:16/9;border-radius:5px;margin-bottom:3px}
+.state-seg{margin-bottom:10px}
+.stbox{border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;background:var(--surface2);margin-bottom:10px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step). Storyboard = shot grid + shot inspector (like Filming). Scene Wall is a second view (tab) of this page; Director is its own page (pipeline-director) linked from the tools. -->
+
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Step 4 of 9</div><div class="row" style="gap:12px"><div class="t-page">Storyboard</div>
+  <span class="row" style="gap:6px"><span class="t-over">Director</span><span class="badge acc">Warm Adventure</span><a class="btn quiet sm" href="pipeline-director.html" title="Opens the Director page">Edit</a></span></div>
+  <div class="t-muted">Visualize the narrative flow. Click "Edit" to refine prompts.</div></div>
+ <span style="margin-left:auto" class="row"><a class="btn" href="concept.html">‹ Concept</a><a class="btn" href="filming.html">Next: Filming →</a></span>
+</div>
+
+<!-- hub banners (working / error) -->
+<div id="working" class="callout info" style="display:none;margin-bottom:10px"><span>⏳</span><span class="t-muted"><b>Working…</b> Generating required character angles for shot 2.3</span><span style="margin-left:auto"><button class="btn sm" onclick="this.closest('.callout').style.display='none'">Run in background</button></span></div>
+<div id="errbar" class="callout bad" role="alert" style="display:none;margin-bottom:10px"><span>⚠</span><span>The image model returned an error for shot 3.2. Check the model and try again.</span><span style="margin-left:auto"><button class="btn quiet sm" onclick="this.closest('.callout').style.display='none'" title="Dismiss">×</button></span></div>
+
+<div class="row" style="margin-bottom:12px;justify-content:space-between">
+ <div class="seg" id="viewseg"><button class="on" data-v="shots">Shots</button><button data-v="wall">Scene Wall <span class="badge acc" style="margin-left:4px">Pro</span></button></div>
+ <span class="t-small">Preview a state:
+  <select id="statepick" style="width:auto;display:inline-block;padding:3px 8px"><option value="normal">Normal</option><option value="running">Batch running</option><option value="resume">Unfinished batch found</option><option value="empty-scene">Scene has no linked shots</option><option value="no-match">No shots match filter</option><option value="none">No shots at all</option><option value="working">Working banner</option><option value="error">Error banner</option></select></span>
+</div>
+
+<!-- ============================ SHOTS VIEW ============================ -->
+<div class="sb-view on" id="v-shots">
+
+<div id="resume" class="callout warn" style="display:none;margin-bottom:10px"><span>↻</span><span><b>An unfinished batch was found: 6 done, 4 left.</b></span><span style="margin-left:auto" class="row"><button class="btn sm">Resume it</button><button class="btn sm quiet">Discard</button></span></div>
+
+<div class="actionbar" id="actionbar">
+ <div><b id="ab-status">20 shots · 11 framed</b><div class="t-small" id="ab-sub">Est. 9 pictures · about 4 min · about $0.36 · 90 MB on disk</div></div>
+ <span class="sp"></span>
+ <span id="ab-idle" class="row" style="gap:8px">
+  <details class="menu"><summary class="btn sm quiet" title="Failed items">2 failed ▾</summary><div class="pop"><div class="t-small" style="padding:4px 10px">Failed last time</div><button class="it">Shot 3.2 <small>Model error: content filter</small></button><button class="it">Shot 4.1 <small>Timed out</small></button></div></details>
+  <button class="btn sm cost">Retry 2 failed</button>
+  <button class="btn sm cost">Redo 3 out of date</button>
+  <details class="menu"><summary class="btn sm">Regenerate ▾</summary><div class="pop"><button class="it" onclick="openM('m-picker-regen')">All 20 · scene 2<small>New versions; current ones are kept</small></button><button class="it" onclick="openM('m-picker-regen')">Selected…<small>Tick the ones to redo</small></button></div></details>
+  <span class="row" style="gap:0"><button class="btn primary cost" title="Run the N without a result, in order" style="border-radius:8px 0 0 8px">Generate remaining (9) · scene 2</button>
+  <details class="menu"><summary class="btn primary" title="More ways to start" style="border-radius:0 8px 8px 0;border-left:1px solid #ffffff55">▾</summary><div class="pop"><div class="t-small" style="padding:4px 10px">More ways to start</div><button class="it">Remaining (9)</button><button class="it">From the first, one by one (20)</button><button class="it" onclick="openM('m-picker-start')">From a chosen item…</button><button class="it" onclick="openM('m-price')">Set price per item…</button></div></details></span>
+ </span>
+ <span id="ab-run" class="row" style="gap:8px;display:none"><span class="t-muted"><span style="display:inline-block;animation:shim 1s infinite">⟳</span> Generating 4 of 9</span><span class="t-small" id="runtxt">Other states: "Pausing after the current item…", "Paused · 4 of 9", "Stopping after the current item…"</span>
+  <details class="menu"><summary class="btn sm quiet">1 failed ▾</summary><div class="pop"><button class="it">Shot 3.2 <small>Model error</small></button></div></details>
+  <button class="btn sm">Pause</button><button class="btn sm">Resume</button><button class="btn sm danger" title="End the batch. Finished items are kept.">Stop</button></span>
+</div>
+
+<!-- Setup chips + drawer -->
+<div class="row" style="margin-bottom:10px;flex-wrap:wrap">
+ <b>Setup</b>
+ <span class="chip"><span class="k">Aspect</span> <span id="chip-ar">16:9</span></span>
+ <span class="chip" title="Style references: the first one is the style frame sent with every image (Midjourney: --sref)"><span class="k">Style</span> 2 refs</span>
+ <span class="chip"><span class="k">Model</span> Nano Banana Pro</span>
+ <span class="chip"><span class="k">Size</span> 2K</span>
+ <span class="chip"><span class="k">Camera</span> ARRI Alexa 35</span>
+ <span class="chip"><span class="k">Lens</span> 35mm</span>
+ <span class="chip"><span class="k">Persona</span> All</span>
+ <span class="chip"><span class="k">Gemini context</span> on</span>
+ <button class="btn sm" style="margin-left:auto" onclick="document.getElementById('drawer').classList.toggle('show')">Setup &amp; tools ▾</button>
+</div>
+
+<div class="card drawer" id="drawer" data-tabs>
+ <div class="tabs" style="margin-bottom:12px"><div class="tab on" data-tab="d1">Look &amp; model</div><div class="tab" data-tab="d2">Camera &amp; lens</div><div class="tab" data-tab="d3">Context memory</div><div class="tab" data-tab="d4">Make &amp; check</div></div>
+
+ <div data-pane="d1">
+  <div class="row3">
+   <div><span class="lbl">Aspect ratio</span><div class="seg ratio" id="arseg"><button class="on">16:9</button><button>9:16</button><button>4:3</button><button>3:4</button><button>1:1</button><button>21:9</button><button title="2.39 Cinemascope">2.39</button><button title="235:100 Cinemascope">235:100</button><button title="239:100 Cinemascope">239:100</button></div><div class="t-small" style="margin-top:4px">Writes the project reference aspect ratio. Cinemascope ones show "{label} Cinemascope" on hover.</div></div>
+   <div><span class="lbl">Style references</span><button class="btn" title="Style references: the first one is the style frame sent with every image (Midjourney: --sref)"><span style="display:inline-flex;gap:2px"><i style="width:18px;height:18px;border-radius:4px;background:#e9a86a;display:inline-block"></i><i style="width:18px;height:18px;border-radius:4px;background:#6b8fd6;display:inline-block"></i><i style="width:18px;height:18px;border-radius:4px;background:var(--sunken);display:inline-block;text-align:center;font-size:12px">+</i></span> Style · 2</button><div class="t-small" style="margin-top:4px">Up to 4 thumbnails or "+". Opens the style picker.</div></div>
+   <div><span class="lbl">Size</span><select><option>1K</option><option selected>2K</option><option>4K</option></select><div class="t-small" style="margin-top:4px">Only for models that have sizes (Gemini Pro/Flash, Nano 2.1, Nano Banana 2.1 FAL, Wan 2.7 Pro, Seedream, Qwen 2.1, MachGen). Seedream: 2K and 4K only.</div></div>
+  </div>
+  <hr class="hr">
+  <span class="lbl">Model</span>
+  <details class="menu" style="display:block"><summary class="btn" style="width:320px;justify-content:space-between"><span>✦ Nano Banana Pro</span><span>▼</span></summary>
+   <div class="pop" style="left:0;right:auto;width:420px;max-height:340px;overflow:auto">
+    <button class="it"><b>✦ Nano Banana Pro</b> <span class="badge warn">Recommended</span> <span class="badge neutral">Google</span><small>Good for consistent characters and clean typography.</small></button>
+    <button class="it"><b>Z-Turbo</b> <span class="badge ok">Cheapest</span> <span class="badge neutral">Z</span><small>Fast drafts when you only need a rough layout.</small></button>
+    <button class="it"><b>Seedream 4.5</b> <span class="badge acc">New</span> <span class="badge neutral">ByteDance</span><small>Strong colour and painterly looks.</small></button>
+    <button class="it"><b>Flux 2 Klein</b> <span class="badge neutral">Black Forest</span><small>Supports a LoRA.</small></button>
+    <div class="t-small" style="padding:6px 10px">Sample of 4. All options come from the model list (filtered by your model preferences).</div></div></details>
+  <div class="t-small" style="margin-top:4px">Each row: icon, label, optional badge (Recommended / Cheapest / other), provider tag, and a "good for" sentence.</div>
+  <hr class="hr">
+  <div class="row2"><div class="field"><label class="t-label">LoRA <span class="t-small">(only for Flux, Flux 2 Klein/Turbo, Z-Image, Z-Turbo)</span></label><input type="text" placeholder="LoRA URL (optional)"></div>
+   <div class="field"><label class="t-label">LoRA strength (0 to 1)</label><input type="number" min="0" max="1" step="0.05" value="0.8"></div></div>
+ </div>
+
+ <div data-pane="d2" style="display:none">
+  <div class="row2"><div class="field"><label class="t-label">Persona (filters visible shots)</label><select><option>All Personas</option><option>None</option><option>Large-Format Realist</option><option>Kinetic Dialogue</option><option>Symmetric Pastel</option><option>Classic Suspense</option><option>Warm Adventure</option><option>George Lucas</option><option>Custom</option></select></div>
+   <div style="align-self:end;margin-bottom:12px"><span class="badge warn" title="Lens overrides aspect ratio">Auto AR 2:1</span> <span class="t-small">shown when an anamorphic lens forces the ratio</span></div></div>
+  <span class="lbl">📷 Camera</span>
+  <div class="chiprow" style="margin-bottom:10px"><span class="chip">Auto (No Camera Hint)</span><span class="chip on">ARRI Alexa 35</span><span class="chip">RED V-Raptor 8K</span><span class="chip">Sony Venice 2</span><span class="chip">Blackmagic 6K</span><span class="chip">35mm Film</span><span class="chip">16mm Film</span><span class="chip">IMAX 70mm</span><span class="chip">iPhone 15 Pro</span></div>
+  <span class="lbl">◎ Lens</span>
+  <div class="chiprow"><span class="chip">Auto (No Lens Hint)</span><span class="chip">14mm Ultra Wide</span><span class="chip">20mm Wide</span><span class="chip">24mm Wide</span><span class="chip">28mm Wide</span><span class="chip on">35mm</span><span class="chip">40mm</span><span class="chip">50mm</span><span class="chip">65mm</span><span class="chip">70mm</span><span class="chip">85mm Portrait</span><span class="chip">100mm Macro</span><span class="chip">135mm Telephoto</span><span class="chip">200mm Telephoto</span><span class="chip">40mm Anamorphic 2x</span><span class="chip">45mm Tilt-Shift</span><span class="chip">24mm Probe Macro</span><span class="chip">58mm Vintage</span><span class="chip">8mm Fisheye</span><span class="chip">Soft portrait (mine)</span></div>
+  <div class="t-small" style="margin:4px 0 8px">Camera chips show a thumbnail when not Auto. Your own lenses are added at the end of the lens list.</div>
+  <div class="row"><button class="btn sm">Apply to All</button><span class="t-small">Writes this camera and lens to every shot. Only shown when shots exist.</span></div>
+  <hr class="hr">
+  <div class="row"><a href="#" class="btn quiet sm" onclick="document.getElementById('mylens').style.display='block';return false">+ Add my lens</a><button class="btn quiet sm">x Remove "Soft portrait"</button><span class="t-small">The remove button appears when a custom lens is selected.</span></div>
+  <div id="mylens" style="display:none" class="stbox"><div class="field"><input type="text" placeholder="Name, e.g. Soft portrait"></div><div class="field"><textarea rows="2" placeholder="Prompt text, e.g. 75mm lens, soft creamy background"></textarea></div><div class="row"><button class="btn sm">Save</button><button class="btn sm quiet" onclick="document.getElementById('mylens').style.display='none'">Cancel</button><span class="t-small" style="color:var(--bad)">Inline error appears here.</span></div></div>
+ </div>
+
+ <div data-pane="d3" style="display:none">
+  <div class="act"><div class="tx"><b>🧠 Gemini Context Memory</b><span>Uses Gemini Embedding 2 to pull the most relevant project images and references into each shot. Optional self-refine retries drifted storyboard frames up to two extra passes. (Without a key it says: "Add a Gemini API key in Settings to enable image + text context matching.")</span></div></div>
+  <label class="switch on" style="margin:6px 0"><i></i> Auto-rank multimodal refs for shots <span class="t-small">(disabled until a Gemini key is set)</span></label><br>
+  <label class="switch" style="margin:6px 0"><i></i> Self-refine storyboard continuity <span class="badge warn" style="margin-left:4px">extra image passes cost credits</span></label><div class="t-small">Disabled unless the key is set and the first option is on.</div>
+  <div class="act"><div class="tx"><b>Re-match references with AI</b><span>Let AI re-read every shot and attach the matching characters, location and props from Concept. Disabled if there are no references or no shots.</span></div><button class="btn sm cost">Re-match references with AI</button></div>
+ </div>
+
+ <div data-pane="d4" style="display:none">
+  <div class="grid2">
+   <div><div class="t-over" style="margin-bottom:4px">Make shots</div>
+    <div class="act"><div class="tx"><b>Shot list for scene 2</b><span>Builds the shot list from the script. Reads "Generate from Script" when no scene is picked. Shown when there are no shots, or this scene has none.</span></div><button class="btn sm">Shot list for scene 2</button></div>
+    <div class="act"><div class="tx"><b>Direct scene 2</b><span>Director reads only this scene, proposes shots and merges them. Other states: "Director", "Directing scene 2…". Opens the Director page if the scene has no heading in the script.</span></div><button class="btn sm cost">Direct scene 2</button></div>
+    <div class="act"><div class="tx"><b>Add extra shot</b><span>Insert one idea after a shot.</span></div><button class="btn sm" onclick="document.getElementById('xshot').scrollIntoView({behavior:'smooth'})">Go to adder ↓</button></div></div>
+   <div><div class="t-over" style="margin-bottom:4px">Check</div>
+    <div class="act"><div class="tx"><b>Review coverage</b><span>Local report: missing coverage, camera notes, conflicts.</span></div><button class="btn sm" id="covbtn" onclick="toggleCov()">Review coverage</button></div>
+    <div class="act"><div class="tx"><b>Review grid</b><span>See every shot as a thumbnail, with its progress, and compare a frame with its clip.</span></div><button class="btn sm" onclick="openM('m-review')">Review grid</button></div>
+    <div class="act"><div class="tx"><b>Play animatic</b><span>Full-screen player of your pictures. Disabled with "Make some storyboard pictures first" when no frames.</span></div><button class="btn sm" onclick="openM('m-animatic')">Play animatic</button></div></div>
+   <div><div class="t-over" style="margin-bottom:4px">Burst Frame</div>
+    <div class="act"><div class="tx"><b>Burst Frame ✓</b><span>20 static setups, 5 s, no audio, from the focused shot (✓ = this shot has one).</span></div><button class="btn sm" onclick="openM('m-burst-shot')">Burst Frame ✓</button></div>
+    <div class="act"><div class="tx"><b>Fill scene 2 with Burst Frame</b><span>One frame of the scene becomes 20 continuity-locked stills (hard cuts); you pick which fill the scene's shots.</span></div><button class="btn sm" onclick="openM('m-burst-scene')">Fill scene 2 with Burst Frame</button></div></div>
+   <div><div class="t-over" style="margin-bottom:4px">Hand off</div>
+    <div class="act"><div class="tx"><b>Scene Wall</b><span>Reels, scene cards, parking and ordering for long scripts.</span></div><button class="btn sm" onclick="setView('wall')">Scene Wall</button></div>
+    <div class="act"><div class="tx"><b>Export PDF</b><span>Local. Disabled when no shots are visible.</span></div><button class="btn sm">Export PDF</button></div></div>
+  </div>
+ </div>
+</div>
+
+<!-- Coverage review (inline panel) -->
+<div id="cov" class="card" style="display:none;margin-bottom:14px">
+ <div class="card-h"><b class="t-section">Coverage review</b><span class="sp"></span><button class="btn sm quiet" onclick="toggleCov()">Hide coverage review</button></div>
+ <div class="callout ok" style="margin-bottom:8px">Nothing to flag: every scene has coverage, no camera notes, no conflicting choices. <span class="t-small">(shown when clean)</span></div>
+ <div class="t-label">Scene 3: EXT. BORU'S STALL, NOON (5 shots, about 6 expected)</div>
+ <div class="t-label" style="margin-top:8px">Camera direction</div><ul class="mini"><li>Shot 3.2 asks for a 14mm lens on a close-up; faces will stretch.</li></ul>
+ <div class="t-label">Continuity between shots</div><ul class="mini"><li>Shot 3.3 → 3.4: Mira's scarf changes side (confidence 72%) · reference: Mira.<button class="btn sm quiet">Intended</button></li></ul>
+ <div class="t-label">Choices that work against each other</div><ul class="mini"><li>Shot 3.4 (warning): Silent sound policy but a voiceover is written.</li></ul>
+</div>
+
+<div id="empties" style="display:none"></div>
+
+<!-- scene strip -->
+<nav class="sc-strip" id="scstrip" aria-label="Scenes"><b class="t-over">Scenes</b></nav>
+
+<div id="shotarea">
+<div class="split">
+ <div>
+  <!-- Extra-shot adder -->
+  <details class="acc" id="xshot" style="margin-top:0"><summary>Add an extra shot <span class="meta">Insert after Shot 2.3</span></summary><div class="in">
+   <div class="row2"><div class="field"><label class="t-label">Insert after</label><select><option>Shot 1.1</option><option>Shot 1.2</option><option selected>Shot 2.3</option><option>Shot 2.4</option><option>…all shots sorted</option></select></div><div></div></div>
+   <div class="field"><textarea rows="2" placeholder="Extra shot idea or type (e.g., 'insert close-up of the pendant under rain')"></textarea></div>
+   <div class="row"><button class="btn cost">Add Extra Shot</button><span class="t-small">Disabled while generating or when the idea is empty. Shows "Generating..." while running.</span></div>
+   <div class="stbox" style="margin-top:10px"><span class="lbl">Suggested references <a href="#" style="font-weight:400;margin-left:8px" onclick="return false">Add all</a></span><div class="chiprow"><button class="chip">Add Prop: Glass jar</button><button class="chip">Add Character: Fen</button></div></div>
+  </div></details>
+
+  <div id="grid" class="tiles" style="margin-top:12px"></div>
+ </div>
+
+ <!-- ===== inspector ===== -->
+ <aside class="card insp" style="max-height:calc(100vh - 100px);overflow:auto">
+  <div class="card-h"><b class="t-section" id="insp-title">Shot 2.3</b><span class="sp"></span><span class="stepbar"><button class="btn sm quiet" title="Previous shot" id="prev">‹</button><button class="btn sm quiet" title="Next shot" id="next">›</button></span></div>
+
+  <div class="frame" id="frame" style="background:linear-gradient(135deg,hsl(160 55% 50%),hsl(200 55% 28%))">
+   <div class="tl"><span class="badge">SHOT <span id="f-label">2.3</span></span><span class="badge">Director: Warm Adventure</span><span class="badge" style="background:var(--warn-soft);color:var(--warn)">Locked by Nico</span>
+    <button class="btn sm" id="anglebtn" onclick="var a=document.getElementById('angle');a.style.display=a.style.display==='none'?'block':'none';this.setAttribute('aria-expanded',a.style.display==='block')" aria-expanded="false" style="padding:1px 8px">📷 Angle</button>
+    <button class="btn sm" onclick="openM('m-compare')" style="padding:1px 8px">Compare</button>
+    <span class="badge" style="gap:2px">‹ v2 ›</span><span class="badge">Nano Banana Pro</span></div>
+   <div class="tr"><span class="badge">SKETCH REF</span><span class="badge">POSE MAP</span><button class="btn sm" style="padding:1px 8px" onclick="openM('m-full')">End Frame ▣</button></div>
+   <div style="position:absolute;inset:0;display:grid;place-items:center;font-size:34px;opacity:.5">🦊</div>
+   <div class="sug">💡 Suggestion: the jar could catch more rim light from the left.</div>
+   <div class="ov-hover"><button class="btn sm cost">Regenerate</button><button class="btn sm">Upload Frame</button><button class="btn sm" onclick="openM('m-library')">Library</button><button class="btn sm">Edit Sketch</button><button class="btn sm" onclick="openM('m-full')">Full View</button><button class="btn sm">Download</button><button class="btn sm cost" onclick="openM('m-inpaint')">Inpaint Shot</button><button class="btn sm cost" onclick="openM('m-relight')">Relight</button></div>
+  </div>
+  <div class="t-small" style="margin:4px 0">Buttons above appear when you hover or focus the frame. Other states: <b>Generate Shot</b> (no picture yet), <b>Sketch Layout</b>, "Creating..." with a spinner while generating, and a sketch canvas with <b>Done</b> in sketch mode. Inpaint and Relight are disabled without a picture. Double-click the picture for Full View.</div>
+
+  <!-- Angle overlay -->
+  <div id="angle" class="stbox" style="display:none">
+   <div class="row" style="margin-bottom:6px"><b>Angle Edit (FAL)</b><span class="sp" style="margin-left:auto"></span><button class="btn sm quiet">Reset</button><button class="btn sm quiet" onclick="document.getElementById('angle').style.display='none'">Close</button></div>
+   <div class="chiprow" style="margin-bottom:8px"><span class="chip">Front</span><span class="chip">Side</span><span class="chip">Back</span><span class="chip">Top</span><span class="chip">Above Eye</span><span class="chip">Below Eye</span><span class="chip">Top-Down 90°</span></div>
+   <div class="card flat" style="padding:10px"><b class="mini">Camera Angle</b> <span class="badge neutral">3/4 view</span>
+    <div style="height:60px;background:var(--sunken);border-radius:8px;margin:6px 0;display:grid;place-items:center;color:var(--fg3)">wireframe preview</div>
+    <label class="lbl">Yaw 30°</label><input type="range" min="-180" max="180" value="30" style="width:100%"><label class="lbl">Pitch 10°</label><input type="range" min="-45" max="45" value="10" style="width:100%">
+    <div class="chiprow"><span class="chip">Front</span><span class="chip">3/4 Right</span><span class="chip">Right</span><span class="chip">Back</span><span class="chip">Left</span></div></div>
+   <label class="switch on" style="margin:8px 0"><i></i> Angle only, keep everything</label>
+   <div><button class="btn sm cost">Regenerate with Angle (FAL)</button> <span class="t-small">"Adjusting Angle..." while running. Disabled without a picture.</span></div>
+   <div class="t-small" style="margin-top:4px">Requires a FAL API key and a base frame.</div>
+  </div>
+
+  <!-- body -->
+  <div class="row" style="margin:12px 0 6px"><b>Action Description</b><button class="btn sm quiet" id="editbtn" title="Edit" onclick="this.classList.toggle('on');document.getElementById('readview').style.display=this.classList.contains('on')?'none':'';document.getElementById('editview').style.display=this.classList.contains('on')?'':'none'" style="margin-left:auto">✎ Edit</button></div>
+  <div class="field"><label class="t-label">Director Persona (this shot)</label><select><option>Project Default (Warm Adventure)</option><option>None</option><option>Large-Format Realist</option><option>Kinetic Dialogue</option><option>Symmetric Pastel</option><option>Classic Suspense</option><option>Warm Adventure</option><option>George Lucas</option><option>Custom</option></select></div>
+
+  <div id="readview">
+   <div class="t-muted" id="r-desc" style="margin-bottom:6px">Mira lifts the glass jar from Boru's stall; the light inside seems to flicker.</div>
+   <div class="t-small">Prompt</div><div class="mono" id="r-prompt" style="margin-bottom:6px">Fox girl in a patched blue coat lifts a glowing glass jar, pond market, warm morning light, shallow depth of field</div>
+   <div class="t-small">Camera: ARRI Alexa 35 · Lens: 35mm</div>
+   <div class="row" style="gap:6px;margin-top:6px"><span class="badge ok" title="Auto: the previous shot is the same place">Continuity: Using previous shot</span><span class="badge acc">Context: Gemini matched refs</span><span class="badge neutral">Voice: Mira</span></div>
+  </div>
+
+  <div id="editview" style="display:none"><div class="stbox t-small">Edit form: the sections below are the editable version of the same shot. They open in the tabs.</div></div>
+
+  <div data-tabs style="margin-top:12px">
+   <div class="tabs"><div class="tab on" data-tab="i1">Details</div><div class="tab" data-tab="i2">Camera &amp; look</div><div class="tab" data-tab="i3">Voice</div><div class="tab" data-tab="i4">References</div></div>
+
+   <div data-pane="i1" style="padding-top:12px">
+    <div class="field"><label class="t-label">Description</label><textarea rows="2">Mira lifts the glass jar from Boru's stall; the light inside seems to flicker.</textarea></div>
+    <div class="field"><label class="t-label">Image Prompt</label><textarea rows="3" placeholder="Image Prompt...">Fox girl in a patched blue coat lifts a glowing glass jar, pond market, warm morning light, shallow depth of field</textarea><span class="t-small">Editing the prompt clears the continuity-refine data.</span></div>
+    <div class="field"><label class="t-label">Key Message (planning note, not rendered)</label><textarea rows="1" placeholder="What this scene is meant to convey..."></textarea></div>
+    <div class="field"><label class="t-label" title="Added to the end of the picture's prompt as 'Do not include: ...'">Leave out (things this picture must not show)</label><input type="text" placeholder="e.g. text, a logo, a second person"></div>
+    <label class="switch" style="margin-bottom:10px" title="Shown only when this shot is a text card; the app draws the text clip"><i></i> Draw the card's words in the app ("The Jar That Lied")</label><div class="t-small" style="margin-bottom:10px">Only for text cards.</div>
+    <details class="acc" open><summary>Planned audio and transition <span class="meta">used on Filming</span></summary><div class="in">
+     <div class="field"><label class="t-label">Music cue (planned, used by Build soundtrack on the Filming page)</label><select style="margin-bottom:6px"><option>Write my own</option><option>Calm acoustic strings</option><option>Pond lullaby</option></select><input type="text" placeholder="e.g. Calm acoustic strings, slow tempo; 16 s"><span class="t-small">The style select shows only when music styles exist.</span></div>
+     <div class="field"><label class="t-label">Sound effects and ambience (planned)</label><textarea rows="2" placeholder="e.g. Light wind throughout, distant birdsong"></textarea></div>
+     <div class="field"><label class="t-label">Transition into the next shot (planned)</label><input type="text" placeholder="e.g. cross fade, 1 s"></div></div></details>
+    <details class="acc"><summary>Prompt for Nano Banana Pro <span class="meta">as written</span></summary><div class="in"><div class="mono" style="margin-bottom:6px">Fox girl in a patched blue coat lifts a glowing glass jar…</div><div class="t-small">Model-specific hint text goes here.</div> <button class="btn sm">Copy</button> <span class="t-small">(Copied) · hidden when the prompt is empty</span></div></details>
+   </div>
+
+   <div data-pane="i2" style="display:none;padding-top:12px">
+    <div class="row2"><div class="field"><label class="t-label">📷 Camera</label><select><option>Project: ARRI Alexa 35</option><option>Auto (No Camera Hint)</option><option>RED V-Raptor 8K</option><option>Sony Venice 2</option></select></div>
+     <div class="field"><label class="t-label">◎ Lens</label><select><option>Project: 35mm</option><option>Auto (No Lens Hint)</option><option>85mm Portrait</option><option>40mm Anamorphic 2x</option></select></div></div>
+    <details class="acc" open><summary>Shot look <span class="meta">composition, weather, eyeline</span></summary><div class="in">
+     <div class="row2"><div class="field"><label class="t-label">Composition</label><select><option>None</option><option>Rule of thirds</option><option>Centered</option><option>Leading lines</option></select></div><div class="field"><label class="t-label">Weather</label><select><option>None</option><option>Clear</option><option>Light mist</option><option>Rain</option></select></div>
+      <div class="field"><label class="t-label">Eyeline</label><select><option>None</option><option>Direct to camera</option><option>Off-screen left</option></select></div><div class="field"><label class="t-label">Screen side</label><select><option>None</option><option>Left</option><option>Right</option></select></div></div>
+     <div class="row3"><div class="field"><label class="t-label">Focal length (mm)</label><input type="number" min="8" max="800" placeholder="from the lens"></div><div class="field"><label class="t-label">Aperture (f-stop)</label><input type="number" min="0.95" max="32" step="0.1" placeholder="e.g. 2.8"></div><div class="field"><label class="t-label">Focus distance (m)</label><input type="number" min="0.1" max="1000" placeholder="e.g. 2"></div></div>
+     <div class="mini" style="color:var(--bad)">Avoid: shallow focus with a 14mm lens.</div><div class="mini t-muted">Check: eyeline and screen side point the same way.</div>
+     <div class="t-small">Select lists hold more options in the real app (knowledge base).</div></div></details>
+    <details class="acc"><summary>Angle Edit (FAL) <span class="meta">same controls as the Angle button</span></summary><div class="in"><div class="row"><button class="btn sm quiet">Reset</button><span class="t-small">Same presets, Camera Angle sliders, "Angle only, keep everything" and Regenerate with Angle (FAL) as in the Angle panel on the picture.</span></div><button class="btn sm cost" style="margin-top:6px">Regenerate with Angle (FAL)</button><div class="t-small">Requires a FAL API key and a base frame.</div></div></details>
+    <details class="acc" open><summary>Continuity Context <span class="meta">Auto</span></summary><div class="in"><div class="seg" style="margin-bottom:8px"><button class="on">Auto</button><button>Force On</button><button>Force Off</button></div><div class="t-small">State text reads Forced On / Forced Off / Auto.</div><div class="row" style="margin-top:6px"><span class="mini">Smart Assist: Suggest On — same place as the previous shot</span><button class="btn sm">Apply</button></div><div class="t-small">Apply is disabled if it can't apply or is already equal.</div></div></details>
+    <details class="acc"><summary>Film look <span class="meta">Project film look</span></summary><div class="in"><div class="field"><label class="t-label">Film look</label><select><option>Project film look (none set)</option><option>Off for this shot</option><option disabled>Other strength</option></select><span class="t-small">"Other strength" is disabled when the project has no look.</span></div><div class="field"><label class="t-label">Strength 60</label><input type="range" min="1" max="100" value="60" style="width:100%"></div><div class="field"><input type="text" maxlength="160" placeholder="Why? (for example: flashback, no look)"></div></div></details>
+   </div>
+
+   <div data-pane="i3" style="display:none;padding-top:12px">
+    <div class="row" style="margin-bottom:8px"><b>Voiceover (ElevenLabs)</b><button class="btn sm quiet" style="margin-left:auto">Clear</button></div>
+    <div class="field"><textarea rows="3" placeholder="Voiceover text for this shot..."></textarea></div>
+    <div class="row2"><div class="field"><label class="t-label">Voice Character</label><select><option>Auto (match shot)</option><option>Mira</option><option>Pip</option><option>Fen</option><option>Nico</option><option>Boru</option></select></div><div class="field"><label class="t-label">Speaker Type</label><select><option>Unset</option><option>Narrator</option><option>Character</option></select></div></div>
+    <label class="switch on" style="margin-bottom:8px"><i></i> Use the character's voice for the generated voiceover</label>
+    <div class="mini" style="color:var(--warn)">Multiple cast matches: Mira, Pip. Select a voice.</div>
+    <div class="mini t-small">Other warnings: "Selected voice is not in this shot's cast." · "No cast match — using default ElevenLabs voice."</div>
+    <details class="acc" open><summary>Sound for this shot <span class="meta">overrides the scene</span></summary><div class="in">
+     <div class="field"><label class="t-label">Sound policy (this shot)</label><select><option>Like the scene or film</option><option>Narration only</option><option>Ambience only (may still contain some music)</option><option>Dialogue only</option><option>No music</option><option>Silent</option><option>Model sound on</option></select></div>
+     <div class="field"><label class="t-label">Music and sound effects (this shot)</label><select><option>Like the scene or film</option><option>Model's own music</option><option>Build from my cues</option><option>No music</option></select><span class="t-small">Choosing asks you to confirm first.</span></div>
+     <div class="field"><label class="t-label">Dialogue voice (this shot) <span class="t-small">only when Speaker Type = Character</span></label><select><option>Like the film (Recorded voice into the model)</option><option>Automatic</option><option>Recorded voice into the model</option><option>Change the voice afterwards</option><option>Video model speaks</option></select></div>
+     <div class="field"><label class="t-label">Voice Source</label><select><option>Project setting (Automatic)</option><option>Automatic</option><option>Video model speaks</option><option>Recorded voiceover</option><option>No voice</option></select></div></div></details>
+    <div class="row2"><div class="field"><label class="t-label">Voiceover Duration (s)</label><input type="number" min="0" step="0.1" placeholder="Planned length"></div><div class="field"><label class="t-label">Voice engine</label><select><option>Voice: ElevenLabs</option><option>Voice: My custom endpoint</option></select></div></div>
+    <div class="t-small">Voice engine only shows when custom audio endpoints exist; saved as the hub default.</div>
+    <div class="row" style="margin:8px 0"><button class="btn sm cost">Generate Voiceover</button><span class="t-small">"Generating Voice..." while running. Disabled when text is empty.</span></div>
+    <audio controls style="width:100%;height:32px"></audio>
+    <div class="t-small">Player appears once a voiceover exists.</div>
+    <details class="acc"><summary>Clip tools <span class="meta">only when this shot has a video</span></summary><div class="in"><div class="act"><div class="tx"><b>Remove sound from this clip</b><span>Local. Keeps a .with-audio copy. Becomes "Sound removed" (disabled) once done.</span></div><button class="btn sm">Remove sound from this clip</button></div><div class="act"><div class="tx"><b>Stabilize this clip</b><span>Local. Makes a steadier copy as a new clip version.</span></div><button class="btn sm">Stabilize this clip</button></div></div></details>
+   </div>
+
+   <div data-pane="i4" style="display:none;padding-top:12px">
+    <div class="row" style="margin-bottom:6px"><b>Context References</b><span style="margin-left:auto" class="row"><button class="btn sm cost" title="Embedding API call">Gemini Context</button><button class="btn sm">+ Add</button></span></div>
+    <div class="t-small">Gemini context note and continuity auto-refine note appear here. "Matching..." while running; disabled without a Gemini key.</div>
+    <div class="row3" style="margin:6px 0"><select><option>+ Character</option><option>Mira</option><option>Pip</option></select><select><option>+ Environment / World</option><option>Pond market (World)</option></select><select><option>+ Prop / Product</option><option>Glass jar</option></select></div>
+    <div class="ref"><div class="pic">img</div><div style="flex:1;min-width:0"><span class="badge warn" title="Nothing was listed on this shot for this slot, so it was attached because this name appears in the shot's text - double-check it's actually needed here.">Auto-matched by text</span><div class="row2" style="margin-top:4px"><input type="text" value="Glass jar" placeholder="Name (e.g., Wardrobe)"><input type="text" placeholder="Purpose (e.g., match lighting)"></div><div class="row" style="margin-top:4px"><select style="width:auto"><option>Props</option><option>Lighting</option><option>Wardrobe</option><option>Other</option></select><button class="btn sm">Upload</button><button class="btn sm quiet">Clear</button><button class="btn sm quiet">Remove</button></div></div></div>
+    <div class="ref"><div class="pic no">No Image</div><div class="t-small">Second row with no picture.</div></div>
+    <hr class="hr">
+    <div class="t-label">Refs sent with this shot (most important first)</div>
+    <div class="row" style="gap:4px;margin:4px 0"><span class="pic" style="width:34px;height:34px;border-radius:5px;background:#e9a86a;display:inline-block" title="1. Mira"></span><span style="width:34px;height:34px;border-radius:5px;background:#6b8fd6;display:inline-block" title="2. Pond market"></span><span style="width:34px;height:34px;border-radius:5px;background:#9bd3b4;display:inline-block" title="3. Glass jar"></span></div>
+    <div class="chiprow" style="margin:6px 0"><span class="badge acc">Mira</span><span class="badge acc">Pond market</span><span class="badge bad">Glass jar</span></div>
+    <details class="acc"><summary>Wardrobe Override (optional) <span class="meta">only when characters have outfits</span></summary><div class="in"><div class="field"><label class="t-label">Mira</label><select><option>Auto (Patched blue coat)</option><option>Market apron</option><option>Rain cloak</option></select><span class="t-small"><i>Auto reason: matches the last shot.</i></span></div><div class="t-small">Wardrobe: Patched blue coat</div></div></details>
+    <details class="acc"><summary>OpenPose Composition <span class="meta">lock character position</span></summary><div class="in">
+     <div class="row"><span class="t-small">Lock character position with a pose map. Upload a frame or pick a preset.</span><button class="btn sm quiet" style="margin-left:auto">Clear Pose</button></div>
+     <div class="row2" style="margin-top:6px"><div><div class="t-label">Pose Source</div><div class="pose">Upload a pose source image</div><div class="row" style="margin-top:4px"><button class="btn sm">Upload</button><button class="btn sm">Replace</button><button class="btn sm quiet">Clear</button></div><button class="btn sm cost" style="margin-top:4px">Generate OpenPose</button><div class="t-small">"Generating OpenPose..." while running. Needs a source.</div></div>
+      <div><div class="t-label">Pose Map (OpenPose)</div><div class="pose">Upload a pose map or pick a preset</div><div class="row" style="margin-top:4px"><button class="btn sm">Upload</button><button class="btn sm">Replace</button><button class="btn sm quiet">Clear</button><button class="btn sm">View Full</button></div></div></div>
+     <div class="chiprow" style="margin-top:8px"><button class="chip">Hero Stand</button><button class="chip">Walk Cycle</button><button class="chip">Seated</button></div><div class="t-small">Presets draw a pose map locally.</div></div></details>
+    <div class="stbox"><b class="mini">Cinematography Score</b> <div class="row mini" style="margin-top:4px">◎ <span title="Lighting" style="flex:1"><span class="prog"><i style="width:82%"></i></span></span><span>Lighting</span></div><div class="row mini">◎ <span title="Composition" style="flex:1"><span class="prog"><i style="width:68%"></i></span></span><span>Composition</span></div><div class="t-small">Only shown once a critique exists.</div></div>
+   </div>
+  </div>
+ </aside>
+</div>
+</div>
+
+</div><!-- /shots -->
+
+<!-- ============================ SCENE WALL VIEW ============================ -->
+<div class="sb-view" id="v-wall">
+ <div class="row" style="margin-bottom:12px"><div><div class="t-section">Scene Wall (Pro)</div><div class="t-muted">The wall view of your storyboard for long scripts: reels, scene cards, parking and drag ordering. The scene strip in Storyboard and Filming follows the scene you pick here.</div></div>
+  <span style="margin-left:auto" class="row"><span class="badge neutral">Shots: 20</span><span class="badge neutral">Characters: 5</span><span class="badge neutral">Environments: 3</span><span class="badge ok">Script: Loaded</span></span></div>
+ <div class="actionbar"><div><b>Scene Wall is on</b><div class="t-small">Local tools. No credits except Generate Outfits.</div></div><span class="sp"></span>
+  <button class="btn" title="Sync from Context">Sync from Context</button><button class="btn cost" title="Disabled when no character has a base image">Generate Outfits</button><button class="btn">Disable</button><button class="btn" onclick="setView('shots')">Back to Storyboard</button></div>
+ <details class="acc"><summary>When Scene Wall is not on <span class="meta">preview</span></summary><div class="in"><div class="empty"><p>Scene Wall is optional in Pro mode. Activate it to unlock reel/scene cards, drag-and-drop ordering, and script-context sync.</p><button class="btn primary">Activate Scene Wall Pro</button><div class="t-small" style="margin-top:6px">If no change handler: "Scene Wall state is not connected in ProjectHub."</div></div></div></details>
+
+ <div class="card" style="margin-bottom:12px"><div class="card-h"><b class="t-section">Scene Wall Pro</b><span class="t-muted">Organize reels, plan story flow and discuss the edit.</span></div>
+  <div class="row" style="margin-bottom:10px;flex-wrap:wrap"><button class="btn sm">Sluglines from Story Bible</button><button class="btn sm">Sync Storyboard + Concept</button><button class="btn sm">Renumber</button><button class="btn sm">+ Reel</button><button class="btn sm danger" onclick="openM('m-reset')">Reset 6x20</button></div>
+  <div class="row" style="flex-wrap:wrap"><div style="width:360px"><input type="search" placeholder="Search scenes (slugline, code, number, VFX label)"></div><select style="width:auto" aria-label="Filter scenes by status"><option>All scenes</option><option>Active only</option><option>Parked only</option></select><span class="t-small">4 active scenes · 1 parked</span></div>
+  <details class="acc"><summary>Linking and VFX <span class="meta">VFX prefix VFX · auto link, auto sync on</span></summary><div class="in"><div class="row" style="flex-wrap:wrap"><div class="field" style="margin:0"><label class="t-label">VFX Prefix</label><input type="text" value="VFX" style="width:120px"></div><button class="btn sm" style="align-self:end">Generate VFX IDs</button><label class="switch on"><i></i> Auto Storyboard Link</label><label class="switch on"><i></i> Auto Concept Link</label><label class="switch on"><i></i> Auto Sync</label></div></div></details>
+  <div class="callout ok" role="status" style="margin-top:8px"><span>✓</span><span>Synced from Project Context. 1 scene preserved in Parked / Omitted. <span class="t-small">Duplicate headings are tracked by occurrence: "EXT. POND MARKET" ×2. Unmatched shots: 4.5.</span></span></div></div>
+
+ <div class="split">
+  <div class="board">
+   <div class="reel"><input type="text" value="Reel 1 · Dawn at the market"><div class="row"><span class="t-small">Sc 001 - 002</span><button class="btn sm quiet" style="margin-left:auto">+ Scene</button></div>
+    <div class="scard sel" draggable="true" onclick="selCard(this)"><b>Sc 001 · 001</b> <span class="badge info" style="float:right">VFX-CAF</span><div class="t-small">EXT. POND MARKET, DAWN</div><div class="still"></div><div class="t-small">5 Shots · 4 Links</div></div>
+    <div class="scard" draggable="true" onclick="selCard(this)"><b>Sc 002 · 002</b><div class="t-small">EXT. UNDER THE WILLOW, MORNING</div><div class="still"></div><div class="t-small">5 Shots · 3 Links</div></div></div>
+   <div class="reel"><input type="text" value="Reel 2 · The jar's secret"><div class="row"><span class="t-small">Sc 003 - 004</span><button class="btn sm quiet" style="margin-left:auto">+ Scene</button></div>
+    <div class="scard" draggable="true" onclick="selCard(this)"><b>Sc 003 · 003</b><div class="t-small">EXT. BORU'S STALL, NOON</div><div class="still ph">Still Placeholder</div><div class="t-small">5 Shots · 2 Links</div></div>
+    <div class="scard" draggable="true" onclick="selCard(this)"><b>Sc 004 · 004</b><div class="t-small">EXT. POND MARKET, DUSK</div><div class="still"></div><div class="t-small">5 Shots · 5 Links</div></div></div>
+   <div class="reel"><input type="text" value="Reel 3"><div class="row"><span class="t-small">empty</span><button class="btn sm quiet" style="margin-left:auto">+ Scene</button></div><div class="empty" style="padding:20px 8px">Drop scene here</div></div>
+   <div class="reel" style="border:1px dashed var(--line2)"><b>Parked / Omitted</b><div class="t-small">Scenes parked outside the structure</div>
+    <div class="scard" draggable="true"><b>Sc 005 · 005</b><div class="t-small">INT. HERON'S NEST</div><div class="still ph">Still Placeholder</div><div class="t-small">Reason: cut for length</div></div><div class="t-small">Empty state: "Park removed scenes here".</div></div>
+  </div>
+
+  <aside class="card insp" style="max-height:calc(100vh - 100px);overflow:auto">
+   <div class="card-h"><b class="t-section">Scene Inspector</b><span class="sp"></span><button class="btn sm" onclick="setView('shots')">Open in Storyboard</button></div>
+   <div class="t-small" style="margin-bottom:8px">Storyboards, shots and metadata for each scene. Empty: "No scene selected." Double-click a scene card to open it in Storyboard.</div>
+   <div class="row2"><div class="field"><label class="t-label">Scene #</label><input type="number" value="1"></div><div class="field"><label class="t-label">Scene Code</label><input type="text" value="Sc 001"></div></div>
+   <div class="field"><label class="t-label">Move to reel</label><select><option>Reel 1 · Dawn at the market</option><option>Reel 2 · The jar's secret</option><option>Reel 3</option><option>Parked / Omitted</option></select></div>
+   <div class="row" role="group" aria-label="Keyboard scene ordering controls" style="margin-bottom:10px"><button class="btn sm" disabled>Move earlier</button><button class="btn sm">Move later</button></div>
+   <div class="field"><label class="t-label">Slugline</label><textarea rows="3">EXT. POND MARKET, DAWN</textarea></div>
+   <div class="row2"><div class="field"><label class="t-label">VFX Label (e.g. CAF)</label><input type="text" value="CAF"></div><div></div></div>
+   <div class="field"><label class="t-label">Scene Notes</label><textarea rows="2"></textarea></div>
+   <details class="acc"><summary>Scene Still <span class="meta">Placeholder or picture</span></summary><div class="in"><div class="scard" style="cursor:default"><div class="still" style="height:70px"></div></div><div class="row"><button class="btn sm">Upload Still</button><button class="btn sm quiet">Clear</button></div></div></details>
+   <details class="acc" open><summary>Linked Project Shots <span class="meta">5</span></summary><div class="in"><div class="chiprow"><span class="chip on" title="Mira lifts the jar">1.1</span><span class="chip on">1.2</span><span class="chip on">1.3</span><span class="chip on">1.4</span><span class="chip on">1.5</span><span class="chip">2.1</span><span class="chip">2.2</span></div><div class="t-small" style="margin-top:4px">Click a shot number to link or unlink it. Empty: "No ShotPrompts in the project."</div></div></details>
+   <details class="acc"><summary>Linked Concept References <span class="meta">3</span></summary><div class="in"><div class="chiprow"><span class="chip on">CHAR · Mira</span><span class="chip on">ENV · Pond market</span><span class="chip">PROP · Glass jar</span></div><div class="t-small" style="margin-top:4px">Linked: Mira, Pond market. Empty: "No concept references in the project."</div></div></details>
+   <details class="acc"><summary>Storyboard / Shot Cards <span class="meta">2</span></summary><div class="in"><div class="row" style="margin-bottom:6px"><span class="t-small">Empty: "No shot cards yet."</span><button class="btn sm" style="margin-left:auto">+ Shot</button></div>
+    <div class="ref" style="display:block"><div class="row"><input type="text" value="1A" style="width:70px"><input type="text" placeholder="Shot title" value="Wide: market wakes"><button class="btn sm quiet">Remove</button></div><textarea rows="1" placeholder="Shot notes" style="margin:4px 0"></textarea><div class="row"><div class="pic" style="width:60px;height:34px">img</div><div class="pic no" style="width:60px;height:34px">Shot Placeholder</div><button class="btn sm">Upload</button><button class="btn sm quiet">Clear</button></div></div></div></details>
+   <hr class="hr">
+   <div class="row"><button class="btn sm">Park Scene</button><button class="btn sm">Duplicate</button><button class="btn sm danger" title="Deletes at once, no confirm">Delete</button></div><div class="t-small" style="margin-top:4px">Park Scene becomes "Restore to Reel" when parked. Delete has no confirm in the real app.</div>
+  </aside>
+ </div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Shot chips in Filming mode and the empty tile grid</summary><div class="in">
+ <div class="t-small" style="margin-bottom:6px">The same tiles are used on the Filming step. Their chips (hover for the reason):</div>
+ <div class="row wrapr" style="gap:6px"><span class="badge neutral">Frame ready</span><span class="badge warn" title="The motion or the starting picture changed after this clip was made. Film it again to match.">Clip out of date</span><span class="badge warn" title="The clip before this one changed. Film it again to match.">Clip out of date</span><span class="badge acc" title="This clip started from the end of the clip before it.">Chained</span><span class="badge ok" title="Take review (Gemini)">8.4</span></div>
+ <ul class="t-small" style="margin:6px 0 0;padding-left:16px"><li><b>Frame ready</b>: a picture exists but no clip yet.</li><li><b>Clip out of date</b>: the motion or the starting picture changed, or the clip before this one changed.</li><li><b>Chained</b>: This clip started from the end of the clip before it.</li><li><b>Take review (Gemini)</b>: the score chip.</li></ul>
+ <div class="empty" style="margin-top:10px"><p>No storyboard shots available.</p><p class="t-small">Complete the storyboard phase first.</p></div></div></details>
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted"><p><b>Gap pass:</b> 8 strings added, 0 judged noise: the Filming-mode tile chips (Frame ready, Clip out of date, Chained, Take review) with their tooltips and the empty tile grid text, in the accordion above.</p>
+ <p><b>Source:</b> inventory 01 sections Storyboard, Scene Wall, Modals (plus hub shell notes for Storyboard); real code StoryboardPhase.tsx, SceneWallPhase.tsx checked for the Scene Wall wrapper and phase actions.</p>
+ <p><b>Where things went.</b> Header: title, subtitle, Director pill + Edit, Back and Next. Action bar: BatchControls (resume banner above it, failed list, Retry, Redo, Regenerate menu, split Generate menu, running state, picker and price dialogs). Setup chips plus a folded drawer with four tabs: <i>Look &amp; model</i> (aspect ratios, Style, Size, model dropdown, LoRA), <i>Camera &amp; lens</i> (persona filter, chips, Apply to All, My lenses form), <i>Context memory</i> (Gemini), <i>Make &amp; check</i> (Shot list, Director, Add extra shot, Coverage, Review grid, Animatic, both Burst buttons, Scene Wall, Export PDF). Scene strip, extra-shot adder (folded), tile grid and the shot inspector (frame overlay buttons and badges stay on the picture; Angle panel under it; four tabs Details, Camera &amp; look, Voice, References).</p>
+ <p><b>Scene Wall</b> is a view (seg: Shots | Scene Wall) of this page because the hub treats it as a tool whose parent is Storyboard and it has its own scene strip link. <b>Director</b> is its own page (pipeline-director) and is only linked here (Edit pill, Direct scene button).</p>
+ <p><b>Dialogs on this page</b> (use the buttons): Burst Frame, Fill scene with Burst Frame, Inpaint Shot, Relight, Full View, Asset Library, Compare Versions, Review grid, Animatic, regenerate / start-from picker, Price per item, Review shot-plan changes (hub), New Project, Reset Scene Wall confirm. The "Preview a state" menu shows the empty, running, resume, working and error states.</p>
+ <p><b>Simple / Standard:</b> the Storyboard page has no mode-specific controls in the inventory; Scene Wall Pro is only in Pro mode and the Director button needs "director" allowed on that mode.</p>
+ <p><b>Merged / changed on purpose:</b> The inspector's edit form and read-only view are one panel with an Edit toggle plus tabs (the real app swaps the whole body). "Angle Edit (FAL)" exists in the real app twice (overlay and edit form); both are kept. Film look, Sound policy, Music source, Dialogue voice and Voice Source were inside the Voiceover section in the real app; here Film look is under Camera &amp; look, the other four under Voice. Option lists that are data-driven (models, 36 knowledge-base options) show a realistic subset and say so.</p>
+ <p><b>Not placed:</b> Hub left rail (project title, progress cards, Format select, AI Chat, Next step card, setup checklist, tips) belongs to the shell and is shown by the sidebar project card, not rebuilt here. StyleReferencePicker, LiveConversation and CharacterSheetModal are other pages' dialogs (only referenced). SketchCanvas tools and the Burst "Shot list" table are summarised as text.</p>
+</div></details>
+
+<!-- ============================ DIALOGS ============================ -->
+<div class="modal-bg ov" id="m-burst-shot"><div class="modal wide"><div class="mh"><b class="t-section">Burst Frame</b><span class="sp"></span><button class="btn sm" onclick="closeM('m-burst-shot')">Close</button></div>
+ <p class="t-muted">Create a five-second video with 20 static setups and hard cuts from this frame or its concept references. Filming uses the prompt exactly, with audio off. Choose a model that supports exactly five seconds.</p>
+ <div class="row2"><div class="field"><label class="t-label">Shot</label><select><option>2.3 · Burst</option><option>2.4 (no frame)</option></select></div><div class="row"><div class="pose" style="width:120px">frame</div><span class="t-small">Mira lifts the jar…</span></div></div>
+ <div class="callout ok" style="margin-bottom:8px"><span>Burst active for 2.3: 5 s, 20 setups, audio off…</span><span style="margin-left:auto" class="row"><button class="btn sm cost">Film now</button><button class="btn sm quiet">Remove Burst</button></span></div>
+ <div class="t-small" style="color:var(--warn)">Prompt check: …warning text.</div>
+ <details class="acc"><summary>View prompt (1 840 characters)</summary><div class="in mono">20 static setups, hard cuts…</div></details>
+ <div class="card flat" style="margin-top:8px"><div class="card-h"><b>Burst Frame · Phil Langer</b></div>
+  <div class="seg" style="margin-bottom:8px"><button class="on">Start frame + References</button><button>References only</button></div><div class="t-small" style="color:var(--warn)">Choose at least one reference image. <a href="#" onclick="return false">Choose Seedance 2.5 Omni</a></div>
+  <div class="row" style="margin:6px 0"><button class="btn sm">Upload references</button><span class="chip">Add: ▾</span><span class="t-small">No references; use the start frame. Click a thumbnail to remove it.</span></div>
+  <div class="row"><button class="btn sm cost" title="Gemini key missing; fill in the fields manually">Start frame + Analyze references</button><span class="t-small">Other labels: "Analyze start frame", "Analyze references", "Analyzing..."</span><button class="btn sm">Apply Burst prompt</button></div>
+  <div class="field" style="margin-top:8px"><label class="t-label">Continuity (preserve the same subject and setting)</label><textarea rows="2"></textarea></div><div class="field"><label class="t-label">Style (light, palette, texture, lens)</label><textarea rows="2"></textarea></div>
+  <div class="row2"><div class="field"><label class="t-label">Subject</label><select><option>Same subject</option></select></div><div class="field"><label class="t-label">Lighting</label><select><option>Consistent with start frame</option><option>Time-of-day variants (shots 18-20)</option></select></div></div>
+  <label class="switch"><i></i> Compact version (for models with short prompt limits)</label>
+  <details class="acc"><summary>Shot list (20) – Default <span class="meta">or from image analysis</span></summary><div class="in t-small">20 setups listed here.</div></details></div></div></div>
+
+<div class="modal-bg ov" id="m-burst-scene"><div class="modal xl"><div class="mh"><b class="t-section">Fill scene with Burst Frame</b><span class="sp"></span><button class="btn sm quiet" onclick="closeM('m-burst-scene')">×</button></div>
+ <p class="t-muted">One frame → 20 still compositions with hard cuts (same subject, set and light; only the camera changes). You choose which stills go into the storyboard.</p>
+ <div class="row2"><div class="field"><label class="t-label">Scene</label><select><option>Scene 2 · EXT. UNDER THE WILLOW, MORNING</option></select></div><div class="field"><label class="t-label">Video model (start frame)</label><select><option>Seedance 2.5 Omni</option></select></div></div>
+ <span class="lbl">Source frame</span><div class="row" style="gap:6px;margin-bottom:6px"><div class="pose" style="width:100px">2.1</div><div class="pose" style="width:100px">2.2</div></div><div class="t-small" style="color:var(--warn)">No shot of this scene has a frame yet. Generate the establishing frame first (or add a location reference). <i>(warning state)</i></div>
+ <div class="t-small">Settings line: 5 s · 20 setups · audio off.</div>
+ <div class="row2" style="margin-top:6px"><div class="field"><label class="t-label">Subject</label><select><option>Same subject</option></select></div><div class="field"><label class="t-label">Light</label><select><option>Same as source</option><option>Time-of-day variants (18–20)</option></select></div></div>
+ <label class="switch on"><i></i> Analyze with AI <span class="t-small">(disabled if no key or continuity typed)</span></label>
+ <div class="field" style="margin-top:6px"><label class="t-label">Continuity (optional, skips the analysis)</label><textarea rows="2" placeholder="e.g. woman in a red wool coat at a kitchen table, mug in front of her, pendant lamp above"></textarea></div>
+ <details class="acc"><summary>Planned coverage of this scene (5 of 20 setups)</summary><div class="in t-small">List of planned setups.</div></details>
+ <details class="acc"><summary>Prompt preview · 1 920 characters</summary><div class="in"><label class="switch"><i></i> Edit by hand (sent verbatim)</label><div class="t-small">Prompt check ok.</div></div></details>
+ <div class="row" style="margin:10px 0"><button class="btn primary cost">Generate burst (spends credits)</button><button class="btn quiet">Cancel</button><span class="t-small">"Running…" while running; Cancel shows only while running. Disabled without source or key.</span></div>
+ <hr class="hr"><b>Burst stills</b>
+ <div class="row2" style="margin:6px 0"><select><option>12:04 · Seedance 2.5 Omni · done</option></select><span class="t-small">Empty: "No burst for this scene yet. Pick a source frame and a model, then generate."</span></div>
+ <div class="t-small">Status line appears here.</div>
+ <div class="row" style="margin:6px 0"><button class="btn sm" title="Stills 2… follow the scene's shot order">Suggest: empty frames in scene order</button><button class="btn sm quiet">Clear choice</button></div>
+ <div class="sg4"><div class="still4"><div class="im"></div><select><option>Not used</option><option>Next empty frame</option><option>New shot</option><option>shot:2.1</option></select></div><div class="still4"><div class="im"></div><select><option>Next empty frame</option></select></div><div class="still4"><div class="im"></div><select><option>New shot</option></select></div><div class="still4"><div class="im"></div><select><option>shot:2.4</option></select></div></div>
+ <div class="row" style="margin-top:10px"><button class="btn cost" style="border-color:var(--acc)">Apply 3 to storyboard</button></div>
+ <div class="t-small" style="margin-top:6px">Result lines: "New shot 2.6 from still 3 (label)" · "Replaced shot 2.4 with still 4" · "Filled shot 2.2 with still 2". (Only the apply step may be local; generating is paid.)</div></div></div>
+
+<div class="modal-bg ov" id="m-inpaint"><div class="modal wide"><div class="mh"><b class="t-section">Inpaint Shot 2.3</b><span class="sp"></span><button class="btn sm quiet" onclick="closeM('m-inpaint')">×</button></div>
+ <div class="t-muted">Paint a mask over the area you want to replace.</div><div class="frame" style="background:linear-gradient(135deg,hsl(160 55% 50%),hsl(200 55% 28%));margin:8px 0"><div style="position:absolute;left:35%;top:30%;width:22%;height:40%;background:#ff000066;border-radius:50%"></div></div>
+ <div class="row"><div class="seg"><button class="on">Paint</button><button>Erase</button></div><button class="btn sm">Clear Mask</button><label class="t-label">Brush Size</label><input type="range" min="6" max="120" value="28"></div>
+ <div class="field" style="margin-top:8px"><label class="t-label">Prompt</label><textarea rows="3" placeholder="Replace with..."></textarea><span class="t-small">Empty falls back to "Reconstruct the masked area seamlessly."</span></div>
+ <div class="row2"><div class="field"><label class="t-label">Model</label><select><option>Nano Banana Pro</option><option>Nano Banana 2 Edit (FAL)</option><option>Flux 2 Pro</option><option>Z-Turbo Inpaint</option><option>Grok Imagine Edit (FAL)</option></select></div><div class="field"><label class="t-label">Resolution</label><select><option>1K</option><option selected>2K</option><option>4K</option></select><span class="t-small">Flux 2 Pro: Match Input / 0.5 MP / 1 MP / 2 MP / 4 MP. Z-Turbo and Grok: static "Auto".</span></div></div>
+ <div class="row"><button class="btn primary cost" disabled title="Paint a mask first">Run Inpaint</button><span class="t-small">Status: "Paint a mask before inpainting." / "Inpainting..." / "Inpaint applied to shot." / "Inpaint failed: …"</span></div></div></div>
+
+<div class="modal-bg ov" id="m-relight"><div class="modal wide"><div class="mh"><b class="t-section">Relight: Shot 2.3</b><span class="sp"></span><button class="btn sm quiet" onclick="closeM('m-relight')">×</button></div>
+ <div class="t-muted">Relight the scene while preserving composition.</div>
+ <div class="row2" style="margin-top:8px"><div><span class="lbl">Source Image</span><div class="frame" style="background:linear-gradient(135deg,hsl(160 55% 50%),hsl(200 55% 28%))"></div><button class="btn sm" style="margin-top:4px">Full View</button></div>
+  <div><div class="field"><label class="t-label">Model</label><select><option>VEO Studio Nano Banana Pro</option><option>Gemini 3 Pro</option><option>Replicate (Qwen Edit)</option></select></div>
+   <div class="row2"><div class="field"><label class="t-label">Preset</label><select><option>Neutral Soft</option><option>Golden Hour</option><option>Noir</option><option>Neon Night</option><option>Studio Softbox</option><option>Cinematic Rim</option><option>Volumetric</option><option>Split Key + Neon Rim</option><option>High-Key Fashion</option><option>Window Bounce</option><option>Warm Practical + Cool Fill</option><option>Overhead Stage</option></select></div><div class="field"><label class="t-label">Direction</label><select><option>Front</option><option>Left 45</option><option>Right 45</option><option>Back / Rim</option><option>Top</option><option>Under</option></select></div></div>
+   <div class="field"><label class="t-label">Light Color</label><div class="row"><input type="color" value="#ffffff"><input type="text" value="#ffffff" style="width:120px"></div></div>
+   <div class="field"><label class="t-label">Intensity 0.70</label><input type="range" min="0" max="1" step=".05" value=".7" style="width:100%"></div><div class="field"><label class="t-label">Softness 0.60</label><input type="range" min="0" max="1" step=".05" value=".6" style="width:100%"></div>
+   <div class="field"><label class="t-label">Environment</label><input type="text" placeholder="e.g., rainy alley, studio haze"></div><div class="field"><label class="t-label">Notes</label><input type="text" placeholder="e.g., keep skin tones natural"></div></div></div>
+ <div class="t-small">Prompt preview: first 160 characters of the lighting prompt…</div>
+ <div class="row" style="margin-top:8px"><button class="btn primary cost">Relight Image</button><span class="t-small">"Relighting..." while running; status text appears beside it.</span></div></div></div>
+
+<div class="modal-bg ov" id="m-full"><div class="modal xl" style="background:#000;color:#fff"><div class="mh"><b>Full View</b><span class="sp"></span><button class="btn sm quiet" style="color:#fff" onclick="closeM('m-full')">×</button></div><div class="frame" style="background:linear-gradient(135deg,hsl(160 55% 50%),hsl(200 55% 28%))"></div><div class="t-small" style="color:#bbb;margin-top:6px">Image at full width. Backdrop click closes. No other controls.</div></div></div>
+
+<div class="modal-bg ov" id="m-library"><div class="modal xl"><div class="mh"><div><b class="t-section">Asset Library</b><div class="t-muted">Pick an image from recent projects.</div></div><span class="sp"></span><button class="btn sm quiet" onclick="closeM('m-library')">×</button></div>
+ <div class="row" style="margin-bottom:10px"><div style="flex:1"><input type="search" placeholder="Search assets or project names..."></div><span class="t-small">12 items</span></div>
+ <div class="tiles"><div class="tile"><div class="im" style="background:linear-gradient(135deg,#e9a86a,#a8552f)"></div><b>Mira turnaround</b><small>The Jar That Lied</small><small>front view</small></div><div class="tile"><div class="im" style="background:linear-gradient(135deg,#6b8fd6,#2d3f78)"></div><b>Pond market wide</b><small>The Jar That Lied</small></div><div class="tile"><div class="im" style="background:linear-gradient(135deg,#9bd3b4,#2d7a57)"></div><b>Fen at the reeds</b><small>Heron Tales</small></div><div class="tile"><div class="im" style="background:linear-gradient(135deg,#d6a0e8,#6a3a8a)"></div><b>Jar close-up</b><small>The Jar That Lied</small></div></div>
+ <div class="t-small" style="margin-top:8px">Other states: "Loading assets...", warning error text, "No assets found." Click a card to apply it to the shot or reference.</div></div></div>
+
+<div class="modal-bg ov" id="m-compare"><div class="modal xl"><div class="mh"><div><b class="t-section">Compare Versions — Shot 2.3</b><div class="t-muted">Pick two versions to compare side by side.</div></div><span class="sp"></span><button class="btn sm">Swap</button><button class="btn sm quiet" onclick="closeM('m-compare')">×</button></div>
+ <div class="row2"><div><select><option>Version 1</option><option selected>Version 2 (current)</option></select><div class="frame" style="background:linear-gradient(135deg,hsl(160 55% 50%),hsl(200 55% 28%));margin:6px 0"></div><button class="btn sm" disabled>Set Current</button> <button class="btn sm">Full View</button></div>
+  <div><select><option selected>Version 1</option><option>Version 2 (current)</option></select><div class="frame" style="background:linear-gradient(135deg,hsl(30 60% 55%),hsl(10 55% 30%));margin:6px 0"></div><button class="btn sm">Set Current</button> <button class="btn sm">Full View</button></div></div><div class="t-small">A pane without a picture shows "No image". The Compare button only shows when there is more than one version.</div></div></div>
+
+<div class="modal-bg ov" id="m-review"><div class="modal xl"><div class="mh"><b class="t-section">Storyboard review</b><span class="sp"></span><div class="field" style="margin:0"><select aria-label="Show frames or clips"><option>Frames</option><option>Clips</option></select></div><div class="field" style="margin:0"><select aria-label="Scene"><option>All scenes</option><option>Scene 1</option><option>Scene 2</option></select></div><button class="btn sm" onclick="closeM('m-review')">Close</button></div>
+ <div class="tiles" id="revgrid"></div>
+ <div class="stbox" style="margin-top:10px"><div class="t-small">Frame on the left, the clip's start, middle and end on the right. "No frame yet." / "No clip yet." when missing.</div><div class="row" style="margin-top:6px"><button class="btn sm">Remove sound from this clip</button><button class="btn sm cost">Make this one again</button><button class="btn sm quiet">Hide</button><span class="t-small">After removal the first becomes "Sound removed".</span></div></div></div></div>
+
+<div class="modal-bg ov" id="m-animatic" aria-label="Animatic"><div class="modal wide" style="background:#000;color:#fff"><div class="mh"><b>Animatic</b><span class="sp"></span><button class="btn sm quiet" style="color:#fff" onclick="closeM('m-animatic')">×</button></div><div class="frame" style="background:linear-gradient(135deg,hsl(200 55% 45%),hsl(240 50% 25%))"></div><div class="row" style="margin-top:8px"><button class="btn sm">Play</button><span class="t-small" style="color:#bbb">Pause / Replay</span><input type="range" min="0" max="100" value="30" style="flex:1"></div><div class="t-small" style="color:#bbb">Local only.</div></div></div>
+
+<div class="modal-bg ov" id="m-picker-regen"><div class="modal"><div class="mh"><b class="t-section">Choose shots to regenerate</b><span class="sp"></span></div>
+ <input type="search" placeholder="Search">
+ <div class="row" style="margin:8px 0;flex-wrap:wrap"><button class="btn sm">All</button><button class="btn sm">None</button><button class="btn sm">With a result</button><button class="btn sm">Without a result</button><button class="btn sm">Failed last time</button></div>
+ <div class="stbox"><div class="row"><b class="mini">Scene 2</b><button class="btn sm quiet" style="margin-left:auto">Select 5</button></div>
+  <label class="row mini"><input type="checkbox"> Shot 2.1 <span class="badge ok">Has a result</span></label><label class="row mini"><input type="checkbox" checked> Shot 2.2 <span class="badge neutral">Not made yet</span></label><label class="row mini"><input type="checkbox"> Shot 3.2 <span class="badge bad">Failed last time</span></label></div>
+ <div class="t-small">Blocked rows show the reason. Empty: "Nothing matches."</div>
+ <label class="row mini"><input type="checkbox"> Also redo items that already have a result (a new version is added)</label>
+ <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" onclick="closeM('m-picker-regen')">Cancel</button><button class="btn primary cost">Regenerate 1 selected</button></div></div></div>
+<div class="modal-bg ov" id="m-picker-start"><div class="modal"><div class="mh"><b class="t-section">Choose where to start</b></div><input type="search" placeholder="Search"><div class="stbox" style="margin-top:8px"><label class="row mini"><input type="radio" name="st"> Shot 2.1</label><label class="row mini"><input type="radio" name="st" checked> Shot 2.2</label></div><div class="t-small">Same quick buttons, groups and states as the regenerate picker.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" onclick="closeM('m-picker-start')">Cancel</button><button class="btn primary cost">Generate 9 from here</button></div></div></div>
+<div class="modal-bg ov" id="m-price"><div class="modal"><div class="mh"><b class="t-section">Price per item: Nano Banana Pro</b></div><div class="field"><input type="number" step="0.001" value="0.04"></div><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM('m-price')">Cancel</button><button class="btn primary" onclick="closeM('m-price')">Save</button></div></div></div>
+
+<div class="modal-bg ov" id="m-plan"><div class="modal wide"><div class="mh"><div><b class="t-section">Review shot-plan changes</b><div class="t-muted">Nothing changes until you apply this validated preview.</div></div><span class="sp"></span><button class="btn sm" onclick="closeM('m-plan')">Close</button></div>
+ <div class="row3" style="grid-template-columns:repeat(4,1fr)"><div class="stbox"><b>6</b><div class="t-small">proposed shots</div></div><div class="stbox"><b>2</b><div class="t-small">existing affected</div></div><div class="stbox"><b>2</b><div class="t-small">media records preserved</div></div><div class="stbox"><b>Scene 2</b><div class="t-small">scene coverage (or "All")</div></div></div>
+ <div class="callout info" style="margin:6px 0">2 affected existing shots have media that will be replaced.</div><div class="callout warn">Camera notes: rule findings listed as warnings.</div>
+ <div class="stbox" style="margin-top:8px"><div class="row"><b>Shot 2.1</b><span class="badge neutral">wide</span></div><div class="mini">Description…</div><div class="mono">Prompt…</div><div class="t-small">Existing frame/video retained</div></div>
+ <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" onclick="closeM('m-plan')">Keep current plan</button><button class="btn primary">Apply validated plan</button></div></div></div>
+<div class="modal-bg ov" id="m-newproj"><div class="modal"><div class="mh"><div><b class="t-section">New Project</b><div class="t-muted">Name it, then choose where to save it.</div></div><span class="sp"></span><button class="btn sm quiet" onclick="closeM('m-newproj')">×</button></div><div class="field"><label class="t-label">Project name</label><input type="text" placeholder="Untitled Project"></div><div class="t-small">You'll be asked to pick or create a folder to save it in.</div><div class="t-small" style="color:var(--warn)">Error text appears here.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" onclick="closeM('m-newproj')">Cancel</button><button class="btn primary">Choose Folder &amp; Create</button></div><div class="t-small">Shows "Creating…" while busy; × and backdrop are disabled then. Opened from project list flows.</div></div></div>
+<div class="modal-bg ov" id="m-reset"><div class="modal"><div class="mh"><b class="t-section">Reset Scene Wall</b></div><p>Reset Scene Wall to 6 reels / 120 scenes?</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeM('m-reset')">Cancel</button><button class="btn danger" onclick="closeM('m-reset')">Reset Scene Wall</button></div></div></div>
+
+<div class="card" style="margin-top:16px"><div class="card-h"><b class="t-section">More dialogs</b><span class="t-small sp">for the design review</span></div><div class="row" style="flex-wrap:wrap"><button class="btn sm" onclick="openM('m-plan')">Review shot-plan changes</button><button class="btn sm" onclick="openM('m-newproj')">New Project</button><button class="btn sm" onclick="openM('m-price')">Price per item</button><button class="btn sm" onclick="openM('m-picker-start')">Choose where to start</button></div></div>
+</template>
+<script>window.PAGE={slug:'storyboard',title:'Storyboard',crumb:'Project work'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ function $(i){return document.getElementById(i)}
+ window.openM=function(id){$(id).classList.add('show')};
+ window.closeM=function(id){$(id).classList.remove('show')};
+ document.querySelectorAll('.ov').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)o.classList.remove('show')})});
+ window.setView=function(v){document.querySelectorAll('.sb-view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});document.querySelectorAll('#viewseg button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)})};
+ document.querySelectorAll('#viewseg button').forEach(function(b){b.addEventListener('click',function(){setView(b.dataset.v)})});
+ window.toggleCov=function(){var c=$('cov');c.style.display=c.style.display==='none'?'block':'none';$('covbtn').textContent=c.style.display==='none'?'Review coverage':'Hide coverage review'};
+ window.selCard=function(el){document.querySelectorAll('.scard').forEach(function(c){c.classList.remove('sel')});el.classList.add('sel')};
+ /* shots */
+ var T=[['1.1','Wide: market wakes','Dawn light over the pond market, stalls opening.'],['1.2','Mira arrives','Mira the fox girl crosses the plank bridge with a basket.'],['1.3','Pip laughs','Pip the otter boy juggles reeds at his stall.'],['1.4','Fen watches','Fen the heron stands still among the reeds.'],['1.5','Jar on the shelf','A glass jar glints on Boru\'s shelf.'],
+  ['2.1','Willow shade','Under the willow, the five friends gather.'],['2.2','Nico worries','Nico the hedgehog curls his spines nervously.'],['2.3','Mira lifts the jar','Mira lifts the glass jar from Boru\'s stall; the light inside seems to flicker.'],['2.4','Pip peers in','Pip presses his nose to the glass.'],['2.5','The jar hums','Close on the jar; a faint hum ripples the water.'],
+  ['3.1','Boru\'s stall','Boru the tortoise counts coins slowly.'],['3.2','The lie','Close-up: the jar shows a different reflection.'],['3.3','Scarf slips','Mira\'s scarf slips as she turns.'],['3.4','Fen warns','Fen spreads his wings in warning.'],['3.5','Crowd murmurs','The market crowd turns to look.'],
+  ['4.1','Dusk gathers','Lanterns light along the pond.'],['4.2','The reveal','The jar clears; the truth shows inside.'],['4.3','Pip forgives','Pip offers Mira half his reed whistle.'],['4.4','Boru smiles','Boru nods, slowly.'],['4.5','Wide: market at night','Lanterns on the water, the friends walking away.']];
+ var ST={'1.1':'ok','1.2':'ok','1.3':'ok','1.4':'ok','1.5':'ok','2.1':'ok','2.2':'none','2.3':'ok','2.4':'gen','2.5':'none','3.1':'ok','3.2':'fail','3.3':'old','3.4':'none','3.5':'none','4.1':'fail','4.2':'burst','4.3':'none','4.4':'none','4.5':'ok'};
+ var sel=7,scene=0,ar='16/9';
+ function chips(s,i){var o='';if(s==='gen')o+='<span class="badge acc">Generating…</span>';else{if(s==='fail')o+='<span class="badge warn" title="Last batch error: model error">Failed</span>';if(s==='ok'||s==='old'||s==='burst')o+='<span class="badge neutral" title="Cinematography score">'+(70+i*2%25)+'%</span>';if(s==='old')o+='<span class="badge warn" title="Prompt, camera, lens, cast or place changed">Out of date</span>';if(s==='burst')o+='<span class="badge acc" title="Burst Frame: Filming uses the 20-shot burst prompt (5 s, no audio)">Burst</span>'}return o}
+ function draw(){
+  var g=$('grid');g.style.setProperty('--ar',ar);g.innerHTML='';
+  T.forEach(function(t,i){var sc=+t[0][0];if(scene&&sc!==scene)return;var s=ST[t[0]];var b=document.createElement('button');b.className='tile'+(i===sel?' sel':'');b.title=t[2];
+   var bg=s==='none'||s==='fail'?'':'background:linear-gradient(135deg,hsl('+(sc*55+120)+' 55% 52%),hsl('+(sc*55+160)+' 55% 28%))';
+   b.innerHTML='<div class="im '+(s==='none'||s==='fail'?'none':'')+'" style="'+bg+'">'+((s==='none'||s==='fail')?'🎞':'')+(s==='gen'?'<span class="shim"></span>':'')+'<span class="lab">'+t[0]+'</span><span class="chs">'+chips(s,i)+'</span></div><b>EXT. '+['POND MARKET','UNDER THE WILLOW','BORU\'S STALL','POND MARKET, DUSK'][sc-1]+'</b><small>'+t[2]+'</small>';
+   b.onclick=function(){sel=i;pick();draw()};g.appendChild(b)});
+ }
+ function pick(){var t=T[sel];$('insp-title').textContent='Shot '+t[0];$('f-label').textContent=t[0];$('r-desc').textContent=t[2];var sc=+t[0][0];$('frame').style.background='linear-gradient(135deg,hsl('+(sc*55+120)+' 55% 52%),hsl('+(sc*55+160)+' 55% 28%))';$('prev').disabled=sel===0;$('next').disabled=sel===T.length-1}
+ $('prev').onclick=function(){if(sel>0){sel--;pick();draw()}};$('next').onclick=function(){if(sel<T.length-1){sel++;pick();draw()}};
+ /* scene strip */
+ function strip(){var s=$('scstrip');s.innerHTML='<b class="t-over">Scenes</b>';var mk=function(l,sm,on,cb){var c=document.createElement('button');c.className='chip'+(on?' on':'');c.innerHTML=l+' <small>'+sm+'</small>';c.onclick=cb;s.appendChild(c)};
+  mk('All','11/20 framed',scene===0,function(){scene=0;strip();draw()});[['Sc 1','5/5'],['Sc 2','2/5'],['Sc 3','1/5'],['Sc 4','3/5']].forEach(function(x,i){mk(x[0],x[1],scene===i+1,function(){scene=i+1;strip();draw()})});
+  mk('Next: Sc 3 ›','scene 2 is done',false,function(){scene=3;strip();draw()});var n=document.createElement('span');n.className='t-small';n.textContent='0 without scene';s.appendChild(n)}
+ /* aspect */
+ var map={'16:9':'16/9','9:16':'9/16','4:3':'4/3','3:4':'3/4','1:1':'1/1','21:9':'21/9','2.39':'2.39/1','235:100':'235/100','239:100':'239/100'};
+ document.querySelectorAll('#arseg button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#arseg button').forEach(function(x){x.classList.toggle('on',x===b)});ar=map[b.textContent];$('chip-ar').textContent=b.textContent;$('frame').style.setProperty('--ar',ar);draw()}});
+ document.querySelectorAll('.chiprow .chip').forEach(function(c){c.onclick=function(){var r=c.parentNode;r.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on')}});
+ /* review grid */
+ var rg=$('revgrid');T.slice(0,8).forEach(function(t){var d=document.createElement('div');d.className='cell';d.innerHTML='<div class="im" style="background:linear-gradient(135deg,hsl('+(+t[0][0]*55+120)+' 55% 52%),hsl('+(+t[0][0]*55+160)+' 55% 28%))"></div><b class="mini">'+t[0]+'</b> <span class="badge ok">Frame</span>';rg.appendChild(d)});
+ /* states */
+ $('statepick').onchange=function(){var v=this.value;
+  $('ab-idle').style.display=v==='running'?'none':'';$('ab-run').style.display=v==='running'?'':'none';$('resume').style.display=v==='resume'?'':'none';
+  $('working').style.display=v==='working'?'':'none';$('errbar').style.display=v==='error'?'':'none';
+  var e=$('empties');e.style.display='none';$('shotarea').style.display='';
+  if(v==='empty-scene'||v==='no-match'||v==='none'){$('shotarea').style.display='none';e.style.display='block';
+   e.innerHTML=v==='empty-scene'?'<div class="empty"><div style="font-size:30px">▦</div><b>No linked shots for this scene yet.</b><div class="t-small">Link shots in Scene Wall Inspector or run Sync from Context.</div></div>':v==='no-match'?'<div class="empty"><div style="font-size:30px">▦</div><b>No shots match this filter.</b><div class="t-small">Switch persona or scene filter to widen the board.</div></div>':'<div class="empty"><div style="font-size:30px">🎞</div><b>No storyboard shots available.</b><div class="t-small">Complete the storyboard phase first.</div><div style="margin-top:10px"><button class="btn primary">Generate from Script</button> <span class="t-small">(LLM) Shown when there are no shots</span></div></div>'}
+  $('ab-status').textContent=v==='none'?'No shots yet':'20 shots · 11 framed'};
+ strip();pick();draw();
+})();
+</script>
+</body></html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>World</title>
+<link rel="stylesheet" href="../kit.css">
+<style>.ov{position:fixed;inset:0;z-index:60;border-radius:0;display:none;overflow:auto;padding:24px}.ov.show{display:grid}
+.ov .modal{width:640px;max-height:calc(100vh - 56px);overflow:auto}.ov .modal.w{width:820px}.ov .modal.xw{width:1080px}
+.mh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.mh .sp{margin-left:auto}.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.g2>*,.g3>*,.g4>*{min-width:0}
+.stk>*+*{margin-top:12px}.wrapr{flex-wrap:wrap}
+.dd{position:relative;display:inline-block}.dd>summary{list-style:none;cursor:pointer}.dd>summary::-webkit-details-marker{display:none}
+.dd .pop{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:300px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r2);box-shadow:var(--sh);padding:10px}.dd .pop.l{left:0;right:auto}
+.mi{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;text-align:left;border:0;background:transparent;border-radius:var(--r1);padding:7px 10px;cursor:pointer;color:var(--fg)}.mi:hover{background:var(--sunken)}.mi small{color:var(--fg3);font-size:11px}.mi[disabled]{opacity:.45;cursor:not-allowed}
+.sep{height:1px;background:var(--line);margin:6px 0}
+.tabs.sm .tab{padding:7px 9px;font-size:13px}
+.ph{aspect-ratio:16/9;border-radius:8px;background:linear-gradient(135deg,#7c6cf0,#3b3a8f);display:grid;place-items:center;color:#fff;font-size:11px;position:relative}
+.ph.p34{aspect-ratio:3/4}.ph.sq{aspect-ratio:1/1}.ph.g1{background:linear-gradient(135deg,#f4a259,#bc4b51)}.ph.g2{background:linear-gradient(135deg,#5b8e7d,#2a4d45)}.ph.g3{background:linear-gradient(135deg,#8cb369,#3f6b3a)}.ph.g4{background:linear-gradient(135deg,#6aa0d8,#2d4f87)}.ph.g5{background:linear-gradient(135deg,#d49cc4,#7a3f6e)}.ph.g6{background:linear-gradient(135deg,#e9c46a,#8a6a1d)}.ph.g7{background:linear-gradient(135deg,#9aa0a6,#3c4043)}
+.ph.none{background:var(--sunken);color:var(--fg3);border:1px dashed var(--line2)}
+.tile{border:2px solid transparent;border-radius:10px;padding:3px;background:var(--surface);cursor:pointer;text-align:left;display:block}.tile.on{border-color:var(--acc)}.tile small{display:block;padding:3px 3px 0;font-size:11px;color:var(--fg2)}
+.tile.dash,.addtile{border:2px dashed var(--line2);background:transparent;display:grid;place-items:center;min-height:90px;color:var(--fg2);cursor:pointer;border-radius:10px;font-weight:500}.addtile:hover{border-color:var(--acc);color:var(--acc)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.scroll-y{overflow:auto;max-height:240px}
+.stat{border:1px solid var(--line);border-radius:var(--r1);padding:8px 12px;min-width:88px;background:var(--surface2)}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--fg3)}
+.ring{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0)}.ring i{width:66px;height:66px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:20px}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;background:var(--surface2)}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);margin:10px 0 6px;display:block}
+.box{border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;background:var(--surface2)}
+.rowx{display:flex;gap:8px;align-items:center}.rowx>.sp{margin-left:auto}
+.lnk{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;font-size:12px;text-decoration:underline}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer}.chk input{margin-top:3px}
+.hidden{display:none!important}
+.insp{max-height:calc(100vh - 110px);overflow:auto}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.mini-in{width:auto;display:inline-block}
+.num{width:78px}
+.callout{display:block}
+@media (max-width:1180px){.split{grid-template-columns:minmax(0,1fr)!important}.insp{position:static;max-height:none}.g3,.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr 1fr}.ov .modal.xw,.ov .modal.w{width:100%}}
+
+.mrow{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:var(--r1);cursor:pointer;border:1px solid transparent}.mrow:hover{background:var(--sunken)}.mrow.on{background:var(--acc-soft);border-color:var(--acc)}.mrow .tx{flex:1;min-width:0}.mrow b{display:block;font-size:13px}.mrow span{font-size:12px;color:var(--fg3)}
+.dotc{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.wbmap{position:relative;aspect-ratio:4/3;border-radius:var(--r2);border:1px solid var(--line2);background:linear-gradient(160deg,#cfe3d2,#a9c9d6 55%,#e5dcc0);overflow:hidden;touch-action:none}
+[data-theme=dark] .wbmap{background:linear-gradient(160deg,#25392c,#1d3340 55%,#3a3626)}
+.mk{position:absolute;transform:translate(-50%,-50%);padding:3px 8px;border-radius:99px;font-size:11px;font-weight:600;color:#fff;cursor:grab;border:2px solid #fff;box-shadow:var(--sh);user-select:none;white-space:nowrap}.mk.on{outline:3px solid var(--acc)}
+.mk .od{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:3px;border:1px solid #fff}
+.hero{background:linear-gradient(135deg,var(--acc-soft),var(--surface));border:1px solid var(--line);border-radius:var(--r2);padding:16px}
+.pv-empty .has{display:none!important}.none{display:none}.pv-empty .none{display:block}
+.wcp .body{margin-top:8px;max-height:170px;overflow:auto}.wcp .tabs{margin-top:8px}.wcp .dim{opacity:.45}
+.chip .x{margin-left:2px;color:var(--fg3);cursor:pointer}
+.term{border:1px solid var(--line);border-radius:var(--r1);padding:10px;margin-bottom:8px;background:var(--surface2)}
+.sheetcard{border:1px solid var(--line);border-radius:var(--r2);padding:10px;background:var(--surface);cursor:pointer;text-align:left}.sheetcard:hover{border-color:var(--acc)}.sheetcard .ph{aspect-ratio:16/8;margin-bottom:6px}
+.look-t{position:relative}.look-t[disabled]{opacity:.4}.look-t .ck{position:absolute;right:6px;top:6px;background:var(--acc);color:var(--acc-fg);border-radius:50%;width:18px;height:18px;font-size:11px;display:none;place-items:center}.look-t.on .ck{display:grid}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A (pipeline step 2 of 9, optional step). Section tabs on top, each section is its own list + detail layout. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Step 2 of 9</div><div class="t-page">World</div><div class="t-muted">World rules and lore · optional</div></div>
+ <span style="margin-left:auto" class="row"><button class="btn quiet" title="Back to Script">‹ Script</button></span></div>
+
+<div class="actionbar">
+ <div><b>World readiness <span class="badge ok" id="readyPill" title="Universe, map, factions and places">4/4 ready</span></b><div class="t-small">Universe is ready with a name or core conflict; map needs 1 region; factions 1; places 1. The world is optional and everything is free except "Suggest terms".</div></div>
+ <span class="sp"></span>
+ <button class="btn" title="Open Concept with world context">✦ Concept</button>
+ <button class="btn primary">Next: Concept ›</button>
+</div>
+
+<div class="row" style="margin-bottom:14px"><b>Setup</b>
+ <span class="chip"><span class="k">Format</span> Animated Series</span>
+ <span class="chip"><span class="k">Template</span> Not using a template</span>
+ <span class="chip"><span class="k">Looks</span> 2 of 4</span>
+ <span class="chip"><span class="k">Script</span> loaded</span>
+ <button class="btn sm" style="margin-left:auto" data-openacc="hub">Setup &amp; tools ▾</button></div>
+<details class="acc" id="hub"><summary>Project hub: step rules, banners and dialogs <span class="meta">format, progress, checklist, chat and team are in the step panel</span></summary><div class="in">
+ <details class="acc"><summary>Steps, hints and what counts as done <span class="meta">the sidebar lists these</span></summary><div class="in"><table class="tbl"><thead><tr><th>Step</th><th>Hint</th><th>Counts as done when</th></tr></thead><tbody>
+  <tr><td>1 Script</td><td>Write the story base</td><td>script has text</td></tr>
+  <tr><td>2 World</td><td>World rules and lore · optional</td><td>world has any content</td></tr>
+  <tr><td>3 Concept</td><td>Cast, sets, props and style</td><td>any reference has an image</td></tr>
+  <tr><td>4 Storyboard</td><td>Shots and frames, scene by scene</td><td>any shot has an image</td></tr>
+  <tr><td>5 Filming</td><td>Film the frames, scene by scene</td><td>any shot has a video</td></tr>
+  <tr><td>6 Review</td><td>Continuity check and approval</td><td>review has feedback</td></tr>
+  <tr><td>7 Marketing</td><td>Posters, thumbnails, promo</td><td>any extra asset has an image</td></tr>
+  <tr><td>8 Publishing</td><td>YouTube details and finished extras · copy out</td><td>titles, description or extra docs exist</td></tr>
+  <tr><td>Tool: Director</td><td>Shot list with cinematic direction</td><td>parent Storyboard, not numbered</td></tr>
+  <tr><td>Tool: Scene Wall</td><td>Reels and scene cards for long scripts</td><td>parent Storyboard; only if Scene Wall is on</td></tr>
+  <tr><td>Tool: Team</td><td>Sync, chat and meetings</td><td>parent Script; the only step in team mode</td></tr></tbody></table>
+  <div class="t-small">A small dot marks a step the format stresses ("Key phase for this format"). Done steps show ✓. Clicking a step closes the chat and switches step. Header: kicker "Step {n} of {total}" or "{Parent} · tool"; buttons "‹ {Previous step}" and "{Next step} ›", or "‹ Back to {Parent}" in a tool.</div></div></details>
+ <details class="acc"><summary>Hub banners and hub dialogs <span class="meta">samples</span></summary><div class="in stk">
+  <div class="callout info" role="status"><span>⏳</span><span>Generating required character angles… <button class="btn sm" style="margin-left:8px">Run in background</button> <span class="t-small">(the button appears only for this message; the default text is "Working…")</span></span></div>
+  <div class="callout bad" role="alert"><span>⚠</span><span>The text model did not return a usable list. Try again, or pick another text model in Settings. <button class="btn sm quiet" style="margin-left:8px">×</button> <span class="t-small">(Dismiss; message cut to 400 characters)</span></span></div>
+  <div class="row"><button class="btn sm" data-open="dlgPlan">Review shot-plan changes</button><button class="btn sm" data-open="dlgCompare">Compare Versions</button><button class="btn sm" data-open="dlgNewProject">New Project</button><button class="btn sm" data-open="dlgFull">Full View</button><button class="btn sm" data-open="dlgLib">Asset Library</button></div>
+  <div class="t-small">Also mounted by the hub: Style references picker (Concept), Inpaint, Relight (Concept and Storyboard), Character sheet (Concept), Director voice (Storyboard).</div></div></details>
+</div></details>
+
+
+<div data-tabs id="wbTabs">
+ <div class="tabs" role="group" aria-label="World sections"><div class="tab on" data-tab="overview">🧠 Universe</div><div class="tab" data-tab="map">🗺 Map<span class="badge neutral" id="cMap">4</span></div><div class="tab" data-tab="factions">Factions<span class="badge neutral" id="cFac">3</span></div><div class="tab" data-tab="places">Places<span class="badge neutral" id="cPla">3</span></div><div class="tab" data-tab="lore">Lore<span class="badge neutral" id="cLore">3</span></div><div class="tab" data-tab="look">🎨 Look<span class="badge neutral" id="cLook">2</span></div></div>
+ <div class="t-small" style="margin:6px 0 12px">The last section you used is remembered (browser key project_world_section_v1; default Universe). Counts show only when above 0; Universe has none.</div>
+
+ <!-- ============ UNIVERSE ============ -->
+ <div data-pane="overview">
+  <div class="row" style="margin-bottom:10px"><button class="btn sm quiet" data-show="hero">Preview empty-world start</button><span class="t-small">Shown only when the world is empty.</span></div>
+  <div id="hero" class="hero hidden stk" style="margin-bottom:14px"><div><b class="t-section">Start with a world</b><div class="t-muted">Pick a template to get a universe, a map, factions, places and lore in one step, or begin with a blank universe below. Everything stays editable.</div></div>
+   <div class="row wrapr" data-one aria-label="Template categories"><button class="chip on">All 11</button><button class="chip">Fantasy 3</button><button class="chip">Sci-fi 5</button><button class="chip">Horror and thriller 2</button><button class="chip">Crime, spy and heist 1</button><button class="chip">Historical and period 1</button><button class="chip">Drama 2</button><button class="chip">Real-world and documentary 1</button><button class="chip">Comedy and family 2</button></div>
+   <div class="g4"><button class="sheetcard" id="blankW"><div class="ph none">Blank</div><b>Blank world</b><div class="t-small">Start empty and fill in the universe yourself</div><div class="t-small">0 regions · 0 factions · 0 places</div></button>
+    <button class="sheetcard" data-tpl="Ashen Realms"><div class="ph g1"></div><b>Ashen Realms</b><div class="t-small">A kingdom rebuilding after a dragon war</div><div class="t-small">5 regions · 4 factions · 6 places</div></button>
+    <button class="sheetcard" data-tpl="Hearthwood"><div class="ph g3"></div><b>Hearthwood</b><div class="t-small">Cozy forest villages and old magic</div><div class="t-small">4 regions · 3 factions · 5 places</div></button>
+    <button class="sheetcard" data-tpl="Lantern City"><div class="ph g4"></div><b>Lantern City</b><div class="t-small">Night streets, spies and heists</div><div class="t-small">4 regions · 4 factions · 6 places</div></button></div>
+   <div class="t-small">Picking a template applies it (free). If the world is not empty a confirm dialog asks first. "Blank world" scrolls to and focuses the Name field. All templates are in the Templates sheet.</div></div>
+  <div class="split"><div class="card"><div class="card-h"><div><b class="t-section">Universe</b><div class="t-small">The facts every other page refers to.</div></div></div>
+   <div class="field"><label class="t-label">Name</label><input type="text" id="wName" style="font-size:18px;font-weight:600" placeholder="Name your world" value="The Pond Market"></div>
+   <div class="field"><label class="t-label">Genre</label><input type="text" id="in_genre" placeholder="Dark fantasy, mythic adventure" value="Folklore, Fairy tale"><details class="acc"><summary>Genre chips <span class="meta" id="cnt_genre"></span></summary><div class="in wcp" data-row="genre"></div></details></div>
+   <div class="field"><label class="t-label">Tone</label><input type="text" id="in_tone" placeholder="Melancholic, epic, dangerous" value="Warm, Mischievous"><details class="acc"><summary>Tone chips <span class="meta" id="cnt_tone"></span></summary><div class="in wcp" data-row="tone"></div></details></div>
+   <div class="field"><label class="t-label">Story blend <span class="t-small">How the story is built</span></label><input type="text" id="in_blend" placeholder="Political intrigue, slow-burn mystery" value="Found family, Slow-burn mystery"><details class="acc"><summary>Story blend chips <span class="meta" id="cnt_blend"></span></summary><div class="in wcp" data-row="blend"></div></details></div>
+   <div class="field"><label class="t-label">Era</label><input type="text" id="in_era" placeholder="Fifth age after the eclipse war" value="Timeless myth"><details class="acc"><summary>Era chips <span class="meta" id="cnt_era"></span></summary><div class="in wcp" data-row="era"></div></details></div>
+   <div class="field"><label class="t-label">Technology</label><input type="text" id="in_technology" placeholder="Pre-industrial, arcane machinery…" value="Hand tools and natural materials"><details class="acc"><summary>Technology chips <span class="meta" id="cnt_technology"></span></summary><div class="in wcp" data-row="technology"></div></details></div>
+   <div class="field"><label class="t-label">Core conflict <span class="t-small">The power struggle or threat the story turns on</span></label><textarea rows="3" placeholder="What is the major power struggle or existential threat?">Every jar in the market tells exactly one lie, and the market's trade depends on nobody knowing which.</textarea></div>
+   <details class="acc" open><summary>World rules, magic and history</summary><div class="in"><div class="t-small" style="margin-bottom:6px">Open by default only when magic, rules or history already has text.</div>
+    <div class="field"><label class="t-label">Magic or power logic <span class="t-small">Costs, limits, taboos</span></label><textarea rows="2" id="in_magic" placeholder="Costs, limits, rituals, forbidden usage…">Jars lie once; the lie cannot be repeated.</textarea><details class="acc"><summary>Magic chips <span class="meta" id="cnt_magic"></span></summary><div class="in wcp" data-row="magic"></div></details></div>
+    <div class="field"><label class="t-label">Rules of the world</label><textarea rows="3" placeholder="Social rules, taboos, travel limits…">Nothing is bought with coin. A promise is the currency.</textarea></div>
+    <div class="field"><label class="t-label">History snapshot</label><textarea rows="3" placeholder="Key wars, cataclysms, dynasties…">The market floated on the pond since the first heron kept its word.</textarea></div></div></details>
+  </div>
+  <div class="stk">
+   <div class="card"><div class="card-h"><b class="t-section">Readiness</b><span class="sp badge ok" id="readyN">4 of 4</span></div>
+    <button class="act" style="width:100%;background:none;border:0;text-align:left;cursor:pointer" data-goto="overview"><div class="tx"><b>✓ Universe core</b><span>The Pond Market</span></div><span>›</span></button>
+    <button class="act" style="width:100%;background:none;border:0;text-align:left;cursor:pointer" data-goto="map"><div class="tx"><b>✓ Map regions</b><span id="rdMap">4 placed</span></div><span>›</span></button>
+    <button class="act" style="width:100%;background:none;border:0;text-align:left;cursor:pointer" data-goto="factions"><div class="tx"><b>✓ Factions</b><span id="rdFac">3 defined</span></div><span>›</span></button>
+    <button class="act" style="width:100%;background:none;border:0;text-align:left;cursor:pointer" data-goto="places"><div class="tx"><b>✓ Places</b><span id="rdPla">3 ready</span></div><span>›</span></button>
+    <div class="t-small">Other texts: universe "Conflict defined" or "Name the world or its conflict"; "Add at least one region"; "Who wants what"; "Reusable locations for scenes".</div>
+    <div class="callout info" style="margin-top:8px">Script context is available for the concept phase. <span class="t-small">(No script: "No script yet. The world still works on its own; add a script later for grounded prompts.")</span></div></div>
+   <div class="card"><div class="card-h"><b class="t-section">Template</b><span class="sp badge neutral">None</span></div>
+    <div class="t-muted">Not using a template. You can still pull one in and keep editing.</div><div class="t-small">With a template: "Seeded from a template. Everything above has been yours to change since."</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-sheet="templates">Browse templates</button><button class="btn sm danger" data-confirm="Clear the whole world? This removes every region, faction, place and term.|Clear world">Clear world</button></div><div class="t-small">Clear world appears only when the world is not empty.</div></div>
+   <div class="card"><div class="card-h"><b class="t-section">At a glance</b></div><div class="g3"><div class="stat"><b id="gMap">4</b><span>Regions</span></div><div class="stat"><b id="gFac">3</b><span>Factions</span></div><div class="stat"><b id="gPla">3</b><span>Places</span></div><div class="stat"><b id="gLore">3</b><span>Terms</span></div><div class="stat"><b id="gLook">2</b><span>Look refs</span></div><div class="stat"><b>5</b><span>Concept refs</span></div></div></div>
+  </div></div>
+ </div>
+
+ <!-- ============ MAP ============ -->
+ <div data-pane="map" style="display:none" id="paneMap">
+  <div class="split" style="grid-template-columns:240px minmax(0,1fr) 330px">
+   <div class="card"><div class="card-h"><b class="t-section">Regions</b><span class="badge neutral" id="nMap">4</span>
+    <details class="dd sp"><summary class="btn sm quiet" title="Add region">＋</summary><div class="pop" style="min-width:170px;right:0"><button class="mi" data-addkind="Continent">Continent</button><button class="mi" data-addkind="Kingdom">Kingdom</button><button class="mi" data-addkind="City">City</button><button class="mi" data-addkind="Wildlands">Wildlands</button><button class="mi" data-addkind="Landmark">Landmark</button><button class="mi" data-addkind="Sea">Sea</button><button class="mi" data-addkind="Route">Route</button><div class="sep"></div><button class="mi" data-sheet="regions">From preset…</button></div></details></div>
+    <div class="ml has"></div><div class="none t-muted">No regions yet. Add one, double-click the map, or browse presets.</div>
+    <button class="btn sm" style="width:100%;margin-top:8px" data-sheet="regions" title="Region presets: Drop a ready-made region onto the map, then rename and move it.">✦ Browse presets</button>
+    <button class="btn sm quiet" style="margin-top:8px" data-show="mapEmpty">Preview empty map</button></div>
+   <div class="stk"><div class="wbmap" id="wbmap"><div id="mapEmpty" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none"><div class="box"><b>An empty map</b><div class="t-small">Double-click anywhere to place a region, or add one from the list.</div></div></div></div>
+    <div class="t-small">Drag markers to place them · double-click to add. Click a blank area to deselect. Up to 3 faction-owner dots show on each marker.</div>
+    <details class="acc"><summary>Map legend and travel rules</summary><div class="in"><textarea rows="3" placeholder="Roads, forbidden zones, portal routes, borders…">Reed Bridge is the only road between the market and Heron Shallows.</textarea><div class="t-small">Open by default only if text exists.</div></div></details></div>
+   <aside class="card det-wrap"><div class="det stk">
+     <div class="rowx"><input type="color" data-f="color" aria-label="Region colour" style="width:36px;padding:2px"><input type="text" data-f="name" placeholder="Region name" style="flex:1"><button class="btn sm quiet danger" data-del title="Delete">🗑</button></div>
+     <div class="field"><label class="t-label">Kind</label><select data-f="kind"><option>Continent</option><option>Kingdom</option><option>City</option><option>Wildlands</option><option>Landmark</option><option>Sea</option><option>Route</option></select></div>
+     <div class="g2"><div class="field"><label class="t-label">Climate</label><input type="text" data-f="climate" placeholder="Temperate, arid…"></div><div class="field"><label class="t-label">Terrain</label><input type="text" data-f="terrain" placeholder="River delta, stone walls…"></div></div>
+     <div class="field"><label class="t-label">Why it matters</label><textarea rows="2" data-f="why" placeholder="What makes this place important?"></textarea></div>
+     <div class="field"><label class="t-label">Controlled by</label><div class="row wrapr" id="owners"></div><div class="t-small">With no factions: link "Add a faction to assign control" opens Factions.</div></div>
+     <div class="field"><label class="t-label">Notes</label><textarea rows="2" data-f="notes" placeholder="Legends, travel restrictions, visual motifs…"></textarea></div>
+     <div class="field"><label class="t-label">Position X</label><input type="range" min="4" max="96" data-f="x"></div><div class="field"><label class="t-label">Position Y</label><input type="range" min="4" max="96" data-f="y"></div></div>
+    <div class="det-none"><b>No region selected</b><div class="t-muted">Select a marker on the map or a row in the list to edit its lore and placement.</div><button class="btn sm" style="margin-top:8px" data-sheet="regions">Browse region presets</button></div></aside>
+  </div>
+ </div>
+
+ <!-- ============ FACTIONS ============ -->
+ <div data-pane="factions" style="display:none" id="paneFac">
+  <div class="split" style="grid-template-columns:260px minmax(0,1fr)">
+   <div class="card"><div class="card-h"><b class="t-section">Factions</b><span class="badge neutral" id="nFac">3</span><button class="btn sm quiet sp" data-add title="New faction">＋</button></div>
+    <div class="ml has"></div><div class="none t-muted">No factions yet. Who holds power, and who wants it?</div>
+    <button class="btn sm" style="width:100%;margin-top:8px" data-sheet="factions" title="Faction archetypes: Power blocks with an agenda and a belief. Rename them to fit your story.">✦ Browse presets</button><button class="btn sm quiet" style="margin-top:8px" data-empty="paneFac">Preview empty state</button></div>
+   <div class="stk"><aside class="card det-wrap"><div class="det stk">
+     <div class="rowx"><input type="color" data-f="color" aria-label="Faction colour" style="width:36px;padding:2px"><input type="text" data-f="name" placeholder="Faction name" style="flex:1"><button class="btn sm quiet danger" data-del title="Delete">🗑</button></div>
+     <div class="field"><label class="t-label">Archetype</label><input type="text" id="in_archetype" data-f="archetype" placeholder="Empire, cult, guild…"><details class="acc"><summary>Archetype chips <span class="meta" id="cnt_archetype"></span></summary><div class="in wcp" data-row="archetype"></div></details></div>
+     <div class="g2"><div class="field"><label class="t-label">Influence</label><input type="text" data-f="influence" placeholder="Military, trade, occult…"></div><div class="field"><label class="t-label">Leader</label><input type="text" data-f="leader" placeholder="Who speaks for them"></div></div>
+     <div class="field"><label class="t-label">Base region</label><select data-f="base" id="baseSel"><option value="">No base region</option><option>Pond Market</option><option>Reed Bridge</option><option>Heron Shallows</option><option>Stone Steps</option></select></div>
+     <div class="field"><label class="t-label">Agenda <span class="t-small">What they want right now</span></label><textarea rows="2" data-f="agenda" placeholder="Strategic agenda and current objective…"></textarea></div>
+     <div class="field"><label class="t-label">Beliefs</label><textarea rows="2" data-f="beliefs" placeholder="Ideology, propaganda, what they tell their children…"></textarea></div>
+     <div class="g2"><div class="field"><label class="t-label">Allies</label><input type="text" data-f="allies" placeholder="Allies and deals"></div><div class="field"><label class="t-label">Rivals</label><input type="text" data-f="rivals" placeholder="Rivals and enemies"></div></div>
+     <div class="field"><label class="t-label">Visual identity <span class="t-small">Uniforms, sigils, rituals</span></label><textarea rows="2" data-f="visual" placeholder="Colours, uniforms, rituals, how they are recognised on screen…"></textarea></div></div>
+     <div class="det-none"><b>No faction selected</b><div class="t-muted">Add a faction or start from an archetype like an empire, a guild or a cult.</div><button class="btn sm" style="margin-top:8px" data-sheet="factions">Browse archetypes</button></div></aside>
+    <div class="card"><div class="card-h"><div><b class="t-section">Balance of power</b><div class="t-small">One paragraph on who is winning and who is about to lose.</div></div></div><textarea rows="3" placeholder="High-level balance of power across the universe…">The Pond Council keeps the peace, but the Lantern Guild owns every night.</textarea></div></div>
+  </div>
+ </div>
+
+ <!-- ============ PLACES ============ -->
+ <div data-pane="places" style="display:none" id="panePla">
+  <div class="split" style="grid-template-columns:260px minmax(0,1fr)">
+   <div class="card"><div class="card-h"><b class="t-section">Places</b><span class="badge neutral" id="nPla">3</span><button class="btn sm quiet sp" data-add title="New place">＋</button></div>
+    <div class="ml has"></div><div class="none t-muted">No places yet. Reusable locations keep scenes and set design consistent.</div>
+    <button class="btn sm" style="width:100%;margin-top:8px" data-sheet="places" title="Place presets: Reusable locations for scenes and set design.">✦ Browse presets</button><button class="btn sm quiet" style="margin-top:8px" data-empty="panePla">Preview empty state</button></div>
+   <aside class="card det-wrap"><div class="det stk">
+     <div class="rowx"><input type="text" data-f="name" placeholder="Place name" style="flex:1"><span class="badge acc" id="placeType">Settlement</span><button class="btn sm quiet danger" data-del title="Delete">🗑</button></div>
+     <div class="g2"><div class="field"><label class="t-label">Type</label><select data-f="type"><option>Region</option><option>City</option><option>Dungeon</option><option>Settlement</option><option>Frontier</option><option>Sanctuary</option></select></div>
+      <div class="field"><label class="t-label">Region</label><select data-f="region"><option value="">Not on the map</option><option>Pond Market</option><option>Reed Bridge</option><option>Heron Shallows</option><option>Stone Steps</option></select></div></div>
+     <div class="g3"><div class="field"><label class="t-label">Biome</label><input type="text" data-f="biome" placeholder="Interior, coastal…"></div><div class="field"><label class="t-label">Mood</label><input type="text" data-f="mood" placeholder="Hushed, electric…"></div><div class="field"><label class="t-label">Used for</label><input type="text" data-f="used" placeholder="Chases, deals, the climax"></div></div>
+     <div class="field"><label class="t-label">What it feels like</label><textarea rows="2" data-f="feel" placeholder="Light, sound, smell, the first thing a character notices…"></textarea></div>
+     <div class="g2"><div class="field"><label class="t-label">Hazards</label><textarea rows="2" data-f="hazards" placeholder="Enemies, instability, rules…"></textarea></div><div class="field"><label class="t-label">Resources</label><textarea rows="2" data-f="res" placeholder="Relics, value, why people come here…"></textarea></div></div>
+     <div class="field"><label class="t-label">Set design notes <span class="t-small">Recurring props, creatures, dressing</span></label><textarea rows="2" data-f="set" placeholder="Props, creatures, colours, what must stay consistent between shots…"></textarea></div></div>
+    <div class="det-none"><b>No place selected</b><div class="t-muted">Add a place or pick a preset such as a throne hall, a night bazaar or an underground lab.</div><button class="btn sm" style="margin-top:8px" data-sheet="places">Browse place presets</button></div></aside>
+  </div>
+ </div>
+
+ <!-- ============ LORE ============ -->
+ <div data-pane="lore" style="display:none">
+  <div class="split"><div class="card"><div class="card-h"><div><b class="t-section">Lore terms <span class="badge neutral" id="nLore">3</span></b><div class="t-small">Every name the crew needs explained: ranks, places, relics, powers, customs, sayings. Pick a type, then open a term to add details and how it looks on screen.</div></div><span class="sp row"><button class="btn sm quiet" data-sheet="lore" title="Lore starter packs: Add a handful of terms at once. Terms you already have are skipped.">Starter packs</button><button class="btn sm" id="addTerm">Add term</button></span></div>
+    <div id="terms"></div><div class="none t-muted" id="termsNone" style="display:none">No terms yet. Add one and follow the guide on the right, or pull in a starter pack for ranks, magic, tech jargon, faith, travel or creatures.</div></div>
+   <div class="stk">
+    <div class="card"><div class="card-h"><div><b class="t-section">What to add</b><div class="t-small">Pick a type to see what a complete entry answers.</div></div></div>
+     <select id="guideType" aria-label="Guide type"><option>Rank or title</option><option>Place name</option><option>Object or relic</option><option>Power or magic</option><option>Technology</option><option>Faith or custom</option><option>Concept or idea</option><option>Creature</option><option>Slang or saying</option><option>Event or era</option></select>
+     <div class="t-muted" style="margin-top:8px" id="guideSum">A rank or title says who has authority and how others address them.</div><ul class="t-muted" id="guideQ"><li>Who holds it, and how is it earned?</li><li>What does it let them do?</li><li>How do others address them?</li></ul>
+     <div class="box" id="guideEx"><b>Jar-Warden</b> · <span class="t-muted">keeper of the market's lies</span><div class="t-small">Details: appointed each spring by the Pond Council.</div><div class="t-small">On screen: carries a lantern on a long pole.</div><div class="t-small">“Ask the Warden before you open a jar.”</div></div>
+     <button class="btn sm" style="margin-top:8px" id="addEx">Add this example to edit</button><div class="t-small">Disabled once the example is already in the list.</div></div>
+    <div class="card"><div class="card-h"><b class="t-section">Suggest from script</b></div><div class="t-muted">Reads your script and proposes terms it uses but the world does not explain yet. Uses your text model, so it may cost credits. Nothing is added until you choose.</div>
+     <button class="btn sm cost" style="margin-top:8px" id="sugBtn">Suggest terms</button><div class="t-small">"Reading the script…" while loading. Disabled with no script or while loading. With no script: "Write or import a script first." Error: "The model found no new terms in the script." or the unusable-list message.</div>
+     <div id="sugOut" class="hidden stk" style="margin-top:8px"><label class="chk"><input type="checkbox" checked><span><b>Stilt-stall</b> · Object<br><span class="t-small">A market stall raised above the water.</span></span></label><label class="chk"><input type="checkbox" checked><span><b>Half-truth</b> · Concept<br><span class="t-small">What a jar says when it lies by omission.</span></span></label><div class="row"><button class="btn sm">Add 2 terms</button><button class="btn sm quiet" id="sugDiscard">Discard</button></div></div></div>
+    <div class="card"><div class="card-h"><div><b class="t-section">Starter packs</b><div class="t-small">Add a themed set in one click.</div></div></div>
+     <button class="act" style="width:100%;background:none;border:0;text-align:left;cursor:pointer" data-sheet="lore" title="Rank, Guildmaster, Apprentice…"><div class="tx"><b>Ranks and titles</b><span>6 terms · who answers to whom</span></div></button><button class="act" style="width:100%;background:none;border:0;text-align:left;cursor:pointer" data-sheet="lore"><div class="tx"><b>Magic and power</b><span>6 terms · costs, limits and taboos</span></div></button><button class="act" style="width:100%;background:none;border:0;text-align:left;cursor:pointer" data-sheet="lore"><div class="tx"><b>Creatures</b><span>5 terms · beasts and spirits</span></div></button>
+     <div class="t-small">Also Tech jargon, Faith, Travel. Clicking opens the Lore sheet (it does not add at once).</div></div>
+   </div></div>
+ </div>
+
+ <!-- ============ LOOK ============ -->
+ <div data-pane="look" style="display:none">
+  <div class="split"><div class="card"><div class="card-h"><div><b class="t-section">Visual look <span class="badge neutral" id="lookN">2/4</span></b><div class="t-small">Pick up to 4 looks that define how this world should be rendered: your own or from the library. They are added to every image prompt, after the project's Visual Style.</div></div><button class="btn sm quiet sp" id="lookClear">Clear</button></div>
+    <span class="lbl">Your looks <span class="badge neutral">2</span></span>
+    <div class="thumbs" id="ownLooks"><button class="addtile" id="newLook">＋ New look</button></div>
+    <span class="lbl">Library <span class="badge neutral">9</span></span>
+    <div class="row"><input type="search" placeholder="Search looks" aria-label="Search looks" id="lookQ" style="flex:1"><span class="t-small" id="lookShown">9 shown</span></div>
+    <div class="row wrapr" data-one id="lookGroups" aria-label="Look groups" style="margin:8px 0"><button class="chip on" data-g="">All 9</button><button class="chip" data-g="Cinematic and film">Cinematic and film</button><button class="chip" data-g="Animation and illustration">Animation and illustration</button><button class="chip" data-g="Horror and dark">Horror and dark</button><button class="chip" data-g="Sci-fi and neon">Sci-fi and neon</button><button class="chip" data-g="Retro and lo-fi">Retro and lo-fi</button><button class="chip" data-g="Dreamy and abstract">Dreamy and abstract</button><button class="chip" data-g="Real-world and documentary">Real-world and documentary</button><button class="chip" data-g="Anime and manga">Anime and manga</button><button class="chip" data-g="Paper and craft">Paper and craft</button></div>
+    <div class="thumbs" id="libLooks"></div><div class="none t-muted" id="lookNone" style="display:none;margin-top:8px">No look matches that search.</div>
+    <div class="t-small">More groups exist in the real list (STYLE_GROUPS). Your Library looks show a "Yours" badge and an × "Remove {label} from the Library".</div>
+    <details class="acc"><summary>Script Generator styles <span class="meta">3</span></summary><div class="in stk"><div class="t-small">Styles from the Script Generator Library. Picking one copies it into the project as a custom look.</div><input type="search" placeholder="Search looks"><div class="thumbs"><button class="tile"><div class="ph g6"></div><small>Gouache pond-light</small></button><button class="tile"><div class="ph g5"></div><small>Folk-tale paper cut</small></button><button class="tile"><div class="ph g2"></div><small>Moss and lantern</small></button></div><div class="t-small">Empty: "No Script Generator style matches that search."</div>
+     <div class="field"><label class="t-label">Variations</label><select aria-label="Variations of a Script Generator style"><option>Variations of ... (choose a style)</option><option>Gouache pond-light</option></select></div><div class="row wrapr"><button class="chip">Dawn</button><button class="chip">Dusk</button><button class="chip">Rain</button></div><div class="t-small">Variation chips appear only for styles that have variations.</div></div></details></div>
+   <div class="stk">
+    <div class="card hidden" id="lookEd"><div class="card-h"><b class="t-section" id="lookEdT">New look</b></div><div class="t-small" style="margin-bottom:8px">Describe the look the way you would brief an artist. The text is added to every image prompt while the look is selected.</div>
+     <div class="field"><label class="t-label">Name</label><input type="text" placeholder="Dust and brass" id="edName"></div>
+     <div class="field"><label class="t-label">Style text <span class="t-small">medium, palette, light, texture</span></label><textarea rows="2" placeholder="sun-bleached desert palette, tarnished brass, hard noon light, long shadows, 35mm film grain"></textarea></div>
+     <div class="field"><label class="t-label">Never show <span class="t-small">optional, comma-separated</span></label><input type="text" placeholder="chrome, neon signs, plastic"></div>
+     <div class="row"><div class="ph none" style="width:90px">No thumbnail</div><button class="btn sm">Add thumbnail</button><button class="btn sm quiet">Remove</button></div><div class="t-small">The button reads "Replace image" once one is set. The thumbnail only identifies the tile. It is not sent to the image model.</div>
+     <label class="chk" style="margin-top:8px"><input type="checkbox"> Add to my Library: kept on this computer and available in every project</label>
+     <div class="callout warn" style="margin-top:8px">A look needs a name and style text. <span class="t-small">(Also: This project already has a look with that name. / Library-full message. / Image errors: "Could not read the image." and "That file is not an image the app can read.")</span></div>
+     <div class="mf"><button class="btn quiet" id="edDel">Delete</button><button class="btn" id="edCancel">Cancel</button><button class="btn primary">Save look</button></div><div class="t-small">Delete asks once more: the button turns into "Confirm delete" (two steps, no dialog). Delete shows for existing looks only.</div></div>
+    <div class="card"><div class="card-h"><b class="t-section">Selected looks</b></div>
+     <div class="callout warn" style="margin-bottom:8px">1 look not in this version of the editor: Retro VHS. <button class="btn sm" style="margin-left:6px">Remove</button></div>
+     <div id="selLooks"></div><div class="t-small">Empty: "Nothing selected yet. Templates come with a suggested look." (or "No look this version can use is selected."). The pencil "Make my own version" is for built-ins only and opens the editor pre-filled "{label} (mine)".</div></div>
+    <div class="card"><div class="card-h"><b class="t-section">Art direction notes</b></div><textarea rows="3" placeholder="Palette, lenses, materials, what must never appear…">Soft pond light, brass lids, reeds. Never shown: modern plastics.</textarea><div class="t-small" style="margin-top:6px">Added to every image prompt. A sentence that starts with “Never shown:”, “Avoid” or “No” becomes a list of things to keep out of the image.</div></div>
+   </div></div>
+ </div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted"><p><b>Gap pass:</b> 10 strings added, 0 judged noise: the descriptions of the four preset sheets (Region presets, Faction archetypes, Place presets, Lore starter packs) as button tooltips, and the open lore term "Half-truth" now shows Details, On-screen look and Example line with their hints.</p><p><b>Hub column:</b> Project head, progress cards, Format, Commercial subject, AI Chat, Next step, Setup checklist, Tips and Team &amp; sync are in the step panel at the left of the page (shell.js). Only the step rules, banners and hub dialogs stay in the Project hub drawer.</p>
+ <p><b>Template A</b> (section tabs, each section laid out as list | detail). Covers inventory sections Hub shell (drawer), World (all six sections, WorldChipPicker, preset sheet) and the hub dialogs, checked against ProjectWorldbuildingPanel/WorldbuildingPhase.</p>
+ <ul><li><b>Top bar .wb-bar</b> → section tabs with counts + action bar (readiness pill, Concept button, primary "Next: Concept ›") + "‹ Script". The "{nextLabel}" button and the "{conceptLabel}" button both lead to Concept in this project.</li>
+  <li><b>Universe</b>: hero (preview toggle), Universe card, Readiness, Template, At a glance. The six chip pickers are folded under their inputs and work: pick, search, "My" chips (add, rename, delete, save typed).</li>
+  <li><b>Map / Factions / Places</b>: master list, detail and empty states work for real (select, edit, add, delete with confirm, drag markers, double-click map). "Preview empty state" buttons show the empty texts.</li>
+  <li><b>Lore</b>: terms, guide, "Suggest from script" (the only AI call in World), starter packs. <b>Look</b>: your looks, library, Script Generator styles, editor, selected looks, art direction notes.</li>
+  <li><b>Preset sheet</b> (one dialog, five variants: Templates, Regions, Factions, Places, Lore) and confirm dialogs for Replace world, Clear world and deletes.</li>
+  <li><b>Not placed</b>: the full lists of template, preset and glossary names (real lists are long; subsets shown, "all options in the real list"). The right-side "inspector" differs per section on purpose. Simple / Standard: the inventory names no difference for this step.</li></ul></div></details>
+
+<div class="modal-bg ov" id="dlgSheet"><div class="modal xw" role="dialog" aria-label="Preset sheet"><div class="mh"><div><b class="t-section" id="shT">World templates</b><div class="t-small" id="shD"></div></div><button class="btn sm quiet sp" data-close title="Close (Esc)">×</button></div>
+ <input type="search" placeholder="Search presets" aria-label="Search presets" id="shQ"><div class="row wrapr" id="shTabs" style="margin:8px 0"></div><div class="g4" id="shGrid"></div><div class="none t-muted" id="shNone" style="display:none">Nothing matches that search.</div><div class="t-small" style="margin-top:8px">Esc or a click on the dark area closes. All preset actions are free (local data). Cards already in the project show an "Added" tag.</div></div></div>
+<div class="modal-bg ov" id="dlgConfirm"><div class="modal" role="dialog" aria-label="Confirm"><b class="t-section" id="cfT">Confirm</b><div class="t-muted" id="cfM" style="margin-top:6px"></div><div class="mf"><button class="btn" data-close>Cancel</button><button class="btn danger" id="cfOk">OK</button></div></div></div>
+<div class="modal-bg ov" id="dlgPlan"><div class="modal xw" role="dialog" aria-label="Review shot-plan changes"><div class="mh"><div><b class="t-section">Review shot-plan changes</b><div class="t-small">Nothing changes until you apply this validated preview.</div></div><button class="btn sm sp" data-close>Close</button></div>
+ <div class="row wrapr"><div class="stat"><b>6</b><span>proposed shots</span></div><div class="stat"><b>3</b><span>existing affected</span></div><div class="stat"><b>3</b><span>media records preserved</span></div><div class="stat"><b>All</b><span>scene coverage</span></div></div>
+ <div class="callout info" style="margin-top:10px"><span>ⓘ</span><span>3 affected existing shots will get a new plan; their pictures and clips are kept as earlier versions (shown only when media is replaced).</span></div>
+ <div class="callout warn" style="margin-top:8px"><span>⚠</span><span><b>Camera notes</b> (shown when rule findings exist): Shot 4 uses a 14 mm lens for a close-up; consider 50 mm.</span></div>
+ <div class="g2" style="margin-top:10px"><div class="box"><b>Shot 1</b> <span class="badge acc">Wide</span><div class="t-muted">Dawn over the pond market; stalls unfold.</div><div class="t-small">Prompt: wide establishing shot, mist on water…</div><span class="badge ok">Existing frame/video retained</span></div><div class="box"><b>Shot 2</b> <span class="badge acc">Medium</span><div class="t-muted">Mira finds the jar under the stall.</div><div class="t-small">Prompt: medium shot, fox girl crouching…</div></div></div>
+ <div class="mf"><button class="btn">Keep current plan</button><button class="btn primary" data-close>Apply validated plan</button></div></div></div>
+<div class="modal-bg ov" id="dlgCompare"><div class="modal xw" role="dialog" aria-label="Compare Versions"><div class="mh"><div><b class="t-section">Compare Versions — Shot 3</b><div class="t-small">Pick two versions to compare side by side.</div></div><span class="sp row"><button class="btn sm">Swap</button><button class="btn sm quiet" data-close>×</button></span></div>
+ <div class="g2"><div class="stk"><div class="field"><label class="t-label">Version</label><select><option>Version 2 (current)</option><option>Version 1</option></select></div><div class="ph g1">image</div><div class="row"><button class="btn sm">Set Current</button><button class="btn sm" data-open="dlgFull">Full View</button></div></div>
+ <div class="stk"><div class="field"><label class="t-label">Version</label><select><option>Version 1</option><option>Version 2 (current)</option></select></div><div class="ph none">No image</div><div class="row"><button class="btn sm">Set Current</button><button class="btn sm" disabled>Full View</button></div></div></div><div class="t-small">Shown when a shot has more than one version.</div></div></div>
+<div class="modal-bg ov" id="dlgNewProject"><div class="modal" role="dialog" aria-label="New Project"><div class="mh"><div><b class="t-section">New Project</b><div class="t-small">Name it, then choose where to save it.</div></div><button class="btn sm quiet sp" data-close>×</button></div>
+ <div class="field"><label class="t-label">Project name</label><input type="text" placeholder="Untitled Project"></div><div class="t-small">You'll be asked to pick or create a folder to save it in.</div><div class="callout warn hidden" style="margin-top:8px">Error text appears here.</div>
+ <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn primary">Choose Folder &amp; Create</button></div><div class="t-small">While busy the button reads "Creating…", the × and backdrop close are disabled. Enter creates. No credits.</div></div></div>
+<div class="modal-bg ov" id="dlgFull"><div class="modal w" role="dialog" aria-label="Full View"><div class="mh"><b class="t-section">Full View</b><button class="btn sm quiet sp" data-close>×</button></div><div class="ph g2" style="aspect-ratio:16/9">full-size picture</div><div class="t-small">Click the backdrop to close. No other controls.</div></div></div>
+<div class="modal-bg ov" id="dlgLib"><div class="modal xw" role="dialog" aria-label="Asset Library"><div class="mh"><div><b class="t-section">Asset Library</b><div class="t-small">Pick an image from recent projects.</div></div><button class="btn sm quiet sp" data-close>×</button></div>
+ <div class="row"><input type="search" placeholder="Search assets or project names..." style="flex:1"><span class="t-small">6 items</span></div>
+ <div class="g4" style="margin-top:10px"><button class="tile" data-close><div class="ph g1"></div><small><b>Pond at dawn</b><br>The Jar That Lied<br>Environment</small></button><button class="tile" data-close><div class="ph g2"></div><small><b>Mira base</b><br>The Jar That Lied</small></button><button class="tile" data-close><div class="ph g4"></div><small><b>Market stall</b><br>Night Bazaar</small></button><button class="tile" data-close><div class="ph g5"></div><small><b>Heron portrait</b><br>Reed Tales</small></button></div>
+ <div class="t-small" style="margin-top:8px">Other states: "Loading assets...", a warning line on error, "No assets found." A click picks the asset for the target shot or reference.</div></div></div>
+
+</template>
+<script>window.PAGE={slug:'world',title:'World',crumb:'Project work'}</script>
+<script src="../shell.js"></script>
+<script>
+function openDlg(id){var e=document.getElementById(id);if(e)e.classList.add('show')}
+function closeDlg(id){var e=document.getElementById(id);if(e)e.classList.remove('show')}
+document.addEventListener('click',function(e){
+ var t=e.target;
+ if(t.classList&&t.classList.contains('ov')){t.classList.remove('show');return}
+ var o=t.closest('[data-open]');if(o){openDlg(o.dataset.open)}
+ var c=t.closest('[data-close]');if(c){var ov=c.closest('.ov');if(ov)ov.classList.remove('show')}
+ var g=t.closest('[data-show]');if(g){var el=document.getElementById(g.dataset.show);if(el)el.classList.toggle('hidden')}
+ var tg=t.closest('[data-tog]');if(tg&&!tg.closest('[data-one]'))tg.classList.toggle('on');
+ var one=t.closest('[data-one] > *');if(one){var p=one.parentNode;[].forEach.call(p.children,function(x){x.classList.toggle('on',x===one)})}
+ var gt=t.closest('[data-goto]');if(gt){var b=document.querySelector('[data-tab="'+gt.dataset.goto+'"]');if(b)b.click();var ins=document.getElementById('insp');if(ins)ins.scrollIntoView({block:'nearest'})}
+ var op=t.closest('[data-openacc]');if(op){var d=document.getElementById(op.dataset.openacc);if(d){d.open=!d.open;if(d.open)d.scrollIntoView({block:'nearest'})}}
+ var dec=t.closest('[data-decide]');if(dec){var tx=dec.dataset.decide;var par=dec.parentNode;par.innerHTML='<span class="t-small">'+tx+'</span>'}
+ var mi=t.closest('.mi');if(mi){var md=mi.closest('details.dd');if(md)md.open=false}
+ document.querySelectorAll('details.dd[open]').forEach(function(d){if(!d.contains(t))d.open=false});
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.ov.show').forEach(function(x){x.classList.remove('show')})});
+
+(function(){var m={feature:['Long-form narrative','Widescreen, scene-driven storytelling with a full script-to-storyboard-to-filming loop.',6],short:['Festival-ready 16:9','Short, festival-style storytelling.',6],microdrama:['Vertical episodic, 9:16','Fast vertical episodes.',4],commercial:['Product-led, 15–60 s','Brand and product spots where the hero object, tagline and end card matter most.',4],'music-video':['Beat-driven visuals','Visuals cut to the music.',3],documentary:['Observational, natural','Natural, observational footage.',6],social:['Short vertical or square','Short social clips.',3],explainer:['Narration-led teaching','Narration-led teaching.',5],audiobook:['Narration-first, visuals illustrate','Visuals illustrate the narration.',6],'animated-series':['Stylized episodic animation','Stylised episodic animation.',5],podcast:['Static or two-camera conversation','Conversation set-ups.',8],corporate:['Clean, professional, instructional','Clean and instructional.',6],'game-trailer':['High-intensity cinematic action','High-intensity cinematic action.',3],'arch-viz':['Slow, clean, no people','Slow, clean walkthroughs.',6],travel:['Places, people, journey','Places, people, journey.',5],devotional:['Calm, reverent, unhurried','Calm, reverent, unhurried.',8]};
+var f=document.getElementById('hubFormat');if(!f)return;f.addEventListener('change',function(){var x=m[f.value];document.getElementById('hubFormatHint').textContent=x[0]+' — '+x[1]+' Typical shot: about '+x[2]+' s.';document.getElementById('hubSubjectWrap').classList.toggle('hidden',f.value!=='commercial')})})()
+;
+
+(function(){
+ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function $(i){return document.getElementById(i)}
+ function parse(v){return v.split(',').map(function(s){return s.trim()}).filter(Boolean)}
+ /* ---------- confirm ---------- */
+ var cfFn=null;function ask(msg,label,fn){$('cfT').textContent=label;$('cfM').textContent=msg;$('cfOk').textContent=label;cfFn=fn;openDlg('dlgConfirm')}
+ $('cfOk').addEventListener('click',function(){closeDlg('dlgConfirm');if(cfFn)cfFn()});
+ document.addEventListener('click',function(e){var c=e.target.closest('[data-confirm]');if(c){var p=c.dataset.confirm.split('|');ask(p[0],p[1],function(){})}});
+ /* ---------- chip pickers ---------- */
+ var CH={genre:{pl:'genres',pop:['Folklore','Fairy tale','Fantasy','Adventure','Mystery','Comedy'],g:{'Broad genres':['Thriller','Action','Adventure','Comedy','Drama','Romance','Horror','Sci-fi','Fantasy','Crime'],'Fantasy':['Folklore','Dark fantasy','High fantasy','Cozy fantasy','Fairy tale','Mythic antiquity']}},
+  tone:{pl:'tones',pop:['Warm','Mischievous','Hopeful','Tense','Melancholic'],g:{'Emotional feeling':['Melancholic','Hopeful','Bittersweet','Tender','Wistful','Warm'],'Visual mood':['Gritty','Painterly','Dreamlike','Hazy','Muted','Lush'],'Humour and edge':['Playful','Mischievous','Dark comedy','Sardonic']}},
+  blend:{pl:'story blends',pop:[],g:{'Story blends':['Political intrigue','Heist','Found family','Slow-burn mystery','Quest','Underdog','Betrayal','Locked room','Ensemble cast']}},
+  era:{pl:'eras',pop:['Timeless myth','Contemporary','Near future'],g:{'Story-only ages':['Age of heroes','Mythic age','Lost golden age','Eve of war'],'Decades':['1920s','1950s','1980s','Today','Timeless']}},
+  technology:{pl:'technologies',pop:['Pre-industrial','Hand tools and natural materials'],g:{'Handmade and early':['Stone and bone tools','Hand tools and natural materials','Pre-industrial','Sail and oar'],'Fantastical':['Arcane machinery','Alchemy and potions','Enchanted artefacts','Living machines']}},
+  magic:{pl:'magic styles',pop:['Enchanted objects','Costly blood magic'],g:{'Source and cost':['Costly blood magic','Magic that takes memories','Pact with a patron','Cursed gift'],'Knowledge and craft':['Runes and true names','Enchanted objects','Written spells and grimoires','Music and song magic']}},
+  archetype:{pl:'archetypes',pop:[],g:{'State and rule':['Empire','Council','Republic','Monarchy'],'Trade and crime':['Guild','Cartel','Smugglers'],'Faith and secrets':['Cult','Order','Oracle']}}};
+ var mine={};
+ function mkPicker(box){
+  var id=box.dataset.row,cfg=CH[id],inp=$('in_'+id),tab=cfg.pop.length?'pop':'g0',q='',note='';mine[id]=mine[id]||[];
+  box.innerHTML='<div class="row"><input type="search" placeholder="Search '+cfg.pl+'" aria-label="Search '+cfg.pl+'" style="flex:1"><span class="t-small sel"></span></div><div class="tabs sm"></div><div class="body"></div>';
+  var qi=box.querySelector('input'),tb=box.querySelector('.tabs'),bd=box.querySelector('.body');
+  function sel(){return parse(inp.value).map(function(s){return s.toLowerCase()})}
+  function names(){return Object.keys(cfg.g)}
+  function all(){var a=[];names().forEach(function(n){a=a.concat(cfg.g[n])});return a}
+  function chip(t,own){var on=sel().indexOf(t.toLowerCase())>-1;return '<span class="chip'+(on?' on':'')+'" aria-pressed="'+on+'" data-t="'+esc(t)+'">'+esc(t)+(own?' <span class="x" data-ren="'+esc(t)+'" title="Rename">✎</span><span class="x" data-rm="'+esc(t)+'" title="Delete">×</span>':'')+'</span> '}
+  function render(){
+   var s=parse(inp.value);box.querySelector('.sel').textContent=s.length+' selected';var c=$('cnt_'+id);if(c)c.textContent=s.length+' selected';
+   var tabs=[];if(cfg.pop.length)tabs.push(['pop','Popular']);tabs.push(['my','My '+cfg.pl+' ('+mine[id].length+')']);if(names().length>1||!cfg.pop.length)names().forEach(function(n,i){tabs.push(['g'+i,n])});
+   tb.innerHTML=tabs.map(function(t){return '<div class="tab'+(t[0]===tab?' on':'')+(q?' dim':'')+'" data-tb="'+t[0]+'">'+esc(t[1])+'</div>'}).join('');
+   var h='';
+   if(q){var m=all().concat(mine[id]).filter(function(x){return x.toLowerCase().indexOf(q.toLowerCase())>-1});h=m.length?'<div class="t-small">'+m.length+' match'+(m.length>1?'es':'')+'</div>'+m.map(function(x){return chip(x)}).join(''):'<div class="t-small">No '+cfg.pl+' match "'+esc(q)+'".</div>'}
+   else if(tab==='pop')h=cfg.pop.map(function(x){return chip(x)}).join('');
+   else if(tab==='my'){var typed=s.filter(function(w){return all().concat(mine[id]).map(function(z){return z.toLowerCase()}).indexOf(w.toLowerCase())<0});
+    h='<div class="row"><input type="text" maxlength="60" placeholder="Add your own ('+cfg.pl+')" class="addin" style="flex:1"><button class="btn sm" data-add>Add</button>'+(typed.length?'<button class="btn sm" data-save>Save typed ('+typed.length+')</button>':'')+'</div>'+(note?'<div class="t-small">'+note+'</div>':'')+(mine[id].length?'<div style="margin-top:6px">'+mine[id].map(function(x){return chip(x,true)}).join('')+'</div>':'<div class="t-small" style="margin-top:6px">Words you add here become chips you can reuse in every project.</div>')}
+   else{var gi=+tab.slice(1);h=(cfg.g[names()[gi]]||[]).map(function(x){return chip(x)}).join('')}
+   bd.innerHTML=h;
+  }
+  qi.addEventListener('input',function(){q=qi.value;render()});
+  tb.addEventListener('click',function(e){var t=e.target.closest('[data-tb]');if(t){tab=t.dataset.tb;q='';qi.value='';note='';render()}});
+  bd.addEventListener('click',function(e){
+   var rm=e.target.closest('[data-rm]');if(rm){mine[id]=mine[id].filter(function(x){return x!==rm.dataset.rm});render();return}
+   var rn=e.target.closest('[data-ren]');if(rn){var old=rn.dataset.ren,ch=rn.parentNode;ch.innerHTML='<input type="text" value="'+esc(old)+'" style="width:110px;padding:2px 6px">';var i2=ch.querySelector('input');i2.focus();var done=false;function fin(ok){if(done)return;done=true;var v=i2.value.trim();if(ok&&v)mine[id]=mine[id].map(function(x){return x===old?v:x});render()}i2.addEventListener('keydown',function(ev){if(ev.key==='Enter')fin(true);if(ev.key==='Escape')fin(false)});i2.addEventListener('blur',function(){fin(true)});return}
+   if(e.target.closest('[data-add]')){var ai=bd.querySelector('.addin'),v=ai.value.trim();if(!v){note='Type a word or phrase first.'}else if(all().concat(mine[id]).map(function(z){return z.toLowerCase()}).indexOf(v.toLowerCase())>-1){note='That chip already exists.'}else{mine[id].push(v);note=''}render();return}
+   if(e.target.closest('[data-save]')){parse(inp.value).forEach(function(w){if(all().concat(mine[id]).map(function(z){return z.toLowerCase()}).indexOf(w.toLowerCase())<0)mine[id].push(w)});render();return}
+   var c=e.target.closest('[data-t]');if(c){var w=c.dataset.t,l=parse(inp.value),i=l.map(function(z){return z.toLowerCase()}).indexOf(w.toLowerCase());if(i>-1)l.splice(i,1);else l.push(w);inp.value=l.join(', ');inp.dispatchEvent(new Event('input',{bubbles:true}));render()}});
+  inp.addEventListener('input',render);inp.addEventListener('refresh',render);render();
+ }
+ document.querySelectorAll('.wcp').forEach(mkPicker);
+ /* ---------- master / detail ---------- */
+ function Master(root,cfg){
+  var items=cfg.items,sel=0,forced=false,list=root.querySelector('.ml'),wrap=root.querySelector('.det-wrap'),det=wrap.querySelector('.det'),none=wrap.querySelector('.det-none');
+  function paint(){list.innerHTML=items.map(function(it,i){return '<div class="mrow'+(i===sel?' on':'')+'" data-i="'+i+'">'+(cfg.dot?'<i class="dotc" style="background:'+it.color+'"></i>':'')+'<div class="tx"><b>'+esc(it.name||'Untitled')+'</b><span>'+esc(cfg.meta(it))+'</span></div></div>'}).join('');if(cfg.after)cfg.after(items,sel)}
+  function bind(){var it=forced?null:items[sel];det.classList.toggle('hidden',!it);none.style.display=it?'none':'block';if(!it)return;det.querySelectorAll('[data-f]').forEach(function(f){f.value=it[f.dataset.f]==null?'':it[f.dataset.f]});if(cfg.bind)cfg.bind(it)}
+  function all(){root.classList.toggle('pv-empty',forced||!items.length);paint();bind()}
+  list.addEventListener('click',function(e){var r=e.target.closest('[data-i]');if(r){sel=+r.dataset.i;all()}});
+  det.addEventListener('input',function(e){var f=e.target.closest('[data-f]');if(!f||!items[sel])return;items[sel][f.dataset.f]=f.value;paint();if(cfg.bind)cfg.bind(items[sel])});
+  root.addEventListener('click',function(e){
+   if(e.target.closest('[data-add]')){items.push(cfg.fresh());sel=items.length-1;all()}
+   var k=e.target.closest('[data-addkind]');if(k){var n=cfg.fresh();n.kind=k.dataset.addkind;n.name='New '+k.dataset.addkind.toLowerCase();items.push(n);sel=items.length-1;all();k.closest('details').open=false}
+   if(e.target.closest('[data-del]')){var it=items[sel];if(it)ask('Delete "'+(it.name||'Untitled')+'"?',cfg.delLabel,function(){items.splice(sel,1);sel=Math.max(0,sel-1);all()})}
+   var em=e.target.closest('[data-empty]');if(em){forced=!forced;all()}});
+  all();return {all:all,items:items,select:function(i){sel=i;all()},get sel(){return sel},add:function(o){items.push(o);sel=items.length-1;all()}};
+ }
+ var terms=[{t:'Jar-Warden',ty:'Rank or title',m:'Keeper of the market\'s lies',d:'',o:'',x:''},{t:'Half-truth',ty:'Concept or idea',open:true,m:'A lie that is partly true',d:'Origin: the first jar.',o:'Shimmer on the lid',x:'"That\'s only half true."'},{t:'Brass lid',ty:'Object or relic',m:'The seal of a jar',d:'',o:'',x:''}];
+ var fnames=['Pond Council','Lantern Guild','Reed Singers'];
+ var regions=[{name:'Pond Market',kind:'City',color:'#4f46e5',climate:'Misty',terrain:'Floating stalls',why:'Where every jar is traded.',notes:'',x:48,y:50,owners:['Pond Council']},{name:'Reed Bridge',kind:'Route',color:'#12805c',climate:'Damp',terrain:'Reeds and boards',why:'Only road to the shallows.',notes:'',x:30,y:30,owners:[]},{name:'Heron Shallows',kind:'Wildlands',color:'#0369a1',climate:'Temperate',terrain:'Mudflats',why:'Fen keeps watch here.',notes:'',x:72,y:28,owners:['Reed Singers']},{name:'Stone Steps',kind:'Landmark',color:'#c2410c',climate:'Cool',terrain:'Old stones',why:'Boru\'s tea hut sits at the top.',notes:'',x:68,y:72,owners:['Lantern Guild']}];
+ var sRegion=null;
+ var map=$('wbmap');
+ function paintMap(items,sel){map.querySelectorAll('.mk').forEach(function(m){m.remove()});items.forEach(function(r,i){var m=document.createElement('div');m.className='mk'+(i===sel?' on':'');m.style.left=r.x+'%';m.style.top=r.y+'%';m.style.background=r.color;m.dataset.i=i;m.innerHTML=esc(r.name||'Untitled')+(r.owners||[]).slice(0,3).map(function(o){return '<span class="od" style="background:'+ownerColor(o)+'"></span>'}).join('');map.appendChild(m)});if(!items.length)$('mapEmpty').classList.remove('hidden');updateCounts()}
+ function ownerColor(n){return {'Pond Council':'#4f46e5','Lantern Guild':'#c2410c','Reed Singers':'#12805c'}[n]||'#888'}
+ var RM=Master($('paneMap'),{items:regions,dot:1,meta:function(r){return r.kind},delLabel:'Delete region',fresh:function(){return{name:'New region',kind:'City',color:'#7c6cf0',climate:'',terrain:'',why:'',notes:'',x:20+Math.round(Math.random()*60),y:20+Math.round(Math.random()*60),owners:[]}},after:paintMap,bind:function(r){$('owners').innerHTML=fnames.length?fnames.map(function(f){return '<span class="chip'+(r.owners.indexOf(f)>-1?' on':'')+'" data-own="'+esc(f)+'">'+esc(f)+'</span>'}).join(''):'<button class="lnk" data-goto="factions">Add a faction to assign control</button>'}});
+ $('owners').addEventListener('click',function(e){var o=e.target.closest('[data-own]');if(!o)return;var r=regions[RM.sel],i=r.owners.indexOf(o.dataset.own);if(i>-1)r.owners.splice(i,1);else r.owners.push(o.dataset.own);RM.all()});
+ var drag=null,swallow=false;
+ map.addEventListener('pointerdown',function(e){var m=e.target.closest('.mk');if(m){swallow=true;RM.select(+m.dataset.i);drag=map.querySelector('.mk[data-i="'+m.dataset.i+'"]');map.setPointerCapture(e.pointerId)}else{}});
+ map.addEventListener('pointermove',function(e){if(!drag)return;var b=map.getBoundingClientRect(),x=Math.min(96,Math.max(4,(e.clientX-b.left)/b.width*100)),y=Math.min(96,Math.max(4,(e.clientY-b.top)/b.height*100)),r=regions[+drag.dataset.i];r.x=Math.round(x);r.y=Math.round(y);drag.style.left=r.x+'%';drag.style.top=r.y+'%';var dt=$('paneMap').querySelectorAll('[data-f=x],[data-f=y]');dt[0].value=r.x;dt[1].value=r.y});
+ map.addEventListener('pointerup',function(){drag=null});
+ map.addEventListener('dblclick',function(e){if(e.target.closest('.mk'))return;var b=map.getBoundingClientRect(),n={name:'New region',kind:'City',color:'#7c6cf0',climate:'',terrain:'',why:'',notes:'',owners:[],x:Math.round((e.clientX-b.left)/b.width*100),y:Math.round((e.clientY-b.top)/b.height*100)};RM.add(n)});
+ map.addEventListener('click',function(e){if(swallow){swallow=false;return}if(!e.target.closest('.mk')){RM.select(-1)}});
+ var factions=[{name:'Pond Council',archetype:'Council',color:'#4f46e5',influence:'Law, trade',leader:'Elder Boru',base:'Pond Market',agenda:'Keep the peace and the jars sealed.',beliefs:'A promise is the only currency.',allies:'Reed Singers',rivals:'Lantern Guild',visual:'Green sashes, reed seals'},{name:'Lantern Guild',archetype:'Guild',color:'#c2410c',influence:'Night trade',leader:'Nico',base:'Stone Steps',agenda:'Own every night stall.',beliefs:'Light is leverage.',allies:'',rivals:'Pond Council',visual:'Paper lanterns, red thread'},{name:'Reed Singers',archetype:'Order',color:'#12805c',influence:'Song, rumour',leader:'Fen',base:'Heron Shallows',agenda:'Keep the old songs true.',beliefs:'Every lie has a song.',allies:'Pond Council',rivals:'',visual:'Feather caps'}];
+ var FM=Master($('paneFac'),{items:factions,dot:1,meta:function(f){return f.archetype+' · '+(f.base||'No base')},delLabel:'Delete faction',fresh:function(){return{name:'New faction',archetype:'',color:'#7c6cf0',influence:'',leader:'',base:'',agenda:'',beliefs:'',allies:'',rivals:'',visual:''}},after:function(){updateCounts()},bind:function(){$('in_archetype').dispatchEvent(new Event('refresh'))}});
+ var places=[{name:'Night Bazaar',type:'Settlement',region:'Pond Market',biome:'Waterside',mood:'Electric',used:'Deals, chases',feel:'Lantern light on black water.',hazards:'Slippery boards',res:'Lamp oil, jars',set:'Hanging lanterns, jar shelves'},{name:'Boru\'s Tea Hut',type:'Sanctuary',region:'Stone Steps',biome:'Interior',mood:'Hushed',used:'Advice, the climax',feel:'Warm and slow.',hazards:'',res:'Tea',set:'Clay cups, tortoise-shell clock'},{name:'Fen\'s Stall',type:'Settlement',region:'Heron Shallows',biome:'Coastal',mood:'Quiet',used:'The jar is found',feel:'Reeds whisper.',hazards:'Mud',res:'Reeds',set:'Nets, jars'}];
+ var PM=Master($('panePla'),{items:places,meta:function(p){return p.type+' · '+(p.region||'Not on the map')},delLabel:'Delete place',fresh:function(){return{name:'New place',type:'Settlement',region:'',biome:'',mood:'',used:'',feel:'',hazards:'',res:'',set:''}},after:function(){updateCounts()},bind:function(p){$('placeType').textContent=p.type}});
+ /* ---------- counts ---------- */
+ var looksN=2;
+ function updateCounts(){var a=regions.length,b=(typeof factions==='undefined'?[]:factions).length,c=(typeof places==='undefined'?[]:places).length;[['cMap',a],['nMap',a],['gMap',a],['cFac',b],['nFac',b],['gFac',b],['cPla',c],['nPla',c],['gPla',c],['cLore',terms.length],['nLore',terms.length],['gLore',terms.length]].forEach(function(x){var e=$(x[0]);if(e)e.textContent=x[1]});
+  $('rdMap').textContent=a?a+' placed':'Add at least one region';$('rdFac').textContent=b?b+' defined':'Who wants what';$('rdPla').textContent=c?c+' ready':'Reusable locations for scenes';
+  var n=1+(a?1:0)+(b?1:0)+(c?1:0);$('readyN').textContent=n+' of 4';$('readyPill').textContent=n+'/4 ready';$('readyPill').className='badge '+(n===4?'ok':'neutral')}
+ /* ---------- lore ---------- */
+ var TY=['Rank or title','Place name','Object or relic','Power or magic','Technology','Faith or custom','Concept or idea','Creature','Slang or saying','Event or era'];
+ var GUIDE={'Rank or title':['A rank or title says who has authority and how others address them.',['Who holds it, and how is it earned?','What does it let them do?','How do others address them?']],'Place name':['A place name anchors where things happen.',['Where is it?','Who lives or trades there?','What is it known for?']],'Object or relic':['An object or relic is a thing people fight over or revere.',['Who made it?','What does it do?','Who wants it?']],'Power or magic':['A power has a cost and a limit.',['What does it cost?','What can it never do?','Who may use it?']],'Technology':['A technology changes daily life.',['Who built it?','Who can afford it?','What breaks it?']],'Faith or custom':['A faith or custom is something a community does.',['Who follows it?','What is the ritual?','What is forbidden?']],'Concept or idea':['An idea the story keeps returning to.',['What does it mean here?','Who uses the word?','What is its opposite?']],'Creature':['A creature has a look, a habit and a danger.',['Where does it live?','What does it eat?','How do people treat it?']],'Slang or saying':['A saying shows how people talk.',['Who says it?','When?','What does it really mean?']],'Event or era':['An event or era dates the story.',['When was it?','Who remembers it?','What changed?']]};
+ function paintTerms(){var h=terms.map(function(x,i){var gaps=[];if(!x.d)gaps.push('details');if(!x.o)gaps.push('on-screen look');return '<div class="term" data-ti="'+i+'"><div class="g3" style="grid-template-columns:1fr 1fr 1fr auto auto"><input type="text" placeholder="Term" value="'+esc(x.t)+'" data-k="t"><select data-k="ty"><option value="">Type…</option>'+TY.map(function(t){return '<option'+(t===x.ty?' selected':'')+'>'+t+'</option>'}).join('')+'</select><input type="text" placeholder="Meaning in one short sentence" value="'+esc(x.m)+'" data-k="m"><button class="btn sm quiet" data-tg title="'+(x.open?'Hide details':'Add details')+'">'+(x.open?'⌃':'⌄')+'</button><button class="btn sm quiet" data-rmt title="Remove term">×</button></div>'+(x.open?'<div class="stk" style="margin-top:8px"><div class="field"><label class="t-label">Details <span class="t-small">origin, who uses it, why it matters</span></label><textarea rows="2" data-k="d" placeholder="Where it comes from, who uses it, what it means for the story.">'+esc(x.d)+'</textarea></div><div class="field"><label class="t-label">On-screen look <span class="t-small">used when it appears in a shot</span></label><textarea rows="2" data-k="o" placeholder="What the camera sees.">'+esc(x.o)+'</textarea></div><div class="field"><label class="t-label">Example line <span class="t-small">optional</span></label><input type="text" data-k="x" placeholder="A line of dialogue or narration that uses the term." value="'+esc(x.x)+'"></div></div>':(gaps.length?'<button class="lnk" data-tg>Still to add: '+gaps.join(', ')+'</button>':''))+'</div>'}).join('');$('terms').innerHTML=h;$('termsNone').style.display=terms.length?'none':'block';updateCounts()}
+ $('terms').addEventListener('click',function(e){var c=e.target.closest('[data-ti]');if(!c)return;var i=+c.dataset.ti;if(e.target.closest('[data-tg]')){terms[i].open=!terms[i].open;paintTerms()}if(e.target.closest('[data-rmt]')){terms.splice(i,1);paintTerms()}});
+ $('terms').addEventListener('input',function(e){var c=e.target.closest('[data-ti]'),k=e.target.dataset.k;if(c&&k)terms[+c.dataset.ti][k]=e.target.value});
+ $('terms').addEventListener('focusin',function(e){var c=e.target.closest('[data-ti]');if(c){var ty=terms[+c.dataset.ti].ty;if(ty){$('guideType').value=ty;$('guideType').dispatchEvent(new Event('change'))}}});
+ $('addTerm').addEventListener('click',function(){terms.push({t:'',ty:'',m:'',d:'',o:'',x:'',open:true});paintTerms()});
+ $('guideType').addEventListener('change',function(){var g=GUIDE[$('guideType').value];$('guideSum').textContent=g[0];$('guideQ').innerHTML=g[1].map(function(q){return '<li>'+q+'</li>'}).join('')});
+ $('addEx').addEventListener('click',function(){if(terms.some(function(t){return t.t==='Jar-Warden'}))return;terms.push({t:'Jar-Warden',ty:'Rank or title',m:'keeper of the market\'s lies',d:'Appointed each spring by the Pond Council.',o:'Carries a lantern on a long pole.',x:'Ask the Warden before you open a jar.',open:true});paintTerms();$('addEx').disabled=true});
+ $('sugBtn').addEventListener('click',function(){var b=$('sugBtn');b.textContent='Reading the script…';b.disabled=true;setTimeout(function(){b.textContent='Suggest terms';b.disabled=false;$('sugOut').classList.remove('hidden')},500)});
+ $('sugDiscard').addEventListener('click',function(){$('sugOut').classList.add('hidden')});
+ paintTerms();
+ /* ---------- looks ---------- */
+ var LIB=[['Cinematic noir','Cinematic and film','g7'],['Pastel storybook','Animation and illustration','g5'],['Neon rain','Sci-fi and neon','g4'],['Paper cut','Paper and craft','g6'],['Ink wash','Animation and illustration','g7'],['Claymation','Animation and illustration','g1'],['VHS 1986','Retro and lo-fi','g2'],['Documentary grain','Real-world and documentary','g3'],['Dream haze','Dreamy and abstract','g5']];
+ var OWN=[['Dust and brass','g6'],['Pond-light gouache','g2']];
+ var picked=['Pond-light gouache','Pastel storybook'];var grp='';
+ function tile(n,c,own,yours){return '<button class="tile look-t'+(picked.indexOf(n)>-1?' on':'')+'" data-look="'+esc(n)+'"'+(picked.length>=4&&picked.indexOf(n)<0?' disabled':'')+'><div class="ph '+c+'"><span class="ck">✓</span></div><small>'+esc(n)+(yours?' <span class="badge acc">Yours</span>':'')+'</small></button>'+(own?'<button class="btn sm quiet" data-editlook="'+esc(n)+'" title="Edit '+esc(n)+'" style="margin:-4px 0 4px">✎ Edit</button>':'')}
+ function paintLooks(){var q=$('lookQ').value.toLowerCase();var shown=LIB.filter(function(l){return (!grp||l[1]===grp)&&l[0].toLowerCase().indexOf(q)>-1});
+  $('libLooks').innerHTML=shown.map(function(l){return tile(l[0],l[2])}).join('');$('lookShown').textContent=shown.length+' shown';$('lookNone').style.display=shown.length?'none':'block';
+  $('ownLooks').innerHTML='<button class="addtile" id="newLook">＋ New look</button>'+OWN.map(function(l){return '<div>'+tile(l[0],l[1],true)+'</div>'}).join('');
+  $('lookN').textContent=picked.length+'/4';$('cLook').textContent=picked.length;$('gLook').textContent=picked.length;
+  var all=LIB.map(function(l){return [l[0],l[2],false]}).concat(OWN.map(function(l){return [l[0],l[1],true]}));
+  $('selLooks').innerHTML=picked.length?picked.map(function(n){var o=all.filter(function(a){return a[0]===n})[0]||[n,'g1',false];return '<div class="act"><div class="ph '+o[1]+'" style="width:44px;aspect-ratio:1"></div><div class="tx"><b>'+esc(n)+(o[2]?' · yours':'')+'</b><span>medium, palette, light, texture…</span></div>'+(o[2]?'':'<button class="btn sm quiet" data-mine="'+esc(n)+'" title="Make my own version">✎</button>')+'<button class="btn sm quiet" data-unpick="'+esc(n)+'" title="Remove">×</button></div>'}).join(''):'<div class="t-muted">Nothing selected yet. Templates come with a suggested look.</div>'}
+ var edDel=false;
+ function openEd(title,name,existing){$('lookEd').classList.remove('hidden');$('lookEdT').textContent=title;$('edName').value=name||'';$('edDel').style.display=existing?'':'none';edDel=false;$('edDel').textContent='Delete'}
+ document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-look]');if(t&&!t.disabled){var n=t.dataset.look,i=picked.indexOf(n);if(i>-1)picked.splice(i,1);else if(picked.length<4)picked.push(n);paintLooks()}
+  var u=e.target.closest('[data-unpick]');if(u){picked.splice(picked.indexOf(u.dataset.unpick),1);paintLooks()}
+  var m=e.target.closest('[data-mine]');if(m)openEd('New look',m.dataset.mine+' (mine)',false);
+  var ed=e.target.closest('[data-editlook]');if(ed)openEd('Edit look',ed.dataset.editlook,true);
+  if(e.target.closest('#newLook'))openEd('New look','',false);
+  var g=e.target.closest('#lookGroups [data-g]');if(g){grp=g.dataset.g;paintLooks()}});
+ $('lookQ').addEventListener('input',paintLooks);$('lookClear').addEventListener('click',function(){picked=[];paintLooks()});
+ $('edCancel').addEventListener('click',function(){$('lookEd').classList.add('hidden')});
+ $('edDel').addEventListener('click',function(){if(!edDel){edDel=true;$('edDel').textContent='Confirm delete'}else{$('lookEd').classList.add('hidden')}});
+ paintLooks();
+ /* ---------- preset sheet ---------- */
+ var SH={templates:{t:'World templates',d:'Start from a complete universe with regions, factions, places and lore. You can change everything afterwards.',cta:'Use',groups:['Fantasy','Sci-fi','Horror and thriller','Crime, spy and heist','Historical and period','Drama','Real-world and documentary','Comedy and family'],items:[['Ashen Realms','A kingdom rebuilding after a dragon war','5 regions · 4 factions · 6 places','Fantasy','g1'],['Hearthwood','Cozy forest villages and old magic','4 regions · 3 factions · 5 places','Fantasy','g3'],['Ember Age','Forge cities and fading fire gods','4 regions · 3 factions · 5 places','Fantasy','g6'],['Helix City','A vertical city of corporate clans','5 regions · 4 factions · 6 places','Sci-fi','g4'],['Long Drift','A generation ship between stars','3 regions · 3 factions · 5 places','Sci-fi','g7'],['Tidewater','Harbour towns and trade wars','4 regions · 3 factions · 5 places','Historical and period','g2'],['Lantern City','Night streets, spies and heists','4 regions · 4 factions · 6 places','Crime, spy and heist','g5']]},
+  regions:{t:'Region presets',d:'Drop a ready-made region onto the map, then rename and move it.',cta:'Add',groups:['City','Kingdom','Wildlands','Sea','Landmark','Route','Continent'],items:[['Harbour town','Gulls and rope','City · coastal','City','g4'],['Walled capital','Seat of power','City · stone','City','g7'],['Mossy forest','Old trees','Wildlands','Wildlands','g3'],['Salt sea','Open water','Sea','Sea','g4'],['Lone lighthouse','A guiding light','Landmark','Landmark','g6'],['Silk road','A long trade route','Route','Route','g1']]},
+  factions:{t:'Faction archetypes',d:'Power blocks with an agenda and a belief. Rename them to fit your story.',cta:'Add',groups:['State and rule','Military and law','Rebels and underground','Faith and secrets','Trade and crime','Knowledge and craft','Tribe and community','Tech and machine','Modern and real-world'],items:[['Empire','Rules by force and tribute','State and rule','State and rule','g1'],['Merchant guild','Controls the trade','Trade and crime','Trade and crime','g6'],['Hidden cult','Worships what sleeps','Faith and secrets','Faith and secrets','g5'],['Rebel cell','Fights the crown','Rebels and underground','Rebels and underground','g2'],['Scholars\' circle','Keeps the archives','Knowledge and craft','Knowledge and craft','g4']]},
+  places:{t:'Place presets',d:'Reusable locations for scenes and set design.',cta:'Add',groups:['Fantasy and historical','Sci-fi','Horror and mystery','Modern and urban','Nature and outdoors','Work and documentary'],items:[['Throne hall','Fantasy and historical','Fantasy and historical','Fantasy and historical','g6'],['Night bazaar','Modern and urban','Modern and urban','Modern and urban','g5'],['Underground lab','Sci-fi','Sci-fi','Sci-fi','g7'],['Abandoned chapel','Horror and mystery','Horror and mystery','Horror and mystery','g7'],['Mountain pass','Nature and outdoors','Nature and outdoors','Nature and outdoors','g3']]},
+  lore:{t:'Lore starter packs',d:'Add a handful of terms at once. Terms you already have are skipped.',cta:'Add pack',groups:[],items:[['Ranks and titles','6 terms','Guildmaster, Apprentice…','','g1'],['Magic and power','6 terms','Costs, limits, taboos…','','g5'],['Tech jargon','6 terms','Slang for gadgets…','','g4'],['Faith','5 terms','Rites and saints…','','g2'],['Travel','5 terms','Roads and passes…','','g3'],['Creatures','5 terms','Beasts and spirits…','','g6']]}};
+ var shK='templates',shG='';
+ function paintSheet(){var s=SH[shK],q=$('shQ').value.toLowerCase();$('shT').textContent=s.t;$('shD').textContent=s.d;
+  $('shTabs').innerHTML=s.groups.length>1?'<button class="chip'+(shG?'':' on')+'" data-sg="">All '+s.items.length+'</button>'+s.groups.map(function(g){return '<button class="chip'+(shG===g?' on':'')+'" data-sg="'+esc(g)+'">'+esc(g)+'</button>'}).join(''):'';
+  var it=s.items.filter(function(x){return (!shG||x[3]===shG)&&(x[0]+x[1]).toLowerCase().indexOf(q)>-1});
+  $('shGrid').innerHTML=it.map(function(x){return '<button class="sheetcard" data-pick="'+esc(x[0])+'"><div class="ph '+x[4]+'"></div><b>'+esc(x[0])+'</b><div class="t-small">'+esc(x[1])+'</div><div class="t-small">'+esc(x[2])+'</div><span class="badge acc" style="margin-top:4px">'+s.cta+'</span></button>'}).join('');$('shNone').style.display=it.length?'none':'block'}
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-sheet]');if(b){shK=b.dataset.sheet;shG='';$('shQ').value='';paintSheet();openDlg('dlgSheet')}
+  var sg=e.target.closest('[data-sg]');if(sg){shG=sg.dataset.sg;paintSheet()}
+  var p=e.target.closest('[data-pick]');if(p){if(shK==='templates')ask('Replace the current world with "'+p.dataset.pick+'"? Existing regions, factions and places will be removed.','Replace world',function(){});else if(shK==='regions'){RM.add({name:p.dataset.pick,kind:'City',color:'#7c6cf0',climate:'',terrain:'',why:'',notes:'',owners:[],x:40,y:40});closeDlg('dlgSheet')}else if(shK==='factions'){FM.add({name:p.dataset.pick,archetype:p.dataset.pick,color:'#7c6cf0',influence:'',leader:'',base:'',agenda:'',beliefs:'',allies:'',rivals:'',visual:''});closeDlg('dlgSheet')}else if(shK==='places'){PM.add({name:p.dataset.pick,type:'Settlement',region:'',biome:'',mood:'',used:'',feel:'',hazards:'',res:'',set:''});closeDlg('dlgSheet')}else{terms.push({t:p.dataset.pick,ty:'Concept or idea',m:'',d:'',o:'',x:''});paintTerms();closeDlg('dlgSheet')}}
+  var tp=e.target.closest('[data-tpl]');if(tp)ask('Replace the current world with "'+tp.dataset.tpl+'"? Existing regions, factions and places will be removed.','Replace world',function(){});
+  if(e.target.closest('#blankW')){$('hero').classList.add('hidden');$('wName').focus()}});
+ $('shQ').addEventListener('input',paintSheet);
+ /* the sheet dialog is the same node used by every variant; hide the global data-sheet inside it */
+})();
+</script>
+</body></html>

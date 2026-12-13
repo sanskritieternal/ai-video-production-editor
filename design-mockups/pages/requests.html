@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Requests</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.req{margin-bottom:14px}
+.task{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.task:first-child{border-top:0}
+.task select{width:150px}
+.ban{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);border:1px solid var(--warn);border-radius:var(--r2);padding:10px 14px}
+.ban .chip{background:var(--surface);border-color:var(--warn);color:var(--warn);cursor:default}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: B (list/cards with status). Review group "Requests". Artist profile only, Standard and Pro. -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-over">Requests</div><div class="t-page">Artist Requests</div><div class="t-muted">Handle change requests from the Director. Each request turns into a task per shot.</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge neutral">Visible to artist profiles only · Standard and Pro</span>
+  <button class="btn" title="Downloads director-requests-{timestamp}.json. Works with an empty list too.">Export JSON</button><button class="btn" title="Opens a printable report">Export PDF</button></span></div>
+
+<div class="row" style="margin-bottom:10px"><div class="seg" id="st"><button class="on">All 3</button><button>Open 4</button><button>In progress 1</button><button>Done 1</button></div><span class="t-small">Filter chips are a helper in this mockup; the real page lists every request.</span></div>
+
+<div class="card req"><div class="card-h"><div><b class="t-section">character · Fen · redo</b><div class="t-muted">Heron looks too tall next to Pip</div></div><span class="sp t-muted">Shots: 7, 8, 14</span></div>
+ <div class="task"><b style="width:70px">Shot 7</b><span style="color:var(--bad);font-size:12px;flex:1">Missing: Start Frame, Motion Ref</span><select><option>open</option><option>in progress</option><option>done</option></select></div>
+ <div class="task"><b style="width:70px">Shot 8</b><span class="t-small" style="flex:1"></span><select><option>in progress</option><option>open</option><option>done</option></select></div>
+ <div class="task"><b style="width:70px">Shot 14</b><span style="color:var(--bad);font-size:12px;flex:1">Missing: End Frame</span><select><option>open</option><option>in progress</option><option>done</option></select></div></div>
+
+<div class="card req"><div class="card-h"><div><b class="t-section">environment · Pond market · replace</b><div class="t-muted">Use the night version</div></div><span class="sp t-muted">Shots: 1, 2</span></div>
+ <div class="task"><b style="width:70px">Shot 1</b><span class="t-small" style="flex:1"></span><select><option>done</option><option>open</option><option>in progress</option></select></div>
+ <div class="task"><b style="width:70px">Shot 2</b><span class="t-small" style="flex:1"></span><select><option>open</option><option>in progress</option><option>done</option></select></div></div>
+
+<div class="card req"><div class="card-h"><div><b class="t-section">character · Nico · remove</b></div><span class="sp t-muted">Shots: none yet</span></div>
+ <div class="t-small">Empty tasks list: No tasks generated yet.</div></div>
+
+<div class="empty">Empty state: No requests yet.</div>
+
+<div class="card" style="margin-top:16px"><div class="card-h"><b class="t-section">Banner shown above every other page for artists</b><span class="sp badge neutral">cross-page</span></div>
+ <div class="ban"><b>Director requests</b><span>3 change requests pending.</span><span class="chip">character redo Fen → shots 7, 8, 14</span><span class="chip">environment replace Pond market → shots 1, 2</span><span class="chip">character remove Nico</span></div>
+ <div class="t-small" style="margin-top:6px">Shown only to artists when at least one request exists. There are no dialogs, tabs or collapsibles on this page.</div></div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory covered:</b> 04 "REQUESTS (nav Requests)" plus the artist-only banner described under "Global".</p>
+<ul><li>Header kicker, H1, Export JSON and Export PDF (not disabled when empty), empty state, request cards (title, note, shot list), task rows with Missing line and the open / in progress / done select, empty tasks text: all present.</li>
+<li>The status filter above the cards is an addition for clarity (the real page has none); it is marked as such on the page and can be dropped.</li>
+<li>No filled button: this page has no single main action, so both exports stay secondary.</li>
+<li><b>Simple / Standard:</b> hidden in Simple. Standard and Pro the same. Directors do not see this page; they see Director instead.</li>
+<li>Nothing left unplaced.</li></ul></div></details>
+</template>
+<script>window.PAGE={slug:'requests',title:'Requests',crumb:'Review'}</script>
+<script src="../shell.js"></script>
+<script>document.querySelectorAll('#st button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#st button').forEach(function(x){x.classList.remove('on')});b.classList.add('on')})})</script>
+</body></html>

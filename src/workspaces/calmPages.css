@@ -1,0 +1,46 @@
+/* Plan 96 stage 6: project-group pages in the calm layout. Every class starts with ws-. Colours and sizes come from the existing tokens only. */
+.ws-page { height: 100%; overflow-y: auto; padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.ws-page > .ck-bar { margin-bottom: 0; }
+.ws-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 900px) { .ws-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ws-stat { padding: 0.9rem 1rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
+.ws-stat__label { font-size: var(--fs-xs); color: var(--app-muted); }
+.ws-stat__value { font-size: var(--fs-xl); font-weight: 700; color: var(--app-text); }
+.ws-stat__value small { font-size: var(--fs-sm); font-weight: 400; color: var(--app-muted); }
+.ws-continue { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.ws-continue__meta { font-size: var(--fs-xs); color: var(--app-muted); margin: 0.2rem 0 0.7rem; }
+.ws-meters { display: flex; flex-wrap: wrap; gap: 1rem; }
+.ws-meter { width: 7rem; }
+.ws-meter__row { display: flex; justify-content: space-between; font-size: var(--fs-2xs); color: var(--app-muted); margin-bottom: 0.25rem; }
+.ws-meter__track { height: 0.375rem; border-radius: 999px; background: var(--app-inset); overflow: hidden; }
+.ws-meter__fill { height: 100%; border-radius: 999px; }
+.ws-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 900px) { .ws-cols { grid-template-columns: minmax(0, 1fr); } }
+.ws-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; }
+.ws-card { padding: 0.75rem; border: 1px solid var(--app-border); border-radius: var(--radius-md); background: var(--app-card); }
+.ws-chips { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: var(--fs-xs); color: var(--app-muted); }
+.ws-table-wrap { overflow-x: auto; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
+.ws-note { margin: 0; font-size: var(--fs-xs); color: var(--app-muted); }
+.ws-danger { color: var(--app-danger); }
+.ws-pad { display: flex; flex-direction: column; gap: 0.75rem; padding: 1.25rem 1.5rem 0.5rem; }
+.ws-pad > .ck-bar { margin-bottom: 0; }
+.lib-main > .ck-bar { margin: 0.75rem 1rem 0; }
+.lib-content .ck-empty { margin: 1rem 0; }
+.ws-research { display: flex; flex-direction: column; min-height: 0; }
+.ws-research__body { flex: 1 1 auto; min-height: 0; }
+.ws-beat { padding: 0.75rem 1rem; border: 1px solid var(--app-border); border-radius: var(--radius-lg); background: var(--app-panel); }
+.ws-beat__track { position: relative; display: flex; gap: 2px; }
+.ws-beat__seg { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--app-border); border-radius: var(--radius-sm); background: var(--app-inset); color: var(--app-muted); cursor: pointer; text-align: left; }
+.ws-beat__seg:hover { border-color: var(--app-border-strong); }
+.ws-beat__seg:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 2px; }
+.ws-beat__seg--done { border-color: var(--app-success); color: var(--app-text); }
+.ws-beat__name { font-size: var(--fs-sm); font-weight: 650; }
+.ws-beat__time { font-size: var(--fs-2xs); color: var(--app-muted); }
+.ws-beat__mark { position: absolute; top: -0.9rem; transform: translateX(-50%); font-size: var(--fs-2xs); font-weight: 700; color: var(--app-warm); pointer-events: none; }
+.ws-phone { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.ws-phone__screen { position: relative; display: flex; align-items: center; justify-content: center; width: 9rem; aspect-ratio: 9 / 16; padding: 0.5rem; border: 2px solid var(--app-border-strong); border-radius: 1.1rem; background: var(--app-inset); overflow: hidden; }
+.ws-phone__safe { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; height: 78%; padding: 0.4rem; border: 1px dashed var(--app-border-strong); border-radius: var(--radius-sm); font-size: var(--fs-2xs); color: var(--app-text); overflow: hidden; }
+.ws-phone__tag { color: var(--app-accent); font-weight: 700; text-transform: uppercase; }
+.ws-phone__who { font-weight: 650; }
+.ws-phone__action { color: var(--app-muted); overflow: hidden; }
+.ws-phone__foot { position: absolute; bottom: 0.35rem; left: 0; right: 0; text-align: center; font-size: var(--fs-2xs); color: var(--app-muted); }

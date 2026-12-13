@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Changelog</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.rel{margin-bottom:14px}.rel h4{margin:12px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3)}.rel ul{margin:0;padding-left:20px;color:var(--fg2)}.rel li{margin:3px 0}
+.hide{display:none}
+.wrapn{max-width:900px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: G (docs reader, single column; reads from the app itself). Help group "Changelog". -->
+<div class="wrapn">
+<div class="row" style="margin-bottom:12px;align-items:flex-start"><div><div class="t-over">Help</div><div class="t-page">Changelog</div><div class="t-muted">Version history of the app. You are on version <b>3.2.254</b>. <span id="cnt">9</span> releases recorded.</div><div class="t-small">Read from CHANGELOG.md when the app is built; nothing here is typed by hand.</div></div></div>
+
+<div class="card" style="margin-bottom:14px"><input type="search" id="q" aria-label="Search the changelog" placeholder="Search releases (for example voice, export, 3.2.1)">
+ <div class="row" style="margin-top:10px" role="group" aria-label="Kind of change"><span class="t-label">Kind of change</span><span class="chip on" data-k="all" aria-pressed="true">All</span><span class="chip" data-k="Added">Added</span><span class="chip" data-k="Changed">Changed</span><span class="chip" data-k="Fixed">Fixed</span><span class="chip" data-k="Removed">Removed</span><span class="chip" data-k="Other">Other</span></div>
+ <div class="t-small" style="margin-top:6px">Every word you type must match. Filters combine with the search.</div></div>
+
+<div id="list">
+ <article class="card rel" data-v="3.2.254" data-g="Added Fixed"><div class="row"><h3 class="t-section">3.2.254</h3><span class="t-muted">2026-12-12</span><span class="badge acc">This version</span></div>
+  <h4>Added</h4><ul><li>Filming: a new <b>Music</b> setting next to Sound policy says where a shot's music and sound effects come from: Model's own music, Build from my cues or No music.</li><li>Filming: shots set to Build from my cues get their music made when filming finishes, and the planned transitions are set.</li></ul>
+  <h4>Fixed</h4><ul><li>A project made with the new-project tool no longer starts with the previous project's Sound policy.</li><li>Filming: a warning from the soundtrack buttons no longer stays under the newer result.</li></ul></article>
+ <article class="card rel" data-v="3.2.253" data-g="Added Fixed"><div class="row"><h3 class="t-section">3.2.253</h3><span class="t-muted">2026-12-11</span></div>
+  <h4>Added</h4><ul><li>Filming: Frame mode has a new <b>Auto-chain</b> choice. Each shot of a scene starts from a frame near the end of the clip before it.</li></ul><h4>Fixed</h4><ul><li>Filming: a start or end frame you cleared no longer comes back when the project is opened again.</li></ul></article>
+ <article class="card rel" data-v="3.2.252" data-g="Fixed"><div class="row"><h3 class="t-section">3.2.252</h3><span class="t-muted">2026-12-11</span></div><h4>Fixed</h4><ul><li>Export colours match the preview again for clips with a film look.</li></ul></article>
+ <article class="card rel" data-v="3.2.251" data-g="Fixed"><div class="row"><h3 class="t-section">3.2.251</h3><span class="t-muted">2026-12-11</span></div><h4>Fixed</h4><ul><li>Veo voice lines are kept when a clip is filmed again.</li></ul></article>
+ <article class="card rel" data-v="3.2.250" data-g="Changed Fixed"><div class="row"><h3 class="t-section">3.2.250</h3><span class="t-muted">2026-12-10</span></div><h4>Changed</h4><ul><li>Takes are kept on save, so older takes of a shot stay available.</li></ul><h4>Fixed</h4><ul><li>The take count no longer resets after reopening a project.</li></ul></article>
+ <article class="card rel" data-v="3.2.249" data-g="Fixed Removed"><div class="row"><h3 class="t-section">3.2.249</h3><span class="t-muted">2026-12-10</span></div><h4>Fixed</h4><ul><li>Lens presets apply to the right shots; narrator lines no longer overlap.</li></ul><h4>Removed</h4><ul><li>The old lens test button.</li></ul></article>
+ <article class="card rel" data-v="3.2.248" data-g="Added Other"><div class="row"><h3 class="t-section">3.2.248</h3><span class="t-muted">2026-12-09</span></div><h4>Added</h4><ul><li>Word notes and verse titles can be imported with a script.</li></ul><h4>Other</h4><ul><li>Checked live with a free filming test.</li></ul></article>
+</div>
+<div class="empty hide" id="none">No release matches. Try fewer words.</div>
+<div style="text-align:center;margin:14px 0"><button class="btn">Show older releases (2 more)</button><div class="t-small">15 releases are shown at a time and 15 more each click.</div></div>
+
+<details class="acc"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Inventory covered:</b> 04 "CHANGELOG".</p>
+<ul><li>Header with current version and release count, search, filter chips (All, Added, Changed, Fixed, Removed, Other), empty text, release cards newest first with version, date, "This version" badge and kind groups, and the older-releases button: all present. Search and chips filter the sample list for real.</li>
+<li>The release text is sample content copied in style from CHANGELOG.md; the real page reads the file at build time (note on the page says so). No hand-written list in the app.</li>
+<li>No filled button; no dialogs. <b>Simple / Standard:</b> not mode-dependent.</li>
+<li>Nothing left unplaced.</li></ul></div></details>
+</div>
+</template>
+<script>window.PAGE={slug:'changelog',title:'Changelog',crumb:'Help'}</script>
+<script src="../shell.js"></script>
+<script>
+var kind='all';
+function f(){var w=document.getElementById('q').value.toLowerCase().split(/\s+/).filter(Boolean),n=0;
+ document.querySelectorAll('#list .rel').forEach(function(a){var ok=(kind==='all'||a.dataset.g.indexOf(kind)>-1)&&w.every(function(x){return (a.textContent+' '+a.dataset.v).toLowerCase().indexOf(x)>-1});a.classList.toggle('hide',!ok);if(ok)n++});
+ document.getElementById('none').classList.toggle('hide',n>0)}
+document.getElementById('q').addEventListener('input',f);
+document.querySelectorAll('[data-k]').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('[data-k]').forEach(function(x){x.classList.remove('on');x.setAttribute('aria-pressed','false')});c.classList.add('on');c.setAttribute('aria-pressed','true');kind=c.dataset.k;f()})});
+</script>
+</body></html>

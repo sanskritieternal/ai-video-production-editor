@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Script Generator wizard</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.wz{display:grid;grid-template-columns:210px minmax(0,1fr);gap:20px;align-items:start}
+.steps{position:sticky;top:0;display:flex;flex-direction:column;gap:4px}
+.stepb{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r1);padding:9px 10px;cursor:pointer;color:var(--fg2)}
+.stepb .n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--sunken);flex:none}
+.stepb.done .n{background:var(--ok-soft);color:var(--ok)}
+.stepb.on{border-color:var(--acc);background:var(--acc-soft);color:var(--acc);font-weight:600}.stepb.on .n{background:var(--acc);color:var(--acc-fg)}
+.stepb[disabled]{opacity:.5;cursor:not-allowed}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:1280px){.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1100px){.wz{grid-template-columns:minmax(0,1fr)}}
+.side{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 14px}
+.help{font-size:12px;color:var(--fg3)}
+.req{color:var(--bad)}.dflt{font-size:11px;color:var(--fg3);font-weight:400;margin-left:4px}
+.iss{font-size:12px;color:var(--bad)}.isw{font-size:12px;color:var(--warn)}
+.md{font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--sunken);border:1px solid var(--line);border-radius:var(--r1);padding:10px;white-space:pre-wrap;max-height:200px;overflow:auto;margin:6px 0 0}
+.tbl input,.tbl select,.tbl textarea{padding:5px 8px;font-size:13px}
+.tbl.sm td,.tbl.sm th{padding:6px 8px}
+.minitabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+.minitabs button{border:0;background:none;padding:8px 13px;cursor:pointer;color:var(--fg2);border-bottom:2px solid transparent;font-weight:500}.minitabs button.on{color:var(--acc);border-color:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.cs{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer;background:var(--surface)}
+.cs input{width:auto}
+.link{background:none;border:0;color:var(--acc);cursor:pointer;padding:0;text-decoration:underline;font-size:inherit}
+.mast{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px}
+.mast .lst{border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;align-self:start}
+.mast .lst button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--surface);padding:8px 10px;cursor:pointer}.mast .lst button.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.sub-card{border:1px solid var(--line);border-radius:var(--r2);padding:12px;background:var(--surface2)}
+.shot{border:1px solid var(--line);border-radius:var(--r2);padding:12px;margin-top:10px;background:var(--surface)}
+.ic{border:1px solid var(--line2);background:var(--surface);border-radius:6px;padding:2px 8px;cursor:pointer}
+.hide{display:none}
+.banner{display:flex;gap:10px;align-items:center}
+.pane{display:none}.pane.on{display:block}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+fieldset.fs{border:1px solid var(--line);border-radius:var(--r1);padding:8px 12px;margin:0 0 12px}fieldset.fs legend{font-size:12px;font-weight:600;color:var(--fg2);padding:0 4px}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: F (wizard). Seven steps, one focus per screen, summary/check column on the right. Standard and Pro only. -->
+<div class="row" style="margin-bottom:12px">
+ <div><div class="t-over">Script Generator wizard</div><div class="t-page">The Jar That Lied</div><div class="t-muted">Script Generator wizard · run created 3 Dec 2026 · saves by itself (about half a second after you stop typing)</div></div>
+ <span style="margin-left:auto" class="row"><label class="switch" id="lockSw" title="Show the real rule: a step opens only after the one before it is approved"><i></i><span class="t-small">Show step locks</span></label><a class="btn" href="sg-runs.html">Back to Runs</a></span>
+</div>
+
+<div class="row hide" id="emptyWiz" style="margin-bottom:12px"><div class="empty" style="width:100%"><b>Script Generator wizard</b><div>Open a run to work on its brief.</div><a class="btn primary" href="sg-runs.html" style="margin-top:8px">Go to Runs</a> <span class="t-small">While loading: "Opening the run…"</span></div></div>
+
+<!-- Run all panel (shown when the run's approval is "Run all") -->
+<section class="card" id="runAll" aria-label="Run all" style="margin-bottom:14px">
+ <div class="card-h"><b class="t-section">Run all</b><span class="badge neutral">approval: Run all</span><span class="sp t-small">Only shown when this run's approval is "Run all".</span></div>
+ <div class="row"><button class="btn cost" id="runAllBtn" title="Goes through every step with the app model; stops at research so you can tick the sources">Run all the steps</button><button class="btn" id="stopBtn" disabled>Stop</button>
+  <span class="t-small" id="runAllMsg">Ready. Stops on: research-tick, refused, failed, cancelled or done. It opens the step it stopped on.</span></div>
+ <div class="t-small" style="margin-top:6px">Disabled with a reason when: already running, all steps done, an agent route is set ("the MCP agent does the steps"), or the model is unavailable.</div>
+</section>
+
+<div class="wz" id="wz">
+ <nav class="steps" aria-label="Steps" id="stepList">
+  <button class="stepb on done" data-s="1"><span class="n">1</span>Brief ✓</button>
+  <button class="stepb done" data-s="2"><span class="n">2</span>Research ✓</button>
+  <button class="stepb done" data-s="3"><span class="n">3</span>Bible ✓</button>
+  <button class="stepb" data-s="4"><span class="n">4</span>Script + shots</button>
+  <button class="stepb" data-s="5"><span class="n">5</span>Check</button>
+  <button class="stepb" data-s="6"><span class="n">6</span>Extras</button>
+  <button class="stepb" data-s="7"><span class="n">7</span>Import</button>
+  <div class="t-small" style="padding:8px 4px" id="lockHelp">Locked steps show the reason as a tooltip: "Approve the brief first", "Approve step N-1 first" or "Approve the package (step 5) first".</div>
+ </nav>
+ <div id="panes">
+
+<!-- ================= STEP 1 BRIEF ================= -->
+<div class="pane on" data-p="1"><div class="two"><div class="stack">
+ <section class="card"><div class="card-h"><h2 class="t-section">Step 1: Brief</h2><span class="sp bar">
+   <button class="btn sm cost" title="Fill the empty fields and the defaults">Fill empty fields with AI</button>
+   <button class="btn sm cost" id="redoBrief" title="Rewrite every field the model may fill">Redo all with AI</button></span></div>
+  <div class="t-small" style="margin-bottom:10px">AI: Claude Sonnet via the app model. Change it in Settings; the wizard uses the same text model as the rest of the app. If it is not ready the line says "(not ready: reason)" and both buttons are disabled with that reason.</div>
+  <div class="callout ok" style="margin-bottom:10px"><span>✓</span><span>The brief is approved. <button class="link">Reopen it</button> to change it. (All fields below are disabled while approved.)</span></div>
+  <div id="briefForm"></div>
+ </section></div>
+ <div class="side">
+  <div class="card callout warn" style="display:block"><b>Shot count</b><div class="t-small">240 s at 6 s per shot is 40 shots, but the structure plans 34. Shown only when there is a warning; hidden when approved.</div><div class="bar" style="margin-top:6px"><button class="btn sm">Drop the extra shots</button><button class="btn sm">Raise the length</button><button class="btn sm">Switch structure</button></div></div>
+  <div class="card"><b class="t-section">Check</b><div class="t-small">No errors.</div><div class="isw" style="margin:4px 0">Warning: "Must avoid" is empty.</div><button class="btn primary" style="margin-top:6px" title="Fix the errors first when there are errors">Approve the brief</button><div class="t-small" style="margin-top:6px">Steps go in order. Approve the brief to open Research. When locked the button reads "Approved".</div></div>
+  <div class="card"><b class="t-section">What the choices mean</b>
+   <div class="t-small" style="margin-top:6px"><b>Niche: Folk tales for kids.</b> Use when: a short animal story with a small lesson. Must: one clear lesson; kind ending. Never: scary peril. Default structure: Story arc.</div>
+   <div class="t-small" style="margin-top:6px"><b>Structure: Story arc (6 beats).</b> Hook 8% · Setup 17% · Rising 25% · Turn 20% · Resolve 20% · Card 10%. Needs: one chapter per beat.</div>
+   <div class="t-small" style="margin-top:6px"><b>Look: S12 Soft storybook.</b> "Hand-painted storybook, warm light, soft edges." Plan: 240 s, 6 s per shot, 40 shots.</div>
+   <div class="t-small" style="margin-top:6px;color:var(--fg3)">Empty copies: "No niche rules. The film follows only what the brief says." / "No structure chosen yet."</div></div>
+  <div class="card"><div class="card-h"><b class="t-section">1_Brief.md</b><span class="sp bar"><button class="btn sm">Copy</button><button class="btn sm">Download</button></span></div><pre class="md" aria-label="Brief text"># Brief
+Topic: The Jar That Lied
+Niche: Folk tales for kids
+Length: 240 s · 6 s per shot
+Format: animated-series · 16:9</pre></div>
+ </div></div></div>
+
+<!-- ================= STEP 2 RESEARCH ================= -->
+<div class="pane" data-p="2"><div class="two"><div class="stack">
+ <section class="card"><div class="card-h"><h2 class="t-section">Step 2: Research</h2><span class="sp"><button class="btn sm cost" title="Disabled when locked, busy or no model">Draft research with AI</button></span></div>
+  <div class="callout ok" style="margin-bottom:10px"><span>✓</span><span>The research is approved. <button class="link">Reopen it</button> to change it.</span></div>
+  <div class="field"><label class="t-label">Research question</label><textarea rows="2">What do folk tales say about lies that grow bigger when they are kept in a jar?</textarea></div></section>
+ <section class="card"><div class="card-h"><b class="t-section">Search the web</b><span class="sp"><button class="btn sm" id="searchBtn">Search the web</button></span></div>
+  <div class="field"><label class="t-label">What to search for</label><input type="text" placeholder="Defaults to the question or topic" value="animal folk tales about lying"></div>
+  <div id="results" class="hide"><div class="act"><div class="tx"><b>Aesop: The Boy Who Cried Wolf</b><span>en.wikipedia.org</span></div><label class="cs"><input type="checkbox" class="addbox"> Add Aesop: The Boy Who Cried Wolf</label><label class="cs"><input type="checkbox" disabled class="openbox"> I opened Aesop: The Boy Who Cried Wolf</label></div>
+   <div class="act"><div class="tx"><b>Jataka tales: the lying jackal</b><span>sacred-texts.com</span></div><label class="cs"><input type="checkbox" class="addbox"> Add Jataka tales: the lying jackal</label><label class="cs"><input type="checkbox" disabled class="openbox"> I opened Jataka tales: the lying jackal</label></div>
+   <div class="row" style="justify-content:flex-end"><button class="btn primary" id="addTicked">Add the ticked (0)</button></div></div>
+  <div class="t-small" id="noRes">Results appear here. The "I opened" box stays disabled until "Add" is ticked.</div></section>
+ <section class="card"><div class="card-h"><b class="t-section">From the project's Research page</b><span class="sp"><button class="btn sm" id="impNotes" aria-expanded="false">Import notes from this project's Research page</button></span></div>
+  <div id="impBox" class="hide"><h4>Sources (3)</h4>
+   <label class="cs" style="margin:3px 0"><input type="checkbox"> Bring Pond market field notes</label><label class="cs" style="margin:3px 0"><input type="checkbox" disabled checked> Bring Aesop (already in)</label><label class="cs" style="margin:3px 0"><input type="checkbox"> Bring Heron behaviour guide</label>
+   <h4 style="margin-top:8px">Notes (2)</h4><label class="cs" style="margin:3px 0"><input type="checkbox"> Bring the note of Mira's dad</label><label class="cs" style="margin:3px 0"><input type="checkbox"> Bring the note of Pip</label>
+   <div class="row" style="margin-top:8px"><button class="btn sm">Tick all</button><button class="btn sm">Tick none</button><button class="btn primary sm">Bring in the ticked (0)</button></div></div>
+  <div style="margin-top:8px"><b class="t-label">Notes the research draft uses (2)</b><div class="act"><div class="tx"><span>Mira's dad: jars were used for pickles, not wishes</span></div><button class="ic" title="Remove">✕</button></div><div class="act"><div class="tx"><span>Pip: the market closes at dusk</span></div><button class="ic" title="Remove">✕</button></div></div></section>
+ <section class="card"><div class="card-h"><b class="t-section">Sources</b><span class="sp"><button class="btn sm">Add source</button></span></div>
+  <div style="overflow:auto"><table class="tbl sm"><thead><tr><th>Id</th><th>Link</th><th>Title</th><th>Type</th><th>Why it is trusted</th><th>Opened</th><th></th></tr></thead><tbody>
+   <tr><td>S1</td><td><input type="text" value="https://en.wikipedia.org/wiki/The_Boy_Who_Cried_Wolf"></td><td><input type="text" value="The Boy Who Cried Wolf"></td><td><select><option>reference</option><option>primary</option><option>journalism</option><option>official</option><option>original</option></select></td><td><input type="text" value="Standard reference"></td><td><label><input type="checkbox" checked aria-label="I opened S1" style="width:auto"></label></td><td><button class="ic">✕</button></td></tr>
+   <tr><td></td><td colspan="6"><div class="g2"><input type="text" placeholder="Edition (publisher, year)"><input type="text" placeholder="Page"></div><span class="help">Edition and page rows appear for citable types (primary, reference).</span></td></tr>
+   <tr><td>S2</td><td><input type="text" value="" placeholder="(no link)"></td><td><input type="text" value="Our own pond story"></td><td><select><option>original</option></select></td><td><input type="text" value="Written for this film"></td><td><label><input type="checkbox" disabled aria-label="I opened S2" style="width:auto"></label></td><td><button class="ic">✕</button></td></tr></tbody></table></div><div class="t-small">"Opened" is disabled when a source has no link.</div></section>
+ <section class="card"><div class="card-h"><b class="t-section">Verified facts</b><span class="sp bar"><button class="btn sm">Add fact</button><button class="btn sm" title="A fact the story itself invents">Add canon fact</button></span></div>
+  <div style="overflow:auto"><table class="tbl sm"><thead><tr><th>Id</th><th>Fact</th><th>Sources (ids)</th><th>Confidence</th><th>Notes</th><th></th></tr></thead><tbody>
+   <tr><td>F1</td><td><input type="text" value="Folk tales often punish a lie with a small, fair cost."></td><td><input type="text" value="S1"></td><td><select><option>high</option><option>medium</option><option>canon</option></select></td><td><input type="text"></td><td><button class="ic">✕</button></td></tr>
+   <tr><td>F2</td><td><input type="text" value="The jar swells with every lie told near it."></td><td><input type="text" value="S2"></td><td><select><option>canon</option><option>high</option><option>medium</option></select></td><td><input type="text" value="Invented by the story"></td><td><button class="ic">✕</button></td></tr>
+   <tr><td>F3</td><td><input type="text" value="Herons stand still for an hour while hunting."></td><td><input type="text" value="S3"></td><td><select><option>(not rated)</option><option>high</option><option>medium</option></select></td><td><input type="text"></td><td><button class="ic">✕</button></td></tr></tbody></table></div>
+   <div class="iss" style="margin-top:6px">F3: confidence missing. <button class="link">Fix: rate it medium</button></div></section>
+ <section class="card"><div class="g3"><div class="field"><label class="t-label">Disputed or uncertain</label><textarea rows="3" placeholder="One per line">Whether the first lie was Mira's or Pip's</textarea></div><div class="field"><label class="t-label">Do not claim</label><textarea rows="3" placeholder="One per line">That jars can really grow</textarea></div><div class="field"><label class="t-label">Open items for you</label><textarea rows="3" placeholder="One per line">Check Fen's pronunciation</textarea></div></div></section>
+ <section class="card"><div class="card-h"><b class="t-section">Names, terms and pronunciation</b><span class="sp"><button class="btn sm">Add term</button></span></div><table class="tbl sm"><thead><tr><th>Term</th><th>Meaning</th><th>Pronunciation or spelling</th><th>Source</th></tr></thead><tbody><tr><td><input type="text" value="Boru"></td><td><input type="text" value="The tortoise elder"></td><td><input type="text" value="BOR-oo"></td><td><input type="text" value="S2"></td></tr></tbody></table></section>
+ <section class="card"><div class="card-h"><b class="t-section">People, places and things to show</b><span class="sp"><button class="btn sm">Add item</button></span></div><table class="tbl sm"><thead><tr><th>What</th><th>Kind</th><th>Why it matters</th><th>Facts it rests on</th></tr></thead><tbody><tr><td><input type="text" value="The magic jar"></td><td><select><option>thing</option><option>person</option><option>place</option></select></td><td><input type="text" value="Carries the whole plot"></td><td><input type="text" value="F2"></td></tr></tbody></table></section>
+ </div>
+ <div class="side">
+  <div class="card"><b class="t-section">Check</b><div class="t-small">No errors.</div><button class="btn primary" style="margin-top:8px">Approve the research</button></div>
+  <div class="card"><div class="card-h"><b class="t-section">2_Research.md</b><span class="sp bar"><button class="btn sm">Copy</button><button class="btn sm">Download</button></span></div><pre class="md" aria-label="Research text"># Research
+S1 The Boy Who Cried Wolf (reference)
+F1 Folk tales often punish a lie…</pre></div>
+  <div class="card"><b class="t-section">Niche research rules (Folk tales for kids)</b><div class="t-small" style="margin-top:6px"><b>Must (all steps)</b><br>One clear lesson<br><b>Never (all steps)</b><br>Scary peril</div><div class="t-small" style="margin-top:6px;color:var(--fg3)">Empty copies: "This run has no niche, so there are no niche rules." / "This niche has no research rules."</div></div>
+ </div></div></div>
+
+<!-- ================= STEP 3 BIBLE ================= -->
+<div class="pane" data-p="3"><div class="two"><div class="stack">
+ <section class="card"><div class="card-h"><h2 class="t-section">Step 3: Production bible</h2></div>
+  <div class="callout ok" style="margin-bottom:10px"><span>✓</span><span>The bible is approved. <button class="link">Reopen it</button> to change it.</span></div>
+  <div class="minitabs" role="tablist" aria-label="Bible parts" id="bibleTabs"><button class="on" role="tab" data-b="w">World</button><button role="tab" data-b="d">Direction</button><button role="tab" data-b="p">Places</button><button role="tab" data-b="c">Characters</button><button role="tab" data-b="r">Props</button></div>
+
+  <div data-bp="w"><div class="card-h"><h3 class="t-section">World</h3><span class="sp"><button class="btn sm cost">Draft world and direction with AI</button></span></div>
+   <div class="g2"><div class="field"><label class="t-label">World name</label><input type="text" value="The Pond Market"></div><div class="field"><label class="t-label">Era and place</label><input type="text" value="Timeless village by a lily pond"></div></div>
+   <div class="field"><label class="t-label">One-line premise</label><textarea rows="2">Small animals trade at dusk, and a jar that swells with lies teaches the market to tell the truth.</textarea></div>
+   <div class="help">Fields come from the basics list (name, era, premise, rules of the world…).</div>
+   <h3 class="t-section" style="margin:12px 0 6px">Universe</h3><div class="g2"><div class="field"><label class="t-label">Magic rules</label><input type="text" value="Only the jar is magic"></div><div class="field"><label class="t-label">Technology level</label><input type="text" value="Baskets, lanterns, boats"></div></div>
+   <div class="card-h" style="margin-top:8px"><h3 class="t-section">Glossary</h3><span class="sp"><button class="btn sm">Add term</button></span></div>
+   <table class="tbl sm"><thead><tr><th>Term</th><th>Meaning</th><th></th></tr></thead><tbody><tr><td><input type="text" value="Dusk bell"></td><td><input type="text" value="Rings when the market opens"></td><td><button class="ic">✕</button></td></tr></tbody></table>
+   <details class="acc"><summary>Lore details of the glossary terms (optional)</summary><div class="in t-small">Per-term lore fields: origin, taboo, related terms.</div></details>
+   <h3 class="t-section" style="margin:8px 0 6px">Map and factions</h3><div class="field"><label class="t-label">Map and factions note</label><textarea rows="2">Pond at the centre; the market on the east bank; the reed field on the west.</textarea></div><div class="field"><label class="t-label">Factions summary</label><input type="text" value="Stall keepers, boat folk, herons"></div>
+   <details class="acc"><summary>Moodboard (UI only)</summary><div class="in t-small">Pictures kept for the editor only; they do not go into the package.</div></details>
+   <details class="acc"><summary>Project-wide look</summary><div class="in"><div class="field"><label class="t-label">Look line</label><input type="text" value="Hand-painted storybook, warm light, soft edges"></div></div></details>
+   <details class="acc"><summary>Film look (optional, section 9a)</summary><div class="in"><div class="field"><label class="t-label">Film look</label><input type="text" placeholder="off | warm 35mm, or strength 60 | golden"></div></div></details></div>
+
+  <div data-bp="d" class="hide"><div class="card-h"><h3 class="t-section">Direction (Creative DNA)</h3><span class="sp"><button class="btn sm cost">Draft world and direction with AI</button></span></div>
+   <div class="g2"><div class="field"><label class="t-label">Tone</label><input type="text" value="Gentle, a little funny"></div><div class="field"><label class="t-label">Rhythm</label><input type="text" value="Slow breaths, quick cuts at lies"></div><div class="field"><label class="t-label">Colour story</label><input type="text" value="Amber lanterns, teal water"></div><div class="field"><label class="t-label">Camera habit</label><input type="text" value="Low and close to the animals"></div></div><div class="help">Fields come from the Creative DNA list.</div></div>
+
+  <div data-bp="p" class="hide"><div class="card-h"><h3 class="t-section">Places</h3><span class="sp bar"><button class="btn sm cost">Draft places with AI</button><button class="btn sm">Add place</button></span></div>
+   <div class="sub-card"><div class="row"><b>P1</b><span class="t-small">place id</span><button class="btn sm danger" style="margin-left:auto">Remove</button></div>
+    <div class="g2" style="margin-top:8px"><div class="field"><label class="t-label">Name</label><input type="text" value="Pond market"></div><div class="field"><label class="t-label">Time of day</label><select><option>auto</option><option>day</option><option selected>sunset</option><option>night</option><option>sunrise</option></select></div></div>
+    <div class="field"><label class="t-label">Description</label><textarea rows="2">Stalls on stilts along the east bank, lanterns being lit.</textarea></div>
+    <div class="field"><label class="t-label">Coverage zones (optional: named areas shots can use, separated by semicolons)</label><input type="text" value="the jar stall; the bridge; the boat dock"></div>
+    <div class="field"><label class="t-label">Image prompt (the empty place)</label><textarea rows="2">Empty pond market at sunset, stilt stalls, lanterns, no people.</textarea></div></div></div>
+
+  <div data-bp="c" class="hide"><div class="card-h"><h3 class="t-section">Characters</h3><span class="sp bar"><button class="btn sm cost">Draft characters with AI</button><button class="btn sm">Add character</button></span></div>
+   <div class="mast"><div class="lst" role="list" aria-label="Characters" id="charList"><button class="on" data-c="mira">CH-NARRATOR</button><button data-c="mira2">Mira</button><button>Pip</button><button>Fen</button><button>Nico</button><button>Boru</button></div>
+    <div><div class="bar" style="margin-bottom:8px"><button class="btn sm" title="CH-NARRATOR only">Reset from the brief</button><button class="btn sm cost" title="Other characters">Draft Mira with AI</button><button class="btn sm danger">Remove</button></div>
+     <div class="g2"><div class="field"><label class="t-label">Name</label><input type="text" value="Mira"></div><div class="field"><label class="t-label">Role</label><input type="text" value="Fox girl, curious, bold"></div></div>
+     <div class="field"><label class="t-label">Look (locked description)</label><textarea rows="2">Small red fox girl, white chest, green scarf, bare paws.</textarea></div>
+     <details class="acc"><summary>More fields</summary><div class="in t-small">Age, outfits, voice, personality, relationships, signature.</div></details></div></div></div>
+
+  <div data-bp="r" class="hide"><div class="card-h"><h3 class="t-section">Props and products</h3><span class="sp bar"><button class="btn sm cost">Draft props with AI</button><button class="btn sm">Add prop</button></span></div>
+   <div class="sub-card"><div class="row"><b>PR1</b><button class="btn sm danger" style="margin-left:auto">Remove</button></div><div class="g2" style="margin-top:8px"><div class="field"><label class="t-label">Name</label><input type="text" value="The magic jar"></div><div class="field"><label class="t-label">Look</label><input type="text" value="Round blue clay jar, cracked lid"></div></div><div class="help">Fields come from the prop fields list.</div></div></div>
+
+  <details class="acc" style="margin-top:12px"><summary>Example optional block (4, optional) <span class="meta">open when it has rows</span></summary><div class="in"><div class="t-small">Optional blocks appear inside sections as "&lt;title&gt; (N, optional)" with an "Add to &lt;title&gt;" button.</div><button class="btn sm" style="margin-top:6px">Add to Costumes</button></div></details>
+ </section></div>
+ <div class="side">
+  <div class="card"><b class="t-section">Completeness <span class="badge ok">5 of 5 done</span></b><div class="stack" style="gap:2px;margin-top:6px"><button class="link" style="text-align:left">✓ World</button><button class="link" style="text-align:left">✓ Direction</button><button class="link" style="text-align:left">✓ Places</button><button class="link" style="text-align:left">✓ Characters</button><button class="link" style="text-align:left">○ Props (not started would show ○)</button></div><div class="t-small">Each line jumps to its tab.</div></div>
+  <div class="card"><b class="t-section">Check</b><div class="t-small">No errors.</div><button class="btn primary" style="margin-top:8px">Approve the bible</button></div>
+  <div class="card"><div class="card-h"><b class="t-section">3_Production_Bible.md</b><span class="sp bar"><button class="btn sm">Copy</button><button class="btn sm">Download</button></span></div><pre class="md" aria-label="Bible text"># Production bible
+World: The Pond Market…</pre></div>
+  <div class="card"><b class="t-section">Niche bible rules</b><div class="t-small" style="margin-top:6px">Characters: animals only, no weapons.<br>World: always a water source in frame.</div></div>
+ </div></div></div>
+
+<!-- ================= STEP 4 SCRIPT + SHOTS ================= -->
+<div class="pane" data-p="4"><div class="two"><div class="stack">
+ <section class="card"><div class="card-h"><h2 class="t-section">Step 4: Script</h2></div>
+  <div class="t-small" aria-label="Shot budget" style="margin-bottom:8px">40 shots planned: 4 cards and 36 narrated shots (6 chapters).</div>
+  <div class="callout ok" style="margin-bottom:10px"><span>✓</span><span>The script is approved. <button class="link">Reopen it</button> to change it.</span></div></section>
+ <section class="card"><div class="card-h"><b class="t-section">Chapters</b><span class="sp"><button class="btn sm cost">Draft chapter plan with AI</button></span></div>
+  <div class="g2"><div class="field"><label class="t-label">Chapters in the growing beat</label><input type="number" min="0" max="8" value="2"><span class="help">0 to 8</span></div><div class="field"><label class="t-label">Sentence after the title on the title card</label><input type="text" value="A fable from the pond market"></div></div>
+  <div style="overflow:auto"><table class="tbl sm"><thead><tr><th>#</th><th>Beat</th><th>Title (about the content)</th><th>Summary</th><th>Banner sentence</th><th>Shots</th></tr></thead><tbody>
+   <tr><td>1</td><td>Hook</td><td><input type="text" value="A jar for sale"></td><td><input type="text" value="Mira finds the jar"></td><td><input type="text" value="Chapter one: the jar"></td><td>4</td></tr>
+   <tr><td>2</td><td>Setup</td><td><input type="text" value="The first small lie"></td><td><input type="text" value="Pip fibs about a fish"></td><td><input type="text" value="Chapter two"></td><td>6</td></tr></tbody></table></div>
+  <div class="help">The Banner sentence column only shows when the film is framed and the cards are narrated.</div></section>
+ <section class="card" aria-label="Chapter 1 scenes"><div class="card-h"><h3 class="t-section">Chapter 1: A jar for sale</h3><span class="sp bar"><button class="btn sm cost">Draft this chapter with AI</button><button class="btn sm">Add scene</button></span></div>
+  <div class="sub-card"><div class="bar" style="margin-bottom:8px"><b>Scene 1</b><span class="sp" style="margin-left:auto"></span><button class="ic" title="Move up" disabled>↑</button><button class="ic" title="Move down">↓</button><button class="ic" title="Remove">Remove</button></div>
+   <div class="g3"><div class="field"><label class="t-label">Slugline</label><input type="text" value="EXT. POND MARKET - SUNSET"></div><div class="field"><label class="t-label">Place</label><select><option>Pond market</option><option>Reed field</option><option>(not in the bible)</option></select></div><div class="field"><label class="t-label">Narrated shots</label><select><option>1</option><option selected>2</option><option>3</option></select></div></div>
+   <div class="field"><label class="t-label">Facts it rests on</label><input type="text" value="F2"></div>
+   <fieldset class="fs"><legend>In frame</legend><div class="chips"><label class="cs"><input type="checkbox" checked>Mira</label><label class="cs"><input type="checkbox">Pip</label><label class="cs"><input type="checkbox">Fen</label><label class="cs"><input type="checkbox">Nico</label><label class="cs"><input type="checkbox">Boru</label></div></fieldset>
+   <div class="field"><label class="t-label">Action (what is seen, present tense, no camera directions)</label><textarea rows="2">Mira walks between lantern stalls and stops at a dusty blue jar.</textarea></div>
+   <b class="t-label">Lines</b><div class="g2" style="margin-top:4px"><select><option>Narrator</option><option>Mira</option></select><textarea rows="1">At the pond market, everything had a price. Except the truth.</textarea></div><div class="bar" style="margin-top:6px"><button class="btn sm">add line</button><button class="ic">Remove</button></div></div>
+  <div class="t-small" style="margin-top:6px">Chapters 2 to 6 repeat this same card.</div></section>
+
+ <section class="card" style="margin-top:6px"><div class="card-h"><h2 class="t-section">Step 4: Shots</h2></div>
+  <div class="g3"><div class="field"><label class="t-label">Who draws the card words</label><select><option>The video model (the words are in the picture)</option><option>The app (the words are placed on top)</option></select></div><div class="field"><label class="t-label">Thumbnail shot</label><select><option>Automatic</option><option>Shot 1 (Wide market)</option><option>Shot 7 (Jar close-up)</option></select></div>
+   <div class="card flat" style="padding:10px"><b class="t-section">Seconds count</b><div>240 s in 40 shots</div><button class="btn sm cost" style="margin-top:6px">Redo all shots with AI</button></div></div></section>
+ <section class="card" aria-label="Chapter 1 shots"><div class="card-h"><h3 class="t-section">Chapter 1 shots</h3><span class="sp"><button class="btn sm cost">Draft these shots with AI</button></span></div>
+  <div class="shot"><div class="bar"><b>Shot 2 · Mira finds the jar</b><span class="sp" style="margin-left:auto"></span><button class="btn sm cost">Redo shot</button></div>
+   <div class="field" style="margin-top:8px"><label class="t-label">Sources for the spoken line (one per line: url | title | tags), or 'No factual claim'</label><textarea rows="1">No factual claim</textarea></div>
+   <fieldset class="fs"><legend>In frame</legend><div class="chips"><label class="cs"><input type="checkbox" checked>Mira</label><label class="cs"><input type="checkbox">Pip</label></div><button class="link" style="margin-top:4px">Back to the scene's cast</button></fieldset>
+   <div class="field"><label class="t-label">Voice of this line</label><select><option>As the script says (Narrator)</option><option>Mira (fox girl)</option><option>Fen (heron)</option></select></div>
+   <div class="field"><label class="t-label">Picture prompt (22 of 40 words; repeat the locked look of everyone in frame)</label><textarea rows="3">Small red fox girl with white chest and green scarf stands before a dusty blue clay jar on a stilt stall, lantern light, storybook painting.</textarea></div>
+   <div class="field"><label class="t-label">Action (what is seen in this shot)</label><textarea rows="2">Mira reaches out and lifts the cracked lid.</textarea></div>
+   <div class="g2"><div class="field"><label class="t-label">Key message</label><input type="text" value="Curiosity"></div><div class="field"><label class="t-label">Camera angle (words)</label><input type="text" value="low, looking up at the jar"></div></div>
+   <div class="g3"><div class="field"><label class="t-label">Shot type</label><select><option>medium</option><option>wide</option><option>close-up</option></select></div><div class="field"><label class="t-label">Lighting</label><select><option>golden_hour</option><option>lantern</option></select></div><div class="field"><label class="t-label">Camera</label><select><option>arri_alexa</option></select></div>
+    <div class="field"><label class="t-label">Lens</label><select><option>35mm</option><option>50mm</option></select></div><div class="field"><label class="t-label">Yaw (-180 to 180)</label><input type="number" value="0"></div><div class="field"><label class="t-label">Pitch (-60 to 60)</label><input type="number" value="-10"></div></div>
+   <div class="g2"><div class="field"><label class="t-label">Camera movement</label><select><option>(none)</option><option>push_in</option><option>pan_left</option></select></div><div class="field"><label class="t-label">Motion (speed and feel)</label><input type="text" value="slow, careful"></div>
+    <div class="field"><label class="t-label">Music cue for the scene</label><select><option>Write my own</option><option>Calm and warm: Pond lullaby</option></select><input type="text" style="margin-top:4px" value="soft kalimba, no vocals"></div><div class="field"><label class="t-label">Sounds and ambience</label><input type="text" value="market murmur, water"></div>
+    <div class="field"><label class="t-label">Leave out (text, a logo…)</label><input type="text" placeholder="text, a logo"></div><div class="field"><label class="t-label">Film look for this shot (optional)</label><input type="text" placeholder="off | flashback, or strength 90 | night"></div>
+    <div class="field"><label class="t-label">Transition out</label><select><option>None</option><option>cross_dissolve</option><option>dip_to_black</option></select></div></div>
+   <details class="acc"><summary>More choices for this shot <span class="meta">frame, weather, eyeline, lens numbers, sound, camera feel, continuity, persona, voice, transition length</span></summary><div class="in"><div class="g3">
+    <div class="field"><label class="t-label">Composition</label><select><option>rule of thirds</option></select></div><div class="field"><label class="t-label">Weather</label><select><option>clear</option></select></div><div class="field"><label class="t-label">Eyeline</label><select><option>to the jar</option></select></div>
+    <div class="field"><label class="t-label">Screen side</label><select><option>left</option><option>right</option></select></div><div class="field"><label class="t-label">Focal length (8-800 mm)</label><input type="number" value="35"></div><div class="field"><label class="t-label">Aperture (0.95-32)</label><input type="number" value="2.8"></div>
+    <div class="field"><label class="t-label">Focus distance (m)</label><input type="number" value="1.2"></div><div class="field"><label class="t-label">Audio policy</label><select><option>follow project</option></select></div><div class="field"><label class="t-label">Second movement</label><select><option>(none)</option></select></div>
+    <div class="field"><label class="t-label">Focus</label><select><option>subject</option></select></div><div class="field"><label class="t-label">Camera stability</label><select><option>handheld-soft</option></select></div><div class="field"><label class="t-label">Camera pace</label><select><option>calm</option></select></div>
+    <div class="field"><label class="t-label">Continuity</label><select><option>Auto</option><option>Force On</option><option>Force Off</option></select></div><div class="field"><label class="t-label">Director persona</label><select><option>(project default)</option></select></div><div class="field"><label class="t-label">Creative DNA</label><input type="text"></div>
+    <div class="field"><label class="t-label">Visual triggers</label><input type="text"></div><div class="field"><label class="t-label">Who speaks this line</label><select><option>Follow the project</option><option>Auto</option><option>The video model</option><option>A voice provider…</option></select></div><div class="field"><label class="t-label">Outfit of Mira</label><select><option>Base look</option><option>Market scarf</option></select></div>
+    <div class="field"><label class="t-label">Transition length (seconds)</label><input type="number" value="0.5" step="0.1"><span class="help">0.2 to 5</span></div></div></div></details>
+   <div class="iss" style="margin-top:6px">Picture prompt is over 40 words in shot 5. <button class="link">Fix</button> <button class="link">AI Fix</button> <span class="t-small">(AI Fix disabled without a model)</span></div></div>
+  <div class="t-small" style="margin-top:6px">The other chapters repeat this card with their shots.</div></section>
+ </div>
+ <div class="side">
+  <div class="card"><b class="t-section">Check</b><div class="t-small">No errors.</div><button class="btn primary" style="margin-top:8px">Approve</button></div>
+  <div class="card"><div class="card-h"><b class="t-section">4_Script.txt</b><span class="sp bar"><button class="btn sm">Copy</button><button class="btn sm">Download</button></span></div><pre class="md">EXT. POND MARKET - SUNSET
+Mira walks between lantern stalls…</pre></div>
+  <div class="card"><b class="t-section">Beats (Story arc)</b><div class="t-small" style="margin-top:6px">Hook · 4 shots <span class="badge ok">ok</span><br>Setup · 5 shots <span class="badge warn">under</span><br>Rising · 12 shots <span class="badge ok">ok</span><br>Turn · 10 shots <span class="badge bad">over !</span><br><b>Niche script-and-shots rules.</b> Must: one lesson. Never: scary peril.</div></div>
+  <div class="card"><div class="card-h"><b class="t-section">5_Shots.md</b><span class="sp bar"><button class="btn sm">Copy</button><button class="btn sm">Download</button></span></div><pre class="md">(first 6000 characters)
+S01 wide market…</pre></div>
+  <div class="card"><b class="t-section">Other files</b><div class="bar" style="margin-top:6px"><button class="btn sm">Download 3_Production_Bible.md</button><button class="btn sm">Download 4_Script.txt</button></div></div>
+ </div></div></div>
+
+<!-- ================= STEP 5 CHECK ================= -->
+<div class="pane" data-p="5"><div class="two"><div class="stack">
+ <section class="card"><div class="card-h"><h2 class="t-section">Step 5: Check and package</h2></div><div class="t-small">Package summary: 240 s · 40 shots · 6 chapters · 5 characters · 3 places · 2 props.</div>
+  <div class="callout ok" style="margin-top:8px"><span>✓</span><span>The package is approved. <button class="link">Reopen it</button></span></div></section>
+ <section class="card"><div class="card-h"><b class="t-section">Errors (1)</b><span class="sp"><button class="btn sm cost" title="AI fixes are disabled without a model">Fix all</button></span></div><div class="act"><div class="tx"><b>Shot 5: picture prompt over 40 words</b><span><button class="link">Go to step 4, Script + shots</button></span></div><button class="btn sm">Fix</button><button class="btn sm cost">AI Fix</button></div></section>
+ <section class="card"><div class="card-h"><b class="t-section">Warnings (2)</b></div><div class="act"><div class="tx"><b>Must avoid is empty</b><span><button class="link">Go to step 1, Brief</button></span></div></div><div class="act"><div class="tx"><b>Chapter 4 has fewer shots than its beat plan</b><span><button class="link">Go to step 4, Script + shots</button></span></div></div></section>
+ <section class="card"><b class="t-section">What the checker looks at</b><ul class="t-muted" style="margin:6px 0 0;padding-left:18px"><li>Every brief field is filled and in range</li><li>Facts have sources; sources are opened</li><li>Every shot has a picture prompt under 40 words</li><li>Seconds add up to the planned length</li></ul></section>
+ </div>
+ <div class="side">
+  <div class="card"><b class="t-section">What the app's importer reads</b><div class="t-small" style="margin-top:6px">Script, shots, bible, sources and extras in the file names below.</div></div>
+  <div class="card"><b class="t-section">Approve</b><div class="t-small">Disabled while there are errors.</div><button class="btn primary" style="margin-top:8px" disabled title="Fix the errors first">Approve the package</button></div>
+  <div class="card"><b class="t-section">The files</b><div class="stack" style="gap:4px;margin-top:6px"><button class="btn sm">Download all</button><a class="link" href="#">1_Brief.md (24 lines)</a><a class="link" href="#">2_Research.md (61 lines)</a><a class="link" href="#">3_Production_Bible.md (140 lines)</a><a class="link" href="#">4_Script.txt (88 lines)</a><a class="link" href="#">5_Shots.md (320 lines)</a><button class="btn sm" disabled title="Choose a folder; the files are written into a new folder named after the run. Needs the desktop app.">Save to a folder</button></div></div>
+  <div class="card"><b class="t-section">Package: The Jar That Lied</b><div class="t-small">5 files · 4 extras not asked for</div></div>
+ </div></div></div>
+
+<!-- ================= STEP 6 EXTRAS ================= -->
+<div class="pane" data-p="6"><div class="two"><div class="stack">
+ <section class="card"><div class="card-h"><h2 class="t-section">Step 6: Extras (optional)</h2><span class="sp"><button class="btn sm cost">Draft with AI</button></span></div><div class="t-small" style="margin-bottom:6px">The AI draft button only shows when something is wanted.</div>
+  <div class="stack" style="gap:0" aria-label="List of extras"><div class="act"><div class="tx"><b>YouTube metadata</b><span>written</span></div><button class="btn sm">Write YouTube metadata</button></div><div class="act"><div class="tx"><b>Shorts cutdowns</b><span>not asked for</span></div><button class="btn sm">Start</button></div><div class="act"><div class="tx"><b>Teacher worksheet</b><span>not asked for</span></div><button class="btn sm">Start</button></div></div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary">Skip the extras and finish</button></div></section>
+ <section class="card"><div class="card-h"><b class="t-section">YouTube metadata</b></div>
+  <details class="acc" open><summary>Titles</summary><div class="in"><div class="stack" style="gap:6px"><label class="cs"><input type="radio" name="rt" checked>Recommend title 1</label><input type="text" aria-label="Title 1" value="The Jar That Lied | A Pond Market Fable"><label class="cs"><input type="radio" name="rt">Recommend title 2</label><input type="text" aria-label="Title 2" value="Mira and the Jar That Swelled With Lies"><label class="cs"><input type="radio" name="rt">Recommend title 3</label><input type="text" aria-label="Title 3" value="A Fox Girl, a Jar and the Truth"><div class="field"><label class="t-label">Why the recommended one</label><input type="text" value="Names the object and the lesson"></div></div></div></details>
+  <details class="acc"><summary>Description</summary><div class="in"><div class="g2"><div class="field"><label class="t-label">Intro</label><textarea rows="2"></textarea></div><div class="field"><label class="t-label">Covers</label><textarea rows="2"></textarea></div><div class="field"><label class="t-label">Caution</label><input type="text"></div><div class="field"><label class="t-label">AI line</label><input type="text" value="Made with AI-assisted tools."></div></div><div class="field"><label class="t-label">Hashtags</label><input type="text" value="#folktale #kidsstories"></div><pre class="md">(assembled description)</pre></div></details>
+  <details class="acc"><summary>Tags</summary><div class="in"><textarea rows="3">folk tale, fox, jar, kids story</textarea></div></details>
+  <details class="acc"><summary>Thumbnail</summary><div class="in"><div class="g2"><div class="field"><label class="t-label">Based on shot</label><select><option>Shot 7 (Jar close-up)</option></select></div><div class="field"><label class="t-label">Text on the picture (two to four words)</label><input type="text" value="DON'T LIE"></div></div><fieldset class="fs"><legend>References</legend><div class="chips"><span class="chip on">Mira</span><span class="chip">Pip</span><span class="chip on">The jar</span></div></fieldset><div class="field"><label class="t-label">Picture prompt</label><textarea rows="2">Fox girl holding a glowing jar, bold text space on the left.</textarea></div></div></details>
+  <details class="acc"><summary>Pinned comment and upload settings</summary><div class="in"><div class="field"><label class="t-label">Pinned comment</label><textarea rows="2"></textarea></div><div class="g3"><div class="field"><label class="t-label">Video language</label><input type="text" value="English"></div><div class="field"><label class="t-label">YouTube category</label><input type="text" value="Film &amp; Animation"></div><div class="field"><label class="t-label">Made for kids</label><select><option>Yes</option><option>No</option></select><input type="text" placeholder="Why" style="margin-top:4px"></div><div class="field"><label class="t-label">AI disclosure</label><select><option>Yes, altered or synthetic</option><option>No</option></select><input type="text" placeholder="Why" style="margin-top:4px"></div></div><div class="field"><label class="t-label">To decide by hand</label><textarea rows="2"></textarea></div></div></details></section>
+ <section class="card" data-extra><div class="card-h"><h3 class="t-section">Custom extra: Shorts cutdowns</h3><span class="sp"><button class="btn sm cost">Draft Shorts cutdowns</button></span></div>
+  <div class="t-small" style="margin-bottom:6px">Sections come from the Library definition; the control depends on the section kind.</div>
+  <div class="field"><label class="t-label">Hook line (text)</label><input type="text"></div><div class="field"><label class="t-label">Clip picks (list, one per line)</label><textarea rows="2"></textarea></div><fieldset class="fs"><legend>Aspect (options)</legend><label class="cs"><input type="radio" name="asp">9:16</label> <label class="cs"><input type="radio" name="asp">1:1</label></fieldset><div class="field"><label class="t-label">Length (select)</label><select><option>15 s</option><option>30 s</option><option>60 s</option></select></div><div class="field"><label class="t-label">Chapters</label><pre class="md">(chapters preview)</pre></div>
+  <div class="iss">Errors list</div><div class="isw">Warnings list</div><details class="acc"><summary>Shorts_Cutdowns.md</summary><div class="in"><button class="btn sm">Download</button><pre class="md">(file text)</pre></div></details></section>
+ </div>
+ <div class="side"><div class="card"><b class="t-section">Check</b><div class="t-small">No errors.</div><button class="btn primary" style="margin-top:8px">Approve</button></div>
+  <div class="card"><div class="card-h"><b class="t-section">YouTube_Metadata.md</b><span class="sp bar"><button class="btn sm">Copy</button><button class="btn sm">Download</button></span></div><pre class="md">(first 5000 characters)</pre></div></div></div></div>
+
+<!-- ================= STEP 7 IMPORT ================= -->
+<div class="pane" data-p="7"><div class="two"><div class="stack">
+ <div class="callout warn" id="imp1"><span>!</span><span>Approve steps 1 to 5 first.</span></div>
+ <div class="callout warn" id="imp2"><span>!</span><span>No project is open. Open or create one, then come back.</span></div>
+ <section class="card"><div class="card-h"><h2 class="t-section">Step 7: Import into the project</h2></div>
+  <div class="bar" id="afterImp"><span class="t-small">After the import:</span><a class="btn primary" href="storyboard.html">Open the project</a><a class="btn" href="storyboard.html">Open Storyboard</a><a class="btn" href="distribution.html">Open Publishing</a><a class="btn" href="sg-runs.html">Back to Runs</a><button class="link">Reopen it</button></div></section>
+ <section class="card"><div class="card-h"><b class="t-section">What it will do to "The Jar That Lied"</b></div>
+  <ul class="t-muted" style="margin:0;padding-left:18px;columns:2"><li>Script: 612 words</li><li>40 shots in 6 scenes</li><li>5 characters, 3 places, 2 props</li><li>6 chapters</li><li>3 extra assets</li><li>3 sources</li><li>12 sound notes</li><li>4 leave-outs</li><li>2 moodboard notes</li><li>Film look: warm 35mm</li><li>YouTube extra: written</li><li>1 finished extra</li><li>Missing pictures: 40 (made later)</li></ul>
+  <div style="margin-top:8px"><b class="t-label">These will be replaced:</b><div class="t-small">Script text · shot list · characters · places · props</div></div></section>
+ </div>
+ <div class="side"><div class="card"><b class="t-section">Import</b>
+  <fieldset class="fs" style="margin-top:8px"><legend>Target</legend><label class="cs" style="margin-bottom:4px"><input type="radio" name="tg" checked>Update the open project</label><label class="cs"><input type="radio" name="tg">Create a new project from this package</label><div class="t-small" style="margin-top:4px">Disabled with a reason when no project is open or no desktop app.</div></fieldset>
+  <div class="field"><label class="t-label">Project name</label><input type="text" value="The Jar That Lied (2)"></div><div class="t-small">Folder: none chosen yet</div><button class="btn sm" style="margin:6px 0">Choose folder…</button><div class="t-small">After choosing: "Change folder…".</div>
+  <button class="btn primary" id="importBtn" style="width:100%;margin-top:8px">Import</button><div class="t-small" style="margin-top:4px">Disabled until a preview is built and a target is chosen, while busy, or when already done.</div></div></div></div>
+ <div class="modal-bg hide" id="impModal" style="position:fixed;inset:0;z-index:60;border-radius:0"><div class="modal"><h3 class="t-section" style="margin-bottom:8px">Import into this project?</h3><p class="t-muted">The project already has content. These parts will be replaced.</p><div class="row" style="justify-content:flex-end"><button class="btn" id="impNo">Cancel</button><button class="btn primary" id="impYes">Import</button></div></div></div>
+</div>
+
+ </div>
+</div>
+
+<div class="modal-bg hide" id="redoModal" style="position:fixed;inset:0;z-index:60;border-radius:0"><div class="modal"><h3 class="t-section" style="margin-bottom:8px">Redo the brief with AI</h3><p class="t-muted">Every field the model may fill will be written again. A backup copy of the run is saved first (setting "Back up a run before redoing").</p><div class="row" style="justify-content:flex-end"><button class="btn" id="redoNo">Cancel</button><button class="btn cost primary" id="redoYes">Redo</button></div></div></div>
+
+<ul class="t-small" style="list-style:none;display:flex;gap:16px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface2);margin:16px 0 0"><li><b>Library:</b> 4 niches · 6 structures · 18 styles · 9 music · 3 extras</li><li><b>Run:</b> package approved</li><li><b>AI:</b> app model ready</li></ul>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+<p><b>Covers</b> inventory 03 "SCRIPT_GEN_WIZARD (Wizard)", all 7 steps. Template F. The step list on the left is clickable; the "Show step locks" switch applies the real lock rule (a step opens only after the previous one is approved) and shows the tooltip reasons.</p>
+<ul>
+<li><b>Header, empty states, Run all panel, agent route notice</b>: header with "Back to Runs"; run-all card shown here always (real app: only when approval = run-all). The empty state ("Go to Runs", "Opening the run…") is described in the card above; the "Waiting for your agent" notice (Check button, "Use the app model for this step" link) is not drawn: <i>not placed visually</i>, described only in this note.</li>
+<li><b>Step 1</b>: all 25 brief fields grouped in folded sections (see the form). Format shows 5 of 16 options (all 16 are in the real list), Look composite is Style + Variation + Look line. Side column: shot warning, Check + Approve, "What the choices mean", 1_Brief.md. Redo-with-AI opens the confirm dialog.</li>
+<li><b>Step 2</b>: web search, Research page import, Sources / Facts / three LinesBoxes / Terms / Show items tables and side cards. Source types, confidence levels as in the code.</li>
+<li><b>Step 3</b>: five Bible tabs. World, Direction, Props show a realistic subset of the field lists ("all fields in the real lists"); Characters has master list and the buttons.</li>
+<li><b>Step 4</b>: script (chapters, scene card) then shots (chapter card, one shot with every control and the folded "More choices"). Only one chapter and one shot are drawn; the rest repeat. Select lists show a subset.</li>
+<li><b>Steps 5, 6, 7</b>: as in inventory. Step 6 shows the YouTube form and a custom extra form; step 7 shows both warnings, the result buttons and the confirm dialog.</li>
+<li><b>AI buttons</b> are marked as credit-spending. The real inventory says the wizard shows no credit figure; the "credits" chip is a suggestion for the new design, to flag AI-spending buttons.</li>
+<li><b>Modes</b>: Standard and Pro only; same layout in both. In Simple the page is not offered.</li>
+<li><b>Auto-save</b>: no Save button, per the inventory.</li>
+</ul></div></details>
+</template>
+<script>window.PAGE={slug:'sg-wizard',title:'Script Generator wizard',crumb:'Script Generator'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ /* ---- Step 1 form built from data ---- */
+ function F(l,c,h,o){o=o||{};return '<div class="field"><label class="t-label">'+l+(o.req?'<span class="req"> *</span>':'')+(o.d?'<span class="dflt">(default)</span>':'')+'</label>'+c+(h?'<span class="help">'+h+'</span>':'')+(o.e?'<span class="iss">'+o.e+'</span>':'')+'</div>'}
+ function I(v,t){return '<input type="'+(t||'text')+'" value="'+v+'" disabled>'}
+ function S(a,sel){return '<select disabled>'+a.map(function(x){return '<option'+(x===sel?' selected':'')+'>'+x+'</option>'}).join('')+'</select>'}
+ function T(v,r){return '<textarea rows="'+(r||2)+'" disabled>'+v+'</textarea>'}
+ var fmt=['feature','short','microdrama','commercial','music-video','documentary','social','explainer','audiobook','animated-series','podcast','corporate','game-trailer','arch-viz','travel','devotional'];
+ var h='';
+ h+='<details class="acc" open><summary>The film <span class="meta">topic, niche, promise, audience, length, format</span></summary><div class="in">'+
+  F('Topic',T('The Jar That Lied'),'',{req:1})+
+  '<div class="g2">'+F('Niche',S(['General (no niche rules)','Folk tales for kids','Festival explainers','(not in the Library)'],'Folk tales for kids'),'Unknown ids show "(not in the Library)".',{req:1})+
+  F('Structure',S(["The niche's default",'Story arc (6 beats)','Three acts (5 beats)'],'Story arc (6 beats)'))+'</div>'+
+  F('Promise',T('A fox girl learns why lies grow too heavy to carry.'),'',{req:1})+F('Audience',T('Children 5 to 9 and their parents.'),'',{req:1})+
+  '<div class="g3">'+F('Length (seconds)',I(240,'number'),'',{req:1})+F('Seconds per shot',I(6,'number'),'',{req:1,d:1})+F('Aspect ratio',S(['16:9','9:16','1:1','4:5'],'16:9'),'',{req:1})+'</div>'+
+  F('Format',S(fmt,'animated-series'),'All 16 formats are listed here.',{req:1})+'</div></details>';
+ h+='<details class="acc" open><summary>Voice and words <span class="meta">language, on-screen text, narrator</span></summary><div class="in"><div class="g2">'+
+  F('Narration language',I('English'),'',{req:1})+F('On-screen text',S(['none','key terms','full quotes'],'key terms'))+
+  F('Narrator setup',S(['one narrator','narrator plus speaking characters','characters only'],'narrator plus speaking characters'))+F('Narrator voice',S(['man','woman','boy','girl'],'woman'))+
+  F('Tone',I('Gentle, a little funny'),'',{req:1})+F('Spoken cards',S(['on','off'],'on'))+'</div></div></details>';
+ h+='<details class="acc"><summary>Look <span class="meta">style, variation, look line, film look</span></summary><div class="in">'+
+  F('Look',
+   '<div class="g2"><div><label class="t-label">Style from the Library</label>'+S(['Write my own look','S12 Soft storybook','S03 Paper cut-out'],'S12 Soft storybook')+'</div><div><label class="t-label">Variation</label>'+S(['No variation','Golden hour','Rainy day'],'No variation')+'</div></div><div style="margin-top:6px"><label class="t-label">Look line</label>'+T('Hand-painted storybook, warm light, soft edges.',2)+'</div>',
+   'Styles are grouped by style group. When the style has no variations the select reads "No variations".',{req:1})+
+  F('Film look',I(''),'Optional.')+'</div></details>';
+ h+='<details class="acc"><summary>Cards <span class="meta">title, chapter banner and end card seconds</span></summary><div class="in"><div class="g3">'+F('Title card seconds',I(4,'number'))+F('Chapter banner seconds',I(2,'number'))+F('End card seconds',I(5,'number'))+'</div></div></details>';
+ h+='<details class="acc"><summary>Rules and sources <span class="meta">must include, must avoid, preferred sources</span></summary><div class="in">'+F('Must include',T('The jar swelling; Boru\'s advice'))+F('Must avoid',T('',2),'',{})+F('Preferred sources',T('Aesop; Jataka tales'))+'</div></details>';
+ h+='<details class="acc"><summary>Approval and extras <span class="meta">step-by-step or run-all, extras to write</span></summary><div class="in">'+
+  F('Approval','<fieldset class="fs" style="margin:0"><label class="cs"><input type="radio" name="ap2" disabled>Stop after each step</label> <label class="cs"><input type="radio" name="ap2" checked disabled>Run all</label></fieldset>')+
+  F('Extras','<div class="chips"><label class="cs"><input type="checkbox" checked disabled>YouTube metadata</label><label class="cs"><input type="checkbox" disabled>Shorts cutdowns</label><label class="cs"><input type="checkbox" disabled>Teacher worksheet</label><span class="cs">Old extra (not in the Library)</span></div>','Shows "none" when the Library has no extras with a form.')+'</div></details>';
+ $('briefForm').innerHTML=h;
+ /* ---- steps ---- */
+ var list=$('stepList'),panes=document.querySelectorAll('[data-p]');
+ function go(n){list.querySelectorAll('.stepb').forEach(function(b){b.classList.toggle('on',b.dataset.s===String(n))});panes.forEach(function(p){p.classList.toggle('on',p.dataset.p===String(n))});}
+ list.addEventListener('click',function(e){var b=e.target.closest('.stepb');if(b&&!b.disabled)go(b.dataset.s)});
+ $('lockSw').onclick=function(){this.classList.toggle('on');var on=this.classList.contains('on');
+  list.querySelectorAll('.stepb').forEach(function(b){var n=+b.dataset.s;var lock=on&&n>4;b.disabled=lock;b.title=lock?(n===7||n===6?'Approve the package (step 5) first':'Approve step '+(n-1)+' first'):'';
+   b.classList.toggle('done',n<=3);b.firstChild.nextSibling&&0});
+  if(on&&list.querySelector('.on')&&list.querySelector('.on').disabled)go(4);}
+ /* ---- bible sub tabs ---- */
+ $('bibleTabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('[data-bp]').forEach(function(p){p.classList.toggle('hide',p.dataset.bp!==b.dataset.b)})});
+ $('charList').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})});
+ /* ---- run all ---- */
+ var t;$('runAllBtn').onclick=function(){this.disabled=true;this.textContent='Running…';$('stopBtn').disabled=false;$('runAllMsg').textContent='Step 1 of 7: writing the brief…';
+  t=setTimeout(function(){$('runAllBtn').disabled=false;$('runAllBtn').textContent='Run all the steps';$('stopBtn').disabled=true;$('runAllMsg').textContent='Stopped at step 2: you must open and tick each source (research-tick).';go(2)},1400)};
+ $('stopBtn').onclick=function(){clearTimeout(t);$('runAllBtn').disabled=false;$('runAllBtn').textContent='Run all the steps';this.disabled=true;$('runAllMsg').textContent='Stopped (cancelled).'};
+ /* ---- research search ---- */
+ $('searchBtn').onclick=function(){this.textContent='Searching...';var b=this;setTimeout(function(){b.textContent='Search the web';$('results').classList.remove('hide');$('noRes').classList.add('hide')},500)};
+ $('results').addEventListener('change',function(){var n=0;this.querySelectorAll('.addbox').forEach(function(a){var o=a.closest('.act').querySelector('.openbox');o.disabled=!a.checked;if(!a.checked)o.checked=false;if(a.checked)n++});$('addTicked').textContent='Add the ticked ('+n+')'});
+ $('impNotes').onclick=function(){var o=$('impBox').classList.toggle('hide');this.setAttribute('aria-expanded',String(!o));this.textContent=o?"Import notes from this project's Research page":'Close'};
+ /* ---- dialogs ---- */
+ $('redoBrief').onclick=function(){$('redoModal').classList.remove('hide')};$('redoNo').onclick=$('redoYes').onclick=function(){$('redoModal').classList.add('hide')};
+ $('importBtn').onclick=function(){$('impModal').classList.remove('hide')};$('impNo').onclick=$('impYes').onclick=function(){$('impModal').classList.add('hide')};
+})();
+</script>
+<script>/*BEFORE-COPY*/(function(){var W=["Run all the steps"];var sec=0,done=[];function run(){var n=0;sec=0;document.querySelectorAll("#content button, #content a.btn").forEach(function(b){if(!b.offsetParent)return;var t=(b.textContent||"").trim();W.forEach(function(w){var ex=w.charAt(0)==="=";var first=w.indexOf("FIRST:")===0;var second=w.indexOf("SECOND:")===0;var x=first?w.slice(6):(second?w.slice(7):(ex?w.slice(1):w));if(ex?t!==x:t.indexOf(x)!==0)return;if(first||second){sec++;if(sec!==(first?1:2))return}if(!b.classList.contains("primary"))b.classList.add("primary");n++})});var d=document.getElementById("beforeTag");if(!d){d=document.createElement("div");d.id="beforeTag";d.style.cssText="position:fixed;left:276px;bottom:12px;z-index:99;background:#c2410c;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600";document.body.appendChild(d)}d.textContent="BEFORE the fix: "+n+" extra filled button(s) restored"}run();[200,600,1200,2500].forEach(function(ms){setTimeout(run,ms)});document.addEventListener("click",function(){setTimeout(run,60)})})();</script></body></html>

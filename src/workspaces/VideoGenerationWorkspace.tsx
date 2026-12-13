@@ -10,7 +10,9 @@ import type { FilmLookSettings } from '../services/filmLook';
 import { loadUseProjectFilmLook, saveUseProjectFilmLook, standaloneFilmLookText } from '../services/standaloneFilmLook';
 import { CameraChoiceSelects } from '../components/CameraChoiceSelects';
 import { compileCameraPrompt, isCameraChoiceEmpty, loadStandaloneCameraChoice, saveStandaloneCameraChoice, type CameraChoice } from '../services/cameraPromptCompiler';
-import { UploadIcon, SparklesIcon, DownloadIcon, VideoIcon } from '../components/icons';
+import { UploadIcon, SparklesIcon, DownloadIcon } from '../components/icons';
+import { ActionBar, CreditsMark } from '../components/calm/CalmParts';
+import './generatorsCalm.css';
 import { generateVideoWithVeo } from '../services/geminiService';
 import { getDefaultVideoModel, subscribeAiProviderDefaults } from '../services/aiProviderDefaults';
 import { getFalVideoCatalogEntry, pickCatalogAspect } from '../services/falVideoCatalog';
@@ -1947,49 +1949,30 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
       <div className="max-w-7xl mx-auto space-y-6">
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <section className="app-panel p-6 space-y-5">
-            <div className="workspace-hero">
-              <div className="workspace-hero__content">
-                <div className="workspace-hero__eyebrow">AI video generation</div>
-                <h2 className="workspace-hero__title">Create Videos</h2>
-                <p className="workspace-hero__body">
-                  Compose the scene, choose the engine, then add only the guides the model needs.
-                </p>
-              </div>
-              <div className="workspace-hero__icon apple-symbol">
-                <VideoIcon className="w-6 h-6" />
-              </div>
-              <div className="workspace-stat-grid">
-                <div className="workspace-stat">
-                  <VideoIcon className="workspace-stat__icon" />
-                  <div>
-                    <div className="workspace-stat__value">{modelOption?.label || 'Model'}</div>
-                    <div className="workspace-stat__label">Engine</div>
-                  </div>
-                </div>
-                <div className="workspace-stat">
-                  <SparklesIcon className="workspace-stat__icon" />
-                  <div>
-                    <div className="workspace-stat__value">{normalizedDurationSeconds}s</div>
-                    <div className="workspace-stat__label">Duration</div>
-                  </div>
-                </div>
-                <div className="workspace-stat">
-                  <UploadIcon className="workspace-stat__icon" />
-                  <div>
-                    <div className="workspace-stat__value">{aspectRatio}</div>
-                    <div className="workspace-stat__label">Format</div>
-                  </div>
-                </div>
-                <div className="workspace-stat">
-                  <SparklesIcon className="workspace-stat__icon" />
-                  <div>
-                    <div className="workspace-stat__value">
-                      {generationBlockers.length === 0 ? 'Ready' : `${generationBlockers.length} needed`}
-                    </div>
-                    <div className="workspace-stat__label">Readiness</div>
-                  </div>
-                </div>
-              </div>
+            <ActionBar title="Create Videos" hint="Compose the scene, choose the engine, then add only the guides the model needs.">
+              {isGenerating ? (
+                <button type="button" onClick={stopWaitingForGeneration} className="app-button app-secondary" data-testid="video-stop-waiting">
+                  Stop waiting
+                </button>
+              ) : (
+                <button
+                  onClick={handleGenerate}
+                  disabled={!canStartGeneration}
+                  className="app-button app-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <SparklesIcon className="w-4 h-4" />
+                  {generationBlockers.length > 0
+                    ? `Complete ${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'}`
+                    : generationError ? 'Retry Generation' : 'Generate Video'}
+                  {generationBlockers.length === 0 && generationCostEstimate ? <CreditsMark /> : null}
+                </button>
+              )}
+            </ActionBar>
+            <div className="ck-setup__chips gn-chips" aria-label="Current setup">
+              <span className="ck-setup__chip gn-chip"><span>Engine</span>{modelOption?.label || 'Model'}</span>
+              <span className="ck-setup__chip gn-chip"><span>Duration</span>{normalizedDurationSeconds}s</span>
+              <span className="ck-setup__chip gn-chip"><span>Format</span>{aspectRatio}</span>
+              <span className={`ck-setup__chip gn-chip${generationBlockers.length === 0 ? ' ck-setup__chip--on' : ''}`}><span>Readiness</span>{generationBlockers.length === 0 ? 'Ready' : `${generationBlockers.length} needed`}</span>
             </div>
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.9fr)]">
@@ -2758,22 +2741,6 @@ const VideoGenerationWorkspace: React.FC<VideoGenerationWorkspaceProps> = ({
                     ))}
                   </div>
                 </div>
-                {isGenerating ? (
-                  <button type="button" onClick={stopWaitingForGeneration} className="app-button app-secondary w-full" data-testid="video-stop-waiting">
-                    Stop waiting
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleGenerate}
-                    disabled={!canStartGeneration}
-                    className="app-button app-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <SparklesIcon className="w-4 h-4" />
-                    {generationBlockers.length > 0
-                      ? `Complete ${generationBlockers.length} item${generationBlockers.length === 1 ? '' : 's'}`
-                      : generationError ? 'Retry Generation' : 'Generate Video'}
-                  </button>
-                )}
                 <div className="rounded-lg border border-accent/30 bg-accent/10 p-3 text-xs text-accent">
                   <div className="flex items-center justify-between text-[10px] uppercase tracking-wide">
                     <span>Estimated Cost</span>

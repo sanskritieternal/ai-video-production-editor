@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>One filled button – simple demo</title>
+<style>
+body{margin:0;padding:28px;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:#f4f3f8;color:#16161f}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#555568;margin-bottom:22px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.box{background:#fff;border:2px solid #e4e4ec;border-radius:14px;padding:18px}
+.box.bad{border-color:#e08a5c}.box.good{border-color:#2f9e70}
+.tag{display:inline-block;font-weight:700;font-size:12px;border-radius:99px;padding:3px 10px;margin-bottom:10px;color:#fff}
+.bad .tag{background:#c2410c}.good .tag{background:#12805c}
+.title{font-size:18px;font-weight:700;margin-bottom:4px}.muted{color:#555568;font-size:13px;margin-bottom:14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid #d3d3df;background:#fff;color:#16161f}
+button.p{background:#4f46e5;border-color:#4f46e5;color:#fff;font-weight:600}
+.note{margin-top:14px;font-size:13px;color:#555568}
+.note b{color:#16161f}
+</style></head><body>
+<h1>One purple button per screen</h1>
+<div class="sub">Same page, same three buttons. Only the colour changed.</div>
+<div class="row">
+ <div class="box bad"><span class="tag">BEFORE</span>
+  <div class="title">Script</div><div class="muted">You wrote the story. What now?</div>
+  <div class="btns"><button class="p">✦ Analyze Script</button><button class="p">Open Storyboard</button><button>Save draft</button></div>
+  <div class="note"><b>Two purple buttons.</b> Which one should you press? Your eye jumps between them.</div></div>
+ <div class="box good"><span class="tag">AFTER</span>
+  <div class="title">Script</div><div class="muted">You wrote the story. What now?</div>
+  <div class="btns"><button class="p">✦ Analyze Script</button><button>Open Storyboard</button><button>Save draft</button></div>
+  <div class="note"><b>One purple button.</b> It is clear: analyze the script first. “Open Storyboard” still works, it is just grey now.</div></div>
+</div>
+<div class="row" style="margin-top:20px">
+ <div class="box bad"><span class="tag">BEFORE</span>
+  <div class="title">Voice</div><div class="muted">Three clips are ready to speak.</div>
+  <div class="btns"><button class="p">Speak 3 clips</button><button class="p">Dub</button><button class="p">Translate</button></div>
+  <div class="note"><b>Three purple buttons.</b> All look equally important.</div></div>
+ <div class="box good"><span class="tag">AFTER</span>
+  <div class="title">Voice</div><div class="muted">Three clips are ready to speak.</div>
+  <div class="btns"><button class="p">Speak 3 clips</button><button>Dub</button><button>Translate</button></div>
+  <div class="note"><b>One purple button</b> for the main job. Dub and Translate are extras, so they are grey.</div></div>
+</div>
+</body></html>

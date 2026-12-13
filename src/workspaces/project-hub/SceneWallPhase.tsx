@@ -414,6 +414,8 @@ import FilmingPhase from './FilmingPhase';
 import ScriptPhase from './ScriptPhase';
 import ConceptPhase from './ConceptPhase';
 import type { SceneWallState } from '../../types';
+import { ActionBar } from '../../components/calm/CalmParts';
+import './pipelineB.css';
 
 export type SceneWallPhaseProps = {
   handleDeepSyncSceneWallFromScript: (sourceName?: string) => Promise<void>;
@@ -447,73 +449,65 @@ const SceneWallPhase: React.FC<SceneWallPhaseProps> = ({
   storyBible,
 }) => (
 <div className="space-y-6">
-                                <div className="phase-bar phase-bar__row">
-                                    <div>
-                                        <h2 className="text-2xl font-bold text-fg">Scene Wall (Pro)</h2>
-                                        <p className="text-fg-muted text-sm mt-1">
-                                            The wall view of your storyboard for long scripts: reels, scene cards, parking and drag ordering. The scene strip in Storyboard and Filming follows the scene you pick here.
-                                        </p>
-                                        <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-fg-muted">
-                                            <span className="px-2 py-1 rounded-full bg-card border border-line">Shots: {shotPrompts.length}</span>
-                                            <span className="px-2 py-1 rounded-full bg-card border border-line">Characters: {sceneWallCharacterRefs.length}</span>
-                                            <span className="px-2 py-1 rounded-full bg-card border border-line">Environments: {references.filter((ref) => ref.type === 'environment').length}</span>
-                                            <span className="px-2 py-1 rounded-full bg-card border border-line">Script: {storyBible.script?.trim() ? 'Loaded' : 'Missing'}</span>
-                                        </div>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        {!sceneWallEnabled ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => onToggleSceneWallFeature?.(true)}
-                                                className="bg-action hover:brightness-110 text-white font-bold py-2 px-5 rounded-lg shadow-lg"
-                                            >
-                                                Activate Scene Wall Pro
-                                            </button>
-                                        ) : (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDeepSyncSceneWallFromScript('Project Context')}
-                                                    className="bg-raised hover:bg-raised-2 text-fg font-bold py-2 px-5 rounded-lg"
-                                                >
-                                                    Sync from Context
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleGenerateSceneWallOutfits}
-                                                    disabled={sceneWallCharactersWithBaseImage === 0}
-                                                    className="bg-action hover:brightness-110 disabled:bg-raised disabled:text-fg-muted text-white font-bold py-2 px-5 rounded-lg shadow-lg"
-                                                >
-                                                    Generate Outfits
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => onToggleSceneWallFeature?.(false)}
-                                                    className="bg-card hover:bg-raised text-fg font-bold py-2 px-5 rounded-lg border border-line"
-                                                >
-                                                    Disable
-                                                </button>
-                                            </>
-                                        )}
+<ActionBar title="Scene Wall (Pro)" hint="The wall view of your storyboard for long scripts: reels, scene cards, parking and drag ordering. The scene strip in Storyboard and Filming follows the scene you pick here.">
+                                    {!sceneWallEnabled ? (
                                         <button
                                             type="button"
-                                            onClick={() => setActivePhase('storyboard')}
+                                            onClick={() => onToggleSceneWallFeature?.(true)}
                                             className="app-button app-primary"
                                         >
-                                            Back to Storyboard
+                                            Activate Scene Wall Pro
                                         </button>
-                                    </div>
+                                    ) : (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeepSyncSceneWallFromScript('Project Context')}
+                                                className="app-button app-secondary"
+                                            >
+                                                Sync from Context
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleGenerateSceneWallOutfits}
+                                                disabled={sceneWallCharactersWithBaseImage === 0}
+                                                className="app-button app-primary"
+                                            >
+                                                Generate Outfits
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => onToggleSceneWallFeature?.(false)}
+                                                className="app-button app-quiet"
+                                            >
+                                                Disable
+                                            </button>
+                                        </>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => setActivePhase('storyboard')}
+                                        className="app-button app-secondary"
+                                    >
+                                        Back to Storyboard
+                                    </button>
+                                </ActionBar>
+                                <div className="pp-chips">
+                                    <span>Shots: {shotPrompts.length}</span>
+                                    <span>Characters: {sceneWallCharacterRefs.length}</span>
+                                    <span>Environments: {references.filter((ref) => ref.type === 'environment').length}</span>
+                                    <span>Script: {storyBible.script?.trim() ? 'Loaded' : 'Missing'}</span>
                                 </div>
 
                                 {!sceneWallEnabled && (
-                                    <div className="rounded-xl border border-warn/30 bg-warn/10 p-4 text-warn text-sm">
+                                    <div className="pp-note pp-note--warn">
                                         Scene Wall is optional in Pro mode. Activate it to unlock reel/scene cards, drag-and-drop ordering, and script-context sync.
                                     </div>
                                 )}
 
                                 {sceneWallEnabled && (
                                     onChangeSceneWallState ? (
-                                        <div className="h-[74vh] min-h-[640px] rounded-xl border border-line overflow-hidden">
+                                        <div className="pp-wall">
                                             <SceneWallWorkspace
                                                 sceneWall={sceneWallState}
                                                 onChange={onChangeSceneWallState}
@@ -524,7 +518,7 @@ const SceneWallPhase: React.FC<SceneWallPhaseProps> = ({
                                             />
                                         </div>
                                     ) : (
-                                        <div className="rounded-xl border border-danger/30 bg-danger/20 p-4 text-danger text-sm">
+                                        <div className="pp-note pp-note--bad">
                                             Scene Wall state is not connected in ProjectHub.
                                         </div>
                                     )

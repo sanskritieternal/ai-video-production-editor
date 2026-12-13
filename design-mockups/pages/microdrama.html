@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Microdrama</title>
+<link rel="stylesheet" href="../kit.css">
+<style>
+.md{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.beats{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:6px 0 14px}.beats i{display:block}
+.beats i:nth-child(1){width:16.6%;background:#c2410c}.beats i:nth-child(2){width:50%;background:#4f46e5}.beats i:nth-child(3){width:33.4%;background:#0369a1}
+.chk{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.chk:first-of-type{border-top:0}.chk .m{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none}
+.chk .m.ok{background:var(--ok-soft);color:var(--ok)}.chk .m.no{background:var(--warn-soft);color:var(--warn)}.chk b{display:block;font-size:13px}.chk span{font-size:12px;color:var(--fg3)}
+.phone{width:200px;aspect-ratio:9/16;margin:0 auto;border-radius:26px;border:6px solid var(--fg);background:linear-gradient(170deg,#2a3a5a,#4a2f5c 60%,#7a3d4f);position:relative;overflow:hidden;color:#fff}
+.phone::before{content:"";position:absolute;top:6px;left:50%;width:56px;height:6px;margin-left:-28px;border-radius:9px;background:#0008}
+.phone .cap{position:absolute;left:10px;right:10px;bottom:30px;font-size:11px;text-align:center;text-shadow:0 1px 3px #000}
+.phone .safe{position:absolute;inset:34px 8px 70px;border:1px dashed #ffffff55;border-radius:6px}
+.out{background:var(--sunken);border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;font-size:13px;user-select:text;min-height:90px}
+.pre{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pre button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r1);padding:8px 10px;cursor:pointer}.pre button:hover{border-color:var(--acc);background:var(--acc-soft)}
+.pre b{display:block;font-size:13px}.pre span{font-size:11px;color:var(--fg3)}
+.cl{display:flex;flex-wrap:wrap;gap:6px}.cl button{border:1px solid var(--line2);background:var(--surface);border-radius:99px;padding:5px 12px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.03em}.cl button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-fg)}
+.eqs{width:100%;height:150px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--r1)}
+.sl2{display:grid;grid-template-columns:1fr 70px;gap:10px;align-items:center}.sl2 input[type=range]{accent-color:var(--acc);width:100%}
+@media(max-width:1100px){.md{grid-template-columns:1fr}}
+</style></head>
+<body class="page">
+<div id="app"></div>
+<template id="page">
+<!-- Template: A/G hybrid (three-step pipeline as tabs: write, build prompt, master audio), content left + helper column right. Microdrama (9:16). -->
+<div class="row" style="margin-bottom:12px"><div><div class="t-page">Microdrama Studio Workspace</div><div class="t-muted">Automated 9:16 Mobile-First Production &amp; Screenplay Pipeline (Hook Formula)</div></div>
+ <span style="margin-left:auto" class="row"><span class="badge neutral">Simple mode label: 9:16 Microdrama</span><span class="badge ok">No credits, text only</span></span></div>
+
+<div data-tabs>
+ <div class="tabs"><button class="tab on" data-tab="script"><b>1</b>&nbsp; Screenplay (Hook Formula)</button><button class="tab" data-tab="prompt"><b>2</b>&nbsp; Video Prompt Formula</button><button class="tab" data-tab="audio"><b>3</b>&nbsp; Mobile EQ &amp; Audio</button></div>
+
+ <!-- ===== Tab 1 ===== -->
+ <div data-pane="script" style="margin-top:16px"><div class="md">
+  <div class="card">
+   <div class="card-h"><b class="t-section">Screenplay Draft (90s Beat Timeline)</b>
+    <span class="sp row"><button class="btn sm" data-preset="bill">💡 Billionaire Drama Presets</button><button class="btn sm" data-preset="enemy">⚡ Intense Enemies Presets</button></span></div>
+   <div class="beats" title="0-15s hook, 15-60s escalation, 60-90s freeze"><i></i><i></i><i></i></div>
+   <div class="field"><label class="t-label">Phase 1: The Hook (0 - 15 Seconds) - Immediate high crisis / betrayal</label>
+    <textarea id="p1" rows="4" placeholder="Enter mid-crisis (in media res). No setup. e.g., SLAP! 'You betrayed our contract marriage!'"></textarea></div>
+   <div class="field"><label class="t-label">Phase 2: The Escalation (15 - 60 Seconds) - Mini-conflicts &amp; 40s Climax Reversal</label>
+    <textarea id="p2" rows="5" placeholder="Layer intense mini-conflicts. REMEMBER to specify a major climax twist/reversal at precisely the 40-second mark!"></textarea></div>
+   <div class="field"><label class="t-label">Phase 3: The Freeze (60 - 90 Seconds) - Abrupt high-stakes cliffhanger</label>
+    <div class="cl" id="cl" style="margin-bottom:6px"><button class="on">DECISION FREEZE</button><button>IDENTITY FREEZE</button><button>THREAT FREEZE</button><button>BREAK FREEZE</button><button>Power Shift</button></div>
+    <div class="t-small" style="margin:-2px 0 6px">The chosen freeze is cosmetic: it is not used in the saved text.</div>
+    <textarea id="p3" rows="4" placeholder="Withhold resolution completely. Freeze characters at a devastating decision point, reveal, or sudden physical threat!"></textarea></div>
+   <button class="btn primary" style="width:100%" id="saveS">Save Screenplay to Project Bible</button>
+   <div class="t-small" style="margin-top:6px">Writes the script as three "=== PHASE n ... ===" blocks and sets the project type to micro-drama. An existing saved script is split back into the three boxes when the page opens.</div>
+   <div class="toast" id="tS" style="display:none;margin-top:8px">Detonation screenplay successfully saved to the active Story Bible!</div>
+  </div>
+  <aside>
+   <div class="card" style="margin-bottom:12px"><div class="card-h"><b class="t-section">Peak-Moment Pacing Checklist</b></div>
+    <div class="chk"><span class="m no" id="m1">!</span><div><b>Peak-Conflict Hook (0-15s)</b><span>Must start directly mid-crisis (e.g. slaps, betrayals, sudden reveals).</span></div></div>
+    <div class="chk"><span class="m no" id="m2">!</span><div><b>40-Second Dopamine Jolt / Reversal</b><span>Pacing requires a powerful plot twist/reversal at the 40-second mark.</span></div></div>
+    <div class="chk"><span class="m no" id="m3">!</span><div><b>Cliffhanger Freeze (No Closure)</b><span>Must deny closure completely using one of the 5 cliffhanger templates.</span></div></div>
+    <div class="t-small">Live checks (green tick or warning); the rules are keyword and length checks.</div></div>
+   <div class="card flat"><b class="t-section">Technical Framing Tips</b><p class="t-muted" style="margin-bottom:0">Frame faces tight for a phone screen. A 48mm portrait focal length keeps faces natural and leaves room for captions near the bottom.</p><p class="t-muted" style="margin:6px 0 0">When drafting the actions, frame human drama in <b>48mm (2.0x) portrait focal lengths</b> to compress faces beautifully and simulate optical bokeh on modern mobile sensors (iPhone 15 Pro). Avoid placing character heads on the portrait edge boundaries to prevent wide-angle stretching.</p></div>
+  </aside></div>
+  <div class="modal-bg" id="rep" style="display:none;margin-top:14px"><div class="modal"><b class="t-section">Replace text?</b><p class="t-muted">Replace your current Hook / Escalation / Freeze Frame text with this preset? This cannot be undone.</p>
+   <div class="row" style="justify-content:flex-end"><button class="btn" id="repNo">Cancel</button><button class="btn danger" id="repYes">Replace text</button></div></div></div>
+ </div>
+
+ <!-- ===== Tab 2 ===== -->
+ <div data-pane="prompt" style="display:none;margin-top:16px"><div class="md">
+  <div class="card">
+   <div class="card-h"><b class="t-section">Engine-Specific Video Prompt Builder (9:16 Vertical)</b></div>
+   <div class="grid2">
+    <div class="field"><label class="t-label">Subgenre &amp; Visual Aesthetics</label><select id="sub"><option>Contemporary Drama</option><option selected>Billionaire Romance</option><option>Enemies to Lovers</option><option>Historical Period</option><option>Mystical Fantasy</option><option>Cozy Small Town</option></select></div>
+    <details class="acc"><summary>What each subgenre is for</summary><div class="in"><ul class="t-small" style="margin:0;padding-left:16px"><li><b>Contemporary Drama</b>: Perfect for viral modern-day romance or career climbs.</li><li><b>Billionaire Romance</b>: Heavy corporate power play, hidden contracts, high glamour.</li><li><b>Enemies to Lovers</b>: Sizzling chemistry, sudden standoffs, tight breathing gaps.</li><li><b>Historical Period</b>: Vengeful royalty, forbidden historical ties, elegance.</li><li><b>Mystical Fantasy</b>: Werewolves, vampires, secret mates, alphas.</li><li><b>Cozy Small Town</b>: Healing paths, reunion, secrets, warm intimacy.</li></ul></div></details>
+    <div class="field"><label class="t-label">iPhone Pro Portrait Lens Crop</label><select id="lens"><option>13mm (0.5x) Ultra-Wide</option><option>24mm (1.0x) Main Wide</option><option>28mm (1.2x) Street Wide</option><option selected>48mm (2.0x) portrait Crop</option><option>77mm (3.0x) telephoto</option></select></div></div>
+   <div class="field"><label class="t-label">Target Video Model Engine</label>
+    <div class="seg" id="eng"><button class="on">Kling 2.6 (Emotions)</button><button>Veo 3 (Camera Moves)</button><button>SeaDance (Intimacy)</button></div></div>
+   <details class="acc" open><summary>Character Archetypes (Midjourney V7 formula)<span class="meta">6 presets</span></summary><div class="in">
+    <div class="t-small" style="margin-bottom:8px">Loads ready-to-render character profiles with emotional triggers.</div>
+    <div class="field" style="max-width:240px"><label class="t-label">Set Character Age:</label><input type="number" min="18" max="100" value="28" id="age"></div>
+    <div class="pre" id="arch"><button data-a="The Ice King CEO"><b>The Ice King CEO</b><span>Cold, controlled, hides a wound</span></button><button data-a="The Fallen Heiress"><b>The Fallen Heiress</b><span>Proud, ruined, rising</span></button><button data-a="The Fake Fiancee"><b>The Fake Fiancee</b><span>Playing a role that gets real</span></button><button data-a="The Fated Mate"><b>The Fated Mate</b><span>Drawn by something unseen</span></button><button data-a="The Cursed Alpha"><b>The Cursed Alpha</b><span>Power with a price</span></button><button data-a="The Phoenix Rising"><b>The Phoenix Rising</b><span>Back from the ashes</span></button></div>
+    <div class="t-small" style="margin-top:6px">Click replaces the Lead Character name and the Shot description (age filled in).</div></div></details>
+   <details class="acc" open><summary>Cinematic 9:16 Environment Presets<span class="meta">4 presets</span></summary><div class="in"><div class="pre" id="env"><button data-e="The Power Office"><b>The Power Office</b></button><button data-e="The Penthouse Palace"><b>The Penthouse Palace</b></button><button data-e="The Moonlit Forest"><b>The Moonlit Forest</b></button><button data-e="The Alpha's Den"><b>The Alpha's Den</b></button></div><div class="t-small" style="margin-top:6px">Click replaces the Shot description.</div></div></details>
+   <div class="field" style="margin-top:12px"><label class="t-label">Lead Character Name / Subject</label><input type="text" id="lead" placeholder="e.g. Evelyn (betrayed wife, white silk dress)"></div>
+   <div class="field"><label class="t-label">Shot Action &amp; Narrative Description</label><textarea id="shot" rows="3" placeholder="Describe the action and expression in detail..."></textarea></div>
+   <div class="row" style="margin-bottom:6px"><b>Generated Model-Calibrated Prompt</b><span class="badge acc" id="eb">Kling 2.6 engine preset active</span></div>
+   <div class="out" id="out">Fill the character and shot to build a prompt.</div>
+   <div class="t-small" style="margin:4px 0 10px">Read-only; rebuilds on every change; the text can be selected.</div>
+   <button class="btn primary" id="inj">Inject into Storyboard / Shot List</button>
+   <div class="t-small" style="margin-top:6px">Adds a shot with the next shot number, the environment "Rainy City Street", the lens as camera angle and the subgenre as lighting preset.</div>
+   <div class="toast" id="tI" style="display:none;margin-top:8px"></div>
+  </div>
+  <aside>
+   <div class="card" style="margin-bottom:12px"><b class="t-section">Phone preview</b><div class="t-small" style="margin-bottom:8px">9:16 frame with a caption-safe area.</div><div class="phone"><div class="safe"></div><div class="cap" id="cap">Your shot appears here</div></div></div>
+   <div class="card" style="margin-bottom:12px"><b class="t-section">Engine Highlights</b><ul class="t-muted" style="margin:6px 0 0;padding-left:18px"><li><b>Kling 2.6:</b> best at faces and emotion.</li><li><b>Veo 3:</b> strong camera moves.</li><li><b>SeaDance:</b> close, intimate framing.</li></ul></div>
+   <div class="card flat"><b class="t-section">Visual Style Spec</b><div class="act"><div class="tx"><b>Current Palette</b><span id="pal">Gold, deep navy, ivory</span></div></div><div class="act"><div class="tx"><b>Current Lighting</b><span id="lit">Soft key with warm rim light</span></div></div></div>
+  </aside></div></div>
+
+ <!-- ===== Tab 3 ===== -->
+ <div data-pane="audio" style="display:none;margin-top:16px"><div class="md">
+  <div class="card">
+   <div class="card-h"><b class="t-section">Mobile-First EQ &amp; Audio Mastering Console</b></div>
+   <div class="act" style="border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px"><label class="switch on" id="hpf"><i></i></label><div class="tx"><b>Steep HPF Filter (80Hz)</b><span>Cuts low distortion on tiny phone speakers.</span></div></div>
+   <div style="margin-top:12px">
+    <div class="field"><label class="t-label">Dialogue Boost at 2.5kHz (Clarity)</label><div class="sl2"><input type="range" min="0" max="8" step=".5" value="3.5" data-s="d"><b><span data-v="d">3.5</span> dB</b></div><span class="t-small">Intelligibility in noisy environments.</span></div>
+    <div class="field"><label class="t-label">Vocal Intimacy Boost at 3.0kHz</label><div class="sl2"><input type="range" min="0" max="6" step=".5" value="3" data-s="v"><b><span data-v="v">3</span> dB</b></div><span class="t-small">Brings vocals forward for close-up face framing.</span></div>
+    <div class="field"><label class="t-label">Crisp High-Shelf Boost at 12kHz</label><div class="sl2"><input type="range" min="0" max="5" step=".5" value="2" data-s="h"><b><span data-v="h">2</span> dB</b></div><span class="t-small">Crystalline sparkle on earbuds.</span></div>
+    <div class="field"><label class="t-label">Target Loudness (Integrated)</label><div class="sl2"><input type="range" min="-16" max="-6" step="1" value="-10" data-s="l"><b><span data-v="l">-10</span> LUFS</b></div><span class="t-small">Social standard feed volume matches.</span></div>
+    <div class="field"><label class="t-label">Cliffhanger Audio Design</label><select><option>Hold Unresolved Suspended Chords (sus2/sus4/diminished)</option><option>Sudden Vacuum of Silence (Anxiety cliffhanger spike)</option><option>Subliminal Low 110 BPM Heartbeat pulse</option></select></div>
+   </div>
+   <button class="btn primary" id="addA">Add Audio Specifications to the Guidelines (notes only)</button>
+   <div class="toast" id="tA" style="display:none;margin-top:8px">Added to the production guidelines as notes. This does not change the export; export loudness is set on the Export page.</div>
+   <div class="t-small" style="margin-top:6px">Settings on this tab are local: they reset when the page is opened again. Only the guidelines note is saved to the project.</div>
+  </div>
+  <aside><div class="card"><div class="card-h"><b class="t-section">Mobile EQ Profile Curve</b><span class="sp badge ok" id="mf">Mobile Filter Active</span></div>
+   <svg class="eqs" viewBox="0 0 320 150" preserveAspectRatio="none"><g stroke="var(--line)"><line x1="0" y1="75" x2="320" y2="75"/><line x1="80" y1="0" x2="80" y2="150"/><line x1="160" y1="0" x2="160" y2="150"/><line x1="240" y1="0" x2="240" y2="150"/></g><path id="curve" d="" fill="none" stroke="var(--acc)" stroke-width="2.5"/></svg>
+   <div class="row" style="justify-content:space-between;margin-top:6px"><span class="chip">80Hz</span><span class="chip">1kHz</span><span class="chip">4kHz</span><span class="chip">15kHz</span></div>
+   <div class="t-small" style="margin-top:6px">The curve reacts to the HPF switch and the sliders.</div></div></aside></div></div>
+</div>
+
+<details class="acc" style="margin-top:20px"><summary>Coverage notes</summary><div class="in t-muted">
+ <p><b>Inventory:</b> MICRODRAMA in 02-project-group-pages.md. The three header tabs are kept as numbered steps of the 9:16 pipeline: Screenplay, Video Prompt, Mobile EQ &amp; Audio.</p>
+ <p><b>Gap pass:</b> 8 strings added, 0 judged noise: the full framing tip text and a "What each subgenre is for" accordion with the six subgenre descriptions.</p>
+ <p><b>Placed:</b> both preset buttons with the replace dialog; three phase boxes, five freeze toggles, save button and toast; pacing checklist and framing tips; subgenre, lens, engine toggle, archetype presets with age, environment presets, lead name, shot description, generated prompt with engine badge, inject button and toast, Engine Highlights, Visual Style Spec; HPF switch, four sliders, cliffhanger select, guidelines button, EQ curve.</p>
+ <p><b>Simple / Standard:</b> only the page label changes ("9:16 Microdrama" in Simple). Pro is shown.</p>
+ <p><b>Added for design, not in the real page:</b> a beat bar, a phone preview. Not placed: the third, unused generic preset (it has no button). Preset texts here are short examples, not the real canned dialogue.</p></div></details>
+</template>
+<script>window.PAGE={slug:'microdrama',title:'Microdrama',crumb:'Assets'}</script>
+<script src="../shell.js"></script>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)};
+ var PRE={bill:['SLAP! "You betrayed our contract marriage!" Her ring hits the marble floor.','At 40 seconds the board reveals she owns the company. He freezes; she walks out.','He lifts the phone: one name on the screen. Cut. Freeze.'],enemy:['He grips her wrist in the rain. "You lied to the court."','At 40 seconds the witness recants and the room turns on him.','Headlights. A hand on the door. Freeze on her face.']};
+ var pend=null;
+ document.querySelectorAll('[data-preset]').forEach(function(b){b.onclick=function(){pend=b.dataset.preset;if($('p1').value||$('p2').value||$('p3').value)$('rep').style.display='';else apply()}});
+ function apply(){var p=PRE[pend];$('p1').value=p[0];$('p2').value=p[1];$('p3').value=p[2];$('rep').style.display='none';check()}
+ $('repYes').onclick=apply;$('repNo').onclick=function(){$('rep').style.display='none'};
+ document.querySelectorAll('#cl button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#cl button').forEach(function(x){x.classList.toggle('on',x===b)})}});
+ function mark(id,ok){var m=$(id);m.className='m '+(ok?'ok':'no');m.textContent=ok?'✓':'!'}
+ function check(){mark('m1',/slap|betray|lied|grips|reveal|crisis|!/i.test($('p1').value)&&$('p1').value.length>20);mark('m2',/40|twist|revers|recant/i.test($('p2').value));mark('m3',$('p3').value.length>20)}
+ ['p1','p2','p3'].forEach(function(i){$(i).addEventListener('input',check)});
+ function toast(id,t){var e=$(id);if(t)e.textContent=t;e.style.display='';setTimeout(function(){e.style.display='none'},3000)}
+ $('saveS').onclick=function(){toast('tS')};$('addA').onclick=function(){toast('tA')};
+ var PAL={'Contemporary Drama':['Slate, white, amber','Natural window light'],'Billionaire Romance':['Gold, deep navy, ivory','Soft key with warm rim light'],'Enemies to Lovers':['Crimson, charcoal','Hard side light'],'Historical Period':['Sepia, burgundy','Candlelight'],'Mystical Fantasy':['Teal, violet, silver','Moonlit haze'],'Cozy Small Town':['Cream, sage, rust','Golden hour']};
+ function build(){var eng=document.querySelector('#eng .on').textContent;var lens=$('lens').value;$('eb').textContent=eng.split(' (')[0]+' engine preset active';
+  var l=$('lead').value,s=$('shot').value;$('out').textContent=(l||s)?('['+eng.split(' (')[0]+'] 9:16 vertical, '+lens+'. Subject: '+l+'. '+s+' Style: '+$('sub').value+'.'):'Fill the character and shot to build a prompt.';
+  $('cap').textContent=s||'Your shot appears here';var p=PAL[$('sub').value];$('pal').textContent=p[0];$('lit').textContent=p[1]}
+ ['lead','shot','sub','lens'].forEach(function(i){$(i).addEventListener('input',build)});
+ document.querySelectorAll('#eng button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#eng button').forEach(function(x){x.classList.toggle('on',x===b)});build()}});
+ document.querySelectorAll('#arch button').forEach(function(b){b.onclick=function(){$('lead').value=b.dataset.a+' ('+$('age').value+')';$('shot').value=b.dataset.a+', age '+$('age').value+', stands rigid with a trembling jaw.';build()}});
+ document.querySelectorAll('#env button').forEach(function(b){b.onclick=function(){$('shot').value=b.dataset.e+': tall windows, cold light, one figure in frame.';build()}});
+ $('inj').onclick=function(){toast('tI','Successfully added Shot #21 to the main project storyboard!')};
+ var V={d:3.5,v:3,h:2,l:-10};document.querySelectorAll('[data-s]').forEach(function(r){r.oninput=function(){V[r.dataset.s]=+r.value;document.querySelector('[data-v='+r.dataset.s+']').textContent=r.value;curve()}});
+ $('hpf').onclick=function(){this.classList.toggle('on');curve()};
+ function curve(){var hp=$('hpf').classList.contains('on');$('mf').style.display=hp?'':'none';var y=function(db){return 75-db*7};
+  var d='M0,'+(hp?140:75)+' L'+(hp?30:20)+','+(hp?95:75)+' L80,'+(hp?75:75)+' L160,'+y(V.d)+' L200,'+y(V.v)+' L270,'+y(V.h)+' L320,'+y(V.h*.6);$('curve').setAttribute('d',d)}
+ curve();build();
+})();
+</script>
+</body></html>

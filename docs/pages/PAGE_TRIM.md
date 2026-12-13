@@ -27,3 +27,4 @@ Use this page to assemble a rough cut fast and fine tune where clips meet. The p
 - Shortcuts include F9 for Smart Insert, Shift+F9 for Append and F12 for Place on Top.
 - Drag the divider to resize the timelines.
 - Cutting here does not use credits.
+- In the Calm single sidebar style the media pool is narrower, so the viewer is larger. Nothing else changes.

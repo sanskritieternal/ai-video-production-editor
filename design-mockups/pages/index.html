@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><title>All page mockups</title>
+<link rel="stylesheet" href="../kit.css">
+<style>body{margin:0}.w{max-width:1100px;margin:0 auto;padding:24px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}a.p{display:block;text-decoration:none;color:var(--fg);border:1px solid var(--line);background:var(--surface);border-radius:var(--r2);padding:12px 14px}a.p:hover{border-color:var(--acc)}a.p small{display:block;color:var(--fg3)}h2{margin:26px 0 10px;font-size:15px}</style></head>
+<body><div class="w"><div class="row"><div><div class="t-over">New design · page mockups</div><div class="t-page">All pages</div><div class="t-muted">Every page uses the approved kit and the single sidebar. Click a page; use the sidebar to move around.</div></div><span style="margin-left:auto"><button class="btn sm" onclick="var d=document.documentElement;d.dataset.theme=d.dataset.theme=='dark'?'light':'dark'">Light / Dark</button></span></div>
+<div id="out"></div></div>
+<script>
+const G=[
+['Project pipeline (9 steps)',[['script','1 · Script'],['world','2 · World'],['concept','3 · Concept'],['storyboard','4 · Storyboard'],['filming','5 · Filming'],['pipeline-review','6 · Review'],['marketing','7 · Marketing'],['publishing','8 · Publishing'],['export','9 · Export / Deliver']]],
+['Tool under Storyboard (not a numbered step)',[['pipeline-director','Director (shot list with cinematic direction)']]],
+['Workspace',[['dashboard','Dashboard'],['projects','Projects'],['distribution','Distribution'],['team','Team']]],
+['Create',[['images','Images'],['design','Design'],['avatar','Avatar'],['world-gen','World'],['video','Video'],['nodes','Nodes'],['voice','Voice'],['sound','Sound'],['set-design','Set Design'],['scene-map','Scene Map'],['previs','3D Previs'],['scriptflow','ScriptFlow'],['bulk-queue','Bulk queue'],['import','Import']]],
+['Edit',[['timeline','Timeline'],['photo','Photo'],['upscale','Upscale'],['composite','Composite'],['trim','Trim'],['color','Color']]],
+['Review',[['analysis','Analysis'],['ai-assistant','AI Assistant'],['review-director','Director (review)'],['requests','Requests']]],
+['Script Generator',[['sg-runs','Runs'],['sg-wizard','Wizard'],['sg-library','Library'],['sg-settings','Generator settings']]],
+['Assets',[['library','Library'],['moodboard','Moodboard'],['brand-kit','Brand Kit'],['research','Research'],['plugins','Plugins'],['microdrama','Microdrama'],['local-ai','Local AI']]],
+['Help and settings',[['guide','Guide'],['changelog','Changelog'],['mcp','MCP'],['design-system','Design system'],['settings','Settings']]]];
+document.getElementById('out').innerHTML=G.map(([t,l])=>`<h2 class="t-over">${t}</h2><div class="g">${l.map(([s,n])=>`<a class="p" href="${s}.html"><b>${n}</b><small>${s}.html</small></a>`).join('')}</div>`).join('');
+</script></body></html>
