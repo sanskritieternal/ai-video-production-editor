@@ -37,7 +37,7 @@ import type { DialogSpec } from './photo-pro/panels.tsx';
 import { photoEditor } from './photo-pro/editorStore.ts';
 import type { PhotoSession } from './photo-pro/editorStore.ts';
 import { cloneSampleLayers, cloneStrokeOffset } from './photo-pro/cloneStamp.ts';
-import { alphaBounds, colourRange, combineAlpha, growSelectionAlpha, magicWand, parseHexColour, shrinkSelectionAlpha } from './photo-pro/selectionOps.ts';
+import { TONAL_RANGES, alphaBounds, borderSelectionAlpha, colourRange, combineAlpha, growSelectionAlpha, luminosityRange, magicWand, parseHexColour, shrinkSelectionAlpha, smoothSelectionAlpha } from './photo-pro/selectionOps.ts';
 import { ASSISTANT_UNSAVED_ID_KEY } from '../services/assistantConversations';
 import { usePhotoAiLiveCommands } from './photo-pro/usePhotoAiLiveCommands';
 import ShotMatchPanel, { openShotMatchPanel, type ShotMatchHost } from './photo-pro/ShotMatchPanel.tsx';
@@ -1366,12 +1366,16 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     return selectByColour('Color range', true, mode, (data, d) => colourRange(data, d.width, d.height, rgb, fuzziness));
   }, [say, selectByColour]);
 
-  const resizeSelection = useCallback((direction: 'grow' | 'shrink', radius: number): boolean => {
+  /** Tonal range (shadows, midtones, highlights or custom) of the visible picture. */
+  const selectTonalRange = useCallback(async (low: number, high: number, softness: number, mode: SelectionMode): Promise<boolean> =>
+    selectByColour('Tonal range', true, mode, (data, d) => luminosityRange(data, d.width, d.height, low, high, softness)), [selectByColour]);
+
+  const resizeSelection = useCallback((direction: 'grow' | 'shrink' | 'border' | 'smooth', radius: number): boolean => {
     const d = docRef.current;
     const mask = store.get(d?.selection?.pixelKey);
     if (!d || !mask) { say('There is no selection.'); return false; }
-    const label = direction === 'grow' ? 'Grow selection' : 'Shrink selection';
-    const change = direction === 'grow' ? growSelectionAlpha : shrinkSelectionAlpha;
+    const label = { grow: 'Grow selection', shrink: 'Shrink selection', border: 'Border selection', smooth: 'Smooth selection' }[direction];
+    const change = { grow: growSelectionAlpha, shrink: shrinkSelectionAlpha, border: borderSelectionAlpha, smooth: smoothSelectionAlpha }[direction];
     const alpha = change(alphaOfCanvas(mask, d.width, d.height), d.width, d.height, radius);
     const bounds = alphaBounds(alpha, d.width, d.height);
     commitSelection(bounds ? canvasFromAlpha(alpha, d.width, d.height) : null, bounds, label);
@@ -2174,9 +2178,31 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
     });
   };
 
-  const openResizeSelectionDialog = (direction: 'grow' | 'shrink') => {
+  const openResizeSelectionDialog = (direction: 'grow' | 'shrink' | 'border' | 'smooth') => {
     if (!docRef.current?.selection) return;
-    setDialog({ id: `${direction}-selection`, title: direction === 'grow' ? 'Grow selection' : 'Shrink selection', fields: [{ kind: 'number', id: 'radius', label: 'By', value: 4, min: 1, max: 500, unit: 'px' }], onOk: (vals) => { resizeSelection(direction, Number(vals.radius)); } });
+    const title = { grow: 'Grow selection', shrink: 'Shrink selection', border: 'Border selection', smooth: 'Smooth selection' }[direction];
+    const label = direction === 'border' ? 'Width' : direction === 'smooth' ? 'Radius' : 'By';
+    setDialog({ id: `${direction}-selection`, title, fields: [{ kind: 'number', id: 'radius', label, value: direction === 'border' ? 8 : 4, min: 1, max: 500, unit: 'px' }], onOk: (vals) => { resizeSelection(direction, Number(vals.radius)); } });
+  };
+
+  const openTonalRangeDialog = () => {
+    if (!docRef.current) return;
+    setDialog({
+      id: 'tonal-range',
+      title: 'Select by tonal range',
+      fields: [
+        { kind: 'select', id: 'range', label: 'Range', value: 'highlights', options: [{ value: 'shadows', label: 'Shadows' }, { value: 'midtones', label: 'Midtones' }, { value: 'highlights', label: 'Highlights' }, { value: 'custom', label: 'Custom (use the two values below)' }] },
+        { kind: 'number', id: 'low', label: 'Custom: darkest', value: 0, min: 0, max: 255 },
+        { kind: 'number', id: 'high', label: 'Custom: brightest', value: 255, min: 0, max: 255 },
+        { kind: 'number', id: 'softness', label: 'Softness', value: 20, min: 0, max: 255 },
+        { kind: 'select', id: 'mode', label: 'Selection', value: 'new', options: SELECTION_MODES.map((m) => ({ value: m.id, label: m.label })) },
+      ],
+      onOk: (vals) => {
+        const range = String(vals.range);
+        const [low, high] = range === 'custom' ? [Number(vals.low), Number(vals.high)] : TONAL_RANGES[range as keyof typeof TONAL_RANGES];
+        void selectTonalRange(low, high, Number(vals.softness), vals.mode as SelectionMode);
+      },
+    });
   };
 
   const openFly = (fly: FlyPanel) => setDock((cur) => ({ ...cur, fly: cur.fly === fly ? null : fly }));
@@ -2522,8 +2548,17 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
           break;
         case 'grow':
         case 'shrink':
+        case 'border':
+        case 'smooth':
           if (!resizeSelection(args.mode, Number(args.pixels))) fail('The selection could not be changed.');
           break;
+        case 'tonal-range': {
+          const named = TONAL_RANGES[args.range as keyof typeof TONAL_RANGES];
+          const low = named ? named[0] : Number(args.low ?? 0);
+          const high = named ? named[1] : Number(args.high ?? 255);
+          if (!(await selectTonalRange(low, high, Number(args.softness ?? 20), combine))) fail('Tonal range failed.');
+          break;
+        }
         default:
           throw new Error(`Unknown selection mode ${String(args.mode)}.`);
       }
@@ -2857,6 +2892,7 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
         sep,
         item('subject', 'Subject (AI)', () => void selectSubject(), { disabled: !hasDoc || Boolean(busy) }),
         item('color-range', 'Color Range …', openColourRangeDialog, { disabled: !hasDoc }),
+        item('tonal-range', 'Tonal Range …', openTonalRangeDialog, { disabled: !hasDoc }),
         sep,
         item('feather', 'Feather …', openFeatherDialog, { disabled: !hasSel }),
         item('modify', 'Modify', undefined, {
@@ -2864,6 +2900,8 @@ const PhotoWorkspace: React.FC<PhotoWorkspaceProps> = ({ onAddGeneratedMedia, se
           submenu: [
             item('grow', 'Grow …', () => openResizeSelectionDialog('grow'), { disabled: !hasSel }),
             item('shrink', 'Shrink …', () => openResizeSelectionDialog('shrink'), { disabled: !hasSel }),
+            item('border', 'Border …', () => openResizeSelectionDialog('border'), { disabled: !hasSel }),
+            item('smooth', 'Smooth …', () => openResizeSelectionDialog('smooth'), { disabled: !hasSel }),
           ],
         }),
         sep,

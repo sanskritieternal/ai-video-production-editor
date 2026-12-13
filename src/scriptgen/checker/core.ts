@@ -6,6 +6,7 @@ import {
 } from '../../data/shotPresetIds.ts';
 import type { Beat, YoutubeLimits } from '../types.ts';
 import { checkAppQa } from './appQa.ts';
+import { checkCameraGrammar } from './cameraGrammar.ts';
 import { checkStructure } from './structure.ts';
 import { checkYoutube } from './youtube.ts';
 import { filmLookWarnings, filmOverrideWarning } from './filmLook.ts';
@@ -31,6 +32,8 @@ export type CheckContext = {
   youtubeLimits?: YoutubeLimits;
   /** When the Library's YouTube limits were last checked (YYYY-MM-DD), for the reminder that step 6 shows. The check itself does not read it. */
   youtubeLimitsCheckedOn?: string;
+  /** Also warn about camera grammar in the shots (opposite moves in a row, a flipped screen side, a jump cut; audit B-038). The frozen Python answers have none of these lines, so it is off unless set. */
+  cameraGrammar?: boolean;
 };
 
 export type CheckResult = { errors: string[]; warnings: string[]; shots: number; scenes: number };
@@ -474,6 +477,7 @@ export const checkProject = (files: ProjectFiles, ctx: CheckContext): CheckResul
   }
   checkStructure(brief, bible, shots, E, W, ctx);
   checkAppQa(brief, chars, shots, speakersByScene, W);
+  if (ctx.cameraGrammar) checkCameraGrammar(shots, W);
   checkYoutube(files.youtube === undefined ? undefined : files.youtube.replace(/\r\n?/g, '\n'), brief, bible, shots, sceneSecs, E, W, ctx.youtubeLimits);
   return { errors: E, warnings: W, shots: shots.length, scenes: scenes.length };
 };
