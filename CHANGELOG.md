@@ -14,6 +14,10 @@ Checked and not checked: unit-tested only (the cleaning, the request, the limits
 
 ### Fixed
 
+- Filming: the camera hint for a feeling no longer fires on a denied one ("she is not afraid" gave the fear camera), and "terrified" counts as fear (audit B-007, APP-790). Unit-tested only.
+- Script Generator: a niche's "Checklist before finishing" is now sent to the model in the plan, chapter and shot steps (audit C-010, APP-791). Unit-tested only; no model was asked.
+- Script Generator: the checker now also warns about camera grammar in the shots, such as opposite moves in a row or a jump cut (audit B-038, APP-793). Unit-tested only.
+- Keyboard: a "Skip to the page" link is the first Tab stop (audit A-018, APP-792). Checked in the source only, not seen in the editor.
 - Plain web browser: calls to fal, Replicate, Runway, xAI and the moodboard web reader no longer go through the third-party service corsproxy.io, which could see your API key (APP-720). In a plain browser they now stop at once and say the provider needs the desktop app; the key goes nowhere except the provider's own address. The desktop app is not changed.
 - Filming: a project drawn in a painted, illustrated or cartoon style (for example "Bright 2D cartoon") is no longer asked for a photoreal clip (APP-731, plan 52). The video prompt now names the art style at its start and its end, carries the looks of the shot's characters and place from Concept, and leaves out photo words (photorealistic, cinematic, lens, bokeh, film grain) and the lens preset. The motion-prompt writer is told the style too. Projects with a photographic style get the same prompts as before.
 - Filming: the line asking the model to keep the look of the reference pictures says "characters" instead of "people", and is left out when no picture is sent with the clip.
