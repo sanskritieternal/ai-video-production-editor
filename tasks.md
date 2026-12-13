@@ -23,7 +23,7 @@ Check that this file is current: `python tracker/build_tasks.py --check`.
 | Source | Open |
 |---|---|
 | Tracker rows (APP, GEN) | 46 |
-| Owner list (O-, L-) | 100 |
+| Owner list (O-, L-) | 101 |
 | Plans in future-improvements/ | 8 of 79 |
 | Completed or closed tracker rows | 629 (listed at the end) |
 
@@ -186,6 +186,7 @@ Source: [tracker/OWNER_TODO.md](tracker/OWNER_TODO.md). `O-` rows need the user;
 | O-225 | Open | Photo selection tools and fill plumbing (APP-715, APP-716): look at Select > Tonal Range and Modify > Border / Smooth in the desktop app; send keys if you want the other fill models and SAM 3 connect… | 1) Merge branch worktree-agent-acdaacb5dee37e113 when you want it (not pushed, no PR). 2) Open a photo, try Select > To… |
 | O-226 | Open | APP-713 float nodes: merge the branch, look at the Nuke view, and decide on 3D/depth | 1) Merge worktree-agent-a0d10148e76191fa6 (not pushed, no PR). 2) In the desktop app open Composite, Nuke view, press T… |
 | L-30 | Later | Engineering review of 2026-12-13 (v3.2.254): which of its findings to take first, and the transcript-quality item | The review (review.pdf, 14 findings, 5 high) is now tracker rows APP-794 to APP-809. Its own ids APP-781 to 797 clashed… |
+| O-227 | Open | 3.2.256 was superseded by 3.2.257 and never released; the QA copy still holds my 3.2.256 build | On 2026-12-13 I built 3.2.256 (the first build with the guide sync, APP-735, and the arrow fix, APP-782): full suite 55… |
 
 ## 3. Plans in future-improvements/
 
